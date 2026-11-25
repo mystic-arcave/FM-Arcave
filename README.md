@@ -316,7 +316,21 @@ tests/                   host.c (the game on a computer), scripts/ (scripted pla
 
 ## Tests
 
-`sh tests/run_arcave_tests.sh` runs everything, about twenty minutes, and needs no FM-1:
+`sh tests/run_arcave_tests.sh` runs everything (about four and a half minutes on a ten-core Mac, two of them the
+online test in real time) and needs no FM-1. Each set of build settings is built once and kept
+in `build/host/bin` until the sources change; the playthroughs then run side by side, one per core (`JOBS=n` sets
+it). Smaller runs:
+
+```
+sh tests/run_arcave_tests.sh undersong        # one area: course, cave, machines, room, undersong, link
+sh tests/run_arcave_tests.sh duovoice spring  # tests by name (a log's or a script's name)
+sh tests/run_arcave_tests.sh --changed        # the areas of what changed since the last commit (all, for a shared file)
+sh tests/run_arcave_tests.sh --quick          # without the two slow browser tests (UNDERSONG between browsers, online)
+sh tests/run_arcave_tests.sh --list           # every test with its area and name
+```
+
+The whole game is one program, so a change in one area can still move another; before a release, run them all
+(GitHub runs them all before the site and every release). What the suite holds:
 
 - **scripted playthroughs** (`tests/scripts/*.txt`, run by `tests/run_arcave.sh NAME STORY SCENE`): the game built for
   the computer, fed knobs, keys and buttons on a timeline; each writes its log, screens and sound to `build/host/`

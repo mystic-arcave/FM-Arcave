@@ -5,10 +5,18 @@
 #   tests/run_arcave.sh NAME STORY SCENE  STORY 0-4: start that far into the story (4: the jukebox mended);
 #                                        SCENE 1 the rings, 2 the dish, 3-5 a machine, 6 the race back, 7 the room by the door, 8 the ledge behind the start, 9 the cave at AT=X,Y, 10 UNDERSONG: straight there
 #   PYTHON=/path/to/python3              a Python with Pillow, for the contact sheet (build/host/NAME.png)
+#   AS=OTHER                             the screens, sound and sheet as build/host/OTHER* (two runs of one script side by side)
+#   BUILD_ONLY=1                         only make the build for these settings (nothing if another run is making it)
+#   tests/run_arcave.sh --srckey         prints the key of the sources (what the suite hands to each run as AC_SRC_KEY)
+# Builds are kept in build/host/bin, one per set of settings and sources: a run whose settings and sources were built
+# before starts at once, and runs side by side with the same settings wait for one build.
 # macOS: Mach-O refuses the ELF section names (".pool"), so they are defined away on the host.
 set -e
 cd "$(dirname "$0")/.."
-N="$1"; mkdir -p build/host
+hsh() { if command -v shasum >/dev/null 2>&1; then shasum | cut -c1-12; elif command -v sha1sum >/dev/null 2>&1; then sha1sum | cut -c1-12; else cksum | tr ' ' '-'; fi; }
+srckey() { { cc --version 2>&1 | head -1; cat tests/run_arcave.sh tests/host.c; find firmware -type f | LC_ALL=C sort | while IFS= read -r f; do printf '%s\n' "$f"; cat "$f"; done; } | hsh; }
+[ "$1" = --srckey ] && { srckey; exit 0; }
+N="$1"; O="${AS:-$N}"; mkdir -p build/host/bin
 D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$3" ] && D="$D -DAC_TEST_SCENE=$3"
 [ -n "$CATCH" ] && D="$D -DAC_TEST_CATCH=1"       # CATCH=1: NIGHT BLOOM catches every spore
@@ -23,8 +31,19 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$BIG" ] && D="$D -DAC_TEST_BIG=1"         # BIG=1: as on the emulator's BIG SCREEN (the text a size smaller)
 [ -n "$INS" ] && D="$D -DAC_TEST_INS=$INS"         # INS=1|2|3|4: THE SPRING as if loaded into that place of the music room
 [ -n "$MOD" ] && D="$D -DAC_TEST_MOD=$MOD"         # MOD=1|2|3: GLOW CAPS as if loaded into that ledge's slot of the machine bank (SCENE 3-5: straight up to a ledge)
-cc -O2 -Wall -Wno-unused-function -Wno-unused-variable -Wno-unused-const-variable -Wno-empty-body -DDINGHY_HOST \
-   '-Dsection(x)=' -DAPP_VER='"dev"' $D -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "build/host/$N" firmware/src/fm_arcave.c
-rm -f build/host/"$N"-*.ppm
-"build/host/$N" "build/host/$N" "tests/scripts/$N.txt" | grep -v 'screen ->' || true
-"${PYTHON:-python3}" tools/sheet.py "build/host/$N.png" $(ls build/host/"$N"-*.ppm | sort -t- -k3 -n) 2>/dev/null || echo "(no contact sheet: Pillow missing)"
+B="build/host/bin/${AC_SRC_KEY:-$(srckey)}-$(printf '%s' "$D" | hsh)"
+L="$B.lock"; w=0
+until [ -x "$B" ]; do
+    if mkdir "$L" 2>/dev/null; then                 # this run makes the build; any other with these settings waits
+        trap 'rm -f "$B.tmp$$"; rmdir "$L" 2>/dev/null' EXIT
+        cc -O2 -Wall -Wno-unused-function -Wno-unused-variable -Wno-unused-const-variable -Wno-empty-body -DDINGHY_HOST \
+           '-Dsection(x)=' -DAPP_VER='"dev"' $D -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$B.tmp$$" firmware/src/fm_arcave.c
+        mv "$B.tmp$$" "$B"; rmdir "$L"; trap - EXIT
+    elif [ -n "$BUILD_ONLY" ]; then exit 0           # another run is making it
+    else sleep 0.2; w=$((w + 1)); [ "$w" -lt 1500 ] || { rmdir "$L" 2>/dev/null || true; w=0; }   # a build left half-done (5 min): take over
+    fi
+done
+[ -n "$BUILD_ONLY" ] && exit 0
+rm -f build/host/"$O"-[0-9]*.ppm
+"$B" "build/host/$O" "tests/scripts/$N.txt" | grep -v 'screen ->' || true
+"${PYTHON:-python3}" tools/sheet.py "build/host/$O.png" $(ls build/host/"$O"-[0-9]*.ppm) 2>/dev/null || echo "(no contact sheet: Pillow missing)"
