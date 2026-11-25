@@ -14,6 +14,9 @@
 //                           room: loadPlace(place, file), choosePlace(place, loaded), emptyPlace(place)
 //   BrowserBank             the same for the browser's own game: a copy of the game in this page does the work, and the
 //                           save and the bank go into this browser's storage, where the PLAY page finds them
+//   bankFromInfo(info)      an FM-1's bank as the PLAY page's game holds it while it plays the FM-1's save (headers only:
+//                           the game here has its own copy of each); bankHere(wasm, bank), missingHere(fm1, here): which
+//                           of the FM-1's the game here has no copy of
 // A machine goes over in pieces of 1 KiB, each answered before the next: an FM-1 writes each to its flash as it comes.
 import { Fm1Remote } from "./remote.js";
 import { crc32, b64, unb64, SAVE_KEY, looksLikeSave } from "./saves.js";
@@ -175,6 +178,39 @@ export class BrowserBank {
   async emptyPlace(place) { const r = this.ex.web_bank_cmd(88 + place); this.refresh(); this.keep(); return r; }
   close() { this.ex = null; }
   tick() {}
+}
+// an FM-1's bank as the browser game holds it (PLAY WITH MY FM-1: the game here is played from the FM-1's save, so it
+// wants the FM-1's machines and instruments, not the ones this browser's own game has). Nothing runs from the bank here
+// (ac_slots.h: MM_TWINS, MI_TWINS), so no bytes of the FM-1's need come over: for each slot where something whole stands
+// on the FM-1, a header that names it (as the browser game's copy of a file does), and the game here plays its own copy
+// of that number, when it has one. Every slot's bytes, 0xFF where nothing is: what boot() hands the game
+export function bankFromInfo(info, total = BANK_BYTES) {
+  const out = new Uint8Array(total).fill(255), n = total / BANK_SLOTS;
+  [...info.slots, ...info.places].slice(0, BANK_SLOTS).forEach((s, i) => {
+    if (s.st !== ST.OK) return;
+    const inst = i >= info.nslot, img = new Uint8Array(HEAD + 20), v = new DataView(img.buffer);
+    v.setUint32(0, inst ? MAGIC_INST : MAGIC, true); v.setUint16(4, inst ? info.iapi : info.api, true);
+    v.setUint16(8, s.id, true); v.setUint16(10, s.ver, true); v.setUint32(12, img.length, true);
+    v.setUint32(16, sealOf(img), true);
+    out.set(img, i * n);
+  });
+  return out;
+}
+// what the game in this page makes of a bank (and a save): the bank's state as it tells it, so a page can say which of
+// an FM-1's machines and instruments it has no copy of
+export async function bankHere(wasm, bank, save = null) {
+  const ex = (await WebAssembly.instantiate(wasm, {})).instance.exports;
+  if (ex._initialize) ex._initialize();
+  if (!ex.web_bank_info) return null;
+  if (save) { new Uint8Array(ex.memory.buffer, ex.web_store(), save.length).set(save); ex.web_store_set(save.length); }
+  new Uint8Array(ex.memory.buffer, ex.web_bank(), bank.length).set(bank);
+  ex.web_boot();
+  return parseInfo(new Uint8Array(ex.memory.buffer, ex.web_bank_info(), 16 + 32 * BANK_SLOTS).slice());
+}
+// the names of what stands whole on the FM-1 (fm1: its parseInfo) that the game here (here: bankHere's) has no copy of
+export function missingHere(fm1, here) {
+  const a = [...fm1.slots, ...fm1.places], b = here ? [...here.slots, ...here.places] : [];
+  return a.filter((s, i) => s.st === ST.OK && !(b[i] && b[i].st === ST.OK && b[i].id === s.id)).map((s) => s.name || "#" + s.id);
 }
 // the browser game's bank as the game wants it at its start: every slot's bytes, 0xFF where nothing is (null: none kept)
 export function readBank(storage, total, slots = BANK_SLOTS) {

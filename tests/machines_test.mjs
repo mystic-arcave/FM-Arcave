@@ -16,7 +16,7 @@
 // the loaded one's kept beside it, also through a save played where the instrument is not; a machine sent to a place,
 // an instrument for a newer firmware: refused.
 import { readFileSync, existsSync } from "node:fs";
-import { parseFile, forSlot, parseInfo, fits, Fm1Bank, BrowserBank, readBank, BANK_BYTES, BANK_KEY, ST, MAGIC, MAGIC_INST, RELOC, HEAD } from "../web/emu/machines.js";
+import { parseFile, forSlot, parseInfo, fits, Fm1Bank, BrowserBank, readBank, bankFromInfo, bankHere, missingHere, BANK_BYTES, BANK_KEY, ST, MAGIC, MAGIC_INST, RELOC, HEAD } from "../web/emu/machines.js";
 import { crc32, SAVE_KEY, unb64 } from "../web/emu/saves.js";
 const fail = (m) => { console.error("FAIL", m); process.exit(1); };
 const ok = (m) => console.log("ok  ", m);
@@ -289,6 +289,30 @@ ok(`THE SPRING played in the room: its bubbles pop and sound, KNOB 1 is its heat
   if (!place(K, 1).on || rk(K, 1).nkind !== 6 || rk(K, 1).k !== 6) fail("back where THE SPRING is, it is not as it was left: " + JSON.stringify(rk(K, 1)));
 }
 ok("the same save where the instrument is not: THE GEODE with its laws as they were left; back again: THE SPRING with its own");
+
+// PLAY WITH MY FM-1: the page asks the FM-1 which machines and instruments it holds and gives the game here the same
+// (headers only: the game here has its own copy of each), so the FM-1's save is played with its own ledges and places
+{
+  const fi = await open(F);
+  shut();
+  const bank = bankFromInfo(fi), save = storeOf(F);
+  const G = await fm(save, bank);
+  if (!ledge(G, 1).loaded || ledge(G, 1).st !== ST.OK || ledge(G, 1).id !== 16 || ledge(G, 0).st !== ST.EMPTY) fail("the FM-1's ledges in the game here: " + JSON.stringify([0, 1, 2].map((i) => ledge(G, i))));
+  if (!place(G, 1).on || place(G, 1).id !== 16 || place(G, 0).on) fail("the FM-1's places in the game here: " + JSON.stringify(place(G, 1)));
+  G.ex.web_to_ledge(1); run(300);
+  if ((G.ex.web_mach() & 15) !== 3) fail("the FM-1's GLOW CAPS is not on its ledge in the game here");
+  toRoom(G);
+  if (rk(G, 1).nkind !== 6 || rk(G, 1).k !== 6) fail("the FM-1's THE SPRING is not in its place in the game here, as it was left: " + JSON.stringify(rk(G, 1)));
+  G.ex.web_save_now();
+  if (best(storeOf(G)) !== score) fail("GLOW CAPS' best score went, played in the game here");
+  const miss = missingHere(fi, await bankHere(WASM, bank, save));
+  if (miss.length) fail("the game here says it has no copy of " + miss.join());
+  const odd = structuredClone(fi);                  // (an FM-1 with a machine this page has never heard of)
+  Object.assign(odd.slots[2], { st: ST.OK, id: 999, name: "FAR MACHINE" });
+  const m2 = missingHere(odd, await bankHere(WASM, bankFromInfo(odd), save));
+  if (m2.join() !== "FAR MACHINE") fail("a machine the game here has no copy of was not named: " + m2.join());
+}
+ok("PLAY WITH MY FM-1: the FM-1's GLOW CAPS on its ledge and THE SPRING in its place in the game here, as they were left; one it has no copy of, named");
 
 info = await open(F);
 r = await settle(link.choosePlace(1, false), "the firmware's own instrument");

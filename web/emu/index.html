@@ -109,7 +109,7 @@ import { mountFm1, FM1_CSS } from "./panel.js";
 import { Fm1Remote, bleAccess } from "./remote.js";
 import { BlePorts, bleSay } from "./ble.js";
 import { Backups, Game } from "./saves.js";
-import { readBank, BANK_BYTES } from "./machines.js";
+import { readBank, BANK_BYTES, parseInfo, bankFromInfo, bankHere, missingHere } from "./machines.js";
 document.head.appendChild(Object.assign(document.createElement("style"), { textContent: FM1_CSS }));
 const $ = (id) => document.getElementById(id);
 const SAVE = "fm-arcave-emu-save";
@@ -172,8 +172,9 @@ async function wasm() {
   }
   return wasmBytes.slice(0);
 }
-// the game, from a save: started, or started again (what was held is held again)
-async function boot(store, status) {
+// the game, from a save: started, or started again (what was held is held again). bank: the machines and instruments
+// in its slots (PLAY WITH MY FM-1: the FM-1's); none given, this browser's own game's, as the MYSTIC MACHINES page keeps them
+async function boot(store, status, bank) {
   $("status").textContent = "Starting...";
   try {
     const bytes = await wasm();
@@ -186,8 +187,7 @@ async function boot(store, status) {
       node = n;
     }
     node.status = status || ready();
-    let bank = null;                              // (the machines loaded into the browser game's ledges: the MYSTIC MACHINES page keeps them)
-    try { bank = readBank(localStorage, BANK_BYTES); } catch (e) {}
+    if (bank === undefined) { bank = null; try { bank = readBank(localStorage, BANK_BYTES); } catch (e) {} }
     node.port.postMessage({ type: "load", wasm: bytes, store, bank, big: bigOn }, [bytes]);
   } catch (err) { $("status").textContent = "Could not start: " + err; }
 }
@@ -201,7 +201,7 @@ function onWorklet(n, m) {
     if (window.__fm) window.__fm.last = { state: m.state, clock: m.clock, bpm: m.bpm };
     const linked = remote && remote.state === "connected";
     if (linked) remote.lights(m.leds);
-    if (linked && !CTRL_ONLY) {
+    if (linked && !CTRL_ONLY && fm1.game) {        // (not while the FM-1's machines are still being asked about: this browser's own game is still the one running)
       if (m.store && saveWaiter) { saveWaiter(m.store); saveWaiter = null; }   // (the last save, asked for on leaving)
       else if (m.store && !fm1.leaving) { if (m.store.length === fm1.len) remote.sendSave(m.store); }
     } else if (m.store && !fm1.game) { try { localStorage.setItem(SAVE, btoa(String.fromCharCode(...m.store))); } catch (e) {} }   // (a controller only: this browser's own save)
@@ -257,7 +257,7 @@ $("midi").addEventListener("click", async () => {
 // By USB (Web MIDI, or an FM-1 the computer has connected as a Bluetooth MIDI device), or by Bluetooth from this page
 // (Web Bluetooth: web/link/ble.js, as the Link pages use it).
 let remote = null, ble = null, btPort = null, btAcc = null;
-const fm1 = { on: false, via: "", game: false, len: 0, older: false, kept: "", leaving: false };
+const fm1 = { on: false, via: "", game: false, len: 0, older: false, kept: "", leaving: false, missing: [] };
 let saveWaiter = null;
 // the game saved now, whatever it was waiting for: the bytes, from the next frame (null if none came)
 function saveNow() {
@@ -278,7 +278,9 @@ function fm1Button(label, on) {
 function fm1Text() {
   const base = fm1.older ? "Playing with your FM-1's save. Its FM-ARCAVE is older than this page's, so what you play here is not kept on it: update it on the INSTALL page."
     : "Playing with your FM-1's save" + (fm1.via === "bt" ? " by Bluetooth" : "") + ": its keys, knobs and buttons play here, and your progress goes back to it.";
-  return base + (fm1.kept ? " Last kept on your FM-1 at " + fm1.kept + "." : "");
+  const miss = fm1.missing.length ? " This page has no copy of " + fm1.missing.join(" or ") + " yet, so the firmware's own stands in "
+    + (fm1.missing.length > 1 ? "their places" : "its place") + " here; on your FM-1 nothing changes." : "";
+  return base + miss + (fm1.kept ? " Last kept on your FM-1 at " + fm1.kept + "." : "");
 }
 function fm1Status() { $("status").textContent = fm1Text(); }
 // the loading screens over the FM-1's picture: its save coming here when it connects ("in"), the game's going back to it
@@ -364,7 +366,7 @@ async function fm1Stop() {
 }
 function fm1Start(access, via) {
   const say = (usb, bt) => (via === "bt" ? bt : usb);
-  fm1.on = true; fm1.via = via; fm1.len = 0; fm1.older = false; fm1.kept = "";
+  fm1.on = true; fm1.via = via; fm1.len = 0; fm1.older = false; fm1.kept = ""; fm1.missing = [];
   fm1Button("LOOKING FOR YOUR FM-1...", true);
   xfer.note = ""; xferShow("in");
   $("status").textContent = say("Looking for your FM-1: plug it in by USB, switched on, with FM-ARCAVE running.",
@@ -378,7 +380,7 @@ function fm1Start(access, via) {
       else if (s === "lost") fm1Off(say("Your FM-1 went quiet (unplugged?). Press PLAY WITH MY FM-1 to carry on with it: what you play meanwhile is not kept.",
         "The Bluetooth link to your FM-1 broke (out of range, or switched off?). Press PLAY WITH MY FM-1 (BLUETOOTH) to carry on with it: what you play meanwhile is not kept."));
     },
-    onSave: (bytes) => {
+    onSave: async (bytes) => {
       if (CTRL_ONLY) {                            // (the FM-1 sends its save as it connects: left unread, the game here goes on)
         fm1.len = 0; fm1.game = false; xferHide();
         fm1Button(say("FM-1: CONTROLLER", "FM-1: CONTROLLER (BLUETOOTH)"), true);
@@ -391,8 +393,21 @@ function fm1Start(access, via) {
         return;
       }
       fm1.len = bytes.length; fm1.older = bytes.length < saveSize;
+      // the machines on its ledges and the instruments in its music room's places: which they are (a few hundred
+      // bytes), not their code, since the game here has its own copy of each. An FM-1 that cannot say: none here
+      let bank = new Uint8Array(BANK_BYTES).fill(255);
+      fm1.missing = [];
+      if (remote.proto >= 3) {
+        xfer.note = "ASKING IT WHICH MACHINES AND INSTRUMENTS IT HOLDS";
+        try {
+          const info = parseInfo(await remote.bankInfo(6000));
+          bank = bankFromInfo(info);
+          fm1.missing = missingHere(info, await bankHere(await wasm(), bank, bytes));
+        } catch (e) {}
+        if (!fm1.on || remote.state !== "connected") return;   // (gone meanwhile: fm1Off has said so)
+      }
       fm1Button(say("FM-1: ON", "FM-1: ON (BLUETOOTH)"), true);
-      fm1.game = true; xfer.note = ""; xfer.end = "start"; xferDraw(); boot(bytes, fm1Text());
+      fm1.game = true; xfer.note = ""; xfer.end = "start"; xferDraw(); boot(bytes, fm1Text(), bank);
     },
     onInput: (b, k) => { held.fb = b; held.fk = k; sendHeld(); },
     onKnob: (id, n) => send({ type: "enc", id, n }),
