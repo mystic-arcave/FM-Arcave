@@ -331,6 +331,18 @@ EXPORT uint32_t web_about(uint32_t i)
  * machine | its state << 4 | in a machine << 8 | the slot being played << 12); a command for the bank as the page's
  * link would give it, done at once (the MYSTIC MACHINES page, for the browser's own game: it empties a slot with
  * 16 + slot, writes the machine into web_bank() itself, then 32 + slot has it checked); straight up to a ledge */
+/* the rock of the save and the place this build started from, as the game draws it (the SAVES page's picture: the page
+ * keeps no drawing of its own): drawn into the game's picture, which is returned (240 x 240, RGB565, on magenta 0xF81F:
+ * the background, which the page leaves see-through); what it wears on each of its own four shelves (0 stone, 1 hat, 2 face, 3 trail), by name in English;
+ */
+EXPORT const col_t *web_rock_picture(void)
+{
+    gclip_y0 = 0; gclip_y1 = AC_H; galpha(256);
+    gclear(0xF81Fu);                             /* (a key colour the game never draws with: the page makes it see-through) */
+    deco_rock(120, 140, 1500, 0, 256, pf.eq, 1000u);
+    return fb_px;
+}
+EXPORT const char *web_rock_worn(uint32_t i) { return i < PC_ROCK_N ? pf_item((int)i, pf.eq[i])->name : ""; }
 EXPORT uint8_t *web_bank(void) { return w_bank; }
 EXPORT uint32_t web_bank_len(void) { return sizeof w_bank; }
 EXPORT uint32_t web_bank_gen(void) { return w_bank_gen; }
@@ -388,7 +400,7 @@ EXPORT uint32_t web_prof_about(uint32_t i)
     mp_scan();
     return i == 0u ? pr.guest : i == 1u ? mp.hold : i == 2u ? pr.other : i == 3u ? pr_live_gen() : i == 4u ? ps_which
          : i == 5u ? pr.move : i == 6u ? (mp.songs >= 0 ? mp.s[mp.songs].gen : 0u) : i == 7u ? (uint32_t)(pr_said + 1)
-         : i == 8u ? pz_hits : i == 9u ? pz_stand : i == 10u ? pz_on : 0u;
+         : i == 8u ? pz_hits : i == 9u ? pz_stand : i == 10u ? pz_on : i == 11u ? (uint32_t)pr_claimed() : 0u;
 }
 EXPORT uint32_t web_remote(void) { return fmr.on | (uint32_t)fmr.msg << 1 | (uint32_t)fmr.tx_st << 4; }
 EXPORT uint32_t web_scene(void) { return scene | (uint32_t)story << 8 | (uint32_t)lang << 16 | (uint32_t)lk.state << 24; }

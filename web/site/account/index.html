@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FM-ARCAVE: your rock's account</title>
+<meta name="description" content="An optional Mystic Arcave account for one of your rocks: its name, yours alone. The game works the same without one.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Silkscreen&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../site.css">
+<style>
+main{padding:clamp(36px,6vw,72px) 0 0}
+.lead h1{font-size:clamp(28px,4.6vw,48px);margin:14px 0 16px}
+.lead p{color:var(--mute)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.closed{margin-top:22px;padding:16px 18px;border-left:3px solid var(--amber);background:var(--panel);color:var(--text);max-width:72ch}
+.closed[hidden]{display:none}
+#status{margin-top:20px;min-height:30px;color:var(--text);max-width:72ch}
+#status.bad{color:var(--amber)}
+h2+p{margin-top:16px;color:var(--mute)}
+.kicker+h2{margin-top:14px}
+.rockbox{display:flex;gap:26px;align-items:center;margin-top:22px;padding:18px;border:1px solid var(--line2)}
+.rockbox[hidden]{display:none}
+.rockbox .card{font:400 11px/1.7 var(--pix);letter-spacing:.06em;color:var(--mute)}
+.rockbox .card b{font-weight:400;color:var(--text)}
+.form{display:grid;gap:16px;margin-top:22px;max-width:560px}
+.form[hidden]{display:none}
+.form label{display:grid;gap:6px;font:400 11px/1.4 var(--pix);letter-spacing:.08em;color:var(--mute)}
+.form input[type=email],.form input[type=text]{background:transparent;border:0;border-bottom:1px solid var(--line2);color:var(--text);font:400 17px/1.4 var(--body);padding:8px 0;border-radius:0}
+.form input:focus-visible{outline:0;border-bottom-color:var(--opal)}
+.form .ck{display:flex;gap:10px;align-items:flex-start;font:400 15px/1.5 var(--body);letter-spacing:0;color:var(--text)}
+.form .ck input{accent-color:var(--opal);width:18px;height:18px;margin-top:3px}
+.ask{display:grid;gap:10px;padding:16px;background:var(--panel);border:1px solid var(--line2);margin-top:12px}
+.ask[hidden],section[hidden],.cta[hidden],.form label[hidden]{display:none}
+.ask p{font-size:15px;max-width:72ch}
+.ask div{display:flex;gap:8px;flex-wrap:wrap}
+.acct{list-style:none;margin:22px 0 0;padding:0}
+.acct li{padding:20px 0;border-top:1px solid var(--line)}
+.acct li:last-child{border-bottom:1px solid var(--line)}
+.acct h3{font-size:19px;color:var(--text)}
+.acct .facts{font:400 12px/1.6 var(--pix);letter-spacing:.06em;color:var(--opal);margin-top:8px}
+.acct .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn.warn:hover{border-color:var(--amber);color:var(--amber)}
+.privacy{margin-top:22px;padding:18px 20px;border:1px solid var(--line2);max-width:72ch}
+.privacy p{color:var(--mute);margin-top:10px}
+.privacy h3{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="name" href="../">FM-ARCAVE</a>
+  <nav><a href="../emu/">PLAY</a><a href="../install/">INSTALL</a><a href="../link/">LINK</a><a href="../machines/">MACHINES</a><a href="../languages/">LANGUAGES</a><a href="../save/">SAVES</a><a href="https://github.com/mystic-arcave/FM-Arcave">SOURCE</a></nav>
+</header>
+<main>
+<div class="lead">
+  <p class="kicker">Account</p>
+  <h1>A name for your rock, yours alone</h1>
+  <p>An account is optional: the game works the same without one, on the FM-1 and in the browser. With one, your rock's name is held for you across every Mystic Arcave game, and nobody else can claim it. No password, ever: a code comes to your email each time you sign in.</p>
+  <p class="closed" id="closed" hidden>The account is not open yet. Everything on this page works once it is; until then nothing is sent anywhere.</p>
+  <p id="status" class="status" role="status"></p>
+</div>
+
+<section>
+  <p class="kicker">Step 1</p>
+  <h2>Bring your rock</h2>
+  <p>The page reads your rock's name and its number from your FM-1 (the way the SAVES page does) or from the browser's game. Nothing else of it leaves this computer.</p>
+  <div class="cta">
+    <button class="btn" id="b-usb">FROM MY FM-1</button>
+    <button class="btn" id="b-bt">FROM MY FM-1 (BLUETOOTH)</button>
+    <button class="btn" id="b-browser">FROM THE BROWSER'S GAME</button>
+  </div>
+  <div class="rockbox" id="rock" hidden><div id="rock-pic"></div><div><h3 id="rock-name"></h3><div class="card" id="rock-card"></div></div></div>
+</section>
+
+<section id="step2">
+  <p class="kicker">Step 2</p>
+  <h2>Sign in, or claim its name</h2>
+  <div class="form" id="age">
+    <p>ARE YOU 16 OR OLDER, OR IS A PARENT DOING THIS WITH YOU?</p>
+    <div class="cta" style="margin-top:0"><button class="btn" id="age-yes">YES</button><button class="btn" id="age-no">NO</button></div>
+  </div>
+  <div class="form" id="signin" hidden>
+    <label>YOUR EMAIL<input type="email" id="email" autocomplete="email" maxlength="254"></label>
+    <label class="ck"><input type="checkbox" id="monthly"><span id="monthly-text"></span></label>
+    <div id="turnstile"></div>
+    <div class="cta" style="margin-top:0"><button class="btn on" id="send">SEND ME A CODE</button></div>
+    <label id="code-l" hidden>THE CODE FROM THE EMAIL<input type="text" id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+    <div class="cta" style="margin-top:0" id="verify-row" hidden><button class="btn on" id="verify">SIGN IN</button></div>
+  </div>
+</section>
+
+<section id="mine" hidden>
+  <p class="kicker">Signed in</p>
+  <h2>Your accounts</h2>
+  <p id="mine-note">One address may hold up to three rocks' names (a family with one address and several FM-1s).</p>
+  <div class="cta" id="claim-row" hidden><button class="btn on" id="claim"></button></div>
+  <ul class="acct" id="accts"></ul>
+  <div class="cta"><button class="btn" id="data">DOWNLOAD MY DATA</button><button class="btn" id="out">SIGN OUT</button><button class="btn" id="out-all">SIGN OUT EVERYWHERE</button></div>
+</section>
+
+<section>
+  <div class="privacy">
+    <h3>Your Mystic Arcave account</h3>
+    <p>An account is optional. The game works the same without one.</p>
+    <p>We keep: your email address, your rock's name, a random number that identifies your rock's profile, whether you want the monthly email (and when you said so), and when you signed up and last signed in.</p>
+    <p>We use your email only to send you sign-in codes and, if you tick the box, about one email a month. Every monthly email has a link to stop them.</p>
+    <p>We never ask for a password. We never sell or share your email. Our mail service sees your address only to deliver our emails.</p>
+    <p>You can change your name or email, download what we keep, or delete your account at any time on this page. Deleting removes your email at once; your rock's name is held for 30 days so nobody else takes it straight away, then freed.</p>
+    <p>Questions: <span id="contact">[PLACEHOLDER: Ben's contact address]</span>.</p>
+  </div>
+</section>
+
+<footer class="foot"><p>FM-ARCAVE is free software, GPL-3.0-only. This page talks to your FM-1, to this browser's storage, and to the account server only.</p></footer>
+</main>
+</div>
+<script type="module">
+import { Account, SERVER, MONTHLY_TEXT, withClaim, claimOf, profileId, rockName } from "./account.js";
+import { Game, Fm1Save, PROF_KEY, SAVE_KEY, MP, readPlace, packRock, placeFrom, rockCanvas, SHELF, b64, unb64 } from "../emu/saves.js";
+import { bleAccess } from "../emu/remote.js";
+import { BlePorts, bleSay } from "../emu/ble.js";
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const say = (t, bad) => { $("status").textContent = t; $("status").classList.toggle("bad", !!bad); };
+const base = new URLSearchParams(location.search).get("server") || SERVER;
+const acc = base ? new Account(base, localStorage) : null;
+$("monthly-text").textContent = MONTHLY_TEXT;
+if (!acc) { $("closed").hidden = false; for (const b of ["send", "verify"]) $(b).disabled = true; }
+const WHY = { email: "That email address does not look right.", code: "That code is not right, or it is used up. Ask for a new one.", age: "Answer the question about age first.",
+  taken: "That name is held already (by its letters and look-alikes: R0CKY is ROCKY). Rename your rock in the game, then bring it again.",
+  reserved: "That name cannot be claimed.", letters: "That name has letters the game does not use.", short: "A name needs at least two letters or digits.",
+  "rock-taken": "This rock has an account already.", three: "This address holds three rocks' names already.", later: "Too many tries for now. Try again later.",
+  once: "That can change once in 30 days.", pending: "A change of address is waiting already.", rock: "Bring your rock first.", human: "The human check did not pass. Try again.",
+  "code-old": "The code from your current address is not right.", "not-open": "The account is not open yet.", session: "Signed out. Sign in again.", offline: "The account server cannot be reached just now. The game does not need it." };
+const why = (r) => WHY[r.why] || "That did not work (" + r.why + ").";
+let game = null;
+const theGame = async () => (game = game || new Game(await (await fetch("../emu/fm-arcave.wasm")).arrayBuffer()));
+
+// ---------------------------------------------------------------- the rock, brought from an FM-1 or the browser's game
+let rock = null;                                   // { via, body (the profile's), prof, songs (records), name, id }
+let midi = null, ble = null;
+async function access(via) {
+  if (via === "usb") { midi = midi || await navigator.requestMIDIAccess(); return { a: midi }; }
+  ble = ble || new BlePorts({ message: (p, d, t) => { if (cur && p === cur.p) cur.acc.heard(d, t); } });
+  if (await bleSay(ble)) throw new Error("This browser has no Web Bluetooth, or Bluetooth is off.");
+  const p = await ble.add();
+  if (!p) throw new Error("Nothing chosen.");
+  cur = { p, acc: bleAccess(p) };
+  return { a: cur.acc, p };
+}
+let cur = null;
+// the FM-1's link: f (an Fm1Save, read), with its tick running; done() lets it go
+async function fm1(via) {
+  const { a, p } = await access(via), f = new Fm1Save(a), t = setInterval(() => f.tick(), 20);
+  try { await f.read(); } catch (e) { clearInterval(t); throw new Error(e.message === "absent" ? "No FM-ARCAVE answered. Is the FM-1 plugged in, switched on, running FM-ARCAVE?" : "The link broke. Try again."); }
+  return { f, done: () => { f.close(); clearInterval(t); if (p) setTimeout(() => ble.remove(p), 600); } };
+}
+async function show() {
+  const r = await (await theGame()).rock(packRock(rock.prof, rock.songs), "rock");
+  if (r) { $("rock-pic").replaceChildren(rockCanvas(el("canvas"), r, 1)); $("rock-card").innerHTML = r.worn.map((w, i) => SHELF[i] + " <b>" + w + "</b>").join(" · "); }
+  const c = claimOf(rock.body);
+  $("rock-name").textContent = (rock.name || "NOT NAMED YET") + (c && c.state === 1 && c.name === rock.name ? "  (CLAIMED)" : "");
+  $("rock").hidden = false;
+  if (acc && acc.session) mineDraw();
+}
+async function bring(via) {
+  try {
+    let prof, songs;
+    if (via === "browser") {
+      const s = localStorage.getItem(PROF_KEY), p = s ? readPlace(unb64(s)) : null;
+      if (!p || !p.prof) { say("The browser's game has no rock of its own yet: play a little on the PLAY page first.", true); return; }
+      prof = p.prof.bytes; songs = p.songs && p.songs.bytes;
+    } else {
+      say("Reading your rock from your FM-1...");
+      const l = await fm1(via);
+      try {
+        if (!(l.f.r.proto >= 5)) { say("Your FM-1's FM-ARCAVE keeps the rock inside the game's save only. Update it on the INSTALL page first.", true); return; }
+        prof = await l.f.r.blob(116); songs = await l.f.r.blob(117);
+      } finally { l.done(); }
+      if (!prof || !prof.length) { say("Your FM-1 has no rock of its own yet: play a little after the update first.", true); return; }
+    }
+    const recs = readPlace(placeFrom(prof, songs)), body = recs.prof.body;
+    rock = { via, body, prof, songs, name: rockName(body), id: profileId(body) };
+    say(rock.name ? "Here is " + rock.name + "." : "Your rock has no name yet: name it in the game first (GLO, PLAYER PROFILE), then bring it again.", !rock.name);
+    show();
+  } catch (e) { say(String(e.message || e), true); }
+}
+// the rock's ACCOUNT section written back (the profile's own put-back): on the FM-1 over the link, or into the browser's game
+async function writeClaim(name, account, state) {
+  const body = withClaim(rock.body, name, account, state);
+  if (rock.via === "browser") {
+    const s = localStorage.getItem(PROF_KEY), save = localStorage.getItem(SAVE_KEY);
+    const r = await (await theGame()).rockPut(save ? unb64(save) : null, s ? unb64(s) : new Uint8Array(MP.LEN).fill(255), [[65, body]]);
+    if (r.r !== 1) throw new Error("The browser's rock could not be written.");
+    localStorage.setItem(PROF_KEY, b64(r.place));
+  } else {
+    say("Writing it into your rock on your FM-1... Keep it switched on.");
+    const l = await fm1(rock.via);
+    try { if ((await l.f.r.sendPiece(65, body)) !== 1) throw new Error("Your FM-1 did not keep it."); } finally { l.done(); }
+  }
+  rock.body = body;
+}
+
+// ---------------------------------------------------------------- signing in
+let email = sessionStorage.getItem("fm-arcave-account-email") || "";
+$("age-yes").addEventListener("click", () => { $("age").hidden = true; $("signin").hidden = false; $("email").value = email; $("email").focus(); });
+$("age-no").addEventListener("click", () => say("The account can wait. The whole game is there without it: nothing in it needs an account."));
+$("send").addEventListener("click", async () => {
+  email = $("email").value.trim(); sessionStorage.setItem("fm-arcave-account-email", email);
+  try {
+    const r = await acc.code(email);
+    if (!r.ok) { say(why(r), true); return; }
+    say("A code is on its way to that address. It works once, for 15 minutes.");
+    $("code-l").hidden = false; $("verify-row").hidden = false; $("code").focus();
+  } catch (e) { say(WHY.offline, true); }
+});
+$("verify").addEventListener("click", async () => {
+  try {
+    const r = await acc.verify(email, $("code").value.trim());
+    if (!r.ok) { say(why(r), true); return; }
+    say("Signed in."); mineDraw();
+  } catch (e) { say(WHY.offline, true); }
+});
+
+// ---------------------------------------------------------------- signed in: the accounts
+async function mineDraw() {
+  let r;
+  try { r = await acc.me(); } catch (e) { say(WHY.offline, true); return; }
+  if (!r.ok) { $("mine").hidden = true; $("step2").hidden = false; return; }
+  $("mine").hidden = false; $("step2").hidden = true;
+  const ours = rock && r.accounts.find((a) => a.profile === rock.id);
+  // the rock's own claim, kept true: a claim of one of these accounts that is no longer so is taken off the rock
+  const c = rock && claimOf(rock.body);
+  if (c && c.state === 1) {
+    const a = r.accounts.find((x) => x.id === c.account);
+    if (a && (a.profile !== rock.id || a.name !== c.name)) { try { await writeClaim(c.name, c.account, 0); show(); } catch (e) {} }
+  }
+  $("claim-row").hidden = !rock || !!ours || !rock.name;
+  if (rock && !ours) $("claim").textContent = "CLAIM " + rock.name + " FOR THIS ROCK";
+  $("accts").replaceChildren(...r.accounts.map((a) => accountRow(a)));
+}
+const when = (ms) => (ms ? new Date(ms).toLocaleDateString(undefined, { dateStyle: "medium" }) : "");
+function accountRow(a) {
+  const li = el("li"), acts = el("div", "acts"), ask = el("div", "ask"); ask.hidden = true;
+  li.append(el("h3", "", a.name), el("p", "facts", [a.email, "SINCE " + when(a.created), a.monthly ? "MONTHLY EMAIL ON" : "MONTHLY EMAIL OFF",
+    a.change ? "MOVING TO " + a.change.email + " ON " + when(a.change.takes_effect) : ""].filter(Boolean).join(" · ")));
+  const btn = (t, cls, fn) => { const b = el("button", "btn sm" + (cls ? " " + cls : ""), t); b.type = "button"; b.addEventListener("click", fn); acts.appendChild(b); return b; };
+  const done = (r, ok) => { if (r.ok) { say(ok); mineDraw(); } else say(why(r), true); };
+  btn(a.monthly ? "STOP THE MONTHLY EMAIL" : "SEND ME THE MONTHLY EMAIL", "", async () => done(await acc.monthly(a.id, !a.monthly), "Done."));
+  if (rock && rock.id === a.profile && rock.name && rock.name !== a.name) btn("CHANGE NAME TO " + rock.name, "", async () => {
+    const r = await acc.rename(a.id, rock.name);
+    if (r.ok) { await writeClaim(rock.name, a.id, 1); show(); }
+    done(r, "The name is " + rock.name + " now. The old one is held for 30 days, then freed.");
+  });
+  if (rock && rock.id !== a.profile) btn("USE THIS ROCK", "", async () => {
+    const r = await acc.rock(a.id, rock.id);
+    if (r.ok && rock.name === a.name) { await writeClaim(a.name, a.id, 1); show(); }
+    done(r, "This account is this rock's now.");
+  });
+  btn("CHANGE EMAIL", "", () => {
+    ask.replaceChildren();
+    const f = el("div", "form"); f.style.marginTop = "0";
+    const ne = el("input"); ne.type = "email"; const lost = el("input"); lost.type = "checkbox";
+    const l1 = el("label", "", "THE NEW ADDRESS"); l1.appendChild(ne);
+    const l2 = el("label", "ck"); l2.append(lost, el("span", "", "I CAN'T GET MAIL AT THE CURRENT ADDRESS ANY MORE (the change then waits 7 days, and the current address can stop it)"));
+    const c1 = el("input"); c1.type = "text"; c1.maxLength = 6; const c2 = el("input"); c2.type = "text"; c2.maxLength = 6;
+    const l3 = el("label", "", "THE CODE SENT TO THE NEW ADDRESS"); l3.appendChild(c1); const l4 = el("label", "", "THE CODE SENT TO THE CURRENT ADDRESS"); l4.appendChild(c2);
+    l3.hidden = l4.hidden = true;
+    const row = el("div"); const go = el("button", "btn sm", "SEND THE CODES"), fin = el("button", "btn sm on", "CHANGE IT"); fin.hidden = true;
+    go.addEventListener("click", async () => { const r = await acc.emailStart(a.id, ne.value.trim(), lost.checked); if (!r.ok) { say(why(r), true); return; } l3.hidden = false; l4.hidden = lost.checked; fin.hidden = false; say("Codes sent."); });
+    fin.addEventListener("click", async () => done(await acc.emailFinish(a.id, ne.value.trim(), c1.value.trim(), c2.value.trim(), lost.checked), lost.checked ? "The change waits 7 days. The current address has a link to stop it." : "The account uses the new address now."));
+    row.append(go, fin); f.append(l1, l2, l3, l4, row); ask.appendChild(f); ask.hidden = false;
+  });
+  btn("DELETE MY ACCOUNT", "warn", () => {
+    ask.replaceChildren(el("p", "", "Delete the account for " + a.name + "? Your email is removed at once; the name is held 30 days, then anyone may claim it. Your rock keeps its name in the game."));
+    const d = el("div"), yes = el("button", "btn sm warn", "DELETE IT"), no = el("button", "btn sm", "KEEP IT");
+    yes.addEventListener("click", async () => { const r = await acc.remove(a.id); if (r.ok && rock && rock.id === a.profile) { try { await writeClaim(a.name, a.id, 0); show(); } catch (e) {} } done(r, "Deleted."); });
+    no.addEventListener("click", () => { ask.hidden = true; });
+    d.append(yes, no); ask.appendChild(d); ask.hidden = false;
+  });
+  li.append(acts, ask);
+  return li;
+}
+$("claim").addEventListener("click", async () => {
+  if (!rock || !rock.name) { say("Bring a rock with a name first.", true); return; }
+  if (!email) { email = prompt("The email address you signed in with:") || ""; }
+  try {
+    const r = await acc.claim({ email, name: rock.name, profile: rock.id, age: true, monthly: $("monthly").checked });
+    if (!r.ok) { say(why(r), true); return; }
+    await writeClaim(rock.name, r.account.id, 1);
+    say(rock.name + " is yours. Its mark shows on your profile card in the game (GLO, PLAYER PROFILE), only to you.");
+    show(); mineDraw();
+  } catch (e) { say(String(e.message || e) || WHY.offline, true); }
+});
+$("data").addEventListener("click", async () => {
+  const r = await acc.data();
+  if (!r.ok) { say(why(r), true); return; }
+  const a = el("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(r, null, 1)], { type: "application/json" })); a.download = "mystic-arcave-account-data.json";
+  document.body.appendChild(a); a.click(); a.remove();
+});
+const signedOut = (t) => { $("mine").hidden = true; $("step2").hidden = false; $("age").hidden = false; $("signin").hidden = true; say(t); };
+$("out").addEventListener("click", async () => { await acc.signout(false).catch(() => {}); signedOut("Signed out."); });
+$("out-all").addEventListener("click", async () => { await acc.signout(true).catch(() => {}); signedOut("Signed out everywhere."); });
+$("b-usb").addEventListener("click", () => bring("usb"));
+$("b-bt").addEventListener("click", () => bring("bt"));
+$("b-browser").addEventListener("click", () => bring("browser"));
+// a session from the sign-in link's page (#session=...), kept, and taken out of the address bar
+if (acc) {
+  const m = /#session=([0-9a-f]{64})/.exec(location.hash);
+  if (m) { acc.session = m[1]; history.replaceState(null, "", location.pathname + location.search); }
+  if (acc.session) mineDraw();
+}
+</script>
+</body>
+</html>

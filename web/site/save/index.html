@@ -46,6 +46,16 @@ h2+p{margin-top:16px;color:var(--mute)}
 .btn.warn:hover{border-color:var(--amber);color:var(--amber)}
 .none{margin-top:30px;padding:26px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--mute)}
 .how{margin-top:30px}
+.bk .rk{display:flex;gap:22px;align-items:flex-start}
+.bk .rk canvas{flex:none;margin-top:4px}
+.bk .rk .pic{flex:none;width:96px;min-height:72px;display:flex;justify-content:center}
+.bk .card{font:400 11px/1.7 var(--pix);letter-spacing:.06em;color:var(--mute);margin-top:8px;max-width:none}
+.bk .card b{font-weight:400;color:var(--text)}
+.mine{display:flex;gap:26px;align-items:center;margin-top:26px;padding:18px;border:1px solid var(--line2)}
+.mine[hidden]{display:none}
+.mine .card{font:400 11px/1.7 var(--pix);letter-spacing:.06em;color:var(--mute);max-width:none}
+.mine .card b{font-weight:400;color:var(--text)}
+@media (max-width:720px){.bk .rk{flex-direction:column;gap:8px}}
 .bk .ticks{display:flex;flex-wrap:wrap;gap:8px 22px;font:400 12px/1.6 var(--pix);letter-spacing:.06em;color:var(--text)}
 .bk .ticks label{display:flex;align-items:center;gap:8px;cursor:pointer}
 .bk .ticks input{accent-color:var(--opal);width:16px;height:16px}
@@ -93,6 +103,7 @@ h2+p{margin-top:16px;color:var(--mute)}
     <button class="btn" id="r-bt">BACK UP MY ROCK (BLUETOOTH)</button>
     <button class="btn" id="r-browser">BACK UP THE BROWSER'S ROCK</button>
   </div>
+  <div class="mine" id="mine" hidden><div class="pic" id="mine-pic"></div><div><p class="kicker" style="margin:0">The rock in this browser's game</p><div class="card" id="mine-card"></div></div></div>
 </section>
 
 <section>
@@ -122,7 +133,7 @@ h2+p{margin-top:16px;color:var(--mute)}
 </div>
 <script type="module">
 import { Backups, Game, Fm1Save, fit, toFile, fromFile, fileName, b64, unb64, looksLikeSave, SAVE_KEY, STORY, played,
-  PROF_KEY, MP, readPlace, packRock, rockAbout, rockPieces, SONG_ROLE } from "../emu/saves.js";
+  PROF_KEY, MP, readPlace, packRock, rockAbout, rockPieces, SONG_ROLE, SHELF, rockCanvas } from "../emu/saves.js";
 import { bleAccess } from "../emu/remote.js";
 import { BlePorts, bleSay } from "../emu/ble.js";
 const $ = (id) => document.getElementById(id);
@@ -146,17 +157,52 @@ const FROM = { fm1: "From an FM-1", browser: "From the browser's game", file: "F
 function facts(a) {
   if (a && a.rock) {                              // (a rock backup)
     if (!a.ok) return a.newer ? ["SAVED BY A NEWER MYSTIC ARCAVE GAME THAN THIS PAGE: KEPT WHOLE, NOT READ"] : ["THIS PAGE CANNOT READ WHAT IS IN IT"];
-    const f = [a.tickets + (a.tickets === 1 ? " TICKET" : " TICKETS"), a.owned + (a.owned === 1 ? " THING" : " THINGS") + " BOUGHT"];
-    if (a.crystals) f.push(a.crystals + (a.crystals === 1 ? " CRYSTAL" : " CRYSTALS"));
-    a.songs.forEach((n) => { if (n) f.push(n); });
-    if (a.other) f.push("+" + a.other + " FROM OTHER GAMES");
-    return f;
+    return [a.owned + (a.owned === 1 ? " THING" : " THINGS") + " BOUGHT IN THE GIFT SHOP"];   /* (the rest: its card) */
   }
   if (!a || !a.ok) return a && a.newer ? ["FROM A NEWER FM-ARCAVE THAN THIS PAGE: KEPT WHOLE, NOT READ"] : ["THIS PAGE CANNOT READ WHAT IS IN IT"];
   const f = [STORY[a.story] || STORY[0], played(a.played) + " PLAYED", a.tickets + (a.tickets === 1 ? " TICKET" : " TICKETS")];
   if (a.crystals) f.push(a.crystals + (a.crystals === 1 ? " CRYSTAL" : " CRYSTALS"));
   if (a.well) f.push("UNDERSONG: " + a.well + " OF 4");
   return f;
+}
+// ---------------------------------------------------------------- each backup's rock, drawn by the game, and its card
+const rocks = new Map();                           // (a backup's rock, drawn once a visit: { pic, bg, worn, about } or null)
+let painting = Promise.resolve();
+function card(box, r, songs = true) {              // name aside (the row's heading): what it wears, its purse, its songs
+  const a = r.about, lines = [];
+  lines.push(r.worn.map((w, i) => SHELF[i] + " <b>" + w + "</b>").join(" · "));
+  if (a.ok) {
+    const purse = [a.tickets + (a.tickets === 1 ? " TICKET" : " TICKETS")];
+    if (a.crystals) purse.push(a.crystals + (a.crystals === 1 ? " CRYSTAL" : " CRYSTALS"));
+    if (a.other) purse.push("+" + a.other + " FROM OTHER GAMES");
+    lines.push(purse.join(" · "));
+    const kept = a.songs.filter(Boolean);
+    if (songs) lines.push(kept.length ? "SONGS: " + kept.join(" · ") : "NO SONGS KEPT YET");   /* (a game's save: its songs are the rock's) */
+  }
+  box.replaceChildren(...lines.map((l) => { const p = el("div"); p.innerHTML = l; return p; }));
+}
+function paint(b, pic, box) {                      // (one at a time: each is a game started from the backup)
+  painting = painting.then(async () => {
+    try {
+      if (!rocks.has(b.id)) rocks.set(b.id, await (await theGame()).rock(unb64(b.data), b.kind));
+      const r = rocks.get(b.id);
+      if (!r) { box.textContent = "THIS ROCK IS NOT DRAWN HERE: A NEWER GAME KEPT IT"; return; }
+      pic.replaceChildren(rockCanvas(el("canvas"), r, 1));
+      pic.firstChild.setAttribute("role", "img"); pic.firstChild.setAttribute("aria-label", "The rock, as the game draws it: " + r.worn.join(", "));
+      card(box, r, b.kind === "rock");
+    } catch (e) {}
+  });
+}
+async function paintMine() {                        // the browser game's own rock, at the top of its section
+  const place = browserProf(), p = place && readPlace(place);
+  if (!p || !p.prof) { $("mine").hidden = true; return; }
+  const r = await (await theGame()).rock(packRock(p.prof.bytes, p.songs && p.songs.bytes), "rock");
+  if (!r) return;
+  $("mine-pic").replaceChildren(rockCanvas(el("canvas"), r, 1));
+  const nm = el("h3", "", r.about.name || "ROCK"); nm.style.margin = "6px 0 2px";
+  const c = el("div"); card(c, r);
+  $("mine-card").replaceChildren(nm, c);
+  $("mine").hidden = false;
 }
 function row(b) {
   const li = el("li", "bk"), a = b.about;
@@ -170,6 +216,13 @@ function row(b) {
   note.setAttribute("aria-label", "A note for this backup");
   note.addEventListener("change", () => { try { store.note(b.id, note.value); } catch (e) {} });
   left.appendChild(note);
+  {   // the rock beside it all, as the game draws it, and its card under the facts
+    const rk = el("div", "rk"), pic = el("div", "pic"), text = el("div"), box = el("div", "card");
+    while (left.firstChild) text.appendChild(left.firstChild);
+    text.insertBefore(box, text.querySelector(".when"));
+    rk.append(pic, text); left.appendChild(rk);
+    paint(b, pic, box);
+  }
   const acts = el("div", "acts"), ask = el("div", "ask"); ask.hidden = true;
   const btn = (text, cls, fn) => { const x = el("button", "btn sm" + (cls ? " " + cls : ""), text); x.type = "button"; x.addEventListener("click", fn); return x; };
   const panel = (text, choices) => {
@@ -201,6 +254,7 @@ function row(b) {
   return li;
 }
 function draw() {
+  paintMine().catch(() => {});
   const l = store ? store.list() : [];
   $("list").replaceChildren(...l.map(row));
   $("none").hidden = l.length > 0; $("list").hidden = !l.length;

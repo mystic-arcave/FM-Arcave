@@ -1,0 +1,18 @@
+# The Mystic Arcave rock account on Cloudflare Workers (docs/ACCOUNT.md), beside the lobby (wrangler.toml). NOT DEPLOYED:
+# see account-worker.mjs for what it needs from Ben first. From this folder: npx wrangler deploy --config account.toml
+name = "fm-arcave-account"
+main = "account-worker.mjs"
+compatibility_date = "2025-09-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "fm-arcave-account"
+database_id = "PLACEHOLDER: the id npx wrangler d1 create fm-arcave-account prints"
+
+[vars]
+ORIGINS = "https://mystic-arcave.github.io"
+SITE = "https://mystic-arcave.github.io/FM-Arcave/account/"
+MAIL_FROM = ""   # PLACEHOLDER: the sender address on Ben's domain (for example rocks@<his domain>); empty: not open yet
+
+[triggers]
+crons = ["17 * * * *"]   # every hour: old codes and sessions, held names, a waiting email change, unused accounts

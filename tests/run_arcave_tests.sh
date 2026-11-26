@@ -45,12 +45,13 @@ touches() {
         firmware/src/arcave/ac_room.h|firmware/src/arcave/ac_roomnet.h|firmware/src/arcave/ac_rtutor.h|firmware/src/arcave/ac_geode.h) echo room touch_test touch_page_test ;;
         firmware/src/arcave/ac_hall.h|firmware/src/arcave/ac_rack.h|firmware/src/arcave/ac_roots.h|firmware/src/arcave/ac_seam.h|firmware/src/arcave/mi.h|firmware/instruments/*) echo room touch_test touch_page_test ;;
         firmware/src/arcave/ac_slots.h) echo machines room ;;
+        server/account*|web/site/account/*|tests/account_test.*) echo account_test ;;
         firmware/src/arcave/ac_duo.h|firmware/src/arcave/ac_duoplace.h|firmware/src/arcave/ac_onevoice.h|firmware/src/arcave/ac_potlesson.h|server/*) echo undersong oct_test ;;
         firmware/src/arcave/ac_sync.h) echo room undersong link ;;
         firmware/src/arcave/ac_remote.h|firmware/bt/*|tests/*bt*|tests/*ble*|tests/ota_test.c|tests/ldr_test.c) echo link ;;
         tests/scripts/*.txt) x=${1##*/}; echo "${x%.txt}" ;;
         tests/*.mjs) x=${1##*/}; echo "${x%.mjs}" ;;
-        web/*) echo duo_test online_test room_test remote_test remote_ble_test machines_test save_test ble_web_test emu_test panel_test langs_test touch_test touch_page_test oct_test ;;
+        web/*) echo account_test duo_test online_test room_test remote_test remote_ble_test machines_test save_test ble_web_test emu_test panel_test langs_test touch_test touch_page_test oct_test ;;
         *) echo ALL ;;
     esac
 }
@@ -209,6 +210,7 @@ tests() {
     if [ -f build/emu/fm-arcave.wasm ]; then run link "the save, backed up: what a save holds, an older one brought up to date, a backup as a file, the list in the browser, an FM-1's save read and put back, the FM-1's own spare copy" node tests/save_test.mjs; fi
     run link "the Mystic Arcave profile's format (tests/profile_test.c): records beside their old copy, the power cut at every byte, a damaged copy, a newer format, a third kind, sections and items a newer firmware wrote kept byte for byte, the songs' halves, the rescue" sh tests/profile_format.sh
     if [ -f build/emu/fm-arcave.wasm ]; then run link "the profile in the game (the browser build as the FM-1): the move from saves of 0.21-0.28, 0.29 and now, field by field, with the jukebox's song and the room's loop; again; cut off at each step; a newer firmware's profile rewritten keeping what it does not know; a damaged copy; a newer format, a section it must understand, a third kind; the mirror played on by 0.29; the rock backed up and put back over the link, a game backup and a page's play; into the browser's game; KEEP AS A SONG at the pool" node tests/profile_test.mjs; fi
+    if [ -f build/emu/fm-arcave.wasm ] && node --experimental-sqlite --no-warnings -e "require('node:sqlite')" >/dev/null 2>&1; then run link "the rock account (docs/ACCOUNT.md) against a local server and a stand-in mailer (nothing sent), by the ACCOUNT page's own code: only the site; a code and a link (its page a button); claims (age, the same name by its key, three an inbox, a claim a day); a new name, the email changed (two codes, or 7 days and UNDO); the monthly email and its way out; DOWNLOAD MY DATA; DELETE; sessions and unused accounts ending; the claim in the rock and the game's card" sh tests/account_test.sh; fi
     run link "the language packs' sources: the texts' numbers kept, each .po file's marks, letters and widths, the built-in copy and the card's QR code up to date; packs read back as the firmware reads them (older, newer, a newer format, damaged, cut)" sh tests/lang_check.sh
     if [ -f build/emu/fm-arcave.wasm ]; then run link "the language packs on an FM-1 that has only English (the browser build without its packs): the card; FRANCAIS sent and kept; a byte spoiled, a pack cut off halfway, German for an older and a newer firmware, a newer format, the place emptied, a save from another FM-1; the browser game with all seven" node tests/langs_test.mjs; fi
     run link "Bluetooth on the Link pages: the packets (and against the FM-1's codec when it is in the tree), two made-up FM-1s by Bluetooth on the LOCAL and ONLINE pages' own scripts" node tests/ble_web_test.mjs

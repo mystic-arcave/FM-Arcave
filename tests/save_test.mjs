@@ -8,7 +8,7 @@
 // cannot take told apart beforehand and refused by the FM-1 itself; no FM-1 at all; and the FM-1's own spare copy:
 // made at power-on, and what it starts from when its save is gone.
 import { readFileSync } from "node:fs";
-import { Backups, Game, Fm1Save, fit, toFile, fromFile, fileName, looksLikeSave, crc32, AUTO_KEEP, played } from "../web/emu/saves.js";
+import { Backups, Game, Fm1Save, fit, toFile, fromFile, fileName, looksLikeSave, crc32, AUTO_KEEP, played, MP, readPlace, packRock } from "../web/emu/saves.js";
 const fail = (m) => { console.error("FAIL", m); process.exit(1); };
 const ok = (m) => console.log("ok  ", m);
 const WASM = readFileSync("build/emu/fm-arcave.wasm");
@@ -182,4 +182,31 @@ if (story(H) !== 0 || H.ex.web_about(5) || H.ex.web_about(0)) fail("with no save
 const J = await fm(S1, S2);
 if (lang(J) !== 0 || J.ex.web_about(5) || !same(spareOf(J), S1)) fail("a whole save did not win over an older spare, or the spare was not brought up to it");
 ok("the FM-1's spare copy: made from the save it starts from, started from when the save is gone (and the save written again), never in a whole save's way");
+// ---------------------------------------------------------------- each backup's rock, as the game draws it (prompt O2)
+{
+  const P = F.ex.web_save_part(3);                 // (the rock's mirror in the save: prof_save_t)
+  const dressed = S1.slice();
+  dressed.fill(0, P, P + 84); dressed[P] = 1; dressed[P + 1] = 1;
+  [..."PEBBLE"].forEach((c, i) => { dressed[P + 4 + i] = c.charCodeAt(0); });
+  new DataView(dressed.buffer).setUint32(P + 20, 345, true);
+  dressed[P + 28] = 1 << 2; dressed[P + 30] = 1 << 6; dressed[P + 44] = 2; dressed[P + 45] = 6;   // (TOADSTOOL and TOP HAT, bought and worn)
+  const inked = (r) => r.pic.reduce((n, c) => n + (c !== r.bg), 0);
+  const r1 = await game.rock(dressed, "save"), r0 = await game.rock(S1, "save");
+  if (!r1 || r1.bg !== 0xF81F || r1.worn.join() !== "TOADSTOOL,TOP HAT,JUST EYES,NO TRAIL" || r1.about.name !== "PEBBLE" || r1.about.tickets !== 345)
+    fail("a save backup's rock: " + JSON.stringify(r1 && { worn: r1.worn, about: r1.about }));
+  if (!r0 || r0.worn.join() !== "PLAIN ROCK,NO HAT,JUST EYES,NO TRAIL" || inked(r0) < 300 || inked(r1) <= inked(r0)) fail("the plain rock and the dressed one, drawn");
+  if (r0.pic.every((c, i) => c === r1.pic[i])) fail("a top hat and a toadstool stone drew the same picture as a plain rock");
+  // the same rock from its own backup (the place the game made of that save): the same picture, the same card
+  const { instance } = await WebAssembly.instantiate(WASM, {}), ex = instance.exports;
+  if (ex._initialize) ex._initialize();
+  new Uint8Array(ex.memory.buffer, ex.web_store(), dressed.length).set(dressed); ex.web_store_set(dressed.length);
+  new Uint8Array(ex.memory.buffer, ex.web_prof(), MP.LEN).fill(255);
+  ex.web_boot(); ex.web_save_now();
+  const pl = readPlace(new Uint8Array(ex.memory.buffer, ex.web_prof(), MP.LEN).slice()), rb = packRock(pl.prof.bytes, pl.songs && pl.songs.bytes);
+  const r2 = await game.rock(rb, "rock");
+  if (!r2 || !r2.pic.every((c, i) => c === r1.pic[i]) || r2.worn.join() !== r1.worn.join() || r2.about.tickets !== 345) fail("a rock backup did not draw as the save it came from");
+  const newer = rb.slice(); newer[4] = 2;            // (a newer game's format: not read, not drawn)
+  if (await game.rock(newer, "rock") !== null || await game.rock(new Uint8Array(40), "save") !== null) fail("a rock the game cannot read was drawn");
+}
+ok("each backup's rock drawn by the game itself: a save's and its own rock backup the same picture and card (TOADSTOOL, TOP HAT, 345 tickets), a plain rock another; one a newer game saved is not drawn");
 console.log("save_test: passed");

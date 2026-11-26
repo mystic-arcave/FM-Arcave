@@ -369,3 +369,52 @@ export async function backupAll(f, list, game, note = "before installing a firmw
   const r = rock ? list.add(rock, { from: "fm1", note, kind: "rock", about: rockAbout(rock) }) : null;
   return { save: s.b, rock: r ? r.b : null };
 }
+
+// ---------------------------------------------------------------- a backup's rock, as the game draws it (the SAVES page)
+// The game itself, started from the backup, draws its rock (web_rock_picture: the game's own picture, so the page keeps
+// no drawing of its own) and says what it wears. A rock backup is put in the game's place as it is; a save backup is the
+// game's save, whose rock the game makes into its place at its first save, as an FM-1 does after the update.
+// { pic (240 x 240 RGB565), bg (the background's colour), worn: [stone, hat, face, trail], about (rockAbout) }, or null
+// when the game cannot read it (a rock saved by a newer game: it is not drawn, as the game would play a guest)
+export const SHELF = ["STONE", "HAT", "FACE", "TRAIL"];
+Game.prototype.rock = async function (bytes, kind) {
+  this.mod = this.mod || await WebAssembly.compile(this.wasm);
+  const ex = (await WebAssembly.instantiate(this.mod, {})).exports;
+  if (ex._initialize) ex._initialize();
+  if (!ex.web_rock_picture) return null;
+  let place = new Uint8Array(MP.LEN).fill(255);
+  if (kind === "rock") {
+    const recs = unpackRock(bytes);
+    if (!recs || recs.some((r) => r.st !== "valid")) return null;
+    place = placeFrom(...recs.map((r) => r.bytes));
+  } else if (looksLikeSave(bytes) && bytes.length <= this.size) {
+    new Uint8Array(ex.memory.buffer, ex.web_store(), bytes.length).set(bytes); ex.web_store_set(bytes.length);
+  } else return null;
+  new Uint8Array(ex.memory.buffer, ex.web_prof(), MP.LEN).set(place);
+  ex.web_boot();
+  if (kind !== "rock") ex.web_save_now();         // (the save's rock into the place, as the move does)
+  const pic = new Uint16Array(ex.memory.buffer, ex.web_rock_picture(), 240 * 240).slice();
+  const str = (p) => { const u = new Uint8Array(ex.memory.buffer, p, 32); let s = ""; for (const c of u) { if (!c) break; s += String.fromCharCode(c); } return s; };
+  const worn = SHELF.map((_, i) => str(ex.web_rock_worn(i)));
+  const pl = readPlace(new Uint8Array(ex.memory.buffer, ex.web_prof(), MP.LEN).slice());
+  const about = pl.prof ? rockAbout(packRock(pl.prof.bytes, pl.songs && pl.songs.bytes)) : { ok: false, rock: true };
+  return { pic, bg: pic[0], worn, about };
+};
+// a picture of the rock for a page: the part of the game's picture that is not background, with a margin, onto a
+// canvas (each pixel of the game a square of the page's pixels: crisp, as the FM-1's screen)
+export function rockCanvas(canvas, r, scale = 2) {
+  let x0 = 240, y0 = 240, x1 = -1, y1 = -1;
+  for (let y = 0; y < 240; y++) for (let x = 0; x < 240; x++) if (r.pic[y * 240 + x] !== r.bg) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) { x0 = 80; y0 = 80; x1 = 159; y1 = 159; }
+  const m = 4, w = x1 - x0 + 1 + 2 * m, h = y1 - y0 + 1 + 2 * m;
+  canvas.width = w; canvas.height = h;
+  canvas.style.width = w * scale + "px"; canvas.style.height = h * scale + "px"; canvas.style.imageRendering = "pixelated";
+  const ctx = canvas.getContext("2d"), img = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const sx = x0 - m + x, sy = y0 - m + y, c = sx >= 0 && sx < 240 && sy >= 0 && sy < 240 ? r.pic[sy * 240 + sx] : r.bg, o = (y * w + x) * 4;
+    if (c === r.bg) { img.data[o + 3] = 0; continue; }
+    img.data[o] = (c >> 11 & 31) * 255 / 31; img.data[o + 1] = (c >> 5 & 63) * 255 / 63; img.data[o + 2] = (c & 31) * 255 / 31; img.data[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas;
+}

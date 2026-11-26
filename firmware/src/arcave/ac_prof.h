@@ -78,6 +78,7 @@ static int ks_tick(void);                        /* 1: it is up, and took this f
 static int ks_up(void);
 static void ks_draw(void);
 static uint32_t pr_other_n(void);                /* the profile's things only other games know (the card) */
+static int pr_claimed(void);                     /* the rock's name is its account's (the site's ACCOUNT page): the card's mark */
 
 static int pf_cat_n(int cat) { int32_t i, n = 0; for (i = 0; i < PF_NITEM; i++) if (PF_ITEMS[i].cat == cat) n++; return n; }
 static const pf_item_t *pf_item(int cat, int kind)

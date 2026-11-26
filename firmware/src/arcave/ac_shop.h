@@ -252,6 +252,11 @@ static void card_draw(void)
     int32_t st = ts(3, 4), a = ts(1, 2), used, y, i, n, rh, ls;
     grect(0, 0, AC_W, AC_H, th->bg);
     used = gfit(120, 6 + 2 * st, 232, pf.name, th->caps[3], st);
+    if (pr_claimed()) {                          /* its account's name (the site's ACCOUNT page): a small mark after it */
+        int32_t mx = 120 + gtextw(pf.name, used) / 2 + 4 + used, my = 6 + 2 * st + 5 * used / 2;
+        gdisc(mx + 2 * used, my, 2 * used + 1, th->caps[2]);
+        gline(mx + used, my, mx + 2 * used, my + used, th->bg); gline(mx + 2 * used, my + used, mx + 3 * used + 1, my - used, th->bg);
+    }
     y = 6 + 2 * st + 5 * used + 6;
     grect(8, y, 224, 1, th->mute);
     deco_rock(56, y + 44, 700, tsin(tm, 20, 0) >> 6, (tm % 3100u) < 150u ? 30 : 256, pf.eq, tm);

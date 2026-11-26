@@ -95,6 +95,18 @@ static void pr_stamp(prof_save_t *m, uint32_t gen, int good)
 }
 static uint32_t pr_live_gen(void) { return mp.prof >= 0 ? mp.s[mp.prof].gen : 0u; }
 static uint32_t pr_other_n(void) { return PR_SHOW_OTHER ? pr.other : 0u; }
+/* the profile's ACCOUNT section (written by the site's ACCOUNT page after a claim: the claimed name 16, the account's
+ * number 4, its state 1 (1 claimed), 3 reserved): claimed, and still under that name. Shown on the player's own card
+ * only (docs/ACCOUNT.md, choice 3): the section is plain bytes anyone could write, so it proves nothing to anyone else;
+ * the game never asks the server and nothing in it depends on an account */
+static int pr_claimed(void)
+{
+    uint32_t l = 0, i;
+    const uint8_t *s = pr_n ? mp_sec(pr_body, pr_n, MPT_ACCOUNT, 0, &l) : 0;
+    if (!s || l < 21u || s[20] != 1u) return 0;
+    for (i = 0; i < 16u; i++) if ((uint8_t)pf.name[i] != s[i]) return 0;
+    return pf_named();
+}
 
 /* ---------------------------------------------------------------- the rock: pf <-> the profile's sections */
 static uint32_t pr_crystals_won(void)            /* CRYSTAL ROAD's crystals, all won so far */

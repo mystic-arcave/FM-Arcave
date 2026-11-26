@@ -7,9 +7,57 @@ asks for it, and a player who never opens the site's account page loses nothing.
 Ben's words (2026-11-25): "players should be able to create an online account for one of their rock profiles that goes
 through the github page. Users will have to sign up by email where they can opt in for a monthly email. It becomes an
 ongoing mystic arcave rock account, so duplicate names can't exist when you create the account. The online component
-should be totally optional though." That is his. Everything else here is the F3 session's specification (2026-11-26),
-for Ben to decide on before anything is built (prompt O2, part 2). **Nothing is built, deployed or sent.** His choices
-are at the end.
+should be totally optional though." That is his. Everything else here is the F3 session's specification (2026-11-26).
+On 2026-11-26 Ben answered the choices: "Yes, use them" (every recommendation below), and it was **built the same day,
+locally only** (prompt O2): see [Built](#built-2026-11-26). **Nothing is deployed, and no email has been sent.**
+
+## Built (2026-11-26)
+
+Uncommitted at first, never deployed. Every choice at the end is built as recommended (Ben: "Yes, use them").
+
+| | where |
+|---|---|
+| the server: one handler for both hosts, every request and rule of this document | `server/account.mjs` |
+| its database (D1 in the Worker, SQLite under Node) | `server/account-schema.sql` |
+| on Cloudflare, beside the lobby: **not deployed** | `server/account-worker.mjs`, `server/account.toml` |
+| on one computer: Node's own SQLite and a **stand-in mailer** that writes each email to `build/account-mail.txt` and sends nothing | `server/account-node.mjs` (`node --experimental-sqlite server/account-node.mjs`) |
+| the ACCOUNT page: bring the rock, the age question, the code, claim, the account's view (every button of "The page and the game"), the privacy text | `web/site/account/index.html`, `web/site/account/account.js` |
+| the claim in the rock (the profile's ACCOUNT section, written by the page with the profile's own put-back) and the mark on the player's own card | `account.js` `withClaim`; `ac_profrec.h` `pr_claimed`, `ac_shop.h` `card_draw` |
+| the test: a local server with the test's own clock, driven by the page's own code | `tests/account_test.mjs` (`sh tests/account_test.sh`) |
+
+**How it was built, where this document left room**:
+
+- **The address is kept in one place**: the account's row (and a waiting email change). Codes and sessions keep only a
+  hash of it, so a session is not one more copy of anyone's address. This keeps less than the table above allows.
+- **Signing in and claiming are two steps**: the code (or the link's button) gives a session for an address; CLAIM
+  then names the rock, sending the address again (the server holds only its hash), the age question's YES and the
+  monthly tick box. The sign-in link's page hands the session to the ACCOUNT page in the address's `#` part, which the
+  page takes and wipes; it never goes to a server.
+- **The name claimed is the rock's own name**, read from the rock brought to the page; CHANGE NAME offers the rock's
+  new name after it is renamed in the game. A rock with no name yet is told to be named in the game first.
+- **The claim's mark** goes on the player's own card only while the rock's name is the claimed one; the page writes
+  state 0 into a rock whose claim it knows to be stale (an account of this address moved to another rock, or renamed).
+- **The monthly email's way out**: a link signed with a server secret (`unsubLink`), whose page has one button, and
+  which also takes the one-click POST of `List-Unsubscribe-Post`. The server never sends the monthly email: Ben does,
+  from the provider's tool, with that link in each.
+- **Taking a name back** (choice 9): by hand, on the database (`npx wrangler d1 execute fm-arcave-account --remote
+  --command "UPDATE accounts SET ..."`), then an email to the person; there is no admin page.
+- **The ACCOUNT page is not in the site's menu** until the account opens: it says "not open yet" while it has no server.
+
+**Placeholders, each waiting for Ben** (nothing is chosen for him):
+
+| what | where |
+|---|---|
+| the domain the mail comes from, and the sender address on it | `server/account.toml` `MAIL_FROM` (empty: the Worker answers "not open yet" and sends nothing) |
+| the mail provider, and its API in the Worker | `server/account-worker.mjs` `mailer()` (throws "no mail provider is set up yet") |
+| the provider's key, the server's secrets (link signing, the IP hashes' salt), Turnstile's secret | `wrangler secret put MAIL_KEY / SECRET / IP_SALT / TURNSTILE_SECRET` (never in the repo) |
+| Turnstile's site key on the page | `web/site/account/account.js` `TURNSTILE_SITE_KEY` (empty: no human check shown) |
+| the D1 database's id | `server/account.toml` `database_id` |
+| the Worker's address in the page | `web/site/account/account.js` `SERVER` (empty: "not open yet") |
+| the privacy text's contact address, and Ben's approval of the text (and of a lawyer where he lives) | `web/site/account/index.html` `#contact` |
+| the postal address for the monthly email's footer (CAN-SPAM) | Ben's monthly emails (not sent from here) |
+| the list of rude words in the seven languages | `server/account.mjs` `RUDE` (empty) |
+| the ACCOUNT link in the site's menu | every page's `<nav>`, once the account is open |
 
 Contents: [in short](#in-short) · [claiming a name](#claiming-a-name) · [proving the email](#proving-the-email-without-a-password) ·
 [the monthly email](#the-monthly-email) · [what is stored](#what-is-stored-and-what-is-never-stored) ·
