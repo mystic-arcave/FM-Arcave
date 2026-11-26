@@ -122,7 +122,7 @@ h2+p{margin-top:16px;color:var(--mute)}
 </div>
 <script type="module">
 import { Backups, Game, Fm1Save, fit, toFile, fromFile, fileName, b64, unb64, looksLikeSave, SAVE_KEY, STORY, played,
-  PROF_KEY, MP, readPlace, packRock, rockAbout, rockPieces } from "../emu/saves.js";
+  PROF_KEY, MP, readPlace, packRock, rockAbout, rockPieces, SONG_ROLE } from "../emu/saves.js";
 import { bleAccess } from "../emu/remote.js";
 import { BlePorts, bleSay } from "../emu/ble.js";
 const $ = (id) => document.getElementById(id);
@@ -148,7 +148,7 @@ function facts(a) {
     if (!a.ok) return a.newer ? ["SAVED BY A NEWER MYSTIC ARCAVE GAME THAN THIS PAGE: KEPT WHOLE, NOT READ"] : ["THIS PAGE CANNOT READ WHAT IS IN IT"];
     const f = [a.tickets + (a.tickets === 1 ? " TICKET" : " TICKETS"), a.owned + (a.owned === 1 ? " THING" : " THINGS") + " BOUGHT"];
     if (a.crystals) f.push(a.crystals + (a.crystals === 1 ? " CRYSTAL" : " CRYSTALS"));
-    a.songs.forEach((n, i) => { if (n) f.push("SONG " + (i + 1) + ": " + n); });
+    a.songs.forEach((n) => { if (n) f.push(n); });
     if (a.other) f.push("+" + a.other + " FROM OTHER GAMES");
     return f;
   }
@@ -186,7 +186,7 @@ function row(b) {
     const t = el("div", "ticks"), songs = (a && a.songs) || [null, null];
     songs.forEach((n, i) => {
       const l = el("label"), c = el("input"); c.type = "checkbox"; c.checked = !!n; c.disabled = !n; c.dataset.song = i;
-      l.append(c, document.createTextNode("SONG " + (i + 1) + ": " + (n || "NONE IN THIS BACKUP"))); t.appendChild(l);
+      l.append(c, document.createTextNode(SONG_ROLE[i] + (n ? "" : ": NONE IN THIS BACKUP"))); t.appendChild(l);
     });
     ask.insertBefore(t, ask.lastChild);
   }));

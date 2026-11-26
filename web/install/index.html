@@ -54,6 +54,10 @@ label.lg select{font:400 13px/1.2 var(--pix);letter-spacing:.06em;background:#00
       <h2>CONNECT</h2>
       <p>Plug the FM-1 into this computer, switch it on, and close any other program that uses it (a DAW, another installer). Then let this page use MIDI when the browser asks.</p>
       <div class="row"><button class="btn" id="find">FIND MY FM-1</button><span id="dev">Not connected</span></div>
+      <div id="bk" hidden style="margin-top:16px">
+        <p>Before anything is written: copy what this FM-1 holds into this browser. The game's save (the story, the scores, the music room) and the rock with its two songs, the JUKEBOX SONG and the MUSIC ROOM SONG, are kept on the <a href="../save/">SAVES</a> page, to put back whenever you like. Another Mystic Arcave firmware keeps the rock on the FM-1, but not FM-ARCAVE's story.</p>
+        <div class="row"><button class="btn" id="bkgo">BACK UP MY FM-1 FIRST</button><span id="bksay"></span></div>
+      </div>
     </div></li>
     <li><div>
       <h2>INSTALL</h2>
@@ -73,6 +77,7 @@ label.lg select{font:400 13px/1.2 var(--pix);letter-spacing:.06em;background:#00
   <div>
     <details><summary>THE WAY BACK</summary>
       <p>Any other firmware installs over FM-ARCAVE the usual way: the <a href="https://thefirmwarehub.com">Firmware Hub</a>, another firmware's installer, or M-VAVE's own updater with the official file.</p>
+      <p>Before you do, FIND MY FM-1 above and BACK UP MY FM-1 FIRST. Another Mystic Arcave game finds your rock, its tickets, everything bought and its two songs where FM-ARCAVE left them on the FM-1; FM-ARCAVE's own story and scores are kept only by that backup, and the stock firmware may not keep the rock either. Coming back to FM-ARCAVE, the SAVES page puts the game back.</p>
       <p>If the FM-1 does not start, hold OCT- while switching it on. That is the USB rescue: no sound, only the updater, and this page (or any installer) can reach it. If an install was cut off, plug in again and press INSTALL: the FM-1 stays in update mode until one finishes.</p>
     </details>
     <details><summary>WHERE THIS STANDS</summary>
@@ -87,6 +92,7 @@ label.lg select{font:400 13px/1.2 var(--pix);letter-spacing:.06em;background:#00
 import { Updater } from "../lib/fm1ota.js";
 import { productOf, logicalImage } from "../lib/fm1pkg.js";
 import { Fm1Langs, parsePack, packChoice, ourPacks, WHY } from "../emu/langs.js";
+import { Backups, Game, Fm1Save, backupAll } from "../emu/saves.js";
 const META = /*META*/{ version: "dev", product: "FM-1_960", pkg: "../firmware/fm-arcave.fwsc" }/*META*/;
 const $ = (id) => document.getElementById(id);
 const log = (s) => { $("log").textContent += s + "\n"; };
@@ -155,10 +161,35 @@ $("find").addEventListener("click", async () => {
       const loader = /^ota-/i.test(dev.id.model);
       $("dev").textContent = loader ? "An FM-1 waiting in update mode: INSTALL finishes it." : dev.id.text === META.product ? "FM-1 found. It already runs this version of FM-ARCAVE." : "FM-1 found, running " + dev.id.text + ".";
       found = true;
+      $("bk").hidden = loader;                   /* (an FM-1 running a firmware: offer to back it up before anything is written) */
       log("device: " + dev.id.text + " on " + dev.name);
     }
   } catch (e) { $("dev").textContent = String(e.message || e); found = false; }
   ready();
+});
+// BACK UP MY FM-1 FIRST (docs/PROFILE.md, choice 13): the game's save and the rock, over PLAY WITH MY FM-1's link, kept in
+// the SAVES page's list; the FM-1 is itself again afterwards. An FM-1 that does not run FM-ARCAVE does not answer
+$("bkgo").addEventListener("click", async () => {
+  if (busy) return;
+  busy = true; ready(); $("bkgo").disabled = true;
+  const said = (s) => { $("bksay").textContent = s; };
+  said("Reading your FM-1's save and rock... Leave the cable in.");
+  let t = 0;
+  try {
+    const f = new Fm1Save(await access());
+    t = setInterval(() => f.tick(), 20);
+    const game = new Game(await (await fetch("../emu/fm-arcave.wasm")).arrayBuffer());
+    const r = await backupAll(f, new Backups(localStorage), game);
+    said("Backed up: the game's save" + (r.rock ? " and the rock with its songs" : " (this FM-ARCAVE keeps the rock inside it)") + ". They are on the SAVES page.");
+    log("backup: the save" + (r.rock ? " and the rock" : "") + " kept in this browser");
+  } catch (e) {
+    const m = String(e && e.message || e);
+    said(m === "absent" ? "No FM-ARCAVE answered: this FM-1 runs another firmware (or an FM-ARCAVE older than 0.22), and there is no FM-ARCAVE game on it to back up."
+      : m === "unread" ? "The save that came is not one this page can read. Nothing was kept."
+      : /quota|storage|full/i.test(m) ? "This browser's storage for the site is full: make room on the SAVES page, then try again."
+      : "The link broke before everything was read. Nothing was kept; try again.");
+    log("backup: " + m);
+  } finally { if (t) clearInterval(t); busy = false; $("bkgo").disabled = false; ready(); }
 });
 $("go").addEventListener("click", async () => {
   busy = true; ready(); $("bar").value = 0;

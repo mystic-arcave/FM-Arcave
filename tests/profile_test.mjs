@@ -10,7 +10,7 @@
 // SAVES page's code), a song ticked and one not; put back into the browser's game; a game backup put back leaving the
 // rock as it is; a page's play kept into the rock once, not twice.
 import { readFileSync } from "node:fs";
-import { Game, Fm1Save, MP, readPlace, sections, songsOf, songName, packRock, unpackRock, rockAbout, rockPieces, placeFrom, placeChanges } from "../web/emu/saves.js";
+import { Game, Fm1Save, Backups, backupAll, MP, readPlace, sections, songsOf, songName, packRock, unpackRock, rockAbout, rockPieces, placeFrom, placeChanges } from "../web/emu/saves.js";
 const fail = (m) => { console.error("FAIL", m); process.exit(1); };
 const ok = (m) => console.log("ok  ", m);
 const WASM = readFileSync("build/emu/fm-arcave.wasm");
@@ -88,8 +88,8 @@ for (const [ver, s] of Object.entries(OLD)) {
     fail(`${ver}: owned, worn or keys: ${owned(b, 0)} ${owned(b, 1)} ${owned(b, 4)} ${worn(b, 0)} ${worn(b, 1)} ${sec(b, 6)[0]}`);
   const g = pl.songs && songsOf(pl.songs.body);
   if (!g || !g[0] || !g[1]) fail(`${ver}: the songs were not moved`);
-  if (songName(g[0]) !== "SONG 1" || g[0][1] !== 1 || le16(g[0], 24 + 4) !== 4 || g[0][21] !== 1 || le16(g[0], 14) !== 900) fail(`${ver}: song 1 (the jukebox's)`);
-  if (songName(g[1]) !== "SONG 2" || g[1][1] !== 2 || g[1][21] !== 2 || le16(g[1], 16) !== 4 * 384 || g[1][19] !== 9 || g[1][20] !== 1) fail(`${ver}: song 2 (the room's loop): ${[...g[1].subarray(0, 24)]}`);
+  if (songName(g[0]) !== "" || g[0][1] !== 1 || le16(g[0], 24 + 4) !== 4 || g[0][21] !== 1 || le16(g[0], 14) !== 900) fail(`${ver}: song 1 (the jukebox's)`);
+  if (songName(g[1]) !== "" || g[1][1] !== 2 || g[1][21] !== 2 || le16(g[1], 16) !== 4 * 384 || g[1][19] !== 9 || g[1][20] !== 1) fail(`${ver}: song 2 (the room's loop): ${[...g[1].subarray(0, 24)]}`);
   {   // the room's song: ROOTS' hits unpitched (128 + the sound), the RACK's the room's own notes, in time order, extras kept
     const p0 = 24, n0 = le16(g[1], p0 + 4), e0 = p0 + g[1][p0], p1 = e0 + n0 * 6, n1 = le16(g[1], p1 + 4), e1 = p1 + g[1][p1];
     if (g[1][p0 + 1] !== 2 || g[1][p1 + 1] !== 1 || le16(g[1], p1 + 2) !== 4 || n0 !== 2 || n1 !== 3) fail(`${ver}: the room's parts: roles, instrument, hits`);
@@ -293,7 +293,7 @@ let BACKUP;
   f.close(); run(400);
   BACKUP = packRock(prof, songs);
   const a = rockAbout(BACKUP);
-  if (!a.ok || a.name !== "PEBBLE" || a.tickets !== 345 || a.crystals !== 5 || a.songs[0] !== "SONG 1" || a.songs[1] !== "SONG 2" || a.owned !== 3) fail("BACK UP MY ROCK: " + JSON.stringify(a));
+  if (!a.ok || a.name !== "PEBBLE" || a.tickets !== 345 || a.crystals !== 5 || a.songs[0] !== "JUKEBOX SONG" || a.songs[1] !== "MUSIC ROOM SONG" || a.owned !== 3) fail("BACK UP MY ROCK: " + JSON.stringify(a));
   if (!same(prof, readPlace(MOVED.place).prof.bytes) || unpackRock(BACKUP).length !== 2) fail("the profile's record did not come over as written");
   // another rock (GLOW THREAD's MOSS and its two songs) put back, song 1 ticked, song 2 not
   const other = packRock(record(1, GLOW, 3), record(2, SONGS, 4)), pieces = rockPieces(other, [true, false]);
@@ -304,7 +304,7 @@ let BACKUP;
   f.close(); run(2500);
   const p = readPlace(placeOf(F)), g = songsOf(p.songs.body);
   if (!same(sec(p.prof.body, 0x60, 2), U(2, 0, 0x11, 0x22, 0x33)) || F.ex.web_about(2) !== 200) fail("PUT BACK: the FM-1's rock is not the backup's");
-  if (songName(g[0]) !== "THREAD" || songName(g[1]) !== "SONG 2") fail(`PUT BACK: song 1 ${songName(g[0])} (ticked), song 2 ${songName(g[1])} (not ticked: stays)`);
+  if (songName(g[0]) !== "THREAD" || songName(g[1]) !== "" || g[1][21] !== 2) fail(`PUT BACK: song 1 ${songName(g[0])} (ticked), song 2 ${songName(g[1])} (not ticked: stays)`);
   // a game backup (no stamp) put back: the rock stays as it is (choice 9)
   f = open(F);
   await settle(f.read(), "reading before a game backup");
@@ -326,7 +326,7 @@ ok("BACK UP MY ROCK over the link: its two records as written; PUT BACK another 
 {
   const r = await game.rockPut(MOVED.store, MOVED.place, rockPieces(packRock(record(1, GLOW, 3), record(2, SONGS, 4)), [false, true]));
   const p = readPlace(r.place), g = songsOf(p.songs.body);
-  if (r.r !== 1 || !same(sec(p.prof.body, 0x20), U(9, 9, 9, 9, 9)) || songName(g[0]) !== "SONG 1" || songName(g[1]).trim() !== "ROAD") fail("into the browser's game: " + r.r + " " + songName(g[0]) + "|" + songName(g[1]));
+  if (r.r !== 1 || !same(sec(p.prof.body, 0x20), U(9, 9, 9, 9, 9)) || songName(g[0]) !== "" || songName(g[1]).trim() !== "ROAD") fail("into the browser's game: " + r.r + " " + songName(g[0]) + "|" + songName(g[1]));
   const ch = placeChanges(MOVED.place, r.place);
   if (ch.length !== 2 || ch[0][0] !== 65 || ch[1][0] !== 67) fail("what changed, for the FM-1 at the end of PLAY: " + ch.map((x) => x[0]));
   if (placeChanges(r.place, r.place).length) fail("nothing changed, yet something to send");
@@ -340,14 +340,55 @@ ok("PUT BACK into the browser's game (by the game itself: song 2 ticked); what P
   tap(6);                                          // EDIT: the pool's menu
   for (let i = 0; i < 25; i++) { f.ex.web_enc(0, 1); play(f, 50); }   // (SELECT down to its last rows)
   for (let i = 0; i < 2; i++) { f.ex.web_enc(0, -1); play(f, 50); }  // (up two: KEEP AS A SONG)
-  tap(12);                                         // PLAY: the chooser (songs 1 and 2 both there: song 1 marked)
-  f.ex.web_enc(0, 1); play(f, 60);                 // (song 2)
-  tap(12); tap(12);                                // PLAY: "replace it?", PLAY: yes
+  tap(12);                                         // PLAY: the MUSIC ROOM SONG is there already, so it asks first
+  tap(12);                                         // PLAY: yes
   play(f, 300);
   const g = songsOf(readPlace(placeOf(f)).songs.body);
-  if (songName(g[0]) !== "SONG 1" || g[0][21] !== 1 || songName(g[1]) !== "SONG 2" || g[1][21] !== 2 || g[1][1] !== 2) fail(`the pool's KEEP AS A SONG: ${songName(g[0])} from ${g[0][21]}, ${songName(g[1])} from ${g[1][21]}, ${g[1][1]} parts`);
+  if (g[0][21] !== 1 || g[1][21] !== 2 || g[1][1] !== 2) fail(`the pool's KEEP AS A SONG: ${songName(g[0])} from ${g[0][21]}, ${songName(g[1])} from ${g[1][21]}, ${g[1][1]} parts`);
   if (!same(g[0], songsOf(readPlace(MOVED.place).songs.body)[0])) fail("song 1 was not kept as it was");
   if (!(about(f, 6) > readPlace(MOVED.place).songs.gen)) fail("the songs' record was not written again");
 }
-ok("KEEP AS A SONG at the pool's menu: the room's loop (two places that have hits) kept as song 2 after asking, song 1 untouched");
+ok("KEEP AS A SONG at the pool's menu: the room's loop (two places that have hits) kept as the MUSIC ROOM SONG after asking, the JUKEBOX SONG untouched");
+// ---------------------------------------------------------------- 11. MY SONG in the jukebox: the JUKEBOX SONG, the MUSIC ROOM SONG
+{
+  const roomBytes = (f) => storeOf(f).subarray(R, P);   // (the room as the save keeps it: never touched out of the room)
+  const f = await fm(MOVED.store, MOVED.place); play(f, 2500);
+  f.ex.web_to_cave(); play(f, 300);
+  f.ex.web_enc(1, -1); play(f, 200);               // ALGORITHM back from the first tune: the last of the list, the MUSIC ROOM SONG
+  if (about(f, 4) !== 2 || !about(f, 10)) fail(`ALGORITHM back: MY SONG ${about(f, 4)}, through the room's instruments ${about(f, 10)}`);
+  play(f, 5000);
+  if (about(f, 8) < 5) fail(`the MUSIC ROOM SONG gave out ${about(f, 8)} hits to the room's instruments in 5 s (5 a loop)`);
+  f.ex.web_enc(1, -1); play(f, 200);
+  if (about(f, 4) !== 1 || about(f, 10)) fail(`ALGORITHM back again: the JUKEBOX SONG (${about(f, 4)}), in the jukebox's voice (room ${about(f, 10)})`);
+  f.ex.web_save_now(); play(f, 100);
+  if (!same(roomBytes(f), MOVED.store.subarray(R, P))) fail("playing the MUSIC ROOM SONG changed the room in the save");
+  // a song whose loaded instrument (17) is in no place here: its hits played by the firmware's own instrument of that place
+  const pl = readPlace(MOVED.place), body = pl.songs.body.slice();
+  const off = 8 + songsOf(body)[0].length + 24;   // (song 2's first part's head in the songs' body)
+  w16(body, off + 2, 17); body[off + 1] = 4;
+  const place2 = placeFrom(pl.prof.bytes, record(2, body, pl.songs.gen + 1, 1));
+  const h = await fm(MOVED.store, place2); play(h, 2500); h.ex.web_to_cave(); play(h, 300); h.ex.web_enc(1, -1); play(h, 4000);
+  if (about(h, 9) !== 1 || about(h, 8) < 5) fail(`a missing instrument: ${about(h, 9)} part(s) played by the place's own, ${about(h, 8)} hits`);
+  // no MUSIC ROOM SONG kept: not in the list (ALGORITHM back from the first tune: the JUKEBOX SONG)
+  const only = placeFrom(pl.prof.bytes, record(2, (() => { const b = new Uint8Array(4 + songsOf(pl.songs.body)[0].length); b[0] = 0; w16(b, 2, b.length - 4); b.set(songsOf(pl.songs.body)[0], 4); return b; })(), pl.songs.gen + 1, 1));
+  const j = await fm(MOVED.store, only); play(j, 2500); j.ex.web_to_cave(); play(j, 300); j.ex.web_enc(1, -1); play(j, 200);
+  if (about(j, 4) !== 1) fail(`no MUSIC ROOM SONG kept: ALGORITHM back gave MY SONG ${about(j, 4)}, not the JUKEBOX SONG`);
+}
+ok("MY SONG in the jukebox: the MUSIC ROOM SONG through the room's own instruments (its hits given to them, the room in the save untouched); a loaded instrument missing: the place's own plays its part; the JUKEBOX SONG in the jukebox's voice; no MUSIC ROOM SONG kept: not in the list");
+// ---------------------------------------------------------------- 12. the install page: everything backed up before another firmware
+{
+  const F = await fm(MOVED.store, MOVED.place); run(1500);
+  const mem = new Map(), storage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
+  const list = new Backups(storage, () => 1764150000000);
+  const f = open(F);
+  const got = await settle(backupAll(f, list, game), "BACK UP BEFORE INSTALLING");
+  run(500);
+  const l = list.list();
+  if (l.length !== 2 || !got.save || !got.rock || got.rock.kind !== "rock" || got.save.kind) fail("the install page's backup: " + JSON.stringify(l.map((b) => [b.kind, b.note])));
+  if (!same(list.bytes(got.save.id), storeOf(F)) || got.rock.about.name !== "PEBBLE" || got.rock.about.songs[1] !== "MUSIC ROOM SONG") fail("the install page's backup: not the FM-1's save and rock");
+  if (got.save.note !== "before installing a firmware" || got.save.auto) fail("the install page's backup is not marked as made before installing, by hand");
+  if (F.ex.web_remote() & 1) fail("the FM-1 was not let go after the backup");
+  link = null;
+}
+ok("the install page's BACK UP FIRST: the FM-1's save and its rock with both songs, kept in the SAVES page's list, marked before installing; the FM-1 itself again");
 console.log("profile_test: passed");

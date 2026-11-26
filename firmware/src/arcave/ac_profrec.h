@@ -23,7 +23,7 @@
 #define PR_MOVE_SONGS 1                          /* 5: at the move, the jukebox's song is song 1 and the room's loop song 2 */
 #define PR_SHOW_OTHER 1                          /* 7: the profile card says how many things only other games know */
 #define PR_GUEST 1                               /* 8: a rock saved by a newer game: played as a guest, nothing kept (0: ... ) */
-#define PR_SONG_NAME "SONG "                     /* 11: a song's name: this and its number (names are not translated) */
+/* (11: the songs' names are their roles, Ben 2026-11-26: song 1 the JUKEBOX SONG, song 2 the MUSIC ROOM SONG; texts) */
 /* (6, item names translated: ac_prof.h pf_item_name; 9, a game backup leaves the rock: pr_keep below and the SAVES page;
  *  10, a song too long is refused: pr_piece; 12, where songs are kept and played: ks_ and ps_ below; 13, 14: as written) */
 
@@ -281,13 +281,11 @@ static int pr_boot(void)                         /* the banner to show (a text),
 static int32_t pr_song_take(uint8_t *g, uint32_t max);
 static int32_t pr_song_loop(uint8_t *g, uint32_t max, const room_save_t *s);
 static void ps_stop(void);
-static void pr_song_name(uint8_t *g, uint32_t slot)   /* "SONG 1": its default name (choice 11) */
+static void pr_song_name(uint8_t *g, uint32_t slot)   /* (the head's name stays empty: a song is known by its slot's role) */
 {
-    static const char NM[] = PR_SONG_NAME;
     uint32_t i;
+    (void)slot;
     for (i = 0; i < 12u; i++) g[2 + i] = 0;
-    for (i = 0; i < sizeof NM - 1u && i < 10u; i++) g[2 + i] = (uint8_t)NM[i];
-    g[2 + i] = (uint8_t)('1' + slot);
 }
 /* (save_now) the profile written if it changed, the songs moved or emptied; the mirror and its stamp into the save */
 static void pr_save(void)
@@ -426,7 +424,7 @@ static int32_t pr_song_loop(uint8_t *g, uint32_t max, const room_save_t *s)
     uint32_t i, j, k, np = 0, at = 24u, n = 0;
     if (!s || (s->ver != ROOM_VER && s->ver != 1u) || !s->loop_n || s->loop_n > RL_N) return 0;
     for (i = 0; i < RI_N; i++) { for (k = 0; k < s->loop_n; k++) if ((s->loop[k].ik >> 4) == i) break; np += k < s->loop_n; }
-    if (24u + np * 25u + 6u * s->loop_n > max) return -1;
+    if (24u + np * 26u + 6u * s->loop_n > max) return -1;
     pr_put_head(g, np, s->bpm, (uint32_t)(s->bars == 1 || s->bars == 2 || s->bars == 8 ? s->bars : 4) * TICKS_BAR, s->root % 12u, s->scale % RSC_N, MPM_ROOM);
     for (i = 0; i < RI_N; i++) {
         const uint8_t *st = s->strip[i];         /* lvl, pan, echo, rev, drv, tone, mute, solo */
@@ -435,10 +433,11 @@ static int32_t pr_song_loop(uint8_t *g, uint32_t max, const room_save_t *s)
         for (n = 0, k = 0; k < s->loop_n; k++) if ((s->loop[k].ik >> 4) == i) idx[n++] = (uint8_t)k;
         if (!n) continue;
         for (k = 1; k < n; k++) for (j = k; j > 0 && s->loop[idx[j - 1]].t > s->loop[idx[j]].t; j--) { uint8_t x = idx[j]; idx[j] = idx[j - 1]; idx[j - 1] = x; }
-        pr_put_part(g, at, (act & IK_LOADED) ? MPR_OTHER : ROLE[i], inst, n, 6, MPX_ROOMHIT, st[0], st[1], 13);
+        pr_put_part(g, at, (act & IK_LOADED) ? MPR_OTHER : ROLE[i], inst, n, 6, MPX_ROOMHIT, st[0], st[1], 14);
         for (k = 0; k < 4u; k++) { g[at + 12 + k] = r->k[k]; g[at + 16 + k] = r->env[k]; }
         g[at + 20] = (uint8_t)(r->oct + 2); g[at + 21] = st[2]; g[at + 22] = st[3]; g[at + 23] = st[4]; g[at + 24] = st[5];
-        at += 25u;
+        g[at + 25] = (uint8_t)i;                 /* (the place it stood in: a missing loaded instrument is played by that place's own) */
+        at += 26u;
         for (k = 0; k < n; k++) {
             const rev_t *e = &s->loop[idx[k]];
             const uint8_t *sc = RSC[s->scale % RSC_N];
@@ -479,9 +478,11 @@ static int pr_song_put(uint32_t s, const uint8_t *d, uint32_t n)
 
 /* ---------------------------------------------------------------- MY SONG 1 and 2, played by the jukebox (choice 12) */
 static const uint8_t *volatile ps_g;             /* the song playing, its bytes in the place (0: none) */
+static volatile uint8_t pz_on;                   /* its room parts are played by the room's own instruments (pz_frame) */
+static void pz_setup(const uint8_t *g);
 static volatile uint32_t ps_t0, ps_len;
 static uint8_t ps_which;                         /* 1 + the song playing */
-static void ps_stop(void) { ps_g = 0; ps_which = 0; }
+static void ps_stop(void) { ps_g = 0; ps_which = 0; pz_on = 0; }
 static int ps_start(uint32_t s)
 {
     uint32_t n = 0, len, at, k;
@@ -498,18 +499,11 @@ static int ps_start(uint32_t s)
     }
     ps_len = len ? len : TICKS_BAR; ps_t0 = tr_tick + 1u; ps_which = (uint8_t)(s + 1u);
     tr_bpm_q8 = (uint32_t)iclamp((int32_t)mp_le16(g + 14), 300, 3000) * 256u / 10u;
+    pz_setup(g);
     ps_g = g;
     return 1;
 }
-static const char *ps_name(uint32_t s)           /* a song's name, for the banner */
-{
-    static char nm[13];
-    uint32_t i;
-    const uint8_t *g = pr_song_get(s, 0);
-    for (i = 0; i < 12u; i++) nm[i] = g ? (char)g[2 + i] : 0;
-    nm[12] = 0;
-    return nm;
-}
+static const char *ps_name(uint32_t s) { return TR(s ? T_SONG_ROOM : T_SONG_JUKE); }   /* a song by its slot's role */
 static void ps_voice(uint32_t role, uint32_t inst, uint32_t note, uint32_t vel, uint32_t lvl)   /* (the interrupt) */
 {
     uint32_t v = vel * (lvl + 1u) / 16u;         /* 0..127 */
@@ -539,7 +533,7 @@ static void mus_song_tick(uint32_t tick)         /* every tick, MUS_SONG: the no
     for (at = g[0], k = 0; k < g[1]; k++) {
         uint32_t hl = g[at], ne = mp_le16(g + at + 4), eb = g[at + 6];
         const uint8_t *ev = g + at + hl;
-        if (!g[at + 11]) for (e = 0; e < ne; e++, ev += eb) {
+        if (!g[at + 11] && !(pz_on && g[at + 7] == MPX_ROOMHIT)) for (e = 0; e < ne; e++, ev += eb) {
             uint32_t t = mp_le16(ev);
             if (t > pos) break;
             if (t == pos) ps_voice(g[at + 1], mp_le16(g + at + 2), ev[2], ev[3], g[at + 8]);
@@ -548,17 +542,87 @@ static void mus_song_tick(uint32_t tick)         /* every tick, MUS_SONG: the no
     }
 }
 
-/* ---------------------------------------------------------------- KEEP AS A SONG (the dish's song, the pool's loop) */
-static struct { uint8_t on, src, sel, ask; } ks;
-static int ks_up(void) { return ks.on; }
-static void ks_open(int src)
+/* ---------------------------------------------------------------- the MUSIC ROOM SONG through the room's instruments
+ * Out of the room (the jukebox plays it in the cave) the room's instruments are not running (rm.on 0) and nothing of
+ * theirs is saved; the room is read out of the save again when Rock walks in (room_unpack). So its state here is the
+ * song's own: the scale, the root, and for each part the place's laws, the hit's shape, the octave, level, pan and
+ * effects as the song was kept, and each hit given to rm_voice as the room's loop gives it. Which instrument:
+ *   one of the firmware's own (ROOTS, GEODE, RACK, SEAM): that one, even if a loaded instrument stands in its place now
+ *   a loaded one (THE SPRING, 16 and up): that one, in whichever place it is loaded now; if it is in none (emptied,
+ *   or the song came from another FM-1), the firmware's own instrument of the place it stood in plays its hits, with
+ *   that instrument's first sound (a loaded instrument's sounds are its own: they mean nothing to another) */
+static uint8_t pz_place[8], pz_own[8];           /* each part's place (255: not a room part); 1: the firmware's own instrument */
+static uint32_t pz_done;                         /* the clock (ticks Q8) up to which hits are given out */
+static uint32_t pz_hits, pz_stand;               /* (tests) hits given out; parts of a missing instrument */
+static void pz_setup(const uint8_t *g)
 {
-    mp_scan();
-    ks.on = 1; ks.src = (uint8_t)src; ks.ask = 0;
-    ks.sel = pr_song_state(0) == 1 && pr_song_state(1) != 1 ? 1u : 0u;   /* (the first empty one) */
-    snd_ui(79);
+    uint32_t at = g[0], k, i, any = 0;
+    pz_on = 0; pz_done = 0;
+    for (k = 0; k < g[1] && k < 8u; k++) { pz_place[k] = 255; if (g[at + 7] == MPX_ROOMHIT && g[at + 6] >= 6u && !g[at + 11]) any = 1; at += g[at] + mp_le16(g + at + 4) * g[at + 6]; }
+    if (!any) return;
+    rm.scale = (uint8_t)(g[20] < RSC_N ? g[20] : 0u); rm.root = (uint8_t)(g[19] % 12u); rm.tut = 0;
+    mx.dive_on = 0; mx.stir_on = 0;
+    for (i = 0; i < RI_N; i++) { rmx[i].mute = 0; rmx[i].solo = 0; }
+    for (at = g[0], k = 0; k < g[1] && k < 8u; k++) {
+        uint32_t ins = mp_le16(g + at + 2), ns = g[at + 10], p, q;
+        const uint8_t *st = g + at + 12;
+        if (g[at + 7] == MPX_ROOMHIT && g[at + 6] >= 6u && !g[at + 11]) {
+            p = ns >= 14u ? st[13] % RI_N : ins >= MPI_ROOTS && ins <= MPI_SEAM ? ins - MPI_ROOTS : (uint32_t)RI_GEODE;
+            pz_own[k] = 1;
+            if (ins >= MPI_LOADED) {
+                for (q = 0; q < RI_N; q++) if (place_loaded((int)q) && mi_on((int)q) && mb.id[MM_NSLOT + q] == ins) break;
+                if (q < RI_N) { p = q; pz_own[k] = 0; } else pz_stand++;
+            }
+            if (ns >= 13u) {
+                for (i = 0; i < 4u; i++) { ri[p].k[i] = st[i]; ri[p].env[i] = (uint8_t)imin(st[4 + i], 8); }
+                ri[p].oct = (int8_t)iclamp((int32_t)st[8] - 2, -2, 2);
+                rmx[p].echo = st[9]; rmx[p].rev = st[10]; rmx[p].drv = st[11]; rmx[p].tone = st[12];
+            }
+            rmx[p].lvl = g[at + 8]; rmx[p].pan = g[at + 9];
+            pz_place[k] = (uint8_t)p; pz_on = 1;
+        }
+        at += g[at] + mp_le16(g + at + 4) * g[at + 6];
+    }
 }
-__attribute__((noinline)) static void ks_keep(void)
+static void pz_frame(void)                       /* every frame while the song plays: its room hits of the next 60 ms */
+{
+    const uint8_t *g = ps_g;
+    uint32_t now, s10, end, a, b, at, k, e, len = ps_len;
+    if (!pz_on || !g || !len) return;
+    now = tr_now_q8(); s10 = tr_bpm_q8 * 96u / 6000u;   /* (ticks Q8 in 10 ms, as rm_frame) */
+    if (!s10) return;
+    end = now + s10 * 6u;
+    if (!pz_done) pz_done = (ps_t0 - 1u) << 8;     /* (the first frame: from just before the song's tick 0) */
+    if ((int32_t)(end - pz_done) > (int32_t)(TICKS_BAR << 9) || (int32_t)(end - pz_done) < 0) pz_done = now;
+    a = (pz_done >> 8) + len - ps_t0; b = (end >> 8) + len - ps_t0;   /* (song ticks, a loop on: hits in (a, b] go out now) */
+    if (b == a) return;
+    for (at = g[0], k = 0; k < g[1] && k < 8u; k++) {
+        uint32_t ne = mp_le16(g + at + 4), eb = g[at + 6];
+        const uint8_t *ev = g + at + g[at];
+        if (pz_place[k] != 255) for (e = 0; e < ne; e++, ev += eb) {
+            uint32_t t = mp_le16(ev), x = mp_le16(ev + 4), T = a - a % len + t;
+            int p = pz_place[k], kind = (int)(x & 15u);
+            if (T <= a) T += len;
+            if (T > b) continue;
+            {
+                int32_t d = (int32_t)(((T - len + ps_t0) << 8) - now) * 10 / (int32_t)s10;
+                uint8_t keep = mi_up;
+                if (pz_own[k]) { mi_up &= (uint8_t)~(1u << p); if (mp_le16(g + at + 2) >= MPI_LOADED) kind = RD_OWN[p]->ksnd[1 % RD_OWN[p]->nkind]; }
+                rm_voice(p, kind, (int32_t)(x >> 4 & 63u), imin(ev[3] * 2, 255), (int32_t)(x >> 10 & 7u), (int32_t)(x >> 13 & 7u), (uint32_t)imax(d, 0));
+                mi_up = keep; pz_hits++;
+            }
+        }
+        at += g[at] + ne * eb;
+    }
+    pz_done = end;
+}
+
+/* ---------------------------------------------------------------- KEEP AS A SONG (the dish's song, the pool's loop) */
+static struct { uint8_t on, src, sel; } ks;        /* (on: asking before replacing the song there) */
+static int ks_up(void) { return ks.on; }
+/* KEEP AS A SONG: the jukebox's song is song 1, the JUKEBOX SONG; the room's loop song 2, the MUSIC ROOM SONG (Ben,
+ * 2026-11-26). Kept at once into an empty slot (or a damaged one); asked first before replacing one */
+__attribute__((noinline)) static void ks_keep(int quiet)
 {
     int32_t n;
     int r;
@@ -566,48 +630,49 @@ __attribute__((noinline)) static void ks_keep(void)
     else n = pr_song_take(pr_song, MP_SONG_MAX);
     if (n > 0) pr_song_name(pr_song, ks.sel);
     r = n > 0 ? pr_song_put(ks.sel, pr_song, (uint32_t)n) : -1;
-    if (r == 0) { banner_show(TR(T_KS_KEPT), ps_name(ks.sel), 0); snd_chime(0); }
+    if (quiet) ;
+    else if (r == 0) { banner_show(TR(T_KS_KEPT), ps_name(ks.sel), 0); snd_chime(0); }
     else { banner_show("", TR(mp.locked ? T_PR_NEWER : T_KS_FAIL), 0); sfx(43, 0, 160, W_SQUARE, 900, 1, 90); }
 #ifdef DINGHY_HOST
-    printf("%6u ms  KEEP AS A SONG: %s as song %u: %s (%d B)\n", fm1_ms, ks.src == KS_LOOP ? "the room's loop" : "the jukebox's song",
-           ks.sel + 1u, r == 0 ? "kept" : "NOT kept", (int)n);
+    printf("%6u ms  KEEP AS A SONG: %s as the %s: %s (%d B)\n", fm1_ms, ks.src == KS_LOOP ? "the room's loop" : "the jukebox's song",
+           ks.sel ? "MUSIC ROOM SONG" : "JUKEBOX SONG", r == 0 ? "kept" : "NOT kept", (int)n);
 #endif
 }
-static int ks_tick(void)                         /* while it is up, every button and knob is its own: 1 */
+static void ks_open(int src)
+{
+    mp_scan();
+    ks.src = (uint8_t)src; ks.sel = src == KS_LOOP ? 1u : 0u;
+    if (pr_song_state(ks.sel) == 1) { ks.on = 1; snd_ui(79); }   /* (one there: asked first) */
+    else { ks.on = 0; ks_keep(0); }
+}
+static int ks_tick(void)                         /* while it asks, every button and knob is its own: 1 */
 {
     if (!ks.on) return 0;
-    if (BDOWN(BTN_HOME) || BDOWN(BTN_REC)) { snd_ui(67); if (ks.ask) ks.ask = 0; else ks.on = 0; return 1; }
-    if (in.any_knob && !ks.ask) { uint8_t s = in.any_knob > 0 ? 1u : 0u; if (s != ks.sel) { ks.sel = s; snd_ui(72 + 5 * s); } }
-    if (BDOWN(BTN_PLAY) || BDOWN(BTN_SAVE)) {
-        if (!ks.ask && pr_song_state(ks.sel) == 1) { ks.ask = 1; snd_ui(79); return 1; }
-        ks.on = 0; ks.ask = 0;
-        ks_keep();
-    }
+    if (BDOWN(BTN_HOME) || BDOWN(BTN_REC)) { snd_ui(67); ks.on = 0; return 1; }
+    if (BDOWN(BTN_PLAY) || BDOWN(BTN_SAVE)) { ks.on = 0; ks_keep(0); return 1; }
     led_play_breathe = 1;
     return 1;
 }
-__attribute__((noinline)) static void ks_draw(void)   /* over whatever is under it */
+__attribute__((noinline)) static void ks_draw(void)   /* the question, over whatever is under it */
 {
-    int32_t x = 12, y = 34, w = 216, h = 166, i, a = ts(1, 2), ry;
-    char nb[8] = "SONG 1";
+    int32_t x = 12, y = 62, w = 216, h = 100, ry, a = ts(2, 3);
     TCH_COVER();
     grect(x, y, w, h, th->panel); gbox(x, y, w, h, th->pad);
-    gfit(120, y + 8, w - 16, TR(T_KS_TITLE), th->text, ts(2, 3));
-    for (i = 0; i < 2; i++) {
-        int st = pr_song_state((uint32_t)i), on = i == ks.sel;
-        ry = y + 38 + i * 44;
-        nb[5] = (char)('1' + i);
-        if (on) { grect(x + 6, ry, w - 12, 38, th->bg); gbox(x + 6, ry, w - 12, 38, ks.ask ? th->caps[0] : th->pad); }
-        else gbox(x + 6, ry, w - 12, 38, th->mute);
-        TCH_AT(x + 6, ry, w - 12, 38, TCH_IF(!ks.ask, TCH_LINE), TCHL(i, on, ENC_SELECT, TCH_NOENC, BTN_PLAY, 0));
-        gtext(x + 14, ry + 6, nb, on ? th->text : th->mute, a);
-        gtext(x + 14, ry + 22, st == 1 ? ps_name((uint32_t)i) : TR(st == 2 ? T_KS_DAMAGED : T_KS_EMPTY), st == 2 ? th->caps[0] : th->mute, 1);
-    }
-    if (ks.ask) gblock(x + 8, y + 128, w - 16, TR(T_KS_REPLACE), th->caps[0], 1, 1);
-    ry = y + h - 4 - gblock_h(w - 16, TR(ks.ask ? T_KS_YESNO : T_KS_FOOT), 1);
-    gblock(x + 8, ry, w - 16, TR(ks.ask ? T_KS_YESNO : T_KS_FOOT), th->mute, 1, 1);
-    TCH_AT(x, ry - 2, w / 2, y + h - ry + 2, TCH_BTN, BTN_PLAY);   /* (touch: the foot's two halves, PLAY and HOME) */
+    gfit(120, y + 8, w - 16, TR(T_KS_TITLE), th->mute, ts(1, 2));
+    gfit(120, y + 30, w - 16, ps_name(ks.sel), th->text, a);
+    gblock(x + 8, y + 36 + 6 * a, w - 16, TR(T_KS_REPLACE), th->caps[0], 1, 1);
+    ry = y + h - 4 - gblock_h(w - 16, TR(T_KS_YESNO), 1);
+    gblock(x + 8, ry, w - 16, TR(T_KS_YESNO), th->mute, 1, 1);
+    TCH_AT(x, ry - 2, w / 2, y + h - ry + 2, TCH_BTN, BTN_PLAY);   /* (touch: the foot's two halves, PLAY: yes and HOME: no) */
     TCH_AT(x + w / 2, ry - 2, w / 2, y + h - ry + 2, TCH_BTN, BTN_HOME);
+}
+/* (arcave.c, a song kept at the dish) none kept as the JUKEBOX SONG yet: this one is, without a word (the move does the
+ * same with an old save's song at its first save). Later songs replace it only through KEEP AS A SONG, asked first */
+static void pr_juke_first(void)
+{
+    mp_scan();
+    if (pr.guest || mp.none || mp.locked || pr_song_state(0) == 1 || !take_n) return;
+    ks.src = KS_TAKE; ks.sel = 0; ks_keep(1);
 }
 
 /* ---------------------------------------------------------------- the link (ac_remote.h, protocol 5) */

@@ -50,6 +50,7 @@ enum {
     /* the Mystic Arcave profile (ac_profrec.h): the rock's own record, and the two songs kept with it */
     T_PR_PUTBACK, T_PR_FROMSAVE, T_PR_NEWER, T_PR_OTHER,
     T_KS_TITLE, T_KS_EMPTY, T_KS_DAMAGED, T_KS_FOOT, T_KS_REPLACE, T_KS_YESNO, T_KS_KEPT, T_KS_FAIL, T_KS_HINT,
+    T_SONG_JUKE, T_SONG_ROOM,                    /* (F3b) the two songs' names: their roles (T_KS_EMPTY, _DAMAGED, _FOOT: no longer shown) */
     T_N
 };
 
@@ -383,5 +384,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_KS_KEPT] = "KEPT AS A SONG",
     [T_KS_FAIL] = "COULD NOT KEEP IT",
     [T_KS_HINT] = "SAVE: KEEP AS A SONG",
+    [T_SONG_JUKE] = "JUKEBOX SONG",
+    [T_SONG_ROOM] = "MUSIC ROOM SONG",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

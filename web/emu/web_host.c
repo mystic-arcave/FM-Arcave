@@ -351,6 +351,7 @@ EXPORT int32_t web_bank_cmd(uint32_t v)
     while (r < 0 && mbw.ask) { mb_poll(); if (!mbw.ask) r = 0; }
     return r;
 }
+EXPORT void web_to_cave(void) { if (scene != SC_CAVE) { if (scene == SC_ROOM) room_leave(); to_cave(0); story = 4; } }   /* (tests: into the cave, the jukebox mended) */
 EXPORT void web_to_ledge(uint32_t i) { if (i < MM_NSLOT) { to_cave(0); story = 4; scene = SC_MACH; ledge_go((int)i); } }
 /* the languages (ac_lang.h): the place's bytes; before web_boot, 0 leaves the built-in packs out (the tests: an FM-1
  * with only English and what is sent to it); the language shown | the one wanted << 8 | the languages here << 16; a
@@ -372,7 +373,8 @@ EXPORT void web_spare_set(uint32_t n) { w_spare_n = n <= sizeof w_spare ? n : 0;
  * damaged, 4 not this game's to write); its records, as the link sends them (what: 0 the profile's, 1 the songs', 2-4
  * a sector as it is); (tests) its state: 0 a guest (a newer format there), 1 not this game's to write (a section it
  * must understand), 2 things from other games, 3 the live profile's generation, 4 the song playing + 1, 5 the songs
- * still to move, 6 the live songs' generation (0: none), 7 what it said at the start (a text + 1; 0 nothing) */
+ * still to move, 6 the live songs' generation (0: none), 7 what it said at the start (a text + 1; 0 nothing); the MUSIC
+ * ROOM SONG through the room's instruments: 8 its hits given out, 9 its parts whose loaded instrument is missing, 10 on */
 EXPORT uint8_t *web_prof(void) { (void)prof_at(0); return w_prof; }
 EXPORT uint32_t web_prof_len(void) { return sizeof w_prof; }
 EXPORT uint32_t web_prof_gen(void) { return w_prof_gen; }
@@ -385,7 +387,8 @@ EXPORT uint32_t web_prof_about(uint32_t i)
 {
     mp_scan();
     return i == 0u ? pr.guest : i == 1u ? mp.hold : i == 2u ? pr.other : i == 3u ? pr_live_gen() : i == 4u ? ps_which
-         : i == 5u ? pr.move : i == 6u ? (mp.songs >= 0 ? mp.s[mp.songs].gen : 0u) : i == 7u ? (uint32_t)(pr_said + 1) : 0u;
+         : i == 5u ? pr.move : i == 6u ? (mp.songs >= 0 ? mp.s[mp.songs].gen : 0u) : i == 7u ? (uint32_t)(pr_said + 1)
+         : i == 8u ? pz_hits : i == 9u ? pz_stand : i == 10u ? pz_on : 0u;
 }
 EXPORT uint32_t web_remote(void) { return fmr.on | (uint32_t)fmr.msg << 1 | (uint32_t)fmr.tx_st << 4; }
 EXPORT uint32_t web_scene(void) { return scene | (uint32_t)story << 8 | (uint32_t)lang << 16 | (uint32_t)lk.state << 24; }

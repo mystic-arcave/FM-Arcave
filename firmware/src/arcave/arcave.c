@@ -631,6 +631,7 @@ static void arcave_frame(void)
             else if (r == 2) sheet_open(SH_FX);
             else if (r > 0) {                    /* the song is kept: the first time, the power comes back */
                 int first = story < 4u;
+                pr_juke_first();                 /* (no JUKEBOX SONG kept yet: this one is it) */
                 story = 4; juke_track = 0;
                 gh_best[0][0] = gh_best[0][1] = gh_best[0][2] = 0; gh_gem[0] = 0;   /* (a new song: YOUR SONG's scores start again) */
                 to_cave(0);
@@ -691,6 +692,7 @@ static void arcave_frame(void)
     }
     ac_leds_end();
     pr_stir(in.kdown ^ (uint32_t)in.any_knob << 9 ^ now);   /* (the moments of the player's hands: a new rock's id) */
+    if (mus_mode == MUS_SONG && scene != SC_ROOM) pz_frame();   /* (the MUSIC ROOM SONG: its hits through the room's instruments) */
     if (pf_dirty) { pf_dirty = 0; if (!save_dirty) save_soon(); }   /* (tickets, a name, something bought or put on) */
     if (save_dirty && (int32_t)(fm1_ms - save_at) >= 0) { save_dirty = 0; save_now(); }
 }

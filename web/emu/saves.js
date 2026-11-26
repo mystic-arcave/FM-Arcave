@@ -268,6 +268,8 @@ export function songsOf(body) {
 }
 const text = (u) => { let s = ""; for (const c of u) { if (!c) break; s += String.fromCharCode(c); } return s; };
 export const songName = (g) => (g && g.length >= 14 ? text(g.subarray(2, 14)) : "");
+// the two songs' roles (Ben, 2026-11-26): song 1 the JUKEBOX SONG, song 2 the MUSIC ROOM SONG; a song is known by its slot
+export const SONG_ROLE = ["JUKEBOX SONG", "MUSIC ROOM SONG"];
 // a rock backup's records, one after another
 export function packRock(prof, songs) {
   const parts = [prof, songs].filter((r) => r && r.length), out = new Uint8Array(parts.reduce((n, r) => n + r.length, 0));
@@ -304,7 +306,7 @@ export function rockAbout(bytes) {
       for (let k = 0; k < data[i + 1]; k++) { let b = data[i + 2 + k]; while (b) { a.owned += b & 1; b >>= 1; } }
     else if (tag > 7 && !(((tag >= 0x60 && tag <= 0x7f) || tag >= 0xe0) && data.length >= 2 && le16(data, 0) === 1)) a.other++;   // (FM-ARCAVE's own notes are not another game's)
   }
-  if (g) a.songs = songsOf(g.body).map((s) => (s ? songName(s) || "A SONG" : null));
+  if (g) a.songs = songsOf(g.body).map((s, i) => (s ? SONG_ROLE[i] : null));
   return a;
 }
 
@@ -344,4 +346,26 @@ export function placeChanges(before, after) {
   const sa = a.songs ? songsOf(a.songs.body) : [null, null], sb = b.songs ? songsOf(b.songs.body) : [null, null];
   for (let i = 0; i < 2; i++) if (b.songs && !eq(sa[i], sb[i])) out.push([66 + i, sb[i] || new Uint8Array(0)]);
   return out;
+}
+
+// ---------------------------------------------------------------- before another firmware goes on (the install page)
+// Everything a backup can keep from an FM-1, read in one go over PLAY WITH MY FM-1's link and kept in the list: the
+// game's save, and the rock with its two songs if the FM-1 keeps one of its own (protocol 5). Installing another Mystic
+// Arcave firmware leaves the rock on the FM-1 but not FM-ARCAVE's story (docs/PROFILE.md, choice 13): this is the copy
+// to come back to. f: an Fm1Save whose tick() the caller runs. { save, rock } (the list's entries; rock null if the
+// FM-1 has none), or throws Error("absent" | "lost" | "timeout" | "unread")
+export async function backupAll(f, list, game, note = "before installing a firmware") {
+  const bytes = await f.read();
+  let rock = null;
+  try {
+    if (f.r.proto >= 5) {
+      const prof = await f.r.blob(116), songs = await f.r.blob(117);
+      if (prof && prof.length) rock = packRock(prof, songs);
+    }
+  } finally { f.close(); }
+  const about = await game.about(bytes);
+  if (!about.ok && !about.newer) throw new Error("unread");
+  const s = list.add(bytes, { from: "fm1", note, about });
+  const r = rock ? list.add(rock, { from: "fm1", note, kind: "rock", about: rockAbout(rock) }) : null;
+  return { save: s.b, rock: r ? r.b : null };
 }
