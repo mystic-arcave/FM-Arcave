@@ -400,7 +400,7 @@ EXPORT uint32_t web_prof_about(uint32_t i)
     mp_scan();
     return i == 0u ? pr.guest : i == 1u ? mp.hold : i == 2u ? pr.other : i == 3u ? pr_live_gen() : i == 4u ? ps_which
          : i == 5u ? pr.move : i == 6u ? (mp.songs >= 0 ? mp.s[mp.songs].gen : 0u) : i == 7u ? (uint32_t)(pr_said + 1)
-         : i == 8u ? pz_hits : i == 9u ? pz_stand : i == 10u ? pz_on : i == 11u ? (uint32_t)pr_claimed() : 0u;
+         : i == 8u ? pz_hits : i == 9u ? pz_stand : i == 10u ? pz_on : i == 11u ? (uint32_t)pr_claimed() : i == 12u ? take_n : i == 13u ? take_bpm : i == 14u ? (uint32_t)mus_mode | (uint32_t)juke_track << 8 : 0u;
 }
 EXPORT uint32_t web_remote(void) { return fmr.on | (uint32_t)fmr.msg << 1 | (uint32_t)fmr.tx_st << 4; }
 EXPORT uint32_t web_scene(void) { return scene | (uint32_t)story << 8 | (uint32_t)lang << 16 | (uint32_t)lk.state << 24; }

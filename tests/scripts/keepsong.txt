@@ -1,7 +1,6 @@
-# KEEP AS A SONG (ac_profrec.h): a new song at the mended jukebox, as newsong.txt; then on the song screen SAVE: kept
-# at once as the JUKEBOX SONG (none kept yet); SAVE again asks first (one is there), REC says no; SAVE a third time,
-# PLAY replaces it; PLAY keeps the take; in the cave ALGORITHM back past the six tunes: the JUKEBOX SONG (the MUSIC
-# ROOM SONG is not in the list: none kept), then the last tune
+# the JUKEBOX SONG (F3c: the jukebox's take and the song kept with the rock are one): a new song at the mended jukebox,
+# as newsong.txt; PLAY: KEEP keeps it as the JUKEBOX SONG at once (none kept yet); in the cave ALGORITHM back from it:
+# the last tune (no MUSIC ROOM SONG kept: not in the list), and on again: the JUKEBOX SONG, first in the list
 500 keys 1
 540 keys 2
 580 keys 4
@@ -132,19 +131,10 @@
 33580 keys 262144
 33730 keys 0
 34180 shot
-34380 btn 9
-34700 shot
-36400 btn 9
-36700 shot
-37000 btn 13
-37300 shot
-38400 btn 9
-39000 btn 12
-39300 shot
-40400 btn 12
-42400 shot
-43000 enc 1 -1
-43400 shot
-45000 enc 1 -1
-45400 shot
-47000 end
+34380 btn 12
+36400 shot
+37000 enc 1 -1
+37400 shot
+39000 enc 1 1
+39400 shot
+41000 end

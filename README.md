@@ -125,8 +125,9 @@ again the same way.
 
 ### Free play and the machines
 
-ALGORITHM changes the tune, each in its own key (SPORE DRIFT, CRYSTAL STEPS, MYCELIUM NIGHTS, OPAL TIDE, ROLL ON, and
-YOUR SONG), and the keyboard plays along in it. Each machine stands in a slight dip that holds a slow Rock. In a
+ALGORITHM changes the tune, each in its own key (the JUKEBOX SONG, the song you recorded at the dish and keep with your
+rock; SPORE DRIFT, CRYSTAL STEPS, MYCELIUM NIGHTS, OPAL TIDE, ROLL ON; and the MUSIC ROOM SONG once you keep one), and
+the keyboard plays along in it. Each machine stands in a slight dip that holds a slow Rock. In a
 machine PLAY starts, HOME teaches it (an interactive lesson: WATCH, then YOUR TURN with the real controls, then a tick),
 REC goes back to the Arcave. Every round ends with a strip of tickets.
 

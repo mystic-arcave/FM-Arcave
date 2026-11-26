@@ -61,6 +61,9 @@ static struct {
     prof_save_t keep;                            /* (a guest) the mirror as read: saved back as it was */
 } pr;
 
+static void pr_juke_boot(void);                  /* (the JUKEBOX SONG into the take, at the start: below) */
+static const uint8_t *pr_song_get(uint32_t s, uint32_t *n);
+static int pr_song_put(uint32_t s, const uint8_t *d, uint32_t n);
 static void pr_stir(uint32_t v) { pr.stir = (pr.stir ^ v) * 2654435761u + 0x9E3779B9u; }
 static void pr_new_id(uint8_t id[8])             /* as bt.c's Bluetooth address: the moment, the battery, the clock */
 {
@@ -286,7 +289,9 @@ static int pr_boot(void)                         /* the banner to show (a text),
         printf("%6u ms  profile: none in the place: %s\n", fm1_ms, stamped ? "put back from the save's mirror" : "moved from the save at the next save");
 #endif
     }
-    if (mp.songs < 0 && !stamped && PR_MOVE_SONGS) { pr.move = 1; pf_dirty = 1; }   /* (the move: the songs too, once, at a save soon) */
+    if (!stamped && PR_MOVE_SONGS) { pr.move = 1; pf_dirty = 1; }   /* (the move, until the game's save is stamped: the songs
+                                                    into the slots that are empty, at a save soon) */
+    pr_juke_boot();                              /* (the JUKEBOX SONG kept with the rock is the jukebox's take) */
     return said;
 }
 
@@ -332,24 +337,26 @@ static void pr_save(void)
             printf("%6u ms  profile: %s (generation %u, %u B)\n", fm1_ms, good ? "written" : "NOT written", pr_live_gen(), pr_n);
 #endif
         }
-        if (pr.move || pr.wipe) {                /* the songs: moved (the jukebox's, the room's loop), or emptied */
-            int32_t o = 0, n;
-            if (pr.move && take_n && (n = pr_song_take(pr_out + 4, MP_SONG_MAX)) > 0) {
-                pr_song_name(pr_out + 4, 0);
-                pr_out[0] = 0; pr_out[1] = 0; mp_w16(pr_out + 2, (uint32_t)n); o = 4 + n;
-            }
-            if (pr.move && (n = pr_song_loop(pr_out + o + 4, MP_SONG_MAX, &svr.room)) > 0) {
-                pr_song_name(pr_out + o + 4, 1);
-                pr_out[o] = 1; pr_out[o + 1] = 0; mp_w16(pr_out + o + 2, (uint32_t)n); o += 4 + n;
-            }
+        if (pr.wipe) {                           /* ERASE EVERYTHING: the songs emptied */
             ps_stop();
-            if (mp_put(MPK_SONGS, pr_out, (uint32_t)o) == 0) { pr.move = 0; pr.wipe = 0; }
+            if (mp_put(MPK_SONGS, pr_out, 0u) == 0) pr.wipe = 0;
+        }
+        if (pr.move) {                           /* the move: the jukebox's song and the room's loop into their slots, only
+                                                    where a slot is empty (a song kept meanwhile, or another firmware's, stays) */
+            int32_t n;
+            int ok = 1;
+            mp_scan();
+            if (mp.songs < 0) { ps_stop(); ok = mp_put(MPK_SONGS, pr_out, 0u) == 0; }   /* (a record, empty, first) */
+            if (ok && take_n && !pr_song_get(0, 0) && (n = pr_song_take(pr_song, MP_SONG_MAX)) > 0) { pr_song_name(pr_song, 0); ok = pr_song_put(0, pr_song, (uint32_t)n) == 0; }
+            if (ok && !pr_song_get(1, 0) && (n = pr_song_loop(pr_song, MP_SONG_MAX, &svr.room)) > 0) { pr_song_name(pr_song, 1); ok = pr_song_put(1, pr_song, (uint32_t)n) == 0; }
+            if (ok) pr.move = 0;
 #ifdef DINGHY_HOST
-            printf("%6u ms  profile: the songs %s (%d B)\n", fm1_ms, pr.move || pr.wipe ? "NOT written" : o ? "moved" : "emptied", (int)o);
+            printf("%6u ms  profile: the songs %s\n", fm1_ms, ok ? "moved" : "NOT moved");
 #endif
         }
     }
-    if (mp.prof >= 0 || !good) pr_stamp(&svr.prof, pr_live_gen(), good && !mp.hold);
+    if ((mp.prof >= 0 || !good) && !pr.move) pr_stamp(&svr.prof, pr_live_gen(), good && !mp.hold);   /* (a move not finished:
+                                                    no stamp yet, so the next start moves on) */
     for (i = 0; i < sizeof pf.rsv; i++) pf.rsv[i] = svr.prof.rsv[i];
 }
 static void pr_wipe(void)                        /* ERASE EVERYTHING: a new rock (a new id), the songs gone */
@@ -657,11 +664,11 @@ static void ks_open(int src)
     if (pr_song_state(ks.sel) == 1) { ks.on = 1; snd_ui(79); }   /* (one there: asked first) */
     else { ks.on = 0; ks_keep(0); }
 }
-static int ks_tick(void)                         /* while it asks, every button and knob is its own: 1 */
+static int ks_tick(void)                         /* while it asks, every button and knob is its own: 1 (2: answered yes) */
 {
     if (!ks.on) return 0;
     if (BDOWN(BTN_HOME) || BDOWN(BTN_REC)) { snd_ui(67); ks.on = 0; return 1; }
-    if (BDOWN(BTN_PLAY) || BDOWN(BTN_SAVE)) { ks.on = 0; ks_keep(0); return 1; }
+    if (BDOWN(BTN_PLAY) || BDOWN(BTN_SAVE)) { ks.on = 0; ks_keep(0); return 2; }   /* (2: kept, the dish leaves) */
     led_play_breathe = 1;
     return 1;
 }
@@ -678,12 +685,83 @@ __attribute__((noinline)) static void ks_draw(void)   /* the question, over what
     TCH_AT(x, ry - 2, w / 2, y + h - ry + 2, TCH_BTN, BTN_PLAY);   /* (touch: the foot's two halves, PLAY: yes and HOME: no) */
     TCH_AT(x + w / 2, ry - 2, w / 2, y + h - ry + 2, TCH_BTN, BTN_HOME);
 }
-/* (arcave.c, a song kept at the dish) none kept as the JUKEBOX SONG yet: this one is, without a word (the move does the
- * same with an old save's song at its first save). Later songs replace it only through KEEP AS A SONG, asked first */
-static void pr_juke_first(void)
+/* ---------------------------------------------------------------- the JUKEBOX SONG and the jukebox's take: one song
+ * (F3c, Ben 2026-11-26: "Drop YOUR SONG from the jukebox list"). The dish's take is what the jukebox plays over its own
+ * tune; the JUKEBOX SONG is that take kept with the rock. Kept at the dish (PLAY: KEEP) they become the same song (asked
+ * first when that replaces another JUKEBOX SONG); at a start, a JUKEBOX SONG the take is not (put back, or from another
+ * firmware) becomes the take, if it has the take's shape. One it cannot be (another firmware's: notes off the take's 32
+ * steps, more than one part) is played as it is (MUS_SONG) in the take's place in the list */
+static int pr_note_key(int32_t note, uint8_t *key, int32_t *oct)   /* a note -> the lowest key (and octave) that plays it */
 {
+    static const int8_t OCT[5] = {0, 1, -1, 2, -2};
+    int32_t i, k;
+    for (i = 0; i < 5; i++) for (k = 0; k < AC_NKEY; k++)
+        if (key_note(k) + 12 + 12 * OCT[i] == note) { *key = (uint8_t)k; *oct = OCT[i]; return 1; }
+    return 0;
+}
+/* song g as the take: 1 if it has the take's shape (and, apply, the take is it now) */
+static int pr_take_from(const uint8_t *g, int apply)
+{
+    uint32_t at = g[0], ne, eb, e, k;
+    const uint8_t *ev;
+    uint8_t ks_[TAKE_MAX][2];
+    if (g[1] != 1u || g[at + 11]) return 0;
+    ne = mp_le16(g + at + 4); eb = g[at + 6];
+    if (!ne || ne > TAKE_MAX || eb < 4u) return 0;
+    for (ev = g + at + g[at], e = 0; e < ne; e++, ev += eb) {
+        uint32_t t = mp_le16(ev);
+        int32_t oct;
+        if (t % TICKS_STEP || t >= 32u * TICKS_STEP || !pr_note_key(ev[2], &ks_[e][1], &oct)) return 0;
+        ks_[e][0] = tk_pack(t / TICKS_STEP, oct);
+    }
+    if (!apply) return 1;
+    for (e = 0; e < ne; e++) { take_ev[e][0] = ks_[e][0]; take_ev[e][1] = ks_[e][1]; }
+    take_n = (uint8_t)ne;
+    take_bpm = (uint8_t)iclamp((int32_t)mp_le16(g + 14) / 10, 56, 164);
+    if (g[at + 10] >= 4u) for (k = 0; k < 4u; k++) take_fx[k] = (uint8_t)imin(g[at + 12 + k], TAKE_FX_MAX);
+    return 1;
+}
+/* is the take the JUKEBOX SONG (the same notes, tempo and effects; the name aside)? */
+static int pr_take_is(const uint8_t *g, uint32_t n)
+{
+    int32_t m = pr_song_take(pr_song, MP_SONG_MAX);
+    uint32_t i;
+    if (m <= 0 || (uint32_t)m != n) return 0;
+    for (i = 0; i < n; i++) if ((i < 2u || i >= 14u) && pr_song[i] != g[i]) return 0;
+    return 1;
+}
+static int pr_juke_there(void) { return take_n || pr_song_get(0, 0); }   /* the JUKEBOX SONG is in the jukebox's list */
+static int pr_juke_alien(void) { const uint8_t *g = pr_song_get(0, 0); return g && !pr_take_from(g, 0); }   /* (played as it is) */
+static void pr_juke_boot(void)                   /* (pr_boot) the JUKEBOX SONG kept with the rock is the take */
+{
+    uint32_t n = 0;
+    const uint8_t *g = pr_song_get(0, &n);
+    if (g && !pr_take_is(g, n) && pr_take_from(g, 1)) {
+#ifdef DINGHY_HOST
+        printf("%6u ms  profile: the JUKEBOX SONG is the jukebox's take again (%u notes)\n", fm1_ms, (unsigned)take_n);
+#endif
+    }
+}
+/* (the dish, PLAY: KEEP) a JUKEBOX SONG there that is not this take: asked first (ks_tick answers 2 on yes). 1: asking */
+static int pr_keep_asks(void)
+{
+    uint32_t n = 0;
+    const uint8_t *g;
     mp_scan();
-    if (pr.guest || mp.none || mp.locked || pr_song_state(0) == 1 || !take_n) return;
+    g = pr_song_get(0, &n);
+    if (pr.guest || mp.none || mp.locked || !g || pr_take_is(g, n)) return 0;
+    ks.src = KS_TAKE; ks.sel = 0; ks.on = 1; snd_ui(79);
+    return 1;
+}
+/* (arcave.c, the song kept at the dish) the take is the JUKEBOX SONG from now: written if it is not already (asked first
+ * by pr_keep_asks when it replaced one) */
+static void pr_juke_keep(void)
+{
+    uint32_t n = 0;
+    const uint8_t *g;
+    mp_scan();
+    g = pr_song_get(0, &n);
+    if (pr.guest || mp.none || mp.locked || !take_n || (g && pr_take_is(g, n))) return;
     ks.src = KS_TAKE; ks.sel = 0; ks_keep(1);
 }
 

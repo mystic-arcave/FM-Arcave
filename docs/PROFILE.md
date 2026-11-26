@@ -80,6 +80,19 @@ instruments. And go with the install page's backup offer." Built, uncommitted, n
   in (each room part now carries its place, the 14th settings byte), with that instrument's first sound; one of the
   firmware's own is always there, even when a loaded one stands in its place. Songs from other firmwares, and the
   JUKEBOX SONG, play as before (the jukebox's voice, or a stand-in voice for each role).
+- **F3c (2026-11-26, Ben: "Drop YOUR SONG from the jukebox list"):** the jukebox's take and the JUKEBOX SONG are now
+  one song, and YOUR SONG is gone from the list. The list's first track is the JUKEBOX SONG, the take played over the
+  jukebox's own tune as YOUR SONG was; then the five tunes; then the MUSIC ROOM SONG once kept. At the dish PLAY: KEEP
+  keeps the recording as the JUKEBOX SONG, asking first when it would replace another (SAVE no longer keeps a song
+  there: it was the same act). At each start a JUKEBOX SONG the take is not (put back, another FM-1's) becomes the take
+  when it has the take's shape (one part, its notes on the 32 steps, each a key's note); one that has not (another
+  firmware's) is played as it is in the take's place. The move from an old save now fills only empty song slots and runs
+  until the game's save is stamped, so it never overwrites a song kept meanwhile. The dish's heading, the mending's
+  banner and CRYSTAL ROAD's name for the take say JUKEBOX SONG. A player who has never recorded anything hears nothing
+  from the jukebox: it is dark (ALGORITHM says JUKEBOX IS BROKEN) until they mend it, and the mending ends with their
+  first song at the dish, which is the JUKEBOX SONG and what the jukebox plays first. `T_YOURSONG` and `T_KS_HINT` are
+  no longer shown (their numbers stay). Tests: `keepsong`, `keepask` (JUKESONG=1), `profile_test` 11; `keys.txt` is back
+  to its four ALGORITHM steps.
 - **The keys' octave** (O7, kept in the save's spare byte) does not move MY SONG: the songs play their own notes and
   steps, and the octave only shifts what the keys play.
 - **The install page's backup offer**: once FIND MY FM-1 finds an FM-1 running a firmware (not the update mode), BACK

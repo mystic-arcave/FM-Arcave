@@ -655,7 +655,11 @@ static int dish_tick(int32_t dt)
     if (ds.fx_t > 0) ds.fx_t -= dt;
     if (ds.oct_t > 0) ds.oct_t -= dt;
     if (ds.pop) { ds.pop_t += dt; if (ds.pop_t > 2000) ds.pop = 0; }
-    if (ks_tick()) return 0;                     /* KEEP AS A SONG is up over the dish (ac_profrec.h): its buttons */
+    {   /* replacing the JUKEBOX SONG: asked first, over the dish (ac_profrec.h); yes: kept, and the dish is left */
+        int k = ks_tick();
+        if (k == 2) return 1;
+        if (k) return 0;
+    }
     if (BDOWN(BTN_HOME)) {
         if (ds.stage != DS_STIR) return 2;
         dish_abort(); return -1;
@@ -794,9 +798,7 @@ static int dish_tick(int32_t dt)
         if (ds.stage == DS_REVIEW || (ds.stage == DS_WAIT && dish_can_dub())) led_breathe_want |= 1u << BTN_EDIT;
         if (ds.stage == DS_REVIEW) {
             led_play_breathe = 1;
-            led_breathe_want |= 1u << BTN_SAVE;
-            if (BDOWN(BTN_SAVE)) ks_open(KS_TAKE);  /* SAVE: KEEP AS A SONG, one of the two kept with the rock */
-            if (BDOWN(BTN_PLAY)) return 1;
+            if (BDOWN(BTN_PLAY) && !pr_keep_asks()) return 1;   /* (kept: the JUKEBOX SONG; one there already: asked first) */
         }
         led_btn_want |= (1u << BTN_FX) << ((step / 4u) % 4u);   /* four buttons count the bar */
         led_key_want |= in.keys;
@@ -996,16 +998,12 @@ static void dish_draw(void)
             if ((tm / 400u) & 1u || ds.dub) gdisc(128 - gtextw(TR(id), used) / 2 - 4 - 3 * used, top + 5 * used / 2, 2 * used, HEXC(0xff453a));
             dish_bars(DB_Y, DB_H, tm);
         } else {
-            gfit(120, top, 232, TR(T_YOURSONG), th->text, st);
+            gfit(120, top, 232, TR(T_SONG_JUKE), th->text, st);   /* (the song just recorded: kept, it is the JUKEBOX SONG) */
             fy = gfoot(238, TR(T_TAKE_KEEP), th->pad, th->bg, a);
             TCH_AT(0, fy - 2, AC_W / 2, 240 - fy, TCH_BTN, BTN_PLAY);   /* (touch: "PLAY: KEEP" at the left, "REC: AGAIN" at the right) */
             TCH_AT(AC_W / 2, fy - 2, AC_W / 2, 240 - fy, TCH_BTN, BTN_REC);
-            {   /* (taking turns: room for the strip) EDIT to add a part, HOME the effects, SAVE to keep it as a song */
-                static const uint16_t TX[3] = {T_TAKE_DUB, T_FX_HINT, T_KS_HINT};
-                uint32_t w = (tm / 3000u) % 3u;
-                fy = gfoot(fy - 2, TR(TX[w]), w == 1u ? th->mute : th->caps[2], th->bg, hint);
-                TCH_AT(0, fy - 2, AC_W, gblock_h(232, TR(TX[w]), hint) + 2, TCH_BTN, w == 0u ? BTN_EDIT : w == 1u ? BTN_HOME : BTN_SAVE);
-            }
+            fy = gfoot(fy - 2, TR((tm / 3000u) & 1u ? T_FX_HINT : T_TAKE_DUB), (tm / 3000u) & 1u ? th->mute : th->caps[2], th->bg, hint);   /* (taking turns: room for the strip) */
+            TCH_AT(0, fy - 2, AC_W, gblock_h(232, TR(T_TAKE_DUB), hint) + 2, TCH_BTN, (tm / 3000u) & 1u ? BTN_HOME : BTN_EDIT);
             dish_bars_at(fy, tm);
         }
         if (ds.stage != DS_STIR && ds.msg_t > 0) gfoot(DB_Y - 14, TR(ds.msg), th->caps[0], th->bg, hint);

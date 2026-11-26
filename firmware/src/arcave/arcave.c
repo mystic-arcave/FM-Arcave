@@ -351,6 +351,9 @@ static void arcave_init(void)
     story = AC_TEST_STORY;
     if (story >= 4u) { take_n = 3; take_ev[0][0] = 0; take_ev[0][1] = 5; take_ev[1][0] = 8; take_ev[1][1] = 12; take_ev[2][0] = 20; take_ev[2][1] = 9; }
 #endif
+#ifdef AC_TEST_JUKESONG                          /* (tests) that song kept as the JUKEBOX SONG already, as after an earlier keep */
+    pr_juke_keep();
+#endif
     scene = SC_INTRO;
     intro_reset();
     mus_set(MUS_INTRO, 0);
@@ -424,14 +427,24 @@ static void juke_change(int32_t d)
         if (algo_quiet <= 0) { banner_show("", TR(T_JUKE_BROKEN), 0); sfx_ex(41, 0, 240, W_SAW, 2200, 2, 160, 0, 0, 65250); algo_quiet = 900; }
         return;
     }
-    {   /* (out of the machines) after the six tunes, MY SONG 1 and 2: the songs kept with the rock (ac_profrec.h), if there */
-        int32_t n = JUKE_N + (scene == SC_MACH ? 0 : (int32_t)MP_NSONG), v = mus_mode == MUS_SONG && ps_which ? JUKE_N + ps_which - 1 : juke_track, k;
-        for (k = 0; k < n; k++) { v = (v + n + (d > 0 ? 1 : -1)) % n; if (v < JUKE_N || pr_song_get((uint32_t)(v - JUKE_N), 0)) break; }
-        if (v >= JUKE_N && ps_start((uint32_t)(v - JUKE_N))) {
-            mus_set(MUS_SONG, (uint32_t)(v - JUKE_N));
-            banner_show(TR(T_NOWPLAYING), ps_name((uint32_t)(v - JUKE_N)), 1);
+    {   /* the list (F3c, Ben: "Drop YOUR SONG from the jukebox list"): the JUKEBOX SONG (the take: track 0, played over the
+         * jukebox's own tune; there once a song is kept, which the mending's first song is), the five tunes, then out of
+         * the machines the MUSIC ROOM SONG once one is kept (ac_profrec.h). A JUKEBOX SONG another firmware made, which the
+         * take cannot be, plays as it is in the take's place */
+        int32_t n = JUKE_N + (scene == SC_MACH ? 0 : 1), k;
+        int32_t v = mus_mode == MUS_SONG && ps_which ? (ps_which == 1u ? 0 : JUKE_N) : juke_track;
+        for (k = 0; k < n; k++) {
+            v = (v + n + (d > 0 ? 1 : -1)) % n;
+            if (v == 0 && !pr_juke_there()) continue;
+            if (v >= JUKE_N && !pr_song_get(1u, 0)) continue;
+            break;
+        }
+        if ((v >= JUKE_N || (v == 0 && pr_juke_alien())) && ps_start(v >= JUKE_N ? 1u : 0u)) {
+            uint32_t s_ = v >= JUKE_N ? 1u : 0u;
+            mus_set(MUS_SONG, s_);
+            banner_show(TR(T_NOWPLAYING), ps_name(s_), 1);
 #ifdef DINGHY_HOST
-            printf("%6u ms  jukebox: MY SONG %d (%s)\n", fm1_ms, (int)(v - JUKE_N) + 1, ps_name((uint32_t)(v - JUKE_N)));
+            printf("%6u ms  jukebox: %s (as it is)\n", fm1_ms, s_ ? "MUSIC ROOM SONG" : "JUKEBOX SONG");
 #endif
             snd_ui(84);
             return;
@@ -442,7 +455,10 @@ static void juke_change(int32_t d)
     ps_stop();
     mus_set(MUS_JUKE, juke_track);
     if (!(scene == SC_MACH && mc.which == 0))   /* (CRYSTAL ROAD's card shows the song itself) */
-        banner_show(TR(T_NOWPLAYING), juke_track ? SONGS[juke_track].name : TR(T_YOURSONG), 1);
+        banner_show(TR(T_NOWPLAYING), juke_track ? SONGS[juke_track].name : TR(T_SONG_JUKE), 1);
+#ifdef DINGHY_HOST
+    printf("%6u ms  jukebox: track %u (%s)\n", fm1_ms, (unsigned)juke_track, juke_track ? SONGS[juke_track].name : "JUKEBOX SONG");
+#endif
     snd_ui(84);
     save_soon();
 }
@@ -631,13 +647,13 @@ static void arcave_frame(void)
             else if (r == 2) sheet_open(SH_FX);
             else if (r > 0) {                    /* the song is kept: the first time, the power comes back */
                 int first = story < 4u;
-                pr_juke_first();                 /* (no JUKEBOX SONG kept yet: this one is it) */
+                pr_juke_keep();                  /* (the song kept: the JUKEBOX SONG, the rock's to take along) */
                 story = 4; juke_track = 0;
-                gh_best[0][0] = gh_best[0][1] = gh_best[0][2] = 0; gh_gem[0] = 0;   /* (a new song: YOUR SONG's scores start again) */
+                gh_best[0][0] = gh_best[0][1] = gh_best[0][2] = 0; gh_gem[0] = 0;   /* (a new song: the JUKEBOX SONG's scores on CRYSTAL ROAD start again) */
                 to_cave(0);
                 cv.juke_ready = 0;               /* (the offer of another song waits until Rock comes back to it) */
                 if (first) { cv.power_t = 1600; cv.fade = 0; thanks_due = 1; thanks_t = 2600; sfx(36, 0, 2400, W_SINE, 5200, 20, 0); }
-                banner_show(TR(T_NOWPLAYING), TR(T_YOURSONG), 1);
+                banner_show(TR(T_NOWPLAYING), TR(T_SONG_JUKE), 1);
                 snd_chime(1);
                 save_soon();
             }

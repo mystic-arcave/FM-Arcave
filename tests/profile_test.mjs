@@ -358,8 +358,8 @@ ok("KEEP AS A SONG at the pool's menu: the room's loop (two places that have hit
   if (about(f, 4) !== 2 || !about(f, 10)) fail(`ALGORITHM back: MY SONG ${about(f, 4)}, through the room's instruments ${about(f, 10)}`);
   play(f, 5000);
   if (about(f, 8) < 5) fail(`the MUSIC ROOM SONG gave out ${about(f, 8)} hits to the room's instruments in 5 s (5 a loop)`);
-  f.ex.web_enc(1, -1); play(f, 200);
-  if (about(f, 4) !== 1 || about(f, 10)) fail(`ALGORITHM back again: the JUKEBOX SONG (${about(f, 4)}), in the jukebox's voice (room ${about(f, 10)})`);
+  f.ex.web_enc(1, 1); play(f, 200);               // on from the MUSIC ROOM SONG: round to the first of the list, the JUKEBOX SONG
+  if (about(f, 4) !== 0 || about(f, 10) || about(f, 14) !== (2 | 0 << 8)) fail(`ALGORITHM on: the JUKEBOX SONG as the jukebox's own first track (MUS_JUKE, track 0): ${about(f, 14).toString(16)}, MY SONG ${about(f, 4)}`);
   f.ex.web_save_now(); play(f, 100);
   if (!same(roomBytes(f), MOVED.store.subarray(R, P))) fail("playing the MUSIC ROOM SONG changed the room in the save");
   // a song whose loaded instrument (17) is in no place here: its hits played by the firmware's own instrument of that place
@@ -369,12 +369,25 @@ ok("KEEP AS A SONG at the pool's menu: the room's loop (two places that have hit
   const place2 = placeFrom(pl.prof.bytes, record(2, body, pl.songs.gen + 1, 1));
   const h = await fm(MOVED.store, place2); play(h, 2500); h.ex.web_to_cave(); play(h, 300); h.ex.web_enc(1, -1); play(h, 4000);
   if (about(h, 9) !== 1 || about(h, 8) < 5) fail(`a missing instrument: ${about(h, 9)} part(s) played by the place's own, ${about(h, 8)} hits`);
-  // no MUSIC ROOM SONG kept: not in the list (ALGORITHM back from the first tune: the JUKEBOX SONG)
+  // no MUSIC ROOM SONG kept: not in the list (ALGORITHM back from the JUKEBOX SONG: the last tune, ROLL ON)
   const only = placeFrom(pl.prof.bytes, record(2, (() => { const b = new Uint8Array(4 + songsOf(pl.songs.body)[0].length); b[0] = 0; w16(b, 2, b.length - 4); b.set(songsOf(pl.songs.body)[0], 4); return b; })(), pl.songs.gen + 1, 1));
   const j = await fm(MOVED.store, only); play(j, 2500); j.ex.web_to_cave(); play(j, 300); j.ex.web_enc(1, -1); play(j, 200);
-  if (about(j, 4) !== 1) fail(`no MUSIC ROOM SONG kept: ALGORITHM back gave MY SONG ${about(j, 4)}, not the JUKEBOX SONG`);
+  if (about(j, 4) !== 0 || about(j, 14) !== (2 | 5 << 8)) fail(`no MUSIC ROOM SONG kept: ALGORITHM back gave ${about(j, 14).toString(16)}, MY SONG ${about(j, 4)}, not the last tune`);
+  // (F3c) a JUKEBOX SONG the rock brings (put back, another FM-1's) is the jukebox's take at the start: its notes, its tempo
+  const jsong = (ticks, notes, tempo) => {
+    const n = notes.length, g = new Uint8Array(24 + 16 + 4 * n); g[0] = 24; g[1] = 1; w16(g, 14, tempo); w16(g, 16, 768); g[18] = 4; g[21] = 1; g[22] = 1;
+    g[24] = 16; g[25] = 0; w16(g, 26, 1); w16(g, 28, n); g[30] = 4; g[32] = 12; g[33] = 8; g[34] = 4; g[36] = 3;
+    notes.forEach((nt, i) => { w16(g, 40 + 4 * i, ticks[i]); g[42 + 4 * i] = nt; g[43 + 4 * i] = 100; });
+    const b = new Uint8Array(4 + g.length); w16(b, 2, g.length); b.set(g, 4); return b;
+  };
+  const conv = placeFrom(pl.prof.bytes, record(2, jsong([0, 96, 192, 288, 384, 480], [60, 62, 64, 67, 69, 72], 1230), pl.songs.gen + 1, 2));
+  const k = await fm(MOVED.store, conv); play(k, 300);
+  if (about(k, 12) !== 6 || about(k, 13) !== 123) fail(`a JUKEBOX SONG from elsewhere is not the take at the start: ${about(k, 12)} notes at ${about(k, 13)} BPM`);
+  const alien = placeFrom(pl.prof.bytes, record(2, jsong([0, 30, 192], [60, 61, 64], 1000), pl.songs.gen + 1, 2));   // (a tick off the take's steps, a note no key plays)
+  const m = await fm(MOVED.store, alien); play(m, 2500); m.ex.web_to_cave(); play(m, 300); m.ex.web_enc(1, -1); play(m, 200); m.ex.web_enc(1, 1); play(m, 200);
+  if (about(m, 12) !== 4 || about(m, 4) !== 1) fail(`a JUKEBOX SONG the take cannot be: take ${about(m, 12)} notes (want the save's 4), played as it is ${about(m, 4)}`);
 }
-ok("MY SONG in the jukebox: the MUSIC ROOM SONG through the room's own instruments (its hits given to them, the room in the save untouched); a loaded instrument missing: the place's own plays its part; the JUKEBOX SONG in the jukebox's voice; no MUSIC ROOM SONG kept: not in the list");
+ok("the jukebox's list (F3c): the MUSIC ROOM SONG through the room's own instruments (the room in the save untouched; a missing loaded instrument played by its place's own); the JUKEBOX SONG the list's first track, the take over the jukebox's tune; no MUSIC ROOM SONG kept: not in the list; a JUKEBOX SONG from elsewhere becomes the take at the start, one the take cannot be is played as it is");
 // ---------------------------------------------------------------- 12. the install page: everything backed up before another firmware
 {
   const F = await fm(MOVED.store, MOVED.place); run(1500);

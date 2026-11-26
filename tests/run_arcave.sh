@@ -29,6 +29,7 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$WEAR" ] && D="$D -DAC_TEST_WEAR=$WEAR"   # WEAR=n: everything owned and a set of it on, trail n (1-6)
 [ -n "$BT" ] && D="$D -DAC_TEST_BT=1"           # BT=1: a pretend radio, so the settings show BLUETOOTH
 [ -n "$BIG" ] && D="$D -DAC_TEST_BIG=1"         # BIG=1: as on the emulator's BIG SCREEN (the text a size smaller)
+[ -n "$JUKESONG" ] && D="$D -DAC_TEST_JUKESONG=1"   # JUKESONG=1: with STORY 4, its song kept as the JUKEBOX SONG already
 [ -n "$INS" ] && D="$D -DAC_TEST_INS=$INS"         # INS=1|2|3|4: THE SPRING as if loaded into that place of the music room
 [ -n "$MOD" ] && D="$D -DAC_TEST_MOD=$MOD"         # MOD=1|2|3: GLOW CAPS as if loaded into that ledge's slot of the machine bank (SCENE 3-5: straight up to a ledge)
 [ -n "$TLANG" ] && D="$D -DAC_TEST_LANG=$TLANG"   # TLANG=0..6: start in that language (0 English, then Deutsch, Dansk, Français, Español, Türkçe, Nederlands)
