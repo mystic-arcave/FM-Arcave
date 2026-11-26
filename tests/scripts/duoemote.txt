@@ -1,0 +1,17 @@
+# UNDERSONG's emotes (O7), beside a friend who never misses, in the list: OCT+ "yay!" (Rock bounces, sent to the others
+# as op 0); OCT- 100 ms later is let go by (too soon after); then OCT- every 450 ms: two more are sung, the credit is
+# spent (three at once, then one every two seconds), two let go by, the next sung, the last let go by; PLAY opens the
+# card as ever
+8000 btn 1
+8100 btn 0
+8150 shot
+8450 btn 0
+8550 shot
+8900 btn 0
+9350 btn 0
+9800 btn 0
+10250 btn 0
+10700 btn 0
+11000 btn 12
+12000 shot
+13000 end

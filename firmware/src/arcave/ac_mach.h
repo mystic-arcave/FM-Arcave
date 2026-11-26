@@ -429,7 +429,7 @@ static void road_tick(int32_t dt)
         }
         if (best >= 0) gh_catch(best, bd <= GH_PERFECT, now);
         else {                                   /* nothing of its lane in reach: its own note, quietly */
-            sfx(key_play(k) + 12, 0, 400, W_TRI, 1500, 6, 120);
+            sfx(key_play(k) + 12 + kb_sh(), 0, 400, W_TRI, 1500, 6, 120);
             if (gh_mode != GH_PEBBLE && now >= 0) { mc.combo = 0; gh.pstreak = 0; }
         }
     }
@@ -773,7 +773,7 @@ static int gh_card_tick(void)
     if (mc.state != MS_OVER) gh.practice = 0;
     else if (in.kdown && !gh.practice) gh.practice = 1;   /* (after a song: a key touched, the song again, to practise) */
     for (k = 0; k < AC_NKEY; k++)                /* the keys play along, in the melody's voice */
-        if (in.kdown >> k & 1u) mus_mel_voice(key_play(k) + 12, 0, 200, 0);
+        if (in.kdown >> k & 1u) mus_mel_voice(key_play(k) + 12 + kb_sh(), 0, 200, 0);
     if (d && mc.state == MS_OVER && mc.t < 3200) mc.t = 3200;   /* (the difficulties show at once) */
     if (d) {
         int m = iclamp(gh_mode + (d > 0 ? 1 : -1), 0, gh_open() - 1);

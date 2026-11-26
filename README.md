@@ -75,7 +75,7 @@ rescue).
 | **Knobs** | roll Rock (any of the seven); in a machine or an instrument they are its controls |
 | **Keys** | jump: the bottom row a hop, the top row a big one. In the cave and NIGHT BLOOM every key plays its note in the tune's key |
 | **GLO** | the settings, over the paused game: the player's profile, a teleport, language (the line with the globe, its name turning through all seven languages), text size, child ear protection, look, LINK, Bluetooth, about, replay the intro, skip to the Mystic Arcave, UNDERSONG's story again, the version, and last, erasing everything (PLAY held three seconds on that line, and nowhere else). In there PLAY or OCT+ confirms. The FM-1's battery level is in their corner; a low battery flashes there on any screen |
-| **OCT- / OCT+** | on the title, the language: English and the language pack the FM-1 holds (the browser game: English, German, Danish, French, Spanish, Turkish and Dutch; after the title, the settings' LANGUAGE line). With no pack, the languages card: each language by its own name and a QR code of the LANGUAGES page. Elsewhere they belong to the screen they are on: the music room's octave, the jukebox's keys, the settings' steps |
+| **OCT- / OCT+** | on the title, the language: English and the language pack the FM-1 holds (the browser game: English, German, Danish, French, Spanish, Turkish and Dutch; after the title, the settings' LANGUAGE line). With no pack, the languages card: each language by its own name and a QR code of the LANGUAGES page. On the course, in the cave and in the machines, the keys' octave: what the keys play (Rock's key voice, the note a machine sounds from a key) moves down one or up two octaves; a quarter of the keys glows a moment to show which, and OCT+ or OCT- stays lit while the keys are moved that way; kept in the save. In UNDERSONG, a sung "yay!" (OCT+) or "hey!" (OCT-) in your key voice, your Rock bouncing on every player's screen. Elsewhere they belong to the screen they are on: the music room's octave, the jukebox's keys, the settings' steps, NAME YOUR ROCK, a loaded machine's own buttons |
 | **HOME** | how it is played: the controls on the course, a lesson in each machine and instrument |
 | **EDIT** | the upgrades (outside the music room) |
 | **FX** | one of a dozen effects, picture and sound |
@@ -190,6 +190,10 @@ square, spiky), and both must be right as each crystal wall arrives. After eight
 With three FM-1s in the well, the story and ROCK-OFF are played for three: ECHO STEPS' other two echo together, TWIN
 ROAD is split three ways, POTION CHOIR's two tellers each see half of the rock, NOTE RALLY's note goes round the three,
 ROCK-OFF is all against all. Anyone who leaves stops the game with a message that says who.
+
+Anywhere in the well, OCT+ sings "yay!" and OCT- "hey!" to the others, in your keys' voice, and your Rock bounces on
+every screen (where he is not drawn, he peeks up from the foot of it). It never stops a game, and a few at once is the
+most: three, then one every two seconds.
 
 ### Tickets, upgrades and the profile
 

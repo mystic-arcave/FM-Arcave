@@ -9,7 +9,8 @@
  *   the well     UNDERSONG: a story for two FM-1s, linked; and a game against each other    ac_duo.h
  *   the room     four instruments and a mixer, down a tunnel from the high right ledge   ac_room.h, ac_hall.h
  *   everywhere   GLO: settings (the game pauses; the language is chosen in there); ALGORITHM: the jukebox;
- *   the title    OCT- OCT+: the language (and while its tip fades after PLAY); elsewhere they are free;
+ *   the title    OCT- OCT+: the language (and while its tip fades after PLAY); on the course, in the cave and the
+ *                machines the keys' octave (kb_step), in UNDERSONG a sung "hey!" and "yay!" (ac_duo.h);
  *                LINK: several FM-1s on one clock, over USB or Bluetooth            ac_menu.h, ac_sync.h
  *                HOME: how to play; FX: an effect; the scores on the board in the cave     ac_sheet.h
  *                EDIT: the upgrades, bought with the tickets the machines pay out; the player's profile (the
@@ -73,7 +74,7 @@ typedef struct {                                 /* the save of 0.15 to 0.18: st
 typedef struct {                                 /* (the same as save3_t as far as it goes, then UNDERSONG's) */
     save1_t v1;
     uint32_t play_s;                             /* the time played, seconds */
-    uint8_t ear, secrets, rsv[2];
+    uint8_t ear, secrets, rsv[2];                /* rsv[0]: (0.30) the keys' octave, -1..2 (0 in every save before) */
     uint32_t race_cs;                            /* the best race back, hundredths of a second (0: never run) */
     uint8_t fx1[4];                              /* the song's effects, each + 1 (0: a save from before them) */
     uint16_t gh_best[JUKE_N][3];                 /* CRYSTAL ROAD: the best of each song in each mode */
@@ -102,6 +103,7 @@ static void save_now(void)
     v->take_n = take_n; v->take_bpm = take_bpm; v->tsize1 = (uint8_t)(tsize + 1u);
     for (i = 0; i < TAKE_MAX; i++) { v->take[i][0] = take_ev[i][0]; v->take[i][1] = take_ev[i][1]; }
     for (i = 0; i < 3u; i++) v->best[i] = best[i];
+    sv.rsv[0] = (uint8_t)kb_oct;
     sv.play_s = play_s; sv.ear = sy_ear; sv.secrets = cv.secrets; sv.race_cs = race_best_cs;
     for (i = 0; i < 4u; i++) sv.fx1[i] = (uint8_t)(take_fx[i] + 1u);
     for (i = 0; i < JUKE_N * 3u; i++) sv.gh_best[i / 3u][i % 3u] = gh_best[i / 3u][i % 3u];
@@ -209,7 +211,7 @@ static void save_wipe(void)
     for (i = 0; i < 4u; i++) duo_road[i] = trio_road[i] = 0;
     for (i = 0; i < DM_N; i++) trio_best[i] = 0;
     for (i = 0; i < sizeof ms.rec; i++) ((uint8_t *)ms.rec)[i] = 0;   /* (the loaded machines stay on their ledges; what was kept for them goes) */
-    duo_prog = 0;
+    duo_prog = 0; kb_oct = 0;
     link_id = 0; set_look(0); mn.on = 0; tsize = 1; sy_ear = 0; play_s = 0; play_ms = 0; sh.on = SH_NONE;
     story_reset();
     banner_show("", TR(T_WIPED), 0);
@@ -286,6 +288,7 @@ static void arcave_init(void)
         for (i = 0; i < TAKE_MAX; i++) { take_ev[i][0] = tk_sane(v->take[i][0]); take_ev[i][1] = v->take[i][1] % AC_NKEY; }
         take_n = v->take_n > TAKE_MAX ? 0u : v->take_n;
         for (i = 0; i < 3u; i++) best[i] = v->best[i];
+        kb_oct = (int8_t)iclamp((int8_t)sv.rsv[0], KB_LO, KB_HI);
         play_s = play_saved_s = sv.play_s; sy_ear = sv.ear ? 1u : 0u; cv.secrets = sv.secrets & 14u; race_best_cs = sv.race_cs;
         for (i = 0; i < 4u; i++) if (sv.fx1[i]) take_fx[i] = (uint8_t)imin(sv.fx1[i] - 1, TAKE_FX_MAX);
         for (i = 0; i < JUKE_N * 3u; i++) gh_best[i / 3u][i % 3u] = sv.gh_best[i / 3u][i % 3u];
@@ -444,6 +447,22 @@ static void juke_change(int32_t d)
     save_soon();
 }
 
+/* OCT- or OCT+ where they are the keys' octave: a step, the middle key sung there in its voice; at either end a dull
+   blip. Either way the quarter of the keys for the octave glows a moment (arcave_frame) */
+#define KB_GLOW 700u
+static uint32_t kb_until;
+static void kb_step(int d)
+{
+    int o = iclamp(kb_oct + d, KB_LO, KB_HI);
+    kb_until = fm1_ms + KB_GLOW;
+    if (o == kb_oct) { snd_ui(60); return; }
+    kb_oct = (int8_t)o; save_soon();
+    pf_key_voice(13, key_play(13) + kb_sh());
+#ifdef DINGHY_HOST
+    printf("%6u ms  the keys' octave %d\n", fm1_ms, o);
+#endif
+}
+
 /* every pass of the main loop (and while the screen is being sent): the link wants its messages read promptly */
 static void arcave_poll(void) { if (ac_started) { link_poll(); duo_poll(); rn_poll(); fmr_poll(); } }
 
@@ -467,12 +486,17 @@ static void arcave_frame(void)
     if (scene != SC_ROOM)                        /* the player's song's echo and reverb, while it is what plays (ac_music.h) */
         take_bus((scene == SC_DISH && ds.stage != DS_STIR) || (mus_mode == MUS_JUKE && mus_track % JUKE_N == 0u));
     /* OCT- and OCT+ step through the languages on the title, where its tip shows them (and while the tip fades out past
-       it); everywhere else the language is the settings' LANGUAGE line, and the two buttons are free */
+       it); everywhere else the language is the settings' LANGUAGE line, and the two buttons are the keys' octave (below) */
     if ((BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) && !mn.on && !lp_card_on && ((scene == SC_INTRO && G.phase == IP_TITLE) || lang_tip_up())) {
         int k = lang_step(BDOWN(BTN_OCT_UP) ? 1 : -1);   /* (English all there is here: the languages card instead, ac_menu.h) */
         if (k >= 0) { lang_touched = 1; snd_ui(72 + k * 2); save_soon(); }
         else snd_ui(76);
     }
+    /* elsewhere they are the keys' octave, where they are free: the course past its title, the cave, the machines (not a
+       loaded one: its buttons are its own). Not over the settings, a sheet, the profile's pages or the languages card */
+    kb_live = (scene == SC_INTRO && G.phase != IP_TITLE) || scene == SC_CAVE || (scene == SC_MACH && mc.which != MACH_MM);
+    if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP) && kb_live && !mn.on && !lp_card_on && !pu.on && !sh.on && !tele_t && !lang_tip_up())
+        kb_step(BDOWN(BTN_OCT_UP) ? 1 : -1);
     /* GLO: a tap opens the settings (as it is let go). Wiping the save is in there, on its last line, and nowhere else */
     mn_room_ok = scene == SC_ROOM;
     if (BDOWN(BTN_GLO)) glo_used = mn.on || pu.on || (scene == SC_ROOM && rsm.on);
@@ -657,6 +681,14 @@ static void arcave_frame(void)
         batt_draw(237, 2, batt_pct(), 0, th->caps[0], th->caps[0]);
     }
     ac_present();
+    if (kb_live && !mn.on && !pu.on && !sh.on) {   /* the keys' octave: OCT+ or OCT- lit while the keys are moved that way;
+                                                    just stepped, the keys' quarter for it lit alone */
+        if (kb_oct) led_btn_want |= 1u << (kb_oct > 0 ? BTN_OCT_UP : BTN_OCT_DOWN);
+        if ((int32_t)(kb_until - fm1_ms) > 0) {
+            uint32_t q = (uint32_t)(kb_oct - KB_LO), lo = q * AC_NKEY / 4u, hi = (q + 1u) * AC_NKEY / 4u;
+            led_key_want = ((1u << hi) - 1u) & ~((1u << lo) - 1u); led_key_dim_want = 0;
+        }
+    }
     ac_leds_end();
     pr_stir(in.kdown ^ (uint32_t)in.any_knob << 9 ^ now);   /* (the moments of the player's hands: a new rock's id) */
     if (pf_dirty) { pf_dirty = 0; if (!save_dirty) save_soon(); }   /* (tickets, a name, something bought or put on) */

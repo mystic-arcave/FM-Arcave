@@ -396,6 +396,8 @@ held on the picture) for these. Each is an ordinary button or knob that the scre
 | The course, once its controls box is behind | **HOME** (the lesson) | the box stays where it stands on the course |
 | The jukebox's lamp | **HOME** to leave (before a minute: no note is shown) | nothing drawn says HOME |
 | The dish while recording | **OCT- / OCT+** (the keys' octave) | shown only for a moment after it changes |
+| The course, the cave, the machines (O7) | **OCT- / OCT+** (the keys' octave) | the octave shows on the FM-1's key lights and OCT's own light, nothing on the picture to touch |
+| UNDERSONG, anywhere (O7) | **OCT- / OCT+** (the emotes, "hey!" and "yay!") | the emote has no words and no drawn button; a tap on your own Rock was not made an emote, since he stands where the games' own places are |
 | An instrument | **PLAY** (start, stop), **SAVE**, **OCT- / OCT+**, **SCL**, **ENV** and **FX** held (their knob pages), **SELECT** (the fifth law, e.g. the geode's tilt), **HOME held** (HOW IT WORKS) | the instrument's screen draws only SEQ, ARP, LFO, its stones and its layout |
 | The pool | **PLAY** (all stop or start), **SAVE**, **OCT**, **SCL**, **ENV** and **FX** held | as an instrument |
 | Anywhere in the room | **GLO held** (the quick mix) | it is a held button by design |

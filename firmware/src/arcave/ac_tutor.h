@@ -82,7 +82,7 @@ static void tp_run(int32_t dt, int32_t n, int32_t watch_ms, int info, void (*sta
     tp.prev = tp.pt; tp.pt += dt;
     tp.ev = imin(TP_LONG, tp.ev + dt); tp.kev = imin(TP_LONG, tp.kev + dt);
     if (tp.phase == TP_END) return;
-    if (BDOWN(BTN_PLAY)) { if (info) tp.done |= 1u << tp.step; snd_ui(79); tp_after(n); return; }   /* (OCT- and OCT+ are left alone: free outside the title) */
+    if (BDOWN(BTN_PLAY)) { if (info) tp.done |= 1u << tp.step; snd_ui(79); tp_after(n); return; }   /* (OCT- and OCT+ are left alone: outside the title the keys' octave, or in UNDERSONG an emote) */
     if (tp.phase == TP_WATCH && info) {          /* only to watch: on at its end, or at once on a key, knob or button */
         uint32_t b = in.bdown & ~(1u << BTN_HOME | 1u << BTN_REC | 1u << BTN_OCT_UP | 1u << BTN_OCT_DOWN);
         if (tp.pt >= watch_ms || act || b) { tp.done |= 1u << tp.step; snd_ui(79); tp_after(n); }

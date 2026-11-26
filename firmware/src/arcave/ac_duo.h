@@ -38,6 +38,8 @@
  *   CC 118 c, CC 115 a, CC 116 b, CC 117 op+16s   a message with three numbers; the op comes last (DO_...)
  *                 (ECHO STEPS: each stone of the path is told by whoever leads, DO_STONE, so all build the same echo)
  *                 (and, one at a time with "I am here": what each one's Rock wears, DO_LOOK, and their name, DO_NAME)
+ *                 (op 0, DO_EMOTE: OCT- "hey!", OCT+ "yay!": a 0 or 1, b the voice the singer's keys wear; an
+ *                 older FM-ARCAVE has no op 0 and lets it go by)
  *   (CC 114 d is also the rock the potion is over, and your lane in NOTE RALLY)
  * The Link page passes the four of a message on together, so two players' messages never mix on the way to a third.
  * Seat 0 also says where its clock is four times a second (ac_sync.h, CC 102-107 with sender 5 and "follow"): the
@@ -52,7 +54,7 @@ static const uint8_t DU_CHAP[4] = {DM_PIPE, DM_ROAD, DM_ECHO, DM_DRUM};
 static int du_chap(int m) { int i; for (i = 0; i < 4; i++) if (DU_CHAP[i] == m) return i; return 4; }
 static const uint8_t DU_TRACK[DM_ALL] = {4, 1, 3, 5, 2, 4};   /* OPAL TIDE, SPORE DRIFT, MYCELIUM NIGHTS, ROLL ON, CRYSTAL STEPS, OPAL TIDE */
 enum { DUS_LOBBY, DUS_MENU, DUS_CARD, DUS_COUNT, DUS_PLAY, DUS_RESULT, DUS_FINALE, DUS_ERROR };
-enum { DO_HELLO = 1, DO_EPOCH, DO_PICK, DO_OPEN, DO_READY, DO_GO, DO_HIT, DO_MISS, DO_QUIT, DO_STRAY, DO_SONG, DO_POUR, DO_STONE, DO_LOOK, DO_NAME };
+enum { DO_EMOTE, DO_HELLO, DO_EPOCH, DO_PICK, DO_OPEN, DO_READY, DO_GO, DO_HIT, DO_MISS, DO_QUIT, DO_STRAY, DO_SONG, DO_POUR, DO_STONE, DO_LOOK, DO_NAME };
 #define DU_YL 180                                /* the line the notes are played on */
 #define DU_LOOK 288                              /* a note is seen three beats ahead */
 #define DU_WIN 34                                /* ticks either side that still count */
@@ -111,6 +113,8 @@ static struct {
     int32_t out;                                 /* > 0: REC at the door, the picture going dark (ms) before the Arcave again */
     uint16_t stray[4];                           /* ROCK-OFF: keys pressed where no note was (30 points each: no winning by hammering) */
     int16_t lx[4];
+    int32_t emo_t[4], emo_cr;                    /* each seat's emote: ms left (DU_EMO_MS at its start); yours: credit (ms) */
+    uint8_t emo_k[4], emo_v[4], emo_seen;        /* "hey!" 0 or "yay!" 1, the voice; seen: their Rock drawn this picture */
 } du;
 /* ECHO STEPS: keys pressed during an echo (a wrong one shows as a wobbly grey stone), and the round whose path the Echo
    has filled out (fewer than two stones: it adds one). NOTE RALLY: when and where the note last fell */
@@ -318,6 +322,30 @@ static void du_sound(const du_note_t *n, uint32_t vol, int32_t early)
     mus_mel_voice(n->pitch, 0, vol, delay);
 }
 static void du_sour(int32_t p) { sfx(p + 1, 0, 220, W_SAW, 1500, 2, 20); sfx(p - 6, 0, 220, W_SQUARE, 800, 2, 20); }
+/* the emotes: OCT- a sung "hey!" (down a step), OCT+ "yay!" (up to the octave), in the singer's own key voice, each seat
+   a little higher than the one before; their Rock bounces twice wherever he is drawn (or peeks up from the foot of the
+   screen where he is not). Sent like the other messages and never in the way of a game: no words, no state touched.
+   Limited: a second within DU_EMO_GAP of one is let go by, here and on every screen it reaches; yours also cost credit,
+   three at once and then one every DU_EMO_COST ms */
+#define DU_EMO_MS 900
+#define DU_EMO_GAP 400
+#define DU_EMO_COST 2000
+static int32_t du_emo_n(int seat, int k, int second)
+{
+    static const uint8_t ST[2][2] = {{4, 2}, {2, 5}};   /* (steps of the song's ladder from the seat's own note) */
+    return mus_ladder(&SONGS[du_track()], 3 + (seat & 3) * 2 + ST[k & 1][second]) + 12;
+}
+static int du_emote(int seat, int k, int v)
+{
+    seat &= 3;
+    if (du.emo_t[seat] > DU_EMO_MS - DU_EMO_GAP) return 0;
+    du.emo_t[seat] = DU_EMO_MS; du.emo_k[seat] = (uint8_t)(k & 1); du.emo_v[seat] = (uint8_t)(v % 9); du.hop[seat] = 240;
+    pf_voice(du.emo_v[seat], du_emo_n(seat, k, 0));
+#ifdef DINGHY_HOST
+    printf("%6u ms  UNDERSONG: seat %d sings %s (voice %d)\n", fm1_ms, seat, k & 1 ? "yay!" : "hey!", du.emo_v[seat]);
+#endif
+    return 1;
+}
 
 /* a note's outcome, yours or your friend's. A call that was missed leaves nothing to echo: its echo goes with it */
 static void du_set(int i, int seat, int q)
@@ -445,6 +473,7 @@ static void du_wp_add(int32_t now, int lane, int seat)   /* a key pressed by sea
 static void du_op(int from, uint32_t op, uint32_t a, uint32_t b, uint32_t c)   /* from: the seat that sent it */
 {
     switch (op) {
+    case DO_EMOTE: du_emote(from, (int)a, (int)b); break;
     case DO_HELLO: du.prog[from] = (uint8_t)imin((int32_t)a, 4); du.pst[from] = (uint8_t)b; break;
     case DO_EPOCH:                               /* the leader's clock in whole (ticks / 32): LINK only keeps them
                                                     together modulo 2^19 ticks, and the games count bars from a start */
@@ -860,6 +889,11 @@ static int duo_tick(int32_t dt)
 #endif
     if (du.out) { du.out += dt; return du.out > DU_OUT_MS ? -1 : 0; }   /* back up: dark first, the Arcave fades in by itself */
     if (du.msg_t > 0) du.msg_t -= dt;
+    du.emo_cr = imin(du.emo_cr + dt, 3 * DU_EMO_COST);
+    for (k = 0; k < 4; k++) if (du.emo_t[k] > 0) {   /* an emote's second note, 160 ms on */
+        if (du.emo_t[k] > DU_EMO_MS - 160 && du.emo_t[k] - dt <= DU_EMO_MS - 160) pf_voice(du.emo_v[k], du_emo_n(k, du.emo_k[k], 1));
+        du.emo_t[k] -= dt;
+    }
     for (k = 0; k < 4; k++) {
         if (du.hop[k] > 0) du.hop[k] -= dt;
         du.rx[k] += (du.tx[k] - du.rx[k]) * imin(dt, 70) / 70;
@@ -889,6 +923,10 @@ static int duo_tick(int32_t dt)
         }
     }
     for (s = 0; s < 4; s++) du.pk_down[s] = 0;
+    if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP) && du.emo_cr >= DU_EMO_COST) {   /* OCT- or OCT+: an emote, to everyone */
+        int e = BDOWN(BTN_OCT_UP) ? 1 : 0, v = pf.zone[KEY_ZONE[13]][2];   /* (the voice the middle key wears) */
+        if (du_emote(me, e, v)) { du.emo_cr -= DU_EMO_COST; du_tx(DO_EMOTE, (uint32_t)e, (uint32_t)v, 0); }
+    }
     led_key_want |= in.keys;
     if (in.kdown) du.hop[me & 3] = 240;
     if (du.state != DUS_PLAY && du.state != DUS_COUNT) snd_keys(in.kdown, 0);
@@ -1005,6 +1043,10 @@ static void du_body(int32_t x, int32_t y, int seat, int32_t z, int32_t a, int32_
 {
     uint8_t e[4] = {0, 0, 0, 0};
     seat &= 3;
+    if (du.emo_t[seat] > 0) {                    /* an emote: two bounces */
+        y -= (isin((DU_EMO_MS - du.emo_t[seat]) % (DU_EMO_MS / 2) * 32768 / (DU_EMO_MS / 2)) * 10 * z / 256) >> 14;
+        du.emo_seen |= (uint8_t)(1u << seat);
+    }
     if (seat == du.seat) { e[0] = pf.eq[0]; e[1] = pf.eq[1]; e[2] = pf.eq[2]; }
     else if (du_lk_heard[seat]) { e[0] = (uint8_t)(du_look[seat][0] % 10u); e[1] = du_look[seat][1]; e[2] = du_look[seat][2]; }
     deco_rock_ex(x, y, z, a, eyes, e, fm1_ms, DU_COL[seat]);
@@ -1518,6 +1560,7 @@ static void duo_draw(void)
     char b[40];
     int32_t y, a, i, n;
     uint8_t it[8];
+    du.emo_seen = 0;
     du_bg(tm);
     switch (du.state) {
     case DUS_LOBBY:
@@ -1666,5 +1709,12 @@ static void duo_draw(void)
         break; }
     }
     if (du.state == DUS_RESULT) tix_draw();
+    {   /* an emote from someone whose Rock this picture has not drawn: he peeks up from the foot (yours at the left) */
+        uint8_t seen = du.emo_seen;
+        for (i = 0; i < 4; i++) if (du.emo_t[i] > 0 && !(seen >> i & 1u)) {
+            int32_t e = du.emo_t[i], up = imin(imin(DU_EMO_MS - e, e) * 256 / 140, 256);
+            du_body(i == du.seat ? 22 : 218 - ((i - du.seat + 4) % 4 - 1) * 34, AC_H + 8 - up * 32 / 256, i, 240, 0, 256);
+        }
+    }
     if (du_ask > 0 && (du.state == DUS_COUNT || du.state == DUS_PLAY)) rec_box_draw(0, tm);
 }

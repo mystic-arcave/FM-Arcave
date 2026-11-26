@@ -417,14 +417,23 @@ static void snd_whoosh(void)
     for (i = 0; i < 9u; i++) sfx(N[i], i * 45u, 500, W_TRI, 2620, 5, 130);
 }
 static void snd_key(int32_t key) { sfx(key_play(key), 0, 500, W_TRI, 4900, 12, 130); }
+/* the keys' octave: OCT- and OCT+ where they are free (the course, the cave, the machines; arcave.c), from one down to
+   two up (the keys start low, near C3, and a small speaker loses what is lower). It moves what a key plays there:
+   Rock's key voice and a machine's note sounded from a key, not the machine's own sounds. kb_live: the scene is one of
+   those (arcave.c, every frame); elsewhere (the music room, UNDERSONG, the jukebox) the keys play as ever */
+#define KB_LO (-1)
+#define KB_HI 2
+static int8_t kb_oct;
+static uint8_t kb_live;
+static int32_t kb_sh(void) { return kb_live ? kb_oct * 12 : 0; }
 static void snd_keys(uint32_t down, int32_t up12)   /* every key just pressed, its note (up12: an octave up) */
 {
     int32_t k;
     for (k = 0; k < AC_NKEY; k++)
         if (down >> k & 1u) {
-            pf_key_voice(k, key_play(k) + (up12 ? 12 : 0));   /* (in the voice its colour wears: ac_prof.h) */
+            pf_key_voice(k, key_play(k) + (up12 ? 12 : 0) + kb_sh());   /* (in the voice its colour wears: ac_prof.h) */
 #ifdef AC_TEST_SCENE
-            printf("%6u ms  key %d plays %d (tune %u)\n", fm1_ms, k, key_play(k) + (up12 ? 12 : 0), (uint32_t)mus_track);   /* (tests) */
+            printf("%6u ms  key %d plays %d (tune %u)\n", fm1_ms, k, key_play(k) + (up12 ? 12 : 0) + kb_sh(), (uint32_t)mus_track);   /* (tests) */
 #endif
         }
 }

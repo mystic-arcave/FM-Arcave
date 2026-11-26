@@ -204,12 +204,12 @@ static void roll_keys(uint32_t down)
     int32_t k;
     for (k = 0; k < AC_NKEY; k++)
         if (down >> k & 1u) {
-            int32_t n = rm_ladder(k * 15 / 26);
-            pf_key_voice(k, n);
-            sfx_fx(n + 12, 0, 650, W_SINE, 1400, 3, 190, 0, 0, 0, 100, 0);
+            int32_t n = rm_ladder(k * 15 / 26), o = n + kb_sh();   /* (o: in the keys' octave, ac_music.h) */
+            pf_key_voice(k, o);
+            sfx_fx(o + 12, 0, 650, W_SINE, 1400, 3, 190, 0, 0, 0, 100, 0);
             rm_spark(n);
 #ifdef DINGHY_HOST
-            printf("%6u ms  roll key %d plays %d (place %d)\n", fm1_ms, (int)k, (int)n, rm_place_now());   /* (tests) */
+            printf("%6u ms  roll key %d plays %d (place %d)\n", fm1_ms, (int)k, (int)o, rm_place_now());   /* (tests) */
 #endif
         }
 }

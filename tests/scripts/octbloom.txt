@@ -1,0 +1,14 @@
+# the keys' octave in a machine (O7): NIGHT BLOOM started, key 13 plays along an octave over the cave's; OCT+, key 13 an
+# octave over that; OCT- twice, one under where it started
+500 btn 12
+1500 keys 0x2000
+1600 keys 0
+2000 btn 1
+2400 keys 0x2000
+2500 keys 0
+2600 shot
+3000 btn 0
+3300 btn 0
+3600 keys 0x2000
+3700 keys 0
+5000 end

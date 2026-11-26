@@ -194,6 +194,7 @@ one piece anyway.)
 
 | op | a, b, c | |
 | --- | --- | --- |
+| 0 emote | 0 "hey!" (OCT-), 1 "yay!" (OCT+); the singer's key voice (0-8, the shop's KEY VOICE kinds) | (0.30) sung in that voice, a little higher for each seat; the singer's Rock bounces on every screen. Never changes a game. Limited by the sender (three at once, then one every 2 s) and by every receiver (one a seat within 400 ms). An FM-ARCAVE before 0.30 has no op 0 and lets it go by |
 | 1 hello | chapters cleared, state | with every 110 |
 | 2 epoch | the leader's clock / 32, 21 bits (c high, a, b low) | LINK's clock is sent modulo 2^19 ticks; this puts all in the same bar |
 | 3 pick | the line of the list | the list is shared: any player turns it |
