@@ -50,11 +50,12 @@ export class Backups {
   // a copy kept. An automatic one of a save already in the list is not kept again, nor one made by hand of a save
   // already kept by hand from the same place; the automatic ones beyond the newest AUTO_KEEP go. Returns { b, fresh }
   // (fresh false: it was there already), or throws "full" (MOST copies, none of them automatic)
-  add(bytes, { from = "file", auto = "", note = "", game = "", about = null, made = 0 } = {}) {
+  add(bytes, { from = "file", auto = "", note = "", game = "", about = null, made = 0, kind = "" } = {}) {
     const l = this.list(), data = b64(bytes);
     const twin = l.find((b) => b.data === data && (auto || (!b.auto && b.from === from)));
     if (twin) return { b: twin, fresh: false };
     const b = { id: this.now().toString(36) + Math.random().toString(36).slice(2, 8), made: made || this.now(), from, auto, note, game, data, about };
+    if (kind) b.kind = kind;                       // ("rock": the rock alone, its two records: rockAbout)
     l.unshift(b); l.sort((x, y) => y.made - x.made);
     let autos = 0;
     const kept = l.filter((x) => !x.auto || autos++ < AUTO_KEEP || x === b);
@@ -75,14 +76,14 @@ export class Backups {
 export function toFile(b) {
   const bytes = unb64(b.data);
   return JSON.stringify({
-    format: "fm-arcave-save", v: 1, made: new Date(b.made).toISOString(), from: b.from, note: b.note || "", game: b.game || "",
+    format: b.kind === "rock" ? "fm-arcave-rock" : "fm-arcave-save", v: 1, made: new Date(b.made).toISOString(), from: b.from, note: b.note || "", game: b.game || "",
     about: b.about || null, bytes: bytes.length, crc32: hex8(crc32(bytes)), data: b.data,
   }, null, 1) + "\n";
 }
 export function fileName(b) {
   const who = ((b.about && b.about.name) || "rock").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "rock";
   const d = new Date(b.made), p = (n) => String(n).padStart(2, "0");
-  return `fm-arcave-save-${who}-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
+  return `fm-arcave-${b.kind === "rock" ? "rock" : "save"}-${who}-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.json`;
 }
 // a file's bytes: { bytes, made, from, note, game }, or an Error whose message can be shown as it is
 export function fromFile(buf) {
@@ -90,13 +91,14 @@ export function fromFile(buf) {
   if (looksLikeSave(u) && u[0] !== 0x7b) return { bytes: u.slice(), made: 0, from: "file", note: "", game: "" };   // (a bare save)
   let o;
   try { o = JSON.parse(new TextDecoder().decode(u)); } catch (e) { throw new Error("This is not an FM-ARCAVE save file."); }
-  if (!o || o.format !== "fm-arcave-save" || typeof o.data !== "string") throw new Error("This is not an FM-ARCAVE save file.");
+  const rock = o && o.format === "fm-arcave-rock";
+  if (!o || (o.format !== "fm-arcave-save" && !rock) || typeof o.data !== "string") throw new Error("This is not an FM-ARCAVE save file.");
   if (o.v !== 1) throw new Error("This save file is from a newer FM-ARCAVE site than this page.");
   let bytes;
   try { bytes = unb64(o.data); } catch (e) { throw new Error("This save file is damaged."); }
-  if (bytes.length !== o.bytes || hex8(crc32(bytes)) !== o.crc32 || !looksLikeSave(bytes)) throw new Error("This save file is damaged.");
+  if (bytes.length !== o.bytes || hex8(crc32(bytes)) !== o.crc32 || !(rock ? looksLikeRock(bytes) : looksLikeSave(bytes))) throw new Error("This save file is damaged.");
   const made = Date.parse(o.made);
-  return { bytes, made: Number.isFinite(made) ? made : 0, from: "file", note: typeof o.note === "string" ? o.note.slice(0, 60) : "", game: typeof o.game === "string" ? o.game.slice(0, 12) : "" };
+  return { bytes, made: Number.isFinite(made) ? made : 0, from: "file", note: typeof o.note === "string" ? o.note.slice(0, 60) : "", game: typeof o.game === "string" ? o.game.slice(0, 12) : "", kind: rock ? "rock" : "" };
 }
 
 // ---------------------------------------------------------------- the browser build as the judge of a save
@@ -199,4 +201,147 @@ export const STORY = ["ON THE WAY DOWN", "IN THE CAVE", "MENDING THE JUKEBOX", "
 export function played(s) {
   const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
   return h ? `${h} H ${m} MIN` : m ? `${m} MIN` : "UNDER A MINUTE";
+}
+
+// ---------------------------------------------------------------- the rock: the Mystic Arcave profile (docs/PROFILE.md)
+// The rock (its name, look, everything bought, the tickets and crystals) and two songs live in a place of their own on
+// the FM-1 (firmware/src/mystic_profile.h) that every Mystic Arcave game keeps, apart from the game's save. Here: that
+// place read, a rock backed up on its own (its two records, head and body, one after the other), and put back.
+//   readRecord(), readPlace()   a record, the place (three sectors): which records are live
+//   rockAbout()                 what a rock backup holds, for the list
+//   songsOf()                   a songs' record's two songs (each its bytes, or null)
+//   placeFrom()                 a place made of records as they are (PLAY WITH MY FM-1: the FM-1's own, in the game here)
+//   Game.rockPut()              a profile or a song put into the browser game's place, by the game itself
+export const PROF_KEY = "fm-arcave-emu-profile";  // the browser game's own place (web/emu/index.html)
+export const MP = { SECT: 4096, END: 0xf00, N: 3, LEN: 3 * 4096, HEAD: 24, MAGIC: 0x5250414d, FORMAT: 1, PROFILE: 1, SONGS: 2, SONG_MAX: 1904 };
+const le16 = (u, i) => u[i] | u[i + 1] << 8, le32 = (u, i) => (le16(u, i) | le16(u, i + 2) << 16) >>> 0;
+const crcRun = (c, u) => { for (const b of u) { c ^= b; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xedb88320 : 0); } return c >>> 0; };
+// the record at the start of u: { st: "valid" | "newer" | "damaged" | "empty", kind, gen, writer, body, bytes (head and body) }
+export function readRecord(u) {
+  if (!u || u.length < MP.HEAD || le32(u, 0) !== MP.MAGIC) return { st: "empty" };
+  const r = { format: u[4], kind: u[5], slot: u[6], hlen: u[7], blen: le16(u, 8), writer: le16(u, 10), wver: le16(u, 12), gen: le32(u, 16) };
+  if (r.hlen < 24 || r.hlen > 128 || r.hlen & 3) return { ...r, st: "damaged" };
+  if (r.format > MP.FORMAT && r.format < 255) return { ...r, st: "newer", bytes: u.slice(0, Math.min(u.length, MP.END)) };
+  if (r.format < 1 || r.hlen + r.blen > MP.END || r.hlen + r.blen > u.length) return { ...r, st: "damaged" };
+  let c = crcRun(0xffffffff, u.subarray(4, 20));
+  c = crcRun(c, u.subarray(24, r.hlen));
+  c = (~crcRun(c, u.subarray(r.hlen, r.hlen + r.blen))) >>> 0;
+  if (c !== le32(u, 20)) return { ...r, st: "damaged" };
+  return { ...r, st: "valid", body: u.slice(r.hlen, r.hlen + r.blen), bytes: u.slice(0, r.hlen + r.blen) };
+}
+// the place's three sectors: { prof, songs (the live records, or null), recs (each sector's), newer, damaged }
+export function readPlace(place) {
+  const recs = [];
+  for (let i = 0; i < MP.N; i++) recs.push(readRecord(place && place.length >= (i + 1) * MP.SECT ? place.subarray(i * MP.SECT, (i + 1) * MP.SECT) : null));
+  const live = (kind) => recs.reduce((best, r) => (r.st === "valid" && r.kind === kind && r.slot === 0 && (!best || r.gen > best.gen) ? r : best), null);
+  return { prof: live(MP.PROFILE), songs: live(MP.SONGS), recs, newer: recs.some((r) => r.st === "newer"), damaged: recs.some((r) => r.st === "damaged") };
+}
+// a place made of records as they are (each in a sector of its own, its generation kept), the rest erased
+export function placeFrom(...records) {
+  const p = new Uint8Array(MP.LEN).fill(255);
+  records.filter((r) => r && r.length).forEach((r, i) => p.set(r.subarray(0, MP.END), i * MP.SECT));
+  return p;
+}
+// a profile's sections: [{ tag, data }]; null if they do not add up
+export function sections(body) {
+  const out = [];
+  let at = 0;
+  while (body && at + 4 <= body.length) {
+    const l = le16(body, at + 2);
+    if (at + 4 + l > body.length) return null;
+    out.push({ tag: body[at], data: body.subarray(at + 4, at + 4 + l) });
+    at += 4 + l;
+  }
+  return at === (body ? body.length : 0) ? out : null;
+}
+// a songs' body's two songs: [song 1, song 2], each its bytes or null
+export function songsOf(body) {
+  const s = [null, null];
+  let at = 0;
+  while (body && at + 4 <= body.length) {
+    const l = le16(body, at + 2);
+    if (at + 4 + l > body.length) break;
+    if (body[at] < 2 && l) s[body[at]] = body.slice(at + 4, at + 4 + l);
+    at += 4 + l;
+  }
+  return s;
+}
+const text = (u) => { let s = ""; for (const c of u) { if (!c) break; s += String.fromCharCode(c); } return s; };
+export const songName = (g) => (g && g.length >= 14 ? text(g.subarray(2, 14)) : "");
+// a rock backup's records, one after another
+export function packRock(prof, songs) {
+  const parts = [prof, songs].filter((r) => r && r.length), out = new Uint8Array(parts.reduce((n, r) => n + r.length, 0));
+  let at = 0;
+  for (const r of parts) { out.set(r, at); at += r.length; }
+  return out;
+}
+export function unpackRock(bytes) {
+  const out = [];
+  let at = 0;
+  while (bytes && at + MP.HEAD <= bytes.length) {
+    const r = readRecord(bytes.subarray(at));
+    if (r.st !== "valid" && r.st !== "newer") break;
+    const n = r.st === "valid" ? r.bytes.length : r.hlen + r.blen;
+    out.push(r); at += n;
+  }
+  return at === (bytes ? bytes.length : 0) ? out : null;
+}
+export const looksLikeRock = (bytes) => { const r = unpackRock(bytes); return !!(r && r.length && r.some((x) => x.kind === MP.PROFILE)); };
+// what a rock backup holds: { ok, rock: true, name, tickets, crystals, owned, songs: [name or null, ...], other, newer }
+export function rockAbout(bytes) {
+  const recs = unpackRock(bytes);
+  if (!recs || !recs.length) return { ok: false, rock: true };
+  if (recs.some((r) => r.st === "newer")) return { ok: false, rock: true, newer: true };
+  const p = recs.find((r) => r.kind === MP.PROFILE), g = recs.find((r) => r.kind === MP.SONGS), sec = p ? sections(p.body) : null;
+  if (!sec) return { ok: false, rock: true };
+  const a = { ok: true, rock: true, name: "", tickets: 0, crystals: 0, owned: 0, other: 0, songs: [null, null] };
+  for (const { tag, data } of sec) {
+    if (tag === 1 && data.length >= 25) a.name = data[24] ? text(data.subarray(8, 24)) : "";
+    else if (tag === 3) for (let i = 0; i + 12 <= data.length; i += 12) {
+      const cur = le16(data, i), pocket = le32(data, i + 4);
+      if (cur === 1) a.tickets = pocket; else if (cur === 2) a.crystals = pocket; else a.other++;
+    } else if (tag === 4) for (let i = 0; i + 2 <= data.length; i += 2 + data[i + 1])
+      for (let k = 0; k < data[i + 1]; k++) { let b = data[i + 2 + k]; while (b) { a.owned += b & 1; b >>= 1; } }
+    else if (tag > 7 && !(((tag >= 0x60 && tag <= 0x7f) || tag >= 0xe0) && data.length >= 2 && le16(data, 0) === 1)) a.other++;   // (FM-ARCAVE's own notes are not another game's)
+  }
+  if (g) a.songs = songsOf(g.body).map((s) => (s ? songName(s) || "A SONG" : null));
+  return a;
+}
+
+// the browser game puts a profile (65) or a song (66, 67) into its place itself, as an FM-1 takes one from the link:
+// { place (the new one), r: 1 kept, 2 too long, 3 damaged, 4 not this game's to write }
+Game.prototype.rockPut = async function (store, place, pieces) {
+  this.mod = this.mod || await WebAssembly.compile(this.wasm);
+  const ex = (await WebAssembly.instantiate(this.mod, {})).exports;
+  if (ex._initialize) ex._initialize();
+  if (!ex.web_prof) return { place, r: 4 };
+  if (store) { new Uint8Array(ex.memory.buffer, ex.web_store(), store.length).set(store); ex.web_store_set(store.length); }
+  if (place) new Uint8Array(ex.memory.buffer, ex.web_prof(), MP.LEN).set(place);
+  ex.web_boot();
+  let r = 1;
+  for (const [kind, bytes] of pieces) {
+    new Uint8Array(ex.memory.buffer, ex.web_piece(), bytes.length).set(bytes);
+    r = ex.web_prof_piece(kind, bytes.length);
+    if (r !== 1) break;
+  }
+  return { place: new Uint8Array(ex.memory.buffer, ex.web_prof(), MP.LEN).slice(), r };
+};
+// the pieces that put a rock backup back: its profile's body, and the songs ticked (song 1, song 2): [[kind, bytes]]
+export function rockPieces(bytes, ticked = [true, true]) {
+  const recs = unpackRock(bytes) || [], p = recs.find((r) => r.kind === MP.PROFILE && r.st === "valid"), g = recs.find((r) => r.kind === MP.SONGS && r.st === "valid");
+  const out = [];
+  if (p) out.push([65, p.body]);
+  const s = g ? songsOf(g.body) : [null, null];
+  for (let i = 0; i < 2; i++) if (ticked[i] && s[i]) out.push([66 + i, s[i]]);
+  return out;
+}
+// what changed in a place between two moments, as pieces for an FM-1 (PLAY WITH MY FM-1, letting go): the profile's
+// body if it changed, and each song that did (an emptied one: no bytes)
+export function placeChanges(before, after) {
+  const a = readPlace(before), b = readPlace(after), out = [];
+  const eq = (x, y) => (!x && !y) || (x && y && x.length === y.length && x.every((v, i) => v === y[i]));
+  if (b.prof && !eq(a.prof && a.prof.body, b.prof.body)) out.push([65, b.prof.body]);
+  const sa = a.songs ? songsOf(a.songs.body) : [null, null], sb = b.songs ? songsOf(b.songs.body) : [null, null];
+  for (let i = 0; i < 2; i++) if (b.songs && !eq(sa[i], sb[i])) out.push([66 + i, sb[i] || new Uint8Array(0)]);
+  return out;
 }

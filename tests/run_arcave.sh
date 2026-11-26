@@ -31,6 +31,10 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$BIG" ] && D="$D -DAC_TEST_BIG=1"         # BIG=1: as on the emulator's BIG SCREEN (the text a size smaller)
 [ -n "$INS" ] && D="$D -DAC_TEST_INS=$INS"         # INS=1|2|3|4: THE SPRING as if loaded into that place of the music room
 [ -n "$MOD" ] && D="$D -DAC_TEST_MOD=$MOD"         # MOD=1|2|3: GLOW CAPS as if loaded into that ledge's slot of the machine bank (SCENE 3-5: straight up to a ledge)
+[ -n "$TLANG" ] && D="$D -DAC_TEST_LANG=$TLANG"   # TLANG=0..6: start in that language (0 English, then Deutsch, Dansk, Français, Español, Türkçe, Nederlands)
+[ -n "$FM1LANG" ] && D="$D -DAC_TEST_FM1LANG=1"   # FM1LANG=1: as an FM-1, without the built-in language packs (English, and what is in its place)
+[ -n "$PACK" ] && D="$D -DAC_TEST_PACK=$PACK"   # PACK=1..6: with FM1LANG, that language's pack in the place as if sent before
+[ -n "$PACKFW" ] && D="$D -DAC_TEST_PACKFW=$PACKFW"   # PACKFW=n: with PACK, that pack as made for firmware n (2 GLOW THREAD): another firmware's
 B="build/host/bin/${AC_SRC_KEY:-$(srckey)}-$(printf '%s' "$D" | hsh)"
 L="$B.lock"; w=0
 until [ -x "$B" ]; do

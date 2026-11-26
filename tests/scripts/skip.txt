@@ -1,4 +1,5 @@
-# from the title: GLO, SELECT down to SKIP TO THE MYSTIC ARCAVE, OCT+ confirms: the cave; then OCT+ changes the language again
+# from the title: GLO, SELECT down to SKIP TO THE MYSTIC ARCAVE, OCT+ confirms: the cave; there OCT+ is free (the language
+# stays); GLO, SELECT down to LANGUAGE (its globe), PRESETS: the next language
 2000 btn 7
 2200 enc 0 1
 2400 enc 0 1
@@ -12,6 +13,12 @@
 3800 btn 1
 4200 shot
 6500 shot
-7000 btn 1
+6800 btn 1
+7000 btn 7
+7300 enc 0 1
 7600 shot
-8000 end
+7800 enc 6 1
+8100 shot
+8300 btn 7
+8800 shot
+9000 end

@@ -113,6 +113,11 @@ static void sheet_row(int32_t y, const char *lab, const char *val, col_t c)
 }
 static void sheet_draw(void)
 {
+    TCH_COVER();                                 /* (touch: over the game, only the sheet) */
+    /* (touch: the effects' page, a tap returns (HOME) and a drag up or down moves it; the scores, a tap closes (PLAY)
+       and a swipe turns to CRYSTAL ROAD's page and back) */
+    TCH_AT(0, 0, AC_W, AC_H, TCH_IF(sh.on == SH_FX, TCH_ENC), TCHEB(ENC_KNOB1, 4, TCHE_V, BTN_HOME));
+    TCH_AT(0, 0, AC_W, AC_H, TCH_IF(sh.on == SH_SCORES, TCH_ENC), TCHEB(ENC_KNOB1, 40, TCHE_NEG | TCHE_ONE, BTN_PLAY));
     if (sh.on == SH_MACH) { mtutor_draw(); return; }
     if (sh.on == SH_FX) {
         static const int IDS[6] = {T_FX_1, T_FX_2, T_FX_3, T_FX_4, T_FX_5, T_FX_6};

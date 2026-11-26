@@ -423,6 +423,7 @@ static void rtopics_draw(void)
     int32_t top = iclamp(rt.row - 4, 0, imax(0, rtl_n - 10)), k, own = rt.who < RI_N ? 1 + rtp_own_n(rt.who) : rtl_n - 1;
     col_t c = ri_col(rt.who);
     gclear(th->bg);
+    TCH_COVER();                                 /* (touch: a topic tapped is watched; a drag up or down; the foot, HOME) */
     rm_head(rt.who < RI_N ? RD[rt.who]->name : "THE POOL", "HOW IT WORKS", c);
     for (k = 0; k < 10 && top + k < rtl_n; k++) {
         int row = top + k, sel = row == rt.row;
@@ -430,6 +431,7 @@ static void rtopics_draw(void)
         char nb[3] = {(char)(row >= 10 ? '1' : ' '), (char)('0' + row % 10), 0};
         while (sc > 1 && gtextw(rtl[row].name, sc) > 200) sc--;
         if (sel) { grect(2, y, 236, 17, th->panel); gbox(2, y, 236, 17, c); }
+        TCH_AT(2, y, 236, 17, TCH_LINE, TCHL(row, sel, ENC_SELECT, ENC_SELECT, BTN_PLAY, 0));
         if (row == own) ghl(8, 232, y - 1, th->mute);   /* (under the line: what every instrument has) */
         if (row) gtextr(22, y + 6, nb, th->mute, 1);
         gtext(28, y + (sc == 2 ? 4 : 6), rtl[row].name, sel ? th->text : row == 0 ? c : th->mute, sc);
@@ -440,6 +442,7 @@ static void rtopics_draw(void)
     grect(0, 206, AC_W, 34, th->bg); ghl(0, AC_W, 206, th->mute);
     gfit(120, 213, 232, "SELECT: CHOOSE    " PB ": WATCH IT", th->text, ts(1, 2));
     gfit(120, 229, 232, "HOME: BACK", th->mute, 1);
+    TCH_AT(0, 224, AC_W, 16, TCH_BTN, BTN_HOME);
 }
 static void rq_draw(int32_t y);
 static void rtutor_draw(void)
@@ -451,7 +454,7 @@ static void rtutor_draw(void)
     col_t c = ri_col(rt.who);
     if (rt.list == 1) { rtopics_draw(); return; }
     st = &rt.steps[rt.step];
-    s = st->tx[lang] ? st->tx[lang] : st->tx[L_EN];
+    s = lp_step(st->tx, rt.steps == RT_SHARED || rt.steps == RT_POOL ? 0 : RD[rt.who]->name);   /* (an instrument's own lesson: by its name too) */
     tw = rt.icon ? 172 : 228; h = imax(rt.icon ? 40 : 20, gblock_h(tw, s, sc)) + 14;
     up = rt.vhold && !rq.demo;                   /* a held button's page is on the strip: the caption goes to the top */
     y = up ? 13 : AC_H - h;
@@ -474,4 +477,5 @@ static void rtutor_draw(void)
     for (k = 0; k < n; k++) grect(6 + k * 8, y + h - 6, 6, 2, k <= rt.step - rt.lo ? c : th->mute);   /* how far through */
     grect(6 + (rt.step - rt.lo) * 8, y + h - 6, 6 * imin(rt.t, (int32_t)st->ms) / (int32_t)st->ms, 2, th->text);
     galpha(120 + ipulse(rm.t, 1400) * 136 / 256); gtextr(236, y + h - 9, PB " \xE2\x86\x92", th->pad, 1); galpha(256);
+    TCH_COVER(); TCH_AT(0, 0, AC_W, AC_H, TCH_SWIPE, TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_PLAY), 0));   /* (touch: the lesson, a tap is its next step) */
 }

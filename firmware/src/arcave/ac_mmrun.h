@@ -41,7 +41,7 @@ static void mm_fill(int32_t dt)
     for (i = 0; i < 14u; i++) { c->btn |= (in.btn >> MM_BTN[i] & 1u) << i; c->bdown |= (in.bdown >> MM_BTN[i] & 1u) << i; }
     for (i = 0; i < 7u; i++) c->enc[i] = in.enc[MM_ENC[i]];
     c->enc[7] = 0;
-    c->lang = lang; c->state = mc.state; c->tsize = (uint8_t)tsz(); c->score = mc.score; c->lives = mc.lives;
+    c->lang = lang < LG_KNOWN ? lang : 0u; c->state = mc.state;   /* (API 1 has texts for 0-6: a later language is told as English) */ c->tsize = (uint8_t)tsz(); c->score = mc.score; c->lives = mc.lives;
     c->led_keys = c->led_glow = 0;
     mb.col[MMC_BG] = th->bg; mb.col[MMC_TEXT] = th->text; mb.col[MMC_MUTE] = th->mute; mb.col[MMC_PAD] = th->pad;
     mb.col[MMC_PANEL] = th->panel; mb.col[MMC_RIM] = th->rim;
@@ -82,6 +82,10 @@ static void mm_draw(void)
     mm_fill(0);
     mm_h()->draw(mm_state, &mb.c, &MM_HOST);
     galpha(256);
+    /* (touch: a loaded machine cannot name its places yet, so its picture is the keys, plainly: the top row along its
+       top, the bottom row below it, left to right) */
+    TCH_AT(0, 0, AC_W, 40, TCH_KEYS, TCHKS(1, 0, 0));
+    TCH_AT(0, 40, AC_W, AC_H - 40, TCH_KEYS, TCHKS(0, 0, 0));
 }
 /* the game was held for d ticks of the jukebox's clock (HOME's words, REC's question): the machine's clock stays
  * that far behind, made up to whole beats, so what it does still lands on the beat */
@@ -91,10 +95,12 @@ static void mm_held(uint32_t d) { mb.off += (d * 256u / 96u + 255u) & ~255u; }
 static void mm_help_draw(void)
 {
     const mm_head_t *h = mm_h();
-    const char *s = h->help[lang < 7u ? lang : 0u];
+    const char *s = lang < LG_KNOWN ? h->help[lang] : 0;
     int32_t a = ts(2, 3), y;
-    if (!s) s = h->help[0];
+    if (!s) s = TRE(h->help[0]);                 /* (a language it has no text for: the pack's, for its English) */
     galpha(256); grect(0, 0, AC_W, AC_H, th->bg);
+    TCH_COVER(); TCH_AT(0, 0, AC_W, AC_H, TCH_BTN, BTN_HOME);   /* (touch: a tap puts the words away, as HOME; the foot, REC) */
+    TCH_AT(0, 236 - TLH(ts(1, 2)), AC_W, TLH(ts(1, 2)) + 4, TCH_BTN, BTN_REC);
     y = 12 + 2 * ts(2, 3);
     y += 5 * gfit(120, y, 228, h->name, th->caps[h->cap % 5u], ts(2, 3)) + 10;
     while (a > 1 && gblock_h(216, s, a) > 226 - y - 2 * TLH(ts(1, 2))) a--;

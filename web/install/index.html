@@ -31,13 +31,15 @@ details{border-top:1px solid var(--line);padding:16px 0}
 summary{font:400 13px/1.3 var(--pix);letter-spacing:.08em;cursor:pointer;color:var(--text)}
 details p{color:var(--mute);margin-top:10px}
 #log{font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--mute);white-space:pre-wrap;max-height:200px;overflow:auto;margin-top:10px}
+label.lg{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px;color:var(--text)}
+label.lg select{font:400 13px/1.2 var(--pix);letter-spacing:.06em;background:#000;color:var(--text);border:1px solid var(--line2);padding:8px 10px}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header class="top">
   <a class="name" href="../">FM-ARCAVE</a>
-  <nav><a href="../emu/">PLAY</a><a href="./" aria-current="page">INSTALL</a><a href="../link/">LINK</a><a href="../machines/">MACHINES</a><a href="../save/">SAVES</a><a href="https://github.com/mystic-arcave/FM-Arcave">SOURCE</a></nav>
+  <nav><a href="../emu/">PLAY</a><a href="./" aria-current="page">INSTALL</a><a href="../link/">LINK</a><a href="../machines/">MACHINES</a><a href="../languages/">LANGUAGES</a><a href="../save/">SAVES</a><a href="https://github.com/mystic-arcave/FM-Arcave">SOURCE</a></nav>
 </header>
 <main>
   <div>
@@ -56,6 +58,8 @@ details p{color:var(--mute);margin-top:10px}
     <li><div>
       <h2>INSTALL</h2>
       <p>Leave the cable in and the FM-1 on until this page says it is done. The FM-1's screen shows FM-ARCAVE and a bar while it writes.</p>
+      <label class="lg"><span>Its language</span><select id="lang" aria-describedby="lang-note"><option value="">ENGLISH</option></select></label>
+      <p id="lang-note">English is built in. Any other language is a pack this page sends once FM-ARCAVE is running, over the same cable; the <a href="../languages/">LANGUAGES</a> page sends another later.</p>
       <label class="ck"><input type="checkbox" id="ok"><span>I understand that this replaces the firmware on my FM-1 and that I install it at my own risk.</span></label>
       <div class="row"><button class="btn on" id="go" disabled>INSTALL FM-ARCAVE</button></div>
       <progress id="bar" max="100" value="0" aria-label="Install progress"></progress>
@@ -63,7 +67,7 @@ details p{color:var(--mute);margin-top:10px}
     </div></li>
     <li><div>
       <h2>PLAY</h2>
-      <p>The FM-1 restarts into the title. Press PLAY. OCT- and OCT+ change the language, GLO opens the settings.</p>
+      <p>The FM-1 restarts into the title, in the language chosen above. OCT- and OCT+ turn between it and English there; later it is in the settings (GLO), on the line with the globe. Press PLAY.</p>
     </div></li>
   </ol>
   <div>
@@ -82,11 +86,43 @@ details p{color:var(--mute);margin-top:10px}
 <script type="module">
 import { Updater } from "../lib/fm1ota.js";
 import { productOf, logicalImage } from "../lib/fm1pkg.js";
+import { Fm1Langs, parsePack, packChoice, ourPacks, WHY } from "../emu/langs.js";
 const META = /*META*/{ version: "dev", product: "FM-1_960", pkg: "../firmware/fm-arcave.fwsc" }/*META*/;
 const $ = (id) => document.getElementById(id);
 const log = (s) => { $("log").textContent += s + "\n"; };
 const say = (s, cls = "") => { $("say").textContent = s; $("say").className = cls; };
 $("ver").textContent = META.version;
+let packs = null;                                   // the language packs (../languages/index.json); the one chosen goes after the install
+fetch("../languages/index.json").then((r) => r.json()).then((j) => {
+  packs = j;
+  for (const p of ourPacks(j)) { const o = document.createElement("option"); o.value = p.file; o.textContent = p.name; o.lang = p.tag; $("lang").appendChild(o); }
+  const c = packChoice(j, navigator.languages || [navigator.language]);
+  if (c) $("lang").value = c.file;
+}).catch(() => { $("lang-note").textContent = "The list of languages could not be read: the FM-1 will be in English. The LANGUAGES page can send one later."; });
+// the pack chosen, sent once the new firmware answers on the same cable (it restarts into the game after the install)
+async function sendLang(file) {
+  const p = ourPacks(packs).find((x) => x.file === file);
+  const bytes = new Uint8Array(await (await fetch("../languages/" + file)).arrayBuffer());
+  parsePack(bytes);
+  const until = performance.now() + 60000;
+  while (performance.now() < until) {
+    const L = new Fm1Langs(await access());
+    const t = setInterval(() => L.tick(), 20);
+    try {
+      say("FM-ARCAVE is installed. Waiting for it to start, to send " + p.name + "...");
+      await L.open(8000);
+      log("language: the game answered; sending " + file + " (" + bytes.length + " B)");
+      const r = await L.send(bytes, (n, of) => { say("Sending " + p.name + ": " + Math.floor(n * 100 / of) + "%. Leave the cable in."); });
+      L.close();
+      return r ? WHY[r] || "refused" : "";
+    } catch (e) {
+      L.close();
+      if (e.message === "old") return "the FM-1 runs an FM-ARCAVE from before the language packs";
+      log("language: " + e.message + ", trying again");
+    } finally { clearInterval(t); }
+  }
+  return "the game did not answer";
+}
 let midi = null, image = null, found = false, busy = false;
 const ready = () => { $("go").disabled = busy || !found || !$("ok").checked; };
 $("ok").addEventListener("change", ready);
@@ -143,6 +179,13 @@ $("go").addEventListener("click", async () => {
       ota.link.close();
       if (!(await up.resume(img, step, META.product))) say("The FM-1 stopped answering. Plug it in again and press INSTALL.", "bad");
     } else await up.install(img, META.product, step);
+    const lang = $("lang").value;
+    if (lang && packs && $("say").className === "good") {
+      const why = await sendLang(lang).catch((e) => String(e.message || e));
+      const name = ourPacks(packs).find((x) => x.file === lang).name;
+      if (why) say("FM-ARCAVE " + META.version + " is installed, in English: " + name + " could not be sent (" + why + "). The LANGUAGES page sends it.", "bad");
+      else say("Done. Your FM-1 runs FM-ARCAVE " + META.version + " in " + name + ". Press PLAY.", "good");
+    }
   } catch (e) { say(String(e && e.message || e), "bad"); log(String(e && e.stack || e)); }
   busy = false; ready();
 });

@@ -1164,6 +1164,9 @@ static void du_field(int32_t now)
     }
     galpha(256);
     ghl(0, 240, DU_YL + 10, th->mute);
+    /* (touch: each lane, its colour's key: the note played where it comes down) */
+    TCH_AT(du.lx[0] - 20, 34, 41, DU_YL - 24, TCH_KEY, tch_zone_key(0)); TCH_AT(du.lx[1] - 20, 34, 41, DU_YL - 24, TCH_KEY, tch_zone_key(1));
+    TCH_AT(du.lx[2] - 20, 34, 41, DU_YL - 24, TCH_KEY, tch_zone_key(2)); TCH_AT(du.lx[3] - 20, 34, 41, DU_YL - 24, TCH_KEY, tch_zone_key(3));
     for (i = 0; i < du.n; i++) {
         const du_note_t *n = &du_n[i];
         int32_t d = n->step * 24 - now, x = du.lx[n->lane], y = DU_YL - d * 146 / DU_LOOK;
@@ -1324,6 +1327,9 @@ static void du_potion(int32_t now)
             gtext(x + 14, y - 30 - up, "\xE2\x99\xAA", th->caps[du_ch[c].col % 5u], 1);
         }
         du_char(x, y - up, &du_ch[c]);
+        /* (touch: yours to pour, a rock tapped takes the potion over it; the one it is over, tapped, is poured on) */
+        TCH_AT(x - 28, y - 35, 56, 54, TCH_IF(!over && now >= 0 && !du.pend && me == giver, TCH_LINE), TCHL(c, c == du.dial[me], ENC_KNOB1, TCH_NOENC, TCH_NOBTN, 0));
+        TCH_AT(x - 28, y - 35, 56, 54, TCH_IF(!over && now >= 0 && !du.pend && me == giver && c == du.dial[me], TCH_KEY), (uint32_t)0 | TCHK_ONLY);
         if (over || now < 0) continue;
         if (!du.pend && me != giver && c == n->lane) {   /* yours to tell: this one needs it */
             galpha(140 + ipulse(fm1_ms, 700) * 116 / 256);
@@ -1435,6 +1441,7 @@ static void du_fall(uint32_t tm)
     int32_t nx = 120 - (vx - 120) / 2, ny = cy0 - (vy - cy0) / 2;                                 /* and the near one */
     uint32_t u = (uint32_t)((uint64_t)tm * 9u * 1024u / 3400u), id0 = u >> 10;
     gclear(th->bg);
+    TCH_AT(0, 0, AC_W, AC_H, TCH_KEYS, TCHKS(0, 0, 0));   /* (touch: waiting, the keys: Rock hops to them as he falls) */
     for (k = 0; k < 9; k++) {                    /* the rings, the far ones first */
         int32_t p = (int32_t)((u & 1023u) + (uint32_t)k * 1024u) / 9, pp = (p * p) >> 10, r = 5 + ((pp * 215) >> 10);
         int32_t cx = vx + (((nx - vx) * pp) >> 10), cy = vy + (((ny - vy) * pp) >> 10), pass;
@@ -1498,6 +1505,7 @@ static void du_fall(uint32_t tm)
         gblock(8, y + top + dy, 224, s, pg == 4 ? th->pad : th->text, a, 1);
         if (pg == 2) du_addr(y + top + hh + 4 + dy, a, th->pad, 1);
         if (pg == 4) gblock(8, y + hh + 4 + dy, 224, TR(T_REC_BACK), th->mute, a, 1);
+        TCH_AT(0, y + hh + dy, AC_W, 228 - (y + hh + dy), TCH_IF(pg == 4, TCH_BTN), BTN_REC);   /* (touch: "REC: back", REC) */
         galpha(in8);
         for (k = 0; k < 5; k++) gdisc(100 + k * 10, 234, k == pg ? 2 : 1, k == pg ? th->pad : th->mute);
     }
@@ -1528,6 +1536,7 @@ static void duo_draw(void)
             int32_t h = 5 * a + 10, p = 0, sc = a;
             const char *q;
             if (sel) { grect(6, y, 228, h, th->panel); gbox(6, y, 228, h, DU_COL[du.seat]); }
+            TCH_AT(6, y, 228, h, TCH_LINE, TCHL(i, sel, ENC_KNOB1, ENC_KNOB1, BTN_PLAY, 0));   /* (touch: a game, gone to and opened) */
             if (it[i] & 8u) {                    /* the story: its chapter */
                 for (q = TR(T_DU_STORY); *q && p < 24; ) b[p++] = *q++;
                 b[p++] = ' '; b[p++] = (char)('1' + du_chap(m)); b[p++] = '/'; b[p++] = '4'; b[p] = 0;
@@ -1548,6 +1557,7 @@ static void duo_draw(void)
         }
         break;
     case DUS_CARD: {
+        TCH_AT(0, 0, AC_W, AC_H, TCH_IF(du.page == 0u && du_opening(), TCH_BTN), BTN_PLAY);   /* (touch: an opening, skipped by a tap) */
         if (du.page == 0u && du_opening()) {     /* the story's opening */
             if (du.mission == DM_ECHO) ec_intro(du.t, tm); else if (du.mission == DM_DRUM) ra_intro(du.t, tm); else if (du.mission == DM_HUM) hm_intro(du.t, tm); else po_intro(du.t, tm);
             break;
@@ -1568,10 +1578,15 @@ static void duo_draw(void)
             grect(6, 121, 228, 22, th->panel); gbox(6, 121, 228, 22, DU_COL[du.seat]);
             gtext(120 - w / 2, 127 + (2 - sc) * 2, nm, th->text, sc);
             gtext(12 - bob, 127, "\xE2\x86\x90", th->pad, 2); gtext(218 + bob, 127, "\xE2\x86\x92", th->pad, 2);
+            /* (touch: the song's box swiped to the next song, left for the next; its arrows tapped) */
+            TCH_AT(6, 118, 228, 28, TCH_ENC, TCHE(ENC_KNOB1, 80, TCHE_NEG | TCHE_ONE));
+            TCH_AT(4, 118, 28, 28, TCH_ENC, TCHE(ENC_KNOB1, 255, TCHE_NEG | TCHE_ONE | TCHE_TAP));
+            TCH_AT(208, 118, 30, 28, TCH_ENC, TCHE(ENC_KNOB1, 255, TCHE_ONE | TCHE_TAP));
             if (*du_bestp(DM_ROAD, 0)) { num_str(b, *du_bestp(DM_ROAD, 0)); gtextr(232, 112, b, th->pad, 1); }
         }
         if (du.page) du_pair(166, 1);
         galpha(150 + ipulse(tm, 1500) * 106 / 256);
+        TCH_AT(0, 218, AC_W, 22, TCH_BTN, BTN_PLAY);   /* (touch: its last line, PLAY: on, or ready) */
         if (du.page == 0u) gfit(120, 224, 232, TR(T_PRESSPLAY), th->pad, ts(1, 2));
         else if (du.ready[du.seat]) gfit(120, 224, 232, TR(T_DU_READY), th->pad, ts(1, 2));
         else gfit(120, 224, 232, TR(du.np == 3u ? T_DU_ALL : T_DU_BOTH), th->pad, ts(1, 2));
@@ -1607,6 +1622,7 @@ static void duo_draw(void)
                 gblock(4, 158, 232, TR(du.cleared ? T_DU_CLEAR : T_DU_RETRY), du.cleared ? th->pad : th->caps[0], a, 1);
             }
         }
+        TCH_AT(0, 0, AC_W, AC_H, TCH_IF(du.latched, TCH_BTN), BTN_PLAY);   /* (touch: a tap goes on) */
         if (du.latched) {
             n = 0;
             { const char *q; for (q = TR(T_BEST); *q && n < 24; ) b[n++] = *q++; }
@@ -1630,6 +1646,7 @@ static void duo_draw(void)
         while (a > 1 && 92 + gblock_h(228, TR(T_DU_FINALE), a) > 216) a--;
         gblock(6, 92, 228, TR(T_DU_FINALE), th->text, a, 1);
         galpha(150 + ipulse(tm, 1500) * 106 / 256);
+        TCH_AT(0, 0, AC_W, AC_H, TCH_BTN, BTN_PLAY);   /* (touch: a tap goes on) */
         gfit(120, 226, 232, TR(T_PRESSPLAY), th->pad, ts(1, 2));
         galpha(256);
         break;
@@ -1645,6 +1662,7 @@ static void duo_draw(void)
         while (a > 1 && gblock_h(228, TR(T_DU_LEFT), a) > 56) a--;
         gblock(6, 150, 228, TR(T_DU_LEFT), th->text, a, 1);
         if (du.t > 600) { galpha(150 + ipulse(tm, 1500) * 106 / 256); gfit(120, 224, 232, TR(T_PRESSPLAY), th->pad, ts(1, 2)); galpha(256); }
+        TCH_AT(0, 0, AC_W, AC_H, TCH_BTN, BTN_PLAY);  /* (touch: a tap goes on, with whoever is left) */
         break; }
     }
     if (du.state == DUS_RESULT) tix_draw();

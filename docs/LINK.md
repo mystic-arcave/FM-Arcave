@@ -387,13 +387,17 @@ keys feel through the computer.
 
 ### The same link for the SAVES and MACHINES pages
 
-Two more pages say hello to an FM-1 the way the PLAY page does, and let it go again without playing:
+More pages say hello to an FM-1 the way the PLAY page does, and let it go again without playing:
 
 - **SAVES** (`web/site/save`, `web/emu/saves.js`) takes the save the FM-1 sends on hello and keeps it as a backup; to
   put one back it sends that save (CC 74 to 77) and says goodbye once the FM-1 has answered CC 79 1. Nothing new on
   the FM-1's side, so it works with every FM-ARCAVE that has PLAY WITH MY FM-1.
 - **MACHINES** (`web/site/machines`, `web/emu/machines.js`) needs protocol 3 (the FM-1's CC 70 says so): CC 60 to 63
   read the ledges' slots and load a machine into the bank. [MACHINES.md](MACHINES.md) has the messages.
+- **LANGUAGES** and **INSTALL** (`web/site/languages`, `web/install`, `web/emu/langs.js`) need protocol 4: CC 61 112 to
+  115 empty, check and read the language place, CC 60 64 marks a piece of a language pack (a pack made for another
+  firmware is refused: answer 6). [LANGUAGES.md](LANGUAGES.md)
+  has the messages.
 
 ### By Bluetooth
 

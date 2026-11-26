@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The settings, on GLO: the game holds still under a sheet of dark glass. SELECT (or KNOB 1) moves, PRESETS (or
- * KNOB 2) changes; PLAY or OCT+ confirms or steps on (OCT- steps back: in here they do not change the language);
+ * KNOB 2) changes; PLAY or OCT+ confirms or steps on (OCT- steps back). LANGUAGE is where the language is chosen once
+ * the title is past, so it is found without reading: a globe beside it, its name turning through the seven languages'
+ * words for it while another line is selected, its value each language's own name;
  * GLO closes. ABOUT tells what the Mystic Arcave is. The first line is the player's profile (ac_shop.h); the last
  * wipes the whole save, and only here: PLAY held on it for three seconds; the line over it, not one to select, is the
  * firmware's version. START UNDERSONG OVER asks which, in a box over the list: OCT- its chapters back to none (the
@@ -21,7 +23,6 @@ static int mi_pickable(int i) { return mi_shown(i) && i != MI_VER; }   /* (the v
 #endif
 
 static void menu_open(void) { mn.on = 1; mn.sel = mn_room_ok ? MI_ROOM : MI_PROFILE; mn.about = 0; mn.sure = 0; mn.t = 0; mn.hold = 0; snd_ui(76); }
-static void set_lang(int l) { lang = (uint8_t)(((l % L_N) + L_N) % L_N); }
 static void set_look(int l) { look_i = (uint8_t)(l & 1); th = &LOOKS[look_i]; }
 
 static int menu_tick(int32_t dt)
@@ -72,7 +73,7 @@ static int menu_tick(int32_t dt)
         case MI_PROFILE: if (ok) { mn.on = 0; act = MA_PROFILE; } break;
         case MI_TELE: if (ok) { mn.on = 0; act = MA_TELE; } break;
         case MI_BT: act = MA_BT; break;          /* (arcave.c turns the radio and keeps the setting) */
-        case MI_LANG: set_lang(lang + d); act = MA_CHANGED; break;
+        case MI_LANG: if (lang_step(d) >= 0) act = MA_CHANGED; else snd_ui(76); break;   /* (English all there is here: the languages card) */
         case MI_TEXT: tsize = (uint8_t)((tsize + 3 + d) % 3); act = MA_CHANGED; break;
         case MI_EAR: sy_ear = !sy_ear; act = MA_CHANGED; break;
         case MI_LOOK: set_look(look_i + 1); act = MA_CHANGED; break;
@@ -87,7 +88,51 @@ static int menu_tick(int32_t dt)
     led_btn_want |= 1u << BTN_GLO;
     return act;
 }
-static void menu_draw(void)
+/* LANGUAGE's name on its line: in this language while the line is selected; otherwise each language's word for it in
+   turn (a second and a half each), so someone who cannot read this one sees their own come round */
+static __attribute__((noinline)) const char *mi_lang_lab(void) { return mn.sel == MI_LANG ? TR(T_LANGUAGE) : LG_WORD[(fm1_ms / 1500u + lang) % LG_KNOWN]; }
+/* its globe, 11 x 11 with (x, y) its middle: a ring, the middle meridian as an ellipse, the equator */
+static __attribute__((noinline)) void mi_globe(int32_t x, int32_t y, col_t c)
+{
+    static const uint16_t G[11] = {0x0F8, 0x326, 0x451, 0x489, 0x489, 0x7FF, 0x489, 0x489, 0x451, 0x326, 0x0F8};
+    int32_t i, j;
+    for (i = 0; i < 11; i++) for (j = 0; j < 11; j++) if (G[i] >> j & 1u) grect(x - 5 + j, y - 5 + i, 1, 1, c);
+}
+/* ---- the languages card (docs/LANGUAGES.md §4): on an FM-1 with English and no pack, when OCT on the title or PRESETS
+ * on the LANGUAGE line asks for another language; and once at power-on when the save's language has no pack here. No
+ * sentence on it: the globe, every language that has a pack by its own name (each reader's own word), the one the save
+ * wants lit, and a QR code of the site's LANGUAGES page, where a pack is sent from. Any button, key or knob closes it */
+static void lang_card_input(int32_t dt)
+{
+    uint32_t e;
+    if (!lp_card_on) return;
+    lp_card_t += (uint32_t)dt;
+    if (lp_card_t > 400u && (in.bdown || in.kdown || in.any_knob)) { lp_card_on = 0; snd_ui(67); }
+    else if (lp_card_t > 60000u) lp_card_on = 0;
+    in.bdown = in.bup = in.kdown = 0; in.any_knob = 0; in.hikey = -1; in.hop = -1;   /* (nothing under it hears them) */
+    for (e = 0; e < 7u; e++) in.enc[e] = 0;
+}
+static __attribute__((noinline)) void lang_card_draw(void)
+{
+    int32_t i, j, a = imin(256, (int32_t)lp_card_t * 256 / 250), x0 = 135, y0 = 72, m = 3;
+    TCH_COVER(); TCH_AT(0, 0, AC_W, AC_H, TCH_BTN, BTN_PLAY);   /* (touch: anywhere closes it, as any button does) */
+    galpha(a);
+    grect(0, 0, AC_W, AC_H, th->bg);
+    for (i = 0; i < 11; i++) for (j = 0; j < 11; j++)   /* the globe, twice its size on the LANGUAGE line */
+        if (((i == 0 || i == 10) ? 0x0F8u : (i == 1 || i == 9) ? 0x326u : (i == 2 || i == 8) ? 0x451u : i == 5 ? 0x7FFu : 0x489u) >> j & 1u)
+            grect(109 + 2 * j, 8 + 2 * i, 2, 2, th->text);
+    for (i = 1; i < (int32_t)LG_KNOWN; i++) {     /* the names, the one wanted lit */
+        int lit = lp_card_want == (uint8_t)i;
+        if (lit && (fm1_ms / 400u) & 1u) gtext(2, 46 + 26 * (i - 1), "\xE2\x86\x92", th->text, 2);
+        gtext(lit ? 16 : 8, 46 + 26 * (i - 1), LG_NAME[i], lit ? th->text : th->mute, 2);
+    }
+    grect(x0 - 2 * m, y0 - 2 * m, (LG_QR_N + 4) * m, (LG_QR_N + 4) * m, HEXC(0xffffff));   /* the QR code, its quiet edge */
+    for (i = 0; i < LG_QR_N; i++)
+        for (j = 0; j < LG_QR_N; j++)
+            if (LG_QR[i] >> j & 1u) grect(x0 + m * j, y0 + m * i, m, m, HEXC(0x000000));
+    galpha(256);
+}
+static __attribute__((noinline)) void menu_draw(void)   /* (its own function: inside arcave_frame it cost twice its size) */
 {
     static const int LAB[MI_N] = {T_MR_NAME, T_PROFILE, T_TELE, T_LANGUAGE, T_TEXTSIZE, T_EAR, T_LOOK, T_LINK, T_BT, T_ABOUT, T_REPLAY, T_SKIP, T_DUO_RESET, T_VERSION, T_WIPE_ALL};
     static const int BTS[5] = {T_OFF, T_BT_START, T_BT_ADV, T_BT_CONN, T_BT_FAIL};
@@ -95,7 +140,9 @@ static void menu_draw(void)
     static const int LKS[4] = {T_LINK_ALONE, T_LINK_FOLLOW, T_LINK_LEAD, T_LINK_CLOCK};
     int32_t i, y, sh = ts(2, 4), sf = ts(1, 2), rh, vis, first, y0, foot;
     gveil(th->bg, 25);
+    TCH_COVER();                                  /* (touch: over the game, only the settings) */
     if (mn.about) {
+        TCH_AT(0, 0, AC_W, AC_H, TCH_SWIPE, TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_PLAY), TCHB1(BTN_OCT_DOWN)));   /* (touch: a page on, or back) */
         static char buf[280];
         const char *s = TR(T_ABOUT_1 + mn.about - 1), *rest = 0;
         int32_t n = 0, sc = ts(2, 4), top, room;
@@ -123,6 +170,7 @@ static void menu_draw(void)
     foot = 238 - TLH(sf);
     /* (the radio: the name a computer lists it under, in the place of how to close) */
     gfit(120, foot + 2 * sf, 232, bt_up && bt_name()[0] ? bt_name() : TR(T_CLOSE), th->pad, sf);
+    TCH_AT(16, foot, 208, TLH(sf) + 2, TCH_BTN, BTN_GLO);   /* (touch: "GLO: close" closes) */
     foot -= TLH(sf);
     if (bt_up) gfit(120, foot + 2 * sf, 232, TR(BTS[imin(bt_state(), 4)]), bt_state() == BT_FAILED ? th->caps[0] : th->caps[3], sf);   /* what it is doing */
     else
@@ -136,7 +184,7 @@ static void menu_draw(void)
         static char idb[2];
         rh = TLH(sh) + 6;
         for (i = 0; i < MI_N; i++) {
-            const char *lab = TR(LAB[i]), *val = "";
+            const char *lab = i == MI_LANG ? mi_lang_lab() : TR(LAB[i]), *val = "";
             int32_t sc = sh;
             if (!mi_shown(i)) { vals[i] = val; scs[i] = sc; lw[i] = 216; hs[i] = 0; continue; }
             if (i == MI_PROFILE) val = pf_named() ? pf.name : "\xE2\x86\x92";
@@ -150,7 +198,7 @@ static void menu_draw(void)
             else if (i == MI_LINK) { if (link_id) { idb[0] = (char)('0' + link_id); idb[1] = 0; val = idb; } else val = TR(T_OFF); }
             if (i == MI_VER) sc = smin;          /* (small: something to read, not to set) */
             while (sc > smin && gtextw(lab, sc) + gtextw(val, sc) + 14 > 216) sc--;
-            vals[i] = val; scs[i] = sc; lw[i] = 216 - (val[0] ? gtextw(val, sc) + 10 : 0);
+            vals[i] = val; scs[i] = sc; lw[i] = 216 - (val[0] ? gtextw(val, sc) + 10 : 0) - (i == MI_LANG ? 16 : 0);
             hs[i] = imax(rh, gblock_h(lw[i], lab, sc) + 8);
         }
         first = mn.sel;                          /* the selected line, then lines after it, then before it, while there is room */
@@ -159,10 +207,14 @@ static void menu_draw(void)
         while (first > 0 && tot + hs[first - 1] <= room) { first--; tot += hs[first]; vis++; }
         while (first + vis < MI_N && tot + hs[first + vis] <= room) { tot += hs[first + vis]; vis++; }
         for (i = first, y = y0; i < first + vis; y += hs[i], i++) {
-            int32_t sel = i == mn.sel, bh = gblock_h(lw[i], TR(LAB[i]), scs[i]);
+            const char *lab = i == MI_LANG ? mi_lang_lab() : TR(LAB[i]);
+            int32_t sel = i == mn.sel, bh = gblock_h(lw[i], lab, scs[i]), gx = i == MI_LANG ? 16 : 0;
             if (!hs[i]) continue;
             if (sel) { grect(6, y, 228, hs[i] - 2, th->panel); gbox(6, y, 228, hs[i] - 2, i == MI_WIPE ? th->caps[0] : th->pad); }
-            gblock(12, y + (hs[i] - 2 - bh) / 2, lw[i], TR(LAB[i]), sel ? th->text : th->mute, scs[i], 0);
+            if (gx) mi_globe(17, y + (hs[i] - 2) / 2, sel ? th->pad : th->mute);   /* LANGUAGE's globe */
+            /* (touch: a line is gone to and OK pressed; a swipe right, a value back) */
+            TCH_AT(6, y, 228, hs[i] - 2, TCH_IF(i != MI_VER, TCH_LINE), TCHL(i, sel, ENC_SELECT, ENC_SELECT, BTN_PLAY, TCHL_BACK | (i == MI_WIPE ? TCHL_HOLD : 0)));
+            gblock(12 + gx, y + (hs[i] - 2 - bh) / 2, lw[i] - gx, lab, sel ? th->text : th->mute, scs[i], 0);
             gtextr(228, y + (hs[i] - 2 - 5 * scs[i]) / 2 + 1, vals[i], sel ? th->pad : th->mute, scs[i]);
         }
     }
@@ -171,6 +223,7 @@ static void menu_draw(void)
     if (mn.sel == MI_WIPE) {                     /* what holding PLAY here does, and a bar that fills while it is held */
         int32_t a = ts(1, 3), h = gblock_h(204, TR(T_WIPE), a), yb = y0 + 2;
         grect(8, yb, 224, h + 30, th->panel); gbox(8, yb, 224, h + 30, th->caps[0]);
+        TCH_AT(8, yb, 224, h + 30, TCH_LINE, TCHL(MI_WIPE, 1, ENC_SELECT, ENC_SELECT, BTN_PLAY, TCHL_HOLD));   /* (touch: held, as PLAY is) */
         gblock(18, yb + 6, 204, TR(T_WIPE), th->text, a, 1);
         gbox(30, yb + h + 14, 180, 9, th->mute);
         grect(32, yb + h + 16, 176 * imin(mn.hold, 3000) / 3000, 5, th->caps[0]);
@@ -192,8 +245,10 @@ static void menu_draw(void)
             galpha(170 + on * 86 / 256); gbox(16, y + (hh[k] - 20) / 2, 50, 20, k ? th->caps[0] : th->pad); galpha(256);
             gtextc(41, y + (hh[k] - 20) / 2 + 7, KEY[k], k ? th->caps[0] : th->pad, 1);
             gblock(74, y + (hh[k] - bh) / 2, 150, TR(ANS[k]), th->text, a, 0);
+            TCH_AT(12, y, 216, hh[k], TCH_BTN, k ? BTN_OCT_UP : BTN_OCT_DOWN);   /* (touch: the answer, its button) */
             y += hh[k] + 6;
         }
         gfit(120, y + 2 + 2 * a, 210, TR(T_CLOSE), th->mute, a);
+        TCH_AT(16, y, 208, TLH(a) + 4, TCH_BTN, BTN_GLO);
     }
 }

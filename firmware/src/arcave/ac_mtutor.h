@@ -76,7 +76,16 @@ static void mt_device(uint32_t lit, int32_t (*keyage)(int), int blit, int bdown,
         gbox(bx, by, 8, 8, k == blit ? c : th->rim);
         if (k == bdown) grect(bx + 1, by + 1, 6, 6, th->pad);
         else if (k == blit && ipulse(tm, 600) > 128) grect(bx + 2, by + 2, 4, 4, c);
+        TCH_AT(bx - 1, by - 1, 10, 10, TCH_BTN, k + BTN_FX);   /* (touch: a drawn button is that button: FX .. GLO, HOME .. REC) */
     }
+    /* (touch: the drawn knobs, all but MASTER, each a ring dragged round as its knob) */
+    TCH_AT(x0 + TU_KN[1][0] - 12, y0 + TU_KN[1][1] - 12, 24, 24, TCH_RING, TCHR(x0 + TU_KN[1][0], y0 + TU_KN[1][1], 4, ENC_SELECT, 24));
+    TCH_AT(x0 + TU_KN[2][0] - 12, y0 + TU_KN[2][1] - 12, 24, 24, TCH_RING, TCHR(x0 + TU_KN[2][0], y0 + TU_KN[2][1], 4, ENC_PRESETS, 24));
+    TCH_AT(x0 + TU_KN[3][0] - 12, y0 + TU_KN[3][1] - 12, 24, 24, TCH_RING, TCHR(x0 + TU_KN[3][0], y0 + TU_KN[3][1], 4, ENC_ALGORITHM, 24));
+    TCH_AT(x0 + TU_KN[4][0] - 12, y0 + TU_KN[4][1] - 12, 24, 24, TCH_RING, TCHR(x0 + TU_KN[4][0], y0 + TU_KN[4][1], 4, ENC_KNOB1, 24));
+    TCH_AT(x0 + TU_KN[5][0] - 12, y0 + TU_KN[5][1] - 12, 24, 24, TCH_RING, TCHR(x0 + TU_KN[5][0], y0 + TU_KN[5][1], 4, ENC_KNOB2, 24));
+    TCH_AT(x0 + TU_KN[6][0] - 12, y0 + TU_KN[6][1] - 12, 24, 24, TCH_RING, TCHR(x0 + TU_KN[6][0], y0 + TU_KN[6][1], 4, ENC_KNOB3, 24));
+    TCH_AT(x0 + TU_KN[7][0] - 12, y0 + TU_KN[7][1] - 12, 24, 24, TCH_RING, TCHR(x0 + TU_KN[7][0], y0 + TU_KN[7][1], 4, ENC_KNOB4, 24));
     for (k = 0; k < 8; k++) {                    /* the knobs: the one in the fingers is drawn after the hand */
         int32_t a = -9000 + k * 5000;
         if (k == kturn) continue;
@@ -88,8 +97,8 @@ static void mt_device(uint32_t lit, int32_t (*keyage)(int), int blit, int bdown,
         }
     }
     galpha(256);
-    for (k = 0; k < 16; k++) tu_key(x0 + 11 + k * 8, y0 + 69, (int)(lit >> k & 1u), keyage(k), c);
-    for (k = 0; k < 11; k++) tu_key(x0 + 15 + TU_SHARP_AFTER[k] * 8, y0 + 54, (int)(lit >> (16 + k) & 1u), keyage(16 + k), c);
+    for (k = 0; k < 16; k++) { tu_key(x0 + 11 + k * 8, y0 + 69, (int)(lit >> k & 1u), keyage(k), c); TCH_AT(x0 + 10 + k * 8, y0 + 68, 8, 15, TCH_KEY, mt_chrom(0, k)); }
+    for (k = 0; k < 11; k++) { tu_key(x0 + 15 + TU_SHARP_AFTER[k] * 8, y0 + 54, (int)(lit >> (16 + k) & 1u), keyage(16 + k), c); TCH_AT(x0 + 14 + TU_SHARP_AFTER[k] * 8, y0 + 53, 8, 15, TCH_KEY, mt_chrom(1, k)); }
     for (k = 0; k < n; k++) {
         const mt_act_t *h = &act[k];
         if (h->kind == MTA_PINCH) {              /* the OK-sign pinch, twisting while it turns, its knob in its fingers */
@@ -825,6 +834,7 @@ static void mtutor_draw(void)
     mt_act_t act[4];
     col_t c = th->caps[w * 2 % 5];
     if (tp.phase == TP_END) { tp_end_card(MT_DEF[w].n, c, tm); tp_foot(3, tm); return; }
+    TCH_AT(0, 0, AC_W, AC_H, TCH_IF(!live, TCH_SWIPE), TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_PLAY), 0));   /* (touch: while it is shown, a tap skips it, as PLAY) */
     mj_tkdx = 0;
     if (w == 1 && mj_op < MJO_END) {             /* JUICE WORKS' opening: the front, sliding away to the back room */
         if (mj_op < MJO_B) {

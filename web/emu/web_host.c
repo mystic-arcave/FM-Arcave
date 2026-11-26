@@ -18,6 +18,15 @@ static int32_t batt_raw = -1;                    /* (no battery in a browser: th
 static struct { uint32_t notes, buttons; } fm1_in;
 static uint32_t w_edges, w_rel, w_note_edges;
 static int32_t w_enc[8];
+/* what the page holds (the panel, the computer's keys, a linked FM-1) and what fingers on the screen hold (touch.h):
+ * the FM-1 is told both together */
+static uint32_t w_page_btn, w_page_keys, tc_btn, tc_keys;
+static void w_apply(void)
+{
+    uint32_t b = w_page_btn | tc_btn, k = w_page_keys | tc_keys;
+    w_edges |= b & ~fm1_in.buttons; w_rel |= fm1_in.buttons & ~b; fm1_in.buttons = b;
+    w_note_edges |= k & ~fm1_in.notes; fm1_in.notes = k;
+}
 static uint32_t w_led, w_led_keys, w_dim_keys;
 static uint32_t fm1_input_edges(uint32_t *released) { uint32_t b = w_edges; *released = w_rel; w_edges = 0; w_rel = 0; return b; }
 static uint32_t fm1_input_note_edges(void) { uint32_t b = w_note_edges; w_note_edges = 0; return b; }
@@ -136,8 +145,70 @@ static int bank_write(uint32_t off, const void *p, uint32_t n)
 }
 static int bank_runs(void) { return 1; }
 static void bank_mark(int in) { (void)in; }
+/* the language place (platform.c lang_*; arcave/ac_lang.h): the browser game has every pack built in, so nothing is
+ * sent here by a page; it is here so that the tests can send one, with the built-in ones left out (web_lang_builtin) */
+static uint8_t w_lang[6u * 0x1000u];
+static uint8_t w_lang_up;
+static const uint8_t *lang_at(uint32_t off)
+{
+    uint32_t i;
+    if (!w_lang_up) { for (i = 0; i < sizeof w_lang; i++) w_lang[i] = 0xFF; w_lang_up = 1; }
+    return off < sizeof w_lang ? w_lang + off : 0;
+}
+static int lang_erase(uint32_t off)
+{
+    uint32_t i;
+    if (!lang_at(0) || off >= sizeof w_lang || (off & 0xFFFu)) return -1;
+    for (i = 0; i < 0x1000u; i++) w_lang[off + i] = 0xFF;
+    return 0;
+}
+/* the Mystic Arcave profile's place (platform.c prof_*; mystic_profile.h): bytes the page keeps with the browser's save
+ * (web_prof, handed over before the game starts), as flash: erased to 0xFF, a write only clears bits. With PLAY WITH
+ * MY FM-1 the page puts the FM-1's records here instead, and the browser's own are left where the page keeps them.
+ * (tests) web_prof_cut(n): the power goes after n more bytes are written: every write after it fails, as if the FM-1
+ * had been switched off in the middle (the tests then start the build again from what was left) */
+static uint8_t w_prof[3u * 0x1000u];
+static uint32_t w_prof_gen, w_prof_up;
+static int32_t w_prof_cut = -1;
+static const uint8_t *prof_at(uint32_t off)
+{
+    uint32_t i;
+    if (!w_prof_up) { for (i = 0; i < sizeof w_prof; i++) w_prof[i] = 0xFF; w_prof_up = 1; }
+    return off < sizeof w_prof ? w_prof + off : 0;
+}
+static int prof_erase(uint32_t off)
+{
+    uint32_t i;
+    if (!prof_at(0) || off >= sizeof w_prof || (off & 0xFFFu) || w_prof_cut == 0) return -1;
+    for (i = 0; i < 0x1000u; i++) w_prof[off + i] = 0xFF;
+    w_prof_gen++;
+    return 0;
+}
+static int prof_write(uint32_t off, const void *p, uint32_t n)
+{
+    uint32_t i;
+    if (!prof_at(0) || off > sizeof w_prof || n > sizeof w_prof - off) return -1;
+    for (i = 0; i < n; i++) {
+        if (w_prof_cut == 0) { w_prof_gen++; return -1; }
+        if (w_prof_cut > 0) w_prof_cut--;
+        w_prof[off + i] &= ((const uint8_t *)p)[i];
+    }
+    w_prof_gen++;
+    return 0;
+}
+static int lang_write(uint32_t off, const void *p, uint32_t n)
+{
+    uint32_t i;
+    if (!lang_at(0) || off > sizeof w_lang || n > sizeof w_lang - off) return -1;
+    for (i = 0; i < n; i++) w_lang[off + i] &= ((const uint8_t *)p)[i];
+    return 0;
+}
 
+/* touch on the drawn screen: the places each screen names as it draws (TP_AT, touch_places.h) before the game, what a
+ * finger does on them (touch.h) after it. Neither is in the FM-1's own build: there TP_AT is nothing */
+#include "touch_places.h"
 #include "../../firmware/src/arcave/arcave.c"
+#include "touch.h"
 
 static int32_t w_blk[2 * 256];
 static float w_l[1024], w_r[1024];
@@ -167,17 +238,19 @@ EXPORT void web_render(uint32_t n)
         w_r[i] = (float)(w_blk[2u * w_pos + 1u] > 32767 ? 32767 : w_blk[2u * w_pos + 1u] < -32767 ? -32767 : w_blk[2u * w_pos + 1u]) / 32768.0f;
         w_pos++;
         w_owed += 10u;
-        if (w_owed >= 441u) { w_owed -= 441u; fm1_ms++; arcave_poll(); arcave_frame(); }
+        if (w_owed >= 441u) {
+            uint32_t was = ac_last_ms;
+            w_owed -= 441u; fm1_ms++; arcave_poll();
+            if (!ac_started || fm1_ms - ac_last_ms >= 40u) tc_preframe();   /* (a frame is due: what fingers turned, in it) */
+            arcave_frame();
+            if (ac_last_ms != was) tch_swap();    /* (a picture was drawn: its places are the ones a finger finds) */
+        }
     }
 }
 EXPORT uint16_t *web_screen(void) { return w_fb; }
 EXPORT uint32_t web_screen_draws(void) { return w_draws; }
-EXPORT void web_buttons(uint32_t mask)
-{
-    w_edges |= mask & ~fm1_in.buttons; w_rel |= fm1_in.buttons & ~mask;
-    fm1_in.buttons = mask;
-}
-EXPORT void web_keys(uint32_t mask) { w_note_edges |= mask & ~fm1_in.notes; fm1_in.notes = mask; }
+EXPORT void web_buttons(uint32_t mask) { w_page_btn = mask; w_apply(); }
+EXPORT void web_keys(uint32_t mask) { w_page_keys = mask; w_apply(); }
 EXPORT void web_enc(uint32_t e, int32_t n) { w_enc[e & 7u] += n; }
 /* BIG SCREEN on or off: the text one size smaller while it is on (ac_base.h, tsize_down) */
 EXPORT void web_big(uint32_t on) { tsize_down = on ? 1u : 0u; fb_all = 1; }
@@ -226,7 +299,15 @@ EXPORT uint32_t web_room_byte(uint32_t i) { return i < (uint32_t)RN_N ? *rn_byte
  * build is itself playing an FM-1's part (the tests) */
 _Static_assert(sizeof svr <= sizeof w_store, "the game's save outgrew the page's store: raise w_store");
 EXPORT uint32_t web_save_size(void) { return sizeof svr; }
-EXPORT uint32_t web_save_part(uint32_t i) { return i == 0u ? (uint32_t)__builtin_offsetof(__typeof__(svr), mach) : i == 1u ? (uint32_t)__builtin_offsetof(__typeof__(svr), ins) : 0u; }   /* (tests: where the ledges' slots and the room's places' are in the save) */
+EXPORT uint32_t web_save_part(uint32_t i)   /* (tests: where the ledges' slots, the room's places', the room, the profile's mirror are in the
+                                                 save; the room's loop_n, loop, inst; a room instrument's size) */
+{
+    return i == 0u ? (uint32_t)__builtin_offsetof(__typeof__(svr), mach) : i == 1u ? (uint32_t)__builtin_offsetof(__typeof__(svr), ins)
+         : i == 2u ? (uint32_t)__builtin_offsetof(__typeof__(svr), room) : i == 3u ? (uint32_t)__builtin_offsetof(__typeof__(svr), prof)
+         : i == 4u ? (uint32_t)__builtin_offsetof(room_save_t, loop_n) : i == 5u ? (uint32_t)__builtin_offsetof(room_save_t, loop)
+         : i == 6u ? (uint32_t)__builtin_offsetof(room_save_t, inst) : i == 7u ? (uint32_t)sizeof(rinst_t)
+         : i == 8u ? (uint32_t)__builtin_offsetof(room_save_t, strip) : i == 9u ? (uint32_t)__builtin_offsetof(rinst_t, oct) : 0u;
+}
 /* the game saved now, not in a second and a half (or, for the time played, a quarter of an hour): the page asks before
  * letting an FM-1 go, so what was just played is in the save the FM-1 keeps */
 EXPORT void web_save_now(void) { save_dirty = 0; save_now(); }
@@ -257,7 +338,7 @@ EXPORT uint8_t *web_bank_info(void) { mb_info(); return mb_infob; }   /* (the ba
 /* a place of the music room: is_.slot | its bank slot's state << 8 | its instrument's number << 16 | the loaded one stands there << 31 */
 EXPORT uint32_t web_place(uint32_t j) { return j < MI_NSLOT ? is_.slot[j] | (uint32_t)mb.st[MM_NSLOT + j] << 8 | (uint32_t)mb.id[MM_NSLOT + j] << 16 | (uint32_t)mi_on((int)j) << 31 : 0u; }
 /* (tests) the room: instrument j opened as its button does; a part's kind | size << 8 | note << 16 | quality << 24; its loop's hits */
-EXPORT void web_room_open(uint32_t j) { if (scene == SC_ROOM && j < RI_N) { rm.focus = (uint8_t)j; rh.zoom = 0; rh.closing = 0; room_seen |= (uint8_t)(1u << j); } }
+EXPORT void web_room_open(uint32_t j) { if (scene == SC_ROOM && j <= RI_MIX) { rm.focus = (uint8_t)j; rh.zoom = 0; rh.closing = 0; if (j < RI_N) room_seen |= (uint8_t)(1u << j); } }   /* (RI_MIX: the pool) */
 EXPORT uint32_t web_room_part(uint32_t j, uint32_t s) { const rpart_t *q = &ri[j & 3u].p[s & 15u]; return q->what | (uint32_t)q->size << 8 | (uint32_t)q->note << 16 | (uint32_t)q->qual << 24; }
 EXPORT uint32_t web_room_loop(uint32_t j) { uint32_t n = 0, i; for (i = 0; i < rm.loop_n; i++) n += (uint32_t)(rm.loop[i].ik >> 4) == j; return n; }
 EXPORT uint32_t web_room_k(uint32_t j, uint32_t i) { return ri[j & 3u].k[i & 3u] | (uint32_t)ri[j & 3u].algo << 8 | (uint32_t)RD[j & 3u]->nkind << 16 | (uint32_t)rm.pulse[j & 3u] << 24; }
@@ -271,8 +352,40 @@ EXPORT int32_t web_bank_cmd(uint32_t v)
     return r;
 }
 EXPORT void web_to_ledge(uint32_t i) { if (i < MM_NSLOT) { to_cave(0); story = 4; scene = SC_MACH; ledge_go((int)i); } }
+/* the languages (ac_lang.h): the place's bytes; before web_boot, 0 leaves the built-in packs out (the tests: an FM-1
+ * with only English and what is sent to it); the language shown | the one wanted << 8 | the languages here << 16; a
+ * numbered text as it is shown now; a language chosen as the settings' line does it (+1 / -1: the place in the list,
+ * or -1: the languages card); the card up */
+EXPORT uint8_t *web_lang(void) { return w_lang; }
+EXPORT uint32_t web_lang_len(void) { return sizeof w_lang; }
+EXPORT void web_lang_builtin(uint32_t on) { lp_nobuiltin = !on; }
+EXPORT uint32_t web_lang_now(void) { uint8_t l[16]; return lang | (uint32_t)lang_want << 8 | lp_list(l) << 16; }
+EXPORT const char *web_tr(uint32_t id) { return id < T_N ? TR(id) : ""; }
+EXPORT int32_t web_lang_step(int32_t d) { int k = lang_step(d); if (k >= 0) save_soon(); return k; }
+EXPORT uint32_t web_lang_card(void) { return lp_card_on | (uint32_t)lp_card_want << 8; }
 EXPORT uint8_t *web_spare(void) { return w_spare; }
 EXPORT uint32_t web_spare_len(void) { return w_spare_n; }
 EXPORT void web_spare_set(uint32_t n) { w_spare_n = n <= sizeof w_spare ? n : 0; }
+/* the Mystic Arcave profile's place (ac_profrec.h): its bytes as the page keeps them (handed over before web_boot, and
+ * kept again whenever web_prof_gen changes); a piece put into it as the FM-1 takes one from the link (web_piece: where
+ * the page writes it; kind 65 the profile's body, 66 / 67 song 1 / 2; the answer as CC 79's: 1 kept, 2 too long, 3
+ * damaged, 4 not this game's to write); its records, as the link sends them (what: 0 the profile's, 1 the songs', 2-4
+ * a sector as it is); (tests) its state: 0 a guest (a newer format there), 1 not this game's to write (a section it
+ * must understand), 2 things from other games, 3 the live profile's generation, 4 the song playing + 1, 5 the songs
+ * still to move, 6 the live songs' generation (0: none), 7 what it said at the start (a text + 1; 0 nothing) */
+EXPORT uint8_t *web_prof(void) { (void)prof_at(0); return w_prof; }
+EXPORT uint32_t web_prof_len(void) { return sizeof w_prof; }
+EXPORT uint32_t web_prof_gen(void) { return w_prof_gen; }
+EXPORT void web_prof_cut(int32_t n) { w_prof_cut = n; }
+EXPORT uint8_t *web_piece(void) { return fmr_rxb; }
+EXPORT int32_t web_prof_piece(uint32_t kind, uint32_t n) { return n <= FMR_BUF ? pr_piece(kind, fmr_rxb, n) : 2; }
+EXPORT uint32_t web_prof_rec_len(uint32_t what) { const uint8_t *p; return pr_rec(what, &p); }
+EXPORT const uint8_t *web_prof_rec_at(uint32_t what) { const uint8_t *p; (void)pr_rec(what, &p); return p; }
+EXPORT uint32_t web_prof_about(uint32_t i)
+{
+    mp_scan();
+    return i == 0u ? pr.guest : i == 1u ? mp.hold : i == 2u ? pr.other : i == 3u ? pr_live_gen() : i == 4u ? ps_which
+         : i == 5u ? pr.move : i == 6u ? (mp.songs >= 0 ? mp.s[mp.songs].gen : 0u) : i == 7u ? (uint32_t)(pr_said + 1) : 0u;
+}
 EXPORT uint32_t web_remote(void) { return fmr.on | (uint32_t)fmr.msg << 1 | (uint32_t)fmr.tx_st << 4; }
 EXPORT uint32_t web_scene(void) { return scene | (uint32_t)story << 8 | (uint32_t)lang << 16 | (uint32_t)lk.state << 24; }

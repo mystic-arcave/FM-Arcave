@@ -6,6 +6,7 @@
 
     /                 web/site (index.html, site.css, img/, save/: the SAVES page, machines/: the MYSTIC MACHINES page)
     /machines/        with build/machines (tools/mm_build.py): catalog.json and the machines' files
+    /languages/       web/site/languages (the LANGUAGES page) with build/lang (tools/gen_lang.py): index.json and the packs
     /emu/             build/emu (fm-arcave.wasm, the page, worklet.js, panel.js)
     /install/         web/install, with the version and the package's identity written in
     /link/            web/link
@@ -19,6 +20,7 @@ of FM-ARCAVE's own identities, FM-1_96N (from 0.10: FM-1_970 on).
 import json
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -53,6 +55,12 @@ def main():
         print(f"site: {len(list(mm.glob('*.mmach')))} loadable machine(s), {len(list(mm.glob('*.minst')))} instrument(s) from build/machines")
     else:
         print("site: no build/machines (tools/mm_build.py): the MACHINES page offers the firmware's own three only")
+    lg = ROOT / "build" / "lang"                 # the language packs (tools/gen_lang.py, run by web/emu/build.sh), beside their page
+    if not (lg / "index.json").exists():
+        subprocess.run([sys.executable, str(ROOT / "tools" / "gen_lang.py")], check=True, stdout=subprocess.DEVNULL)
+    for f in [lg / "index.json", *sorted(lg.glob("*.fmlang"))]:
+        shutil.copy(f, out / "languages" / f.name)
+    print(f"site: {len(list(lg.glob('*.fmlang')))} language pack(s) from build/lang")
     (out / "firmware").mkdir()
     shutil.copy(ROOT / "LICENSE", out / "firmware" / "LICENSE")
     (out / ".nojekyll").write_text("")

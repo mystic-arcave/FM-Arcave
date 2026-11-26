@@ -8,7 +8,8 @@
  *   the machines CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM                         ac_mach.h
  *   the well     UNDERSONG: a story for two FM-1s, linked; and a game against each other    ac_duo.h
  *   the room     four instruments and a mixer, down a tunnel from the high right ledge   ac_room.h, ac_hall.h
- *   everywhere   GLO: settings (the game pauses); OCT- OCT+: the language; ALGORITHM: the jukebox;
+ *   everywhere   GLO: settings (the game pauses; the language is chosen in there); ALGORITHM: the jukebox;
+ *   the title    OCT- OCT+: the language (and while its tip fades after PLAY); elsewhere they are free;
  *                LINK: several FM-1s on one clock, over USB or Bluetooth            ac_menu.h, ac_sync.h
  *                HOME: how to play; FX: an effect; the scores on the board in the cave     ac_sheet.h
  *                EDIT: the upgrades, bought with the tickets the machines pay out; the player's profile (the
@@ -89,13 +90,15 @@ typedef struct {                                 /* (the same as save3_t as far 
 static struct { save_t g; room_save_t room; prof_save_t prof; mach_save_t mach; inst_save_t ins; } svr;   /* the game's save, then the music room's, the profile's (0.21), the ledges' slots, the room's places' */
 #define sv svr.g
 _Static_assert(sizeof svr <= FMR_BUF, "the save no longer fits the remote's buffer (ac_remote.h)");
+#include "ac_profrec.h"                         /* the rock in a place of its own, and the two songs (after the save: it keeps the mirror there) */
+static int pr_said = -1;                         /* what the profile has to say at the start (a text), once */
 
 static void save_now(void)
 {
     uint32_t i;
     save1_t *v = &sv.v1;
     room_pack();
-    v->magic = SAVE_MAGIC; v->lang = lang; v->look = look_i; v->story = story; v->link = link_id; v->track = juke_track;
+    v->magic = SAVE_MAGIC; v->lang = lang_want; v->look = look_i; v->story = story; v->link = link_id; v->track = juke_track;
     v->take_n = take_n; v->take_bpm = take_bpm; v->tsize1 = (uint8_t)(tsize + 1u);
     for (i = 0; i < TAKE_MAX; i++) { v->take[i][0] = take_ev[i][0]; v->take[i][1] = take_ev[i][1]; }
     for (i = 0; i < 3u; i++) v->best[i] = best[i];
@@ -110,7 +113,8 @@ static void save_now(void)
     for (i = 0; i < DM_N; i++) sv.trio_best[i] = trio_best[i];
     for (i = 0; i < 4u; i++) sv.trio_road[i] = trio_road[i];
     play_saved_s = play_s;
-    svr.prof = pf; svr.mach = ms; svr.ins = is_;
+    pr_save();                                   /* (the profile first, then the mirror and its stamp: svr.prof) */
+    svr.mach = ms; svr.ins = is_;
     settings_save(&svr, sizeof svr);
 }
 static void save_soon(void) { save_dirty = 1; save_at = fm1_ms + 1500u; }
@@ -193,7 +197,7 @@ static void story_reset(void)
 static void save_wipe(void)
 {
     uint32_t i;
-    pf_reset(); bt_set(1); pu.on = PU_OFF; pfx_clear(); tix.on = 0;   /* (as new: Bluetooth on) */
+    pf_reset(); pr_wipe(); bt_set(1); pu.on = PU_OFF; pfx_clear(); tix.on = 0;   /* (as new: Bluetooth on; a new rock, its songs gone) */
 #ifdef DINGHY_HOST
     printf("%6u ms  the whole save wiped\n", fm1_ms);
 #endif
@@ -228,6 +232,7 @@ static void arcave_init(void)
 {
     uint32_t i;
     hat_init();
+    lang_boot();                                 /* (the language place: its pack, before the save asks for a language) */
     room_sv = &svr.room;
     int have = settings_load(&svr, sizeof svr) == 0;
     save_spared = 0;
@@ -295,8 +300,13 @@ static void arcave_init(void)
         if (story == 3u) story = 2u;             /* the light was back but no song yet: the rings again (they are quick) */
     }
     pf = svr.prof; pf_check();                   /* (no profile in the save: a new one) */
+    pr_said = pr_boot();                         /* the rock from its own place (the first time: moved there from the save) */
     ms = svr.mach;                               /* the ledges' slots (none in the save: the three machines, as ever) */
     is_ = svr.ins;                               /* the room's places' (none: the four instruments, as ever) */
+#ifdef AC_TEST_LANG
+    set_lang(AC_TEST_LANG);                      /* (tests: start in that language, TLANG=n tests/run_arcave.sh) */
+#endif
+    lang_boot_card();                            /* (the save's language not here: the languages card on the title) */
     (void)bank_runs(); bank_mark(0);             /* (was the FM-1 inside something loaded when it last restarted? Not in it now) */
 #ifdef AC_TEST_MOD
     mb_test_load();
@@ -343,6 +353,7 @@ static void arcave_init(void)
     mus_set(MUS_INTRO, 0);
     fb_all = 1;
     if (save_spared) { banner_show("", TR(T_SPARE), 0); save_soon(); }   /* (said, and written where the save belongs) */
+    else if (pr_said >= 0) banner_show("", TR(pr_said), 0);
 #if defined AC_TEST_SCENE && !defined AC_TEST_X  /* (tests) where scene 9 puts Rock, unless AT=X,Y says */
 #define AC_TEST_X 466
 #define AC_TEST_Y 274
@@ -396,6 +407,10 @@ static int fmr_game_keep(const uint8_t *p, uint32_t n)
 {
     if (n != sizeof svr) return 2;               /* (another version's save: this FM-1 needs the page's version) */
     if (((uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24) != SAVE_MAGIC) return 3;
+    pr_keep((prof_save_t *)(uintptr_t)(p + __builtin_offsetof(__typeof__(svr), prof)), p[4], p[11],
+            (uint32_t)p[__builtin_offsetof(save_t, play_s)] | (uint32_t)p[__builtin_offsetof(save_t, play_s) + 1] << 8 |
+            (uint32_t)p[__builtin_offsetof(save_t, play_s) + 2] << 16 | (uint32_t)p[__builtin_offsetof(save_t, play_s) + 3] << 24);   /* (the rock as played there, into
+                                                    the profile; its mirror's stamp made the profile's: p is the remote's buffer) */
     return settings_save(p, n) == 0 ? 1 : 3;
 }
 
@@ -406,7 +421,22 @@ static void juke_change(int32_t d)
         if (algo_quiet <= 0) { banner_show("", TR(T_JUKE_BROKEN), 0); sfx_ex(41, 0, 240, W_SAW, 2200, 2, 160, 0, 0, 65250); algo_quiet = 900; }
         return;
     }
-    juke_track = (uint8_t)((juke_track + JUKE_N + (d > 0 ? 1 : -1)) % JUKE_N);
+    {   /* (out of the machines) after the six tunes, MY SONG 1 and 2: the songs kept with the rock (ac_profrec.h), if there */
+        int32_t n = JUKE_N + (scene == SC_MACH ? 0 : (int32_t)MP_NSONG), v = mus_mode == MUS_SONG && ps_which ? JUKE_N + ps_which - 1 : juke_track, k;
+        for (k = 0; k < n; k++) { v = (v + n + (d > 0 ? 1 : -1)) % n; if (v < JUKE_N || pr_song_get((uint32_t)(v - JUKE_N), 0)) break; }
+        if (v >= JUKE_N && ps_start((uint32_t)(v - JUKE_N))) {
+            mus_set(MUS_SONG, (uint32_t)(v - JUKE_N));
+            banner_show(TR(T_NOWPLAYING), ps_name((uint32_t)(v - JUKE_N)), 1);
+#ifdef DINGHY_HOST
+            printf("%6u ms  jukebox: MY SONG %d (%s)\n", fm1_ms, (int)(v - JUKE_N) + 1, ps_name((uint32_t)(v - JUKE_N)));
+#endif
+            snd_ui(84);
+            return;
+        }
+        if (v >= JUKE_N) v = 0;
+        juke_track = (uint8_t)v;
+    }
+    ps_stop();
     mus_set(MUS_JUKE, juke_track);
     if (!(scene == SC_MACH && mc.which == 0))   /* (CRYSTAL ROAD's card shows the song itself) */
         banner_show(TR(T_NOWPLAYING), juke_track ? SONGS[juke_track].name : TR(T_YOURSONG), 1);
@@ -427,20 +457,21 @@ static void arcave_frame(void)
     ac_last_ms = now;
     if (fmr.on) { fmr_frame(); return; }           /* a page plays with this FM-1: its own screen, the page's lights */
     ac_input();
+    lang_card_input(dt);                         /* (the languages card up: it takes every press, ac_menu.h) */
     ac_leds_begin();
     mus_shared = link_id != 0;                   /* LINK on: every tune in the one shared key (ac_music.h) */
+    ui_quiet = scene == SC_ROOM && rset.uioff;   /* (the music room's UI SOUNDS: OFF keeps the menus' blips quiet in there) */
     if (algo_quiet > 0) algo_quiet -= dt;
 
-    /* OCT- and OCT+ step through the languages, anywhere */
     rollmus_frame(dt, scene == SC_INTRO && (G.phase == IP_PLAY || G.phase == IP_OUT));   /* the roll's own piece, its echo (ac_rollmus.h) */
     if (scene != SC_ROOM)                        /* the player's song's echo and reverb, while it is what plays (ac_music.h) */
         take_bus((scene == SC_DISH && ds.stage != DS_STIR) || (mus_mode == MUS_JUKE && mus_track % JUKE_N == 0u));
-    if ((BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) && !mn.on && !pu.on && scene != SC_ROOM && !dish_rec_screen()) {   /* (nor at the dish, recording: the keys' octave) */   /* (in the music room they are the octave) */   /* (in the settings OCT+ confirms and OCT- steps back) */
-        set_lang(lang + (BDOWN(BTN_OCT_UP) ? 1 : L_N - 1));
-        lang_touched = 1;
-        if (lang_tip_up()) ;                     /* the tip is up: it shows the new language itself */
-        else if (!(scene == SC_INTRO && G.phase == IP_TITLE) && !mn.on && !dlg.on) banner_show(TR(T_LANGUAGE), TR(T_LANG), 0);   /* (the Hat's box says it in the new language itself) */
-        snd_ui(72 + lang * 2); save_soon();
+    /* OCT- and OCT+ step through the languages on the title, where its tip shows them (and while the tip fades out past
+       it); everywhere else the language is the settings' LANGUAGE line, and the two buttons are free */
+    if ((BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) && !mn.on && !lp_card_on && ((scene == SC_INTRO && G.phase == IP_TITLE) || lang_tip_up())) {
+        int k = lang_step(BDOWN(BTN_OCT_UP) ? 1 : -1);   /* (English all there is here: the languages card instead, ac_menu.h) */
+        if (k >= 0) { lang_touched = 1; snd_ui(72 + k * 2); save_soon(); }
+        else snd_ui(76);
     }
     /* GLO: a tap opens the settings (as it is let go). Wiping the save is in there, on its last line, and nowhere else */
     mn_room_ok = scene == SC_ROOM;
@@ -619,6 +650,7 @@ static void arcave_frame(void)
     if (pu.on && !mn.on) pu_draw();
     if (mn.on) menu_draw();
     if (tele_t) tele_draw();
+    if (lp_card_on) lang_card_draw();
     banner_draw(dt);
     if (!mn.on && batt_pct() >= 0 && batt_low && (now / 500u) & 1u) {   /* the battery running low: it flashes in the corner, on any screen */
         grect(216, 1, 23, 11, th->bg);
@@ -626,6 +658,7 @@ static void arcave_frame(void)
     }
     ac_present();
     ac_leds_end();
+    pr_stir(in.kdown ^ (uint32_t)in.any_knob << 9 ^ now);   /* (the moments of the player's hands: a new rock's id) */
     if (pf_dirty) { pf_dirty = 0; if (!save_dirty) save_soon(); }   /* (tickets, a name, something bought or put on) */
     if (save_dirty && (int32_t)(fm1_ms - save_at) >= 0) { save_dirty = 0; save_now(); }
 }

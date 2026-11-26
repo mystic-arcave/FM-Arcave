@@ -35,13 +35,17 @@ static void banner_draw(int32_t dt)
  * page in the new one. A page too long for the box (larger text) is shown a boxful at a time. */
 static struct { int32_t shown, total, t, rest; uint16_t name_id, text_id; uint8_t on, top, page, lang_seen; uint16_t win; } dlg;
 static char dlg_buf[220];
+static const char *dlg_ins;                      /* what a '~' in the words stands for (the name of a thing bought) */
 static void dlg_layout(int draw, int32_t y0)     /* the box's words from where it stands; fills total and rest */
 {
-    const char *p = TX[dlg.text_id][lang], *rest = 0;
+    const char *p = TR(dlg.text_id), *rest = 0, *q;
     int32_t n = 0, k = dlg.page, sc = ts(2, 4), lines;
     while (k > 0 && *p) { if (*p == '|') k--; p++; }
-    for (k = 0; k < dlg.win && *p && *p != '|'; k++) p++;
-    while (*p && *p != '|' && n < 218) dlg_buf[n++] = *p++;
+    for (; *p && *p != '|' && n < 218; p++)      /* the page, its '~' filled in, then from where the window stands */
+        if (*p == '~' && dlg_ins) for (q = dlg_ins; *q && n < 218; ) dlg_buf[n++] = *q++;
+        else dlg_buf[n++] = *p;
+    for (k = 0; k + dlg.win < n; k++) dlg_buf[k] = dlg_buf[k + dlg.win];
+    n = imax(0, n - dlg.win);
     dlg_buf[n] = 0;
     lines = gtext_wrap(12, y0, 216, dlg_buf, th->text, sc, TLH(sc), draw ? dlg.shown : -1, 0, &dlg.total, draw, sc >= 3 ? 4 : 6, &rest);
     dlg.rest = *rest ? (int32_t)(rest - dlg_buf) : 0;
@@ -68,7 +72,7 @@ static int dlg_tick(int32_t dt)
         if (dlg.shown < dlg.total) dlg.t = 100000;
         else if (dlg.rest) { dlg.win = (uint16_t)(dlg.win + dlg.rest); dlg.t = 0; dlg.shown = 0; snd_ui(72); }
         else {
-            const char *p = TX[dlg.text_id][lang];
+            const char *p = TR(dlg.text_id);
             int32_t k = dlg.page + 1;
             while (k > 0 && *p) { if (*p == '|') k--; p++; }
             if (k == 0) { dlg.page++; dlg.win = 0; dlg.t = 0; dlg.shown = 0; snd_ui(72); }
@@ -88,6 +92,7 @@ static void dlg_draw(void)
     y = dlg.top ? 4 : 236 - h;
     grect(4, y, 232, h, th->panel);
     gbox(4, y, 232, h, th->rim);
+    TCH_AT(4, y, 232, h, TCH_BTN, BTN_PLAY);       /* (touch: the box, its next page) */
     gtext(12, y + 5 + 2 * sn, TR(dlg.name_id), th->caps[3], sn);
     dlg_layout(1, y + 6 + TLH(sn) + 2 + 2 * sc);
     if (dlg.shown >= dlg.total) {                /* the page is all there: the PLAY button breathes, as the one on the panel does */
@@ -462,8 +467,13 @@ static int cave_tick(int32_t dt)
         if (cv.psst > 1500 && (cv.psst % 2600) < dt && iabs(hx - CV_HAT_X) > 130) { sfx(69, 0, 90, W_SQUARE, 1500, 2, 220); sfx(74, 110, 160, W_SQUARE, 1500, 2, 220); }
         if (cv.hat_away && iabs(hx - CV_HAT_X) < 46 && cv.g && hy > CV_GROUND - 40) {
             int due = pf_hat_due();
+            const pf_item_t *it = pf_item((pf.bought - 1) >> 4, (pf.bought - 1) & 15);
             cv.vx = 0; cv.psst = 0; cv.hat_away = 0;
-            dlg_open(T_HAT, due == 1 ? T_HAT_TICKETS : T_HAT_NAME); pf_hat_told(due);
+            dlg_ins = TRE(it->name);             /* (3: the thing just bought, by its name in the language shown, on its shelf's line) */
+            dlg_open(T_HAT, due == 1 ? T_HAT_TICKETS : due == 2 ? T_HAT_NAME : T_HAT_BUY + it->cat); pf_hat_told(due);
+#ifdef DINGHY_HOST
+            if (due == 3) printf("%6u ms  the Hat on %s: %s\n", fm1_ms, it->name, dlg_buf);
+#endif
         }
     }
     /* what is in reach */
@@ -1010,6 +1020,7 @@ static void cave_draw(void)
     {   /* (what his keys threw off and what he leaves behind, then him, in the jump he wears) */
         pfx_draw(cv.camx & ~255, cv.camy & ~255, 256);
         prock_live(SX(cv.x >> 8), SY(cv.y >> 8), 256, cv.th, (tm % 3700u) < 160u ? iabs((int32_t)(tm % 3700u) - 80) * 256 / 80 : 256);
+        TCH_AT(0, 0, AC_W, AC_H, TCH_ROLL, TCHXY(SX(cv.x >> 8), SY(cv.y >> 8)));   /* (touch: the ground pushed, the air tapped) */
     }
     /* words */
     if (!dlg.on && cv.psst > 1200 && ((!cv.met && (cv.x >> 8) < CV_HAT_X - 130) || (cv.met && on && pf_hat_due() && iabs((cv.x >> 8) - CV_HAT_X) > 130))) {
@@ -1057,6 +1068,8 @@ static void cave_draw(void)
         galpha(160 + ipulse(tm, 1400) * 96 / 256);
         gfit(px, py + 6 - 6 * ts(1, 3), 232, s, th->text, ts(1, 3));
         galpha(256);
+        /* (touch: what PLAY does here, where it is written, and a little under it, towards the thing it is over) */
+        TCH_AT(px - imin(232, gtextw(s, ts(1, 3))) / 2 - 8, py + 2 - 6 * ts(1, 3), imin(232, gtextw(s, ts(1, 3))) + 16, 5 * ts(1, 3) + 26, TCH_BTN, BTN_PLAY);
     }
     if (cv.power_t > 0) { galpha(cv.power_t * 256 / 1600); grect(0, 0, 240, 240, th->pad); galpha(256); }
     dlg_draw();
@@ -1064,6 +1077,7 @@ static void cave_draw(void)
         int32_t sh = cv.wl == CVW_SNAP && cv.wt < 300 ? (tsin(tm, 40, 0) * (300 - cv.wt) / 300) >> 13 : 0;
         gzoom(SX(CV_WELL_X) + sh, SY(CV_WELL_Y) - 50 + (36 * ease8(cv.low) >> 8), cv.zw);
         if (cv.wl == CVW_LOWER) cave_well_help(tm);
+        TCH_AT(96, 162, 48, 48, TCH_IF(cv.wl == CVW_LOWER, TCH_RING), TCHR(120, 186, 18, ENC_KNOB1, 24));   /* (touch: the knob drawn over the well, dragged round: the bucket lowered) */
     }
     if (cv.enter) {                              /* the camera goes in through the door after him, into its light */
         int32_t d = cv.enter, q = imin(256, d * 256 / CV_ENTER_MS), z = 256 + (q * q >> 8) * q / 256 * 2600 / 256;

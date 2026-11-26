@@ -1,0 +1,8 @@
+# A save that wants Français on an FM-1 that has no French pack (FM1LANG=1 TLANG=3): English, and the languages card at
+# power-on with FRANÇAIS lit; PLAY closes it
+600 shot
+1800 shot
+3000 btn 12
+3600 shot
+5000 shot
+5400 end

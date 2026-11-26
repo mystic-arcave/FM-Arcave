@@ -25,6 +25,9 @@ static void rec_box_draw(int stay, uint32_t tm)
     while (a > 1 && gblock_h(184, TR(T_REC_AGAIN), a) > 120) a--;
     h = gblock_h(184, TR(T_REC_AGAIN), a); h2 = stay ? TLH(a) + 8 : 0; bh = h + h2 + 24; y = 120 - bh / 2;
     if (stay) { galpha(150); grect(0, 0, AC_W, AC_H, th->bg); galpha(256); }
+    TCH_COVER_IF(stay);                          /* (touch: the box, REC; its last line, PLAY) */
+    TCH_AT(18, y, 204, bh, TCH_BTN, BTN_REC);
+    TCH_AT(18, y + 6 + h, 204, bh - h - 6, TCH_IF(stay, TCH_BTN), BTN_PLAY);
     grect(18, y, 204, bh, th->panel);
     galpha(150 + ipulse(tm, 900) * 106 / 256); gbox(18, y, 204, bh, th->caps[0]); gbox(19, y + 1, 202, bh - 2, th->caps[0]); galpha(256);
     gblock(28, y + 12, 184, TR(T_REC_AGAIN), th->text, a, 1);
@@ -72,6 +75,7 @@ static void mach_card(const char *name, col_t c)
         for (yy = 0; yy < sh + 24; yy++) { galpha(yy < sh ? 150 : 150 * (sh + 24 - yy) / 24); grect(0, yy, AC_W, 1, th->bg); }
         galpha(256);
     } else gveil(th->bg, 24);
+    TCH_COVER();                                 /* (touch: the card's own lines: PLAY's, HOME's, REC's) */
     used = gfit(120, 14 + 2 * ts(3, 4), 232, name, c, tsz() ? 3 : 2);
     y = 14 + 2 * ts(3, 4) + 5 * used + 10;
     if (mc.state == MS_OVER) {                   /* how it went */
@@ -81,6 +85,7 @@ static void mach_card(const char *name, col_t c)
     while (a > 1 && y + gblock_h(232, TR(mc.state == MS_OVER ? T_PLAY_AGAIN : T_PLAY_START), a) + gblock_h(232, TR(T_HOME_CONTROLS), a)
            + (best[mc.which] ? TLH(a) : 0) + 12 > 238 - gblock_h(232, TR(T_REC_BACK), ts(1, 2))) a--;
     galpha(140 + ipulse((uint32_t)mc.t, 1600) * 116 / 256);
+    TCH_AT(0, y - 2, AC_W, gblock_h(232, TR(mc.state == MS_OVER ? T_PLAY_AGAIN : T_PLAY_START), a) + 4, TCH_BTN, BTN_PLAY);
     y += gblock(4, y, 232, TR(mc.state == MS_OVER ? T_PLAY_AGAIN : T_PLAY_START), th->pad, a, 1) + 6;
     galpha(256);
     if (best[mc.which]) {
@@ -89,7 +94,9 @@ static void mach_card(const char *name, col_t c)
         gfit(120, y + 2 * a, 232, b, th->mute, a);
     }
     y = gfoot(238, TR(T_REC_BACK), th->mute, th->bg, ts(1, 2));   /* at the foot: HOME, and under it REC */
+    TCH_AT(0, y - 2, AC_W, 240 - y, TCH_BTN, BTN_REC);
     if (!mc.hb) gfoot(y - 2, TR(T_HOME_CONTROLS), th->text, th->bg, a);   /* (not while the HOME box is up) */
+    TCH_AT(0, y - 4 - gblock_h(232, TR(T_HOME_CONTROLS), a), AC_W, gblock_h(232, TR(T_HOME_CONTROLS), a) + 2, TCH_IF(!mc.hb, TCH_BTN), BTN_HOME);
 }
 /* The first visit to a machine (no game started on it, its HOME never opened): HOME in the middle of the card, the
  * button as it is on the panel, pressing itself now and then, and what it is for under it; the HOME line at the foot is
@@ -113,6 +120,7 @@ static void home_big_draw(uint32_t tm)
     galpha(al * 110 / 256); grect(0, 0, AC_W, AC_H, th->bg);   /* the card stays, dimmed under it */
     galpha(al);
     grect(x, y, w, h, th->panel);
+    TCH_AT(x, y, w, h, TCH_BTN, BTN_HOME);         /* (touch: the box is HOME) */
     galpha(al * (150 + ipulse(tm, 900) * 106 / 256) / 256);
     { col_t mcol = th->caps[mc.which ? mc.which * 2 % 5 : 0]; gbox(x, y, w, h, mcol); gbox(x + 1, y + 1, w - 2, h - 2, mcol); }
     galpha(al);
@@ -247,6 +255,7 @@ static void gh_kb(int32_t y0, uint32_t lit, uint32_t dim, uint32_t down, int L)
     for (k = 0; k < AC_NKEY; k++) {
         int32_t x = gh_key_x(k), sh = KEY_IS_SHARP[k], bx = sh ? x - 4 : x - 6, by = sh ? y0 : y0 + 11, w = sh ? 9 : 13, h = sh ? 9 : 14;
         col_t c = gh_col(gh_key_lane(k, L), L);
+        TCH_AT(bx, by, w, h, TCH_KEY, k);          /* (touch: a key, as on the FM-1; stroked along, they play in turn) */
         if (down >> k & 1u) { grect(bx, by + 1, w, h, th->text); continue; }
         if (lit >> k & 1u) { grect(bx, by, w, h, c); continue; }
         if (dim >> k & 1u) { galpha(70); grect(bx, by, w, h, c); galpha(256); gbox(bx, by, w, h, c); continue; }
@@ -569,6 +578,7 @@ static void road_scene(int32_t now, int play, uint32_t tm, uint32_t t)
                 if (st * 24 - now <= 48) lit |= gh.lane_keys[gh_lane_at(st)]; else dim |= gh.lane_keys[gh_lane_at(st)];
             }
     }
+    TCH_AT(0, GH_YH - 6, AC_W, GH_KB - GH_YH - 2, TCH_IF(play, TCH_ROAD), (uint32_t)L);   /* (touch: the road itself, lane by lane) */
     gh_kb(GH_KB, lit, dim & ~lit, play ? in.keys : 0, L);
 }
 static void gh_hud(int32_t now)
@@ -614,8 +624,11 @@ static void gh_card(void)
     uint32_t tm = (uint32_t)mc.t;
     int32_t yf;
     gveil(th->bg, 25);
+    TCH_COVER();                                  /* (touch: the card's own places, over the road) */
     yf = gfoot(238, TR(T_REC_BACK), th->mute, th->bg, ts(1, 2));   /* at the foot: HOME, and under it REC; the rest above */
+    TCH_AT(0, yf - 2, AC_W, 240 - yf, TCH_BTN, BTN_REC);
     if (!mc.hb) yf = gfoot(yf - 2, TR(T_HOME_CONTROLS), th->text, th->bg, a);   /* (not while the HOME box is up) */
+    TCH_AT(0, yf - 2, AC_W, gblock_h(232, TR(T_HOME_CONTROLS), a) + 2, TCH_IF(!mc.hb, TCH_BTN), BTN_HOME);
     yf -= 5 * a + 6;                             /* (the PLAY line's top) */
     if (mc.state == MS_OVER) {
         int32_t n;
@@ -640,9 +653,11 @@ static void gh_card(void)
             int32_t x = 44 + k * 76;
             if (k == gh_mode) gbox(x - 32, yf - 18, 64, 13, nc);
             gfit(x, yf - 14, 60, GH_MODE[k], k == gh_mode ? th->text : th->mute, 1);
+            TCH_AT(x - 36, yf - 20, 72, 17, TCH_LINE, TCHL(k, k == gh_mode, ENC_KNOB1, TCH_NOENC, TCH_NOBTN, 0));
         }
         galpha(140 + ipulse(tm, 1600) * 116 / 256);
         gfit(120, yf, 232, TR(T_PLAY_AGAIN), th->pad, a);
+        TCH_AT(0, yf - 4, AC_W, 5 * a + 8, TCH_BTN, BTN_PLAY);
         galpha(256);
     } else {
         /* everything that names the song moves on its beat; the song's colour; a new song slides in from the side its knob
@@ -654,6 +669,10 @@ static void gh_card(void)
         /* the song's box: its name between the arrows; under it its tempo, four lights going round its bar on its beat
          * and the BPM; under that every song's tempo on one line, slow to fast, this one lit */
         grect(14, 32, 212, 56, th->panel); gbox(14, 32, 212, 56, scol);
+        /* (touch: the song's box swiped as the songs go by, left for the next; its arrows tapped) */
+        TCH_AT(14, 32, 212, 56, TCH_ENC, TCHE(ENC_ALGORITHM, 80, TCHE_NEG | TCHE_ONE));
+        TCH_AT(10, 38, 30, 26, TCH_ENC, TCHE(ENC_ALGORITHM, 255, TCHE_NEG | TCHE_ONE | TCHE_TAP));
+        TCH_AT(200, 38, 30, 26, TCH_ENC, TCHE(ENC_ALGORITHM, 255, TCHE_ONE | TCHE_TAP));
         if (bt > 128) gbox(13, 31, 214, 58, scol);
         gfit(120, 36, 200, TR(T_GH_SONG), th->mute, 1);
         galpha(150 + bt * 106 / 256);
@@ -687,6 +706,7 @@ static void gh_card(void)
             int32_t x = 44 + k * 76, on = k < gh_open();
             col_t c = on ? (k == gh_mode ? th->text : th->pad) : th->mute;
             if (k == gh_mode) { grect(x - 35, 93, 70, 36, th->panel); gbox(x - 35, 93, 70, 36, nc); }
+            TCH_AT(x - 35, 93, 70, 36, TCH_IF(on, TCH_LINE), TCHL(k, k == gh_mode, ENC_KNOB1, TCH_NOENC, TCH_NOBTN, 0));   /* (touch: a difficulty chosen) */
             gfit(x, 98, 64, GH_MODE[k], c, 1);
             if (on) gh_gems(x, 116, 5, gh_gems_of(t, k), nc);
             else gh_lock(x - 3, 110, th->mute);
@@ -702,6 +722,7 @@ static void gh_card(void)
         y = imin(164, yf);
         if (t == 0 && !take_n) gfit(120, y, 232, TR(T_GH_RECFIRST), th->caps[0], a);
         else gfit(120, y, 232, TR(T_PLAY_START), th->pad, a);
+        TCH_AT(0, y - 4, AC_W, 5 * a + 8, TCH_IF(!(t == 0 && !take_n), TCH_BTN), BTN_PLAY);
         galpha(256);
     }
 }
@@ -978,6 +999,11 @@ static void juice_draw(void)
         garc(x, 40, 21, 18, 32768, 65536, th->text, 0); gline(x - 21, 40, x - 21, 48, th->text); gline(x + 21, 40, x + 21, 48, th->text); ghl(x - 21, x + 22, 48, th->text);
         gtextc(x + 1, 33, nm, th->bg, 2);
         grect(x - 3, 49, 7, 11, th->panel); gbox(x - 3, 49, 7, 11, th->text);      /* the tap, and how far it is open */
+        /* (touch: the tank and its tap pulled down to open it, a click every 10 px, pushed up to close; under it, its bay
+           and the keys drawn there are its colour's key: a glass put down, served as it is let go, held while another
+           bay is tapped to move it) */
+        TCH_AT(x - 24, 18, 48, 44, TCH_ENC, TCHE(ENC_KNOB1 + k, 10, TCHE_V | TCHE_NEG | TCHE_ONE));
+        TCH_AT(x - 27, 62, 54, JW_FLOOR + 26 - 62, TCH_KEY, (uint32_t)tch_zone_key(k) | TCHK_ONLY);
         for (i = 0; i < 3; i++) grect(x + 8 + i * 5, 52, 3, 6, i < v ? c : th->mute);
         if (jw.has[k]) top = JW_FLOOR - 1 - imin(JW_CAP * JW_UPX + 3, jw_total(&jw.g[k]) * JW_UPX >> 8);
         if (v) {                                 /* the stream */
@@ -1265,6 +1291,7 @@ static void bloom_draw(void)
         col_t c = NB_COL[k];
         int32_t fresh = (k == nb.rings - 1 && nb.ring_t > 0) ? nb.ring_t : 0, on_ = nb.hit[k] > 0 || (fresh && (fresh / 150) % 2);
         galpha(fresh ? 200 : 96); garc(cx, cy, NB_R[k], NB_R[k], 0, 65536, c, 1);
+        TCH_AT(cx - NB_R[k] - 8, cy - NB_R[k] - 8, 2 * NB_R[k] + 16, 2 * NB_R[k] + 16, TCH_RING, TCHR(cx, cy, NB_R[k], NB_ENC[k], 24));   /* (touch: the ring dragged round, its petal with it) */
         galpha(256);
         garc(cx, cy, NB_R[k] - 1, NB_R[k] - 1, nb.ang[k] - NB_ARC, nb.ang[k] + NB_ARC, on_ ? th->text : c, 1);
         garc(cx, cy, NB_R[k] + 1, NB_R[k] + 1, nb.ang[k] - NB_ARC, nb.ang[k] + NB_ARC, on_ ? th->text : c, 1);

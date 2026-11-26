@@ -1,0 +1,47 @@
+# one machine played: the Hat calls and tells of the tickets; MOSSY bought on EDIT; away from the Hat and back: it calls
+# again and compliments MOSSY by name (the stone shelf's line); a SPROUT bought after that: no second compliment
+3000 enc 2 -6
+3200 enc 2 -6
+3400 enc 2 -6
+3600 enc 2 -6
+3800 enc 2 -6
+4000 enc 2 -6
+7000 shot
+7500 btn 12
+8500 btn 12
+9500 btn 12
+10500 btn 12
+11500 btn 12
+12000 btn 12
+12500 btn 12
+13000 btn 12
+13200 btn 12
+13300 shot
+14000 btn 6
+14600 enc 0 1
+15000 btn 12
+18200 shot
+18400 btn 6
+19000 enc 2 6
+19200 enc 2 6
+19400 enc 2 6
+21000 enc 2 -6
+21200 enc 2 -6
+21400 enc 2 -6
+24000 shot
+26000 shot
+26500 btn 12
+27500 shot
+28500 btn 6
+28800 enc 6 1
+29100 enc 0 1
+29400 btn 12
+32600 btn 6
+33000 enc 2 6
+33200 enc 2 6
+33400 enc 2 6
+35000 enc 2 -6
+35200 enc 2 -6
+35400 enc 2 -6
+39000 shot
+39500 end

@@ -229,6 +229,8 @@ static void pl_draw(uint32_t tm)
     pl_me = du.seat & 1; pl_fr = !pl_me; du.np = 2;
     n = pl_scene(step, u, live, tm, act, &lit);
     du = keep;
+    TCH_COVER();                                 /* (touch: as the machines' lessons: the drawn FM-1; while shown, a tap skips) */
+    TCH_AT(0, 0, AC_W, AC_H, TCH_IF(!live, TCH_SWIPE), TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_PLAY), 0));
     gclip_y1 = AC_H;
     grect(0, TU_SCENE_H, AC_W, AC_H - TU_SCENE_H, th->bg);
     if (live) {                                  /* your turn: no hands; the key the player pressed goes down */
@@ -256,6 +258,7 @@ static void pl_draw(uint32_t tm)
     led_key_dim_want |= rowmask;
     galpha(150 + ipulse(tm, 1400) * 106 / 256);
     gfit(120, 231, 232, TR(T_TU_SKIP), th->caps[3], 1);
+    TCH_AT(0, 224, AC_W, 16, TCH_BTN, BTN_PLAY);
     galpha(256);
     mt_lv = 0; mt_hl = 0;
 }

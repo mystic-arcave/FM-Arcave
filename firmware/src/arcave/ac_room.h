@@ -53,10 +53,11 @@ static struct { uint8_t lvl, pan, echo, rev, drv, tone, mute, solo; } rmx[RI_N];
  *   countin   REC waits for the next bar line, counted in by clicks
  *   silent    coming in, every instrument is stopped (the pool's PLAY starts them)
  *   nolesson  an instrument opened for the first time does not start its lesson
+ *   uioff     UI SOUNDS off: no blip from a menu, a choice or a button in the room, none going to an instrument by its button
  *   vol       the room's own volume, 0..8
  *   alone     playing together is off: this FM-1 does not say it is here (ac_roomnet.h)
  *   mine      playing together, only the instrument this player is on is heard here (one FM-1, one instrument) */
-static struct { uint8_t rock, metro, countin, silent, nolesson, vol, alone, mine; } rset;
+static struct { uint8_t rock, metro, countin, silent, nolesson, vol, alone, mine, uioff; } rset;
 static int32_t rkv(int32_t v) { return rset.rock == 1 ? v / 3 : v; }   /* one of Rock's sounds, as loud as the setting has it */
 /* playing together (ac_roomnet.h) */
 static int rn_auth(int inst);                    /* this FM-1 is the one that tends instrument inst, and records it (RI_MIX: the pool's dives) */
@@ -461,6 +462,7 @@ static void rm_knobs(const char *const n[4], const int32_t v[4], const int32_t m
         if (turned >> i & 1) grect(x + 1, RSTRIP_Y + 11, 58, 28, th->panel);
         gfit(x + 30, RSTRIP_Y + 14, 56, n[i], turned >> i & 1 ? th->text : c, 1);
         rm_bar(x + 6, RSTRIP_Y + 22, 48, v[i], mx[i], mid ? mid[i] : 0, turned >> i & 1 ? th->text : c);
+        TCH_AT(x, RSTRIP_Y + 10, 60, 30, TCH_ENC, TCHE(ENC_KNOB1 + i, 5, 0));   /* (touch: its bar dragged left or right, the knob turned) */
         if (word && word[i]) gfit(x + 30, RSTRIP_Y + 31, 56, word[i], th->mute, 1);
     }
 }
@@ -468,6 +470,7 @@ static void rm_head(const char *name, const char *tag, col_t c)
 {
     uint32_t tick = rm.tq8 >> 8, beat = tick / TICKS_BEAT % 4u, k;
     grect(0, 0, AC_W, 12, th->bg);
+    TCH_AT(218, 0, 22, 13, TCH_BTN, BTN_REC);   /* (touch: the header's corner, where REC's dot is, is REC) */
     gtext(4, 3, name, c, 1);
     if (tag) gtext(8 + gtextw(name, 1), 3, tag, th->text, 1);
     for (k = 0; k < 4u; k++) { if (k == beat) grect(190 + (int32_t)k * 7, 3, 5, 5, k ? th->text : c); else gbox(190 + (int32_t)k * 7, 3, 5, 5, th->mute); }
@@ -522,15 +525,27 @@ static void ri_strip(int inst)
     }
     rm_knobs(n, v, mx, mid, w, c, rm_turned_t > 0 ? rm_turned : 0);
     grect(0, RSTRIP_Y, AC_W, 10, th->bg);
+    /* (touch: in EDIT, the hint's ARP and EDIT are their buttons) */
+    TCH_AT(4 + gtextw("HOLD KEYS  ", 1) - 2, RSTRIP_Y, gtextw("ARP: SCATTER", 1) + 4, 10, TCH_IF(rm.edit && rm.note_t <= 0, TCH_BTN), BTN_ARP);
+    TCH_AT(4 + gtextw("HOLD KEYS  ARP: SCATTER  ", 1) - 2, RSTRIP_Y, gtextw("EDIT: CLOSE", 1) + 4, 10, TCH_IF(rm.edit && rm.note_t <= 0, TCH_BTN), BTN_EDIT);
     if (rm.note_t > 0) { int32_t x = gtext(4, RSTRIP_Y + 2, rm.note_a, th->mute, 1); gtext(x + 5, RSTRIP_Y + 2, rm.note_b, th->text, 1); }
     else if (hint) gtext(4, RSTRIP_Y + 2, hint, th->mute, 1);
     else {                                       /* nothing held: what is switched on */
         int32_t x = 4;
-        x = gtext(x, RSTRIP_Y + 2, "SEQ", r->seq ? c : th->mute, 1) + 6; x = gtext(x, RSTRIP_Y + 2, "ARP", r->arp ? c : th->mute, 1) + 6;
+        /* (touch: each word its button, held as long as the finger is; the preset's and the layout's names tapped
+           on to the next, or dragged) */
+        TCH_AT(x - 3, RSTRIP_Y, gtextw("SEQ", 1) + 6, 10, TCH_BTN, BTN_SEQ);
+        x = gtext(x, RSTRIP_Y + 2, "SEQ", r->seq ? c : th->mute, 1) + 6;
+        TCH_AT(x - 3, RSTRIP_Y, gtextw("ARP", 1) + 6, 10, TCH_BTN, BTN_ARP);
+        x = gtext(x, RSTRIP_Y + 2, "ARP", r->arp ? c : th->mute, 1) + 6;
+        TCH_AT(x - 3, RSTRIP_Y, gtextw("LFO", 1) + 6, 10, TCH_BTN, BTN_LFO);
         x = gtext(x, RSTRIP_Y + 2, "LFO", r->lfo_on && (r->lfo[0] | r->lfo[1] | r->lfo[2] | r->lfo[3]) ? c : th->mute, 1) + 10;
+        TCH_AT(x - 4, RSTRIP_Y, gtextw(d->presets[r->preset], 1) + 8, 10, TCH_ENC, TCHE(ENC_PRESETS, 20, TCHE_TAP | TCHE_ONE));
         x = gtext(x, RSTRIP_Y + 2, d->presets[r->preset], th->text, 1) + 8;
+        TCH_AT(x - 4, RSTRIP_Y, gtextw(d->algos[r->algo], 1) + 8, 10, TCH_ENC, TCHE(ENC_ALGORITHM, 20, TCHE_TAP | TCHE_ONE));
         x = gtext(x, RSTRIP_Y + 2, d->algos[r->algo], th->mute, 1);
         if (x < 172) gtextr(236, RSTRIP_Y + 2, "HOME: ROOM", th->mute, 1);
+        TCH_AT(232 - gtextw("HOME: ROOM", 1), RSTRIP_Y, gtextw("HOME: ROOM", 1) + 8, 10, TCH_IF(x < 172, TCH_BTN), BTN_HOME);
     }
 }
 /* the scatter menu, over the stopped world */
@@ -540,22 +555,27 @@ static void ri_menu_draw(int inst)
     int32_t i, x = 26, y = 20, w = 188, h = 166;
     char nb[4];
     grect(x, y, w, h, th->panel); gbox(x, y, w, h, ri_col(inst));
+    TCH_COVER();                                 /* (touch: the menu's own: a kind's box is its top key, a row, its value dragged, the foot PLAY) */
     gtext(x + 6, y + 6, "SCATTER", th->text, 1); gtextr(x + w - 6, y + 6, "TOP KEYS: KINDS", th->mute, 1);
     for (i = 1; i < d->nkind; i++) {             /* the kinds it may use, one to each top key, three to a row */
         int on = rm.sc_mask >> i & 1;
         int32_t cx = x + 6 + ((i - 1) % 3) * 59, cy = y + 17 + ((i - 1) / 3) * 13;
         if (on) grect(cx, cy, 57, 11, th->bg);
         gbox(cx, cy, 57, 11, on ? ri_col(inst) : th->mute);
+        TCH_AT(cx, cy, 57, 11, TCH_KEY, (uint32_t)R_TOP[i - 1] | TCHK_ONLY);
         gfit(cx + 28, cy + 3, 54, d->kinds[i], on ? th->text : th->mute, 1);
     }
     for (i = 0; i < SCR_N; i++) {
         int32_t ry = y + 48 + i * 14;
         if (i == rm.mrow) { grect(x + 3, ry - 2, w - 6, 12, th->bg); gtext(x + 6, ry + 1, "\xE2\x86\x92", th->pad, 1); }
+        TCH_AT(x + 3, ry - 2, w - 70, 12, TCH_LINE, TCHL(i, i == rm.mrow, ENC_SELECT, ENC_SELECT, TCH_NOBTN, 0));
+        TCH_AT(x + w - 67, ry - 2, 64, 12, TCH_ENC, TCHE(ENC_KNOB1, 10, TCHE_ONE));
         gtext(x + 16, ry + 1, SCR_NAME[i], i == rm.mrow ? th->text : th->mute, 1);
         if (SCR_VAL[i][0]) gtextr(x + w - 8, ry + 1, SCR_VAL[i][rm.scv[i]], th->text, 1);
         else { rm_bar(x + w - 60, ry + 1, 40, rm.scv[i], SCR_MAX[i], 0, ri_col(inst)); nb[0] = (char)('0' + rm.scv[i]); nb[1] = 0; gtextr(x + w - 8, ry + 1, nb, th->text, 1); }
     }
     gtext(x + 6, y + h - 12, "SELECT: ROW  KNOB: SET  " PB ": ROLL", th->mute, 1);
+    TCH_AT(x + 3, y + h - 15, w - 6, 13, TCH_BTN, BTN_PLAY);
 }
 
 /* ---------------------------------------------------------------- the controls every instrument shares.

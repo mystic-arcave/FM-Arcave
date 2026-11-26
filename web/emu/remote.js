@@ -7,6 +7,8 @@
 //   r.sendSave(bytes); r.progress(): how far a save between them has got (for a loading screen)
 // The machine bank (the MYSTIC MACHINES page, machines.js; an FM-1 of protocol 3): await r.bankInfo() (its state, bytes),
 //   await r.bank(v) (a command's answer), await r.sendPiece(1 + slot, bytes) (a piece of a machine: 1 kept, 3 not)
+// The language place (langs.js, the install and LANGUAGES pages; protocol 4): await r.blob(114) (what it holds),
+//   r.bank(112 / 113 / 115), r.sendPiece(64, bytes) (a piece of a language pack)
 // By Bluetooth (web/link/ble.js's BlePorts): new Fm1Remote(bleAccess(port), ...), and the port's messages to access.heard.
 // Everything that takes time comes from opts.now (performance.now in a browser), so a test can run it on its own clock.
 const CH16 = 0xbf, KIND = 60, BANK = 61, BANK_SAYS = 62, COMING = 63, TAKEN = 69, HELLO = 78, HERE = 70, BTN = 71, KEY = 72, KNOB = 73, LEN_HI = 74, LEN_LO = 75, DATA = 76, SUM = 77,
@@ -64,7 +66,8 @@ export class Fm1Remote {
   }
   settle(slot, v, err) { const w = this[slot]; if (w) { this[slot] = null; err ? w.rej(new Error(err)) : w.res(v); } }
   bank(v, ms = 8000) { const p = this.wait("bankWait", ms); this.cc(BANK, v); return p; }
-  bankInfo(ms = 8000) { const p = this.wait("blobWait", ms); this.cc(BANK, 0); return p; }
+  bankInfo(ms = 8000) { return this.blob(0, ms); }
+  blob(v, ms = 8000) { const p = this.wait("blobWait", ms); this.cc(BANK, v); return p; }   // (a command answered with bytes: 0 the bank's state, 114 the language place's)
   async sendPiece(kind, bytes, ms = 30000) {
     if (this.state !== "connected") throw new Error("lost");
     const p = this.wait("pieceWait", ms);

@@ -111,8 +111,14 @@ if (scene(F) !== 1 || !remoteOn(F)) fail("the FM-1's own game moved, or it left 
 ok("the page's game starts from the FM-1's save; PLAY on the FM-1 takes it into the cave, the jukebox mended");
 
 // 3. the FM-1's panel plays the page's game; the lights come back
-F.ex.web_buttons(1 << 1); run(60); F.ex.web_buttons(0); run(300);   // OCT+: the next language
-if (lang(D) !== 1) fail("OCT+ on the FM-1 did not change the page's language: " + lang(D));
+// the next language, chosen as it is after the title: GLO, SELECT past the profile and the teleport to LANGUAGE, OCT+
+// (in the settings: on), GLO. Out in the cave OCT+ is free: it changes nothing
+const tapF = (b) => { F.ex.web_buttons(1 << b); run(60); F.ex.web_buttons(0); run(150); };
+const nextLang = () => { tapF(7); F.ex.web_enc(0, 1); run(100); F.ex.web_enc(0, 1); run(100); tapF(1); tapF(7); };
+tapF(1); run(150);
+if (lang(D) !== 0) fail("OCT+ in the cave changed the language: " + lang(D));
+nextLang(); run(150);
+if (lang(D) !== 1) fail("LANGUAGE in the settings, from the FM-1, did not change the page's language: " + lang(D));
 F.ex.web_keys(1 << 5); run(30);
 if (R.keys !== 1 << 5) fail("a key held on the FM-1 is not held in the page: " + R.keys);
 F.ex.web_keys(0); run(30);
@@ -140,8 +146,8 @@ run(200); shot(F, "remote-fm1-saved");
 
 // 5. let go straight after playing (as the page's button does): the game saved at once, kept, then the goodbye. Without
 // the wait, the goodbye cuts the save on its way and what was just played is lost
-F.ex.web_buttons(1 << 1); run(60); F.ex.web_buttons(0); run(150);   // OCT+ again: a third language, not yet saved
-if (lang(D) !== 2) fail("OCT+ on the FM-1 did not change the page's language again: " + lang(D));
+nextLang();                                                          // a third language, not yet saved
+if (lang(D) !== 2) fail("LANGUAGE in the settings, from the FM-1, did not change the page's language again: " + lang(D));
 D.ex.web_save_now(); D.gen = D.ex.web_store_gen();
 const leaving = R.leave(storeOf(D));
 until("letting go never finished", () => !R.leaving, 10000);

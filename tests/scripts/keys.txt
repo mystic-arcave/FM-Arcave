@@ -1,6 +1,8 @@
 # the keyboard in the cave with the jukebox on: the lowest, a middle and the highest key on each tune in turn
 # (ALGORITHM steps the tune); each key plays a note of that tune's own key, lowest key lowest. Then LINK 1 in the
-# settings (six down: TELEPORT TO MUSIC ROOM is the second line once the story is told) and back to MYCELIUM NIGHTS: in the shared key (A minor), not its own (D minor)
+# settings (six down: TELEPORT TO MUSIC ROOM is the second line once the story is told) and back to MYCELIUM NIGHTS: in the shared key (A minor), not its own (D minor).
+# (Past the six tunes the jukebox plays MY SONG 1, the song kept with the rock: the test's own take, moved there at the
+# first save; so five steps on, not four)
 1000 keys 0x1
 1100 keys 0
 1300 keys 0x2000
@@ -57,6 +59,7 @@
 15400 enc 1 1
 15800 enc 1 1
 16200 enc 1 1
+16600 enc 1 1
 17000 keys 0x1
 17100 keys 0
 17300 keys 0x2000

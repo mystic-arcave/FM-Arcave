@@ -35,14 +35,32 @@
  *                             machine being loaded into that slot (answered with CC 79 like a save: 1 kept, 3 not)
  *                 CC 61 v     a command for the bank: 0 tell its state; else ac_slots.h's mb_cmd
  *   from it       CC 62 r     the command's answer (mb_cmd), once it is done (emptying a slot takes half a second)
- *                 CC 63 k     what the next save-shaped thing from the FM-1 is: 1 the bank's state (mb_info) */
-#define FMR_PROTO 3u
+ *                 CC 63 k     what the next save-shaped thing from the FM-1 is: 1 the bank's state (mb_info)
+ * (protocol 4) The language place (ac_lang.h, docs/LANGUAGES.md), for the install page and the LANGUAGES page:
+ *   to the FM-1   CC 61 112   empty the place for a pack to come (a sector a pass; CC 62 0 when it is empty)
+ *                 CC 60 64    the next save-shaped thing is a piece of that pack, in order (CC 79: 1 kept, 3 not)
+ *                 CC 61 113   that was all: CC 62 0 kept (and the game is in its language from now), 2 damaged or cut
+ *                             short, 4 a format this firmware does not read, 5 longer than the place
+ *                 CC 61 114   tell what the place holds: CC 63 2 and a save-shaped answer (lp_info)
+ *                 CC 61 115   empty the place: English, until a pack comes */
+/* (protocol 5) The Mystic Arcave profile (ac_profrec.h, docs/PROFILE.md), for the SAVES page and PLAY WITH MY FM-1:
+ *   to the FM-1   CC 61 116   tell the profile's record as the place has it: CC 63 3 and a save-shaped answer (its head
+ *                             and body, as written; none: length 0)
+ *                 CC 61 117   the songs' record, the same way
+ *                 CC 61 118-120   a sector of the place as it is (its first 3,840 bytes: a damaged place, for a backup)
+ *                 CC 60 65    the next save-shaped thing is a profile's body: the rock put back (CC 79: 1 kept, 2 too long,
+ *                             3 damaged, 4 not this firmware's to write: a newer format in the place, or a section it
+ *                             must understand)
+ *                 CC 60 66, 67   the next is song 1, song 2 (empty: the song emptied), the other kept as it is */
+#define FMR_PROTO 5u
 #define FMR_BUF 4096u                             /* the largest save taken (the game's is 3404 bytes with the room's places' slots) */
 #define FMR_LOST_MS 3000u
 
 static void fmr_game_enter(void);                 /* arcave.c: the game set aside, its save written */
 static void fmr_game_leave(void);                 /* arcave.c: the game as after a power-on */
 static int fmr_game_keep(const uint8_t *p, uint32_t n);   /* arcave.c: a save from the page: 1 kept, 2 size, 3 damaged */
+static uint32_t pr_rec(uint32_t what, const uint8_t **p);  /* ac_profrec.h: the profile's records, for the page */
+static int pr_piece(uint32_t kind, const uint8_t *p, uint32_t n);   /* ac_profrec.h: a profile or a song from the page */
 
 static struct {
     uint8_t on, nonce, msg;                      /* msg: 0 none, 1 saved (for a while), 2 this FM-1 needs an update */
@@ -87,7 +105,9 @@ static int fmr_rx(uint32_t d1, uint32_t d2)
         if (!fmr.on) return 1;
         if (d1 == 60u) fmr.kind = (uint8_t)d2;
         else if (!d2) { if (!fmr.tx_st) { fmr.tx_len = (uint16_t)mb_info(); fmr.tx = mb_infob; fmr.tx_kind = 1; fmr.tx_st = 1; } }
-        else { int r = mb_cmd(d2); if (r >= 0) midi_send(0xBFu, 62u, (uint32_t)r); }
+        else if (d2 == 114u) { if (!fmr.tx_st) { fmr.tx_len = (uint16_t)lp_info(); fmr.tx = lp_infob; fmr.tx_kind = 2; fmr.tx_st = 1; } }
+        else if (d2 >= 116u && d2 <= 120u) { if (!fmr.tx_st) { fmr.tx_len = (uint16_t)pr_rec(d2 - 116u, &fmr.tx); fmr.tx_kind = 3; fmr.tx_st = 1; } }
+        else { int r = d2 >= 112u ? lp_cmd(d2) : mb_cmd(d2); if (r >= 0) midi_send(0xBFu, 62u, (uint32_t)r); }
         return 1;
     }
     if (d1 < 74u || d1 > 92u || d1 == 78u || d1 == 79u) return 0;
@@ -114,6 +134,8 @@ static int fmr_rx(uint32_t d1, uint32_t d2)
             fmr.rx_ck |= (uint16_t)d2; fmr.rx_on = 0;
             if (fmr.rx_n != fmr.rx_len || (fmr.rx_sum & 0x3FFFu) != fmr.rx_ck) r = 3;
             else if (fmr.rx_len > FMR_BUF) r = 2;
+            else if (fmr.kind == 64u) r = lp_chunk(fmr_rxb, fmr.rx_len);   /* (a piece of a language pack) */
+            else if (fmr.kind >= 65u && fmr.kind <= 67u) r = pr_piece(fmr.kind, fmr_rxb, fmr.rx_len);   /* (the profile, a song) */
             else if (fmr.kind) r = mb_chunk(fmr.kind - 1u, fmr_rxb, fmr.rx_len);
             else r = fmr_game_keep(fmr_rxb, fmr.rx_len);
             midi_send(0xBFu, 79u, (uint32_t)r);
@@ -145,6 +167,7 @@ static void fmr_poll(void)
     int32_t budget = 4;
     if (!fmr.on) return;
     mb_poll();                                   /* (a slot of the machine bank being emptied: a sector a pass) */
+    lp_poll();                                   /* (the language place, the same) */
     down = fm1_input_edges(&rel);
     cur = fm1_in.buttons & 0x3FFFu;
     fmr_edges(71u, 14u, cur, fmr.prev_btn, down & 0x3FFFu, rel & 0x3FFFu);

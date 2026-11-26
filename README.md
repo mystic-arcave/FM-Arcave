@@ -74,8 +74,8 @@ rescue).
 | --- | --- |
 | **Knobs** | roll Rock (any of the seven); in a machine or an instrument they are its controls |
 | **Keys** | jump: the bottom row a hop, the top row a big one. In the cave and NIGHT BLOOM every key plays its note in the tune's key |
-| **GLO** | the settings, over the paused game: the player's profile, a teleport, language, text size, child ear protection, look, LINK, Bluetooth, about, replay the intro, skip to the Mystic Arcave, UNDERSONG's story again, the version, and last, erasing everything (PLAY held three seconds on that line, and nowhere else). In there PLAY or OCT+ confirms. The FM-1's battery level is in their corner; a low battery flashes there on any screen |
-| **OCT- / OCT+** | the language: English, German, Danish, French, Spanish, Turkish and Dutch (in the music room they are the octave) |
+| **GLO** | the settings, over the paused game: the player's profile, a teleport, language (the line with the globe, its name turning through all seven languages), text size, child ear protection, look, LINK, Bluetooth, about, replay the intro, skip to the Mystic Arcave, UNDERSONG's story again, the version, and last, erasing everything (PLAY held three seconds on that line, and nowhere else). In there PLAY or OCT+ confirms. The FM-1's battery level is in their corner; a low battery flashes there on any screen |
+| **OCT- / OCT+** | on the title, the language: English and the language pack the FM-1 holds (the browser game: English, German, Danish, French, Spanish, Turkish and Dutch; after the title, the settings' LANGUAGE line). With no pack, the languages card: each language by its own name and a QR code of the LANGUAGES page. Elsewhere they belong to the screen they are on: the music room's octave, the jukebox's keys, the settings' steps |
 | **HOME** | how it is played: the controls on the course, a lesson in each machine and instrument |
 | **EDIT** | the upgrades (outside the music room) |
 | **FX** | one of a dozen effects, picture and sound |
@@ -238,6 +238,15 @@ firmware's drawing and sound through a table of functions. `tools/mm_build.py` m
 (`.mmach`, `.minst`). [docs/MACHINES.md](docs/MACHINES.md) tells how to write one; GLOW CAPS
 (`firmware/machines/`) and THE SPRING (`firmware/instruments/`) are the examples.
 
+## Languages
+
+English is built into the firmware; German, Danish, French, Spanish, Turkish and Dutch are language packs of about
+16 KB that the FM-1 keeps beside it, one at a time. The installer asks for the language and sends its pack when the
+install is done; the [LANGUAGES page](https://mystic-arcave.github.io/FM-Arcave/languages/) sends another later, by USB or
+Bluetooth. The browser game carries them all. Each language is one translation file (`firmware/lang/<tag>.po`) a
+translator can open in any translation tool; [docs/LANGUAGES.md](docs/LANGUAGES.md) has the format, how to correct a
+translation or add a language, and where a new text goes.
+
 ## Your save
 
 The FM-1 keeps one save: the story, the scores, the music room, the profile, UNDERSONG's chapters, what stands in
@@ -256,7 +265,14 @@ firmware itself compiled to WebAssembly, the FM-1 drawn around it; it keeps its 
   from the FM-1's own save, which keeps what you play.
 - **COMPUTER KEYS:** the computer's two bottom rows of letters are the FM-1's two rows of keys, every key and button
   labelled with its own.
-- **BIG SCREEN:** the game fills the window.
+- **BIG SCREEN:** the game fills the window, its knobs (all but MASTER) beside it and its keys and buttons below.
+- **Stir the plate:** hold the mouse button or a finger down and move along the keys: each key you come onto plays,
+  on the drawn FM-1 and on the big screen alike, every finger on its own.
+- **Touch the screen:** a finger or the mouse on the game's own picture plays it. Tap what is drawn (a word naming a
+  button, a key, a line of the settings); push the ground to roll Rock and tap the air over him to jump; drag a knob's
+  bar, the geode's rim, a stone in the pool. Every screen of the game can be touched; what a screen does not draw (GLO,
+  FX, EDIT, SAVE ...) is on the big screen's strip, and in FULL SCREEN a finger held on the picture brings the controls
+  back. Several fingers at once. Not one byte of it is in the FM-1's own build ([docs/TOUCH.md](docs/TOUCH.md)).
 
 ## Installing it on an FM-1
 
@@ -281,14 +297,14 @@ sh tests/run_arcave_tests.sh         # every test; none needs an FM-1
 
 The chip has no floating point and no 64-bit division, so the game is whole numbers throughout
 ([docs/RULES.md](docs/RULES.md)). The picture is drawn into RAM and only the rows that changed go to the screen.
-Space is tight: `./build.sh` fails if the image passes 581,564 bytes (0.29 is about 578 KB) or RAM passes 96 KiB.
+Space: `./build.sh` fails if the image passes 581,564 bytes (0.29 was about 578 KB; with the languages as packs, about 488 KB) or RAM passes 96 KiB.
 
 ## How the code is laid out
 
 ```
 firmware/src/arcave/     the game, one unity build (arcave.c includes the rest), everything static
   ac_base.h              drawing, font, input           ac_synth.h   voices, filter, echo, the clock
-  ac_music.h             the tunes                      ac_text.h    seven languages
+  ac_music.h             the tunes                      ac_text.h    the English; ac_lang.h the packs
   ac_intro.h             the opening roll               ac_rollmus.h the roll's music
   ac_tutor.h, ac_mtutor.h   the controls shown, the machines' lessons
   ac_cave.h              the cave, the well, the gift shop, the tunnel
@@ -303,14 +319,15 @@ firmware/src/arcave/     the game, one unity build (arcave.c includes the rest),
   ac_slots.h, mm.h, mi.h, ac_mmrun.h, ac_mirun.h   the slots: the bank, the APIs, loaded ones running
   ac_menu.h              the settings
 firmware/machines/, instruments/   the loadable ones (GLOW CAPS, THE SPRING)
-firmware/gen/            tables made by tools/ (the course, the curves)
+firmware/lang/           the other six languages, a .po file each (tools/gen_lang.py makes the packs)
+firmware/gen/            tables made by tools/ (the course, the curves, the browser's copy of the language packs)
 firmware/src/fm_arcave.c the FM-1 app: Dinghy's platform under the game
 firmware/src/, hal/      Dinghy's platform (updates, USB rescue, MIDI, audio, keys, screen, storage); dinghy.c is its sample app
 firmware/bt/, src/bt.c   Bluetooth LE MIDI: the stack and the radio's driver
-web/emu/                 the browser FM-1 (web_host.c, worklet.js, panel.js); remote.js PLAY WITH MY FM-1, saves.js the saves, machines.js the slots
+web/emu/                 the browser FM-1 (web_host.c, worklet.js, panel.js); remote.js PLAY WITH MY FM-1, saves.js the saves, machines.js the slots, langs.js the packs
 web/site/, install/, link/   the pages (link/undersong.js the relay, lobby.js the online lobby, ble.js Bluetooth)
 server/                  the online lobby (a Cloudflare Worker; node.mjs runs it locally)
-tools/                   gen_course.py (the opening's land), gen_tables.py, mm_build.py, make_site.py, build.py
+tools/                   gen_course.py (the opening's land), gen_tables.py, gen_lang.py (the language packs), mm_build.py, make_site.py, build.py
 tests/                   host.c (the game on a computer), scripts/ (scripted playthroughs), *_test.mjs (browser builds together)
 ```
 
@@ -325,7 +342,7 @@ it). Smaller runs:
 sh tests/run_arcave_tests.sh undersong        # one area: course, cave, machines, room, undersong, link
 sh tests/run_arcave_tests.sh duovoice spring  # tests by name (a log's or a script's name)
 sh tests/run_arcave_tests.sh --changed        # the areas of what changed since the last commit (all, for a shared file)
-sh tests/run_arcave_tests.sh --quick          # without the two slow browser tests (UNDERSONG between browsers, online)
+sh tests/run_arcave_tests.sh --quick          # without the three slow browser tests (UNDERSONG between browsers, online, touch through the page)
 sh tests/run_arcave_tests.sh --list           # every test with its area and name
 ```
 
@@ -338,7 +355,13 @@ The whole game is one program, so a change in one area can still move another; b
   `tests/run_arcave.sh`'s head lists them;
 - **browser builds together** (`tests/*_test.mjs`): several WebAssembly builds wired through the Link page's own relay
   code: UNDERSONG for two and three, the music room for four (with a delay as online), the online lobby, PLAY WITH MY
-  FM-1 by USB and Bluetooth, the slots, the saves;
+  FM-1 by USB and Bluetooth, the slots, the saves, the language packs (`tests/langs_test.mjs`: an FM-1 with only English, packs sent, cut off, older and newer); and the emulator's panel in headless Chrome (`tests/panel_test.mjs`:
+  the big screen's knobs in five window sizes, stroking the keys with the mouse and two fingers, the drawn screen
+  touched in BIG SCREEN and FULL SCREEN; it runs where a Chrome is found, or `CHROME=` names one); and touch on the
+  drawn screen (`tests/touch_test.mjs`: every screen played by fingers alone, UNDERSONG by two linked builds;
+  `tests/touch_page_test.mjs`: through the real page, the mouse in BIG SCREEN and a finger in an upright phone's window);
+- **the language packs' sources** (`tests/lang_check.sh`): `tools/gen_lang.py --check` and `--selftest`. `TLANG=n` starts a
+  playthrough in a language, `FM1LANG=1` (with `PACK=n`) plays it as an FM-1 without the built-in packs;
 - **the FM-1 build's own checks**: the image's size, RAM, code that must run from RAM, register access only in `hal/`.
 
 ## Releasing
@@ -354,6 +377,8 @@ workflow again). The online lobby is deployed separately: `npx wrangler deploy` 
 | --- | --- |
 | [docs/LINK.md](docs/LINK.md) | every message between FM-1s, the Link pages, Bluetooth, PLAY WITH MY FM-1 |
 | [docs/MACHINES.md](docs/MACHINES.md) | the slots, and how to write a machine or an instrument |
+| [docs/LANGUAGES.md](docs/LANGUAGES.md) | the language packs: the format, translating, adding a language, where a new text goes |
+| [docs/TOUCH.md](docs/TOUCH.md) | touch on the drawn screen in the browser: the scheme, the places each screen names, the screens still to do |
 | [docs/RULES.md](docs/RULES.md) | the chip's habits |
 | [docs/API.md](docs/API.md) | what Dinghy's platform gives an app |
 | [docs/MAKE-IT-YOURS.md](docs/MAKE-IT-YOURS.md) | the toolchain, a release, the Firmware Hub |

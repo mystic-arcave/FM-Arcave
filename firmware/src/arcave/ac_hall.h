@@ -134,14 +134,14 @@ static int rn_follows(void);
 /* the room's settings, in the four bytes of the mixer's that were never read back (its menu, row and stop) */
 static void rset_pack(uint8_t *m)
 {
-    m[8] = (uint8_t)(rset.rock | rset.metro << 2 | rset.countin << 4 | rset.silent << 5 | rset.nolesson << 6);
+    m[8] = (uint8_t)(rset.rock | rset.metro << 2 | rset.countin << 4 | rset.silent << 5 | rset.nolesson << 6 | rset.uioff << 7);
     m[9] = rset.vol; m[10] = (uint8_t)(rset.alone | rset.mine << 1); m[11] = 0;
 }
 static void rset_defaults(void) { int i; for (i = 0; i < (int)sizeof rset; i++) ((uint8_t *)&rset)[i] = 0; rset.vol = 8; }
 static void rset_unpack(const uint8_t *m)
 {
     rset.rock = (uint8_t)imin(m[8] & 3u, 2); rset.metro = (uint8_t)imin(m[8] >> 2 & 3u, 2); rset.countin = m[8] >> 4 & 1u;
-    rset.silent = m[8] >> 5 & 1u; rset.nolesson = m[8] >> 6 & 1u; rset.vol = (uint8_t)imin(m[9], 8); rset.alone = m[10] & 1u; rset.mine = m[10] >> 1 & 1u;
+    rset.silent = m[8] >> 5 & 1u; rset.nolesson = m[8] >> 6 & 1u; rset.uioff = m[8] >> 7; rset.vol = (uint8_t)imin(m[9], 8); rset.alone = m[10] & 1u; rset.mine = m[10] >> 1 & 1u;
 }
 static void room_pack(void)
 {
@@ -235,9 +235,9 @@ static void room_save_now(void) { room_pack(); save_dirty = 1; }
 
 /* ---------------------------------------------------------------- THE POOL */
 enum { MR_TEMPO, MR_SCALE, MR_ROOT, MR_BARS, MR_SIEVE, MR_ETIME, MR_EFB, MR_STIR, MR_STIRRATE, MR_DIVE, MR_DIVEMAX,
-       MR_LEVEL, MR_PAN, MR_ECHO, MR_REVERB, MR_DRIVE, MR_TONE, MR_OCT, MR_WIPE, MR_RESET, MR_N };
+       MR_LEVEL, MR_PAN, MR_ECHO, MR_REVERB, MR_DRIVE, MR_TONE, MR_OCT, MR_SONG, MR_WIPE, MR_RESET, MR_N };
 static const char *const MR_NAME[MR_N] = {"TEMPO", "SCALE", "ROOT", "LOOP BARS", "SIEVE", "ECHO TIME", "ECHO LASTS", "CURRENT", "CURRENT TURNS IN", "DIVES EVERY", "DIVES AT ONCE",
-                                          "LEVEL", "LEFT - RIGHT", "ECHO", "REVERB", "DRIVE", "TONE", "OCTAVE", "WIPE THE LOOP", "ROOM AS NEW"};
+                                          "LEVEL", "LEFT - RIGHT", "ECHO", "REVERB", "DRIVE", "TONE", "OCTAVE", "KEEP AS A SONG", "WIPE THE LOOP", "ROOM AS NEW"};
 static const char *const MX_BARS[4] = {"1 BAR", "2 BARS", "4 BARS", "8 BARS"}, *const MX_SIEVE[3] = {"OFF", "SIXTEENTHS", "EIGHTHS"}, *const MX_ET[4] = {"AN EIGHTH", "3 SIXTEENTHS", "A QUARTER", "3 EIGHTHS"};
 static uint8_t *mx_chan(int row, int i) { return row == MR_LEVEL ? &rmx[i].lvl : row == MR_PAN ? &rmx[i].pan : row == MR_ECHO ? &rmx[i].echo : row == MR_REVERB ? &rmx[i].rev : row == MR_DRIVE ? &rmx[i].drv : &rmx[i].tone; }
 static void mx_bars_step(int d) { static const uint8_t B[4] = {1, 2, 4, 8}; int i = rm.bars == 1 ? 0 : rm.bars == 2 ? 1 : rm.bars == 8 ? 3 : 2; rm.bars = B[iclamp(i + d, 0, 3)]; }
@@ -274,6 +274,7 @@ static void mix_keymap(int32_t x0, int32_t y, int32_t cw, int32_t ch, int32_t ga
         int on = k == 0 ? rmx[g].mute : k == 1 ? rmx[g].solo : k == 2 ? !ri[g].run : 0;
         col_t c = ri_col(g), ink = on ? th->bg : c;
         if (on) grect(x, y, cw - 1, ch, c); else { galpha(k == 3 ? 90 : 150); gbox(x, y, cw - 1, ch, c); galpha(256); }
+        TCH_AT(x, y, cw - 1, ch, TCH_KEY, (uint32_t)R_LOW[g * 4 + k] | TCHK_ONLY);   /* (touch: its key, a tap each) */
         if (k == 2) grect(cx - 2, cy - 2, 4, 4, ink);   /* (stop: a square) */
         else gtextc(cx + 1, cy - 2, k == 0 ? "M" : k == 1 ? "S" : "W", ink, 1);
     }
@@ -284,6 +285,7 @@ static int mix_tick(int32_t dt)
     for (i = 0; i < 4; i++) { kn[i] = in.enc[ENC_KNOB1 + i]; if (kn[i]) { any = 1; rm_turned = (uint8_t)(1u << i); rm_turned_t = 500; } }
     if (rm_turned_t > 0) rm_turned_t -= dt;
     if (rm.note_t > 0) rm.note_t -= dt;
+    if (ks_tick()) return 0;                     /* KEEP AS A SONG is up over the pool (ac_profrec.h): its buttons */
     for (i = 0; i < RI_N; i++) { mx.ripple[i] += dt; if (rm.pulse[i] > 120 && mx.ripple[i] > 220) mx.ripple[i] = 0; }
     if (BDOWN(BTN_LFO) || BDOWN(BTN_ENV) || BDOWN(BTN_FX) || BDOWN(BTN_SEQ) || BDOWN(BTN_ARP) || BDOWN(BTN_SEL)) rm.held_used = 0;
     i = rm_home(dt);
@@ -319,7 +321,8 @@ static int mix_tick(int32_t dt)
         }
         if (any) room_echo_set();
         if (BDOWN(BTN_PLAY)) {
-            if (mx.row == MR_WIPE) { rm.loop_n = 0; rm.rec = 0; rm.arm = 0; rm_say("LOOP", "ALL OF IT WIPED"); snd_ui(55); rn_wipe_tx(RI_N); }
+            if (mx.row == MR_SONG) { if (rm.loop_n) ks_open(KS_LOOP); else { rm_say("THE LOOP", "IS EMPTY"); snd_ui(55); } }   /* (one of the two songs kept with the rock) */
+            else if (mx.row == MR_WIPE) { rm.loop_n = 0; rm.rec = 0; rm.arm = 0; rm_say("LOOP", "ALL OF IT WIPED"); snd_ui(55); rn_wipe_tx(RI_N); }
             else if (mx.row == MR_RESET) { uint8_t seen = room_seen; rn_wipe_tx(RI_N); room_defaults(); room_seen = seen; rm.focus = RI_MIX; mx.menu = 1; mx.row = MR_RESET; room_echo_set(); rm_say("THE ROOM", "AS NEW"); snd_chime(0); }
         }
         return 0;
@@ -391,10 +394,12 @@ static void mix_draw(void)
         else if (!ri[i].run) grect(x - 2, y - 2, 5, 5, th->bg);
         galpha(256);
         if (i == mx.sel) gfit(x, y + r + 6, 90, RD[i]->name, th->text, 1);
+        TCH_AT(x - 13, y - 13, 26, 26, TCH_STONE, (uint32_t)i);   /* (touch: the stone taken in hand, moved near or far, left or right) */
     }
     mix_keymap(2, 189, 14, 10, 4);               /* what the bottom row does, and what is on */
     if (mx.menu) {
         int32_t top = iclamp(mx.row - 5, 0, MR_N - 11), x = 14, y = 18, wd = 212, h = 172;
+        TCH_COVER();                              /* (touch: the menu's own places are O3's, docs/TOUCH.md) */
         char nb[8];
         grect(x, y, wd, h, th->panel); gbox(x, y, wd, h, th->pad);
         gtext(x + 6, y + 5, "THE POOL", th->text, 1);
@@ -404,6 +409,14 @@ static void mix_draw(void)
             int32_t ry = y + 18 + k * 13;
             const char *val = 0;
             if (row == mx.row) { grect(x + 3, ry - 2, wd - 6, 12, th->bg); gtext(x + 5, ry + 1, "\xE2\x86\x92", th->pad, 1); }
+            /* (touch: a row gone to (and PLAY, which only the last two use); its value dragged, KNOB 1; on the four
+               bars' rows each bar its own KNOB) */
+            TCH_AT(x + 3, ry - 2, 98, 12, TCH_LINE, TCHL(row, row == mx.row, ENC_SELECT, ENC_SELECT, row >= MR_SONG ? BTN_PLAY : TCH_NOBTN, 0));
+            TCH_AT(x + 101, ry - 2, wd - 104, 12, TCH_IF(!(row >= MR_LEVEL && row <= MR_OCT), TCH_ENC), TCHE(ENC_KNOB1, 10, TCHE_ONE));
+            TCH_AT(x + 102, ry - 2, 27, 12, TCH_IF(row >= MR_LEVEL && row <= MR_OCT, TCH_ENC), TCHE(ENC_KNOB1, 6, 0));
+            TCH_AT(x + 129, ry - 2, 27, 12, TCH_IF(row >= MR_LEVEL && row <= MR_OCT, TCH_ENC), TCHE(ENC_KNOB2, 6, 0));
+            TCH_AT(x + 156, ry - 2, 27, 12, TCH_IF(row >= MR_LEVEL && row <= MR_OCT, TCH_ENC), TCHE(ENC_KNOB3, 6, 0));
+            TCH_AT(x + 183, ry - 2, 27, 12, TCH_IF(row >= MR_LEVEL && row <= MR_OCT, TCH_ENC), TCHE(ENC_KNOB4, 6, 0));
             gtext(x + 14, ry + 1, MR_NAME[row], row == mx.row ? th->text : th->mute, 1);
             nb[0] = 0;
             if (row >= MR_LEVEL && row <= MR_TONE) { for (i = 0; i < 4; i++) rm_bar(x + 104 + i * 27, ry + 1, 24, *mx_chan(row, i), row <= MR_PAN ? 16 : 8, row == MR_PAN, ri_col(i)); continue; }
@@ -417,13 +430,14 @@ static void mix_draw(void)
             case MR_ETIME: val = MX_ET[rm.etime & 3u]; break;
             case MR_STIRRATE: val = MX_BARS[mx.stir_rate & 3u]; break;
             case MR_DIVE: val = MX_BARS[mx.dive_every & 3u]; break;
-            case MR_WIPE: case MR_RESET: val = PB; break;
+            case MR_SONG: case MR_WIPE: case MR_RESET: val = PB; break;
             default: break;
             }
             if (val) gtextr(x + wd - 8, ry + 1, val, th->text, 1);
             else rm_bar(x + wd - 60, ry + 1, 52, row == MR_EFB ? rm.efb : row == MR_STIR ? mx.stir : mx.dive_max + 1, row == MR_DIVEMAX ? 3 : 8, 0, th->pad);
         }
         gtext(x + 6, y + h - 10, "SELECT: ROW   KNOBS: SET   EDIT: CLOSE", th->mute, 1);
+        TCH_AT(x + 3, y + h - 13, wd - 6, 12, TCH_BTN, BTN_EDIT);
     }
     for (i = 0; i < 4; i++) { n[i] = RD[i]->name; v[i] = rmx[i].lvl; m[i] = 16; }
     if (!mx.menu) {
@@ -443,16 +457,25 @@ static void mix_draw(void)
     else if (hint) gtext(4, RSTRIP_Y + 2, hint, th->mute, 1);
     else {
         int32_t x = 4;
-        x = gtext(x, RSTRIP_Y + 2, "CURRENT", mx.stir_on ? th->pad : th->mute, 1) + 6; x = gtext(x, RSTRIP_Y + 2, "DIVES", mx.dive_on ? th->pad : th->mute, 1) + 6;
+        /* (touch: each word its button: CURRENT is LFO, DIVES ARP, LOOP SEQ) */
+        TCH_AT(x - 3, RSTRIP_Y, gtextw("CURRENT", 1) + 6, 10, TCH_BTN, BTN_LFO);
+        x = gtext(x, RSTRIP_Y + 2, "CURRENT", mx.stir_on ? th->pad : th->mute, 1) + 6;
+        TCH_AT(x - 3, RSTRIP_Y, gtextw("DIVES", 1) + 6, 10, TCH_BTN, BTN_ARP);
+        x = gtext(x, RSTRIP_Y + 2, "DIVES", mx.dive_on ? th->pad : th->mute, 1) + 6;
+        TCH_AT(x - 3, RSTRIP_Y, gtextw("LOOP", 1) + 6, 10, TCH_BTN, BTN_SEQ);
         x = gtext(x, RSTRIP_Y + 2, "LOOP", !rm.loop_off && rm.loop_n ? th->pad : th->mute, 1) + 6;
         gtextr(236, RSTRIP_Y + 2, "EDIT: MENU  HOME: ROOM", th->mute, 1);
+        TCH_AT(232 - gtextw("EDIT: MENU  HOME: ROOM", 1), RSTRIP_Y, gtextw("EDIT: MENU ", 1) + 4, 10, TCH_BTN, BTN_EDIT);
+        TCH_AT(236 - gtextw("HOME: ROOM", 1) - 3, RSTRIP_Y, gtextw("HOME: ROOM", 1) + 7, 10, TCH_BTN, BTN_HOME);
     }
     {
         char tb[12]; int k2 = 0;
         if (rm.bpm >= 100) tb[k2++] = (char)('0' + rm.bpm / 100);
         tb[k2++] = (char)('0' + rm.bpm / 10 % 10); tb[k2++] = (char)('0' + rm.bpm % 10); tb[k2++] = ' '; tb[k2++] = 'B'; tb[k2++] = 'P'; tb[k2++] = 'M'; tb[k2] = 0;
         rm_head("THE POOL", tb, th->pad);
+        TCH_AT(4 + gtextw("THE POOL", 1), 0, gtextw(tb, 1) + 24, 13, TCH_ENC, TCHE(ENC_ALGORITHM, 6, 0));   /* (touch: the tempo dragged) */
     }
+    if (ks_up()) ks_draw();                      /* KEEP AS A SONG, over the pool */
 }
 static void mix_key_leds(void)
 {
@@ -510,6 +533,7 @@ static void rq_draw(int32_t y)
     int32_t x = 4, w = 232, h = 175, g, any = 0;
     for (g = 0; g < RI_N; g++) any |= rmx[g].solo;
     gveil(th->bg, 20);
+    TCH_COVER();                                 /* (touch: over the room, only the quick mix) */
     grect(x, y, w, h, th->panel); gbox(x, y, w, h, th->pad);
     gtext(x + 7, y + 7, "QUICK MIX", th->text, 2);
     gtextr(x + w - 7, y + 10, "LET GO OF GLO: BACK", th->mute, 1);
@@ -521,21 +545,26 @@ static void rq_draw(int32_t y)
         gbox(x + 4, ry, w - 8, 23, g == mx.sel ? th->text : cc);
         gtext(x + 10, ry + 7, ri_short(g), cc, 2);
         gbox(x + 76, ry + 7, 50, 9, th->mute); grect(x + 78, ry + 9, fill, 5, cc);
+        /* (touch: its name, its button: straight there; its level's bar dragged, its KNOB) */
+        TCH_AT(x + 4, ry, 68, 23, TCH_BTN, g == 0 ? BTN_FX : g == 1 ? BTN_SEL : g == 2 ? BTN_LFO : BTN_EDIT);
+        TCH_AT(x + 72, ry, 90, 23, TCH_ENC, TCHE(ENC_KNOB1 + g, 5, 0));
         gtextr(x + w - 10, ry + 7, st, heard ? th->text : th->mute, 2);
     }
     mix_keymap(x + 5, y + 128, 13, 12, 4);
     gtext(x + 7, y + 146, "FOUR KEYS EACH: MUTE  SOLO  STOP  WIPE", th->text, 1);
     gtext(x + 7, y + 155, "KNOB 1-4: LEVELS    " PB ": ALL STOP, OR START", th->mute, 1);
+    TCH_AT(x + 4, y + 153, w - 8, 9, TCH_BTN, BTN_PLAY);
     gtext(x + 7, y + 164, "FX SCL ENV LFO EDIT: GO STRAIGHT THERE", th->mute, 1);
 }
 
 /* ---------------------------------------------------------------- the room's own settings (GLO: the settings; MUSIC
  * ROOM is their first line in here). The room plays on under them, so the click can be heard being set. SELECT or
  * KNOB 1: the line; PRESETS, KNOB 2, PLAY or OCT+: change it; GLO or HOME: close. Kept with the room. */
-enum { RS_ROCK, RS_METRO, RS_COUNT, RS_VOL, RS_ENTER, RS_LESSON, RS_TOGETHER, RS_HEAR, RS_N };
-static const char *const RS_NAME[RS_N] = {"ROCK'S SOUNDS", "METRONOME", "COUNT-IN", "VOLUME", "COMING IN", "LESSONS", "TOGETHER", "I HEAR"};
+enum { RS_ROCK, RS_UI, RS_METRO, RS_COUNT, RS_VOL, RS_ENTER, RS_LESSON, RS_TOGETHER, RS_HEAR, RS_N };
+static const char *const RS_NAME[RS_N] = {"ROCK'S SOUNDS", "UI SOUNDS", "METRONOME", "COUNT-IN", "VOLUME", "COMING IN", "LESSONS", "TOGETHER", "I HEAR"};
 static const char *const RS_HELP[RS_N] = {
     "THE NOTES OF THE FLOOR, THE CAPS, THE CHIMES AND THE BUBBLES AS ROCK ROLLS ABOUT THE ROOM, AND THE KEYS UNDER YOUR HANDS.",
+    "THE BLIPS OF THE MENUS AND THEIR CHOICES, AND OF GOING TO AN INSTRUMENT OR THE POOL BY ITS BUTTON.",
     "A CLICK ON EVERY BEAT, HIGHER ON THE FIRST OF THE BAR. IT IS NEVER RECORDED.",
     "REC WAITS FOR THE NEXT BAR LINE AND CLICKS YOU IN, SO A RECORDING STARTS ON THE ONE.",
     "HOW LOUD THE ROOM'S INSTRUMENTS ARE, ALL TOGETHER.",
@@ -550,6 +579,7 @@ static const char *rs_val(int row)
     switch (row) {
     case RS_ROCK: return RK[rset.rock % 3u];
     case RS_METRO: return MT[rset.metro % 3u];
+    case RS_UI: return rset.uioff ? "OFF" : "ON";
     case RS_COUNT: return rset.countin ? "ON" : "OFF";
     case RS_ENTER: return rset.silent ? "STOPPED" : "PLAYING";
     case RS_LESSON: return rset.nolesson ? "OFF" : "ON";
@@ -572,6 +602,7 @@ static void rsm_tick(void)
     switch (rsm.row) {
     case RS_ROCK: rset.rock = (uint8_t)((rset.rock + 3 + d) % 3); break;
     case RS_METRO: rset.metro = (uint8_t)((rset.metro + 3 + d) % 3); break;
+    case RS_UI: rset.uioff = !rset.uioff; ui_quiet = rset.uioff; break;
     case RS_COUNT: rset.countin = !rset.countin; if (!rset.countin) rm.arm = 0; break;
     case RS_VOL: rset.vol = (uint8_t)iclamp(rset.vol + d, 0, 8); break;
     case RS_ENTER: rset.silent = !rset.silent; break;
@@ -588,13 +619,15 @@ static void rsm_draw(void)
 {
     int32_t x = 6, y = 8, w = 228, h = 224, i, hh;
     gveil(th->bg, 22);
+    TCH_COVER();                                 /* (touch: as the settings: a line, a drag, a swipe back; GLO: CLOSE) */
     grect(x, y, w, h, th->panel); gbox(x, y, w, h, th->pad);
     gfit(120, y + 8, w - 12, "MUSIC ROOM SETTINGS", th->text, 2);
     for (i = 0; i < RS_N; i++) {
-        int32_t ry = y + 26 + i * 18, sel = i == rsm.row, sc = 2;
+        int32_t ry = y + 25 + i * 17, sel = i == rsm.row, sc = 2;
         const char *v = rs_val(i);
         while (sc > 1 && gtextw(RS_NAME[i], sc) + (v ? gtextw(v, sc) : 60) + 18 > w - 12) sc--;
-        if (sel) { grect(x + 3, ry, w - 6, 17, th->bg); gbox(x + 3, ry, w - 6, 17, th->pad); }
+        if (sel) { grect(x + 3, ry, w - 6, 16, th->bg); gbox(x + 3, ry, w - 6, 16, th->pad); }
+        TCH_AT(x + 3, ry, w - 6, 16, TCH_LINE, TCHL(i, sel, ENC_SELECT, ENC_SELECT, BTN_PLAY, TCHL_BACK));
         gtext(x + 9, ry + (sc == 2 ? 4 : 6), RS_NAME[i], sel ? th->text : th->mute, sc);
         if (v) gtextr(x + w - 9, ry + (sc == 2 ? 4 : 6), v, sel ? th->pad : th->mute, sc);
         else rm_bar(x + w - 70, ry + 6, 60, rset.vol, 8, 0, sel ? th->pad : th->mute);
@@ -602,6 +635,7 @@ static void rsm_draw(void)
     hh = gblock_h(w - 16, RS_HELP[rsm.row], 1);
     gblock(x + 8, y + h - 16 - hh, w - 16, RS_HELP[rsm.row], th->text, 1, 0);
     gfit(120, y + h - 11, w - 10, "SELECT: LINE   PRESETS: SET   GLO: CLOSE", th->mute, 1);
+    TCH_AT(x + 3, y + h - 14, w - 6, 12, TCH_BTN, BTN_GLO);
 }
 
 /* ---------------------------------------------------------------- the lessons; playing together */
@@ -655,7 +689,7 @@ static void room_jump(int st)
     rh.x = Q8(RH_ST[st - 1]); rh.y = Q8(RH_FLOOR) - rock_rad(0); rh.vx = 0; rh.vy = 0; rh.g = 1;
     rm.focus = (uint8_t)who;
     rn_jumped(st);
-    sfx(79, 0, 200, W_TRI, 2000, 4, 120); sfx(84, 60, 300, W_TRI, 2000, 4, 160);
+    if (!ui_quiet) { sfx(79, 0, 200, W_TRI, 2000, 4, 120); sfx(84, 60, 300, W_TRI, 2000, 4, 160); }
 #ifdef DINGHY_HOST
     printf("%6u ms  GLO + %s: station %d%s\n", fm1_ms, RH_BTN_NAME[st - 1], st, rn.vw ? ", watching" : "");
 #endif
@@ -663,7 +697,10 @@ static void room_jump(int st)
 static void room_open(int st)                    /* a station opens (1..5): the picture goes in on it first */
 {
     rh.want = (uint8_t)st; rh.zoom = 1; rh.closing = 0;
-    sfx(72, 0, 200, W_TRI, 2000, 4, 120); sfx(79, 70, 300, W_TRI, 2000, 4, 160);
+    if (!ui_quiet) { sfx(72, 0, 200, W_TRI, 2000, 4, 120); sfx(79, 70, 300, W_TRI, 2000, 4, 160); }
+#ifdef DINGHY_HOST
+    printf("%6u ms  station %d opens%s\n", fm1_ms, st, ui_quiet ? ", quietly" : "");
+#endif
 }
 /* returns -1 when Rock goes back out of the door */
 static int room_tick(int32_t dt)
@@ -984,21 +1021,26 @@ static void room_draw_in(void)
             int32_t w = gtextw(RH_BTN_NAME[i], 1) + 8;
             grect(x - w / 2, fy + 18, w, 11, th->panel); gbox(x - w / 2, fy + 18, w, 11, ri_col(RH_WHO[i]));
             gtextc(x, fy + 21, RH_BTN_NAME[i], th->text, 1);
+            TCH_AT(x - w / 2 - 3, fy + 16, w + 6, 15, TCH_BTN, RH_BTN[i]);   /* (touch: its plate, its button: straight there) */
         }
     }
     rn_rocks_draw(cx);                           /* (friends, loose in the room) */
     pfx_draw(cx * 256, 0, 256);
     { uint32_t a0 = ga; ga = a0 * (uint32_t)room_rock_a >> 8;
       prock_live(SX(rh.x >> 8), rh.y >> 8, 256, rh.th, (tm % 3700u) < 160u ? iabs((int32_t)(tm % 3700u) - 80) * 256 / 80 : 256); ga = a0; }
+    TCH_AT(0, 0, AC_W, AC_H, TCH_ROLL, TCHXY(SX(rh.x >> 8), rh.y >> 8));   /* (touch: the floor pushed, the air tapped, as in the cave) */
     if (rh.near && !rh.zoom) {                   /* the box: what is here, and what PLAY and HOME do */
         int st = rh.near - 1;
         int32_t sc = ts(1, 3), s1 = ts(1, 2), x, y = 28;
+        TCH_AT(iclamp(SX(RH_DOOR_X), 60, 180) - 70, 86, 140, 6 * s1 + 30, TCH_IF(rh.near == 6, TCH_BTN), BTN_PLAY);   /* (touch: the way out, PLAY) */
         if (rh.near == 6) { galpha(160 + ipulse(tm, 1400) * 96 / 256); gfit(iclamp(SX(RH_DOOR_X), 60, 180), 92, 232, TR(T_MR_OUT), th->text, s1); galpha(256); }
         else {
             const char *nm = RH_WHO[st] == RI_MIX ? "THE POOL" : RD[RH_WHO[st]]->name;
             int32_t w = imax(gtextw(nm, sc), imax(gtextw(TR(T_MR_OPEN), s1), gtextw(TR(T_MR_HOW), s1))) + 16, h = TLH(sc) + TLH(s1) * (RH_WHO[st] == RI_MIX ? 1 : 2) + 8;
             w = imin(w, 236); x = iclamp(SX(RH_ST[st]) - w / 2, 2, 238 - w);
             grect(x, y, w, h, th->panel); gbox(x, y, w, h, ri_col(RH_WHO[st]));
+            TCH_AT(x, y, w, h, TCH_BTN, BTN_PLAY);    /* (touch: the box is PLAY, its last line HOME) */
+            TCH_AT(x, y + 4 + TLH(sc) + TLH(s1), w, h - 4 - TLH(sc) - TLH(s1), TCH_IF(RH_WHO[st] != RI_MIX, TCH_BTN), BTN_HOME);
             gfit(x + w / 2, y + 4 + 2 * sc, w - 8, nm, ri_col(RH_WHO[st]), sc);
             galpha(160 + ipulse(tm, 1400) * 96 / 256);
             gfit(x + w / 2, y + 4 + TLH(sc) + 2 * s1, w - 8, TR(T_MR_OPEN), th->text, s1);

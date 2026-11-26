@@ -60,7 +60,7 @@ static mi_ctx_t *mi_fill(int j)
     mi_cur = (uint8_t)j;
     c->ms = rm.t; c->tq8 = rm.tq8; c->ptq8 = rm.ptq8; c->r = &ri[j];
     for (i = 0; i < 4; i++) c->k[i] = ri_k(j, i);
-    c->edit = (uint8_t)(rm.edit && rm.focus == j); c->place = (uint8_t)j; c->lang = lang; c->tsize = (uint8_t)tsz();
+    c->edit = (uint8_t)(rm.edit && rm.focus == j); c->place = (uint8_t)j; c->lang = lang < LG_KNOWN ? lang : 0u; c->tsize = (uint8_t)tsz();
     c->col = mi_colv;
     return c;
 }
@@ -79,7 +79,10 @@ static void mi_cols(int j)
 #define MI_OUT() do { if (--mi_depth == 0) bank_mark(0); mi_cur = was_; } while (0)
 static void mi_init_(int j) { MI_IN(j); h->init(w, c, &MI_HOST); MI_OUT(); }
 static void mi_step_(int j) { MI_IN(j); h->step(w, c, &MI_HOST); MI_OUT(); }
-static void mi_draw_(int j) { MI_IN(j); mi_cols(j); h->draw(w, c, &MI_HOST); galpha(256); MI_OUT(); }
+static void mi_draw_(int j) { MI_IN(j); mi_cols(j); h->draw(w, c, &MI_HOST); galpha(256); MI_OUT();
+    /* (touch: a loaded instrument cannot name its places yet, so its picture is the keys, plainly: the top row along
+       its top, the bottom row under it, left to right) */
+    TCH_AT(0, 14, AC_W, 30, TCH_KEYS, TCHKS(1, 0, 0)); TCH_AT(0, 44, AC_W, RSTRIP_Y - 44, TCH_KEYS, TCHKS(0, 0, 0)); }
 static void mi_key_(int j, int i, int vel) { MI_IN(j); if (i >= 0 && i < RP_N) h->key(w, c, &MI_HOST, i, vel); MI_OUT(); }
 static void mi_top_(int j, int i) { MI_IN(j); if (i >= 0 && i < 11) h->top(w, c, &MI_HOST, i); MI_OUT(); }
 static void mi_layout_(int j, int n)

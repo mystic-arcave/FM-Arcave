@@ -472,6 +472,7 @@ static void tix_draw(void)
     if (u > TIX_TAIL - 250) al = imax(0, (TIX_TAIL - u) * 256 / 250);
     if (tix.t < 0) al = imax(0, 256 + tix.t * 256 / 350);
     gveil(th->bg, (uint32_t)(29 * al / 256));   /* (the card under it nearly gone: the strip and the count are what is read) */
+    TCH_COVER(); TCH_AT(0, 0, AC_W, AC_H, TCH_BTN, BTN_PLAY);   /* (touch: a tap, straight to the sum, as PLAY) */
     galpha(al);
     e = tix.t < 0 ? 0 : imin(tix.n, tix.t / step);
     len = tix.t < 0 ? 0 : imin(tix.n * th_, tix.t * th_ / step);   /* how much strip is out, in pixels */

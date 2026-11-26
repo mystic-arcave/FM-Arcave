@@ -9,10 +9,13 @@
 //                                         queue and six packets an event, the FM-1's ring of 64 coming in read every 4 ms
 //                                         but now and then not for 40 ms (a picture, the sound): a full ring drops
 // The FM-1's save comes over whole with nothing dropped, paced by the room in its queue (bt_tx_room); the panel and the
-// lights; the page's save kept on the FM-1 with nothing dropped and no hello missed; goodbye.
+// lights; the page's save kept on the FM-1 with nothing dropped and no hello missed; goodbye. Then a language pack
+// (the LANGUAGES page, web/emu/langs.js) sent the same way to the FM-1 with its built-in packs left out.
 import { readFileSync } from "node:fs";
 import { Fm1Remote, bleAccess } from "../web/emu/remote.js";
 import { blePack, BleDecoder, Outbox } from "../web/link/ble.js";
+import { Fm1Langs } from "../web/emu/langs.js";
+import { existsSync } from "node:fs";
 const fail = (m) => { console.error("FAIL", m); process.exit(1); };
 const ok = (m) => console.log("ok  ", m);
 const WASM = readFileSync("build/emu/fm-arcave.wasm");
@@ -63,7 +66,7 @@ const R = new Fm1Remote(acc, {
   onKnob: (id, n) => D.ex.web_enc(id, n),
   onKept: (r) => kept.push(r),
 });
-let frameAt = 0, pageLen = 0;
+let frameAt = 0, pageLen = 0, extra = null;
 const yieldNow = () => new Promise((r) => setImmediate(r));
 async function run(ms) {
   for (let t = 0; t < ms; t++) {
@@ -91,7 +94,7 @@ async function run(ms) {
     }
     btMax = Math.max(btMax, btq.length);
     while (D.ex.web_midi_out() >= 0);
-    if (now % 20 === 0) R.tick();
+    if (now % 20 === 0) { R.tick(); if (extra) extra.tick(); }
     if (now - frameAt >= 33) {
       frameAt = now;
       R.lights(leds(D));
@@ -116,8 +119,11 @@ ok(`the FM-1's save over Bluetooth (${saveIn.length} bytes in ${(tSave / 1000).t
 // 2. the page's game from it; the panel and the lights
 D = await fm(saveIn); pageLen = saveIn.length; frameAt = now;
 await run(1000);
-F.ex.web_buttons(1 << 1); await run(60); F.ex.web_buttons(0); await run(400);   // OCT+: the next language
-if (lang(D) !== 1) fail("OCT+ on the FM-1 did not change the page's language: " + lang(D));
+// the next language, chosen as it is after the title: GLO, SELECT down to LANGUAGE, OCT+ (in the settings: on), GLO
+const tapF = async (b) => { F.ex.web_buttons(1 << b); await run(60); F.ex.web_buttons(0); await run(250); };
+const nextLang = async () => { await tapF(7); F.ex.web_enc(0, 1); await run(150); F.ex.web_enc(0, 1); await run(150); await tapF(1); await tapF(7); };
+await nextLang(); await run(150);
+if (lang(D) !== 1) fail("LANGUAGE in the settings, from the FM-1, did not change the page's language: " + lang(D));
 F.ex.web_keys(1 << 5); await run(60);
 if (R.keys !== 1 << 5) fail("a key held on the FM-1 is not held in the page: " + R.keys);
 F.ex.web_keys(0); await run(60);
@@ -138,8 +144,8 @@ if (btDropped) fail(`the FM-1's Bluetooth queue overflowed: ${btDropped} dropped
 ok(`the page's save kept on the FM-1 by Bluetooth, byte for byte (${((now - at) / 1000).toFixed(1)} s, ${WRITES} 20-octet write${WRITES > 1 ? "s" : ""} an event, at most ${ringMax} of ${RING} waiting in the FM-1)`);
 
 // 4. let go straight after playing (the page's button): the game saved at once, kept by Bluetooth, then the goodbye
-F.ex.web_buttons(1 << 1); await run(60); F.ex.web_buttons(0); await run(150);   // OCT+ again, not yet saved
-if (lang(D) !== 2) fail("OCT+ on the FM-1 did not change the page's language again: " + lang(D));
+await nextLang();                                                   // a third language, not yet saved
+if (lang(D) !== 2) fail("LANGUAGE in the settings, from the FM-1, did not change the page's language again: " + lang(D));
 D.ex.web_save_now(); D.gen = D.ex.web_store_gen();
 const t0 = now, leaving = R.leave(storeOf(D));
 await until("letting go never finished", () => !R.leaving, 30000);
@@ -150,4 +156,23 @@ if (remoteOn(F)) fail("the goodbye did not reach the FM-1");
 if (lang(F) !== 2) fail("the FM-1 did not keep what was played just before letting go (language " + lang(F) + ")");
 ok(`let go straight after playing: the last save kept by Bluetooth (${((now - t0) / 1000).toFixed(1)} s), then goodbye; the FM-1 is itself again`);
 if (ringDropped) fail(`the FM-1's ring coming in overflowed: ${ringDropped} dropped`);
+
+// 5. a language pack by Bluetooth: FRANÇAIS, 16 KB, to the FM-1 as one with only English (its built-in packs left out)
+if (existsSync("build/lang/fr.fmlang")) {
+  const FR = new Uint8Array(readFileSync("build/lang/fr.fmlang"));
+  F.ex.web_lang_builtin(0);
+  const L = new Fm1Langs(acc, { now: () => now }); extra = L;
+  const done = (p) => { const o = { v: undefined, e: null, ok: false }; p.then((v) => { o.v = v; o.ok = true; }, (e) => { o.e = e; o.ok = true; }); return o; };
+  const op = done(L.open(30000));
+  await until("the language place was never read by Bluetooth", () => op.ok, 40000);
+  if (op.e) fail("opening the language place by Bluetooth: " + op.e.message);
+  const t1 = now, sp = done(L.send(FR));
+  await until("FRANÇAIS was never kept by Bluetooth", () => sp.ok, 240000);
+  if (sp.e || sp.v !== 0 || L.info.pack?.num !== 3) fail("FRANÇAIS by Bluetooth: " + (sp.e ? sp.e.message : "answer " + sp.v));
+  const took = now - t1;
+  L.close(); await run(4000); extra = null;
+  if ((F.ex.web_lang_now() & 255) !== 3) fail("after the pack by Bluetooth the FM-1 is not in French");
+  if (ringDropped || btDropped || port.out.dropped) fail(`a pack by Bluetooth: ${ringDropped} dropped coming in, ${btDropped} going out, ${port.out.dropped} in the page's queue`);
+  ok(`a language pack by Bluetooth: FRANÇAIS (${FR.length} bytes) kept in ${(took / 1000).toFixed(1)} s, nothing dropped; the FM-1 starts again in French`);
+}
 console.log(`remote by Bluetooth${MAC ? " (as a Mac)" : ""}: all passed`);

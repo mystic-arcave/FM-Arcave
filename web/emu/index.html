@@ -48,7 +48,7 @@ main{padding:28px 0 0;display:grid;gap:22px}
 <div class="wrap">
 <header class="top">
   <a class="name" href="../">FM-ARCAVE</a>
-  <nav><a href="./" aria-current="page">PLAY</a><a href="../install/">INSTALL</a><a href="../link/">LINK</a><a href="../machines/">MACHINES</a><a href="../save/">SAVES</a><a href="https://github.com/mystic-arcave/FM-Arcave">SOURCE</a></nav>
+  <nav><a href="./" aria-current="page">PLAY</a><a href="../install/">INSTALL</a><a href="../link/">LINK</a><a href="../machines/">MACHINES</a><a href="../languages/">LANGUAGES</a><a href="../save/">SAVES</a><a href="https://github.com/mystic-arcave/FM-Arcave">SOURCE</a></nav>
 </header>
 <main>
   <div class="stage">
@@ -83,6 +83,7 @@ main{padding:28px 0 0;display:grid;gap:22px}
     <div><b>The jukebox (ALGORITHM)</b><span><kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd></span></div>
     <div><b>SELECT, PRESETS</b><span><kbd>↑</kbd> <kbd>↓</kbd>, with <kbd>Shift</kbd></span></div>
     <div><b>Six keys of the bottom row</b><span>the mouse only: Z to / play ten of its sixteen, spread along it</span></div>
+    <div><b>Touch the screen</b><span>with a finger or the mouse: tap what is drawn, push the ground to roll Rock, tap the air over him to jump, drag a knob's bar. In FULL SCREEN hold a finger on an empty place for the controls</span></div>
     <div><b>Play with your FM-1</b><span>plug it in by USB and press PLAY WITH MY FM-1, or switch its Bluetooth on (GLO, the settings) and press PLAY WITH MY FM-1 (BLUETOOTH): its save, its keys and knobs</span></div>
   </div>
   <div class="help" id="help-fm1" aria-label="Keys">
@@ -92,11 +93,12 @@ main{padding:28px 0 0;display:grid;gap:22px}
     <div><b>Jump, play notes</b><span><kbd>Z</kbd> to <kbd>/</kbd>, <kbd>Q</kbd> to <kbd>O</kbd></span></div>
     <div><b>The jukebox (ALGORITHM)</b><span><kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd></span></div>
     <div><b>Settings (GLO)</b><span><kbd>G</kbd> or <kbd>Esc</kbd></span></div>
-    <div><b>Language (OCT- OCT+)</b><span><kbd>[</kbd> <kbd>]</kbd></span></div>
+    <div><b>Language on the title (OCT- OCT+)</b><span><kbd>[</kbd> <kbd>]</kbd></span></div>
     <div><b>HOME, REC</b><span><kbd>A</kbd>, <kbd>P</kbd></span></div>
     <div><b>FX SCL ENV LFO EDIT</b><span><kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd></span></div>
     <div><b>SAVE ARP SEQ</b><span><kbd>0</kbd> <kbd>-</kbd> <kbd>=</kbd></span></div>
     <div><b>SELECT, PRESETS</b><span><kbd>↑</kbd> <kbd>↓</kbd>, with <kbd>Shift</kbd></span></div>
+    <div><b>Touch the screen</b><span>with a finger or the mouse: tap what is drawn, push the ground to roll Rock, tap the air over him to jump, drag a knob's bar. In FULL SCREEN hold a finger on an empty place for the controls</span></div>
     <div><b>Play with your FM-1</b><span>plug it in by USB and press PLAY WITH MY FM-1, or switch its Bluetooth on (GLO, the settings) and press PLAY WITH MY FM-1 (BLUETOOTH): its save, its keys and knobs</span></div>
     <div><b>UNDERSONG, for two</b><span>open this page in a second window: the two are linked</span></div>
     <div><b>UNDERSONG, far away</b><span><a href="../link/online/">LINK, ONLINE</a>: a private lobby</span></div>
@@ -108,7 +110,7 @@ main{padding:28px 0 0;display:grid;gap:22px}
 import { mountFm1, FM1_CSS } from "./panel.js";
 import { Fm1Remote, bleAccess } from "./remote.js";
 import { BlePorts, bleSay } from "./ble.js";
-import { Backups, Game } from "./saves.js";
+import { Backups, Game, PROF_KEY, MP, placeFrom, placeChanges, b64 } from "./saves.js";
 import { readBank, BANK_BYTES, parseInfo, bankFromInfo, bankHere, missingHere } from "./machines.js";
 document.head.appendChild(Object.assign(document.createElement("style"), { textContent: FM1_CSS }));
 const $ = (id) => document.getElementById(id);
@@ -122,6 +124,7 @@ const fm = mountFm1($("fm"), {
   buttons: (mask) => { held.pb = mask; sendHeld(); },
   keys: (mask) => { held.pk = mask; sendHeld(); },
   enc: (id, n) => send({ type: "enc", id, n }),
+  touch: (id, ph, x, y) => send({ type: "touch", id, ph, x, y }),   // (a finger on the drawn screen: web/emu/touch.h)
   bigOff: () => { $("big").setAttribute("aria-pressed", false); bigOn = false; send({ type: "big", on: false }); },
 });
 // COMPUTER KEYS: the computer's two bottom rows of letters are the FM-1's two rows of keys, every button and key says
@@ -155,6 +158,8 @@ function midiOut(list) {
   if (friends && cc.length) friends.postMessage(cc);
 }
 const browserSave = () => { try { const s = localStorage.getItem(SAVE); if (s) return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); } catch (e) {} return null; };
+// the rock's own place (the Mystic Arcave profile: docs/PROFILE.md), kept beside the browser game's save
+const browserProf = () => { try { const s = localStorage.getItem(PROF_KEY); if (s) { const b = Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); if (b.length === MP.LEN) return b; } } catch (e) {} return null; };
 // a local test build (web/emu/build_local.sh) sets this: the FM-1 is only a controller (its save is neither used nor
 // written: nothing played here reaches it), and the game has a CPU player 2 waiting in the well for UNDERSONG
 const CTRL_ONLY = "@CTRLONLY@" === "1";
@@ -174,7 +179,7 @@ async function wasm() {
 }
 // the game, from a save: started, or started again (what was held is held again). bank: the machines and instruments
 // in its slots (PLAY WITH MY FM-1: the FM-1's); none given, this browser's own game's, as the MYSTIC MACHINES page keeps them
-async function boot(store, status, bank) {
+async function boot(store, status, bank, prof) {
   $("status").textContent = "Starting...";
   try {
     const bytes = await wasm();
@@ -188,13 +193,17 @@ async function boot(store, status, bank) {
     }
     node.status = status || ready();
     if (bank === undefined) { bank = null; try { bank = readBank(localStorage, BANK_BYTES); } catch (e) {} }
-    node.port.postMessage({ type: "load", wasm: bytes, store, bank, big: bigOn }, [bytes]);
+    if (prof === undefined) prof = browserProf();   // (none given: this browser game's own rock)
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+    node.port.postMessage({ type: "load", wasm: bytes, store, bank, prof, seed, big: bigOn }, [bytes]);
   } catch (err) { $("status").textContent = "Could not start: " + err; }
 }
 function onWorklet(n, m) {
   if (m.type === "ready") { if (xfer.end === "start") xferHide(); $("on").hidden = true; $("status").textContent = n.status; window.__fm = { n, last: null }; sendHeld(); }
   else if (m.type === "error") $("status").textContent = "Could not start: " + m.text;
+  else if (m.type === "touch") fm.touchHit(m.id, m.kind);
   else if (m.type === "frame") {
+    if (m.places) fm.places(m.places);
     if (m.fb) fm.screen(m.fb);
     if (m.hint !== undefined) { $("cpu-hint").hidden = !m.hint; $("cpu-hint").textContent = m.hint ? "PLAYER 2 SAYS: " + m.hint : ""; }
     fm.leds(m.leds[0], m.leds[1], m.leds[2], m.leds[3]);
@@ -205,6 +214,8 @@ function onWorklet(n, m) {
       if (m.store && saveWaiter) { saveWaiter(m.store); saveWaiter = null; }   // (the last save, asked for on leaving)
       else if (m.store && !fm1.leaving) { if (m.store.length === fm1.len) remote.sendSave(m.store); }
     } else if (m.store && !fm1.game) { try { localStorage.setItem(SAVE, btoa(String.fromCharCode(...m.store))); } catch (e) {} }   // (a controller only: this browser's own save)
+    if (m.prof && fm1.game) fm1.prof = m.prof;    // (the FM-1's rock, as played here: what changed goes back to it on letting go)
+    else if (m.prof) { try { localStorage.setItem(PROF_KEY, b64(m.prof)); } catch (e) {} }
     midiOut(m.midi);
   }
   else if (m.type === "midi") midiOut(m.midi);
@@ -351,6 +362,9 @@ async function fm1Stop() {
     xferShow("out");
     $("status").textContent = "Saving what you played on your FM-1" + (fm1.via === "bt" ? " by Bluetooth: a few seconds" : "") + "... Keep it switched on.";
     const bytes = await saveNow();
+    if (remote.proto >= 5 && fm1.prof0 && fm1.prof) {   // (the rock's place: the profile and the songs, where they changed)
+      for (const [kind, b] of placeChanges(fm1.prof0, fm1.prof)) { try { await remote.sendPiece(kind, b); } catch (e) {} }
+    }
     how = await remote.leave(bytes && bytes.length === fm1.len ? bytes : null);
     fm1.leaving = false;
     if (how === "kept") { xfer.end = "kept"; xfer.hideAt = performance.now() + 1400; xferDraw(); }
@@ -366,7 +380,7 @@ async function fm1Stop() {
 }
 function fm1Start(access, via) {
   const say = (usb, bt) => (via === "bt" ? bt : usb);
-  fm1.on = true; fm1.via = via; fm1.len = 0; fm1.older = false; fm1.kept = ""; fm1.missing = [];
+  fm1.on = true; fm1.via = via; fm1.len = 0; fm1.older = false; fm1.kept = ""; fm1.missing = []; fm1.prof0 = null; fm1.prof = null;
   fm1Button("LOOKING FOR YOUR FM-1...", true);
   xfer.note = ""; xferShow("in");
   $("status").textContent = say("Looking for your FM-1: plug it in by USB, switched on, with FM-ARCAVE running.",
@@ -406,8 +420,17 @@ function fm1Start(access, via) {
         } catch (e) {}
         if (!fm1.on || remote.state !== "connected") return;   // (gone meanwhile: fm1Off has said so)
       }
+      // the rock and its two songs, from the FM-1's own place (protocol 5): the game here plays them as the FM-1's,
+      // and what changes in them goes back on letting go. An older FM-1 has none: the game here makes one from its save
+      let place = new Uint8Array(MP.LEN).fill(255);
+      if (remote.proto >= 5) {
+        xfer.note = "ASKING IT FOR YOUR ROCK";
+        try { place = placeFrom(await remote.blob(116, 6000), await remote.blob(117, 6000)); } catch (e) {}
+        if (!fm1.on || remote.state !== "connected") return;
+      }
+      fm1.prof0 = place.slice(); fm1.prof = place.slice();
       fm1Button(say("FM-1: ON", "FM-1: ON (BLUETOOTH)"), true);
-      fm1.game = true; xfer.note = ""; xfer.end = "start"; xferDraw(); boot(bytes, fm1Text(), bank);
+      fm1.game = true; xfer.note = ""; xfer.end = "start"; xferDraw(); boot(bytes, fm1Text(), bank, place);
     },
     onInput: (b, k) => { held.fb = b; held.fk = k; sendHeld(); },
     onKnob: (id, n) => send({ type: "enc", id, n }),

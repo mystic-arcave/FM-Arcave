@@ -157,6 +157,64 @@ static int bank_write(uint32_t off, const void *p, uint32_t n)
 }
 static int bank_runs(void) { return 1; }
 static void bank_mark(int in) { (void)in; }
+/* the language place (platform.c lang_*): bytes as the bank's */
+#ifndef LANG_LEN
+#define LANG_LEN 0u
+#endif
+static uint8_t host_lang[LANG_LEN ? LANG_LEN : 1u], host_lang_up;
+static const uint8_t *lang_at(uint32_t off)
+{
+    if (!host_lang_up) { memset(host_lang, 0xFF, sizeof host_lang); host_lang_up = 1; }
+    return off < LANG_LEN ? host_lang + off : 0;
+}
+static int lang_erase(uint32_t off)
+{
+    if (!lang_at(0) || off >= LANG_LEN || (off & 0xFFFu)) return -1;
+    memset(host_lang + off, 0xFF, 0x1000u);
+    return 0;
+}
+static int lang_write(uint32_t off, const void *p, uint32_t n)
+{
+    uint32_t i;
+    if (!lang_at(0) || off > LANG_LEN || n > LANG_LEN - off) return -1;
+    for (i = 0; i < n; i++) host_lang[off + i] &= ((const uint8_t *)p)[i];
+    return 0;
+}
+/* the Mystic Arcave profile's place (platform.c prof_*): bytes as the bank's. PROFIN=file: the place starts as that
+ * file holds it; PROFOUT=file: written there whenever it changes (tests: a second run goes on from the first) */
+#ifndef PROF_LEN
+#define PROF_LEN 0u
+#endif
+static uint8_t host_prof[PROF_LEN ? PROF_LEN : 1u], host_prof_up;
+static const uint8_t *prof_at(uint32_t off)
+{
+    if (!host_prof_up) {
+        FILE *f = getenv("PROFIN") ? fopen(getenv("PROFIN"), "rb") : 0;
+        memset(host_prof, 0xFF, sizeof host_prof); host_prof_up = 1;
+        if (f) { if (fread(host_prof, 1, sizeof host_prof, f) != sizeof host_prof) memset(host_prof, 0xFF, sizeof host_prof); fclose(f); }
+    }
+    return off < PROF_LEN ? host_prof + off : 0;
+}
+static void host_prof_out(void)
+{
+    FILE *f = getenv("PROFOUT") ? fopen(getenv("PROFOUT"), "wb") : 0;
+    if (f) { fwrite(host_prof, 1, sizeof host_prof, f); fclose(f); }
+}
+static int prof_erase(uint32_t off)
+{
+    if (!prof_at(0) || off >= PROF_LEN || (off & 0xFFFu)) return -1;
+    memset(host_prof + off, 0xFF, 0x1000u);
+    host_prof_out();
+    return 0;
+}
+static int prof_write(uint32_t off, const void *p, uint32_t n)
+{
+    uint32_t i;
+    if (!prof_at(0) || off > PROF_LEN || n > PROF_LEN - off) return -1;
+    for (i = 0; i < n; i++) host_prof[off + i] &= ((const uint8_t *)p)[i];
+    host_prof_out();
+    return 0;
+}
 
 /* Bluetooth: none on a computer. BT=1 (tests/run_arcave.sh): a pretend radio, to see the settings' line: turned on it
  * "starts" for a second, waits for a computer for three, then one "connects" */

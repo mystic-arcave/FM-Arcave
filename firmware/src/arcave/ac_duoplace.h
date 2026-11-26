@@ -555,9 +555,11 @@ static void du_rally_hall(int32_t now)
     }
     rh_hall(smile, eye, lit, sh, tm);
     rh_floor(sh);
+    TCH_AT(0, 30, AC_W, RH_ON - 46, TCH_KEY, 0);   /* (touch: the air, the note sent back, as any key) */
     for (s = 0; s < du.np; s++) for (k = 0; k < 4; k++) {   /* the cushions, the one it will land on glowing */
         int land = du.bmode && du.bown == s && du.bto == k;
         rh_cushion(du_rh_x(s, k) + sh, rx, DU_COL[s], land ? (s == me ? 110 + ipulse(tm, 300) * 120 / 256 : 80) : 0);
+        TCH_AT(du_rh_x(s, k) + sh - 14, RH_ON - 14, 28, 26, TCH_IF(s == me, TCH_LINE), TCHL(k, k == (du.dial[me] & 3), ENC_KNOB1, TCH_NOENC, TCH_NOBTN, 0));   /* (touch: your cushion, gone to) */
     }
     if (q >= 0 && q < 160) for (k = 0; k < 7; k++) {   /* pebbles from the roof */
         int32_t z = (q * 4 + k * 37) % 200;

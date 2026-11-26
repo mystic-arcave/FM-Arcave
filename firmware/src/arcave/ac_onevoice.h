@@ -333,6 +333,10 @@ static void hm_world(int32_t now)
     hm_ease(&hm.flat, lane >= 0 ? 0 : 256, dms, 140);
     y = (hm.y >> 8) + (lane >= 0 ? tsin(tm, 30, 0) >> 13 : 0);
     sx = 256 + 144 * hm.flat / 256; sy = 256 - 166 * hm.flat / 256;
+    /* (touch: the height, the tunnel's four heights low to high, each its colour's key, held; the shape, the Hum twisted
+       round, a twelfth of a turn a shape) */
+    TCH_AT(0, 40, AC_W, 144, TCH_IF(me == high, TCH_KEYS), TCHKS(2, 1, 0));
+    TCH_AT(84, y - 36, 72, 72, TCH_IF(me != high, TCH_RING), TCHR(120, iclamp(y, 0, 255), 20, ENC_KNOB1, 12));
     if (hm.res && hm.res_ok && q >= 150 && q < 1000) face = 1;            /* rung: a glance back at you, beaming */
     if (hm.res && !hm.res_ok && q < 1500) { face = 1; mood = 3; dizzy = 1; wig = q < 500 ? (tsin(tm, 500, 0) >> 12) * (500 - q) / 500 : 0; }
     if (hm.flat > 128 && !dizzy) { face = 1; mood = 2; }                  /* nobody singing it up: flat on the floor, a tear */

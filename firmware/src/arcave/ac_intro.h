@@ -599,6 +599,13 @@ static void lang_tip_draw(int32_t a)
     const char *s = TR(lang_touched ? T_LANG : T_CHANGE_LANG);
     int32_t wd = gtextw(s, 1), sc = ts(1, 2);
     if (a <= 0) return;
+    /* (touch: each button where it is written; the words measured inside TCH_AT, which on the FM-1 is nothing) */
+#define TIP_WL gtextw("\xE2\x86\x90 OCT-", sc)
+#define TIP_WR gtextw("OCT+ \xE2\x86\x92", sc)
+    TCH_AT(sc == 1 ? 121 - wd / 2 - 26 - TIP_WL / 2 - 6 : 2, sc == 1 ? 212 : 221 - 2 * sc, TIP_WL + 12, sc == 1 ? 18 : 9 * sc, TCH_IF(a > 128, TCH_BTN), BTN_OCT_DOWN);
+    TCH_AT(sc == 1 ? 121 + wd / 2 + 26 - TIP_WR / 2 - 6 : 226 - TIP_WR, sc == 1 ? 212 : 221 - 2 * sc, TIP_WR + 12, sc == 1 ? 18 : 9 * sc, TCH_IF(a > 128, TCH_BTN), BTN_OCT_UP);
+#undef TIP_WL
+#undef TIP_WR
     if (sc == 1) {                               /* small: all on one line, the words between the two buttons */
         T8(s, 121, 222, th->text, a);
         T8("\xE2\x86\x90 OCT-", 121 - wd / 2 - 26, 222, th->mute, a);
@@ -708,7 +715,10 @@ static void intro_draw(void)
 #define WX(x) ((((x) - G.camx) * z) >> 16)
 #define WY(y) ((((y) - G.camy) * z) >> 16)
 #define ZS(v) (((v) * z) >> 8)
-    if (G.phase == IP_TITLE) { intro_draw_title(); return; }
+    if (G.phase == IP_TITLE) {                   /* (touch: a tap is PLAY, a swipe the language, as OCT- and OCT+ are here) */
+        TCH_AT(0, 0, AC_W, AC_H, TCH_SWIPE, TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_OCT_UP), TCHB1(BTN_OCT_DOWN)));
+        intro_draw_title(); return;
+    }
     sky_draw();
     if (G.phase == IP_PLAY || G.phase == IP_OUT) ca = imax(0, (land_y((tlx + 84) << 8) >> 8) - 130 - tly);
     if (ca > 25) {                               /* the higher the camera climbs, the more of the upper sky comes down */
@@ -940,6 +950,7 @@ static void intro_draw(void)
         xy[6] = bx + w; xy[7] = by + h; xy[8] = bx; xy[9] = by + h;
         gpoly(xy, 5, th->panel); gpolyline(xy, 5, 1, th->pad);
         gtext(bx + 7, by + 5 + a, TR(T_SIGN_ROLL), th->pad, a);
+        TCH_AT(bx, by, w + h / 2, py - by, TCH_BTN, BTN_HOME);   /* (touch: the sign, the controls' lesson again) */
       } else {
         /* "for controls press the HOME button", HOME drawn as the button is; it stands in the land, so rolling on leaves it behind */
         /* its words wrap at the size the settings ask for, in every language: only a word too wide for the screen
@@ -967,6 +978,7 @@ static void intro_draw(void)
         w += 12; h = nl * (TLH(a) + 2 * a) + 6;
         bx = WX(Q8(CTRL_X)) - w / 2; by = WY(land_y(Q8(CTRL_X))) - 58 - h;
         grect(bx, by, w, h, th->panel); gbox(bx, by, w, h, th->rim);
+        TCH_AT(bx, by, w, h, TCH_BTN, BTN_HOME);   /* (touch: the box is HOME) */
         for (k = 0, n = -1; k < nw; k++) {
             int32_t ty = by + 4 + 2 * a + ln[k] * (TLH(a) + 2 * a), j;
             char *at = 0;
@@ -1066,6 +1078,9 @@ static void intro_draw(void)
     pfx_draw(G.camx, G.camy, z);
     roll_draw_fx(G.camx, G.camy, z);              /* the sparks of the keys' notes */
     prock_live(WX(r->x), WY(r->y), z, r->th, G.eyes);
+    /* touch: rolling, the ground pushed and the air over Rock tapped; before that, waking him (PLAY) */
+    TCH_AT(0, 0, AC_W, AC_H, TCH_IF(G.phase == IP_PLAY && G.race != 3, TCH_ROLL), TCHXY(WX(r->x), WY(r->y)));
+    TCH_AT(0, 0, AC_W, AC_H, TCH_IF(G.phase == IP_WIDE && G.t > 1000, TCH_SWIPE), TCHS(TCHB1(BTN_PLAY), 0, 0));
     {   /* words in the sky */
         int32_t pulse = 97 + 159 * ipulse(tm, 2600) / 256;
         if (G.phase == IP_WIDE && G.t > 1000) {
@@ -1116,6 +1131,7 @@ static void intro_draw(void)
             if (G.cave_a > 0) {
                 int32_t h = TB(TR(T_ENTER), 3, 24, th->text, G.cave_a * pulse / 256);
                 if (G.cave_t > 600) TB(TR(T_PRESSPLAY), 3, 26 + h, th->text, G.cave_a * pulse / 256);
+                TCH_AT(0, 16, AC_W, h + 20 + gblock_h(232, TR(T_PRESSPLAY), ts(1, 3)), TCH_IF(G.cave_a > 128, TCH_BTN), BTN_PLAY);   /* (touch: the words, into the cave) */
             }
         }
     }

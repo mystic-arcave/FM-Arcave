@@ -197,6 +197,7 @@ static void lamp_hint_draw(void)
     int32_t sh = ts(2, 4), sf = ts(1, 2), a = ts(1, 2), y, top, room, h1, h2, foot, line;
     uint32_t tm = (uint32_t)lp.t;
     gclear(th->bg);
+    TCH_AT(0, 0, AC_W, AC_H, TCH_BTN, BTN_HOME); /* (touch: the page, back to the rings; its last line, REC) */
     /* the picture top left, the word and the knob turning beside it; under them how the rings drag, and the step the
      * picture is at */
     line = lamp_hint_rings(37, 37, tm);
@@ -217,6 +218,7 @@ static void lamp_hint_draw(void)
     gblock(6, y, 228, TR(line ? T_LAMP_TIP3 : T_LAMP_TIP2), th->caps[line ? 2 : 4], a, 0);
     gfit(120, foot + 2 * sf, 232, TR(T_LAMP_TIP_BACK), th->pad, sf);
     gfit(120, foot + TLH(sf) + 2 * sf, 232, TR(T_REC_BACK), th->mute, sf);
+    TCH_AT(0, foot + TLH(sf), AC_W, TLH(sf) + 2, TCH_BTN, BTN_REC);
 }
 
 /* the foot: "KNOB 1 2 3 4", each number in its ring's colour; a locked ring's number boxed, with a padlock over it.
@@ -283,6 +285,7 @@ static void lamp_draw(void)
         int locked = lp.lock >> i & 1u;
         col_t c = lp.flash[i] > 0 || (locked && lp.lock_t[i] < 600 && (lp.lock_t[i] / 100) & 1) || lp.nope[i] > 0 ? th->pad : th->caps[i + 1];
         garc(cx, cy, LP_R[i], LP_R[i], a + LP_GW[i], a + 65536 - LP_GW[i], c, lp.flash[i] > 0 || lp.done || locked);
+        TCH_AT(cx - LP_R[i] - 8, cy - LP_R[i] - 8, 2 * LP_R[i] + 16, 2 * LP_R[i] + 16, TCH_RING, TCHR(cx, cy, LP_R[i], ENC_KNOB1 + i, LP_N[i]));   /* (touch: the ring dragged round, a notch a click) */
         if (locked && !lp.done) garc(cx, cy, LP_R[i] - 2, LP_R[i] - 2, a + LP_GW[i], a + 65536 - LP_GW[i], c, 0);
         for (k = 0; k < LP_N[i]; k++) {          /* the notches */
             int32_t t = lp.spin - 16384 + k * 65536 / LP_N[i];
@@ -318,6 +321,7 @@ static void lamp_draw(void)
             y = fy - 6 - bh + (256 - ease8(pop)) * 20 / 256;
             galpha(pop);
             grect(120 - w / 2, y, w, bh, th->panel);
+            TCH_AT(120 - w / 2, y, w, bh, TCH_BTN, BTN_HOME);   /* (touch: the note is HOME; held, the skip) */
             gbox(120 - w / 2, y, w, bh, (ipulse(tm, 1200) > 128 || bar) ? th->caps[0] : th->pad);
             gblock(120 - w / 2 + 8, y + 6, w - 16, TR(id), th->text, sc, 1);
             if (bar) {                           /* holding: a bar fills toward the skip */
@@ -444,6 +448,7 @@ static void jk_demo_draw(uint32_t tm)
     for (k = 0; k < AC_NKEY; k++) {              /* the keys: lit as the hand goes over them, fading after */
         int32_t x = jk_key_x(k), sh = KEY_IS_SHARP[k], bx = sh ? x - 4 : x - 6, by = sh ? y0 : y0 + 11, w = sh ? 9 : 13, h = sh ? 9 : 14;
         int32_t age = ds.kage[k];
+        TCH_AT(bx, by, w, h, TCH_KEY, k);        /* (touch: the drawn keys, brushed as the hand brushes them) */
         col_t c = JK_ZONE[KEY_ZONE[k]];
         if (age < 120) grect(bx, by + 1, w, h, th->text);
         else if (age < 900) { galpha(256 - (age - 120) * 200 / 780); grect(bx, by, w, h, c); galpha(256); }
@@ -622,6 +627,7 @@ static void jk_intro_draw(uint32_t tm)
 {
     int32_t t = ds.intro_t, cx = 120, cy = 122, k, dim = iclamp(t * 256 / JI_BLOOM, 0, 256) * iclamp((JI_END - t) * 256 / 400, 0, 256) / 256;
     gveil(th->bg, (uint32_t)(dim * 18 / 256));   /* the dish, quieter under the words */
+    TCH_AT(0, 0, AC_W, AC_H, TCH_SWIPE, TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_PLAY), 0));   /* (touch: a tap goes on, as PLAY) */
     if (t >= JI_C1 && t < JI_C2) for (k = 0; k < 14; k++) {   /* twinkles round the first card */
         int32_t x = 12 + (int32_t)(ihash((uint32_t)k + 70u) * 216u >> 16), y = 30 + (int32_t)(ihash((uint32_t)k + 170u) * 170u >> 16);
         int32_t p = ipulse(tm + ihash((uint32_t)k) , 900 + (uint32_t)k * 37u);
@@ -649,6 +655,7 @@ static int dish_tick(int32_t dt)
     if (ds.fx_t > 0) ds.fx_t -= dt;
     if (ds.oct_t > 0) ds.oct_t -= dt;
     if (ds.pop) { ds.pop_t += dt; if (ds.pop_t > 2000) ds.pop = 0; }
+    if (ks_tick()) return 0;                     /* KEEP AS A SONG is up over the dish (ac_profrec.h): its buttons */
     if (BDOWN(BTN_HOME)) {
         if (ds.stage != DS_STIR) return 2;
         dish_abort(); return -1;
@@ -787,6 +794,8 @@ static int dish_tick(int32_t dt)
         if (ds.stage == DS_REVIEW || (ds.stage == DS_WAIT && dish_can_dub())) led_breathe_want |= 1u << BTN_EDIT;
         if (ds.stage == DS_REVIEW) {
             led_play_breathe = 1;
+            led_breathe_want |= 1u << BTN_SAVE;
+            if (BDOWN(BTN_SAVE)) ks_open(KS_TAKE);  /* SAVE: KEEP AS A SONG, one of the two kept with the rock */
             if (BDOWN(BTN_PLAY)) return 1;
         }
         led_btn_want |= (1u << BTN_FX) << ((step / 4u) % 4u);   /* four buttons count the bar */
@@ -890,12 +899,18 @@ static void dish_draw(void)
         }
     }
     if (ds.intro) { jk_intro_draw(tm); return; }
+    /* (touch: stirring, the dish is the bottom row laid across it: a finger slid along it at the hand's speed; then the
+       dish is the keys to play the song on, the top row over its middle, the bottom row under it) */
+    TCH_AT(0, cy - 72, AC_W, 144, TCH_IF(ds.stage == DS_STIR, TCH_KEYS), TCHKS(0, 0, 0));
+    TCH_AT(18, cy - 50, 204, 50, TCH_IF(ds.stage != DS_STIR && ds.stage != DS_LOCKED, TCH_KEYS), TCHKS(1, 0, 0));
+    TCH_AT(18, cy, 204, 54, TCH_IF(ds.stage != DS_STIR && ds.stage != DS_LOCKED, TCH_KEYS), TCHKS(0, 0, 0));
     if (ds.stage != DS_STIR) {                   /* the four effects: a column of pips each, beside the dish */
         for (k = 0; k < 4; k++) {
             int32_t x = k < 2 ? 3 : 227, y0 = (k & 1) ? 128 : 76, j;
             char nb[2] = {(char)('1' + k), 0};
             col_t c = th->caps[(k + 1) % 5];
             gtext(x + 2, y0, nb, ds.fx_t > 0 && ds.fx_k == k ? th->text : c, 1);
+            TCH_AT(x - 3, y0 - 3, 16, 14 + TAKE_FX_MAX * 5, TCH_ENC, TCHE(ENC_KNOB1 + k, 6, TCHE_V));   /* (touch: its column dragged up or down) */
             for (j = 0; j < TAKE_FX_MAX; j++) {
                 galpha(j < take_fx[k] ? 256 : 70);
                 grect(x, y0 + 9 + (TAKE_FX_MAX - 1 - j) * 5, 10, 4, j < take_fx[k] ? c : th->mute);
@@ -961,8 +976,11 @@ static void dish_draw(void)
         } else if (ds.stage == DS_WAIT) {
             gfit(120, top, 232, TR(T_TAKE1), th->text, st);
             fy = gfoot(238, TR(ds.few ? T_TAKE_FEW : T_TAKE_REC), ds.few ? th->caps[0] : th->pad, th->bg, a);
+            TCH_AT(0, fy - 2, AC_W, 240 - fy, TCH_BTN, BTN_REC);   /* (touch: each line at the foot, its button) */
             if (dish_can_dub()) fy = gfoot(fy - 2, TR(T_TAKE_DUB), th->caps[2], th->bg, hint);
+            TCH_AT(0, fy - 2, AC_W, gblock_h(232, TR(T_TAKE_DUB), hint) + 2, TCH_IF(dish_can_dub(), TCH_BTN), BTN_EDIT);
             fy = gfoot(fy - 2, TR(T_FX_HINT), th->mute, th->bg, hint);
+            TCH_AT(0, fy - 2, AC_W, gblock_h(232, TR(T_FX_HINT), hint) + 2, TCH_BTN, BTN_HOME);
             dish_bars_at(fy, tm);
         } else if (ds.stage == DS_COUNT) {
             uint32_t step = (tr_now_q8() >> 8) / TICKS_STEP;
@@ -980,7 +998,14 @@ static void dish_draw(void)
         } else {
             gfit(120, top, 232, TR(T_YOURSONG), th->text, st);
             fy = gfoot(238, TR(T_TAKE_KEEP), th->pad, th->bg, a);
-            fy = gfoot(fy - 2, TR((tm / 3000u) & 1u ? T_FX_HINT : T_TAKE_DUB), (tm / 3000u) & 1u ? th->mute : th->caps[2], th->bg, hint);   /* (taking turns: room for the strip) */
+            TCH_AT(0, fy - 2, AC_W / 2, 240 - fy, TCH_BTN, BTN_PLAY);   /* (touch: "PLAY: KEEP" at the left, "REC: AGAIN" at the right) */
+            TCH_AT(AC_W / 2, fy - 2, AC_W / 2, 240 - fy, TCH_BTN, BTN_REC);
+            {   /* (taking turns: room for the strip) EDIT to add a part, HOME the effects, SAVE to keep it as a song */
+                static const uint16_t TX[3] = {T_TAKE_DUB, T_FX_HINT, T_KS_HINT};
+                uint32_t w = (tm / 3000u) % 3u;
+                fy = gfoot(fy - 2, TR(TX[w]), w == 1u ? th->mute : th->caps[2], th->bg, hint);
+                TCH_AT(0, fy - 2, AC_W, gblock_h(232, TR(TX[w]), hint) + 2, TCH_BTN, w == 0u ? BTN_EDIT : w == 1u ? BTN_HOME : BTN_SAVE);
+            }
             dish_bars_at(fy, tm);
         }
         if (ds.stage != DS_STIR && ds.msg_t > 0) gfoot(DB_Y - 14, TR(ds.msg), th->caps[0], th->bg, hint);
@@ -994,4 +1019,5 @@ static void dish_draw(void)
             jk_big(TR(ds.pop), cy - 4, ds.pop_t, 0, 1500, 0, tm);
         }
     }
+    if (ks_up()) ks_draw();                      /* KEEP AS A SONG, over it all */
 }

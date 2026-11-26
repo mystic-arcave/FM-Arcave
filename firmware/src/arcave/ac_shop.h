@@ -160,6 +160,7 @@ static void name_keyboard(int32_t y0, uint32_t down)
         s[0] = nm_key_char(k); s[1] = 0;
         if (dn) grect(x, y + 1, 13, 17, zc);
         else { grect(x, y, 13, 17, th->panel); galpha(170); gbox(x, y, 13, 17, zc); galpha(256); }
+        TCH_AT(x, y, 13, 17, TCH_KEY, (uint32_t)k | TCHK_ONLY);   /* (touch: a letter typed, as its key) */
         if (s[0] == ' ') { grect(x + 3, y + 11 + dn, 7, 2, ink); grect(x + 3, y + 8 + dn, 1, 3, ink); grect(x + 9, y + 8 + dn, 1, 3, ink); }
         else gtextc(x + 7, y + 4 + dn, s, ink, 2);
     }
@@ -177,6 +178,7 @@ static void name_slots(int32_t y, const char *s, int32_t len, int32_t cur, uint3
             grect(x, y + 20, 17, 3, th->pad);
         } else grect(x + 1, y + 21, 15, 1, i < len || scramble ? th->text : th->mute);
         if (c[0] && c[0] != ' ') gtextc(x + 9, y, c, i == cur && !scramble ? th->bg : th->text, 3);
+        TCH_AT(x, y - 4, 17, 28, TCH_LINE, TCHL(i, i == cur, ENC_SELECT, ENC_PRESETS, TCH_NOBTN, 0));   /* (touch: the place gone to; a drag up or down rolls its letter) */
     }
 }
 static void name_draw(void)
@@ -190,12 +192,15 @@ static void name_draw(void)
         int32_t dx = 176 + (rolling ? (int32_t)(ihash(tm / 40u) % 9u) - 4 : 0), dy = 46 + (rolling ? -(isin(imin(560 - pu.dice_t, 560) * 32768 / 560) * 14 >> 14) : 0);
         dice_draw(dx, dy, rolling ? 1 + (int)(ihash(tm / 60u + 5u) % 6u) : 1 + pu.dice_i % 6, th->text, th->bg);
         gtextc(176, 62, "FX", th->pad, 2);
+        TCH_AT(160, 30, 32, 44, TCH_BTN, BTN_FX);  /* (touch: the dice thrown) */
     }
     name_slots(84, pu.buf, pu.len, pu.cur, tm, rolling);
     gfit(120, 113, 232, TR(T_NAME_KNOBS), th->mute, 1);
     name_keyboard(124, in.keys);
     y = gfoot(238, TR(T_NAME_DONE), th->pad, th->bg, fa);
     gfoot(y - 1, TR(T_NAME_RUB), th->text, th->bg, fa);
+    TCH_AT(0, y - 2, AC_W, 240 - y, TCH_BTN, BTN_PLAY);   /* (touch: each line at the foot is its button) */
+    TCH_AT(0, y - 3 - gblock_h(232, TR(T_NAME_RUB), fa), AC_W, gblock_h(232, TR(T_NAME_RUB), fa) + 2, TCH_BTN, BTN_OCT_DOWN);
 }
 /* the name kept: HELLO, and the name large, each letter its own colour, hopping */
 static int hello_tick(int32_t dt)
@@ -209,6 +214,7 @@ static void hello_draw(void)
     uint32_t tm = (uint32_t)fm1_ms;
     int32_t sc = 4, w, x, i, hop = (iabs(isin((int32_t)(pu.t * 60))) * 18) >> 14;
     grect(0, 0, AC_W, AC_H, th->bg);
+    TCH_AT(0, 0, AC_W, AC_H, TCH_BTN, BTN_PLAY);  /* (touch: a tap goes on) */
     gfit(120, 22, 232, TR(T_NAME_HELLO), th->mute, ts(2, 3));
     deco_rock(120, 104 - hop, 900, tsin(tm, 40, 0) >> 5, 256, pf.eq, tm);
     while (sc > 1 && gtextw(pf.name, sc) > 228) sc--;
@@ -258,6 +264,15 @@ static void card_draw(void)
     dnum(b, pf_owned_n()); for (n = 0; b[n]; n++) ;
     b[n++] = '/'; dnum(b + n, pf_priced_n());
     gtextr(230, y + 72, b, th->pad, 2);
+    {   /* (the Mystic Arcave profile) how many things it holds that only other games know: kept, never shown here */
+        char ob[64];
+        uint32_t on = pr_other_n(), k2 = 0;
+        const char *t2 = TR(T_PR_OTHER);
+        ob[k2++] = '+'; dnum(ob + k2, (int32_t)on); while (ob[k2]) k2++;
+        ob[k2++] = ' '; while (*t2 && k2 < sizeof ob - 1u) ob[k2++] = *t2++;
+        ob[k2] = 0;
+        if (on) gfit(120, y + 82, 232, ob, th->mute, 1);
+    }
     y += 92;
     rh = imin(TLH(ts(2, 3)) + 6, (238 - TLH(a) - 4 - y) / 3);
     ls = imin(ts(2, 3), imax(1, (rh - 6) / 5));
@@ -265,8 +280,10 @@ static void card_draw(void)
         int32_t sel = i == pu.sel;
         if (sel) { grect(6, y, 228, rh - 2, th->panel); gbox(6, y, 228, rh - 2, th->pad); }
         gfit(120, y + (rh - 2 - 5 * ls) / 2, 220, TR(LAB[i]), sel ? th->text : th->mute, ls);
+        TCH_AT(6, y, 228, rh - 2, TCH_LINE, TCHL(i, sel, ENC_SELECT, ENC_SELECT, BTN_PLAY, 0));   /* (touch: a line, gone to and OK) */
     }
     gfit(120, 238 - TLH(a) + 2 * a, 232, TR(T_CLOSE), th->pad, a);
+    TCH_AT(16, 238 - TLH(a), 208, TLH(a) + 2, TCH_BTN, BTN_GLO);
 }
 
 /* ---------------------------------------------------------------- UPGRADES */
@@ -295,6 +312,7 @@ static void sp_buy(const pf_item_t *it)
 {
     uint32_t i;
     pf.tickets -= it->price; pf_own(it->cat, it->kind); pf_dirty = 1;
+    if (!(pf.flags & PF_TOLD_BUY)) pf.bought = (uint8_t)(1 + it->cat * 16 + it->kind);   /* (the Hat will have a word about it) */
     if (it->cat < PC_ROCK_N) pf.eq[it->cat] = it->kind;       /* Rock's own: on at once */
     pu.cut = 1; pu.cut_cat = it->cat; pu.cut_kind = it->kind;
     for (i = 0; i < 8u; i++) sfx(76 + (int32_t)(i % 4u) * 3, i * 60u, 40, W_SQUARE, 800, 1, 30);
@@ -394,7 +412,7 @@ static void shop_cut_draw(void)
         while (sc > 1 && gtextw(TR(T_SH_NEW), sc) > 220) sc--;
         gtextc(120, 22 - ((iabs(isin((int32_t)(tm * 50u))) * 4) >> 14), TR(T_SH_NEW), th->caps[(tm / 160u) % 5u], sc);
         gfit(120, 176, 228, TR(SP_CAT_T[pu.cut_cat]), th->mute, ts(1, 2));
-        gfit(120, 176 + TLH(ts(1, 2)) + 4, 228, it->name, th->text, ts(3, 4));
+        gfit(120, 176 + TLH(ts(1, 2)) + 4, 228, TRE(it->name), th->text, ts(3, 4));   /* (its name in the language shown: the packs have them) */
         galpha(256);
         pfx_draw(Q8(SP_RX - 120), Q8(SP_RY - 116), 256);   /* (the keys' sparks, from where he stands now) */
     }
@@ -421,10 +439,15 @@ static void shop_draw(void)
     for (z = 0; z < 4; z++) {
         int32_t lit = pu.flash_t > 0 && pu.flash_zone == z;
         grect(SP_RX - 34 + z * 17, SP_RY + 27 - (lit ? 2 : 0), 15, lit ? 7 : 4, pf_kcol(pf.zone[z][0], z, tm));
+        TCH_AT(SP_RX - 34 + z * 17, SP_RY + 20, 15, 14, TCH_KEY, (uint32_t)tch_zone_key(z) | TCHK_ONLY);   /* (touch: a colour, its first key) */
     }
     pfx_draw(0, 0, 256);
     /* beside him: the shelf between its arrows, where it is among the shelves, the thing's name, its price or that it is his */
     gtext(116, 28, "\xE2\x86\x90", cc, 2); gtextr(236, 28, "\xE2\x86\x92", cc, 2);
+    /* (touch: the shelf's name swiped to the next shelf, left for the next; its arrows tapped) */
+    TCH_AT(112, 22, 128, 26, TCH_ENC, TCHE(ENC_PRESETS, 60, TCHE_NEG | TCHE_ONE));
+    TCH_AT(110, 22, 22, 22, TCH_ENC, TCHE(ENC_PRESETS, 255, TCHE_NEG | TCHE_ONE | TCHE_TAP));
+    TCH_AT(220, 22, 20, 22, TCH_ENC, TCHE(ENC_PRESETS, 255, TCHE_ONE | TCHE_TAP));
     {
         int32_t sc = 2, w;
         while (sc > 1 && gtextw(TR(SP_CAT_T[pu.cat]), sc) > (pu.cat >= PC_ROCK_N ? 74 : 92)) sc--;
@@ -433,7 +456,7 @@ static void shop_draw(void)
         gtext(176 - w / 2 + (pu.cat >= PC_ROCK_N ? 14 : 0), 28 + (10 - 5 * sc) / 2, TR(SP_CAT_T[pu.cat]), cc, sc);
     }
     for (i = 0; i < PC_N; i++) grect(176 - PC_N * 5 + i * 10 + 2, 43, 6, i == pu.cat ? 3 : 1, i == pu.cat ? cc : th->mute);
-    gfit(176, 56, 120, it->name, th->text, ts(2, 3));
+    gfit(176, 56, 120, TRE(it->name), th->text, ts(2, 3));
     y = 56 + 5 * ts(2, 3) + 8;
     if (owned) {
         int worn = it->cat < PC_ROCK_N ? pf.eq[it->cat] == it->kind : 0;
@@ -449,6 +472,8 @@ static void shop_draw(void)
     }
     /* the foot: what PLAY does here (or that the tickets are short), and how to leave */
     yf = gfoot(238, TR(T_SH_CLOSE), th->mute, th->bg, 1);
+    TCH_AT(0, yf - 1, AC_W, 239 - yf, TCH_BTN, BTN_EDIT);   /* (touch: its foot, "EDIT: CLOSE"; over it, what PLAY does: PLAY) */
+    TCH_AT(0, yf - 3 - gblock_h(232, TR(T_SH_BUY), a), AC_W, gblock_h(232, TR(T_SH_BUY), a) + 2, TCH_IF(pu.poor_t <= 0 && (!owned || (it->cat < PC_ROCK_N && pf.eq[it->cat] != it->kind)), TCH_BTN), BTN_PLAY);
     if (pu.poor_t > 0) yf = gfoot(yf - 1, TR(T_SH_POOR), th->caps[0], th->bg, a);
     else if (!owned) yf = gfoot(yf - 1, TR(T_SH_BUY), th->pad, th->bg, a);
     else if (it->cat >= PC_ROCK_N) { galpha(pu.keys_t > 0 ? 150 + ipulse(tm, 500) * 106 / 256 : 256); yf = gfoot(yf - 1, TR(T_SH_KEYS), pu.keys_t > 0 ? th->caps[3] : th->pad, th->bg, a); galpha(256); }
@@ -460,6 +485,8 @@ static void shop_draw(void)
         const pf_item_t *r = pf_item(pu.cat, i);
         int32_t sel = i == pu.row[pu.cat], own = pf_owned(r->cat, r->kind), sc = a, xr = 228;
         if (sel) { grect(4, y, 232, rh - 1, th->panel); gbox(4, y, 232, rh - 1, cc); if (pu.poor_t > 1000) gbox(5, y + 1, 230, rh - 3, th->caps[0]); }
+        /* (touch: a thing tapped is tried on; tapped again, PLAY: bought, or put on) */
+        TCH_AT(4, y, 232, rh - 1, TCH_LINE, TCHL(i, sel, ENC_SELECT, ENC_SELECT, sel ? BTN_PLAY : TCH_NOBTN, 0));
         if (!own) {
             dnum(b, r->price);
             gtextr(xr, y + (rh - 1 - 5 * a) / 2 + 1, b, pf.tickets >= r->price ? (sel ? th->text : th->mute) : th->caps[0], a);
@@ -506,6 +533,7 @@ static __attribute__((noinline)) int pu_tick(int32_t dt)
 }
 static __attribute__((noinline)) void pu_draw(void)
 {
+    TCH_COVER();                                  /* (touch: over the game, only the profile's screens) */
     switch (pu.on) {
     case PU_NAME: name_draw(); break;
     case PU_HELLO: hello_draw(); break;

@@ -5,7 +5,8 @@
  *
  * THE CATALOGUE, AND HOW TO ADD TO IT
  * Everything that can be unlocked is one line of PF_ITEMS: its shelf (PC_...), its kind (its number on that shelf, from
- * 0 up, never reused), its price in tickets (0: everyone has it) and its name (names are names: not translated).
+ * 0 up, never reused), its price in tickets (0: everyone has it) and its name in English (the packs translate it, found
+ * by its English: TRE(it->name), and tools/gen_lang.py puts each name in the .po files as "item: NAME").
  * What is owned is kept as one bit an item, the bit's number being shelf * 16 + kind, so a save stays good when lines
  * are added: put a new line at the end of its shelf with the next kind (up to 16 a shelf), and give it a picture or a
  * sound where its shelf's are made:
@@ -53,7 +54,7 @@ static const col_t PF_KCOL[8] = {0, AC_RGB(255, 96, 190), AC_RGB(255, 140, 40), 
 
 /* ---------------------------------------------------------------- what is kept */
 #define PF_NAME_MAX 12
-enum { PF_NAMED = 1, PF_TOLD_TIX = 2, PF_TOLD_NAME = 4, PF_BT = 8 };
+enum { PF_NAMED = 1, PF_TOLD_TIX = 2, PF_TOLD_NAME = 4, PF_BT = 8, PF_TOLD_BUY = 16 };
 enum { PF_ONCE_BT = 1, PF_ONCE_HOME = 2 };   /* PF_ONCE_HOME << m: machine m's HOME (how it is played) opened */
 typedef struct {
     uint8_t ver, flags, mach_done, once;         /* mach_done: a bit for each machine a round has been finished on; once:
@@ -64,10 +65,19 @@ typedef struct {
     uint8_t own[16];                             /* a bit an item: shelf * 16 + kind */
     uint8_t eq[PC_ROCK_N];                       /* what Rock wears: a kind for each of his four shelves */
     uint8_t zone[4][4];                          /* what each key colour wears: light, effect, voice, jump */
-    uint8_t rsv[20];                             /* (room for more without another size of save) */
+    uint8_t bought;                              /* 1 + shelf * 16 + kind: the last thing bought before the Hat has
+                                                    complimented one (PF_TOLD_BUY); 0, nothing yet */
+    uint8_t rsv[19];                             /* (room for more without another size of save) */
 } prof_save_t;
 static prof_save_t pf;
 static uint8_t pf_dirty;                         /* something here changed: arcave.c saves */
+/* KEEP AS A SONG (ac_profrec.h): the jukebox's record screen and the pool open it over themselves */
+enum { KS_TAKE = 1, KS_LOOP = 2 };
+static void ks_open(int src);
+static int ks_tick(void);                        /* 1: it is up, and took this frame's buttons and knobs */
+static int ks_up(void);
+static void ks_draw(void);
+static uint32_t pr_other_n(void);                /* the profile's things only other games know (the card) */
 
 static int pf_cat_n(int cat) { int32_t i, n = 0; for (i = 0; i < PF_NITEM; i++) if (PF_ITEMS[i].cat == cat) n++; return n; }
 static const pf_item_t *pf_item(int cat, int kind)
@@ -107,6 +117,7 @@ static void pf_check(void)
                                                     on by default: on, once (turned off after this, it stays off) */
     pf.name[PF_NAME_MAX] = 0;
     for (i = 0; i < PF_NAME_MAX && pf.name[i]; i++) if (pf.name[i] < ' ' || pf.name[i] > 'Z') pf.name[i] = '?';
+    if (pf.bought && ((pf.bought - 1) >> 4 >= PC_N || !pf_owned((pf.bought - 1) >> 4, (pf.bought - 1) & 15))) pf.bought = 0;
     for (i = 0; i < PC_ROCK_N; i++) if (!pf_owned(i, pf.eq[i])) pf.eq[i] = 0;
     for (z = 0; z < 4; z++) for (i = 0; i < 4; i++) if (!pf_owned(PC_ROCK_N + i, pf.zone[z][i])) pf.zone[z][i] = 0;
 }
@@ -160,17 +171,19 @@ static void pf_round_done(int which) { if (!(pf.mach_done >> which & 1u)) { pf.m
  * shows HOME in a box); pf_home_read: its HOME opened, or a game started on it */
 static int pf_home_new(int m) { return !(pf.mach_done >> m & 1u) && !(pf.once & (PF_ONCE_HOME << m)); }
 static void pf_home_read(int m) { if (!(pf.once & (PF_ONCE_HOME << m))) { pf.once |= (uint8_t)(PF_ONCE_HOME << m); pf_dirty = 1; } }
-/* what the Hat is waiting to say: 1 the tickets and EDIT, 2 the settings and a name for Rock; 0 nothing */
+/* what the Hat is waiting to say: 1 the tickets and EDIT, 2 the settings and a name for Rock, 3 how well the thing
+   just bought suits Rock (once: after the first thing bought); 0 nothing */
 static int pf_hat_due(void)
 {
     int n = (pf.mach_done & 1) + (pf.mach_done >> 1 & 1) + (pf.mach_done >> 2 & 1);
     if (n >= 1 && !(pf.flags & PF_TOLD_TIX)) return 1;
+    if (pf.bought && !(pf.flags & PF_TOLD_BUY)) return 3;
     if (n >= 2 && !pf_named() && !(pf.flags & PF_TOLD_NAME)) return 2;
     return 0;
 }
 static void pf_hat_told(int which)
 {
-    pf.flags |= which == 1 ? PF_TOLD_TIX : PF_TOLD_NAME; pf_dirty = 1;
+    pf.flags |= which == 1 ? PF_TOLD_TIX : which == 2 ? PF_TOLD_NAME : PF_TOLD_BUY; pf_dirty = 1;
 #ifdef DINGHY_HOST
     printf("%6u ms  the Hat tells: %d\n", fm1_ms, which);
 #endif

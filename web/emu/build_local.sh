@@ -10,6 +10,7 @@ O=build/emu-local
 mkdir -p "$O"
 python3 tools/gen_tables.py >/dev/null
 python3 tools/gen_course.py >/dev/null
+python3 tools/gen_lang.py >/dev/null
 "${EMCC:-emcc}" -O2 -std=gnu99 -w '-DAPP_VER="local"' -DAC_TEST_DUO=0 '-Dsection(x)=' -Ifirmware/gen -Ifirmware/src/arcave --no-entry \
     -sSTANDALONE_WASM -sSTACK_SIZE=262144 -sINITIAL_MEMORY=4194304 -sFILESYSTEM=0 -o "$O/fm-arcave.wasm" web/emu/web_host.c
 sed -e "s/@VERSION@/local/g" -e "s/@CTRLONLY@/1/g" -e "s|\.\./site\.css|site.css|" web/emu/index.html > "$O/index.html"

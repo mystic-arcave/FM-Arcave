@@ -274,8 +274,13 @@ static int sector_load(uint32_t at, void *p, uint32_t n)
 static int settings_load(void *p, uint32_t n) { return sector_load(SETTINGS_AT, p, n); }
 static int settings_save(const void *p, uint32_t n) { return area_save(SETTINGS_AT, 1u, STORE_MAGIC, p, n); }
 /* (with Bluetooth, the FM-1: the last blob is the platform's, bt.c's record) */
-static int blob_load(uint32_t i, void *p, uint32_t n) { return i < NBLOB - FELUCCA_BT ? sector_load(BLOBS_AT + i * 0x1000u, p, n) : -1; }
-static int blob_save(uint32_t i, const void *p, uint32_t n) { return i < NBLOB - FELUCCA_BT ? area_save(BLOBS_AT + i * 0x1000u, 1u, STORE_MAGIC, p, n) : -1; }
+/* (an app with a language place, LANG_LEN below: its blobs are the place's, never a blob of their own) */
+#ifndef LANG_LEN
+#define LANG_LEN 0u
+#endif
+#define BLOB_OK(i) ((i) < NBLOB - FELUCCA_BT && (i) >= LANG_LEN / 0x1000u)
+static int blob_load(uint32_t i, void *p, uint32_t n) { return BLOB_OK(i) ? sector_load(BLOBS_AT + i * 0x1000u, p, n) : -1; }
+static int blob_save(uint32_t i, const void *p, uint32_t n) { return BLOB_OK(i) ? area_save(BLOBS_AT + i * 0x1000u, 1u, STORE_MAGIC, p, n) : -1; }
 /* slot i: SLOT_SECT sectors, up to SLOT_MAX bytes. slot_load reads straight into p (no buffer that big): on -1 p holds
  * rubbish, start afresh */
 #define SLOT_MAGIC 0x544F4C53u                  /* "SLOT" */
@@ -329,6 +334,63 @@ static int bank_runs(void)
     return !bank_blocked;
 }
 static void bank_mark(int in) { (void)bank_runs(); bank_crumb = in ? BANK_CRUMB : 0u; }
+/* ---- the language place (FM-ARCAVE's language packs, arcave/ac_lang.h): LANG_LEN bytes from the first blob, which the
+ * app says how many of (0: none), read in place through the plain XIP window as the bank is, erased and written by the
+ * sector. Its blobs are never blob_load / blob_save's (BLOB_OK above). An update never touches it (the loader writes
+ * the app area only) */
+_Static_assert(LANG_LEN % 0x1000u == 0u && LANG_LEN / 0x1000u + 2u <= NBLOB, "the language place takes the blobs but the last two");
+static const uint8_t *lang_at(uint32_t off)
+{
+    if (!flash_ok || off >= LANG_LEN) return 0;
+    if (!bank_win) { fl_plain_window_init(); bank_win = 1; }
+    return (const uint8_t *)FL_XIP(BLOBS_AT + off);
+}
+static int lang_erase(uint32_t off)
+{
+    uint32_t took;
+    if (!flash_ok || off >= LANG_LEN || (off & 0xFFFu)) return -1;
+    fm1_wdt_feed();
+    return fl_erase4k(BLOBS_AT + off, &took);
+}
+static int lang_write(uint32_t off, const void *p, uint32_t n)
+{
+    if (!flash_ok || off > LANG_LEN || n > LANG_LEN - off) return -1;
+    return fl_write(BLOBS_AT + off, p, n);
+}
+/* ---- the Mystic Arcave profile's place (mystic_profile.h, docs/PROFILE.md): PROF_LEN bytes (the app says how many: 0
+ * none) from PROF_AT, between the end of FM-ARCAVE's bank and the update's staging area, which no update, no plain
+ * Dinghy firmware (its guard stops at the slots' end) and no bank of FM-ARCAVE writes. Read in place through the plain
+ * XIP window, erased and written by the sector, as the language place is */
+#ifndef PROF_LEN
+#define PROF_LEN 0u
+#endif
+#if PROF_LEN && !BOARD_SMK37
+#define PROF_AT 0xDD000u
+_Static_assert(PROF_AT % 0x1000u == 0u && PROF_AT >= SLOTS_AT + BANK_LEN && PROF_AT + PROF_LEN <= BANK_HI && BANK_HI <= FL_OTA_LO,
+               "the profile's place: after the bank, before the update's staging area, inside what the guard lets the app write");
+static const uint8_t *prof_at(uint32_t off)
+{
+    if (!flash_ok || off >= PROF_LEN) return 0;
+    if (!bank_win) { fl_plain_window_init(); bank_win = 1; }
+    return (const uint8_t *)FL_XIP(PROF_AT + off);
+}
+static int prof_erase(uint32_t off)
+{
+    uint32_t took;
+    if (!flash_ok || off >= PROF_LEN || (off & 0xFFFu)) return -1;
+    fm1_wdt_feed();
+    return fl_erase4k(PROF_AT + off, &took);
+}
+static int prof_write(uint32_t off, const void *p, uint32_t n)
+{
+    if (!flash_ok || off > PROF_LEN || n > PROF_LEN - off) return -1;
+    return fl_write(PROF_AT + off, p, n);
+}
+#else
+static const uint8_t *prof_at(uint32_t off) { (void)off; return 0; }
+static int prof_erase(uint32_t off) { (void)off; return -1; }
+static int prof_write(uint32_t off, const void *p, uint32_t n) { (void)off; (void)p; (void)n; return -1; }
+#endif
 #if BOARD_SMK37
 /* the store's owner (the kit's convention, store.h): our tag, load as ever; anything else (the stock settings,
  * another port's data) is cleared once and the tag written, before the audio starts */

@@ -1,0 +1,6 @@
+# Français from the FM-1's language place (FM1LANG=1 PACK=3 TLANG=3: no built-in packs, the French pack as if sent
+# before): the title and the wake line in French, as the built-in pack shows them
+4600 shot
+7800 shot
+8600 shot
+9000 end

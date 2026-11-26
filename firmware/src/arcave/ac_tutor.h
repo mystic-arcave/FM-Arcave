@@ -82,7 +82,7 @@ static void tp_run(int32_t dt, int32_t n, int32_t watch_ms, int info, void (*sta
     tp.prev = tp.pt; tp.pt += dt;
     tp.ev = imin(TP_LONG, tp.ev + dt); tp.kev = imin(TP_LONG, tp.kev + dt);
     if (tp.phase == TP_END) return;
-    if (BDOWN(BTN_PLAY)) { if (info) tp.done |= 1u << tp.step; snd_ui(79); tp_after(n); return; }   /* (OCT is the language, everywhere) */
+    if (BDOWN(BTN_PLAY)) { if (info) tp.done |= 1u << tp.step; snd_ui(79); tp_after(n); return; }   /* (OCT- and OCT+ are left alone: free outside the title) */
     if (tp.phase == TP_WATCH && info) {          /* only to watch: on at its end, or at once on a key, knob or button */
         uint32_t b = in.bdown & ~(1u << BTN_HOME | 1u << BTN_REC | 1u << BTN_OCT_UP | 1u << BTN_OCT_DOWN);
         if (tp.pt >= watch_ms || act || b) { tp.done |= 1u << tp.step; snd_ui(79); tp_after(n); }
@@ -420,8 +420,9 @@ static void tu_device(int grip, int turn, int32_t row, int32_t rf, int32_t age, 
             for (j = 0; j < tp.evk; j++) { if (KEY_IS_SHARP[j]) ns++; else nw++; }
             if (KEY_IS_SHARP[tp.evk]) { ps = TU_SHARP_AFTER[imin(ns, 10)]; as = tp.ev; aw = -1; } else { pw = nw; aw = tp.ev; as = -1; }
         }
-        for (k = 0; k < 16; k++) tu_key(x0 + 11 + k * 8, y0 + 69, row & 1, k == pw ? aw : -1, c);
-        for (k = 0; k < 11; k++) tu_key(x0 + 15 + TU_SHARP_AFTER[k] * 8, y0 + 54, (row & 2) != 0, TU_SHARP_AFTER[k] == ps ? as : -1, c);
+        /* (touch: the drawn keys are the keys, at your turn and in the demo alike) */
+        for (k = 0; k < 16; k++) { tu_key(x0 + 11 + k * 8, y0 + 69, row & 1, k == pw ? aw : -1, c); TCH_AT(x0 + 11 + k * 8 - 1, y0 + 68, 8, 15, TCH_KEY, R_LOW[k]); }
+        for (k = 0; k < 11; k++) { tu_key(x0 + 15 + TU_SHARP_AFTER[k] * 8, y0 + 54, (row & 2) != 0, TU_SHARP_AFTER[k] == ps ? as : -1, c); TCH_AT(x0 + 15 + TU_SHARP_AFTER[k] * 8 - 1, y0 + 53, 8, 15, TCH_KEY, R_TOP[k]); }
     }
     if (tu_blinking() && (tu_blink_what & 3)) {   /* the row to use, flashing, an arrow either side of it pointing in */
         int32_t top = tu_blink_what == 2, ry = top ? y0 + 54 : y0 + 69, xy[6];
@@ -430,6 +431,13 @@ static void tu_device(int grip, int turn, int32_t row, int32_t rf, int32_t age, 
         xy[0] = x0 - 12; xy[1] = ry + 1; xy[2] = x0 - 3; xy[3] = ry + 6; xy[4] = x0 - 12; xy[5] = ry + 11; gpoly(xy, 3, c);
         xy[0] = x0 + 162; xy[2] = x0 + 153; xy[4] = x0 + 162; gpoly(xy, 3, c);
     }
+    /* (touch: the drawn knobs, all but MASTER and ALGORITHM, each a ring dragged round as its knob) */
+    TCH_AT(x0 + KN[1][0] - 12, y0 + KN[1][1] - 12, 24, 24, TCH_RING, TCHR(x0 + KN[1][0], y0 + KN[1][1], 4, ENC_SELECT, 24));
+    TCH_AT(x0 + KN[2][0] - 12, y0 + KN[2][1] - 12, 24, 24, TCH_RING, TCHR(x0 + KN[2][0], y0 + KN[2][1], 4, ENC_PRESETS, 24));
+    TCH_AT(x0 + KN[4][0] - 12, y0 + KN[4][1] - 12, 24, 24, TCH_RING, TCHR(x0 + KN[4][0], y0 + KN[4][1], 4, ENC_KNOB1, 24));
+    TCH_AT(x0 + KN[5][0] - 12, y0 + KN[5][1] - 12, 24, 24, TCH_RING, TCHR(x0 + KN[5][0], y0 + KN[5][1], 4, ENC_KNOB2, 24));
+    TCH_AT(x0 + KN[6][0] - 12, y0 + KN[6][1] - 12, 24, 24, TCH_RING, TCHR(x0 + KN[6][0], y0 + KN[6][1], 4, ENC_KNOB3, 24));
+    TCH_AT(x0 + KN[7][0] - 12, y0 + KN[7][1] - 12, 24, 24, TCH_RING, TCHR(x0 + KN[7][0], y0 + KN[7][1], 4, ENC_KNOB4, 24));
     /* the hand on the knob: it twists the knob a little way, lets go and takes a new hold, again and again */
     kx = x0 + KN[kn][0]; ky = y0 + KN[kn][1];
     if (turn) {
@@ -650,6 +658,8 @@ static void tp_foot(int n, uint32_t tm)
 {
     static const int ID[3] = {T_HELP_RETURN, T_TU_SKIP, T_REC_BACK};
     uint32_t f = (tm / 3000u) % (uint32_t)n;
+    /* (touch: the foot is the button it names just now; at the end, HOME) */
+    TCH_AT(0, 222, AC_W, 18, TCH_BTN, tp.phase == TP_END || f == 0u ? BTN_HOME : f == 1u ? BTN_PLAY : BTN_REC);
     if (tp.phase == TP_END) {                    /* all done: only the way back, large, under the ticks */
         int32_t a = ts(2, 3);
         galpha(170 + ipulse(tm, 1400) * 86 / 256);
@@ -690,6 +700,7 @@ static void tutor_draw(void)
     } else age = tu_tap(step, u, &row);
     c = st->act == TA_ROLL ? th->caps[0] : st->act == TA_JUMP ? th->pad : st->act == TA_SWAP ? th->caps[3] : th->caps[row == 2 ? 4 : 2];
     grect(0, 0, AC_W, AC_H, th->bg);
+    TCH_AT(0, 0, AC_W, AC_H, TCH_IF(!live, TCH_SWIPE), TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_PLAY), 0));   /* (touch: while it is shown, a tap skips it, as PLAY) */
     for (k = 0; k < 22; k++) gp((int32_t)(ihash((uint32_t)k * 7u + 3u) % 240u), (int32_t)(ihash((uint32_t)k * 13u + 5u) % 60u), th->mute);
     gclip_y1 = TU_SCENE_H;
     if (st->act == TA_JUMP) tu_scene_jump(u, tm); else tu_scene_roll(step, u, loops, tm);

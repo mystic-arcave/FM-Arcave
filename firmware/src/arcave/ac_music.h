@@ -5,7 +5,8 @@
  * key, C major pentatonic (A minor pentatonic is the same five), so FM-1s on different tunes still agree. The little
  * sounds of the games stay in C major pentatonic, which sits inside every one of the keys. Runs in the audio interrupt. */
 
-enum { MUS_OFF, MUS_INTRO, MUS_JUKE, MUS_LESSON, MUS_ROLL };   /* MUS_ROLL: the course's own piece (ac_rollmus.h) */
+enum { MUS_OFF, MUS_INTRO, MUS_JUKE, MUS_LESSON, MUS_ROLL, MUS_SONG };   /* MUS_ROLL: the course's own piece (ac_rollmus.h); MUS_SONG: MY SONG 1 or 2 (ac_profrec.h) */
+static void mus_song_tick(uint32_t tick);
 static volatile uint8_t mus_mode = MUS_OFF, mus_track;
 
 static const uint8_t SC_PEN[5] = {0, 2, 4, 7, 9}, SC_MPEN[5] = {0, 3, 5, 7, 10};
@@ -371,6 +372,7 @@ static void mus_lesson(uint32_t step)
 static void mus_roll(uint32_t step);             /* ac_rollmus.h: the roll's piece */
 static void mus_tick(uint32_t tick)
 {
+    if (mus_mode == MUS_SONG) { mus_song_tick(tick); return; }   /* (a song's notes fall on any tick) */
     if (tick % TICKS_STEP) return;
     if (mus_mode == MUS_INTRO) mus_intro(tick / TICKS_STEP);
     else if (mus_mode == MUS_ROLL) mus_roll(tick / TICKS_STEP);
@@ -426,4 +428,12 @@ static void snd_keys(uint32_t down, int32_t up12)   /* every key just pressed, i
 #endif
         }
 }
-static void snd_ui(int32_t n) { sfx(n, 0, 120, W_TRI, 2600, 3, 40); }
+/* the blip of a menu or a button. ui_quiet: the music room with its UI SOUNDS off (arcave.c sets it every frame) */
+static uint8_t ui_quiet;
+static void snd_ui(int32_t n)
+{
+#ifdef DINGHY_HOST
+    if (ui_quiet) printf("%6u ms  ui sound %d kept quiet\n", fm1_ms, (int)n);
+#endif
+    if (!ui_quiet) sfx(n, 0, 120, W_TRI, 2600, 3, 40);
+}

@@ -46,6 +46,9 @@ h2+p{margin-top:16px;color:var(--mute)}
 .btn.warn:hover{border-color:var(--amber);color:var(--amber)}
 .none{margin-top:30px;padding:26px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--mute)}
 .how{margin-top:30px}
+.bk .ticks{display:flex;flex-wrap:wrap;gap:8px 22px;font:400 12px/1.6 var(--pix);letter-spacing:.06em;color:var(--text)}
+.bk .ticks label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.bk .ticks input{accent-color:var(--opal);width:16px;height:16px}
 .how th{width:210px;color:var(--text);padding-top:13px}
 .how td{color:var(--mute)}
 @media (max-width:720px){
@@ -60,7 +63,7 @@ h2+p{margin-top:16px;color:var(--mute)}
 <div class="wrap">
 <header class="top">
   <a class="name" href="../">FM-ARCAVE</a>
-  <nav><a href="../emu/">PLAY</a><a href="../install/">INSTALL</a><a href="../link/">LINK</a><a href="../machines/">MACHINES</a><a href="./" aria-current="page">SAVES</a><a href="https://github.com/mystic-arcave/FM-Arcave">SOURCE</a></nav>
+  <nav><a href="../emu/">PLAY</a><a href="../install/">INSTALL</a><a href="../link/">LINK</a><a href="../machines/">MACHINES</a><a href="../languages/">LANGUAGES</a><a href="./" aria-current="page">SAVES</a><a href="https://github.com/mystic-arcave/FM-Arcave">SOURCE</a></nav>
 </header>
 <main>
 <div class="lead">
@@ -82,6 +85,17 @@ h2+p{margin-top:16px;color:var(--mute)}
 </div>
 
 <section>
+  <p class="kicker">Your rock</p>
+  <h2>One rock for every Mystic Arcave game</h2>
+  <p>Your rock (its name, its look, everything bought in the gift shop, its tickets and crystals) and the two songs you keep with it live on the FM-1 in a place of their own, apart from the game's progress. Another Mystic Arcave game finds them there. Back the rock up on its own, and put it back on its own: the story and the scores stay as they are.</p>
+  <div class="cta">
+    <button class="btn" id="r-usb">BACK UP MY ROCK</button>
+    <button class="btn" id="r-bt">BACK UP MY ROCK (BLUETOOTH)</button>
+    <button class="btn" id="r-browser">BACK UP THE BROWSER'S ROCK</button>
+  </div>
+</section>
+
+<section>
   <p class="kicker">In this browser</p>
   <h2>Your backups</h2>
   <p>Kept in this browser only. Clearing the browser's site data removes them, so DOWNLOAD the ones that matter.</p>
@@ -98,6 +112,7 @@ h2+p{margin-top:16px;color:var(--mute)}
     <tr><th>AUTOMATIC</th><td>A copy is also made each time an FM-1 joins the PLAY page, and before FORGET THE SAVE there. The newest eight automatic copies are kept; the ones you make yourself stay until you delete them.</td></tr>
     <tr><th>OTHER VERSIONS</th><td>A backup from an older FM-ARCAVE goes onto a newer one: it is brought up to date on the way, as the FM-1 does itself after an update. A backup from a newer version needs the FM-1 updated first, on the <a href="../install/">INSTALL</a> page.</td></tr>
     <tr><th>ON THE FM-1 ITSELF</th><td>An FM-1 with an FM-ARCAVE newer than 0.28 also keeps a spare copy of its save, made each time it is switched on. If a save is ever cut short by the power going, it starts from the spare and says so.</td></tr>
+    <tr><th>YOUR ROCK</th><td>A backup of the game's save holds the rock as it was then, but putting it back leaves the rock on the FM-1 as it is: the rock has its own backup. PUT BACK on a rock replaces the rock, and the songs you tick replace the FM-1's; a song not ticked stays. It needs an FM-ARCAVE with the rock's own place (newer than 0.29).</td></tr>
     <tr><th>THE FILE</th><td>A small text file (JSON) that holds the save and a checksum. It is yours: copy it, send it to another computer, open it here again.</td></tr>
   </table>
 </section>
@@ -106,7 +121,8 @@ h2+p{margin-top:16px;color:var(--mute)}
 </main>
 </div>
 <script type="module">
-import { Backups, Game, Fm1Save, fit, toFile, fromFile, fileName, b64, unb64, looksLikeSave, SAVE_KEY, STORY, played } from "../emu/saves.js";
+import { Backups, Game, Fm1Save, fit, toFile, fromFile, fileName, b64, unb64, looksLikeSave, SAVE_KEY, STORY, played,
+  PROF_KEY, MP, readPlace, packRock, rockAbout, rockPieces } from "../emu/saves.js";
 import { bleAccess } from "../emu/remote.js";
 import { BlePorts, bleSay } from "../emu/ble.js";
 const $ = (id) => document.getElementById(id);
@@ -128,6 +144,14 @@ const FROM = { fm1: "From an FM-1", browser: "From the browser's game", file: "F
 
 // ---------------------------------------------------------------- the list
 function facts(a) {
+  if (a && a.rock) {                              // (a rock backup)
+    if (!a.ok) return a.newer ? ["SAVED BY A NEWER MYSTIC ARCAVE GAME THAN THIS PAGE: KEPT WHOLE, NOT READ"] : ["THIS PAGE CANNOT READ WHAT IS IN IT"];
+    const f = [a.tickets + (a.tickets === 1 ? " TICKET" : " TICKETS"), a.owned + (a.owned === 1 ? " THING" : " THINGS") + " BOUGHT"];
+    if (a.crystals) f.push(a.crystals + (a.crystals === 1 ? " CRYSTAL" : " CRYSTALS"));
+    a.songs.forEach((n, i) => { if (n) f.push("SONG " + (i + 1) + ": " + n); });
+    if (a.other) f.push("+" + a.other + " FROM OTHER GAMES");
+    return f;
+  }
   if (!a || !a.ok) return a && a.newer ? ["FROM A NEWER FM-ARCAVE THAN THIS PAGE: KEPT WHOLE, NOT READ"] : ["THIS PAGE CANNOT READ WHAT IS IN IT"];
   const f = [STORY[a.story] || STORY[0], played(a.played) + " PLAYED", a.tickets + (a.tickets === 1 ? " TICKET" : " TICKETS")];
   if (a.crystals) f.push(a.crystals + (a.crystals === 1 ? " CRYSTAL" : " CRYSTALS"));
@@ -137,6 +161,7 @@ function facts(a) {
 function row(b) {
   const li = el("li", "bk"), a = b.about;
   const left = el("div"), h = el("h3", "", who(a));
+  if (b.kind === "rock") h.appendChild(el("span", "tag", "ROCK"));
   if (b.auto) h.appendChild(el("span", "tag", "AUTOMATIC"));
   left.appendChild(h);
   left.appendChild(el("p", "facts" + (a && a.ok ? "" : " dim"), facts(a).join(" · ")));
@@ -153,9 +178,22 @@ function row(b) {
     for (const [label, cls, fn] of choices) d.appendChild(btn(label, cls, () => { ask.hidden = true; if (fn) fn(); }));
     ask.appendChild(d); ask.hidden = false; d.firstChild.focus();
   };
-  acts.appendChild(btn("PUT BACK", "", () => panel("Put this save back where? What is there now is copied into this list first. An FM-1 starts again from the save it is given; close the PLAY page before putting one into the browser's game.", [
+  if (b.kind === "rock") acts.appendChild(btn("PUT BACK", "", () => {
+    // which of its songs go too: each ticked one replaces the song in its place there; one not ticked stays as it is
+    panel("Put this rock back where? The rock there now is copied into this list first. Tick the songs that go with it: each replaces the song in its place there.", [
+      ["ON MY FM-1", "", () => putRock(b.id, "usb", ticks())], ["ON MY FM-1 (BLUETOOTH)", "", () => putRock(b.id, "bt", ticks())],
+      ["INTO THE BROWSER'S GAME", "", () => putRock(b.id, "browser", ticks())], ["CANCEL", "", null]]);
+    const t = el("div", "ticks"), songs = (a && a.songs) || [null, null];
+    songs.forEach((n, i) => {
+      const l = el("label"), c = el("input"); c.type = "checkbox"; c.checked = !!n; c.disabled = !n; c.dataset.song = i;
+      l.append(c, document.createTextNode("SONG " + (i + 1) + ": " + (n || "NONE IN THIS BACKUP"))); t.appendChild(l);
+    });
+    ask.insertBefore(t, ask.lastChild);
+  }));
+  else acts.appendChild(btn("PUT BACK", "", () => panel("Put this save back where? What is there now is copied into this list first. An FM-1 starts again from the save it is given; close the PLAY page before putting one into the browser's game.", [
     ["ON MY FM-1", "", () => putBack(b.id, "usb")], ["ON MY FM-1 (BLUETOOTH)", "", () => putBack(b.id, "bt")],
     ["INTO THE BROWSER'S GAME", "", () => putBack(b.id, "browser")], ["CANCEL", "", null]])));
+  const ticks = () => [0, 1].map((i) => { const c = ask.querySelector(`input[data-song="${i}"]`); return !!(c && c.checked); });
   acts.appendChild(btn("DOWNLOAD", "", () => download(b)));
   acts.appendChild(btn("DELETE", "warn", () => panel("Delete this backup from this browser? It cannot be brought back, unless you downloaded it.", [
     ["KEEP IT", "", null], ["DELETE IT", "warn", () => { try { store.remove(b.id); } catch (e) {} draw(); say("Deleted."); }]])));
@@ -170,6 +208,13 @@ function draw() {
 }
 // a save kept in the list; what to tell of it
 async function keep(bytes, opts) {
+  if (opts.kind === "rock") {                    // (a rock: read here, not by the game)
+    const about = rockAbout(bytes);
+    if (!about.ok && !about.newer) throw new Error("unread");
+    const r = store.add(bytes, { ...opts, game: opts.game || VERSION, about });
+    draw();
+    return r;
+  }
   const about = await (await theGame()).about(bytes);
   if (!about.ok && !about.newer) throw new Error("unread");
   const r = store.add(bytes, { ...opts, game: opts.game || VERSION, about });
@@ -297,6 +342,81 @@ async function putBack(id, where) {
   finally { lock(false); }
 }
 
+// ---------------------------------------------------------------- the rock alone
+const browserProf = () => { try { const s = localStorage.getItem(PROF_KEY); if (s) { const b = unb64(s); if (b.length === MP.LEN) return b; } } catch (e) {} return null; };
+const rockOf = (place) => { const p = readPlace(place); return p.prof ? packRock(p.prof.bytes, p.songs && p.songs.bytes) : null; };
+// the FM-1's rock: its two records (protocol 5), with the link still open; null: said why (and let go)
+async function fm1Rock(o, via) {
+  if (!(o.f.r.proto >= 5)) {
+    o.f.close(); fm1Shut(via);
+    say("Your FM-1's FM-ARCAVE keeps the rock inside the game's save only. Update it on the INSTALL page to give the rock a place of its own; until then, back up the whole save above. Nothing was changed.", true);
+    return null;
+  }
+  const prof = await o.f.r.blob(116), songs = await o.f.r.blob(117);
+  return prof && prof.length ? packRock(prof, songs) : new Uint8Array(0);
+}
+async function backupRock(via) {
+  if (busy || !store) return;
+  lock(true);
+  try {
+    if (via === "browser") {
+      const r0 = rockOf(browserProf());
+      if (!r0) { say("The browser's game has no rock of its own yet: play a little on the PLAY page first.", true); return; }
+      const r = await keep(r0, { from: "browser", kind: "rock" });
+      say(r.fresh ? "Backed up the browser's rock: " + who(r.b.about) + "." : "This very rock is already backed up here (" + when(r.b.made) + ").");
+      return;
+    }
+    const o = await fm1Open(via);
+    if (!o) return;
+    const bytes = await fm1Rock(o, via);
+    if (!bytes) return;
+    o.f.close(); fm1Shut(via);
+    if (!bytes.length) { say("Your FM-1 has no rock of its own yet: it makes one the first time it saves after the update (play a little). Nothing was changed.", true); return; }
+    const r = await keep(bytes, { from: "fm1", kind: "rock" });
+    say(r.fresh ? "Backed up your rock: " + who(r.b.about) + ". Your FM-1 is back at its title, untouched." : "This very rock is already backed up here (" + when(r.b.made) + ").");
+  } catch (e) { say(sorry(e), true); }
+  finally { lock(false); }
+}
+async function putRock(id, where, ticked) {
+  if (busy || !store) return;
+  const bytes = store.bytes(id), b = store.get(id);
+  if (!bytes) return;
+  const pieces = rockPieces(bytes, ticked);
+  if (!pieces.length) { say("This backup holds no rock this page can read. Nothing was changed.", true); return; }
+  lock(true);
+  try {
+    if (where === "browser") {
+      const place = browserProf(), cur = place && rockOf(place);
+      const was = cur ? await keep(cur, { from: "browser", kind: "rock", auto: "before a rock was put back" }) : null;
+      const g = await theGame(), r = await g.rockPut(browserSave(), place || new Uint8Array(MP.LEN).fill(255), pieces);
+      if (r.r !== 1) { say(r.r === 4 ? "The browser's rock was saved by a newer Mystic Arcave game than this page: it cannot be replaced from here. Nothing was changed." : "This rock could not be put back: it is damaged. Nothing was changed.", true); return; }
+      localStorage.setItem(PROF_KEY, b64(r.place));
+      say("Done: " + who(b.about) + " is the browser's rock now. Open PLAY to carry on with it." + (was ? " " + before(was) : ""));
+      return;
+    }
+    const o = await fm1Open(where);
+    if (!o) return;
+    const cur = await fm1Rock(o, where);
+    if (!cur) return;
+    let was = null;
+    if (cur.length) {
+      try { was = await keep(cur, { from: "fm1", kind: "rock", auto: "before a rock was put back" }); }
+      catch (e) { o.f.close(); fm1Shut(where); say("The rock on your FM-1 now could not be copied into this list first, so nothing was changed. " + sorry(e), true); return; }
+    }
+    xfer("out");
+    say("Putting " + who(b.about) + " on your FM-1" + (where === "bt" ? " by Bluetooth: a few seconds" : "") + "... Keep it switched on.");
+    let r = 1;
+    for (const [kind, x] of pieces) { r = await o.f.r.sendPiece(kind, x); if (r !== 1) break; }
+    o.f.close(); fm1Shut(where);
+    if (r === 1) say("Done: " + who(b.about) + " is your FM-1's rock, and it is starting with it." + (was ? " " + before(was) : ""));
+    else say(r === 4 ? "Your FM-1's rock was saved by a newer Mystic Arcave game than it runs: update FM-ARCAVE on the INSTALL page first. Nothing was changed."
+      : r === 2 ? "A song in this backup is too long for a song's place on your FM-1. Untick it and try again." : "Your FM-1 did not keep it (it came through damaged). Try again.", true);
+  } catch (e) { fm1Shut(where); say(sorry(e), true); }
+  finally { lock(false); }
+}
+$("r-usb").addEventListener("click", () => backupRock("usb"));
+$("r-bt").addEventListener("click", () => backupRock("bt"));
+$("r-browser").addEventListener("click", () => backupRock("browser"));
 $("b-usb").addEventListener("click", () => backupFm1("usb"));
 $("b-bt").addEventListener("click", () => backupFm1("bt"));
 $("b-browser").addEventListener("click", async () => {
@@ -318,7 +438,7 @@ $("file").addEventListener("change", async () => {
   try {
     if (file.size > 65536) throw new Error("This is not an FM-ARCAVE save file.");
     const f = fromFile(await file.arrayBuffer());
-    const r = await keep(f.bytes, { from: "file", made: f.made, note: f.note, game: f.game });
+    const r = await keep(f.bytes, { from: "file", made: f.made, note: f.note, game: f.game, kind: f.kind });
     say(r.fresh ? "Opened " + file.name + ": " + told(r.b) + ". It is in the list; PUT BACK sends it to an FM-1 or into the browser's game."
       : "This very save is already in the list (" + when(r.b.made) + ").");
   } catch (e) { say(sorry(e), true); }

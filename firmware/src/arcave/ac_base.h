@@ -472,6 +472,16 @@ static void ac_input(void)
         if (in.kdown >> k & 1u) { in.hikey = (int32_t)k; in.hop = (KEY_IS_SHARP[k] || in.hop == HOP_BIG) ? HOP_BIG : HOP_MID; }
 }
 #define BDOWN(b) (in.bdown >> (b) & 1u)
+/* touch on the drawn screen (the browser build: web/emu/touch.h, docs/TOUCH.md). Each screen names its touchable places
+ * where it draws them: TCH_AT(x, y, w, h, kind, arg), and TCH_COVER() where what follows lies over all of it. On the
+ * FM-1 they are nothing: not a byte, their arguments never worked out (web/emu/touch_places.h has the kinds). Never put
+ * one under an if of its own: a place that is there only sometimes says so in its kind, TCH_IF(cond, kind), and a
+ * cover TCH_COVER_IF(cond) (an if with nothing in it still moved the FM-1's code about: 42 bytes in mach_draw) */
+#ifndef TCH_AT
+#define TCH_AT(x, y, w, h, kind, arg)
+#define TCH_COVER()
+#define TCH_COVER_IF(cond)
+#endif
 #define BHELD(b) (in.btn >> (b) & 1u)
 
 /* the battery. The platform gives the raw reading of the FM-1's battery divider (batt_raw, 0..1023, -1: none, as in a

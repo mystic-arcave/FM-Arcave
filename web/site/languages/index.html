@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FM-ARCAVE: languages</title>
+<meta name="description" content="Put FM-ARCAVE into your language: send a language pack to your FM-1 by USB or Bluetooth.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Silkscreen&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../site.css">
+<style>
+main{padding:clamp(36px,6vw,72px) 0 0}
+.lead h1{font-size:clamp(28px,4.6vw,48px);margin:14px 0 16px}
+.lead p{color:var(--mute)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.cta [hidden]{display:none}
+#status{margin-top:22px;min-height:38px;color:var(--text);max-width:72ch}
+#status.bad{color:var(--amber)}
+.xfer{display:grid;gap:10px;margin-top:22px;max-width:560px}
+.xfer[hidden]{display:none}
+.xfer-ends{display:flex;justify-content:space-between;gap:12px;font:400 11px/1 var(--pix);letter-spacing:.08em;color:var(--opal)}
+.xfer-bar{display:grid;grid-template-columns:repeat(32,1fr);gap:3px;height:18px}
+.xfer-bar i{border-radius:2px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line2);transition:background-color .25s cubic-bezier(.16,1,.3,1)}
+.xfer-bar i.lit{background:var(--opal);box-shadow:none}
+.xfer-bar.wait i{animation:xfer-wait 1.6s ease-in-out infinite;animation-delay:calc(var(--n) * 50ms)}
+@keyframes xfer-wait{0%,100%{background:var(--panel)}40%{background:var(--line2)}}
+@media (prefers-reduced-motion:reduce){.xfer-bar i{transition:none}.xfer-bar.wait i{animation:none}}
+h2+p{margin-top:16px;color:var(--mute)}
+.kicker+h2{margin-top:14px}
+section{margin-top:clamp(40px,6vw,64px)}
+section[hidden]{display:none}
+#holds{font:400 13px/1.6 var(--pix);letter-spacing:.06em;color:var(--text);margin-top:18px}
+#holds small{color:var(--mute)}
+.packs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px;margin-top:30px}
+.pack{border-top:2px solid var(--line2);padding-top:16px;display:grid;gap:10px;align-content:start}
+.pack h3{font:400 22px/1.1 var(--pix);letter-spacing:.06em;color:var(--text)}
+.pack .n{font:400 11px/1.5 var(--pix);letter-spacing:.1em;color:var(--mute)}
+.pack.here{border-top-color:var(--opal)}
+.pack.here .n.on{color:var(--opal)}
+.pack .btn{justify-content:center;width:100%}
+.how-t{margin-top:30px}
+.how-t th{width:210px;color:var(--text);padding-top:13px}
+.how-t td{color:var(--mute)}
+@media (max-width:820px){.how-t th{width:auto;display:block;border-bottom:0;padding-bottom:0}.how-t td{display:block}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="name" href="../">FM-ARCAVE</a>
+  <nav><a href="../emu/">PLAY</a><a href="../install/">INSTALL</a><a href="../link/">LINK</a><a href="../machines/">MACHINES</a><a href="./" aria-current="page">LANGUAGES</a><a href="../save/">SAVES</a><a href="https://github.com/mystic-arcave/FM-Arcave">SOURCE</a></nav>
+</header>
+<main>
+<div class="lead">
+  <p class="kicker">Languages</p>
+  <h1>FM-ARCAVE in your language</h1>
+  <p>English is built into FM-ARCAVE. Every other language is a small pack your FM-1 keeps beside the firmware, one at a time: send it from here by USB or Bluetooth, and the FM-1 starts again in that language. The game on the <a href="../emu/">PLAY</a> page has every language already.</p>
+  <div class="cta" id="doors">
+    <button class="btn on" id="d-usb">MY FM-1</button>
+    <button class="btn" id="d-bt">MY FM-1 (BLUETOOTH)</button>
+    <button class="btn" id="d-done" hidden>DONE: LET IT GO</button>
+  </div>
+  <div class="xfer" id="xfer" hidden>
+    <div class="xfer-ends"><span>THIS BROWSER</span><span>YOUR FM-1</span></div>
+    <div class="xfer-bar" id="xfer-bar" role="progressbar" aria-label="The language pack on its way" aria-valuemin="0" aria-valuemax="100"></div>
+  </div>
+  <p id="status" class="status" role="status">By USB: plug your FM-1 in, switched on, with FM-ARCAVE running. By Bluetooth: switch Bluetooth on in its settings (GLO) first.</p>
+</div>
+
+<section id="fm1" hidden>
+  <p class="kicker">Your FM-1</p>
+  <h2>What it holds</h2>
+  <p id="holds"></p>
+  <div class="cta"><button class="btn" id="d-empty">BACK TO ENGLISH ONLY</button></div>
+</section>
+
+<section>
+  <p class="kicker">The packs</p>
+  <h2>Choose a language</h2>
+  <div class="packs" id="packs"><p>Loading the list of packs...</p></div>
+</section>
+
+<section>
+  <p class="kicker">How it works</p>
+  <h2>A pack, beside the firmware</h2>
+  <table class="how-t">
+    <tr><th>ONE AT A TIME</th><td>The FM-1 keeps one language pack, about 16 KB. English is always there beside it: in the settings (GLO), the LANGUAGE line with the globe turns between the two, and so do OCT- and OCT+ on the title. Another language replaces the pack.</td></tr>
+    <tr><th>SENDING</th><td>The pack goes over the same link PLAY WITH MY FM-1 uses: about ten seconds by USB, under a minute by Bluetooth. The FM-1 checks every byte before it uses any; a pack cut off on the way is never used, and the FM-1 shows English until it is sent again.</td></tr>
+    <tr><th>UPDATES</th><td>Updating FM-ARCAVE keeps the pack. Texts newer than the pack show in English until a newer pack is sent: the list above says whether the pack your FM-1 holds was made for its firmware. The INSTALL page sends one with every install.</td></tr>
+    <tr><th>YOUR SAVE</th><td>The language you chose is in your save. A save carried to an FM-1 without that pack shows English there, and a card with the globe, every language's name and a code that leads here.</td></tr>
+    <tr><th>TRANSLATE</th><td>Each language is one file a translator can open in any translation tool, no programming needed. <a href="https://github.com/mystic-arcave/FM-Arcave/blob/main/docs/LANGUAGES.md">docs/LANGUAGES.md</a> tells how to correct a translation or add a language.</td></tr>
+  </table>
+</section>
+
+<footer class="foot"><p>FM-ARCAVE is free software, GPL-3.0-only. Sending writes only to the FM-1's language place: six sectors of its flash kept for the pack.</p></footer>
+</main>
+</div>
+<script type="module">
+import { Fm1Langs, parsePack, fitNote, ourPacks, WHY } from "../emu/langs.js";
+import { bleAccess } from "../emu/remote.js";
+import { BlePorts, bleSay } from "../emu/ble.js";
+const $ = (id) => document.getElementById(id);
+const XN = 32, segs = [];
+for (let i = 0; i < XN; i++) { const s = document.createElement("i"); s.style.setProperty("--n", i); $("xfer-bar").appendChild(s); segs.push(s); }
+function say(text, bad) { $("status").textContent = text; $("status").classList.toggle("bad", !!bad); }
+let index = null, langs = null, midi = null, ble = null, btPort = null, btAcc = null, busy = false;
+const cache = {};
+
+function progress(frac) {
+  $("xfer").hidden = frac === undefined;
+  if (frac === undefined) return;
+  const n = frac === null ? 0 : Math.floor(Math.min(1, frac) * XN);
+  $("xfer-bar").classList.toggle("wait", frac === null);
+  if (frac === null) $("xfer-bar").removeAttribute("aria-valuenow"); else $("xfer-bar").setAttribute("aria-valuenow", Math.floor(frac * 100));
+  segs.forEach((s, i) => s.classList.toggle("lit", i < n));
+}
+function lock(on) { busy = on; for (const b of document.querySelectorAll("button")) b.disabled = on; }
+setInterval(() => { if (langs) langs.tick(); if (langs && langs.state === "off" && !busy) shut("The link to your FM-1 broke. It is playing its own game again. Connect again to carry on.", true); }, 20);
+
+function holds() {
+  const i = langs && langs.info;
+  if (!i) return "";
+  if (!i.pack) return "No pack: English only.";
+  return `${i.pack.name} (${fitNote(i.pack, i.texts)})` + (i.shown === i.pack.num ? ". It is playing in it." : ". It is set to English just now.");
+}
+function draw() {
+  const box = $("packs");
+  if (!index) return;
+  box.textContent = "";
+  for (const p of ourPacks(index)) {
+    const here = langs && langs.info && langs.info.pack && langs.info.pack.num === p.number;
+    const a = document.createElement("article"); a.className = "pack" + (here ? " here" : ""); a.lang = p.tag;
+    const h = document.createElement("h3"); h.textContent = p.name; a.appendChild(h);
+    const n = document.createElement("p"); n.className = "n" + (here ? " on" : "");
+    n.textContent = (here ? "ON YOUR FM-1 · " : "") + `${p.translated} OF ${p.of} TEXTS · ${Math.round(p.bytes / 1024)} KB`;
+    a.appendChild(n);
+    const b = document.createElement("button"); b.className = "btn" + (langs ? " on" : "");
+    b.textContent = langs ? (here ? "SEND AGAIN" : "SEND TO MY FM-1") : "CONNECT FIRST";
+    b.disabled = !langs || busy;
+    b.addEventListener("click", () => send(p));
+    a.appendChild(b);
+    box.appendChild(a);
+  }
+  if (langs) $("holds").textContent = holds();
+}
+function shut(text, bad) {
+  const p = btPort;
+  if (langs) langs.close();
+  langs = null; btPort = null; btAcc = null;
+  if (p) setTimeout(() => ble.remove(p), 600);
+  progress();
+  $("fm1").hidden = true; $("d-done").hidden = true; $("d-usb").hidden = false; $("d-bt").hidden = false;
+  if (text) say(text, bad);
+  draw();
+}
+
+async function connect(how) {
+  if (busy || langs) return;
+  lock(true);
+  try {
+    let access;
+    if (how === "usb") {
+      try { midi = midi || await navigator.requestMIDIAccess(); }
+      catch (e) { say("This browser gave no MIDI access: Chrome and Edge have it, Safari does not.", true); return; }
+      access = midi;
+      say("Looking for your FM-1: plug it in by USB, switched on, with FM-ARCAVE running.");
+    } else {
+      ble = ble || new BlePorts({ message: (p, d, t) => { if (btAcc && p === btPort) btAcc.heard(d, t); } });
+      if (await bleSay(ble)) { say(!ble.supported ? "This browser has no Web Bluetooth: use Chrome or Edge, or USB." : "Bluetooth is off on this computer, or it has none.", true); return; }
+      say("Pick your FM-1 in the browser's list (FM-ARCAVE and four letters of its own).");
+      let p = null;
+      try { p = await ble.add(); }
+      catch (e) { say("Could not connect. Is Bluetooth on in the FM-1's settings, and is it free? An FM-1 holds one Bluetooth link at a time.", true); return; }
+      if (!p) { say("Nothing chosen. Not in the list? Switch Bluetooth on in the FM-1's settings (GLO): the first time, the FM-1 restarts once.", true); return; }
+      btPort = p; btAcc = bleAccess(p); access = btAcc;
+      say("Connected by Bluetooth to " + p.name + ". Asking it what it holds...");
+    }
+    langs = new Fm1Langs(access);
+    progress(null);
+    await langs.open();
+    progress();
+    $("fm1").hidden = false; $("d-done").hidden = false; $("d-usb").hidden = true; $("d-bt").hidden = true;
+    say("Your FM-1 is listening, its own game set aside. Send it a language; DONE lets it go, and it starts again in that language.");
+  } catch (e) {
+    const why = e.message;
+    shut(why === "old" ? "Your FM-1 answered, but its FM-ARCAVE is from before the language packs. Update it on the INSTALL page: the installer sends your language with it."
+      : why === "absent" ? "No FM-1 answered. Is it plugged in and switched on, with FM-ARCAVE running?"
+      : "The link to your FM-1 broke before it said what it holds. Try again.", true);
+  } finally { lock(false); draw(); }
+}
+async function send(p) {
+  if (busy || !langs) return;
+  lock(true);
+  try {
+    say(`Sending ${p.name}...`);
+    const bytes = cache[p.file] || (cache[p.file] = new Uint8Array(await (await fetch(p.file)).arrayBuffer()));
+    parsePack(bytes);
+    progress(0);
+    const r = await langs.send(bytes, (n, of) => progress(n / of));
+    progress();
+    say(r ? WHY[r] || "The FM-1 refused the pack." : `${p.name} is on your FM-1. DONE lets it go: it starts again in ${p.name}.`, !!r);
+  } catch (e) {
+    progress();
+    say(e.message === "lost" ? "The link broke while sending: the FM-1 kept none of it and shows English. Connect and send it again." : "The pack could not be sent: " + e.message, true);
+  } finally { lock(false); draw(); }
+}
+$("d-usb").addEventListener("click", () => connect("usb"));
+$("d-bt").addEventListener("click", () => connect("bt"));
+$("d-done").addEventListener("click", () => { if (!busy) shut("Your FM-1 is starting again, in its language."); });
+$("d-empty").addEventListener("click", async () => {
+  if (busy || !langs) return;
+  lock(true);
+  try { const r = await langs.empty(); say(r ? WHY[r] : "The pack is gone: your FM-1 is in English."); }
+  catch (e) { say("The link broke. Connect again.", true); }
+  finally { lock(false); draw(); }
+});
+addEventListener("pagehide", () => { if (langs) langs.close(); });
+fetch("index.json").then((r) => r.json()).then((j) => { index = j; draw(); }).catch(() => { $("packs").textContent = "The list of packs could not be read."; });
+</script>
+</body>
+</html>

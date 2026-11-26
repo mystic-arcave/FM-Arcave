@@ -1,0 +1,1731 @@
+msgid ""
+msgstr ""
+"Language: tr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"X-FM-Arcave-Number: 5\n"
+"X-FM-Arcave-Name: TÜRKÇE\n"
+
+msgctxt "T_LANG"
+msgid "ENGLISH"
+msgstr "TÜRKÇE"
+
+msgctxt "T_TAGLINE"
+msgid "ELECTRIC UNDERGROUND ARCADE"
+msgstr "ELEKTRİKLİ YERALTI OYUN SALONU"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_WAKE1"
+msgid "PRESS [PLAY] TO"
+msgstr "ROCK'I UYANDIRMAK İÇİN"
+
+msgctxt "T_WAKE2"
+msgid "WAKE UP ROCK"
+msgstr "[PLAY]'E BAS"
+
+msgctxt "T_ROLL"
+msgid "TURN A KNOB TO ROLL"
+msgstr "YUVARLANMAK İÇİN BİR DÜĞME ÇEVİR"
+
+msgctxt "T_JUMP"
+msgid "JUMP WITH KEYBOARD"
+msgstr "TUŞLARLA ZIPLA"
+
+msgctxt "T_ENTER"
+msgid "ENTER ARCAVE"
+msgstr "ARCAVE'E GİR"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_PRESSPLAY"
+msgid "PRESS [PLAY]"
+msgstr "[PLAY]'E BAS"
+
+msgctxt "T_SIGN1"
+msgid "ARCAVE >"
+msgstr "ARCAVE >"
+
+msgctxt "T_SIGN2"
+msgid "KEEP ROLLING"
+msgstr "YUVARLANMAYA DEVAM"
+
+msgctxt "T_SIGN3"
+msgid "ALMOST THERE"
+msgstr "AZ KALDI"
+
+msgctxt "T_BONUS"
+msgid "BONUS"
+msgstr "BONUS"
+
+msgctxt "T_WHEEE"
+msgid "WHEEE"
+msgstr "YUPPİİ"
+
+msgctxt "T_SKYHIGH"
+msgid "SKY HIGH"
+msgstr "GÖKLERE"
+
+msgctxt "T_PSST"
+msgid "PSST! OVER HERE!"
+msgstr "PİŞT! BURAYA!"
+
+msgctxt "T_JUKE_BROKEN"
+msgid "JUKEBOX IS BROKEN"
+msgstr "MÜZİK KUTUSU BOZUK"
+
+msgctxt "T_NOPOWER"
+msgid "NO POWER"
+msgstr "ELEKTRİK YOK"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_TALK"
+msgid "[PLAY]: TALK"
+msgstr "[PLAY]: KONUŞ"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_FIX"
+msgid "[PLAY]: REPAIR"
+msgstr "[PLAY]: ONAR"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_START"
+msgid "[PLAY]: START"
+msgstr "[PLAY]: BAŞLA"
+
+msgctxt "T_HAT"
+msgid "THE HAT"
+msgstr "ŞAPKA"
+
+#. | starts a new page of what is said (in a box: a new line). Keep as many.
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_HAT_HELLO"
+msgid "THERE YOU ARE, ROCK! I AM SO HAPPY YOU CAME.|I AM THE HAT. THE WIZARD IS OUT. I AM WHAT STAYED.|THE JUKEBOX HAS GONE OUT. IT POWERED ALL THREE ARCADE MACHINES.|FIX IT AND THE GAMES WAKE UP. ROLL TO THE JUKEBOX AND PRESS [PLAY]."
+msgstr "İŞTE BURADASIN, ROCK! GELDİĞİNE ÇOK SEVİNDİM.|BEN ŞAPKA'YIM. BÜYÜCÜ DIŞARIDA. GERİYE BEN KALDIM.|MÜZİK KUTUSU SÖNDÜ. ÜÇ OYUN MAKİNESİNE DE GÜCÜ O VERİYORDU.|ONU ONAR, OYUNLAR UYANSIN. MÜZİK KUTUSUNA YUVARLAN VE [PLAY]'E BAS."
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_HAT_REMIND"
+msgid "THE JUKEBOX, ROCK. IT IS JUST OVER THERE. PRESS [PLAY] WHEN YOU REACH IT."
+msgstr "MÜZİK KUTUSU, ROCK. HEMEN ŞURADA. YANINA VARINCA [PLAY]'E BAS."
+
+#. | starts a new page of what is said (in a box: a new line). Keep as many.
+msgctxt "T_HAT_THANKS"
+msgid "YOU DID IT! LISTEN TO THAT. YOUR VERY OWN SONG!|THANK YOU, ROCK. THE ARCAVE IS AWAKE AGAIN.|ALL THREE MACHINES ARE YOURS. FREE PLAY, AS LONG AS YOU LIKE.|AND TURN ALGORITHM TO CHANGE THE MUSIC."
+msgstr "BAŞARDIN! ŞUNU DİNLE. SENİN KENDİ ŞARKIN!|TEŞEKKÜRLER, ROCK. ARCAVE YENİDEN UYANDI.|ÜÇ MAKİNE DE SENİN. İSTEDİĞİN KADAR BEDAVA OYNA.|MÜZİĞİ DEĞİŞTİRMEK İÇİN ALGORITHM'İ ÇEVİR."
+
+msgctxt "T_HAT_FREE"
+msgid "FREE PLAY, ROCK. GO ON, THE MACHINES ARE WARM."
+msgstr "BEDAVA OYUN, ROCK. HADİ, MAKİNELER ISINDI."
+
+msgctxt "T_LAMP1"
+msgid "FOUR RINGS OF GLASS, EACH WITH A CRACK"
+msgstr "DÖRT CAM HALKA, HER BİRİNDE BİR ÇATLAK"
+
+msgctxt "T_LAMP2"
+msgid "LINE UP THE CRACKS"
+msgstr "ÇATLAKLARI HİZALA"
+
+msgctxt "T_LAMP_HINT"
+msgid "OUTER RING FIRST: KNOB 4, THEN 3, 2, 1"
+msgstr "ÖNCE DIŞ HALKA: KNOB 4, SONRA 3, 2, 1"
+
+msgctxt "T_LAMP_TWO"
+msgid "TWO AGREE"
+msgstr "İKİSİ UYUYOR"
+
+msgctxt "T_LAMP_DONE"
+msgid "THE LIGHT IS BACK"
+msgstr "IŞIK GERİ GELDİ"
+
+msgctxt "T_KNOBS123"
+msgid "KNOB 1  2  3  4"
+msgstr "KNOB 1  2  3  4"
+
+msgctxt "T_DISH1"
+msgid "STIR THE DISH"
+msgstr "TABAĞI ÇEVİR"
+
+msgctxt "T_DISH2"
+msgid "YOUR HAND'S SPEED IS THE SONG'S SPEED"
+msgstr "SENİN HIZIN ONUN HIZI"
+
+msgctxt "T_DISH_HOLD"
+msgid "HOLD IT STEADY"
+msgstr "SABİT TUT"
+
+msgctxt "T_DISH_FAST"
+msgid "TOO FAST"
+msgstr "ÇOK HIZLI"
+
+msgctxt "T_DISH_SLOW"
+msgid "A LITTLE FASTER"
+msgstr "BİRAZ DAHA HIZLI"
+
+msgctxt "T_DISH_LOCK"
+msgid "THAT IS YOUR TEMPO"
+msgstr "İŞTE SENİN TEMPON"
+
+msgctxt "T_TAKE1"
+msgid "NOW PLAY YOUR SONG"
+msgstr "ŞİMDİ ŞARKINI ÇAL"
+
+msgctxt "T_TAKE_REC"
+msgid "PRESS REC, THEN PLAY THE KEYS"
+msgstr "REC'E BAS, SONRA TUŞLARI ÇAL"
+
+msgctxt "T_TAKE_READY"
+msgid "GET READY"
+msgstr "HAZIR OL"
+
+msgctxt "T_TAKE_RECING"
+msgid "RECORDING"
+msgstr "KAYIT"
+
+msgctxt "T_TAKE_FEW"
+msgid "PLAY AT LEAST 3 NOTES"
+msgstr "EN AZ 3 NOTA ÇAL"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_TAKE_KEEP"
+msgid "[PLAY]: KEEP    REC: AGAIN"
+msgstr "[PLAY]: SAKLA    REC: YENİDEN"
+
+msgctxt "T_POWER"
+msgid "THE POWER IS BACK"
+msgstr "ELEKTRİK GERİ GELDİ"
+
+msgctxt "T_NOWPLAYING"
+msgid "NOW PLAYING"
+msgstr "ŞİMDİ ÇALIYOR"
+
+msgctxt "T_YOURSONG"
+msgid "YOUR SONG"
+msgstr "SENİN ŞARKIN"
+
+msgctxt "T_SCORE"
+msgid "SCORE"
+msgstr "PUAN"
+
+msgctxt "T_BEST"
+msgid "BEST"
+msgstr "REKOR"
+
+msgctxt "T_GAMEOVER"
+msgid "GAME OVER"
+msgstr "OYUN BİTTİ"
+
+msgctxt "T_HOME_BACK"
+msgid "HOME: BACK TO THE CAVE"
+msgstr "HOME: MAĞARAYA DÖN"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_PLAY_START"
+msgid "PRESS [PLAY] TO START"
+msgstr "BAŞLAMAK İÇİN [PLAY]'E BAS"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_PLAY_AGAIN"
+msgid "[PLAY]: AGAIN"
+msgstr "[PLAY]: YENİDEN"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_ROAD_1"
+msgid "WHEN A CRYSTAL REACHES THE LINE\nPRESS A KEY THAT LIGHTS UP"
+msgstr "KRİSTAL ÇİZGİYE GELİNCE\nYANAN BİR TUŞA BAS"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_ROAD_2"
+msgid "THE ROAD IS THE KEYBOARD\nLOW NOTES LEFT, HIGH NOTES RIGHT"
+msgstr "YOL KLAVYEDİR\nPES NOTALAR SOLDA, TİZ NOTALAR SAĞDA"
+
+msgctxt "T_ROAD_3"
+msgid "A CRYSTAL MISSED LEAVES A HOLE IN THE SONG"
+msgstr "KAÇAN KRİSTAL ŞARKIDA BİR BOŞLUK BIRAKIR"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_ROAD_4"
+msgid "KNOB 1: DIFFICULTY\nALGO KNOB: CHOOSE SONG"
+msgstr "KNOB 1: ZORLUK\nALGO DÜĞMESİ: ŞARKI SEÇ"
+
+msgctxt "T_GH_SONG"
+msgid "ALGO KNOB: CHOOSE SONG"
+msgstr "ALGO DÜĞMESİ: ŞARKI SEÇ"
+
+msgctxt "T_GH_MODE"
+msgid "KNOB 1: DIFFICULTY"
+msgstr "KNOB 1: ZORLUK"
+
+msgctxt "T_GH_NEWMODES"
+msgid "NEW MODES"
+msgstr "YENİ MODLAR"
+
+msgctxt "T_GH_RECFIRST"
+msgid "RECORD A SONG FIRST"
+msgstr "ÖNCE BİR ŞARKI KAYDET"
+
+msgctxt "T_TABLE_1"
+msgid "KNOB 1 2 3 4: OPEN AND CLOSE THE FOUR TAPS"
+msgstr "KNOB 1 2 3 4: DÖRT MUSLUĞU AÇ VE KAPAT"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_TABLE_2"
+msgid "KEYS UNDER A TAP: A GLASS\nTHE SAME KEYS AGAIN: SERVE IT\nHOLD, AND PRESS UNDER ANOTHER TAP: IT MOVES"
+msgstr "MUSLUĞUN ALTINDAKİ TUŞLAR: BİR BARDAK\nAYNI TUŞLAR YİNE: SERVİS ET\nBASILI TUT VE BAŞKA MUSLUĞUN ALTINA BAS: BARDAK TAŞINIR"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_TABLE_3"
+msgid "MAKE WHAT THE TICKETS SHOW. A LITTLE OVER OR UNDER A LINE IS FINE\nDON'T SPILL"
+msgstr "FİŞLERDE GÖSTERİLENİ HAZIRLA. ÇİZGİNİN BİRAZ ALTI YA DA ÜSTÜ OLUR\nDÖKME"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_BLOOM_1"
+msgid "KNOB 1 TURNS THE FIRST PETAL\nSELECT, ALGORITHM, THEN KNOB 2 JOIN AS YOU GO"
+msgstr "KNOB 1 İLK YAPRAĞI ÇEVİRİR\nSELECT, ALGORITHM, SONRA KNOB 2 KATILIR"
+
+msgctxt "T_BLOOM_2"
+msgid "CATCH EACH SPORE ON ITS OWN COLOUR"
+msgstr "HER SPORU KENDİ RENGİYLE YAKALA"
+
+msgctxt "T_BLOOM_3"
+msgid "AN ARROW POINTS TO EACH NEW KNOB"
+msgstr "HER YENİ DÜĞMEYİ BİR OK GÖSTERİR"
+
+msgctxt "T_PERFECT"
+msgid "PERFECT"
+msgstr "KUSURSUZ"
+
+msgctxt "T_GOOD"
+msgid "GOOD"
+msgstr "İYİ"
+
+msgctxt "T_MISS"
+msgid "OUCH"
+msgstr "AH"
+
+msgctxt "T_CLEARED"
+msgid "WIPED"
+msgstr "SİLİNDİ"
+
+msgctxt "T_SETTINGS"
+msgid "SETTINGS"
+msgstr "AYARLAR"
+
+msgctxt "T_LANGUAGE"
+msgid "LANGUAGE"
+msgstr "DİL"
+
+msgctxt "T_LOOK"
+msgid "LOOK"
+msgstr "GÖRÜNÜM"
+
+msgctxt "T_LINK"
+msgid "LINK"
+msgstr "BAĞLANTI"
+
+msgctxt "T_OFF"
+msgid "OFF"
+msgstr "KAPALI"
+
+msgctxt "T_ABOUT"
+msgid "ABOUT"
+msgstr "HAKKINDA"
+
+msgctxt "T_REPLAY"
+msgid "REPLAY THE INTRO"
+msgstr "GİRİŞİ YENİDEN OYNAT"
+
+msgctxt "T_DUO_RESET"
+msgid "START UNDERSONG OVER"
+msgstr "UNDERSONG'A BAŞTAN BAŞLA"
+
+msgctxt "T_DUO_OVER"
+msgid "BACK TO CHAPTER 1"
+msgstr "1. BÖLÜME DÖNÜLDÜ"
+
+msgctxt "T_DUO_R_STORY"
+msgid "RESET STORY"
+msgstr "HİKAYEYİ SIFIRLA"
+
+msgctxt "T_DUO_R_ALL"
+msgid "RESET STORY AND SCORES"
+msgstr "HİKAYEYİ VE PUANLARI SIFIRLA"
+
+msgctxt "T_DUO_SC0"
+msgid "SCORES CLEARED"
+msgstr "PUANLAR SİLİNDİ"
+
+msgctxt "T_CLOSE"
+msgid "GLO: CLOSE"
+msgstr "GLO: KAPAT"
+
+msgctxt "T_PAUSED"
+msgid "PAUSED"
+msgstr "DURAKLATILDI"
+
+msgctxt "T_LINK_ALONE"
+msgid "ON ITS OWN CLOCK"
+msgstr "KENDİ SAATİYLE"
+
+msgctxt "T_LINK_FOLLOW"
+msgid "IN STEP WITH THE OTHERS"
+msgstr "DİĞERLERİYLE UYUM İÇİNDE"
+
+msgctxt "T_LINK_LEAD"
+msgid "LEADING THE OTHERS"
+msgstr "DİĞERLERİNE ÖNCÜLÜK EDİYOR"
+
+msgctxt "T_LINK_CLOCK"
+msgid "FOLLOWING A MIDI CLOCK"
+msgstr "MIDI SAATİNİ İZLİYOR"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_MENU_HELP"
+msgid "SELECT: MOVE   PRESETS: CHANGE   [PLAY]: OK"
+msgstr "SELECT: GEZ   PRESETS: DEĞİŞTİR   [PLAY]: TAMAM"
+
+msgctxt "T_ABOUT_1"
+msgid "THE MYSTIC ARCAVE IS AN ELECTRIC UNDERGROUND ARCADE: A CAVE OF GLOWING MUSHROOMS WHERE PET ROCKS ROLL, JUMP AND RACE."
+msgstr "MYSTIC ARCAVE ELEKTRİKLİ BİR YERALTI OYUN SALONUDUR: EVCİL TAŞLARIN YUVARLANDIĞI, ZIPLADIĞI VE YARIŞTIĞI, PARLAYAN MANTARLARLA DOLU BİR MAĞARA."
+
+msgctxt "T_ABOUT_2"
+msgid "IT BEGAN AS AN INSTALLATION: MANY PLAYERS STEER THEIR ROCKS FROM THEIR PHONES THROUGH ONE BIG PROJECTED CAVE."
+msgstr "BİR ENSTALASYON OLARAK BAŞLADI: BİRÇOK OYUNCU TAŞLARINI TELEFONLARINDAN, PERDEYE YANSITILAN BÜYÜK BİR MAĞARADA YÖNETİR."
+
+msgctxt "T_ABOUT_3"
+msgid "FM-ARCAVE IS THE ARCAVE YOU CAN HOLD: A MUSIC GAME FOR THE FM-1. SEVERAL FM-1S CAN LINK UP AND PLAY IN TIME."
+msgstr "FM-ARCAVE, ELİNDE TUTABİLDİĞİN ARCAVE'DİR: FM-1 İÇİN BİR MÜZİK OYUNU. BİRKAÇ FM-1 BAĞLANIP AYNI TEMPODA ÇALABİLİR."
+
+msgctxt "T_ABOUT_4"
+msgid "OPEN SOURCE, GPL-3.0. MADE BY BENJAMUELS. BUILT ON DINGHY BY ZVENSON AND FELUCCA BY LEO KUROSHITA. VERSION "
+msgstr "AÇIK KAYNAK, GPL-3.0. BENJAMUELS YAPTI. ZVENSON'IN DINGHY'Sİ VE LEO KUROSHITA'NIN FELUCCA'SI ÜZERİNE KURULDU. SÜRÜM "
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_PAGE"
+msgid "[PLAY]: NEXT"
+msgstr "[PLAY]: DEVAM"
+
+msgctxt "T_CHANGE_LANG"
+msgid "CHANGE LANGUAGE"
+msgstr "DİLİ DEĞİŞTİR"
+
+msgctxt "T_SECRET"
+msgid "SECRET FOUND"
+msgstr "SIR BULUNDU"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_WIPE"
+msgid "HOLD [PLAY] FOR 3 SECONDS TO WIPE THE WHOLE SAVE"
+msgstr "TÜM KAYDI SİLMEK İÇİN [PLAY]'İ 3 SANİYE BASILI TUT"
+
+msgctxt "T_WIPED"
+msgid "SAVE WIPED"
+msgstr "KAYIT SİLİNDİ"
+
+msgctxt "T_SPARE"
+msgid "SAVE BROUGHT BACK FROM ITS SPARE COPY"
+msgstr "KAYIT YEDEK KOPYADAN GERİ YÜKLENDİ"
+
+msgctxt "T_TEXTSIZE"
+msgid "TEXT SIZE"
+msgstr "YAZI BOYUTU"
+
+msgctxt "T_SMALL"
+msgid "SMALL"
+msgstr "KÜÇÜK"
+
+msgctxt "T_MEDIUM"
+msgid "MEDIUM"
+msgstr "ORTA"
+
+msgctxt "T_LARGE"
+msgid "LARGE"
+msgstr "BÜYÜK"
+
+msgctxt "T_SKIP"
+msgid "SKIP TO THE MYSTIC ARCAVE"
+msgstr "MYSTIC ARCAVE'E GEÇ"
+
+#. | starts a new page of what is said (in a box: a new line). Keep as many.
+#. @ is the HOME button, drawn as a button. Keep it.
+msgctxt "T_CTRL_TIP"
+msgid "FOR CONTROLS PRESS|THE @ BUTTON."
+msgstr "KONTROLLER İÇİN|@ DÜĞMESİNE BAS."
+
+msgctxt "T_HELP_ROLL"
+msgid "ROLL = ALL KNOBS EXCEPT MASTER"
+msgstr "YUVARLAN = MASTER HARİÇ TÜM DÜĞMELER"
+
+msgctxt "T_HELP_LOW"
+msgid "HOP = BOTTOM KEYS"
+msgstr "ZIPLA = ALT TUŞLAR"
+
+msgctxt "T_HELP_HIGH"
+msgid "BIG HOP = TOP KEYS"
+msgstr "BÜYÜK ZIPLAMA = ÜST TUŞLAR"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_HELP_PADS"
+msgid "HOP WHEN ROLLING\nOVER WHITE KEYS"
+msgstr "BEYAZ TUŞLARIN ÜSTÜNDEN\nYUVARLANIRKEN ZIPLA"
+
+msgctxt "T_HELP_RETURN"
+msgid "PRESS HOME TO RETURN"
+msgstr "DÖNMEK İÇİN HOME'A BAS"
+
+msgctxt "T_HELP_KNOB"
+msgid "ANY KNOB: NEXT OR BACK"
+msgstr "HERHANGİ BİR DÜĞME: İLERİ YA DA GERİ"
+
+msgctxt "T_HELP_SWAP"
+msgid "OR SWAP HANDS"
+msgstr "YA DA ELLERİ DEĞİŞTİR"
+
+msgctxt "T_HELP_TURN"
+msgid "TURN KNOB TO ROLL"
+msgstr "YUVARLANMAK İÇİN DÜĞMEYİ ÇEVİR"
+
+msgctxt "T_HINT"
+msgid "HINT"
+msgstr "İPUCU"
+
+msgctxt "T_LAMP_TIP1"
+msgid "EVERY KNOB ALSO TURNS THE RING INSIDE IT, THE OTHER WAY."
+msgstr "HER DÜĞME İÇTEKİ HALKAYI DA TERS YÖNE ÇEVİRİR."
+
+msgctxt "T_LAMP_TIP2"
+msgid "START WITH KNOB 4: OUTER CRACK STRAIGHT UP, DOWN, LEFT OR RIGHT."
+msgstr "ÖNCE KNOB 4: DIŞ ÇATLAK TAM YUKARI, AŞAĞI, SOLA YA DA SAĞA."
+
+msgctxt "T_LAMP_TIP3"
+msgid "THEN KNOB 3, 2, 1: EACH CRACK IN LINE WITH THE ONE OUTSIDE IT. RINGS IN LINE LOCK."
+msgstr "SONRA KNOB 3, 2, 1: HER ÇATLAĞI DIŞINDAKİYLE HİZALA. HİZALANAN HALKALAR KİLİTLENİR."
+
+msgctxt "T_LAMP_TIP_BACK"
+msgid "HOME: BACK TO THE RINGS"
+msgstr "HOME: HALKALARA DÖN"
+
+msgctxt "T_LAMP_HINT_POP"
+msgid "PRESS HOME FOR A HINT"
+msgstr "İPUCU İÇİN HOME'A BAS"
+
+msgctxt "T_LAMP_SKIP_POP"
+msgid "HOLD HOME 3 SECONDS TO SKIP THE PUZZLE"
+msgstr "BULMACAYI GEÇMEK İÇİN HOME'U 3 SANİYE BASILI TUT"
+
+msgctxt "T_KEEP_GOING"
+msgid "KEEP GOING"
+msgstr "DEVAM ET"
+
+msgctxt "T_HOME_CONTROLS"
+msgid "HOME: FOR CONTROLS"
+msgstr "HOME: KONTROLLER"
+
+msgctxt "T_REC_BACK"
+msgid "REC: BACK TO THE ARCAVE"
+msgstr "REC: ARCAVE'E DÖN"
+
+msgctxt "T_TU_WATCH"
+msgid "WATCH"
+msgstr "İZLE"
+
+msgctxt "T_TU_TURN"
+msgid "YOUR TURN"
+msgstr "SIRA SENDE"
+
+msgctxt "T_TU_ALL"
+msgid "ALL DONE!"
+msgstr "TAMAMDIR!"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_TU_SKIP"
+msgid "[PLAY]: SKIP THIS STEP"
+msgstr "[PLAY]: BU ADIMI ATLA"
+
+msgctxt "T_TU_TIP_LOW"
+msgid "NOT THAT ROW: THE BOTTOM KEYS"
+msgstr "O SIRA DEĞİL: ALT TUŞLAR"
+
+msgctxt "T_TU_TIP_TOP"
+msgid "NOT THAT ROW: THE TOP KEYS"
+msgstr "O SIRA DEĞİL: ÜST TUŞLAR"
+
+msgctxt "T_TU_TIP_KNOB"
+msgid "THE KEYS HOP: TURN A KNOB TO ROLL"
+msgstr "TUŞLAR ZIPLATIR: YUVARLANMAK İÇİN DÜĞMEYİ ÇEVİR"
+
+msgctxt "T_TU_TIP_HILL"
+msgid "ROLL ONTO THE WHITE KEYS FIRST"
+msgstr "ÖNCE BEYAZ TUŞLARIN ÜSTÜNE YUVARLAN"
+
+msgctxt "T_SIGN_ROLL"
+msgid "ROLL"
+msgstr "YUVARLAN"
+
+msgctxt "T_DISH_LET"
+msgid "STOP TOUCHING TO KEEP THIS BPM"
+msgstr "BU BPM'İ KORUMAK İÇİN DOKUNMAYI BIRAK"
+
+msgctxt "T_EAR"
+msgid "CHILD EAR PROTECTION"
+msgstr "ÇOCUK KULAK KORUMASI"
+
+msgctxt "T_ON"
+msgid "ON"
+msgstr "AÇIK"
+
+msgctxt "T_SCORES"
+msgid "HIGH SCORES"
+msgstr "REKORLAR"
+
+msgctxt "T_PLAYTIME"
+msgid "PLAY TIME"
+msgstr "OYUN SÜRESİ"
+
+msgctxt "T_SECRETS"
+msgid "SECRETS"
+msgstr "SIRLAR"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_SCORES_PROMPT"
+msgid "[PLAY]: SCORES"
+msgstr "[PLAY]: REKORLAR"
+
+msgctxt "T_SCORES_CLOSE"
+msgid "EDIT: CLOSE"
+msgstr "EDIT: KAPAT"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_EXIT"
+msgid "[PLAY]: GO OUTSIDE"
+msgstr "[PLAY]: DIŞARI ÇIK"
+
+msgctxt "T_RACE_GO"
+msgid "← RACE BACK TO THE START"
+msgstr "← BAŞLANGICA GERİ YARIŞ"
+
+msgctxt "T_RACE_START"
+msgid "START"
+msgstr "BAŞLA"
+
+msgctxt "T_FINISH"
+msgid "FINISH"
+msgstr "BİTİŞ"
+
+msgctxt "T_RACE_TIME"
+msgid "RACE TIME"
+msgstr "YARIŞ SÜRESİ"
+
+msgctxt "T_NEWBEST"
+msgid "NEW BEST!"
+msgstr "YENİ REKOR!"
+
+msgctxt "T_RACE"
+msgid "RACE BACK"
+msgstr "GERİ YARIŞ"
+
+msgctxt "T_CONGRATS"
+msgid "CONGRATULATIONS!"
+msgstr "TEBRİKLER!"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_NEWSONG"
+msgid "[PLAY]: RE-RECORD SONG"
+msgstr "[PLAY]: ŞARKIYI YENİDEN KAYDET"
+
+msgctxt "T_SCROLL"
+msgid "TURN ANY KNOB: SCROLL"
+msgstr "BİR DÜĞME ÇEVİR: KAYDIR"
+
+msgctxt "T_FX_HINT"
+msgid "KNOB 1 2 3 4: EFFECTS   HOME: INFO"
+msgstr "KNOB 1 2 3 4: EFEKTLER   HOME: BİLGİ"
+
+msgctxt "T_FX_TITLE"
+msgid "SONG EFFECTS"
+msgstr "ŞARKI EFEKTLERİ"
+
+msgctxt "T_FX_NAME1"
+msgid "ECHO"
+msgstr "EKO"
+
+msgctxt "T_FX_NAME2"
+msgid "REVERB"
+msgstr "REVERB"
+
+msgctxt "T_FX_NAME3"
+msgid "DISTORTION"
+msgstr "DİSTORSİYON"
+
+msgctxt "T_FX_NAME4"
+msgid "CHORUS"
+msgstr "CHORUS"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_FX_1"
+msgid "KNOB 1: ECHO\nEACH NOTE COMES BACK AGAIN AND AGAIN, QUIETER EVERY TIME"
+msgstr "KNOB 1: EKO\nHER NOTA TEKRAR TEKRAR GERİ GELİR, HER SEFERİNDE DAHA KISIK"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_FX_2"
+msgid "KNOB 2: REVERB\nTHE NOTES RING ON, AS IN A GREAT CAVE"
+msgstr "KNOB 2: REVERB\nNOTALAR BÜYÜK BİR MAĞARADAKİ GİBİ ÇINLAMAYA DEVAM EDER"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_FX_3"
+msgid "KNOB 3: DISTORTION\nTHE NOTES TURN ROUGH AND BUZZY"
+msgstr "KNOB 3: DİSTORSİYON\nNOTALAR SERT VE CIZIRTILI OLUR"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_FX_4"
+msgid "KNOB 4: CHORUS\nEVERY NOTE BECOMES THREE, A LITTLE APART: WIDE AND SHIMMERING"
+msgstr "KNOB 4: CHORUS\nHER NOTA BİRAZ ARALIKLI ÜÇ NOTA OLUR: GENİŞ VE IŞILTILI"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_FX_5"
+msgid "TURN A KNOB UP FOR MORE, ALL THE WAY DOWN FOR NONE\nPLAY THE KEYS TO HEAR IT"
+msgstr "DAHA FAZLASI İÇİN DÜĞMEYİ AÇ, HİÇ OLMASIN DİYE SONUNA KADAR KIS\nDUYMAK İÇİN TUŞLARI ÇAL"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_FX_6"
+msgid "OCT- OCT+: THE KEYS AN OCTAVE LOWER OR HIGHER\nEDIT: PLAY ALONG WITH YOUR SONG TO ADD A PART"
+msgstr "OCT- OCT+: TUŞLAR BİR OKTAV AŞAĞI YA DA YUKARI\nEDIT: YENİ BİR PARÇA EKLEMEK İÇİN ŞARKINLA BİRLİKTE ÇAL"
+
+msgctxt "T_TAKE_DONE"
+msgid "RECORDED!"
+msgstr "KAYDEDİLDİ!"
+
+msgctxt "T_TAKE_ADDED"
+msgid "PART ADDED!"
+msgstr "PARÇA EKLENDİ!"
+
+msgctxt "T_TAKE_DUB"
+msgid "EDIT: ADD A PART"
+msgstr "EDIT: PARÇA EKLE"
+
+msgctxt "T_TAKE_DUBBING"
+msgid "ADDING A PART"
+msgstr "YENİ PARÇA"
+
+msgctxt "T_TAKE_FULL"
+msgid "THE SONG IS FULL"
+msgstr "ŞARKI DOLU"
+
+msgctxt "T_DU_WAIT"
+msgid "WAITING FOR A FRIEND"
+msgstr "BİR ARKADAŞ BEKLENİYOR"
+
+msgctxt "T_DU_CONNECT"
+msgid "CONNECT ALL THE FM-1S TO ONE COMPUTER, BY USB OR BLUETOOTH."
+msgstr "TÜM FM-1'LERİ USB VEYA BLUETOOTH İLE TEK BİLGİSAYARA BAĞLA."
+
+msgctxt "T_DU_ABOUT"
+msgid "A GAME FOR TWO OR THREE FM-1S. WAKE THE SONG UNDER THE ARCAVE TOGETHER."
+msgstr "İKİ YA DA ÜÇ FM-1 İÇİN BİR OYUN. ARCAVE'İN ALTINDAKİ ŞARKIYI BİRLİKTE UYANDIRIN."
+
+msgctxt "T_DU_PAGE"
+msgid "OPEN THE LINK PAGE IN CHROME OR EDGE:"
+msgstr "LINK SAYFASINI CHROME VEYA EDGE'DE AÇ:"
+
+msgctxt "T_DU_JOIN"
+msgid "THEN YOUR FRIENDS ROLL INTO THE WELL TOO: ONE OR TWO."
+msgstr "SONRA ARKADAŞLARIN DA KUYUYA YUVARLANIR: BİR YA DA İKİ."
+
+msgctxt "T_DU_YOU"
+msgid "YOU"
+msgstr "SEN"
+
+msgctxt "T_DU_FRIEND"
+msgid "FRIEND"
+msgstr "ARKADAŞ"
+
+msgctxt "T_DU_CHOOSE"
+msgid "TURN A KNOB TO CHOOSE"
+msgstr "SEÇMEK İÇİN BİR DÜĞME ÇEVİR"
+
+msgctxt "T_DU_STORY"
+msgid "STORY"
+msgstr "HİKAYE"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_DU_BOTH"
+msgid "BOTH PRESS [PLAY]"
+msgstr "İKİNİZ DE [PLAY]'E BASIN"
+
+msgctxt "T_DU_READY"
+msgid "READY"
+msgstr "HAZIR"
+
+msgctxt "T_DU_S1"
+msgid "DEEPER DOWN COME THE ECHO STEPS. THEY ONLY HOLD FOR TWO WHO LISTEN."
+msgstr "DAHA AŞAĞIDA YANKI BASAMAKLARI VAR. YALNIZCA DİNLEYEN İKİ KİŞİYİ TAŞIR."
+
+msgctxt "T_DU_S2"
+msgid "THE ROAD DOWN IS SPLIT IN TWO. HALF OF ITS SONG IS YOURS, HALF IS YOUR FRIEND'S."
+msgstr "AŞAĞI İNEN YOL İKİYE BÖLÜNMÜŞ. ŞARKISININ YARISI SENİN, YARISI ARKADAŞININ."
+
+msgctxt "T_DU_S3"
+msgid "UNDER THE ARCAVE SLEEPS THE UNDERSONG. NO ROCK CAN WAKE IT ALONE. FIRST: THE ROCKS OF THE DEEP CHOIR HAVE LOST THEIR VOICES. A DROP OF POTION BRINGS ONE BACK, BUT ONLY ONE OF YOU CAN SEE WHO NEEDS IT."
+msgstr "ARCAVE'İN ALTINDA UNDERSONG UYUYOR. HİÇBİR KAYA ONU TEK BAŞINA UYANDIRAMAZ. ÖNCE: DERİN KORONUN KAYALARI SESLERİNİ YİTİRDİ. BİR DAMLA İKSİR BİR SESİ GERİ GETİRİR, AMA KİMİN İHTİYACI OLDUĞUNU YALNIZCA BİRİNİZ GÖRÜR."
+
+msgctxt "T_DU_S4"
+msgid "THE LAST DOOR OPENS TO A NOTE THAT NEVER FALLS. PASS IT TO EACH OTHER AND KEEP IT IN THE AIR."
+msgstr "SON KAPI HİÇ DÜŞMEYEN BİR NOTAYA AÇILIR. ONU BİRBİRİNİZE ATIN VE HAVADA TUTUN."
+
+msgctxt "T_DU_H1"
+msgid "ONE PLAYS A PATH OF THEIR OWN ACROSS THE GAP: EACH NOTE RAISES A STONE, HIGHER KEYS HIGHER STONES. THE OTHER PLAYS IT BACK TO CROSS. COUNTED IN: 4, 3, 2, 1. THEN YOU SWAP."
+msgstr "BİRİ UÇURUMUN ÜSTÜNDEN KENDİ YOLUNU ÇALAR: HER NOTA BİR TAŞ YÜKSELTİR, TİZ TUŞLAR DAHA YÜKSEK TAŞLAR. DİĞERİ GEÇMEK İÇİN AYNISINI ÇALAR. SAYILARAK BAŞLAR: 4, 3, 2, 1. SONRA YER DEĞİŞİRSİNİZ."
+
+msgctxt "T_DU_H2"
+msgid "PLAY THE FULL CRYSTALS. LEAVE THE RINGS TO YOUR FRIEND. THE BIG ONES: BOTH AT ONCE."
+msgstr "DOLU KRİSTALLERİ ÇAL. HALKALARI ARKADAŞINA BIRAK. BÜYÜKLER: İKİNİZ AYNI ANDA."
+
+msgctxt "T_DU_H3"
+msgid "TAKE TURNS. ONE SEES WHO NEEDS THE POTION AND SAYS WHAT THEY LOOK LIKE. THE OTHER TURNS A KNOB TO THAT ROCK AND PRESSES A KEY. THE ROCKS STAND IN ANOTHER ORDER ON YOUR FRIEND'S SCREEN."
+msgstr "SIRAYLA OYNAYIN. BİRİ İKSİRE KİMİN İHTİYACI OLDUĞUNU GÖRÜR VE NASIL GÖRÜNDÜĞÜNÜ ANLATIR. DİĞERİ BİR DÜĞMEYİ O KAYAYA ÇEVİRİP BİR TUŞA BASAR. ARKADAŞININ EKRANINDA KAYALAR BAŞKA SIRADA DURUR."
+
+msgctxt "T_DU_H4"
+msgid "A KNOB ROLLS YOU UNDER THE NOTE. IT COMES DOWN SOMEWHERE NEW EACH TIME. A KEY HITS IT BACK ON THE BEAT."
+msgstr "BİR DÜĞME SENİ NOTANIN ALTINA YUVARLAR. NOTA HER SEFERİNDE BAŞKA YERE DÜŞER. BİR TUŞ ONU VURUŞTA GERİ YOLLAR."
+
+msgctxt "T_DU_H5"
+msgid "THE SAME SONG FOR BOTH OF YOU. WHO CATCHES MORE?"
+msgstr "İKİNİZE DE AYNI ŞARKI. KİM DAHA ÇOK YAKALAR?"
+
+msgctxt "T_DU_FINALE"
+msgid "THE UNDERSONG IS AWAKE! IT SINGS UNDER EVERY TUNE NOW. PLAY ITS SONGS AGAIN AND CHASE THE BEST SCORE."
+msgstr "UNDERSONG UYANDI! ARTIK HER EZGİNİN ALTINDA O SÖYLÜYOR. ŞARKILARINI YENİDEN ÇALIN VE REKORU KOVALAYIN."
+
+msgctxt "T_DU_CLEAR"
+msgid "TOGETHER!"
+msgstr "BİRLİKTE!"
+
+msgctxt "T_DU_RETRY"
+msgid "NOT YET. ONCE MORE, TOGETHER"
+msgstr "HENÜZ DEĞİL. BİR DAHA, BİRLİKTE"
+
+msgctxt "T_DU_WIN"
+msgid "YOU WIN"
+msgstr "SEN KAZANDIN"
+
+msgctxt "T_DU_LOSE"
+msgid "YOUR FRIEND WINS"
+msgstr "ARKADAŞIN KAZANDI"
+
+msgctxt "T_DU_DRAW"
+msgid "A DRAW"
+msgstr "BERABERE"
+
+msgctxt "T_DU_GONE"
+msgid "YOUR FRIEND LEFT"
+msgstr "ARKADAŞIN AYRILDI"
+
+msgctxt "T_DU_CALL"
+msgid "PLAY A PATH ACROSS"
+msgstr "KARŞIYA BİR YOL ÇAL"
+
+msgctxt "T_DU_LISTEN"
+msgid "LISTEN"
+msgstr "DİNLE"
+
+msgctxt "T_DU_WATCH"
+msgid "WATCH YOUR FRIEND"
+msgstr "ARKADAŞINI İZLE"
+
+msgctxt "T_DU_ECHO"
+msgid "NOW ECHO"
+msgstr "ŞİMDİ YANKILA"
+
+msgctxt "T_DU_TELL"
+msgid "TELL YOUR FRIEND WHO NEEDS THE POTION"
+msgstr "ARKADAŞINA İKSİRİN KİME LAZIM OLDUĞUNU SÖYLE"
+
+msgctxt "T_DU_GIVE"
+msgid "WHO NEEDS IT? KNOB: MOVE. ANY KEY: POUR"
+msgstr "KİME LAZIM? DÜĞME: GEZDİR. TUŞ: DÖK"
+
+msgctxt "T_DU_GETREADY"
+msgid "GET READY"
+msgstr "HAZIRLAN"
+
+msgctxt "T_DU_NEXT_YOU"
+msgid "NEXT: YOUR CALL"
+msgstr "SIRADA: SEN SESLEN"
+
+msgctxt "T_DU_NEXT_FR"
+msgid "NEXT: WATCH YOUR FRIEND"
+msgstr "SIRADA: ARKADAŞINI İZLE"
+
+msgctxt "T_DU_SERVE"
+msgid "PRESS A KEY TO SERVE"
+msgstr "SERVİS İÇİN BİR TUŞA BAS"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_DU_SKIPOPEN"
+msgid "[PLAY]: SKIP"
+msgstr "[PLAY]: ATLA"
+
+msgctxt "T_PL_1"
+msgid "ONE OF YOU SEES WHO NEEDS IT"
+msgstr "KİMİN İHTİYACI OLDUĞUNU BİRİNİZ GÖRÜR"
+
+msgctxt "T_PL_2"
+msgid "SAY WHAT IT LOOKS LIKE"
+msgstr "NASIL GÖRÜNDÜĞÜNÜ ANLAT"
+
+msgctxt "T_PL_3"
+msgid "TURN A KNOB TO MOVE THE POTION"
+msgstr "İKSİRİ TAŞIMAK İÇİN BİR DÜĞMEYİ ÇEVİR"
+
+msgctxt "T_PL_4"
+msgid "PRESS ANY KEY TO POUR"
+msgstr "DÖKMEK İÇİN BİR TUŞA BAS"
+
+msgctxt "T_PL_5"
+msgid "THEN YOU SWAP"
+msgstr "SONRA YER DEĞİŞTİRİRSİNİZ"
+
+msgctxt "T_PL_6"
+msgid "MORE ROCKS EACH ROUND: 6, 8, THEN 12"
+msgstr "HER TURDA DAHA ÇOK KAYA: 6, 8, SONRA 12"
+
+msgctxt "T_DU_TRIO"
+msgid "FOR THREE"
+msgstr "ÜÇ KİŞİLİK"
+
+msgctxt "T_DU_PLAYER"
+msgid "PLAYER"
+msgstr "OYUNCU"
+
+msgctxt "T_DU_LOSTT"
+msgid "CONNECTION LOST"
+msgstr "BAĞLANTI KOPTU"
+
+msgctxt "T_DU_LEFT"
+msgid "THIS PLAYER DISCONNECTED, SO THE GAME WAS STOPPED."
+msgstr "BU OYUNCUNUN BAĞLANTISI KOPTU, OYUN DURDURULDU."
+
+msgctxt "T_DU_BUSY"
+msgid "WAITING FOR THE OTHERS"
+msgstr "DİĞERLERİ BEKLENİYOR"
+
+msgctxt "T_DU_CARDA"
+msgid "TELL THEM ITS SHAPE AND EYES"
+msgstr "ŞEKLİNİ VE GÖZLERİNİ ANLAT"
+
+msgctxt "T_DU_CARDB"
+msgid "TELL THEM ITS COLOUR, HAT AND MOUTH"
+msgstr "RENGİNİ, ŞAPKASINI VE AĞZINI ANLAT"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_DU_ALL"
+msgid "ALL THREE PRESS [PLAY]"
+msgstr "ÜÇÜNÜZ DE [PLAY]'E BASIN"
+
+msgctxt "T_DU_T1"
+msgid "ONE PLAYS A PATH OF THEIR OWN ACROSS THE GAP: EACH NOTE RAISES A STONE. THE OTHER TWO PLAY IT BACK TOGETHER TO CROSS. COUNTED IN: 4, 3, 2, 1."
+msgstr "BİRİ UÇURUMUN ÜSTÜNDEN KENDİ YOLUNU ÇALAR: HER NOTA BİR TAŞ YÜKSELTİR. DİĞER İKİSİ GEÇMEK İÇİN BİRLİKTE ÇALAR. SAYILARAK BAŞLAR: 4, 3, 2, 1."
+
+msgctxt "T_DU_T2"
+msgid "PLAY THE FULL CRYSTALS. THE RINGS ARE THE OTHERS'. THE BIG ONES: ALL THREE AT ONCE."
+msgstr "DOLU KRİSTALLERİ ÇAL. HALKALAR DİĞERLERİNİN. BÜYÜKLER: ÜÇÜNÜZ AYNI ANDA."
+
+msgctxt "T_DU_T3"
+msgid "TAKE TURNS TO POUR. THE OTHER TWO EACH SEE HALF OF THE ROCK THAT NEEDS IT. LISTEN TO BOTH, THEN POUR."
+msgstr "SIRAYLA DÖKÜN. DİĞER İKİSİ KAYANIN YARISINI GÖRÜR. İKİSİNİ DE DİNLE, SONRA DÖK."
+
+msgctxt "T_DU_T4"
+msgid "THE NOTE GOES ROUND ALL THREE, COMING DOWN SOMEWHERE NEW EACH TIME. A KNOB ROLLS YOU UNDER IT. A KEY SENDS IT ON, ON THE BEAT."
+msgstr "NOTA ÜÇÜNÜZ ARASINDA DÖNER, HER SEFERİNDE BAŞKA YERE DÜŞER. BİR DÜĞME SENİ ALTINA YUVARLAR. BİR TUŞ ONU VURUŞTA YOLLAR."
+
+msgctxt "T_DU_T5"
+msgid "THE SAME SONG FOR ALL THREE. WHO CATCHES MOST?"
+msgstr "ÜÇÜNÜZE DE AYNI ŞARKI. KİM EN ÇOK YAKALAR?"
+
+msgctxt "T_HM_HOW"
+msgid "YOU TWO ARE ONE HUM. ONE HOLDS A KEY: HOW HIGH IT FLOATS. THE OTHER TURNS A KNOB: ITS SHAPE. FIT THE HOLE IN EVERY WALL. HALFWAY, YOU SWAP."
+msgstr "İKİNİZ TEK BİR HUM'SUNUZ. BİRİNİZ BİR TUŞU BASILI TUTAR: NE KADAR YÜKSEKTE SÜZÜLDÜĞÜ. DİĞERİ BİR DÜĞMEYİ ÇEVİRİR: ŞEKLİ. HER DUVARDAKİ DELİĞE UYUN. YARI YOLDA YER DEĞİŞTİRİRSİNİZ."
+
+msgctxt "T_HM_HIGH"
+msgid "YOU: HOW HIGH. HOLD A KEY"
+msgstr "SEN: YÜKSEKLİK. BİR TUŞU BASILI TUT"
+
+msgctxt "T_HM_SHAPE"
+msgid "YOU: ITS SHAPE. TURN A KNOB"
+msgstr "SEN: ŞEKİL. BİR DÜĞMEYİ ÇEVİR"
+
+msgctxt "T_HM_SWAP"
+msgid "SWAP!"
+msgstr "DEĞİŞİN!"
+
+msgctxt "T_JT_DELIVER"
+msgid "DELIVER THIS ORDER!"
+msgstr "BU SİPARİŞİ TESLİM ET!"
+
+msgctxt "T_REC_AGAIN"
+msgid "PRESS REC AGAIN TO LEAVE THE GAME AND GO BACK TO THE ARCAVE"
+msgstr "OYUNDAN ÇIKIP ARCAVE'E DÖNMEK İÇİN REC'E BİR KEZ DAHA BAS"
+
+msgctxt "T_REC_STAY"
+msgid "PLAY: KEEP PLAYING"
+msgstr "PLAY: OYNAMAYA DEVAM"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_WELL_LOWER"
+msgid "TURN A KNOB\nTO GO DOWN"
+msgstr "İNMEK İÇİN\nBİR DÜĞME ÇEVİR"
+
+msgctxt "T_WELL_MULTI"
+msgid "MULTIPLAYER"
+msgstr "ÇOK OYUNCULU"
+
+msgctxt "T_JW_ORDERUP"
+msgid "ORDER UP!"
+msgstr "YENİ SİPARİŞ!"
+
+msgctxt "T_JW_H_KEY"
+msgid "PRESS A KEY UNDER THIS TAP FOR A GLASS"
+msgstr "BARDAK İÇİN BU MUSLUĞUN ALTINDAKİ BİR TUŞA BAS"
+
+msgctxt "T_JW_H_KNOB"
+msgid "TURN KNOB # TO POUR"
+msgstr "DÖKMEK İÇİN ŞU DÜĞMEYİ ÇEVİR: KNOB #"
+
+msgctxt "T_JW_H_SERVE"
+msgid "PRESS THE SAME KEY AGAIN TO DELIVER THE DRINK"
+msgstr "İÇECEĞİ TESLİM ETMEK İÇİN AYNI TUŞA TEKRAR BAS"
+
+msgctxt "T_MR_NAME"
+msgid "MUSIC ROOM"
+msgstr "MÜZİK ODASI"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_MR_ENTER"
+msgid "[PLAY]: GO IN"
+msgstr "[PLAY]: GİR"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_MR_OPEN"
+msgid "[PLAY]: PLAY IT"
+msgstr "[PLAY]: ÇAL"
+
+msgctxt "T_MR_HOW"
+msgid "HOME: HOW TO PLAY"
+msgstr "HOME: NASIL ÇALINIR"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_MR_OUT"
+msgid "[PLAY]: BACK TO THE CAVE"
+msgstr "[PLAY]: MAĞARAYA DÖN"
+
+msgctxt "T_JK_FIXED"
+msgid "NOW THE JUKEBOX IS REPAIRED!"
+msgstr "JUKEBOX ARTIK TAMİR EDİLDİ!"
+
+msgctxt "T_JK_PARTY"
+msgid "MAKE A SONG TO CELEBRATE!"
+msgstr "KUTLAMAK İÇİN BİR ŞARKI YAP!"
+
+msgctxt "T_JK_BRUSH"
+msgid "BRUSH YOUR HAND ALONG THE KEYS"
+msgstr "ELİNİ TUŞLARIN ÜZERİNDE GEZDİR"
+
+msgctxt "T_PROFILE"
+msgid "PLAYER PROFILE"
+msgstr "OYUNCU PROFİLİ"
+
+msgctxt "T_TELE"
+msgid "TELEPORT TO MUSIC ROOM"
+msgstr "MÜZİK ODASINA IŞINLAN"
+
+msgctxt "T_BT"
+msgid "BLUETOOTH"
+msgstr "BLUETOOTH"
+
+msgctxt "T_BT_START"
+msgid "STARTING"
+msgstr "BAŞLIYOR"
+
+msgctxt "T_BT_ADV"
+msgid "WAITING FOR A COMPUTER"
+msgstr "BİLGİSAYAR BEKLİYOR"
+
+msgctxt "T_BT_CONN"
+msgid "CONNECTED"
+msgstr "BAĞLANDI"
+
+msgctxt "T_BT_FAIL"
+msgid "BLUETOOTH DID NOT START"
+msgstr "BLUETOOTH BAŞLAMADI"
+
+msgctxt "T_WIPE_ALL"
+msgid "ERASE EVERYTHING"
+msgstr "HER ŞEYİ SİL"
+
+msgctxt "T_VERSION"
+msgid "VERSION"
+msgstr "SÜRÜM"
+
+msgctxt "T_NAME_TITLE"
+msgid "NAME YOUR ROCK"
+msgstr "ROCK'INA AD VER"
+
+msgctxt "T_NAME_KNOBS"
+msgid "KNOB 1: PLACE   KNOB 2: LETTER"
+msgstr "KNOB 1: YER   KNOB 2: HARF"
+
+msgctxt "T_NAME_RUB"
+msgid "OCT-: RUB OUT"
+msgstr "OCT-: SİL"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_NAME_DONE"
+msgid "[PLAY]: DONE"
+msgstr "[PLAY]: TAMAM"
+
+msgctxt "T_NAME_HELLO"
+msgid "HELLO,"
+msgstr "MERHABA,"
+
+msgctxt "T_PF_RENAME"
+msgid "CHANGE THE NAME"
+msgstr "ADI DEĞİŞTİR"
+
+msgctxt "T_SHOP"
+msgid "UPGRADES"
+msgstr "YÜKSELTMELER"
+
+msgctxt "T_TICKETS"
+msgid "TICKETS"
+msgstr "BİLETLER"
+
+msgctxt "T_PF_WON"
+msgid "TICKETS WON"
+msgstr "KAZANILAN BİLET"
+
+msgctxt "T_PF_UNLOCKED"
+msgid "UNLOCKED"
+msgstr "AÇILANLAR"
+
+msgctxt "T_CAT_BODY"
+msgid "ROCK"
+msgstr "ROCK"
+
+msgctxt "T_CAT_HAT"
+msgid "HATS"
+msgstr "ŞAPKALAR"
+
+msgctxt "T_CAT_FACE"
+msgid "FACE"
+msgstr "YÜZ"
+
+msgctxt "T_CAT_TRAIL"
+msgid "TRAIL"
+msgstr "İZ"
+
+msgctxt "T_CAT_KCOL"
+msgid "LIGHT"
+msgstr "IŞIK"
+
+msgctxt "T_CAT_KFX"
+msgid "SPARK"
+msgstr "KIVILCIM"
+
+msgctxt "T_CAT_KSND"
+msgid "SOUND"
+msgstr "SES"
+
+msgctxt "T_CAT_JUMP"
+msgid "JUMP"
+msgstr "ZIPLAMA"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_SH_BUY"
+msgid "[PLAY]: BUY"
+msgstr "[PLAY]: SATIN AL"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_SH_USE"
+msgid "[PLAY]: PUT IT ON"
+msgstr "[PLAY]: TAK"
+
+msgctxt "T_SH_KEYS"
+msgid "PRESS A KEY: ITS COLOUR GETS THIS"
+msgstr "BİR TUŞA BAS: O RENK BUNU ALIR"
+
+msgctxt "T_SH_POOR"
+msgid "NOT ENOUGH TICKETS"
+msgstr "YETERLİ BİLET YOK"
+
+msgctxt "T_SH_NEW"
+msgid "NEW!"
+msgstr "YENİ!"
+
+msgctxt "T_SH_OWNED"
+msgid "YOURS"
+msgstr "SENİN"
+
+msgctxt "T_SH_CLOSE"
+msgid "SELECT ↑↓   PRESETS ←→   EDIT: CLOSE"
+msgstr "SELECT ↑↓   PRESETS ←→   EDIT: KAPAT"
+
+#. | starts a new page of what is said (in a box: a new line). Keep as many.
+msgctxt "T_HAT_TICKETS"
+msgid "ROCK! DID YOU SEE WHAT CAME OUT OF THAT MACHINE? TICKETS!|EVERY ROUND PAYS SOME. THE BETTER YOU PLAY, THE MORE COME OUT.|SPEND THEM AT THE GIFT SHOP, UP ON THE HIGH LEDGE ON THE LEFT, BY THE WAY OUT. OR PRESS EDIT, ANYWHERE.|STONE, HATS, FACES AND TRAILS FOR YOU. AND FOR EACH OF YOUR KEYBOARD'S FOUR COLOURS A LIGHT, A SPARK, A SOUND AND A JUMP."
+msgstr "ROCK! MAKİNEDEN ÇIKANI GÖRDÜN MÜ? BİLETLER!|HER TUR BİRAZ VERİR. NE KADAR İYİ OYNARSAN O KADAR ÇOK ÇIKAR.|ONLARI HEDİYELİK DÜKKANINDA HARCA: SOL ÜSTTEKİ YÜKSEK ÇIKINTIDA, ÇIKIŞIN YANINDA. YA DA HER YERDE EDIT'E BAS.|SANA TAŞ, ŞAPKA, YÜZ VE İZ. KLAVYENİN DÖRT RENGİNİN HER BİRİNE DE IŞIK, KIVILCIM, SES VE ZIPLAMA."
+
+#. | starts a new page of what is said (in a box: a new line). Keep as many.
+msgctxt "T_HAT_NAME"
+msgid "PSST, ROCK. TWO MACHINES PLAYED ALREADY! YOU ARE A REGULAR NOW.|A REGULAR NEEDS A NAME. ROCK IS A FINE ONE, BUT EVERY ROCK HAS IT.|PRESS GLO. THOSE ARE THE SETTINGS: LANGUAGE, TEXT SIZE, LINK AND MORE.|AT THE TOP IS PLAYER PROFILE. OPEN IT AND NAME YOUR ROCK. OR LET THE DICE DECIDE."
+msgstr "PİŞT, ROCK. ŞİMDİDEN İKİ MAKİNE OYNADIN! ARTIK MÜDAVİMSİN.|BİR MÜDAVİME İSİM GEREK. ROCK GÜZEL AMA HER TAŞIN ADI O.|GLO'YA BAS. ORASI AYARLAR: DİL, YAZI BOYUTU, BAĞLANTI VE DAHASI.|EN ÜSTTE OYUNCU PROFİLİ VAR. AÇ VE ROCK'INA AD VER. YA DA ZARLAR KARAR VERSİN."
+
+msgctxt "T_GIFT"
+msgid "GIFT SHOP"
+msgstr "HEDİYELİK DÜKKANI"
+
+#. ~ is a name the game sets in (the item bought). Keep it.
+msgctxt "T_HAT_BUY"
+msgid "~! LOOK AT YOU, ROCK. SOLID STYLE."
+msgstr "~! ŞUNA BAK, ROCK. SAĞLAM TARZ."
+
+#. ~ is a name the game sets in (the item bought). Keep it.
+msgctxt "T_HAT_BUY_HAT"
+msgid "~! FROM ONE HAT TO ANOTHER: STUNNING."
+msgstr "~! ŞAPKADAN ŞAPKAYA: MUHTEŞEM."
+
+#. ~ is a name the game sets in (the item bought). Keep it.
+msgctxt "T_HAT_BUY_FACE"
+msgid "~! NOW THAT IS A FACE I'D TALK TO."
+msgstr "~! İŞTE KONUŞULACAK BİR YÜZ."
+
+#. ~ is a name the game sets in (the item bought). Keep it.
+msgctxt "T_HAT_BUY_TRAIL"
+msgid "~ BEHIND YOU! ROLL ON, ROCK."
+msgstr "ARKANDA ~! YUVARLAN, ROCK."
+
+#. ~ is a name the game sets in (the item bought). Keep it.
+msgctxt "T_HAT_BUY_KCOL"
+msgid "~ LIGHTS ON THE KEYS! VERY FANCY."
+msgstr "TUŞ IŞIĞI: ~! ÇOK ŞIK."
+
+#. ~ is a name the game sets in (the item bought). Keep it.
+msgctxt "T_HAT_BUY_KFX"
+msgid "~ OFF THE KEYS! PLAY ME SOMETHING."
+msgstr "TUŞLARDAN ~! BANA BİR ŞEY ÇAL."
+
+#. ~ is a name the game sets in (the item bought). Keep it.
+msgctxt "T_HAT_BUY_KSND"
+msgid "~ IN THE KEYS! MUSIC TO MY BRIM."
+msgstr "TUŞLARDA ~! ŞAPKAM DANS EDİYOR."
+
+#. ~ is a name the game sets in (the item bought). Keep it.
+msgctxt "T_HAT_BUY_JUMP"
+msgid "~! SHOW-OFF. I LOVE IT."
+msgstr "~! GÖSTERİŞÇİ. BAYILDIM."
+
+msgctxt "T_RM_TITLE"
+msgid "ON THE COMPUTER"
+msgstr "BİLGİSAYARDA"
+
+msgctxt "T_RM_BODY"
+msgid "THE GAME IS ON THE COMPUTER'S SCREEN. PLAY IT FROM HERE."
+msgstr "OYUN BİLGİSAYARIN EKRANINDA. BURADAN OYNA."
+
+msgctxt "T_RM_SAVED"
+msgid "SAVED ON THIS FM-1"
+msgstr "BU FM-1'E KAYDEDİLDİ"
+
+msgctxt "T_RM_UPDATE"
+msgid "UPDATE THIS FM-1 TO KEEP WHAT YOU PLAY THERE"
+msgstr "ORADA OYNADIKLARINI SAKLAMAK İÇİN BU FM-1'İ GÜNCELLE"
+
+msgctxt "T_PR_PUTBACK"
+msgid "YOUR ROCK WAS PUT BACK AS IT WAS A LITTLE EARLIER"
+msgstr "ROCK'IN BİRAZ ÖNCEKİ HALİNE GERİ GETİRİLDİ"
+
+msgctxt "T_PR_FROMSAVE"
+msgid "YOUR ROCK WAS PUT BACK FROM THIS GAME'S SAVE"
+msgstr "ROCK'IN BU OYUNUN KAYDINDAN GERİ GETİRİLDİ"
+
+msgctxt "T_PR_NEWER"
+msgid "A NEWER MYSTIC ARCAVE GAME SAVED THIS ROCK. UPDATE FM-ARCAVE TO PLAY AS YOUR ROCK"
+msgstr "BU ROCK'I DAHA YENİ BİR MYSTIC ARCAVE OYUNU KAYDETTİ. KENDİ ROCK'INLA OYNAMAK İÇİN FM-ARCAVE'İ GÜNCELLE"
+
+msgctxt "T_PR_OTHER"
+msgid "THINGS FROM OTHER GAMES"
+msgstr "BAŞKA OYUNLARDAN ŞEYLER"
+
+msgctxt "T_KS_TITLE"
+msgid "KEEP AS A SONG"
+msgstr "ŞARKI OLARAK SAKLA"
+
+msgctxt "T_KS_EMPTY"
+msgid "EMPTY"
+msgstr "BOŞ"
+
+msgctxt "T_KS_DAMAGED"
+msgid "DAMAGED"
+msgstr "BOZUK"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_KS_FOOT"
+msgid "[PLAY]: KEEP   HOME: BACK"
+msgstr "[PLAY]: SAKLA   HOME: GERİ"
+
+msgctxt "T_KS_REPLACE"
+msgid "THERE IS A SONG THERE. REPLACE IT?"
+msgstr "ORADA BİR ŞARKI VAR. DEĞİŞTİRİLSİN Mİ?"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_KS_YESNO"
+msgid "[PLAY]: YES   HOME: NO"
+msgstr "[PLAY]: EVET   HOME: HAYIR"
+
+msgctxt "T_KS_KEPT"
+msgid "KEPT AS A SONG"
+msgstr "ŞARKI OLARAK SAKLANDI"
+
+msgctxt "T_KS_FAIL"
+msgid "COULD NOT KEEP IT"
+msgstr "SAKLANAMADI"
+
+msgctxt "T_KS_HINT"
+msgid "SAVE: KEEP AS A SONG"
+msgstr "SAVE: ŞARKI OLARAK SAKLA"
+
+msgctxt "lesson: THE GEODE 1"
+msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
+msgstr "DÜĞME 1 KABUĞU DÖNDÜRÜR VE KABUK DÖNMEYE DEVAM EDER. İÇİNDEKİ TAŞ SERBESTTİR."
+
+msgctxt "lesson: THE GEODE 2"
+msgid "THE SHELL ITSELF IS SILENT. A SOUND COMES ONLY WHEN THE STONE MEETS SOMETHING THAT GROWS INSIDE."
+msgstr "KABUĞUN KENDİSİ SESSİZDİR. SES ANCAK TAŞ İÇERİDE BÜYÜYEN BİR ŞEYE ÇARPINCA ÇIKAR."
+
+msgctxt "lesson: THE GEODE 3"
+msgid "FIVE THINGS LINE THE SHELL. BARE ROCK CLICKS. CRYSTAL RINGS. MUSHROOM IS AN ACID BASS. MOSS IS NOISE. OOZE SINGS A CHORD. THE BOTTOM ROW KNOCKS THEM BY HAND."
+msgstr "KABUKTA BEŞ ŞEY VAR. KAYA TIKLAR. KRİSTAL ÇINLAR. MANTAR ACID BASTIR. YOSUN GÜRÜLTÜDÜR. BALÇIK AKOR SÖYLER. ALT SIRA ONLARA ELLE VURUR."
+
+msgctxt "lesson: THE GEODE 4"
+msgid "EDIT STOPS THE SHELL. HOLD A KEY OF THE BOTTOM ROW: THAT PART IS IN HAND. KNOB 1: WHAT GROWS THERE. KNOB 2: ITS SIZE. KNOB 3: ITS NOTE. KNOB 4: ITS QUALITY."
+msgstr "EDIT KABUĞU DURDURUR. ALT SIRADAN BİR TUŞU BASILI TUT: O PARÇA ELİNDE. DÜĞME 1: ORADA NE BÜYÜR. DÜĞME 2: BOYU. DÜĞME 3: NOTASI. DÜĞME 4: NİTELİĞİ."
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "lesson: THE GEODE 5"
+msgid "IN EDIT, ARP OPENS SCATTER: A NEW SHELL AT RANDOM, MADE ONLY OF THE KINDS YOU PICK WITH THE TOP ROW. [PLAY] ROLLS AGAIN."
+msgstr "EDIT İÇİNDE ARP SAÇMAYI AÇAR: YALNIZCA ÜST SIRAYLA SEÇTİĞİN TÜRLERDEN, RASTGELE YENİ BİR KABUK. [PLAY] YENİDEN ATAR."
+
+msgctxt "lesson: THE GEODE 6"
+msgid "SEQ SWINGS IN THE PLECTRUM. IT STAYS IN ONE PLACE AND PLUCKS EVERY PART THAT PASSES, SO IT KEEPS TIME. HOLD SEQ AND TURN KNOB 1 TO 4: MOVE IT, ADD MORE, SET ITS FORCE AND REACH."
+msgstr "SEQ PENAYI İÇERİ SOKAR. PENA YERİNDE DURUR VE GEÇEN HER PARÇAYI ÇEKER, BÖYLECE TEMPOYU TUTAR. SEQ'İ BASILI TUT VE DÜĞME 1-4'Ü ÇEVİR: YERİ, SAYISI, GÜCÜ VE ERİMİ."
+
+msgctxt "lesson: THE GEODE 7"
+msgid "KNOB 4: MORE STONES. KNOB 2: THEIR WEIGHT. KNOB 3: THE SHELL'S GRIP. SELECT TILTS IT ALL. THE TOP ROW FLICKS THE STONES."
+msgstr "DÜĞME 4: DAHA ÇOK TAŞ. DÜĞME 2: AĞIRLIKLARI. DÜĞME 3: KABUĞUN TUTUŞU. SELECT HEPSİNİ EĞER. ÜST SIRA TAŞLARA FİSKE VURUR."
+
+msgctxt "lesson: THE GEODE 8"
+msgid "REC RECORDS WHAT SOUNDS ONTO THE LOOP. SAVE KEEPS THE ROOM. HOME GOES BACK TO IT. HOLD LFO, ENV OR FX AND TURN A KNOB FOR MORE. NOW YOU!"
+msgstr "REC ÇALANI DÖNGÜYE KAYDEDER. SAVE ODAYI SAKLAR. HOME ODAYA DÖNER. DAHA FAZLASI İÇİN LFO, ENV YA DA FX'İ BASILI TUTUP BİR DÜĞME ÇEVİR. ŞİMDİ SEN!"
+
+msgctxt "lesson: MUSHROOM RACK 1"
+msgid "A POD BOUNCES ALONG A RACK OF MUSHROOM CAPS. EVERY LANDING IS AN ACID BASS NOTE. THE CAP GIVES THE PITCH, THE FALL GIVES THE FORCE."
+msgstr "BİR KAPSÜL MANTAR ŞAPKALARI RAFINDA ZIPLAR. HER İNİŞ BİR ACID BAS NOTASIDIR. ŞAPKA PERDEYİ, DÜŞÜŞ GÜCÜ VERİR."
+
+msgctxt "lesson: MUSHROOM RACK 2"
+msgid "FIVE CAPS, FIVE BOUNCES. ROUND: EVEN. FLAT: QUICK AND LOW. SPRING: HIGH, SLOW, LOUD. STICKY: THE NOTE SLIDES. TWIN: SENDS THE POD BACK. A GAP IS A REST."
+msgstr "BEŞ ŞAPKA, BEŞ SEKME. ROUND: DÜZENLİ. FLAT: HIZLI VE ALÇAK. SPRING: YÜKSEK, YAVAŞ, GÜR. STICKY: NOTA KAYAR. TWIN: KAPSÜLÜ GERİ YOLLAR. BOŞLUK BİR SUSTUR."
+
+msgctxt "lesson: MUSHROOM RACK 3"
+msgid "KNOB 1 SPRING: HOW HIGH EVERY CAP THROWS, SO HOW FAST THE LINE RUNS. KNOB 2 TILT: WHICH WAY THE PODS TRAVEL, AND HOW FAR EACH BOUNCE."
+msgstr "KNOB 1 SPRING: HER ŞAPKA NE KADAR YÜKSEĞE ATAR, YANİ ÇİZGİ NE KADAR HIZLI AKAR. KNOB 2 TILT: KAPSÜLLER NE YÖNE GİDER VE HER SEKMEDE NE KADAR."
+
+msgctxt "lesson: MUSHROOM RACK 4"
+msgid "KNOB 3 SIEVE: AT ZERO THE TIMING IS RAW PHYSICS. TURNED UP, EVERY LANDING WAITS FOR THE CLOCK. KNOB 4: MORE PODS. SELECT: WHAT THE ENDS OF THE RACK DO."
+msgstr "KNOB 3 SIEVE: SIFIRDA ZAMANLAMA HAM FİZİKTİR. AÇILINCA HER İNİŞ SAATİ BEKLER. KNOB 4: DAHA ÇOK KAPSÜL. SELECT: RAFIN UÇLARI NE YAPAR."
+
+msgctxt "lesson: MUSHROOM RACK 5"
+msgid "SEQ IS THE RESET: EVERY SO MANY STEPS THE PODS GO BACK TO THEIR START, SO THE LINE REPEATS: A RIFF. HOLD SEQ AND TURN KNOB 1 TO 4: LENGTH, START, SPREAD, ACCENT."
+msgstr "SEQ RESET'TİR: BELLİ ADIMLARDA KAPSÜLLER BAŞA DÖNER, ÇİZGİ TEKRARLANIR: BİR RIFF. SEQ'İ TUT VE KNOB 1-4'Ü ÇEVİR: LENGTH, START, SPREAD, ACCENT."
+
+msgctxt "lesson: MUSHROOM RACK 6"
+msgid "THE BOTTOM ROW DROPS A POD ON A CAP. THE TOP ROW MOVES THE WHOLE LINE UP OR DOWN THE SCALE. PRESETS CHANGES THE PODS."
+msgstr "ALT SIRA BİR ŞAPKAYA KAPSÜL BIRAKIR. ÜST SIRA BÜTÜN ÇİZGİYİ GAMDA YUKARI YA DA AŞAĞI TAŞIR. PRESETS KAPSÜLLERİ DEĞİŞTİRİR."
+
+msgctxt "lesson: MUSHROOM RACK 7"
+msgid "EDIT STOPS THE RACK. HOLD A KEY OF THE BOTTOM ROW: THAT CAP IS IN HAND. KNOB 1: ITS KIND. KNOB 2: SIZE. KNOB 3: NOTE. KNOB 4: SQUELCH. ALGORITHM: READY-MADE LINES."
+msgstr "EDIT RAFI DURDURUR. ALT SIRADAN BİR TUŞU TUT: O ŞAPKA ELİNDE. KNOB 1: TÜRÜ. KNOB 2: BOYU. KNOB 3: NOTASI. KNOB 4: VICIKLIĞI. ALGORITHM: HAZIR ÇİZGİLER."
+
+msgctxt "lesson: MUSHROOM RACK 8"
+msgid "REC RECORDS WHAT SOUNDS ONTO THE LOOP. SAVE KEEPS THE ROOM. HOME GOES BACK TO IT. HOLD LFO, ENV OR FX AND TURN A KNOB FOR MORE. NOW YOU!"
+msgstr "REC ÇALANI DÖNGÜYE KAYDEDER. SAVE ODAYI SAKLAR. HOME ODAYA DÖNER. DAHASI İÇİN LFO, ENV YA DA FX'İ TUT VE BİR KNOB ÇEVİR. SIRA SENDE!"
+
+msgctxt "lesson: ROOTS 1"
+msgid "SIXTEEN ROOTS HANG FROM THE ROOF, MOST WITH A POD AT THE TIP. A POD SOUNDS ONLY WHEN SOMETHING STRIKES IT. THE BOTTOM ROW PLUCKS THE ROOTS."
+msgstr "TAVANDAN ON ALTI KÖK SARKAR, ÇOĞUNUN UCUNDA BİR KOZA VAR. KOZA ANCAK BİR ŞEY ONA ÇARPINCA SES VERİR. ALT SIRA KÖKLERİ ÇEKİP BIRAKIR."
+
+msgctxt "lesson: ROOTS 2"
+msgid "FIVE THINGS CAN HANG THERE. POD IS A DRY SHAKER. NUT IS A WOODBLOCK. BELL RINGS. GOURD IS A LOW DRUM. HUSK SNAPS LIKE A SNARE."
+msgstr "ORADA BEŞ ŞEY ASILI OLABİLİR. POD KURU BİR MARAKAS. NUT BİR TAHTA BLOK. BELL ÇINLAR. GOURD KALIN BİR DAVUL. HUSK TRAMPET GİBİ ŞAKLAR."
+
+msgctxt "lesson: ROOTS 3"
+msgid "KNOB 1 IS THE WIND. PODS THAT KNOCK INTO EACH OTHER SOUND TOO: THE HARDER THE KNOCK, THE LOUDER. KNOB 2: HOW OFTEN THE WIND GUSTS, IN TIME WITH THE CLOCK."
+msgstr "KNOB 1 RÜZGAR. BİRBİRİNE ÇARPAN KOZALAR DA SES VERİR: ÇARPMA NE KADAR SERTSE SES O KADAR YÜKSEK. KNOB 2: RÜZGAR NE SIKLIKTA ESER, SAATLE AYNI TEMPODA."
+
+msgctxt "lesson: ROOTS 4"
+msgid "KNOB 3: LONGER ROOTS SWING SLOWER AND REACH THEIR NEIGHBOURS. KNOB 4: STIFF ROOTS COME TO REST SOONER. SELECT: WHICH WAY THE WIND LEANS. PRESETS: THE WEATHER."
+msgstr "KNOB 3: UZUN KÖKLER DAHA YAVAŞ SALLANIR VE KOMŞULARINA ULAŞIR. KNOB 4: SERT KÖKLER DAHA ÇABUK DURUR. SELECT: RÜZGARIN YÖNÜ. PRESETS: HAVA DURUMU."
+
+msgctxt "lesson: ROOTS 5"
+msgid "SEQ WAKES THE BEETLE. IT GOES FROM ROOT TO ROOT IN TIME AND TAPS EVERY POD IT LANDS ON. HOLD SEQ AND TURN KNOB 1 TO 4: ITS PACE, PATH, FORCE AND STRIDE."
+msgstr "SEQ BÖCEĞİ UYANDIRIR. TEMPOYLA KÖKTEN KÖKE UÇAR VE KONDUĞU HER KOZAYA VURUR. SEQ'İ BASILI TUT VE KNOB 1-4'Ü ÇEVİR: HIZI, YOLU, GÜCÜ VE ADIMI."
+
+msgctxt "lesson: ROOTS 6"
+msgid "EDIT STILLS THE ROOTS. HOLD A KEY OF THE BOTTOM ROW: THAT ROOT IS IN HAND. KNOB 1: WHAT HANGS THERE. KNOB 2: ITS WEIGHT. KNOB 3: ITS NOTE. KNOB 4: ITS QUALITY."
+msgstr "EDIT KÖKLERİ DURDURUR. ALT SIRADAN BİR TUŞU BASILI TUT: O KÖK ELİNDE. KNOB 1: ORADA NE ASILI. KNOB 2: AĞIRLIĞI. KNOB 3: NOTASI. KNOB 4: TINISI."
+
+msgctxt "lesson: ROOTS 7"
+msgid "THE TOP ROW BLOWS A PUFF OF WIND FROM THAT PLACE ALONG THE ROOF. REC RECORDS WHAT SOUNDS ONTO THE LOOP. SAVE KEEPS THE ROOM. HOME GOES BACK TO IT. NOW YOU!"
+msgstr "ÜST SIRA TAVANIN O YERİNDEN BİR RÜZGAR ÜFLER. REC ÇALANI DÖNGÜYE KAYDEDER. SAVE ODAYI SAKLAR. HOME ODAYA DÖNER. ŞİMDİ SEN!"
+
+msgctxt "lesson: EVERY INSTRUMENT 1"
+msgid "HOLD LFO AND TURN A KNOB: THAT LAW NOW SWINGS BY ITSELF, IN TIME. STILL HOLDING, SELECT SETS HOW SLOWLY. A TAP ON LFO: ALL SWINGS OFF, OR ON AGAIN."
+msgstr ""
+
+msgctxt "lesson: EVERY INSTRUMENT 2"
+msgid "HOLD ENV AND TURN KNOB 1 TO 4: THE ATTACK, LENGTH, BEND AND BRIGHTNESS OF EVERY HIT THIS INSTRUMENT MAKES."
+msgstr ""
+
+msgctxt "lesson: EVERY INSTRUMENT 3"
+msgid "HOLD FX AND TURN KNOB 1 TO 4: ECHO, REVERB, DRIVE AND LEVEL. IT IS THIS INSTRUMENT'S STRIP OF THE MIXER. A TAP ON FX: MUTE."
+msgstr ""
+
+msgctxt "lesson: EVERY INSTRUMENT 4"
+msgid "TAP ARP: EVERY FEW BARS THE LAYOUT CHANGES A LITTLE BY ITSELF. HOLD ARP AND TURN KNOB 1 TO 4: HOW, HOW OFTEN, HOW MUCH, AND WHETHER IT COMES HOME AGAIN."
+msgstr ""
+
+msgctxt "lesson: EVERY INSTRUMENT 5"
+msgid "TAP SCL: THE NEXT SCALE, FOR THE WHOLE ROOM. HOLD SCL AND TURN KNOB 1: THE ROOT. OCT- AND OCT+: THIS INSTRUMENT'S OCTAVE."
+msgstr ""
+
+msgctxt "lesson: EVERY INSTRUMENT 6"
+msgid "PRESETS CHANGES WHAT IS LOOSE IN THIS WORLD. ALGORITHM STEPS THROUGH READY-MADE LAYOUTS. THE FIRST ONE IS YOUR OWN: WHATEVER YOU EDIT GOES THERE."
+msgstr ""
+
+msgctxt "lesson: EVERY INSTRUMENT 7"
+msgid "REC RECORDS EVERYTHING THAT SOUNDS ONTO THE LOOP, WHICH GOES ROUND WITH THE ROOM. REC AGAIN: ENOUGH. HOLD REC A SECOND: THIS INSTRUMENT'S PART OF THE LOOP IS WIPED."
+msgstr ""
+
+msgctxt "lesson: EVERY INSTRUMENT 8"
+msgid "HOLD GLO ANYWHERE IN THE ROOM: THE QUICK MIX. FOUR BOTTOM KEYS FOR EACH INSTRUMENT: MUTE, SOLO, STOP, WIPE ITS LOOP. KNOB 1 TO 4: THE LEVELS. FX, SCL, ENV, LFO OR EDIT GOES STRAIGHT TO THAT ONE. LET GO AND IT IS GONE."
+msgstr ""
+
+msgctxt "lesson: THE POOL 1"
+msgid "EACH INSTRUMENT IS A STONE AFLOAT IN THE POOL. NEAR THE FRONT IT IS LOUD, FAR AWAY IT IS QUIET. KNOB 1 TO 4 MOVE THE FOUR STONES."
+msgstr ""
+
+msgctxt "lesson: THE POOL 2"
+msgid "SELECT PUTS A STONE IN HAND. PRESETS CARRIES IT TO THE LEFT OR THE RIGHT, AND THAT IS WHERE YOU HEAR IT."
+msgstr ""
+
+msgctxt "lesson: THE POOL 3"
+msgid "THE BOTTOM ROW: FOUR KEYS FOR EACH STONE. MUTE IT, SOLO IT, STOP ITS WORLD, WIPE ITS PART OF THE LOOP. THE STRIP OF KEYS UNDER THE POOL SHOWS WHAT IS ON."
+msgstr ""
+
+msgctxt "lesson: THE POOL 4"
+msgid "TAP LFO: THE CURRENT CARRIES THE STONES ROUND, SO THE MIX MOVES. TAP ARP: DIVES, BY TURNS A STONE GOES UNDER FOR A WHILE. HOLD EITHER AND TURN KNOB 1 AND 2 TO SET IT."
+msgstr ""
+
+msgctxt "lesson: THE POOL 5"
+msgid "TAP SEQ: THE LOOP RESTS, OR PLAYS AGAIN. HOLD SEQ: KNOB 1 ITS LENGTH IN BARS, KNOB 2 THE SIEVE THAT TIDIES WHAT IS RECORDED. HOLD REC A SECOND: ALL OF IT IS WIPED."
+msgstr ""
+
+msgctxt "lesson: THE POOL 6"
+msgid "ALGORITHM: THE TEMPO. HOLD FX: KNOB 1 THE ECHO'S TIME, KNOB 2 HOW LONG IT GOES ON. HOLD ENV: KNOB 1 TO 4, THE TONE OF EACH INSTRUMENT."
+msgstr ""
+
+msgctxt "lesson: THE POOL 7"
+msgid "EDIT OPENS THE MENU: EVERY SETTING OF THE ROOM IN ONE LIST. SELECT A ROW, TURN A KNOB TO SET IT. EDIT AGAIN CLOSES IT."
+msgstr ""
+
+msgctxt "lesson: CRYSTAL SEAM 1"
+msgid "CRYSTALS GROW OUT OF THE ROCK. A FULL-GROWN ONE BREAKS, RINGS ITS NOTE AND GROWS AGAIN. KNOB 1: HOW FAST THEY GROW."
+msgstr "KAYADAN KRİSTALLER BÜYÜR. TAM BÜYÜYEN KRİSTAL KIRILIR, NOTASINI ÇALAR VE YENİDEN BÜYÜR. KNOB 1: NE KADAR HIZLI BÜYÜDÜKLERİ."
+
+msgctxt "lesson: CRYSTAL SEAM 2"
+msgid "EACH CRYSTAL IS ITS OWN CLOCK: A BIG ONE TAKES LONGER. KNOB 2 IS THE STRESS. AT NOTHING THEY WAIT, FULL-GROWN, UNTIL SOMETHING HITS THEM. THE BOTTOM ROW TAPS THEM."
+msgstr "HER KRİSTAL KENDİ SAATİDİR: BÜYÜK OLAN DAHA UZUN SÜRER. KNOB 2 GERİLİMDİR. SIFIRDA, BÜYÜMÜŞ HALDE BİR ŞEY ÇARPANA DEK BEKLERLER. ALT SIRA ONLARA VURUR."
+
+msgctxt "lesson: CRYSTAL SEAM 3"
+msgid "KNOB 3: A BREAKING CRYSTAL THROWS SHARDS. WHERE A SHARD LANDS, THAT CRYSTAL RINGS AND IS STRESSED: BREAKS SET OFF BREAKS. SELECT LEANS THE SEAM, AND THE SHARDS FALL THAT WAY."
+msgstr "KNOB 3: KIRILAN KRİSTAL KIYMIK SAÇAR. KIYMIĞIN DÜŞTÜĞÜ KRİSTAL ÇINLAR VE GERİLİR: KIRILMA KIRILMAYI BAŞLATIR. SELECT DAMARI EĞER, KIYMIKLAR O YANA DÜŞER."
+
+msgctxt "lesson: CRYSTAL SEAM 4"
+msgid "KNOB 4: A RINGING CRYSTAL SETS ITS NEIGHBOURS AND THE NOTES THAT GO WITH IT RINGING TOO. PRESETS CHANGE THE SHARDS: CLEAR, FROST, HEAVY, DUST."
+msgstr "KNOB 4: ÇINLAYAN KRİSTAL KOMŞULARINI VE AKRABA NOTALARI DA ÇINLATIR. PRESETS KIYMIKLARI DEĞİŞTİRİR: CLEAR, FROST, HEAVY, DUST."
+
+msgctxt "lesson: CRYSTAL SEAM 5"
+msgid "SEQ STARTS THE DRIP: A DROP FALLS IN TIME AND TAPS THE CRYSTAL UNDER IT. HOLD SEQ AND TURN KNOB 1 TO 4: PACE, PLACE, FORCE, AND WALK, WHICH MOVES IT ALONG AFTER EVERY DROP."
+msgstr "SEQ DAMLAYI BAŞLATIR: DAMLA TEMPOYLA DÜŞER VE ALTINDAKİ KRİSTALE VURUR. SEQ'İ BASILI TUT, KNOB 1-4'Ü ÇEVİR: HIZ, YER, GÜÇ VE HER DAMLADAN SONRA YÜRÜYÜŞ."
+
+msgctxt "lesson: CRYSTAL SEAM 6"
+msgid "EDIT STOPS THE SEAM. HOLD A KEY OF THE BOTTOM ROW: THAT PART IS IN HAND. KNOB 1: WHAT GROWS THERE. KNOB 2: ITS SIZE, SO HOW LONG IT GROWS. KNOB 3: ITS NOTE. KNOB 4: HOW BRITTLE."
+msgstr "EDIT DAMARI DURDURUR. ALT SIRADAN BİR TUŞU BASILI TUT: O PARÇA ELİNDE. KNOB 1: ORADA NE BÜYÜR. KNOB 2: BOYU, YANİ NE KADAR SÜREDE BÜYÜR. KNOB 3: NOTASI. KNOB 4: NE KADAR KIRILGAN."
+
+msgctxt "lesson: CRYSTAL SEAM 7"
+msgid "THE TOP ROW SHAKES THE ROCK WHERE YOU PRESS. REC RECORDS WHAT SOUNDS ONTO THE LOOP. SAVE KEEPS THE ROOM. HOME GOES BACK TO IT. NOW YOU!"
+msgstr "ÜST SIRA BASTIĞIN YERDEKİ KAYAYI SARSAR. REC ÇALANI KAYDEDER. SAVE ODAYI SAKLAR. HOME ODAYA DÖNER. ŞİMDİ SEN!"
+
+msgctxt "item: PLAIN ROCK"
+msgid "PLAIN ROCK"
+msgstr "SADE TAŞ"
+
+msgctxt "item: MOSSY"
+msgid "MOSSY"
+msgstr "YOSUNLU"
+
+msgctxt "item: TOADSTOOL"
+msgid "TOADSTOOL"
+msgstr "SİNEK MANTARI"
+
+msgctxt "item: MARBLE"
+msgid "MARBLE"
+msgstr "MERMER"
+
+msgctxt "item: ZEBRA"
+msgid "ZEBRA"
+msgstr "ZEBRA"
+
+msgctxt "item: LAVA"
+msgid "LAVA"
+msgstr "LAV"
+
+msgctxt "item: ICE"
+msgid "ICE"
+msgstr "BUZ"
+
+msgctxt "item: GOLD"
+msgid "GOLD"
+msgstr "ALTIN"
+
+msgctxt "item: GALAXY"
+msgid "GALAXY"
+msgstr "GALAKSİ"
+
+msgctxt "item: DISCO"
+msgid "DISCO"
+msgstr "DİSKO"
+
+msgctxt "item: NO HAT"
+msgid "NO HAT"
+msgstr "ŞAPKASIZ"
+
+msgctxt "item: SPROUT"
+msgid "SPROUT"
+msgstr "FİLİZ"
+
+msgctxt "item: PARTY HAT"
+msgid "PARTY HAT"
+msgstr "PARTİ ŞAPKASI"
+
+msgctxt "item: FLOWER"
+msgid "FLOWER"
+msgstr "ÇİÇEK"
+
+msgctxt "item: MUSHROOM CAP"
+msgid "MUSHROOM CAP"
+msgstr "MANTAR ŞAPKA"
+
+msgctxt "item: HEADPHONES"
+msgid "HEADPHONES"
+msgstr "KULAKLIK"
+
+msgctxt "item: TOP HAT"
+msgid "TOP HAT"
+msgstr "SİLİNDİR ŞAPKA"
+
+msgctxt "item: PROPELLER"
+msgid "PROPELLER"
+msgstr "PERVANE"
+
+msgctxt "item: HALO"
+msgid "HALO"
+msgstr "HALE"
+
+msgctxt "item: WIZARD HAT"
+msgid "WIZARD HAT"
+msgstr "BÜYÜCÜ ŞAPKASI"
+
+msgctxt "item: CROWN"
+msgid "CROWN"
+msgstr "TAÇ"
+
+msgctxt "item: JUST EYES"
+msgid "JUST EYES"
+msgstr "SADECE GÖZLER"
+
+msgctxt "item: BLUSH"
+msgid "BLUSH"
+msgstr "ALLIK"
+
+msgctxt "item: BROWS"
+msgid "BROWS"
+msgstr "KAŞLAR"
+
+msgctxt "item: GLASSES"
+msgid "GLASSES"
+msgstr "GÖZLÜK"
+
+msgctxt "item: MOUSTACHE"
+msgid "MOUSTACHE"
+msgstr "BIYIK"
+
+msgctxt "item: MONOCLE"
+msgid "MONOCLE"
+msgstr "MONOKL"
+
+msgctxt "item: EYEPATCH"
+msgid "EYEPATCH"
+msgstr "GÖZ BANDI"
+
+msgctxt "item: SHADES"
+msgid "SHADES"
+msgstr "HAVALI GÖZLÜK"
+
+msgctxt "item: SUNGLASSES"
+msgid "SUNGLASSES"
+msgstr "GÜNEŞ GÖZLÜĞÜ"
+
+msgctxt "item: NO TRAIL"
+msgid "NO TRAIL"
+msgstr "İZ YOK"
+
+msgctxt "item: DUST"
+msgid "DUST"
+msgstr "TOZ"
+
+msgctxt "item: BUBBLES"
+msgid "BUBBLES"
+msgstr "BALONCUKLAR"
+
+msgctxt "item: NOTES"
+msgid "NOTES"
+msgstr "NOTALAR"
+
+msgctxt "item: SPARKLES"
+msgid "SPARKLES"
+msgstr "PIRILTILAR"
+
+msgctxt "item: FLAMES"
+msgid "FLAMES"
+msgstr "ALEVLER"
+
+msgctxt "item: RAINBOW"
+msgid "RAINBOW"
+msgstr "GÖKKUŞAĞI"
+
+msgctxt "item: ITS OWN"
+msgid "ITS OWN"
+msgstr "KENDİ RENGİ"
+
+msgctxt "item: PINK"
+msgid "PINK"
+msgstr "PEMBE"
+
+msgctxt "item: ORANGE"
+msgid "ORANGE"
+msgstr "TURUNCU"
+
+msgctxt "item: PURPLE"
+msgid "PURPLE"
+msgstr "MOR"
+
+msgctxt "item: TEAL"
+msgid "TEAL"
+msgstr "CAMGÖBEĞİ"
+
+msgctxt "item: RED"
+msgid "RED"
+msgstr "KIRMIZI"
+
+msgctxt "item: NOTHING"
+msgid "NOTHING"
+msgstr "HİÇBİR ŞEY"
+
+msgctxt "item: SPARK"
+msgid "SPARK"
+msgstr "KIVILCIM"
+
+msgctxt "item: RING"
+msgid "RING"
+msgstr "HALKA"
+
+msgctxt "item: STARS"
+msgid "STARS"
+msgstr "YILDIZLAR"
+
+msgctxt "item: HEARTS"
+msgid "HEARTS"
+msgstr "KALPLER"
+
+msgctxt "item: ZAP"
+msgid "ZAP"
+msgstr "ZAP"
+
+msgctxt "item: ROCK TONE"
+msgid "ROCK TONE"
+msgstr "TAŞ SESİ"
+
+msgctxt "item: BELL"
+msgid "BELL"
+msgstr "ÇAN"
+
+msgctxt "item: CHIP"
+msgid "CHIP"
+msgstr "ÇİP"
+
+msgctxt "item: BUZZ"
+msgid "BUZZ"
+msgstr "VIZILTI"
+
+msgctxt "item: PLUCK"
+msgid "PLUCK"
+msgstr "ÇİMDİK"
+
+msgctxt "item: BUBBLE"
+msgid "BUBBLE"
+msgstr "BALONCUK"
+
+msgctxt "item: LASER"
+msgid "LASER"
+msgstr "LAZER"
+
+msgctxt "item: WOBBLE"
+msgid "WOBBLE"
+msgstr "TİTREŞİM"
+
+msgctxt "item: CHOIR"
+msgid "CHOIR"
+msgstr "KORO"
+
+msgctxt "item: HOP"
+msgid "HOP"
+msgstr "SEKME"
+
+msgctxt "item: FLIP"
+msgid "FLIP"
+msgstr "TAKLA"
+
+msgctxt "item: BACKFLIP"
+msgid "BACKFLIP"
+msgstr "GERİ TAKLA"
+
+msgctxt "item: TWIRL"
+msgid "TWIRL"
+msgstr "DÖNÜŞ"
+
+msgctxt "item: BIG AIR"
+msgid "BIG AIR"
+msgstr "BÜYÜK SIÇRAYIŞ"
+
+msgctxt "item: GHOST"
+msgid "GHOST"
+msgstr "HAYALET"
+
+msgctxt "item: STAR JUMP"
+msgid "STAR JUMP"
+msgstr "YILDIZ ZIPLAYIŞI"

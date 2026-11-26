@@ -1,0 +1,10 @@
+# An FM-1 with English and no language pack (FM1LANG=1): OCT+ on the title opens the languages card (the globe, the
+# languages by their own names, the QR code of the LANGUAGES page); a key closes it and the title is as it was
+4600 shot
+5000 btn 1
+5300 shot
+6400 shot
+7000 keys 1
+7100 keys 0
+7600 shot
+8000 end
