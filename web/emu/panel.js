@@ -67,6 +67,32 @@ function el(tag, attrs, parent) {
   return e;
 }
 
+// The touch hint's hand (O21, Ben 2026-11-27: "Try to use a hand design like this", docs/touch/ben-hand-reference.png;
+// the preview docs/touch/one-finger-hand.gif): a pointing hand in a thick, even dark outline with rounded ends, the
+// first finger straight up (its tip at x, y: what taps), three shorter fingers curled beside it, the thumb tucked at
+// the lower left, a rounded palm with a flat base; light inside, a thin light halo round the outline so it reads on
+// the game's dark picture. In the game's own pixels (the screen's canvas), drawn as the preview draws it.
+const HAND_RR = [[-4, 0, 4, 32, 4], [4, 11, 11, 32, 3.5], [11, 14, 18, 32, 3.5], [18, 18, 24, 33, 3], [-9, 25, 24, 47, 6]];
+const HAND_THUMB = [-13, 28, -4, 39, 4.5], HAND_SPLIT = [[4, 14, 4, 30], [11, 17, 11, 30], [18, 21, 18, 31]];
+export function pointingHand(c, x, y, alpha) {
+  const rr = (x0, y0, x1, y1, r) => {          // a rounded rectangle, as a path
+    c.beginPath(); c.moveTo(x0 + r, y0); c.arcTo(x1, y0, x1, y1, r); c.arcTo(x1, y1, x0, y1, r); c.arcTo(x0, y1, x0, y0, r); c.arcTo(x0, y0, x1, y0, r); c.closePath();
+  };
+  const layer = (grow, col) => {               // every part, grown by `grow` all round (the halo, the outline) or as it is
+    c.strokeStyle = c.fillStyle = col; c.lineJoin = "round"; c.lineCap = "round";
+    for (const [x0, y0, x1, y1, r] of HAND_RR) { rr(x + x0, y + y0, x + x1, y + y1, r); c.fill(); if (grow) { c.lineWidth = 2 * grow; c.stroke(); } }
+    const [a0, b0, a1, b1, r] = HAND_THUMB;
+    c.beginPath(); c.moveTo(x + a0, y + b0); c.lineTo(x + a1, y + b1); c.lineWidth = 2 * (r + grow); c.stroke();
+  };
+  c.save(); c.globalAlpha = alpha;
+  layer(3.2, "#bec4c8");                       // the halo
+  layer(2.2, "#0b0c0e");                       // the outline, thick and even
+  layer(0, "#f4f6f3");                         // the hand
+  c.strokeStyle = "#0b0c0e"; c.lineWidth = 1.6; c.lineCap = "round";
+  for (const [x0, y0, x1, y1] of HAND_SPLIT) { c.beginPath(); c.moveTo(x + x0, y + y0); c.lineTo(x + x1, y + y1); c.stroke(); }
+  c.restore();
+}
+
 export function mountFm1(host, on) {
   host.classList.add("fm1");
   const svg = el("svg", { viewBox: `0 0 ${L.w} ${L.h}`, role: "img", "aria-label": "FM-1" }, host);
@@ -116,7 +142,7 @@ export function mountFm1(host, on) {
       if (!f.up) { ctx.fillStyle = on ? "#7fe6d2" : "#8a919c"; ctx.globalAlpha = .35; ctx.beginPath(); ctx.arc(f.x, f.y, 5, 0, 7); ctx.fill(); }
       ctx.globalAlpha = 1;
     }
-    if (ghost) {                                 // the first times: a finger comes up from below and taps the screen twice
+    if (ghost) {                                 // the first times: the pointing hand comes up from below and taps the screen twice
       const t = now - ghost, T = 2600;
       if (t > T) ghost = 0; else {
         more = true;
@@ -124,9 +150,7 @@ export function mountFm1(host, on) {
         const tx = tgt[0] + tgt[2] / 2, ty = tgt[1] + tgt[3] / 2, k = Math.min(1, t / 700), e = 1 - (1 - k) * (1 - k);
         const x = 200 + (tx - 200) * e, y = 260 + (ty - 260) * e, fade = t > T - 400 ? (T - t) / 400 : Math.min(1, t / 200);
         const press = [900, 1500].some((s) => t > s && t < s + 180), ring = [900, 1500].map((s) => t - s).filter((d) => d > 0 && d < 500);
-        ctx.globalAlpha = fade * .9; ctx.fillStyle = "#f4f6f3"; ctx.strokeStyle = "#0b0c0e"; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.ellipse(x + 3, y + 22, 9, 22, -0.35, 0, 7); ctx.fill(); ctx.stroke();   // the finger
-        ctx.beginPath(); ctx.arc(x, y + (press ? 1 : 0), press ? 8 : 7, 0, 7); ctx.fill(); ctx.stroke();   // its tip
+        pointingHand(ctx, x, y + (press ? 1 : 0), fade * .95);   // (O21, Ben's pointing hand; its fingertip is what taps)
         for (const d of ring) { ctx.globalAlpha = fade * (1 - d / 500); ctx.strokeStyle = "#7fe6d2"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tx, ty, 8 + d / 25, 0, 7); ctx.stroke(); }
         ctx.globalAlpha = 1;
       }
@@ -168,7 +192,7 @@ export function mountFm1(host, on) {
   function peek() { host.classList.add("peek"); clearTimeout(peekT); peekT = setTimeout(() => host.classList.remove("peek"), 5000); }
   host.addEventListener("pointerdown", (e) => { if (host.classList.contains("peek") && !e.target.closest(".fm1-screen")) { clearTimeout(peekT); peekT = setTimeout(() => host.classList.remove("peek"), 5000); } }, true);
   const HINT = "fm-arcave-emu-touch-hint";
-  function hint() {                              // the finger drawn tapping, the first three times BIG SCREEN opens
+  function hint() {                              // the hand drawn tapping, the first three times BIG SCREEN opens
     let n = 0; try { n = +localStorage.getItem(HINT) || 0; localStorage.setItem(HINT, n + 1); } catch (e) { /* none kept */ }
     if (n < 3) setTimeout(() => { ghost = performance.now(); paint(); }, 700);
   }
