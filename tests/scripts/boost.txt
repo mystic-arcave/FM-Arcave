@@ -1,5 +1,5 @@
 # the left booster, the high ledge and its sleeper, the cap toward the chimes; then the settings' last line, ERASE
-# EVERYTHING, and PLAY held on it for three seconds: the save wiped (GLO held does nothing any more: only the settings)
+# EVERYTHING, and PLAY held on it for three seconds: the save wiped (GLO held a moment, under GLO held to the music room's 1.5 s, still only opens the settings)
 600 btn 12
 3200 shot
 3600 enc 2 6
@@ -45,8 +45,8 @@
 12000 shot
 12800 shot
 14000 btndown 7
-15400 shot
-17400 btnup 7
+14800 shot
+15200 btnup 7
 17800 shot
 18000 enc 0 1
 18080 enc 0 1

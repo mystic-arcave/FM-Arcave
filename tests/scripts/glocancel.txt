@@ -1,0 +1,9 @@
+# GLO held in the cave: the count comes, GLO let go at 2: called off, no settings either; then a tap: the settings
+1000 btndown 7
+3000 shot
+3300 btnup 7
+3700 shot
+4500 btn 7
+5000 shot
+5400 btn 7
+6000 end

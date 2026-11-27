@@ -1,0 +1,17 @@
+# the Hat with nothing he must say (O23): what the Arcave is first; spoken to again soon after, the same line;
+# five minutes of play later, another line from his pool (tips and flavour)
+1000 btn 12
+4000 btn 12
+7000 btn 12
+10000 btn 12
+11000 shot
+12000 btn 12
+15000 btn 12
+18000 btn 12
+21000 btn 12
+320000 btn 12
+322000 shot
+323000 btn 12
+325000 btn 12
+327000 btn 12
+328000 end

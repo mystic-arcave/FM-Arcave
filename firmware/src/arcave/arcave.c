@@ -142,6 +142,32 @@ static void spare_keep(void)
 #define TELE_OUT 900
 #define TELE_IN 1100
 static int32_t tele_t;
+static void tele_start(void)                     /* the beam: from the settings' TELEPORT TO MUSIC ROOM, or GLO held (below) */
+{
+    tele_t = 1; sy_rumble_want = 0;
+    sfx_ex(48, 0, 900, W_SAW, 1800, 300, 200, 0, 0, 66500); sfx(84, 200, 700, W_SINE, 1600, 200, 220); sfx(91, 450, 500, W_SINE, 1400, 100, 220);
+}
+/* GLO held outside the music room (O23, Ben): after GT_WAIT a popup in the ERASE EVERYTHING box's look counts 3, 2, 1
+ * with a bar filling; held through it, the beam to the music room. Let go before GT_WAIT: the settings, as a tap; let
+ * go during the count: nothing (it is called off). Not in the music room (GLO held is its quick mix), nor in a loaded
+ * machine (its buttons are its own), nor over the settings, a sheet or the profile's pages */
+#define GT_WAIT 1500
+#define GT_COUNT 2400
+static int32_t gt_t;                             /* ms GLO has been held toward it (0: not) */
+static uint8_t gt_armed;                         /* GLO went down free (nothing open that it closes) */
+static void gt_draw(void)
+{
+    int32_t a = ts(1, 3), big = ts(4, 5), w = 200, h = gblock_h(w - 20, TR(T_GLO_TELE), a), u = gt_t - GT_WAIT, n = 3 - u * 3 / GT_COUNT, yb, tot;
+    char num[2] = {(char)('0' + iclamp(n, 1, 3)), 0};
+    tot = 8 + h + 6 + 7 * big + 8 + 9 + 8;
+    yb = 120 - tot / 2;
+    grect(120 - w / 2, yb, w, tot, th->panel); gbox(120 - w / 2, yb, w, tot, th->caps[0]);
+    TCH_AT(120 - w / 2, yb, w, tot, TCH_BTN, BTN_GLO);   /* (touch: the box is GLO, held as it is) */
+    gblock(120 - w / 2 + 10, yb + 8, w - 20, TR(T_GLO_TELE), th->text, a, 1);
+    gtextc(120, yb + 8 + h + 6, num, (u / 100) & 1 ? th->pad : th->caps[0], big);
+    gbox(120 - w / 2 + 16, yb + tot - 17, w - 32, 9, th->mute);
+    grect(120 - w / 2 + 18, yb + tot - 15, (w - 36) * imin(u, GT_COUNT) / GT_COUNT, 5, th->caps[0]);
+}
 static void tele_draw(void)
 {
     uint32_t tm = fm1_ms;
@@ -603,7 +629,41 @@ static void arcave_frame(void)
     if (BDOWN(BTN_GLO)) glo_used = mn.on || pu.on || (scene == SC_ROOM && rsm.on);
     /* in the music room GLO held is the quick mix (ac_hall.h): only a tap opens the settings */
     if (scene == SC_ROOM && !mn.on && !pu.on && !sh.on && !tele_t && rq_tick(dt)) glo_used = 1;
-    if ((in.bup >> BTN_GLO & 1u) && !glo_used && !pu.on) menu_open();
+    if (BDOWN(BTN_GLO)) { gt_armed = (uint8_t)!glo_used; gt_t = 0; }
+    if (gt_armed && BHELD(BTN_GLO) && story >= 4u && scene != SC_ROOM && !tele_t && !mn.on && !pu.on && !sh.on && !lp_card_on
+        && !(scene == SC_MACH && mc.which == MACH_MM)) {
+        int32_t was = gt_t;
+        gt_t += dt;
+        if (gt_t >= GT_WAIT) {
+            glo_used = 1; led_btn_want |= 1u << BTN_GLO;
+            if (was < GT_WAIT) {
+                snd_ui(79);
+#ifdef DINGHY_HOST
+                printf("%6u ms  GLO held: to the music room in 3\n", fm1_ms);
+#endif
+            } else if ((was - GT_WAIT) * 3 / GT_COUNT != (gt_t - GT_WAIT) * 3 / GT_COUNT && gt_t < GT_WAIT + GT_COUNT) snd_ui(84);
+        }
+        if (gt_t >= GT_WAIT + GT_COUNT) {
+            gt_t = 0; gt_armed = 0; tele_start();
+#ifdef DINGHY_HOST
+            printf("%6u ms  GLO held through the count: the beam\n", fm1_ms);
+#endif
+        }
+    } else {
+        if (gt_t >= GT_WAIT) {
+            snd_ui(55);
+#ifdef DINGHY_HOST
+            printf("%6u ms  GLO let go: the teleport called off\n", fm1_ms);
+#endif
+        }
+        gt_t = 0;
+    }
+    if ((in.bup >> BTN_GLO & 1u) && !glo_used && !pu.on) {
+        menu_open();
+#ifdef DINGHY_HOST
+        printf("%6u ms  GLO let go: the settings\n", fm1_ms);
+#endif
+    }
     /* the radio, if it was on and did not start: off, and said so (the next power-on does not try again) */
     if ((pf.flags & PF_BT) && bt_state() == BT_FAILED) { pf.flags &= (uint8_t)~PF_BT; bt_set(0); banner_show("", TR(T_BT_FAIL), 0); save_soon(); }
     if (bt_state() == BT_CONN && !bt_seen) { bt_seen = 1; banner_show("BLUETOOTH", TR(T_BT_CONN), 0); snd_chime(0); }
@@ -646,10 +706,7 @@ static void arcave_frame(void)
         else if (r == MA_WIPE) save_wipe();
         else if (r == MA_PROFILE) pu_open(pf_named() ? PU_CARD : PU_NAME, 1);   /* (the first time: NAME YOUR ROCK) */
         else if (r == MA_ROOM) rsm_open();       /* the music room's own settings (ac_hall.h) */
-        else if (r == MA_TELE) {                 /* TELEPORT TO MUSIC ROOM: the beam (tele_draw), the room at its flash */
-            tele_t = 1; sy_rumble_want = 0;
-            sfx_ex(48, 0, 900, W_SAW, 1800, 300, 200, 0, 0, 66500); sfx(84, 200, 700, W_SINE, 1600, 200, 220); sfx(91, 450, 500, W_SINE, 1400, 100, 220);
-        }
+        else if (r == MA_TELE) tele_start();     /* TELEPORT TO MUSIC ROOM: the beam (tele_draw), the room at its flash */
         else if (r == MA_BT) {                   /* kept at once: the first time it is turned on the FM-1 restarts by itself */
             pf.flags ^= PF_BT; save_dirty = 0; save_now();
             bt_set((pf.flags & PF_BT) != 0);
@@ -777,6 +834,7 @@ static void arcave_frame(void)
     if (pu.on && !mn.on) pu_draw();
     if (mn.on) menu_draw();
     if (tele_t) tele_draw();
+    if (gt_t >= GT_WAIT) gt_draw();
     if (lp_card_on) lang_card_draw();
     banner_draw(dt);
     if (!mn.on && batt_pct() >= 0 && batt_low && (now / 500u) & 1u) {   /* the battery running low: it flashes in the corner, on any screen */

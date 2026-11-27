@@ -56,6 +56,9 @@ enum {
     T_FXH,                                       /* (O10) the settings: the FX helpers at the frame's edges, on or off */
     T_VER_NONE,                                  /* (O11) a loaded machine or instrument from before versions */
     T_SONG_LIVE,                                 /* (O22) the jukebox's list in the cave: the music room as it sounds now */
+    T_GLO_TELE,                                  /* (O23) GLO held: the count to the music room */
+    T_HAT_TIP1, T_HAT_TIP2, T_HAT_TIP3, T_HAT_TIP4,   /* (O23) the Hat with nothing he must say: tips (the main session's drafts, */
+    T_HAT_FL1, T_HAT_FL2, T_HAT_FL3, T_HAT_FL4,       /*  for Ben to change) and flavour lines */
     T_N
 };
 
@@ -396,6 +399,15 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_FXH] = "FX HELPERS",
     [T_VER_NONE] = "NO VERSION",
     [T_SONG_LIVE] = "MUSIC ROOM LIVE",
+    [T_GLO_TELE] = "KEEP HOLDING GLO: TO THE MUSIC ROOM",
+    [T_HAT_TIP1] = "HOLD FX A MOMENT AND IT KEEPS TIME FOR YOU. TAP IT AND IT STOPS.",
+    [T_HAT_TIP2] = "HOLD GLO OUT HERE AND I WILL WHISK YOU TO THE MUSIC ROOM.",
+    [T_HAT_TIP3] = "HOLD FX AND TURN A KNOB. EVERY EFFECT HAS SECRETS.",
+    [T_HAT_TIP4] = "OCT- AND OCT+ MOVE YOUR VOICE UP AND DOWN. TRY IT IN THE CAVE.",
+    [T_HAT_FL1] = "THE WIZARD LEFT ME HIS EYE. I KEEP IT ON YOU.",
+    [T_HAT_FL2] = "THE MUSHROOMS HUM WHEN NOBODY IS LISTENING. I LISTEN ANYWAY.",
+    [T_HAT_FL3] = "SOME ROCKS ROLL. YOU ROCK AND ROLL.",
+    [T_HAT_FL4] = "I USED TO SIT ON A HEAD. NOW I SIT ON A HUNCH.",
     [T_HAT_ARCAVE] = "YOU MIGHT BE WONDERING.|WHAT IS ARCAVE ANYWAYS?|WELL, IT'S AN ARCADE IN A CAVE. SIMPLE AS THAT.",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */
