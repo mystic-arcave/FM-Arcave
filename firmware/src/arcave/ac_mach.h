@@ -281,7 +281,7 @@ static void gh_lock(int32_t x, int32_t y, col_t c)   /* a padlock, 7 x 9, its to
     garc(x + 3, y + 3, 2, 3, 32768, 65536, c, 0);
     grect(x, y + 4, 7, 5, c);
 }
-/* CRYSTAL ROAD's songs go slowest first: OPAL TIDE, SPORE DRIFT, ... ROLL ON (the JUKEBOX SONG where its tempo puts it) */
+/* CRYSTAL ROAD's songs go slowest first: OPAL TIDE, SPORE DRIFT, ... ROLL ON (YOUR SONG where its tempo puts it) */
 static uint32_t gh_bpm(uint32_t t) { t %= JUKE_N; return t ? SONGS[t].bpm : take_bpm; }
 static int32_t gh_song_pos(uint32_t t)           /* its place in that order */
 {
@@ -297,7 +297,7 @@ static uint32_t gh_song_step(uint32_t t, int32_t d)   /* the next song that way 
     for (k = 0; k < JUKE_N; k++) if (gh_song_pos(k) == want) return k;
     return t;
 }
-static const char *gh_song_name(uint32_t t) { return t % JUKE_N ? SONGS[t % JUKE_N].name : TR(T_SONG_JUKE); }   /* (the take: the JUKEBOX SONG) */
+static const char *gh_song_name(uint32_t t) { return t % JUKE_N ? SONGS[t % JUKE_N].name : TR(T_SONG_JUKE); }   /* (the take: YOUR SONG) */
 
 /* ---- playing */
 /* a caught note, in the melody's voice, `early` ticks before its beat (it waits for the beat); sour: missed, a note that
@@ -460,7 +460,7 @@ static void road_scene(int32_t now, int play, uint32_t tm, uint32_t t)
     col_t sc = gh_song_col(t);
     t %= JUKE_N;
     sky_draw();
-    if (t == 0) {                                /* the JUKEBOX SONG: the dish it was recorded on, rising over the horizon, and its stars */
+    if (t == 0) {                                /* YOUR SONG: the dish it was recorded on, rising over the horizon, and its stars */
         for (i = 0; i < 3; i++) { galpha(40 + i * 20 + beat / 8); garc(120, GH_YH, 26 + i * 12, 26 + i * 12, 32768, 65536, sc, 0); }
         for (i = 0; i < 14; i++) {
             int32_t sx = (int32_t)(ihash((uint32_t)i * 7u + 1u) % 236u) + 2, sy = 8 + (int32_t)(ihash((uint32_t)i * 3u + 5u) % 60u), tw = ipulse(tm + (uint32_t)i * 300u, 1400);

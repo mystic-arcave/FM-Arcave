@@ -104,7 +104,15 @@ static const uint8_t RSC[RSC_N][8] = {{5, 0, 2, 4, 7, 9}, {5, 0, 3, 5, 7, 10}, {
                                       {7, 0, 2, 3, 5, 7, 9, 10}, {7, 0, 1, 3, 5, 7, 8, 10}, {7, 0, 2, 3, 5, 7, 8, 11}, {6, 0, 2, 4, 6, 8, 10}};
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 #define RL_N 256
-typedef struct { uint16_t t; uint8_t ik, deg, vel, sq; } rev_t;   /* a recorded hit: when in the loop; instrument << 4 | sound; ... */
+typedef struct { uint16_t t; uint8_t ik, deg, vel, sq; } rev_t;
+/* (O22) the room heard from outside it: how loud (256: as in the room), and whether it keeps its own clock (the tunnel's
+   crossfade, while the jukebox's tune keeps the shared one) or the shared one (MUSIC ROOM LIVE, the room itself) */
+static int32_t rm_gain = 256;
+static uint8_t rm_own;
+static uint32_t rm_own_q8;
+#ifdef DINGHY_HOST
+static uint32_t rm_heard;                        /* (tests) the room's sounds that went out */
+#endif   /* a recorded hit: when in the loop; instrument << 4 | sound; ... */
 
 /* the scatter menu's conditions */
 enum { SCR_FILL, SCR_CLUMP, SCR_SIZES, SCR_NOTES, SCR_QUALS, SCR_REPEAT, SCR_WHERE, SCR_N };
@@ -197,11 +205,14 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
     if (rm.tut && rm.tut <= RI_N ? inst != rm.tut - 1 : (rmx[inst].mute || (any && !rmx[inst].solo))) return;   /* (the pool's lesson: all four) */
     if (!rm.tut && rn_deaf(inst)) return;
     vel = iclamp(vel, 1, 255); size = iclamp(size, 0, 7); qual = iclamp(qual, 0, 7);
-    rc.vol = (96 + vel * 160 / 255) * rm_lvl_eff(inst) / 12 * rset.vol / 8;
+    rc.vol = (96 + vel * 160 / 255) * rm_lvl_eff(inst) / 12 * rset.vol / 8 * rm_gain / 256;
     rc.pan = rm_pan_eff(inst); rc.send = imin(255, rmx[inst].echo * 30); rc.rs = imin(255, rmx[inst].rev * 30); rc.drv = rmx[inst].drv;
     rc.att = ATT[r->env[0]]; rc.len = LEN[r->env[1]]; rc.bend = r->env[2]; rc.bright = (r->env[3] - 4) * 6 + (rmx[inst].tone - 8) * 5;
     rc.delay = delay; rc.flt = 0;
     rm.pulse[inst] = imax(rm.pulse[inst], vel);
+#ifdef DINGHY_HOST
+    rm_heard++;
+#endif
     if (mi_on(inst)) mi_voice(inst, kind, deg, vel, size, qual); else rm_std(inst, kind, deg, vel, size, qual);
     sy_x.fmode = 0; sy_x.gl = 0;
 }
@@ -724,7 +735,8 @@ static void ri_leds(int inst)
 static void rm_frame(int32_t dt)
 {
     static const uint16_t EVERY[4] = {384, 768, 1536, 3072};
-    uint32_t t0 = tr_now_q8(), step = tr_bpm_q8 * 96u / 6000u, n = 0, len = (uint32_t)rm.bars * TICKS_BAR;
+    uint32_t t0, step = (rm_own ? (uint32_t)rm.bpm << 8 : tr_bpm_q8) * 96u / 6000u, n = 0, len = (uint32_t)rm.bars * TICKS_BAR;
+    if (rm_own) { rm_own_q8 += step * (uint32_t)dt / 10u; t0 = rm_own_q8; } else t0 = tr_now_q8();   /* (heard from the tunnel: its own clock) */
     int i, s;
     rm.t += (uint32_t)dt;
     rm.acc += dt;

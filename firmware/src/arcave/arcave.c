@@ -170,6 +170,8 @@ static void tele_draw(void)
     galpha(256);
 }
 
+static uint8_t live_on;                          /* (O22) MUSIC ROOM LIVE is what plays (below, by juke_change) */
+static void live_start(void);
 static void to_cave(int fresh)
 {
     if (scene == SC_MACH && mc.which == MACH_MM) mm_leave();
@@ -180,7 +182,8 @@ static void to_cave(int fresh)
     duo_leave();                                 /* (out of the well, if that is where Rock was: the friend is told) */
     cave_enter(fresh);
     mus_solo = 0; mus_demo = 0; gh.playing = 0;  /* (CRYSTAL ROAD's song or its demo, if one was under way, is over) */
-    if (story >= 4) mus_set(MUS_JUKE, juke_track); else mus_set(MUS_OFF, 0);
+    if (live_on) live_start();                   /* (MUSIC ROOM LIVE on: out of the room it goes on being heard) */
+    else if (story >= 4) mus_set(MUS_JUKE, juke_track); else mus_set(MUS_OFF, 0);
 }
 static void story_reset(void)
 {
@@ -359,7 +362,7 @@ static void arcave_init(void)
     story = AC_TEST_STORY;
     if (story >= 4u) { take_n = 3; take_ev[0][0] = 0; take_ev[0][1] = 5; take_ev[1][0] = 8; take_ev[1][1] = 12; take_ev[2][0] = 20; take_ev[2][1] = 9; }
 #endif
-#ifdef AC_TEST_JUKESONG                          /* (tests) that song kept as the JUKEBOX SONG already, as after an earlier keep */
+#ifdef AC_TEST_JUKESONG                          /* (tests) that song kept as YOUR SONG already, as after an earlier keep */
     pr_juke_keep();
 #endif
     scene = SC_INTRO;
@@ -429,30 +432,104 @@ static int fmr_game_keep(const uint8_t *p, uint32_t n)
 }
 
 static int lang_tip_up(void) { return scene == SC_INTRO && G.phase == IP_WIDE && G.t < 1800; }
+/* ---- MUSIC ROOM LIVE (O22, Ben: "the live audio as it's being played in the music room"): the last of the jukebox's
+ * list, in the cave only. The room plays on out here as it does in there: its loop, its instruments tending
+ * themselves, and the friends linked to it (it joins them as it does on coming in); the jukebox's tune is off. It ends
+ * on leaving the cave for anywhere but the room (whose door it simply goes on through), or at ALGORITHM */
+static void live_start(void)
+{
+    if (!rm.on) room_unpack();
+    rm.ptq8 = 0; rm.acc = 0; rm_gain = 256; rm_own = 0;
+    if (!tr_follow) tr_bpm_q8 = (uint32_t)rm.bpm << 8;
+    room_echo_set();
+    if (!rn.on) rn_enter();
+    live_on = 1;
+#ifdef DINGHY_HOST
+    rm_heard = 0;
+#endif
+}
+static void live_stop(void)
+{
+    if (!live_on) return;
+    live_on = 0;
+    if (scene != SC_ROOM) room_leave();
+#ifdef DINGHY_HOST
+    printf("%6u ms  MUSIC ROOM LIVE over: %u of the room's sounds heard out here\n", fm1_ms, (unsigned)rm_heard);
+#endif
+}
+static void live_frame(int32_t dt)
+{
+    if (!live_on || scene == SC_ROOM) return;
+    if (scene != SC_CAVE) {                      /* (out of the cave: the place's own music; a machine: the jukebox's tune again) */
+        live_stop();
+        if (scene == SC_MACH) mus_set(MUS_JUKE, juke_track);
+        return;
+    }
+    if (!tr_follow) tr_bpm_q8 = (uint32_t)rm.bpm << 8;
+    rn_frame(dt);
+    rm_frame(dt);
+}
+/* ---- the tunnel (O22, Ben: "As you move close to the music room door in the tunnel the audio from the jukebox starts
+ * to transition to the music room's audio"): over the last TUN_FADE px before the door the jukebox's tune goes down
+ * and the room comes up, the room on its own clock (the tune keeps the shared one), until at the door it is the room */
+#define TUN_FADE 240                             /* (from the tunnel's mouth, the cave's right edge, to the door) */
+static int32_t tun_f;                            /* 0: the jukebox alone .. 256: the room alone */
+static void tunnel_frame(int32_t dt)
+{
+    int32_t f = 0, was = tun_f;
+    if (scene == SC_CAVE && story >= 4 && !live_on && !tele_t) {
+        int32_t d = CV_TDOOR_X - (cv.x >> 8);
+        f = iclamp((TUN_FADE - d) * 256 / (TUN_FADE - 40), 0, 256);
+    }
+    tun_f = f;
+    if (f > 0) {
+        if (!was) {                              /* (coming into it: the room from where its own clock starts) */
+            if (!rm.on) room_unpack();
+            rm.ptq8 = 0; rm.acc = 0; rm_own = 1; rm_own_q8 = tr_now_q8();
+        }
+        rm_gain = f; rm_own = 1;
+        sy_music_want = 256 - f;
+        rm_frame(dt);
+    } else if (was) { sy_music_want = 256; rm_gain = 256; rm_own = 0; }
+#ifdef DINGHY_HOST
+    if (f / 64 != was / 64) printf("%6u ms  tunnel: the room %d/256, the jukebox %d/256\n", fm1_ms, (int)f, (int)(256 - f));
+#endif
+}
 static void juke_change(int32_t d)
 {
     if (story < 4) {
         if (algo_quiet <= 0) { banner_show("", TR(T_JUKE_BROKEN), 0); sfx_ex(41, 0, 240, W_SAW, 2200, 2, 160, 0, 0, 65250); algo_quiet = 900; }
         return;
     }
-    {   /* the list (F3c, Ben: "Drop YOUR SONG from the jukebox list"): the JUKEBOX SONG (the take: track 0, played over the
+    {   /* the list (F3c, Ben: "Drop YOUR SONG from the jukebox list"): YOUR SONG (the take: track 0, played over the
          * jukebox's own tune; there once a song is kept, which the mending's first song is), the five tunes, then out of
-         * the machines the MUSIC ROOM SONG once one is kept (ac_profrec.h). A JUKEBOX SONG another firmware made, which the
+         * the machines the MUSIC ROOM LOOP once one is kept (ac_profrec.h). A YOUR SONG another firmware made, which the
          * take cannot be, plays as it is in the take's place */
-        int32_t n = JUKE_N + (scene == SC_MACH ? 0 : 1), k;
-        int32_t v = mus_mode == MUS_SONG && ps_which ? (ps_which == 1u ? 0 : JUKE_N) : juke_track;
+        int32_t n = JUKE_N + (scene == SC_MACH ? 0 : scene == SC_CAVE ? 2 : 1), k;   /* (+ the MUSIC ROOM LOOP; in the cave + LIVE) */
+        int32_t v = live_on ? JUKE_N + 1 : mus_mode == MUS_SONG && ps_which ? (ps_which == 1u ? 0 : JUKE_N) : juke_track;
         for (k = 0; k < n; k++) {
             v = (v + n + (d > 0 ? 1 : -1)) % n;
             if (v == 0 && !pr_juke_there()) continue;
-            if (v >= JUKE_N && !pr_song_get(1u, 0)) continue;
+            if (v == JUKE_N && !pr_song_get(1u, 0)) continue;
             break;
         }
+        if (v == JUKE_N + 1) {                   /* MUSIC ROOM LIVE */
+            ps_stop(); mus_set(MUS_OFF, 0); sy_music_want = 256;
+            live_start();
+            banner_show(TR(T_NOWPLAYING), TR(T_SONG_LIVE), 1);
+#ifdef DINGHY_HOST
+            printf("%6u ms  jukebox: MUSIC ROOM LIVE\n", fm1_ms);
+#endif
+            snd_ui(84);
+            return;
+        }
+        live_stop();
         if ((v >= JUKE_N || (v == 0 && pr_juke_alien())) && ps_start(v >= JUKE_N ? 1u : 0u)) {
             uint32_t s_ = v >= JUKE_N ? 1u : 0u;
             mus_set(MUS_SONG, s_);
             banner_show(TR(T_NOWPLAYING), ps_name(s_), 1);
 #ifdef DINGHY_HOST
-            printf("%6u ms  jukebox: %s (as it is)\n", fm1_ms, s_ ? "MUSIC ROOM SONG" : "JUKEBOX SONG");
+            printf("%6u ms  jukebox: %s (as it is)\n", fm1_ms, s_ ? "MUSIC ROOM LOOP" : "YOUR SONG");
 #endif
             snd_ui(84);
             return;
@@ -465,7 +542,7 @@ static void juke_change(int32_t d)
     if (!(scene == SC_MACH && mc.which == 0))   /* (CRYSTAL ROAD's card shows the song itself) */
         banner_show(TR(T_NOWPLAYING), juke_track ? SONGS[juke_track].name : TR(T_SONG_JUKE), 1);
 #ifdef DINGHY_HOST
-    printf("%6u ms  jukebox: track %u (%s)\n", fm1_ms, (unsigned)juke_track, juke_track ? SONGS[juke_track].name : "JUKEBOX SONG");
+    printf("%6u ms  jukebox: track %u (%s)\n", fm1_ms, (unsigned)juke_track, juke_track ? SONGS[juke_track].name : "YOUR SONG");
 #endif
     snd_ui(84);
     save_soon();
@@ -656,9 +733,9 @@ static void arcave_frame(void)
             else if (r == 2) sheet_open(SH_FX);
             else if (r > 0) {                    /* the song is kept: the first time, the power comes back */
                 int first = story < 4u;
-                pr_juke_keep();                  /* (the song kept: the JUKEBOX SONG, the rock's to take along) */
+                pr_juke_keep();                  /* (the song kept: YOUR SONG, the rock's to take along) */
                 story = 4; juke_track = 0;
-                gh_best[0][0] = gh_best[0][1] = gh_best[0][2] = 0; gh_gem[0] = 0;   /* (a new song: the JUKEBOX SONG's scores on CRYSTAL ROAD start again) */
+                gh_best[0][0] = gh_best[0][1] = gh_best[0][2] = 0; gh_gem[0] = 0;   /* (a new song: YOUR SONG's scores on CRYSTAL ROAD start again) */
                 to_cave(0);
                 cv.juke_ready = 0;               /* (the offer of another song waits until Rock comes back to it) */
                 if (first) { cv.power_t = 1600; cv.fade = 0; thanks_due = 1; thanks_t = 2600; sfx(36, 0, 2400, W_SINE, 5200, 20, 0); }
@@ -717,7 +794,8 @@ static void arcave_frame(void)
     }
     ac_leds_end();
     pr_stir(in.kdown ^ (uint32_t)in.any_knob << 9 ^ now);   /* (the moments of the player's hands: a new rock's id) */
-    if (mus_mode == MUS_SONG && scene != SC_ROOM) pz_frame();   /* (the MUSIC ROOM SONG: its hits through the room's instruments) */
+    live_frame(dt); tunnel_frame(dt);            /* (O22: MUSIC ROOM LIVE out of the room; the tunnel's crossfade) */
+    if (mus_mode == MUS_SONG && scene != SC_ROOM) pz_frame();   /* (the MUSIC ROOM LOOP: its hits through the room's instruments) */
     if (pf_dirty) { pf_dirty = 0; if (!save_dirty) save_soon(); }   /* (tickets, a name, something bought or put on) */
     if (save_dirty && (int32_t)(fm1_ms - save_at) >= 0) { save_dirty = 0; save_now(); }
 }

@@ -126,9 +126,10 @@ again the same way.
 
 ### Free play and the machines
 
-ALGORITHM changes the tune, each in its own key (the JUKEBOX SONG, the song you recorded at the dish and keep with your
-rock; SPORE DRIFT, CRYSTAL STEPS, MYCELIUM NIGHTS, OPAL TIDE, ROLL ON; and the MUSIC ROOM SONG once you keep one), and
-the keyboard plays along in it. Each machine stands in a slight dip that holds a slow Rock. In a
+ALGORITHM changes the tune, each in its own key (YOUR SONG, the song you recorded at the dish and keep with your
+rock; SPORE DRIFT, CRYSTAL STEPS, MYCELIUM NIGHTS, OPAL TIDE, ROLL ON; and the MUSIC ROOM LOOP once you keep one), and
+the keyboard plays along in it. In the cave the list's last is MUSIC ROOM LIVE: the music room as it sounds right now,
+its loop and its instruments (and friends linked to it), heard while you are out of it. Each machine stands in a slight dip that holds a slow Rock. In a
 machine PLAY starts, HOME teaches it (an interactive lesson: WATCH, then YOUR TURN with the real controls, then a tick),
 REC goes back to the Arcave. Every round ends with a strip of tickets.
 
@@ -141,7 +142,8 @@ REC goes back to the Arcave. Every round ends with a strip of tickets.
 
 ### The music room
 
-Down the tunnel from the cave's high right ledge, through a crystal door: the inside of a great geode. Rock rolls about
+Down the tunnel from the cave's high right ledge, through a crystal door: the inside of a great geode. On the way
+down the tunnel the jukebox's tune fades into the room's own sound, the room alone by the door. Rock rolls about
 it (two crystal slides, springy caps, a booster, bubbles off the pool that carry him up to seven chimes, a floor that
 is a marimba), and four instruments stand along it with THE POOL, the mixer, in the middle. Every instrument is
 silent by itself: a sound comes only when something in it meets something else, so each is a little world you set up

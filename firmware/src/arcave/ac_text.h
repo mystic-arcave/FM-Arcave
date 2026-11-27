@@ -55,6 +55,7 @@ enum {
     T_HAT_ARCAVE,                                /* (O9) the Hat spoken to with nothing he must say: what the Arcave is (Ben's words) */
     T_FXH,                                       /* (O10) the settings: the FX helpers at the frame's edges, on or off */
     T_VER_NONE,                                  /* (O11) a loaded machine or instrument from before versions */
+    T_SONG_LIVE,                                 /* (O22) the jukebox's list in the cave: the music room as it sounds now */
     T_N
 };
 
@@ -388,12 +389,13 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_KS_KEPT] = "KEPT AS A SONG",
     [T_KS_FAIL] = "COULD NOT KEEP IT",
     [T_KS_HINT] = "SAVE: KEEP AS A SONG",
-    [T_SONG_JUKE] = "JUKEBOX SONG",
-    [T_SONG_ROOM] = "MUSIC ROOM SONG",
+    [T_SONG_JUKE] = "YOUR SONG",
+    [T_SONG_ROOM] = "MUSIC ROOM LOOP",
     [T_TU_BACK] = "PRESS|@|TO RETURN",
     [T_SIGN_ROLLTO] = "ROLL TO|ARCAVE",
     [T_FXH] = "FX HELPERS",
     [T_VER_NONE] = "NO VERSION",
+    [T_SONG_LIVE] = "MUSIC ROOM LIVE",
     [T_HAT_ARCAVE] = "YOU MIGHT BE WONDERING.|WHAT IS ARCAVE ANYWAYS?|WELL, IT'S AN ARCADE IN A CAVE. SIMPLE AS THAT.",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

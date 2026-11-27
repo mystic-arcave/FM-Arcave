@@ -1290,12 +1290,12 @@ msgid "SAVE: KEEP AS A SONG"
 msgstr "SAVE: ALS LIED BEHALTEN"
 
 msgctxt "T_SONG_JUKE"
-msgid "JUKEBOX SONG"
-msgstr "JUKEBOX-LIED"
+msgid "YOUR SONG"
+msgstr "DEIN LIED"
 
 msgctxt "T_SONG_ROOM"
-msgid "MUSIC ROOM SONG"
-msgstr "MUSIKRAUM-LIED"
+msgid "MUSIC ROOM LOOP"
+msgstr "MUSIKRAUM-LOOP"
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 #. @ is the HOME button, drawn as a button. Keep it.
@@ -1320,6 +1320,10 @@ msgstr "FX-HILFEN"
 msgctxt "T_VER_NONE"
 msgid "NO VERSION"
 msgstr "OHNE VERSION"
+
+msgctxt "T_SONG_LIVE"
+msgid "MUSIC ROOM LIVE"
+msgstr "MUSIKRAUM LIVE"
 
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."

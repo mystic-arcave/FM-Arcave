@@ -1,5 +1,5 @@
-# JUKESONG=1: a JUKEBOX SONG kept already; a new song at the dish, as newsong.txt; PLAY: KEEP asks first (it would replace
-# the JUKEBOX SONG); REC says no (the new song stays on the screen, nothing kept); PLAY again, PLAY: yes, kept, the cave
+# JUKESONG=1: a YOUR SONG kept already; a new song at the dish, as newsong.txt; PLAY: KEEP asks first (it would replace
+# YOUR SONG); REC says no (the new song stays on the screen, nothing kept); PLAY again, PLAY: yes, kept, the cave
 500 keys 1
 540 keys 2
 580 keys 4

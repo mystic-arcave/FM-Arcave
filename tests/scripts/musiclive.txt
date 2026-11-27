@@ -1,0 +1,9 @@
+# MUSIC ROOM LIVE (O22, Ben): in the cave, ALGORITHM back from the jukebox's first track: the last of the list, the
+# music room as it sounds now (its instruments, its loop) heard out here; ALGORITHM on: the jukebox's own again
+500 shot
+1000 enc 1 -1
+1400 shot
+4000 shot
+7000 enc 1 1
+7400 shot
+8000 end

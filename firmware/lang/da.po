@@ -1294,12 +1294,12 @@ msgid "SAVE: KEEP AS A SONG"
 msgstr "SAVE: GEM SOM EN SANG"
 
 msgctxt "T_SONG_JUKE"
-msgid "JUKEBOX SONG"
-msgstr "JUKEBOXSANG"
+msgid "YOUR SONG"
+msgstr ""
 
 msgctxt "T_SONG_ROOM"
-msgid "MUSIC ROOM SONG"
-msgstr "MUSIKRUMSSANG"
+msgid "MUSIC ROOM LOOP"
+msgstr ""
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 #. @ is the HOME button, drawn as a button. Keep it.
@@ -1323,6 +1323,10 @@ msgstr ""
 
 msgctxt "T_VER_NONE"
 msgid "NO VERSION"
+msgstr ""
+
+msgctxt "T_SONG_LIVE"
+msgid "MUSIC ROOM LIVE"
 msgstr ""
 
 msgctxt "lesson: THE GEODE 1"

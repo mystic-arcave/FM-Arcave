@@ -710,7 +710,7 @@ static int dish_tick(int32_t dt)
     if (ds.fx_t > 0) ds.fx_t -= dt;
     if (ds.oct_t > 0) ds.oct_t -= dt;
     if (ds.pop) { ds.pop_t += dt; if (ds.pop_t > 2000) ds.pop = 0; }
-    {   /* replacing the JUKEBOX SONG: asked first, over the dish (ac_profrec.h); yes: kept, and the dish is left */
+    {   /* replacing YOUR SONG: asked first, over the dish (ac_profrec.h); yes: kept, and the dish is left */
         int k = ks_tick();
         if (k == 2) return 1;
         if (k) return 0;
@@ -853,7 +853,7 @@ static int dish_tick(int32_t dt)
         if (ds.stage == DS_REVIEW || (ds.stage == DS_WAIT && dish_can_dub())) led_breathe_want |= 1u << BTN_EDIT;
         if (ds.stage == DS_REVIEW) {
             led_play_breathe = 1;
-            if (BDOWN(BTN_PLAY) && !pr_keep_asks()) return 1;   /* (kept: the JUKEBOX SONG; one there already: asked first) */
+            if (BDOWN(BTN_PLAY) && !pr_keep_asks()) return 1;   /* (kept: YOUR SONG; one there already: asked first) */
         }
         led_btn_want |= (1u << BTN_FX) << ((step / 4u) % 4u);   /* four buttons count the bar */
         led_key_want |= in.keys;
@@ -1053,7 +1053,7 @@ static void dish_draw(void)
             if ((tm / 400u) & 1u || ds.dub) gdisc(128 - gtextw(TR(id), used) / 2 - 4 - 3 * used, top + 5 * used / 2, 2 * used, HEXC(0xff453a));
             dish_bars(DB_Y, DB_H, tm);
         } else {
-            gfit(120, top, 232, TR(T_SONG_JUKE), th->text, st);   /* (the song just recorded: kept, it is the JUKEBOX SONG) */
+            gfit(120, top, 232, TR(T_SONG_JUKE), th->text, st);   /* (the song just recorded: kept, it is YOUR SONG) */
             fy = gfoot(238, TR(T_TAKE_KEEP), th->pad, th->bg, a);
             TCH_AT(0, fy - 2, AC_W / 2, 240 - fy, TCH_BTN, BTN_PLAY);   /* (touch: "PLAY: KEEP" at the left, "REC: AGAIN" at the right) */
             TCH_AT(AC_W / 2, fy - 2, AC_W / 2, 240 - fy, TCH_BTN, BTN_REC);

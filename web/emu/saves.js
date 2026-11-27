@@ -268,8 +268,8 @@ export function songsOf(body) {
 }
 const text = (u) => { let s = ""; for (const c of u) { if (!c) break; s += String.fromCharCode(c); } return s; };
 export const songName = (g) => (g && g.length >= 14 ? text(g.subarray(2, 14)) : "");
-// the two songs' roles (Ben, 2026-11-26): song 1 the JUKEBOX SONG, song 2 the MUSIC ROOM SONG; a song is known by its slot
-export const SONG_ROLE = ["JUKEBOX SONG", "MUSIC ROOM SONG"];
+// the two songs' roles (Ben, 2026-11-26): song 1 YOUR SONG, song 2 the MUSIC ROOM LOOP; a song is known by its slot
+export const SONG_ROLE = ["YOUR SONG", "MUSIC ROOM LOOP"];
 // a rock backup's records, one after another
 export function packRock(prof, songs) {
   const parts = [prof, songs].filter((r) => r && r.length), out = new Uint8Array(parts.reduce((n, r) => n + r.length, 0));

@@ -78,7 +78,7 @@ enum { KS_TAKE = 1, KS_LOOP = 2 };
 static void ks_open(int src);
 static int ks_tick(void);                        /* 1: it is up, and took this frame's buttons and knobs */
 static int ks_up(void);
-static int pr_keep_asks(void);                   /* (the dish's PLAY: KEEP) a JUKEBOX SONG to replace: asked first, 1 */
+static int pr_keep_asks(void);                   /* (the dish's PLAY: KEEP) a YOUR SONG to replace: asked first, 1 */
 static void ks_draw(void);
 static uint32_t pr_other_n(void);                /* the profile's things only other games know (the card) */
 static int pr_claimed(void);                     /* the rock's name is its account's (the site's ACCOUNT page): the card's mark */

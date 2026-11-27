@@ -650,6 +650,7 @@ static void room_back(void);
 static void room_enter(void)
 {
     if (!rm.on) room_unpack();
+    rm_gain = 256; rm_own = 0;                   /* (heard from the tunnel or as MUSIC ROOM LIVE before: now as it is) */
     rm.focus = RI_WALK; rm.edit = 0; rm.menu = 0; rm.ptq8 = 0; rm.acc = 0;
     rh.x = Q8(RH_DOOR_X + 26); rh.y = Q8(RH_FLOOR) - rock_rad(0); rh.vx = Q8(60); rh.vy = 0; rh.th = 0; rh.g = 1; rh.camx = 0; rh.drag = 160;
     rh.ride = -1; rh.intro = 1; rh.zoom = 0; rh.leave = 0; rh.want = 0; rh.closing = 0; rh.inited = 1;

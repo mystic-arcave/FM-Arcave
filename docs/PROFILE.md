@@ -57,21 +57,23 @@ place's 24,576.
 7. **No text for a place with no room** (a third kind of record): the profile is simply not written. A newer format says
    T_PR_NEWER at the start (choice 8), which covers the case a player can meet.
 
+**O22 (2026-11-27, Ben):** the songs are named again: song 1, the one recorded at the jukebox, is YOUR SONG; song 2, the room's loop, is the MUSIC ROOM LOOP. Below, Ben's words keep the names of their day (JUKEBOX SONG, MUSIC ROOM SONG), and where F3c says YOUR SONG left the list it means the jukebox's own old first track; the description has the new names.
+
 **F3b (2026-11-26, Ben's decisions):** "Perhaps they should be JUKEBOX SONG and MUSIC ROOM SONG. Not adding the MUSIC
 ROOM SONG to the selectable songs until you've recorded one. The music room song should play through the music room's
 instruments. And go with the install page's backup offer." Built, uncommitted, never on an FM-1:
 
 - **The two songs have fixed roles and names** ([section 8](#8-the-songs-record), "The two songs' roles"): song 1 is
-  the JUKEBOX SONG, song 2 the MUSIC ROOM SONG; the names are texts in all seven languages (`T_SONG_JUKE`,
-  `T_SONG_ROOM`). KEEP AS A SONG no longer asks 1 or 2: the dish keeps into the JUKEBOX SONG, the pool into the MUSIC
+  YOUR SONG, song 2 the MUSIC ROOM LOOP; the names are texts in all seven languages (`T_SONG_JUKE`,
+  `T_SONG_ROOM`). KEEP AS A SONG no longer asks 1 or 2: the dish keeps into YOUR SONG, the pool into the MUSIC
   ROOM SONG, at once when none is kept, after asking when one is. Renaming is dropped; the song head's name stays empty.
-- **The jukebox's list**: after its six tunes, the JUKEBOX SONG and then the MUSIC ROOM SONG, each only once one has been
-  kept. The first song kept at the dish, when no JUKEBOX SONG is kept, becomes it without a question (the mending's
-  song on a new game; the move does the same at the first save with an old save's song). So the JUKEBOX SONG is in the
+- **The jukebox's list**: after its six tunes, YOUR SONG and then the MUSIC ROOM LOOP, each only once one has been
+  kept. The first song kept at the dish, when no YOUR SONG is kept, becomes it without a question (the mending's
+  song on a new game; the move does the same at the first save with an old save's song). So YOUR SONG is in the
   list whenever the jukebox works, except after the songs were emptied (ERASE EVERYTHING, which also breaks the
   jukebox again) or a rock was put back without one; then it is simply not in the list until a song is kept. The
   jukebox's own first track, YOUR SONG, stays what it was: the take as the dish last kept it.
-- **The MUSIC ROOM SONG plays through the room's own instruments** (`pz_` in `ac_profrec.h`): ROOTS, the RACK, the
+- **The MUSIC ROOM LOOP plays through the room's own instruments** (`pz_` in `ac_profrec.h`): ROOTS, the RACK, the
   GEODE, the SEAM and a loaded instrument in a place, each with the laws, the hit's shape, octave, level, pan and
   effects the song was kept with, each hit given to the room's voice as the room's loop gives it, a little ahead and
   timed to the millisecond. Out of the room, nothing of this reaches the room's save (the room is read out of the save
@@ -79,18 +81,18 @@ instruments. And go with the install page's backup offer." Built, uncommitted, n
   slot emptied, or the song came from another FM-1) is played by the firmware's own instrument of the place it stood
   in (each room part now carries its place, the 14th settings byte), with that instrument's first sound; one of the
   firmware's own is always there, even when a loaded one stands in its place. Songs from other firmwares, and the
-  JUKEBOX SONG, play as before (the jukebox's voice, or a stand-in voice for each role).
-- **F3c (2026-11-26, Ben: "Drop YOUR SONG from the jukebox list"):** the jukebox's take and the JUKEBOX SONG are now
-  one song, and YOUR SONG is gone from the list. The list's first track is the JUKEBOX SONG, the take played over the
-  jukebox's own tune as YOUR SONG was; then the five tunes; then the MUSIC ROOM SONG once kept. At the dish PLAY: KEEP
-  keeps the recording as the JUKEBOX SONG, asking first when it would replace another (SAVE no longer keeps a song
-  there: it was the same act). At each start a JUKEBOX SONG the take is not (put back, another FM-1's) becomes the take
+  YOUR SONG, play as before (the jukebox's voice, or a stand-in voice for each role).
+- **F3c (2026-11-26, Ben: "Drop YOUR SONG from the jukebox list"):** the jukebox's take and YOUR SONG are now
+  one song, and YOUR SONG is gone from the list. The list's first track is YOUR SONG, the take played over the
+  jukebox's own tune as YOUR SONG was; then the five tunes; then the MUSIC ROOM LOOP once kept. At the dish PLAY: KEEP
+  keeps the recording as YOUR SONG, asking first when it would replace another (SAVE no longer keeps a song
+  there: it was the same act). At each start a YOUR SONG the take is not (put back, another FM-1's) becomes the take
   when it has the take's shape (one part, its notes on the 32 steps, each a key's note); one that has not (another
   firmware's) is played as it is in the take's place. The move from an old save now fills only empty song slots and runs
   until the game's save is stamped, so it never overwrites a song kept meanwhile. The dish's heading, the mending's
-  banner and CRYSTAL ROAD's name for the take say JUKEBOX SONG. A player who has never recorded anything hears nothing
+  banner and CRYSTAL ROAD's name for the take say YOUR SONG. A player who has never recorded anything hears nothing
   from the jukebox: it is dark (ALGORITHM says JUKEBOX IS BROKEN) until they mend it, and the mending ends with their
-  first song at the dish, which is the JUKEBOX SONG and what the jukebox plays first. `T_YOURSONG` and `T_KS_HINT` are
+  first song at the dish, which is YOUR SONG and what the jukebox plays first. `T_YOURSONG` and `T_KS_HINT` are
   no longer shown (their numbers stay). Tests: `keepsong`, `keepask` (JUKESONG=1), `profile_test` 11; `keys.txt` is back
   to its four ALGORITHM steps.
 - **The keys' octave** (O7, kept in the save's spare byte) does not move MY SONG: the songs play their own notes and
@@ -100,8 +102,8 @@ instruments. And go with the install page's backup offer." Built, uncommitted, n
   into the SAVES page's list (`backupAll` in `saves.js`), marked "before installing a firmware". THE WAY BACK says to
   do it before installing another firmware. An FM-1 that does not run FM-ARCAVE does not answer, and is told so.
 - Sizes: the image 499,512 B before F3b, **501,016 after** (+1,504); RAM 73,332 before, 73,316 after.
-- Tests: `keepsong` (kept at once, asked, refused, replaced; MY SONG 1 is the JUKEBOX SONG, no MUSIC ROOM SONG in the
-  list), `profile_test` 10-12 (the pool asks first; the MUSIC ROOM SONG's hits given to the room's instruments, the
+- Tests: `keepsong` (kept at once, asked, refused, replaced; MY SONG 1 is YOUR SONG, no MUSIC ROOM LOOP in the
+  list), `profile_test` 10-12 (the pool asks first; the MUSIC ROOM LOOP's hits given to the room's instruments, the
   room's save untouched; a missing loaded instrument played by its place's own; the install page's backup of the save
   and the rock).
 - Three texts are no longer shown (`T_KS_EMPTY`, `T_KS_DAMAGED`, `T_KS_FOOT`); they stay in the list, as a text's
@@ -684,11 +686,11 @@ The songs are one record of kind 2, slot 0. Little-endian. Time is in **ticks, 9
 
 | entry | name a player sees | what it is | who writes it |
 |---|---|---|---|
-| 0 | JUKEBOX SONG | a song to listen to: in FM-ARCAVE the jukebox's take, one melody part in the jukebox's voice | FM-ARCAVE's jukebox (KEEP AS A SONG on its record screen); another firmware's place that makes a song to listen to |
-| 1 | MUSIC ROOM SONG | a music room's loop: a part for each instrument that has hits, each hit with the room's own extras (kind 1) so the room's instruments play it as it was | FM-ARCAVE's music room (the pool's KEEP AS A SONG); another firmware only from a music room of its own |
+| 0 | YOUR SONG | a song to listen to: in FM-ARCAVE the jukebox's take, one melody part in the jukebox's voice | FM-ARCAVE's jukebox (KEEP AS A SONG on its record screen); another firmware's place that makes a song to listen to |
+| 1 | MUSIC ROOM LOOP | a music room's loop: a part for each instrument that has hits, each hit with the room's own extras (kind 1) so the room's instruments play it as it was | FM-ARCAVE's music room (the pool's KEEP AS A SONG); another firmware only from a music room of its own |
 
 The names are the roles, shown in the player's language; the song head's name field stays empty (zero). A firmware
-plays either song as it can: FM-ARCAVE plays the MUSIC ROOM SONG through its room's instruments, another firmware may
+plays either song as it can: FM-ARCAVE plays the MUSIC ROOM LOOP through its room's instruments, another firmware may
 take each part as a lane or a voice for its role. A firmware never puts a song of the other kind into a slot, and asks
 before replacing one.
 
@@ -759,7 +761,7 @@ distortion, chorus, 0-8). Example: 20 notes at 90 BPM.
 |---|---|---|
 | entry | song 0, length 120 | |
 | head length, parts | 24, 1 | |
-| name | empty: it is the JUKEBOX SONG | |
+| name | empty: it is YOUR SONG | |
 | tempo | 900 | `take_bpm` 90 × 10 |
 | length | 768 | the take's 32 steps (`tk_step`, 0-31) × 24 ticks: two bars, if a step is a sixteenth (the builder checks this against the jukebox's clock) |
 | beats in a bar, key, scale | 4, 0 (C), 0 (MAJOR PENTA) | the keys play C major pentatonic (`key_note`) |
@@ -784,7 +786,7 @@ Example: 4 bars at 110 BPM, minor pentatonic on A, 90 hits over ROOTS, GEODE, RA
 |---|---|---|
 | entry | song 1, length 664 | |
 | parts | 4: one per place that has hits, in place order | the hits' `ik >> 4` |
-| name | empty: it is the MUSIC ROOM SONG | |
+| name | empty: it is the MUSIC ROOM LOOP | |
 | tempo | 1,100 | `rm.bpm` × 10 |
 | length | 1,536 | `rm.bars` × 384 (`TICKS_BAR`) |
 | key, scale | 9 (A), 1 (MINOR PENTA) | `rm.root`, `rm.scale` |
@@ -931,11 +933,11 @@ one place that is easy to change:
 | 9 a game backup leaves the rock | yes (its language and text size still come with it) | `pr_keep` in `ac_profrec.h` (the id and the time played) |
 | 10 a song too long | refused (answer 2 to the page, which says so) | `pr_piece`; FM-ARCAVE itself cannot make one |
 | 11 song names | **Ben's decision (F3b):** JUKEBOX SONG and MUSIC ROOM SONG, the slots' roles; no renaming | `T_SONG_JUKE`, `T_SONG_ROOM`; `ps_name` |
-| 12 where songs are kept and played | yes, with Ben's F3b: SAVE on the jukebox's song screen keeps the JUKEBOX SONG, the pool's menu the MUSIC ROOM SONG (asked only before replacing); the jukebox lists each after its six tunes once kept; the MUSIC ROOM SONG through the room's instruments | `ks_`, `ps_`, `pz_` in `ac_profrec.h`; `juke_change` in `arcave.c` |
+| 12 where songs are kept and played | yes, with Ben's F3b: SAVE on the jukebox's song screen keeps YOUR SONG, the pool's menu the MUSIC ROOM LOOP (asked only before replacing); the jukebox lists each after its six tunes once kept; the MUSIC ROOM LOOP through the room's instruments | `ks_`, `ps_`, `pz_` in `ac_profrec.h`; `juke_change` in `arcave.c` |
 | 13 the story not kept across firmwares | as written, and **Ben's decision (F3b):** the install page offers BACK UP MY FM-1 FIRST (the save and the rock) | `web/install/index.html`; `backupAll` in `web/emu/saves.js` |
 | 14 what stays in FM-ARCAVE's save | as written | `pr_save` in `ac_profrec.h` |
 
-MY SONG: the JUKEBOX SONG plays in the jukebox's voice; the MUSIC ROOM SONG through the room's own instruments (F3b,
+MY SONG: YOUR SONG plays in the jukebox's voice; the MUSIC ROOM LOOP through the room's own instruments (F3b,
 above); a song another firmware made plays each part in a voice of the jukebox's own for its role.
 
 1. **Where the profile lives. Ben's decision, 2026-11-26:** the 12 KiB already free, 0xDD000-0xDFFFF, with **two
