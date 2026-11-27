@@ -58,7 +58,7 @@ h2+p{margin-top:16px;color:var(--mute)}
   <p class="kicker">Account</p>
   <h1>A name for your rock, yours alone</h1>
   <p>An account is optional: the game works the same without one, on the FM-1 and in the browser. With one, your rock's name is held for you across every Mystic Arcave game, and nobody else can claim it. No password, ever: a code comes to your email each time you sign in.</p>
-  <p class="closed" id="closed" hidden>The account is not open yet. Everything on this page works once it is; until then nothing is sent anywhere.</p>
+  <p class="closed" id="closed" hidden><b>UNDER CONSTRUCTION.</b> Online profiles are not open yet. Nothing on this page is sent anywhere, and the game works the same without them.</p>
   <p id="status" class="status" role="status"></p>
 </div>
 
@@ -126,7 +126,7 @@ const say = (t, bad) => { $("status").textContent = t; $("status").classList.tog
 const base = new URLSearchParams(location.search).get("server") || SERVER;
 const acc = base ? new Account(base, localStorage) : null;
 $("monthly-text").textContent = MONTHLY_TEXT;
-if (!acc) { $("closed").hidden = false; for (const b of ["send", "verify"]) $(b).disabled = true; }
+if (!acc) { $("closed").hidden = false; for (const b of ["send", "verify"]) $(b).disabled = true; for (const s of document.querySelectorAll("main section")) s.hidden = true; }
 const WHY = { email: "That email address does not look right.", code: "That code is not right, or it is used up. Ask for a new one.", age: "Answer the question about age first.",
   taken: "That name is held already (by its letters and look-alikes: R0CKY is ROCKY). Rename your rock in the game, then bring it again.",
   reserved: "That name cannot be claimed.", letters: "That name has letters the game does not use.", short: "A name needs at least two letters or digits.",
