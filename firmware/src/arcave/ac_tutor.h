@@ -285,7 +285,7 @@ static void tu_demo(int32_t dt)
     if (u > 200 && u < (int32_t)s->ms - 300 && u / every != pu / every && !(s->act == TA_JUMP && (tus.thrown || tu_rx() >= TU_KEY0 + 16))) turn = 1;
     for (j = 0; j < 2; j++) if (s->act != TA_JUMP && s->tap[j] && pu < (int32_t)s->tap[j] && u >= (int32_t)s->tap[j]) hop = s->row[j] == 2 ? HOP_BIG : HOP_MID;
     if (s->act == TA_JUMP && !tus.thrown && tu_rx() >= TU_KEY0 + 16 && tus.r.coy > 0) {
-        tus.jkey = u; sfx(key_note(22), 0, 600, W_TRI, 2800, 6, 200); tu_throw();
+        tus.jkey = u; TJV_ON(); sfx(key_note(22), 0, 600, W_TRI, 2800, 6, 200); TJV_OFF(); tu_throw();   /* TEMP_JUMPVOL: the jump note's level */
     }
     tu_sim(dt, turn, hop);
 }
@@ -310,7 +310,7 @@ static void tu_live_tick(int32_t dt)
         if (in.kdown) {
             for (k = AC_NKEY - 1; k > 0 && !(in.kdown >> k & 1u); k--) ;
             tp.ev = 0; tp.evk = k; hop = in.hop;
-            sfx(key_note(k), 0, 600, W_TRI, 2800, 6, 200);
+            TJV_ON(); sfx(key_note(k), 0, 600, W_TRI, 2800, 6, 200); TJV_OFF();   /* TEMP_JUMPVOL: the jump note's level */
         }
         switch (s->act) {
         case TA_ROLL: tp.prog = imin(tp.goal, tp.prog + iabs(d)); break;
@@ -392,6 +392,7 @@ static void tutor_tick(int32_t dt)
     const tu_step_t *s;
     int32_t j, row, age, k;
     uint32_t rowmask = 0;
+    tjv_knob(dt, 1);                             /* TEMP_JUMPVOL: KNOB 2 here too, the jump notes' level */
     tp_take = tu_take;
     tp_run(dt, TU_N, TU_STEP[tp.step].ms, TU_STEP[tp.step].act == TA_SWAP, tu_start, tu_live_tick);   /* (the other grip: only shown) */
     tp_take = 0;
@@ -407,7 +408,7 @@ static void tutor_tick(int32_t dt)
     }
     if (tp.phase == TP_WATCH) {                  /* the demo's sounds: a press is the key's own note, as on the course */
         for (j = 0; j < 2; j++)
-            if (s->act != TA_JUMP && s->tap[j] && TP_AT((int32_t)s->tap[j])) sfx(key_note(s->row[j] == 2 ? 22 : 23), 0, 600, W_TRI, 2800, 6, 200);
+            if (s->act != TA_JUMP && s->tap[j] && TP_AT((int32_t)s->tap[j])) { TJV_ON(); sfx(key_note(s->row[j] == 2 ? 22 : 23), 0, 600, W_TRI, 2800, 6, 200); TJV_OFF(); }   /* TEMP_JUMPVOL */
         tu_demo(dt);
         /* on the FM-1 itself: the row being shown glows, and lights as the key goes down */
         age = tu_tap(tp.step, tp.pt % s->ms, &row);
@@ -857,4 +858,5 @@ static void tutor_draw(void)
     }
     tp_foot(2, tm);
     tu_live = 0;
+    tjv_draw();                                  /* TEMP_JUMPVOL: KNOB 2's number over the lesson too */
 }
