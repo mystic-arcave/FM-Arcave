@@ -280,6 +280,44 @@ static void roo_beetle(int32_t x, int32_t y, int fly, int dir)
     if (fly) { gline(x - 1, y - 3, x - 5, y - 6 + f * 3, th->text); gline(x + 1, y - 3, x + 5, y - 6 + f * 3, th->text); }
     else { gline(x - 3, y - 2, x - 5, y - 4, th->pad); gline(x + 3, y - 2, x + 5, y - 4, th->pad); gline(x - 4, y + 1, x - 6, y + 2, th->pad); gline(x + 4, y + 1, x + 6, y + 2, th->pad); }
 }
+#if AC_MX
+/* (the wide picture, docs/WIDE.md) the roof on past the stage's two ends, the wind's streaks, and roots that carry no
+ * pod hanging there, bent by the same wind; each side kept to itself, placed over the widest side */
+static void roo_sides(void)
+{
+    int32_t k, wd = roo.wd, sg = wd < 0 ? -1 : 1;
+    if (!ac_mx) return;
+    for (k = -1 - (AC_MX + 11) / 12; k < 21 + (AC_MX + 11) / 12; k = k == -1 ? 20 : k + 1) {   /* (the roof: joined as the stage's is) */
+        gclip_side(k < 0 ? -1 : AC_W);
+        gline(k * 12, 15 + (int32_t)(ihash((uint32_t)k * 7u + 3u) % 3u), k * 12 + 12, 15 + (int32_t)(ihash((uint32_t)k * 7u + 10u) % 3u), th->mute);
+    }
+    for (k = 0; k < 8; k++) {                    /* old roots with nothing on them */
+        int32_t d = 18 + (int32_t)(ihash((uint32_t)k + 610u) % (uint32_t)(AC_MX - 30)), x = (k & 1) ? AC_W + d : -d, len = 26 + (int32_t)(ihash((uint32_t)k + 620u) % 40u), j, qx = x, qy = 17;
+        gclip_side(x);
+        galpha(150);
+        for (j = 1; j <= 3; j++) {
+            int32_t nx = x + (iclamp(wd, -40, 40) * len / 90) * j * j / 9 + (tsin(rm.t, 9 + k, k * 7000) >> 13) * j / 3 + ((j + k) & 1 ? 1 : -1), ny = 17 + len * j / 3;
+            gline(qx, qy, nx, ny, th->stem);
+            if (j == 2) gline(nx, ny, nx + ((k & 2) ? 3 : -3), ny + 3, th->stem);
+            qx = nx; qy = ny;
+        }
+        gdisc(x, 16, 1, th->stem);
+    }
+    galpha(256);
+    if (iabs(wd) > 2) {                          /* the wind's streaks, as on the stage */
+        int32_t len = imin(30, 8 + iabs(wd)), a = imin(210, 70 + iabs(wd) * 8), x, y;
+        galpha(a);
+        for (k = 0; k < 6; k++) {
+            x = ((roo.drift >> 6) + k * 131) % (AC_MX + 40); if (x < 0) x += AC_MX + 40;
+            x = (k & 1) ? AC_W + x - 20 : x - AC_MX - 20; y = 40 + k * 23 + (k * 41) % 13;
+            gclip_side((k & 1) ? AC_W : -1);
+            gline(x, y, x + sg * len, y, th->mute); gline(x + sg * 3, y + 2, x + sg * (3 + len / 2), y + 2, th->mute);
+        }
+        galpha(256);
+    }
+    gclip_xall();
+}
+#endif
 static void roo_draw(int edit)
 {
     static const int8_t GN[8] = {2, -1, -2, 1, 0, 2, -2, 1};   /* a root is not straight */
@@ -289,6 +327,9 @@ static void roo_draw(int edit)
     int s, j, k;
     int32_t wd = roo.wd, sg = wd < 0 ? -1 : 1, x, y;
     TCH_AT(0, 12, AC_W, ROO_Y0 - 8, TCH_KEYS, TCHKS(1, 0, 0));   /* (touch: the roof, a puff of wind from there) */
+#if AC_MX
+    roo_sides();
+#endif
     /* the roof */
     for (k = 0; k < 20; k++) gline(k * 12, 15 + (int32_t)(ihash((uint32_t)k * 7u + 3u) % 3u), k * 12 + 12, 15 + (int32_t)(ihash((uint32_t)k * 7u + 10u) % 3u), th->mute);
     /* the wind: streaks that go with it, and a mark where a gust is on a root */

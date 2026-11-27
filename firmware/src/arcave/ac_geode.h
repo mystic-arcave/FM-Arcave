@@ -257,10 +257,33 @@ static void ge_draw_at(int32_t cx, int32_t cy, int32_t R, int edit)
 #undef PX
 #undef PY
 }
+#if AC_MX
+/* (the wide picture, docs/WIDE.md) the dark it hangs in, at the sides: small crystals in the far wall, placed over the
+ * widest side, glinting as the geode sounds */
+static void ge_sides(void)
+{
+    int32_t k, pu = rm.pulse[RI_GEODE];
+    if (!ac_mx) return;
+    for (k = 0; k < 28; k++) {
+        int32_t d = 8 + (int32_t)(ihash((uint32_t)k + 710u) % (uint32_t)(AC_MX - 12)), x = (k & 1) ? AC_W + d : -d, y = 22 + (int32_t)(ihash((uint32_t)k + 720u) % 170u);
+        int32_t s = 2 + (int32_t)(ihash((uint32_t)k + 730u) % 3u), tw = ipulse(rm.t + (uint32_t)k * 377u, 2600 + k * 90), xy[8];
+        col_t c = th->caps[k % 5];
+        gclip_side(x);
+        xy[0] = x; xy[1] = y - s * 2; xy[2] = x + s; xy[3] = y; xy[4] = x; xy[5] = y + s; xy[6] = x - s; xy[7] = y;
+        galpha(18 + tw / 10 + pu / 6); gpoly(xy, 4, c);
+        galpha(50 + tw / 5 + pu / 4); gpolyline(xy, 4, 1, c);
+    }
+    galpha(256);
+    gclip_xall();
+}
+#endif
 static void ge_draw(int edit)
 {
     static const char *const RATE[5] = {"STILL", "A TURN IN 4 BARS", "A TURN IN 2 BARS", "A TURN A BAR", "2 TURNS A BAR"};
     const rinst_t *r = &ri[RI_GEODE];
+#if AC_MX
+    ge_sides();
+#endif
     ge_draw_at(GE_CX, GE_CY, GE_R, edit && ge.omega == 0 && ge.theta == 0);
     /* (touch: the rim knocked where a part is, dragged round to spin it; inside, the stones flicked that way) */
     TCH_AT(GE_CX - GE_R - 16, GE_CY - GE_R - 16, 2 * GE_R + 32, 2 * GE_R + 32, TCH_GEODE, (uint32_t)GE_CX | (uint32_t)GE_CY << 8 | (uint32_t)GE_R << 16);

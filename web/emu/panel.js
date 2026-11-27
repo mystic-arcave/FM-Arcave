@@ -20,6 +20,10 @@
 // two things), under the mouse an outline of what it would touch, and the first few times BIG SCREEN opens a finger
 // drawn tapping the screen. touchHit(id, kind) says what a finger landed on, places(list) what the picture holds.
 // In FULL SCREEN a finger held still on nothing brings the controls back over the picture for a few seconds.
+// BIG SCREEN is as wide as the room it has (docs/WIDE.md): the game draws a margin at each side of its 240 columns,
+// worked out here from the window (on.wide(m), 0..160; 0 outside BIG SCREEN and in an upright window), and
+// screen(fb, w) gets pictures w = 240 + 2 * m wide. Fingers are still told in the FM-1's own 240 columns, so a finger
+// in a side is below 0 or past 239.
 const NS = "http://www.w3.org/2000/svg";
 const L = { w: 1000, h: 624, screen: [292, 44, 256],
   knobs: [[105, 100, 24, "MASTER", -1], [215, 100, 24, "SELECT", 0], [105, 205, 24, "PRESETS", 6], [215, 205, 24, "ALGORITHM", 1],
@@ -82,11 +86,13 @@ export function mountFm1(host, on) {
   cv.style.left = (L.screen[0] / L.w * 100) + "%"; cv.style.top = (L.screen[1] / L.h * 100) + "%";
   cv.style.width = (L.screen[2] / L.w * 100) + "%"; cv.style.height = (L.screen[2] / L.h * 100) + "%";
   host.appendChild(cv);
-  const ctx = cv.getContext("2d"), img = ctx.createImageData(240, 240);
+  const ctx = cv.getContext("2d");
+  let img = ctx.createImageData(240, 240), cw = 240;   // (the picture's width: 240 + 2 * its margin)
+  const mx = () => (cw - 240) / 2;
   // ---- the drawn screen, touched
   const fingers = new Map();                     // pointerId -> { x, y, hit, up (time let go, or 0) }
   let places = [], hover = null, ghost = 0, anim = 0;
-  const toScreen = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * 240 / r.width, (e.clientY - r.top) * 240 / r.height]; };
+  const toScreen = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width - mx(), (e.clientY - r.top) * 240 / r.height]; };
   const placeAt = (x, y) => {                    // (for the outline only: the game itself decides what a finger lands on)
     let big = null;
     for (let i = places.length - 1; i >= 0; i--) { const p = places[i], inn = x >= p[0] && x < p[0] + p[2] && y >= p[1] && y < p[1] + p[3];
@@ -95,6 +101,7 @@ export function mountFm1(host, on) {
   };
   const paint = () => {                          // the picture, and over it what the fingers and the mouse are doing
     ctx.putImageData(img, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, mx(), 0);       // (what is drawn over it: in the FM-1's own columns)
     const now = performance.now();
     let more = false;
     if (hover && hover[2] * hover[3] < 28800) { ctx.strokeStyle = "rgba(127,230,210,.55)"; ctx.lineWidth = 1; ctx.strokeRect(hover[0] - 1.5, hover[1] - 1.5, hover[2] + 3, hover[3] + 3); }
@@ -124,6 +131,7 @@ export function mountFm1(host, on) {
         ctx.globalAlpha = 1;
       }
     }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (more && !anim) anim = requestAnimationFrame(() => { anim = 0; paint(); });
   };
   let peekT = 0, holdT = 0;
@@ -318,7 +326,25 @@ export function mountFm1(host, on) {
     host.classList.toggle("full", !!onOff);
     if (onOff && !doc.fullscreenElement && root.requestFullscreen) root.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
     if (!onOff && doc.fullscreenElement && doc.exitFullscreen) doc.exitFullscreen().catch(() => {});
+    wide();
   }
+  // the wide picture's margin: the room the screen has in BIG SCREEN (as the styles below lay it out), the whole window
+  // in FULL SCREEN; clamp(round((240 * w / h - 240) / 2), 0, 160). An upright window has no room at the sides
+  let wideM = 0;
+  function wide() {
+    let m = 0;
+    if (host.classList.contains("big")) {
+      const vw = innerWidth, vh = innerHeight, mq = (q) => matchMedia(q).matches;
+      let w = vw - 196, h = vh - 170;
+      if (host.classList.contains("full")) { w = vw; h = vh; }
+      else if (mq("(max-aspect-ratio:1/1)")) w = 0;
+      else if (mq("(max-width:600px)")) { w = vw - 24; h = vh - 312; }
+      else if (mq("(max-height:520px)")) { w = vw - 324; h = vh - 150; }
+      if (w > 0 && h > 0) m = Math.max(0, Math.min(160, Math.round((240 * w / h - 240) / 2)));
+    }
+    if (m !== wideM) { wideM = m; on.wide?.(m); }
+  }
+  addEventListener("resize", wide);
   fs.addEventListener("click", () => { fs.blur(); full(!host.classList.contains("full")); host.classList.remove("peek"); });
   doc.addEventListener("fullscreenchange", () => { if (!doc.fullscreenElement && host.classList.contains("full")) host.classList.remove("full"); });
   // out of it: Esc, a double click or a double tap on the black at the sides (on the picture a tap plays the game), or
@@ -354,10 +380,14 @@ export function mountFm1(host, on) {
 
   return {
     layout,
-    big(onOff) { if (!onOff) full(false); const was = host.classList.contains("big"); host.classList.toggle("big", !!onOff); if (onOff && !was) hint(); },
-    screen(fb) {
+    big(onOff) { if (!onOff) full(false); const was = host.classList.contains("big"); host.classList.toggle("big", !!onOff); if (onOff && !was) hint(); wide(); },
+    wideMargin: () => wideM,
+    screen(fb, w = 240) {
+      if (w !== cw) {                              // (the margin changed: the canvas as wide as the picture)
+        cw = w; cv.width = w; img = ctx.createImageData(w, 240); host.style.setProperty("--ar", w / 240);
+      }
       const d = img.data;
-      for (let i = 0, o = 0; i < 57600; i++, o += 4) {
+      for (let i = 0, o = 0, n = w * 240; i < n; i++, o += 4) {
         const c = fb[i];
         d[o] = (c >> 11) * 255 / 31; d[o + 1] = ((c >> 5) & 63) * 255 / 63; d[o + 2] = (c & 31) * 255 / 31; d[o + 3] = 255;
       }
@@ -431,7 +461,7 @@ export const FM1_CSS = `
 .fm1-strip,.fm1-exit,.fm1-full,.fm1-kcol{display:none}
 .fm1.big{position:fixed;inset:0;z-index:100;width:auto;height:auto;aspect-ratio:auto;background:#000;display:grid;grid-template-columns:auto auto auto;grid-template-areas:"l s r" "t t t";place-content:center;place-items:center;gap:14px;padding:12px;box-sizing:border-box}
 .fm1.big svg{display:none}
-.fm1.big .fm1-screen{grid-area:s;position:static!important;width:min(calc(100vw - 196px),calc(100vh - 170px))!important;height:auto!important;aspect-ratio:1;border-radius:0}
+.fm1.big .fm1-screen{grid-area:s;position:static!important;width:min(calc(100vw - 196px),calc((100vh - 170px) * var(--ar,1)))!important;height:auto!important;aspect-ratio:var(--ar,1);border-radius:0}
 .fm1.big .fm1-strip{grid-area:t;display:grid;gap:5px;width:min(calc(100vw - 24px),780px)}
 .fm1.big .fm1-kcol{display:flex;flex-direction:column;gap:10px;width:72px}
 .fm1.big .fm1-kcol.left{grid-area:l}.fm1.big .fm1-kcol.right{grid-area:r}
@@ -445,23 +475,23 @@ export const FM1_CSS = `
 .fm1.kbd .fm1-bk b{display:block}
 @media (max-height:520px) and (min-aspect-ratio:1/1){
 .fm1.big .fm1-kcol{display:grid;grid-template-columns:1fr 1fr;width:136px;gap:8px 4px}
-.fm1.big .fm1-screen{width:min(calc(100vw - 324px),calc(100vh - 150px))!important}}
+.fm1.big .fm1-screen{width:min(calc(100vw - 324px),calc((100vh - 150px) * var(--ar,1)))!important}}
 @media (max-aspect-ratio:1/1){
 .fm1.big{grid-template-columns:auto auto;grid-template-areas:"s s" "l r" "t t";gap:10px 18px}
-.fm1.big .fm1-screen{width:min(calc(100vw - 24px),calc(100vh - 270px))!important}
+.fm1.big .fm1-screen{width:min(calc(100vw - 24px),calc((100vh - 270px) * var(--ar,1)))!important}
 .fm1.big .fm1-kcol{flex-direction:row;width:auto;gap:6px}
 .fm1.big .fm1-kcol.left{justify-self:end}.fm1.big .fm1-kcol.right{justify-self:start}
 .fm1-bk{width:clamp(36px,calc((100vw - 90px) / 7),60px)}
 .fm1-bkd{width:clamp(30px,calc((100vw - 120px) / 7),44px);height:clamp(30px,calc((100vw - 120px) / 7),44px)}
 .fm1-bk span{font-size:8px}}
 @media (max-width:600px){.fm1.big .fm1-sbtns{grid-template-columns:repeat(7,1fr)}
-.fm1.big .fm1-screen{width:min(calc(100vw - 24px),calc(100vh - 312px))!important}}
+.fm1.big .fm1-screen{width:min(calc(100vw - 24px),calc((100vh - 312px) * var(--ar,1)))!important}}
 .fm1.big .fm1-exit,.fm1.big .fm1-full{display:block;position:absolute;top:12px;right:12px;font:400 11px/1 "Silkscreen",ui-monospace,monospace;letter-spacing:.08em;color:#7fe6d2;background:#000;border:1px solid #7fe6d2;padding:9px 12px;cursor:pointer}
 .fm1.big .fm1-full{right:auto;left:12px}
 .fm1.big .fm1-exit:focus-visible,.fm1.big .fm1-full:focus-visible{outline:2px solid #7fe6d2;outline-offset:2px}
 .fm1.big.full{padding:0;gap:0;cursor:none}
 .fm1.big.full .fm1-strip,.fm1.big.full .fm1-exit,.fm1.big.full .fm1-full{display:none}
-.fm1.big.full .fm1-screen{width:min(100vw,100vh)!important;cursor:default}
+.fm1.big.full .fm1-screen{width:min(100vw,calc(100vh * var(--ar,1)))!important;cursor:default}
 .fm1.big.full.peek{cursor:default}
 .fm1.big.full.peek .fm1-strip{display:grid;position:fixed;left:50%;bottom:8px;transform:translateX(-50%);background:rgba(0,0,0,.88);padding:8px;border-radius:8px;z-index:2}
 .fm1.big.full.peek .fm1-kcol{display:flex;position:fixed;top:50%;transform:translateY(-50%);background:rgba(0,0,0,.88);padding:8px;border-radius:8px;z-index:2}

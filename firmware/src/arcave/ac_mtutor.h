@@ -140,11 +140,11 @@ static void mt_mini(int32_t cx)
                     int32_t sx = sx0 + x * 3 + i, sy = y * 3 + j, l;
                     col_t v;
                     if (sx < 0 || sx >= AC_W) continue;
-                    v = fb_px[sy * AC_W + sx];
+                    v = *FBP(sx, sy);
                     l = ((v >> 11) & 31) * 2 + ((v >> 5) & 63) + (v & 31) * 2;
                     if (l > bl) { bl = l; best = v; }
                 }
-            fb_px[(dy + y) * AC_W + dx + x] = best;
+            *FBP(dx + x, dy + y) = best;
         }
 }
 

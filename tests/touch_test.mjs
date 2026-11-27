@@ -356,11 +356,11 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   // ERASE EVERYTHING: a tap only goes there; held still three seconds it would wipe (not done here: only that it fills)
   g.press(BTN.GLO); g.run(400);
   for (let i = 0; i < 6; i++) { g.drag(1, 120, 150, 120, 40, 250); g.run(400); }
-  const wipe = g.places().find((p) => p.kind === K.LINE && (p.arg & 255) === 14);
+  const wipe = g.places().find((p) => p.kind === K.LINE && (p.arg & 255) === 15);   // (MI_WIPE: 15 since FX HELPERS, 0.30)
   if (!wipe) fail("ERASE EVERYTHING not reached by dragging");
   g.tap(...g.mid(wipe)); g.run(400);
-  if ((g.ex.web_peek(0) >> 8 & 255) !== 14 || !(g.ex.web_peek(0) & 1)) fail("a tap on ERASE EVERYTHING did more than go to it");
-  g.down(4, ...g.mid(g.places().find((p) => p.kind === K.LINE && (p.arg & 255) === 14))); g.run(1500);
+  if ((g.ex.web_peek(0) >> 8 & 255) !== 15 || !(g.ex.web_peek(0) & 1)) fail("a tap on ERASE EVERYTHING did more than go to it");
+  g.down(4, ...g.mid(g.places().find((p) => p.kind === K.LINE && (p.arg & 255) === 15))); g.run(1500);
   if (!(g.held().btn & 1 << BTN.PLAY)) fail("a finger held on ERASE EVERYTHING does not hold PLAY");
   g.up(4, 0, 0); g.run(200);
   if (!(g.ex.web_peek(0) & 1)) fail("ERASE EVERYTHING: let go after 1.5 s, and something happened");

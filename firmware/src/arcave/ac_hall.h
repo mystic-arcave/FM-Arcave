@@ -453,6 +453,9 @@ static void mix_draw(void)
         rm_knobs(n, v, m, 0, w, th->pad, rm_turned_t > 0 ? rm_turned : 0);
     }
     grect(0, RSTRIP_Y, AC_W, 10, th->bg);
+#if AC_MX
+    grect(vx0(), RSTRIP_Y, -vx0(), 10, th->bg); grect(AC_W, RSTRIP_Y, vx1() - AC_W, 10, th->bg);
+#endif
     if (rm.note_t > 0) { int32_t x = gtext(4, RSTRIP_Y + 2, rm.note_a, th->mute, 1); gtext(x + 5, RSTRIP_Y + 2, rm.note_b, th->text, 1); }
     else if (hint) gtext(4, RSTRIP_Y + 2, hint, th->mute, 1);
     else {
@@ -591,7 +594,7 @@ static const char *rs_val(int row)
 static void rsm_open(void) { rsm.on = 1; rsm.row = 0; rq.on = 0; rq.held = 0; snd_ui(76); }
 static void rsm_tick(void)
 {
-    int32_t mv = in.enc[ENC_SELECT] + in.enc[ENC_KNOB1], ch = in.enc[ENC_PRESETS] + in.enc[ENC_KNOB2], d;
+    int32_t mv = in.enc[ENC_ALGORITHM] + in.enc[ENC_SELECT] + in.enc[ENC_KNOB1], ch = in.enc[ENC_PRESETS] + in.enc[ENC_KNOB2], d;   /* (ALGORITHM up and down: Ben's rule) */
     if (BDOWN(BTN_GLO) || BDOWN(BTN_HOME)) { rsm.on = 0; rhome.down = 0; room_save_now(); snd_ui(67); return; }
     if (mv) { rsm.row = (uint8_t)iclamp(rsm.row + (mv > 0 ? 1 : -1), 0, RS_N - 1); snd_ui(64 + rsm.row); }
     if (BDOWN(BTN_PLAY) || BDOWN(BTN_OCT_UP)) ch = 1;
@@ -634,7 +637,7 @@ static void rsm_draw(void)
     }
     hh = gblock_h(w - 16, RS_HELP[rsm.row], 1);
     gblock(x + 8, y + h - 16 - hh, w - 16, RS_HELP[rsm.row], th->text, 1, 0);
-    gfit(120, y + h - 11, w - 10, "SELECT: LINE   PRESETS: SET   GLO: CLOSE", th->mute, 1);
+    gfit(120, y + h - 11, w - 10, "ALGORITHM: LINE   PRESETS: SET   GLO: CLOSE", th->mute, 1);
     TCH_AT(x + 3, y + h - 14, w - 6, 12, TCH_BTN, BTN_GLO);
 }
 
@@ -867,6 +870,17 @@ static int room_tick(int32_t dt)
     return 0;
 }
 
+#if AC_MX
+/* (the wide picture) rock past the hall's two walls */
+static void hall_rock_sides(int32_t cx)
+{
+    int32_t sx;
+    for (sx = vx0(); sx < vx1(); sx = sx == -1 ? AC_W : sx + 1) {
+        int32_t wx = cx + sx;
+        if (wx < 3 || wx > RH_W - 5) wide_rock(sx, wx, 0, AC_H, 0, 130);
+    }
+}
+#endif
 /* a station as it stands in the room, small, moving with what its instrument is doing */
 static void room_station(int st, int32_t x, int32_t fy)
 {
@@ -918,6 +932,7 @@ static void room_draw_in(void)
     int32_t cx = rh.camx >> 8, i, k, fy = RH_FLOOR;
     uint32_t tm = rm.t;
     if (rt.on) { rtutor_draw(); return; }
+    AC_SIDES();                                  /* (the wide picture: the hall's sides, an instrument's background continued) */
     if (rm.focus == RI_MIX) { mix_draw(); return; }
     if (rm.focus != RI_WALK) {
         const rinst_t *r = &ri[rm.focus];
@@ -938,6 +953,19 @@ static void room_draw_in(void)
         galpha(26 + rm.pulse[who] * 150 / 256); gpoly(xy, 3, ri_col(who));
         galpha(150); gpolyline(xy, 3, 0, th->rim);
     }
+#if AC_MX
+    for (i = -2 - (ac_mx + 19) / 20; i < 15 + (ac_mx + 19) / 20; i = i == -2 ? 14 : i + 1) {   /* (the sides: the same roof on outward) */
+        int32_t wx = ((cx / 20) + i) * 20, n = wx / 20, d = wx - RH_W / 2, ry = 14 + d * d / 3400, h = 10 + (int32_t)(ihash((uint32_t)(n + 700)) * 26u >> 16), xy[6];
+        int who = (int)(ihash((uint32_t)(n + 31)) % RI_N);
+        if (wx + 20 < 6 || wx > RH_W - 12) continue;   /* (past the walls: rock, no roof) */
+        gclip_side(i < 0 ? -1 : AC_W);
+        xy[0] = SX(wx); xy[1] = ry; xy[2] = SX(wx + 9 + (n % 5)); xy[3] = ry + h; xy[4] = SX(wx + 20); xy[5] = 14 + (d + 20) * (d + 20) / 3400;
+        galpha(26 + rm.pulse[who] * 150 / 256); gpoly(xy, 3, ri_col(who));
+        galpha(150); gpolyline(xy, 3, 0, th->rim);
+    }
+    gclip_xall();
+    hall_rock_sides(cx);
+#endif
     galpha(256);
     for (k = 0; k < 14; k++) {                   /* motes adrift */
         int32_t q = (int32_t)((tm / 16u + (uint32_t)k * 173u) % 1000u), mxp = (int32_t)(ihash((uint32_t)k + 9u) % RH_W);
@@ -946,7 +974,11 @@ static void room_draw_in(void)
     }
     galpha(256);
     /* the floor: it curves up at the right end; its tiles light where Rock has rolled */
+#if AC_MX
+    for (i = (cx + vx0() - 4) & ~3; i < cx + vx1() + 4; i += 4) {   /* (world columns of 4: the sides add whole ones) */
+#else
     for (i = (cx - 4) & ~3; i < cx + 244; i += 4) {
+#endif
         int32_t y0, y1, t;
         if (i < 6 || i > RH_W - 12) continue;
         y0 = rh_floor_q8(i << 8) >> 8; y1 = rh_floor_q8((i + 4) << 8) >> 8; t = i / 16 < 36 ? rh.tile[i / 16] : 0;
@@ -1001,6 +1033,15 @@ static void room_draw_in(void)
         int32_t q = 2600 - rh.fete, y = 30 + (q + k * 37) % 400 * 150 / 400;
         galpha(imin(256, rh.fete / 4)); gtext((int32_t)(ihash((uint32_t)k + 5u) % 230u) + (tsin(tm, 30, k * 8000) >> 12), y, "\xE2\x99\xAA", th->caps[k % 5], 1 + (k & 1));
     }
+#if AC_MX
+    if (rh.fete > 0) for (k = 0; k < 24; k++) {  /* (the sides: more of them, placed over the widest side, kept to their own) */
+        int32_t q = 2600 - rh.fete, y = 30 + (q + k * 37) % 400 * 150 / 400, x = (int32_t)(ihash((uint32_t)k + 905u) % (uint32_t)(AC_MX - 8)) + 4;
+        x = (k & 1) ? AC_W + x - 6 : -x - 6;
+        gclip_side(x + 3);
+        galpha(imin(256, rh.fete / 4)); gtext(x + (tsin(tm, 30, k * 8000) >> 12), y, "\xE2\x99\xAA", th->caps[k % 5], 1 + ((k >> 1) & 1));
+    }
+    gclip_xall();
+#endif
     galpha(256);
     for (k = 0; k < 2; k++) {                    /* the walls */
         int32_t wx = k ? RH_W - 8 : 6, y, px = wx;
@@ -1014,7 +1055,12 @@ static void room_draw_in(void)
     }
     for (i = 0; i < 5; i++) {
         int32_t x = SX(RH_ST[i]);
+#if AC_MX
+        if (x < vx0() - 60 || x > vx1() + 60) continue;
+        gclip_side(x < -60 || x > 300 ? x : 120);   /* (one the stage leaves out: in its side only) */
+#else
         if (x < -60 || x > 300) continue;
+#endif
         room_station(i, x, fy);
         rn_station_draw(i, x, fy);               /* (a friend is on it) */
         if (rh.near != i + 1) {                  /* its button, on a little plate over it */
@@ -1024,11 +1070,12 @@ static void room_draw_in(void)
             TCH_AT(x - w / 2 - 3, fy + 16, w + 6, 15, TCH_BTN, RH_BTN[i]);   /* (touch: its plate, its button: straight there) */
         }
     }
+    gclip_xall();
     rn_rocks_draw(cx);                           /* (friends, loose in the room) */
     pfx_draw(cx * 256, 0, 256);
     { uint32_t a0 = ga; ga = a0 * (uint32_t)room_rock_a >> 8;
       prock_live(SX(rh.x >> 8), rh.y >> 8, 256, rh.th, (tm % 3700u) < 160u ? iabs((int32_t)(tm % 3700u) - 80) * 256 / 80 : 256); ga = a0; }
-    TCH_AT(0, 0, AC_W, AC_H, TCH_ROLL, TCHXY(SX(rh.x >> 8), rh.y >> 8));   /* (touch: the floor pushed, the air tapped, as in the cave) */
+    TCH_AT(vx0(), 0, vx1() - vx0(), AC_H, TCH_ROLL, TCHXY(SX(rh.x >> 8), rh.y >> 8));   /* (touch: the floor pushed, the air tapped, as in the cave; the whole picture) */
     if (rh.near && !rh.zoom) {                   /* the box: what is here, and what PLAY and HOME do */
         int st = rh.near - 1;
         int32_t sc = ts(1, 3), s1 = ts(1, 2), x, y = 28;
@@ -1046,6 +1093,11 @@ static void room_draw_in(void)
             gfit(x + w / 2, y + 4 + TLH(sc) + 2 * s1, w - 8, TR(T_MR_OPEN), th->text, s1);
             galpha(256);
             if (RH_WHO[st] != RI_MIX) gfit(x + w / 2, y + 4 + TLH(sc) + TLH(s1) + 2 * s1, w - 8, TR(T_MR_HOW), th->mute, s1);
+            if (RH_WHO[st] != RI_MIX && mi_on(RH_WHO[st])) {   /* (a loaded one: its version, under the box) */
+                const char *vs = mb_ver_str(MM_NSLOT + (uint32_t)RH_WHO[st]);
+                int32_t vw = gtextw(vs, 1) + 8;
+                grect(x + w / 2 - vw / 2, y + h, vw, 10, th->panel); gtextc(x + w / 2, y + h + 2, vs, th->mute, 1);
+            }
         }
     }
     if (rh.zoom) gzoom(SX(RH_ST[rh.want - 1]), fy - 40, 256 + ease8(imin(256, rh.zoom)) * 900 / 256);
@@ -1055,6 +1107,9 @@ static void room_draw_in(void)
         for (k = 0; k < AC_H; k++) {
             int32_t dy = iabs(k - 120), w = r0 > dy ? (int32_t)isqrt((uint32_t)(r0 * r0 - dy * dy)) : 0;
             if (w < 120) { ghl(0, 120 - w, k, 0); ghl(120 + w, AC_W, k, 0); }
+#if AC_MX
+            ghl(vx0(), imin(0, 120 - w), k, 0); ghl(imax(AC_W, 120 + w), vx1(), k, 0);   /* (the sides: dark outside the ring too) */
+#endif
         }
         for (k = 0; k < 5; k++) { int32_t rr = r0 + 3 + k * 5; if (rr < 190) { galpha(256 - k * 44); garc(120, 120, rr, rr, 0, 65536, th->caps[k], 1); } }
         galpha(256);

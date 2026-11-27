@@ -88,7 +88,7 @@ typedef struct {                                 /* (the same as save3_t as far 
 #define SAVE4_SIZE 192                           /* (the save of 0.19: up to duo_road) */
 #define SAVE5_SIZE 200                           /* (a save of an early 0.20: up to trio_best) */
 #define SAVE_MAGIC 0x41434156u                   /* "ACAV" */
-static struct { save_t g; room_save_t room; prof_save_t prof; mach_save_t mach; inst_save_t ins; } svr;   /* the game's save, then the music room's, the profile's (0.21), the ledges' slots, the room's places' */
+static struct { save_t g; room_save_t room; prof_save_t prof; mach_save_t mach; inst_save_t ins; fx_save_t fx; } svr;   /* the game's save, then the music room's, the profile's (0.21), the ledges' slots, the room's places', FX's (0.30) */
 #define sv svr.g
 _Static_assert(sizeof svr <= FMR_BUF, "the save no longer fits the remote's buffer (ac_remote.h)");
 #include "ac_profrec.h"                         /* the rock in a place of its own, and the two songs (after the save: it keeps the mirror there) */
@@ -104,6 +104,7 @@ static void save_now(void)
     for (i = 0; i < TAKE_MAX; i++) { v->take[i][0] = take_ev[i][0]; v->take[i][1] = take_ev[i][1]; }
     for (i = 0; i < 3u; i++) v->best[i] = best[i];
     sv.rsv[0] = (uint8_t)kb_oct;
+    svr.fx = fxk;                                /* FX's settings (ac_sheet.h) */
     sv.play_s = play_s; sv.ear = sy_ear; sv.secrets = cv.secrets; sv.race_cs = race_best_cs;
     for (i = 0; i < 4u; i++) sv.fx1[i] = (uint8_t)(take_fx[i] + 1u);
     for (i = 0; i < JUKE_N * 3u; i++) sv.gh_best[i / 3u][i % 3u] = gh_best[i / 3u][i % 3u];
@@ -147,14 +148,14 @@ static void tele_draw(void)
     int32_t k, bx = 120, by = 140, f, g;
     if (tele_t < TELE_OUT) {                     /* out: the beam comes down on him, he rises and thins into sparks */
         f = tele_t * 256 / TELE_OUT;
-        galpha(f * 170 / 256); grect(0, 0, AC_W, AC_H, th->bg);
+        galpha(f * 170 / 256); grect(vx0(), 0, vx1() - vx0(), AC_H, th->bg);   /* (the whole picture, sides and all) */
         for (k = 0; k < 3; k++) { galpha((60 + k * 50) * imin(256, f * 3) / 256); grect(bx - 26 + k * 9, 0, 52 - k * 18, AC_H, k == 2 ? th->text : th->caps[(tm / 120u + (uint32_t)k) % 5u]); }
         galpha(f < 170 ? 256 : (256 - f) * 3); prock_draw(bx, by - f * f / 700, 600 - f, (int32_t)(tm * 40u), 256);
         for (k = 0; k < 18; k++) {
             int32_t z = (int32_t)((tm / 2u + (uint32_t)k * 97u) % 240u);
             galpha(f * (240 - z) / 240); gdisc(bx - 22 + (int32_t)(ihash((uint32_t)k * 7u) % 44u), by + 30 - z, 1 + k % 2, th->caps[k % 5]);
         }
-        if (f > 190) { galpha((f - 190) * 256 / 66); grect(0, 0, AC_W, AC_H, AC_RGB(255, 255, 255)); }
+        if (f > 190) { galpha((f - 190) * 256 / 66); grect(vx0(), 0, vx1() - vx0(), AC_H, AC_RGB(255, 255, 255)); }
         galpha(256);
         return;
     }
@@ -165,7 +166,7 @@ static void tele_draw(void)
         int32_t a = k * 3641 + (int32_t)tm * 30, r = 60 * (256 - g) / 256 + 4;
         galpha(imin(256, (256 - g) * 2)); gdisc(bx + (icos(a) * r >> 14), by + (isin(a) * r >> 14), 1 + k % 2, th->caps[k % 5]);
     }
-    if (g < 90) { galpha((90 - g) * 256 / 90); grect(0, 0, AC_W, AC_H, AC_RGB(255, 255, 255)); }
+    if (g < 90) { galpha((90 - g) * 256 / 90); grect(vx0(), 0, vx1() - vx0(), AC_H, AC_RGB(255, 255, 255)); }
     galpha(256);
 }
 
@@ -200,6 +201,8 @@ static void save_wipe(void)
 {
     uint32_t i;
     pf_reset(); pr_wipe(); bt_set(1); pu.on = PU_OFF; pfx_clear(); tix.on = 0;   /* (as new: Bluetooth on; a new rock, its songs gone) */
+    for (i = 0; i < sizeof fxk; i++) fxk.b[i] = 0;   /* (FX as new: fx_init's defaults; unlatched) */
+    fx_unlatch();
 #ifdef DINGHY_HOST
     printf("%6u ms  the whole save wiped\n", fm1_ms);
 #endif
@@ -239,6 +242,10 @@ static void arcave_init(void)
     int have = settings_load(&svr, sizeof svr) == 0;
     save_spared = 0;
     if (have) spare_keep();
+    if (!have) {                                 /* a save from before FX latched (shorter): all of it, FX as it was (fx_init) */
+        for (i = 0; i < sizeof svr; i++) ((uint8_t *)&svr)[i] = 0;
+        have = settings_load(&svr, __builtin_offsetof(__typeof__(svr), fx)) == 0;
+    }
     if (!have) {                                 /* a save from before the room's places had slots (shorter): all of it, the four instruments as ever */
         for (i = 0; i < sizeof svr; i++) ((uint8_t *)&svr)[i] = 0;
         have = settings_load(&svr, __builtin_offsetof(__typeof__(svr), ins)) == 0;
@@ -289,6 +296,7 @@ static void arcave_init(void)
         take_n = v->take_n > TAKE_MAX ? 0u : v->take_n;
         for (i = 0; i < 3u; i++) best[i] = v->best[i];
         kb_oct = (int8_t)iclamp((int8_t)sv.rsv[0], KB_LO, KB_HI);
+        fxk = svr.fx;                            /* (all 0 from a save before it: fx_init sets the defaults) */
         play_s = play_saved_s = sv.play_s; sy_ear = sv.ear ? 1u : 0u; cv.secrets = sv.secrets & 14u; race_best_cs = sv.race_cs;
         for (i = 0; i < 4u; i++) if (sv.fx1[i]) take_fx[i] = (uint8_t)imin(sv.fx1[i] - 1, TAKE_FX_MAX);
         for (i = 0; i < JUKE_N * 3u; i++) gh_best[i / 3u][i % 3u] = sv.gh_best[i / 3u][i % 3u];
@@ -596,6 +604,8 @@ static void arcave_frame(void)
         if (scene == SC_ROOM) room_rock_a = tele_t < TELE_OUT + TELE_IN / 3 ? 0 : imin(256, (tele_t - TELE_OUT - TELE_IN / 3) * 384 / TELE_IN);
         if (tele_t >= TELE_OUT + TELE_IN) { tele_t = 0; room_rock_a = 256; }
     } else {
+        if (scene != SC_ROOM) fx_input(dt);      /* FX: a tap, the latch, the knobs while it is held (first: held, the knobs are its) */
+        else fx_unlatch();                       /* (the music room's buttons are its own) */
         /* (in NIGHT BLOOM the ALGORITHM knob turns a ring, and CRYSTAL ROAD's song plays on: the jukebox waits) */
         if (scene == SC_MACH && mc.which == 0) { /* CRYSTAL ROAD's cards: SELECT, PRESETS and ALGORITHM all turn the song */
             int32_t d = in.enc[ENC_ALGORITHM] + in.enc[ENC_SELECT] + in.enc[ENC_PRESETS];
@@ -605,7 +615,6 @@ static void arcave_frame(void)
             }
         } else if (in.enc[ENC_ALGORITHM] && scene != SC_INTRO && scene != SC_LAMP && scene != SC_DISH && scene != SC_DUO && scene != SC_ROOM
             && !(scene == SC_MACH && mc.which == 2 && mc.state == MS_PLAY)) juke_change(in.enc[ENC_ALGORITHM]);
-        if (BDOWN(BTN_FX) && scene != SC_ROOM) fx_trigger();   /* (the music room's buttons are its own) */
         if (BDOWN(BTN_EDIT) && !(scene == SC_INTRO && G.phase == IP_TITLE) && scene != SC_DUO && scene != SC_ROOM && !dish_rec_screen()) {
             pu_open(PU_SHOP, 0); in.bdown &= ~(1u << BTN_EDIT);   /* (the scores: the board in the cave, or the profile) */
         }

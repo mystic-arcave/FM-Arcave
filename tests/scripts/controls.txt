@@ -1,6 +1,7 @@
 # the controls box by the start; HOME: the controls lesson. Each step is shown (WATCH), then waits for the player (YOUR
 # TURN), ticks off and goes on: roll (KNOB turned 12 clicks), hop (two bottom keys), big hop (two top keys), the jump
-# (rolled up the hill, a top key on the white keys: thrown onto the bounce mushroom, BONUS); the other grip: only
+# (rolled up the hill by the course's own physics, a top key on the white keys: thrown onto the bounce mushroom,
+# BONUS); the other grip: only
 # shown, ticked off as it ends. ALL DONE; HOME again, then rolling past the box
 600 btn 12
 2600 btn 12
@@ -27,12 +28,14 @@
 17500 keys 0
 20500 shot
 23400 shot
-23500 enc 6 8
-23700 enc 6 8
-23900 shot
-24000 keys 2
-24100 keys 0
-24500 shot
+23500 enc 6 4
+23700 enc 6 4
+23900 enc 6 4
+23950 shot
+24100 enc 6 4
+24850 keys 2
+24900 shot
+24950 keys 0
 25100 shot
 25700 shot
 26500 shot

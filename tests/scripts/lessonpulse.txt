@@ -1,0 +1,23 @@
+# the controls lesson: at YOUR TURN the row to tap breathes slowly, on the FM-1's key lights and on the drawn keys,
+# until a key of it has been tapped (the hop: the bottom row). Shots every 200 ms before the tap, and after it
+600 btn 12
+2600 btn 12
+7000 btn 8
+10000 enc 6 4
+10200 enc 6 4
+10400 enc 6 4
+13600 shot
+13800 shot
+14000 shot
+14200 shot
+14400 shot
+14600 shot
+14800 shot
+15000 shot
+15200 keys 1
+15300 keys 0
+15500 shot
+15900 shot
+16300 shot
+16700 shot
+17000 end

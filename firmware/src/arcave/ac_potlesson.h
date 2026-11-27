@@ -54,7 +54,7 @@ static void pl_half(col_t *d, int32_t stride)
             col_t best = 0; int32_t bl = -1;
             for (b = 0; b < 2; b++)
                 for (a = 0; a < 2; a++) {
-                    col_t v = fb_px[(PL_SY + y * 2 + b) * AC_W + x * 2 + a];
+                    col_t v = *FBP(x * 2 + a, PL_SY + y * 2 + b);
                     int32_t l = ((v >> 11) & 31) * 2 + ((v >> 5) & 63) + (v & 31) * 2;
                     if (l > bl) { bl = l; best = v; }
                 }
@@ -67,11 +67,16 @@ static void pl_two(int r, int32_t now, int hot, uint32_t tm)
     int s;
     int32_t y;
     pl_view(pl_fr, r, 0, -1, now); pl_half(pl_shot, 119);
-    pl_view(pl_me, r, 0, -1, now); pl_half(fb_px, AC_W);
+    pl_view(pl_me, r, 0, -1, now); pl_half(FBP(0, 0), AC_FBW);
     for (y = 0; y < TU_SCENE_H; y++) {
         int32_t x;
+#if AC_MX
+        for (x = 0; x < 119; x++) *FBP(121 + x, y) = pl_shot[y * 119 + x];
+        *FBP(119, y) = *FBP(120, y) = th->bg;
+#else
         for (x = 0; x < 119; x++) fb_px[y * AC_W + 121 + x] = pl_shot[y * 119 + x];
         fb_px[y * AC_W + 119] = fb_px[y * AC_W + 120] = th->bg;
+#endif
     }
     for (s = 0; s < 2; s++) {
         int32_t x = s * 121, w;
@@ -113,7 +118,7 @@ static int pl_scene(int32_t step, int32_t u, int live, uint32_t tm, mt_act_t *ac
         if (live) { pos = PV_POS; poured = PV_POUR; }
         pl_view(pl_me, pl_r(pl_me), (int)pos, poured, (live ? 1000 : u) / 6);
         sy = ((pos % 6) + 6) % 6 < 3 ? 34 : 102;
-        for (y = 0; y < TU_SCENE_H * AC_W; y++) fb_px[y] = fb_px[sy * AC_W + y];   /* (up: each read below the write) */
+        for (y = 0; y < TU_SCENE_H * AC_FBW; y++) fb_px[y] = fb_px[sy * AC_FBW + y];   /* (up: each read below the write; whole rows, sides and all) */
         if (live) {
             if (step == 2) mt_hl = 1u << MK_K1;
             else *lit = 0xFFFFu | 0x7FFu << 16;
@@ -148,7 +153,7 @@ static int pl_scene(int32_t step, int32_t u, int live, uint32_t tm, mt_act_t *ac
         du.dial[du_giver((int)ro * 2)] = du.pperm[du_giver((int)ro * 2)][1];
         du_bg(fm1_ms);
         du_potion((u - ro * 2000) / 3);
-        pl_half(&fb_px[64], AC_W);
+        pl_half(FBP(64, 0), AC_FBW);
         grect(0, 0, 64, TU_SCENE_H, th->bg); grect(183, 0, AC_W - 183, TU_SCENE_H, th->bg);
         galpha(110); gbox(63, 0, 121, TU_SCENE_H, th->rim); galpha(256);
         gtextc(32, 24, NUM[ro], th->caps[2], 4);

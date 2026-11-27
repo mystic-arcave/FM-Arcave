@@ -1,5 +1,6 @@
 # the settings in the cave, the story told: down to the last line (WIPE), one back up past the version to START
 # UNDERSONG OVER; PLAY asks which (OCT- the story, OCT+ its scores too); GLO: neither; PLAY again, OCT-: the story only
+# (0.30: FX HELPERS stands between START UNDERSONG OVER and the last line: two up from the bottom)
 500 btn 7
 700 enc 0 1
 780 enc 0 1
@@ -22,6 +23,7 @@
 2140 enc 0 1
 2220 enc 0 1
 2500 enc 0 -1
+2600 enc 0 -1
 2800 shot
 3100 btn 12
 3300 shot

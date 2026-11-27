@@ -20,7 +20,16 @@
  *
  * The API only grows: an instrument built for MI_API n runs on every firmware whose MI_API is n or more; new
  * functions go at the END of mi_api_t, new facts at the end of mi_ctx_t, nothing is taken out or moved.
- * docs/MACHINES.md tells how to write one; firmware/instruments/spring.c is the one to start from. */
+ * docs/MACHINES.md tells how to write one; firmware/instruments/spring.c is the one to start from.
+*
+ * Versions (Ben, 2026-11-27: "Machines and instruments going forward should have version numbers"): the header's ver
+ * is the instrument's own version, a whole number that only goes up. 1 is its first. A new number for any change a player
+ * could see, hear or keep (its game, its picture, its sound, its texts, what it keeps in the save); the same number
+ * for the same bytes, always (the site tells a slot's file from the catalogue's by number and version). 0 is a file
+ * from before the rule: it loads and runs as ever and shows NO VERSION. A game shows the version where the instrument is
+ * chosen; the site's MACHINES page offers a newer version of what a slot holds as an update. The version never
+ * decides whether a file runs: only MI_API does. What a newer version keeps in the save must read what an older one
+ * kept (the save keeps it by number, not by version). */
 #ifndef MI_H
 #define MI_H
 #include "mm.h"                                  /* (colours, waves, the file's first twenty bytes) */
@@ -112,7 +121,7 @@ typedef struct { const char *name; uint8_t first, n; } mi_topic_t;         /* HO
 typedef struct mi_head {
     uint32_t magic;                              /* MI_MAGIC */
     uint16_t api, state;                         /* the MI_API it was built for; the bytes of RAM it wants */
-    uint16_t id, ver;                            /* its own number (docs/MACHINES.md keeps the list), its version */
+    uint16_t id, ver;                            /* its own number (docs/MACHINES.md keeps the list), its version (1 up; 0: none) */
     uint32_t size, crc;                          /* (tools/mm_build.py and the page fill these in) */
     const char *name, *shortn, *tag;             /* "THE SPRING" (twenty letters at most), "SPRING" (six), "SP" (two) */
     const char *kn[4]; uint8_t kmax[4], kdef[4], kmid[4];   /* KNOB 1-4: names, the most clicks, where they start, 1: its bar grows from the middle */

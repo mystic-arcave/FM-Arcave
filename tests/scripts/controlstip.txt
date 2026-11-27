@@ -2,6 +2,8 @@
 # key in the roll: the knob; the top row in the hop: the bottom row; the bottom row in the big hop and the jump: the
 # top row; a top key before Rock is on the white keys: the knob); left alone at YOUR TURN, the row flashes again; and
 # doing a step right during its demo takes it over (the roll, the hop, the jump: no YOUR TURN, straight to the tick)
+# the jump by the course's own physics: a top key at the foot of the hill: the tip (and a hop, as on the course); a
+# top key when close to the white keys but not on them: the rescue hop over the crest
 600 btn 12
 2600 btn 12
 7000 btn 8
@@ -37,15 +39,19 @@
 21300 keys 1
 21400 keys 0
 21450 shot
-22000 enc 6 2
-22100 shot
+22300 enc 6 1
+22450 shot
 22500 keys 2
 22600 keys 0
 22650 shot
-23000 enc 6 8
-23200 enc 6 8
-23500 keys 2
-23600 keys 0
-24000 shot
+23500 enc 6 4
+23700 enc 6 4
+23900 enc 6 4
+24100 enc 6 4
+24450 shot
+24500 keys 2
+24600 keys 0
+24700 shot
+25300 shot
 26600 shot
 28000 end

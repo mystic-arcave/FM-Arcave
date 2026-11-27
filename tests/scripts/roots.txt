@@ -1,22 +1,30 @@
 # ROOTS: in the music room, open it (its lesson the first time), then play every control.
 # (a knob moves one click a frame however far it is turned: several clicks are several lines)
+# (the lessons no longer go on by themselves, Ben 2026-11-27: SELECT turns to the next step where they used to)
 300 shot
 1500 btn 2
 4000 shot
 6500 shot
+7320 enc 0 1
 10500 shot
 12500 shot
+13840 enc 0 1
 17500 shot
+20360 enc 0 1
 20500 shot
 23500 shot
 25500 shot
+26360 enc 0 1
 27500 shot
 31500 shot
+33360 enc 0 1
 35000 shot
 38500 shot
+41360 enc 0 1
 41500 shot
 45500 shot
 # the lesson is over: it plays by itself with what it starts with (the breeze and the beetle)
+47360 enc 0 1
 50000 shot
 50130 shot
 50260 shot

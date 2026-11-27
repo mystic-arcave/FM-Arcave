@@ -48,8 +48,15 @@ static void fm1_led_key_glow(uint32_t id, int on)
     if (id >= 14u && id < 41u) { if (on) w_dim_keys |= 1u << (id - 14u); else w_dim_keys &= ~(1u << (id - 14u)); }
 }
 
-/* the screen: 240 x 240 RGB565 as the page reads it */
-static uint16_t w_fb[240 * 240];
+/* the screen: RGB565 as the page reads it. The browser build draws the wide picture (docs/WIDE.md, -DAC_MX=160 in
+ * build.sh): rows W_FBW long, the FM-1's 240 columns from W_MX; the page is handed the middle 240 + 2 * ac_mx of them */
+#ifdef AC_MX
+#define W_MX ((uint32_t)AC_MX)
+#else
+#define W_MX 0u
+#endif
+#define W_FBW (240u + 2u * W_MX)
+static uint16_t w_fb[W_FBW * 240], w_view[W_FBW * 240];
 static uint32_t w_draws;
 static void lcd_sync(void) {}
 static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *px)
@@ -57,7 +64,7 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
     uint32_t i, j;
     for (j = 0; j < h; j++)
         for (i = 0; i < w; i++)
-            if (x + i < 240u && y + j < 240u) { uint16_t c = px[j * w + i]; w_fb[(y + j) * 240u + x + i] = (uint16_t)(c >> 8 | c << 8); }
+            if (x + i < W_FBW && y + j < 240u) { uint16_t c = px[j * w + i]; w_fb[(y + j) * W_FBW + x + i] = (uint16_t)(c >> 8 | c << 8); }
     w_draws++;
 }
 
@@ -247,7 +254,25 @@ EXPORT void web_render(uint32_t n)
         }
     }
 }
-EXPORT uint16_t *web_screen(void) { return w_fb; }
+/* the picture as the page shows it: web_screen_w() columns (240 + 2 * the margin) by 240, a copy made by web_screen */
+EXPORT uint32_t web_screen_w(void) { return 240u + 2u * (uint32_t)ac_mx; }
+EXPORT uint16_t *web_screen(void)
+{
+    uint32_t w = web_screen_w(), x0 = W_MX - (uint32_t)ac_mx, y, x;
+    if (w == W_FBW) return w_fb;
+    for (y = 0; y < 240u; y++) for (x = 0; x < w; x++) w_view[y * w + x] = w_fb[y * W_FBW + x0 + x];
+    return w_view;
+}
+/* the wide picture: a margin of m columns at each side (0..160; BIG SCREEN works it out from the room it has, 0
+ * elsewhere). Only what is drawn changes (docs/WIDE.md, rule 2); the next picture is drawn whole */
+EXPORT void web_wide(int32_t m)
+{
+#if AC_MX
+    ac_wide(m);
+#else
+    (void)m;
+#endif
+}
 EXPORT uint32_t web_screen_draws(void) { return w_draws; }
 EXPORT void web_buttons(uint32_t mask) { w_page_btn = mask; w_apply(); }
 EXPORT void web_keys(uint32_t mask) { w_page_keys = mask; w_apply(); }
@@ -340,7 +365,17 @@ EXPORT const col_t *web_rock_picture(void)
     gclip_y0 = 0; gclip_y1 = AC_H; galpha(256);
     gclear(0xF81Fu);                             /* (a key colour the game never draws with: the page makes it see-through) */
     deco_rock(120, 140, 1500, 0, 256, pf.eq, 1000u);
+#if AC_MX
+    {   /* (the wide build: the stage's 240 columns, as the page wants them) */
+        static col_t rp[240 * 240];
+        uint32_t y, x;
+        for (y = 0; y < 240u; y++) for (x = 0; x < 240u; x++) rp[y * 240u + x] = *FBP((int32_t)x, (int32_t)y);
+        fb_all = 1;                              /* (and the game's own picture is sent whole again next time) */
+        return rp;
+    }
+#else
     return fb_px;
+#endif
 }
 EXPORT const char *web_rock_worn(uint32_t i) { return i < PC_ROCK_N ? pf_item((int)i, pf.eq[i])->name : ""; }
 EXPORT uint8_t *web_bank(void) { return w_bank; }

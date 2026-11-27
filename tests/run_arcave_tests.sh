@@ -9,6 +9,9 @@
 #        room        the music room, its instruments and lessons, THE SPRING, the tunnel, friends in the room
 #        undersong   the well and UNDERSONG: every game, for two and three, between browsers and online
 #        link        PLAY WITH MY FM-1, Bluetooth, saves, the browser build, the update path
+#        wide        the wide picture (docs/WIDE.md): every game test above played again at margin 0 and in the wide
+#                    build at margin 160; the middle 240 columns of every screen, the log, the saves and the sound
+#                    must be the same (tests/wide_check.py). Each is named NAME_wide
 #   --changed   the areas (and tests) of what changed since the last commit; everything if a shared file changed
 #   --quick     without the three slow browser tests (UNDERSONG between browsers, UNDERSONG online, touch through the page)
 #   --list      the tests, their areas and names; nothing is run
@@ -22,7 +25,7 @@
 set -e
 cd "$(dirname "$0")/.."
 OUT=build/host; J=build/host/jobs
-AREAS="course cave machines room undersong link"
+AREAS="course cave machines room undersong link wide"
 SEL=; QUICK=; LIST=; CHANGED=
 for x in "$@"; do
     case "$x" in
@@ -73,15 +76,20 @@ run() {
     elif [ -n "$game" ]; then id=${last#*build/host/}; id=${id%%.log*}; sc=${last#*run_arcave.sh }; sc=${sc%% *}
     elif [ "$1" = node ] || [ "$1" = sh ]; then id=${2##*/}; id=${id%.*}; sc=$id
     else id=$1; sc=$1; fi
+    as=$id; wide=
+    if [ -n "$WIDEV" ]; then              # the wide check's own copy of a game test (WIDE=160 in run_arcave.sh)
+        [ -n "$game" ] || return 0
+        a=wide; id=${id}_wide; sc=${sc}_wide; d="wide: $d"; wide=$WIDEV
+    fi
     if [ "$PASS" = names ]; then echo "$a $id $sc"; return 0; fi
     if [ -n "$SEL" ]; then case " $SEL " in *" $a "*|*" $id "*|*" $sc "*) ;; *) return 0 ;; esac; fi
     if [ -n "$QUICK" ]; then case "$id" in online_test|duo_test|touch_page_test) [ "$PASS" = serial ] && echo "-- left out (--quick): $id"; return 0 ;; esac; fi
     case "$PASS" in
         list) printf '%-10s %-15s %.90s\n' "$a" "$id" "$d" ;;
         build) [ -n "$game" ] || return 0; slot; n=$((n + 1))
-               ( BUILD_ONLY=1 AS=$id; export BUILD_ONLY AS; "$@" >/dev/null 2>&1 || true; : > "$J/$n.done" ) & ;;
+               ( BUILD_ONLY=1 AS=$as; export BUILD_ONLY AS; [ -z "$wide" ] || export WIDE=$wide; "$@" >/dev/null 2>&1 || true; : > "$J/$n.done" ) & ;;
         game) [ -n "$game" ] || return 0; slot; n=$((n + 1))
-              ( AS=$id; export AS
+              ( AS=$as; export AS; [ -z "$wide" ] || export WIDE=$wide
                 if "$@" > "$J/$n.out" 2>&1; then echo "== $d"; : > "$J/$n.ok"
                 else printf '== %s\n   FAILED: %s (build/host/%s.log)\n' "$d" "$id" "$id"; echo "$a $id" > "$J/$n.failed"; fi
                 : > "$J/$n.done" ) & ;;
@@ -100,8 +108,12 @@ tests() {
     run course "a language chosen over the title: no OCT breaths after it, PLAY as before" sh -c 'tests/run_arcave.sh octpulse2 > build/host/octpulse2.log 2>&1 && grep -q " 7000 ms  lights: breathing 0000, PLAY 0" build/host/octpulse2.log && grep -q " 8600 ms  lights: breathing 0000, PLAY 2" build/host/octpulse2.log'
     run course "the course, standing still: at a minute and a half \"keep going\" at the right edge, gone after five seconds" play keepgoing
     run course "the title in each language (OCT- OCT+ the language there, never the keys' octave)" sh -c 'tests/run_arcave.sh lang > build/host/lang.log 2>&1 && grep -q "^sound" build/host/lang.log && ! grep -q "the keys. octave" build/host/lang.log'
-    run course "the controls box by the start, HOME: the controls lesson, each step shown then done by the player (roll, hop, big hop, the jump onto the bounce mushroom; the other grip only shown), ALL DONE" play controls
-    run course "the controls lesson, helped along: the wrong control brings a tip and flashes the right one (and so does waiting); doing a step during its demo takes it over" play controlstip
+    run course "the controls box by the start, HOME: the controls lesson, each step shown then done by the player (roll, hop, big hop, the jump onto the bounce mushroom; the other grip only shown), ALL DONE" sh -c 'tests/run_arcave.sh controls > build/host/controls.log 2>&1 && grep -q "^sound" build/host/controls.log && grep -q "lesson: thrown from x 1[5-9][0-9] (the keys)" build/host/controls.log && [ "$(grep -c "lesson: down at x 2[2-6][0-9], on the bounce mushroom" build/host/controls.log)" -ge 2 ]'
+    run course "the controls lesson, helped along: the wrong control brings a tip and flashes the right one (and so does waiting); doing a step during its demo takes it over; close to the white keys a top key is the rescue hop" sh -c 'tests/run_arcave.sh controlstip > build/host/controlstip.log 2>&1 && grep -q "^sound" build/host/controlstip.log && grep -q "lesson: thrown from x [0-9]* (the rescue hop)" build/host/controlstip.log'
+    run course "the controls lesson: at YOUR TURN the row to tap breathes on the key lights until a key of it is tapped" sh -c 'tests/run_arcave.sh lessonpulse > build/host/lessonpulse.log 2>&1 && grep -qE "^ +1[34][0-9]{3} ms  lights: .*keys lit 5AD5AD5" build/host/lessonpulse.log && grep -qE "^ +1[34][0-9]{3} ms  lights: .*keys lit 0000000" build/host/lessonpulse.log && ! grep -qE "^ +1[56][0-9]{3} ms  lights: .*keys lit [^0]" build/host/lessonpulse.log && ! grep -qE "^ +1(5[5-9]|6)[0-9]{2} ms  lights: .*keys lit 5AD5AD5" build/host/lessonpulse.log'
+    run course "the controls lesson in German: its end, the way back stacked with HOME boxed; the sign after it, ROLL ZUR / ARCAVE" env TLANG=1 AS=controls_de sh -c 'tests/run_arcave.sh controls > build/host/controls_de.log 2>&1 && grep -q "^sound" build/host/controls_de.log'
+    run course "the controls lesson in French: its end, the way back stacked with HOME boxed; the sign after it, ROULE VERS / L ARCAVE" env TLANG=3 AS=controls_fr sh -c 'tests/run_arcave.sh controls > build/host/controls_fr.log 2>&1 && grep -q "^sound" build/host/controls_fr.log'
+    run course "TEMP_JUMPVOL (this build only): KNOB 2 on the course sets the jump's level, shown at the left edge, never saved" sh -c 'tests/run_arcave.sh jumpvol > build/host/jumpvol.log 2>&1 && grep -q "TEMP_JUMPVOL jump volume 115%" build/host/jumpvol.log && grep -q "TEMP_JUMPVOL jump volume 70%" build/host/jumpvol.log'
     run course "the PLAY button drawn as the green button in the wake line" play playbtn
     run course "Turkish: the title, the tip fading as the wake text comes in, the controls sheet" play turkish
     run course "an FM-1 with English and no language pack: OCT+ on the title opens the languages card (the globe, each language by its own name, the QR code of the LANGUAGES page); a key closes it" env FM1LANG=1 sh -c 'tests/run_arcave.sh langcard > build/host/langcard.log 2>&1 && grep -q "^sound" build/host/langcard.log'
@@ -143,15 +155,19 @@ tests() {
     run course "the race back, start to finish, downhill all the way (and the time saved)" sh -c 'tests/run_arcave.sh race 4 6 > build/host/race.log 2>&1 && grep -q "race back: over the finish" build/host/race.log && grep -q "settings 0 saved" build/host/race.log'
     run course "the race back, its start: out of the Arcave door at the top, the start line, the first drop" play racestart 4 6
     run course "the race back, its end: into the opening area, over the finish; the congratulations, the opening course back under them; then the short way down" sh -c 'tests/run_arcave.sh racefinish 4 6 > build/host/racefinish.log 2>&1 && grep -q "race back: the opening course back (Rock at x" build/host/racefinish.log'
-    run machines "CRYSTAL ROAD, every note caught: the start card, SPORE DRIFT in PEBBLE to its end (ROCK and CRYSTAL open), KNOB 1 to CRYSTAL, HOME, EDIT: every song (and saved)" env CATCH=1 sh -c 'tests/run_arcave.sh road 4 3 > build/host/road.log 2>&1 && grep -q "CRYSTAL ROAD tune 1 mode 2: 23 notes" build/host/road.log && grep -q "settings 0 saved (3404 B)" build/host/road.log'
+    run machines "CRYSTAL ROAD, every note caught: the start card, SPORE DRIFT in PEBBLE to its end (ROCK and CRYSTAL open), KNOB 1 to CRYSTAL, HOME, EDIT: every song (and saved)" env CATCH=1 sh -c 'tests/run_arcave.sh road 4 3 > build/host/road.log 2>&1 && grep -q "CRYSTAL ROAD tune 1 mode 2: 23 notes" build/host/road.log && grep -q "settings 0 saved (3412 B)" build/host/road.log'
     run machines "CRYSTAL ROAD: all six songs, each its own road, SELECT turning the song" env CATCH=1 sh -c 'tests/run_arcave.sh roadsongs 4 3 > build/host/roadsongs.log 2>&1 && grep -q "CRYSTAL ROAD tune 0 mode 0" build/host/roadsongs.log'
     run machines "CRYSTAL ROAD's start card plays the song as a perfect player would, its keys lighting as each note plays" sh -c 'tests/run_arcave.sh roaddemo 4 3 > build/host/roaddemo.log 2>&1 && grep -q "demo: keys lit 00FE000 (tune 1, PEBBLE)" build/host/roaddemo.log'
     run machines "CRYSTAL ROAD, nobody playing: PEBBLE still reaches its end, a key on the result card replays it to practise, then ROCK: the hearts go, GAME OVER" sh -c 'tests/run_arcave.sh road2 4 3 > build/host/road2.log 2>&1 && grep -q "CRYSTAL ROAD tune 1 mode 1" build/host/road2.log && grep -q "PEBBLE) practice" build/host/road2.log'
     run machines "JUICE WORKS: a drink poured and served, a glass moved, a spill" env CATCH=1 sh -c 'tests/run_arcave.sh table 4 4 > build/host/table.log 2>&1 && grep -q "^sound" build/host/table.log'
+    run course "FX latched to the beat: held half a second, latched; held with knobs, the effect set (helpers at the edges) and still latched; a tap unlatches; a hold with a knob never latches; kept in the save; FX HELPERS off in the settings" sh -c 'tests/run_arcave.sh fxlatch 4 1 > build/host/fxlatch.log 2>&1 && grep -q "1481 ms  FX latched: INVERTED" build/host/fxlatch.log && grep -q "FX: WAVE 2, glitch 20, volume 100, KNOB 3 65" build/host/fxlatch.log && grep -q "5521 ms  FX unlatched" build/host/fxlatch.log && [ "$(grep -c "FX latched" build/host/fxlatch.log)" = 2 ] && grep -q "11481 ms  FX latched: WAVE" build/host/fxlatch.log && grep -q "4721 ms  settings 0 saved (3412 B)" build/host/fxlatch.log'
     run course "FX a dozen times; child ear protection (and saved)" sh -c 'tests/run_arcave.sh fx 4 > build/host/fx.log 2>&1 && grep -q "settings 0 saved" build/host/fx.log'
     run cave "the profile: the settings' first line, NAME YOUR ROCK (keys type, PRESETS rolls a letter, OCT- rubs out, FX throws the dice), HELLO, the card, the upgrades and back (and saved)" env AT=466,274 sh -c 'tests/run_arcave.sh name 4 9 > build/host/name.log 2>&1 && grep -q "Rock is named" build/host/name.log && grep -q "settings 0 saved" build/host/name.log && ! grep -q "the keys. octave" build/host/name.log'
     run cave "EDIT: the upgrades with 600 tickets: a stone, a hat, glasses and a trail bought and worn, a light, a spark, a voice and a jump bought and given to key colours by a key, then too few tickets" env AT=466,274 TICKETS=600 sh -c 'tests/run_arcave.sh shop 4 9 > build/host/shop.log 2>&1 && grep -q "bought MOSSY for 15 tickets, 585 left" build/host/shop.log && grep -q "bought FLIP for 30 tickets, 160 left" build/host/shop.log && ! grep -q "bought STAR JUMP" build/host/shop.log'
     run cave "the tickets: CRYSTAL ROAD's PEBBLE song caught to its end pays 18; back in the Arcave the Hat calls and tells of them" env CATCH=1 sh -c 'tests/run_arcave.sh tickets 4 3 > build/host/tickets.log 2>&1 && grep -q "tickets: 18 paid out, 18 in the pocket" build/host/tickets.log'
+    run cave "Ben's rule for menus: ALGORITHM moves down the settings; in the upgrades SELECT turns the shelves and ALGORITHM goes down one; a trail tried on is left behind Rock on his stage" env AT=466,274 TICKETS=600 sh -c 'tests/run_arcave.sh knobrule 4 9 > build/host/knobrule.log 2>&1 && grep -q "settings: line 3" build/host/knobrule.log && grep -qE "shop: trail NOTES tried on, [1-9]" build/host/knobrule.log && grep -qE "shop: trail BUBBLES tried on, [1-9]" build/host/knobrule.log'
+    run cave "the Hat, the jukebox mended and nothing he must say: what the Arcave is, an arcade in a cave" env AT=392,390 sh -c 'tests/run_arcave.sh hatarcave 4 9 > build/host/hatarcave.log 2>&1 && grep -q "the Hat: what the Arcave is" build/host/hatarcave.log'
+    run cave "the jukebox's dish at its start: a little FM-1 with KNOB 1-4 lit and turning, until one of them turns (SELECT does not send it away)" sh -c 'tests/run_arcave.sh jukeknobs 4 2 > build/host/jukeknobs.log 2>&1 && grep -q "  2601 ms  jukebox: a knob 1-4 turned" build/host/jukeknobs.log && [ "$(grep -c "jukebox: a knob 1-4 turned" build/host/jukeknobs.log)" = 1 ]'
     run cave "the gift shop in the room up on the left: the stall and its keeper, Rock settles in front of it, PLAY: the upgrades, EDIT closes; a firm roll on to the door outside" env AT=-64,181 TICKETS=100 sh -c 'tests/run_arcave.sh giftshop 4 9 > build/host/giftshop.log 2>&1 && grep -q "^sound" build/host/giftshop.log'
     run cave "the Hat's compliment: one machine played, the tickets' talk; MOSSY bought on EDIT; away and back, the Hat calls and praises MOSSY by name on the stone shelf's line; a SPROUT bought later: no second compliment" env TSIZE=0 AT=560,380 DONE=1 TICKETS=100 sh -c 'tests/run_arcave.sh hatbuy 4 9 > build/host/hatbuy.log 2>&1 && grep -q "the Hat tells: 1" build/host/hatbuy.log && grep -q "bought MOSSY for 15" build/host/hatbuy.log && grep -q "the Hat on MOSSY: MOSSY! " build/host/hatbuy.log && grep -q "bought SPROUT" build/host/hatbuy.log && grep -c "the Hat tells: 3" build/host/hatbuy.log | grep -q "^1$"'
     run cave "two machines played and no name: the Hat calls from the left, Rock comes, it speaks" env AT=560,380 DONE=3 sh -c 'tests/run_arcave.sh hatcall 4 9 > build/host/hatcall.log 2>&1 && grep -q "the Hat tells: 1" build/host/hatcall.log'
@@ -168,7 +184,7 @@ tests() {
     run course "the small text size" env TSIZE=0 sh -c 'tests/run_arcave.sh story 1 > build/host/story0.log 2>&1 && grep -q "^sound" build/host/story0.log'
     run course "the large text size" env TSIZE=2 sh -c 'tests/run_arcave.sh story 1 > build/host/story2.log 2>&1 && grep -q "^sound" build/host/story2.log'
     run undersong "the well in the cave floor: an old well with a bucket; PLAY: Rock in the bucket, a knob lowers him, the rope snaps, down; REC comes back up" env AT=246,380 sh -c 'tests/run_arcave.sh well 4 9 > build/host/well.log 2>&1 && grep -q "MIDI out BF 110" build/host/well.log && grep -q "MIDI out BF 117 9" build/host/well.log'
-    run undersong "UNDERSONG with a friend who never misses: the story's four chapters, the finale, the four games' scores, ROCK-OFF (and saved)" env DUO=0 CATCH=1 sh -c 'tests/run_arcave.sh duo 4 10 > build/host/duo.log 2>&1 && grep -q "UNDERSONG NOTE RALLY: 5900 of 3600, 3 stars, chapters 4" build/host/duo.log && grep -q "UNDERSONG ROCK-OFF: 11400 of 11400" build/host/duo.log && grep -q "settings 0 saved (3404 B)" build/host/duo.log'
+    run undersong "UNDERSONG with a friend who never misses: the story's four chapters, the finale, the four games' scores, ROCK-OFF (and saved)" env DUO=0 CATCH=1 sh -c 'tests/run_arcave.sh duo 4 10 > build/host/duo.log 2>&1 && grep -q "UNDERSONG NOTE RALLY: 5900 of 3600, 3 stars, chapters 4" build/host/duo.log && grep -q "UNDERSONG ROCK-OFF: 11400 of 11400" build/host/duo.log && grep -q "settings 0 saved (3412 B)" build/host/duo.log'
     run undersong "UNDERSONG for three, beside two friends who never miss: the five games for three, each with its own score" env NP=3 DUO=0 CATCH=1 sh -c 'tests/run_arcave.sh trio 4 10 > build/host/trio.log 2>&1 && grep -q "UNDERSONG FOR THREE ECHO STEPS: 10500 of 10500, 3 stars, chapters 3" build/host/trio.log && grep -q "UNDERSONG FOR THREE TWIN ROAD: 14000 of 14000" build/host/trio.log && grep -q "UNDERSONG FOR THREE POTION CHOIR: 1800 of 1800" build/host/trio.log && grep -q "UNDERSONG FOR THREE ROCK-OFF: 11400 of 11400" build/host/trio.log'
     run undersong "UNDERSONG, nobody playing beside a friend who never misses: POTION CHOIR is not cleared, the story stays at its first chapter" env DUO=0 sh -c 'tests/run_arcave.sh duoidle 4 10 > build/host/duoidle.log 2>&1 && grep -q "UNDERSONG POTION CHOIR: .* 0 stars, chapters 0" build/host/duoidle.log'
     run room "the music room: SCL opens THE GEODE, its lesson step by step, then playing, the plectrum, EDIT, scatter" play room 4 11
@@ -178,6 +194,7 @@ tests() {
     run room "about the music room: the floor, the booster, a slide, a cap, a bubble up to the chimes" play hall 4 11
     run room "THE POOL, the mixer: levels, a mute, the current, its menu" play pool 4 11
     run room "ROOTS: its lesson, the wind, the beetle, EDIT" play roots 4 11
+    run room "the room's lessons wait for the player: ROOTS' first step stays up its demonstration round again; SELECT on and back; ALGORITHM scrolls a long caption (large text)" env TSIZE=2 sh -c 'tests/run_arcave.sh roomwait 4 11 > build/host/roomwait.log 2>&1 && grep -q "21001 ms  lesson step 2 of 7" build/host/roomwait.log && grep -q "23001 ms  lesson step 1 of 7" build/host/roomwait.log && [ "$(grep -c "lesson step" build/host/roomwait.log)" = 2 ]'
     run room "the music room: GLO held is the quick mix (a mute, a solo, a stop, a level), gone when let go; a tap is the settings, MUSIC ROOM their first line: Rock's sounds, the metronome, the count-in (and saved); REC then waits for the bar" sh -c 'tests/run_arcave.sh quickmix 4 11 > build/host/quickmix.log 2>&1 && grep -q "mix key 0: ROOTS mute 1 solo 0 run 1" build/host/quickmix.log && grep -q "mix key 1: ROOTS mute 1 solo 1" build/host/quickmix.log && grep -q "mix key 6: THE GEODE mute 0 solo 0 run 0" build/host/quickmix.log && grep -q "room setting ROCK.S SOUNDS -> SOFT" build/host/quickmix.log && grep -q "room setting COUNT-IN -> ON" build/host/quickmix.log && grep -q "settings 0 saved" build/host/quickmix.log'
     run room "the music room's settings: UI SOUNDS under ROCK'S SOUNDS, ON until turned OFF (and saved); then the menus' blips and going to ROOTS or THE POOL by its button are quiet" sh -c 'tests/run_arcave.sh uisounds 4 11 > build/host/uisounds.log 2>&1 && grep -q "room setting UI SOUNDS -> OFF" build/host/uisounds.log && ! grep -qE "^ +1[0-9]{3} ms  ui sound" build/host/uisounds.log && grep -q "ui sound 67 kept quiet" build/host/uisounds.log && grep -q "station 1 opens, quietly" build/host/uisounds.log && grep -q "station 3 opens, quietly" build/host/uisounds.log && grep -q "settings 0 saved" build/host/uisounds.log'
     run room "the music room: GLO held and FX, ENV or EDIT goes straight to ROOTS, THE POOL, CRYSTAL SEAM, from the floor or another one; letting go of GLO opens no settings" sh -c 'tests/run_arcave.sh glojump 4 11 > build/host/glojump.log 2>&1 && grep -q "GLO + FX: station 1$" build/host/glojump.log && grep -q "GLO + ENV: station 3$" build/host/glojump.log && grep -q "GLO + EDIT: station 5$" build/host/glojump.log'
@@ -203,9 +220,12 @@ tests() {
     if [ -f build/emu/fm-arcave.wasm ]; then run link "PLAY WITH MY FM-1: a browser build as the FM-1, the page's remote.js, a made-up MIDI port: the save over and back, buttons, keys, knobs, lights, goodbye, silence, a save of another size, a damaged one" node tests/remote_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ]; then run link "PLAY WITH MY FM-1 (BLUETOOTH): the same over a made-up Bluetooth link, 15 ms a connection event, 20-octet packets: both saves whole, nothing dropped, no hello missed; a language pack the same way" node tests/remote_ble_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ]; then run link "PLAY WITH MY FM-1 (BLUETOOTH) as a Mac: writes taken at once, six packets an event, the FM-1's ring of 64 coming in now and then not read for 40 ms: the page's save paced by what the FM-1 says it has read" node tests/remote_ble_test.mjs mac; fi
+    run machines "a loaded machine's version on its start card: GLOW CAPS, VERSION 1" env MOD=1 sh -c 'tests/run_arcave.sh machver 4 3 > build/host/machver.log 2>&1 && grep -q "slot 0 version 1" build/host/machver.log'
+    run machines "a loaded machine from before versions (its header says 0): it loads and runs as ever, NO VERSION on its start card" env MOD=1 TVER=0 AS=machver0 sh -c 'tests/run_arcave.sh machver 4 3 > build/host/machver0.log 2>&1 && grep -q "slot 0 shows: NO VERSION" build/host/machver0.log && grep -q "^sound" build/host/machver0.log'
     run machines "GLOW CAPS, a machine loaded into the first ledge's slot: its start card over its own picture, HOME's page of its own words, a game, the card after it with its best and the tickets, REC back to the Arcave" env MOD=1 sh -c 'tests/run_arcave.sh glowcaps 4 3 > build/host/glowcaps.log 2>&1 && grep -q "tickets: [0-9]* paid out" build/host/glowcaps.log && grep -q "^sound" build/host/glowcaps.log'
     run machines "the cave with a loaded machine on its second ledge: its cabinet, its name over it" env MOD=2 AT=466,274 sh -c 'tests/run_arcave.sh cabinets 4 9 > build/host/cabinets-mod.log 2>&1 && grep -q "^sound" build/host/cabinets-mod.log'
-    run room "THE SPRING, an instrument loaded into THE GEODE's place of the music room: its lesson of six steps, its knobs, lily pads, the frog, keys of both rows, EDIT, its topics under HOME held, the room with its basin (and saved)" env INS=2 sh -c 'tests/run_arcave.sh spring 4 11 > build/host/spring.log 2>&1 && grep -q "HOW IT WORKS: THE SPRING, 15 topics" build/host/spring.log && grep -q "topic: DEPTH" build/host/spring.log && grep -q "settings 0 saved (3404 B)" build/host/spring.log'
+    run room "a loaded instrument from before versions: THE SPRING with 0 in its header plays its lesson and the room as ever, NO VERSION under its box" env INS=2 TVER=0 AS=springver0 sh -c 'tests/run_arcave.sh spring 4 11 > build/host/springver0.log 2>&1 && grep -q "slot 4 shows: NO VERSION" build/host/springver0.log && grep -q "^sound" build/host/springver0.log'
+    run room "THE SPRING, an instrument loaded into THE GEODE's place of the music room: its lesson of six steps, its knobs, lily pads, the frog, keys of both rows, EDIT, its topics under HOME held, the room with its basin (and saved)" env INS=2 sh -c 'tests/run_arcave.sh spring 4 11 > build/host/spring.log 2>&1 && grep -q "slot 4 version 1" build/host/spring.log && grep -q "HOW IT WORKS: THE SPRING, 15 topics" build/host/spring.log && grep -q "topic: DEPTH" build/host/spring.log && grep -q "settings 0 saved (3412 B)" build/host/spring.log'
     run room "the music room as ever with an instrument loaded into another place: THE GEODE's lesson and playing beside THE SPRING in ROOTS' place" env INS=1 sh -c 'tests/run_arcave.sh room 4 11 > build/host/room-ins.log 2>&1 && grep -q "^sound" build/host/room-ins.log'
     if [ -f build/emu/fm-arcave.wasm ]; then run machines "the mystic machines' slots: machine files read, moved and sealed; an FM-1's ledges read; GLOW CAPS loaded in pieces and played; damaged and foreign machines refused; the ledges chosen, kept over a restart; the music room's places the same way (THE SPRING loaded, played, swapped with THE GEODE, each as it was left); the browser game's own bank" node tests/machines_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ]; then run link "the save, backed up: what a save holds, an older one brought up to date, a backup as a file, the list in the browser, an FM-1's save read and put back, the FM-1's own spare copy" node tests/save_test.mjs; fi
@@ -215,10 +235,12 @@ tests() {
     run link "the language packs' sources: the texts' numbers kept, each .po file's marks, letters and widths, the built-in copy and the card's QR code up to date; packs read back as the firmware reads them (older, newer, a newer format, damaged, cut)" sh tests/lang_check.sh
     if [ -f build/emu/fm-arcave.wasm ]; then run link "the language packs on an FM-1 that has only English (the browser build without its packs): the card; FRANCAIS sent and kept; a byte spoiled, a pack cut off halfway, German for an older and a newer firmware, a newer format, the place emptied, a save from another FM-1; the browser game with all seven" node tests/langs_test.mjs; fi
     run link "Bluetooth on the Link pages: the packets (and against the FM-1's codec when it is in the tree), two made-up FM-1s by Bluetooth on the LOCAL and ONLINE pages' own scripts" node tests/ble_web_test.mjs
+    run link "the LINK page's clock: MIDI CLOCK IN followed (its tempo and START's bar one, sent to an FM-1), the clock stopped (the link runs on at its tempo), INTERNAL again; ABLETON LINK by MIDI clock" node tests/link_clock_test.mjs
     if [ -f build/emu/fm-arcave.wasm ]; then run link "the browser build in Node" node tests/emu_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ]; then run link "touch on the drawn screen (docs/TOUCH.md), the browser build played by fingers alone: the title, the course (the ground pushed, the air tapped), the cave (its PLAY prompt, the Hat's box), the settings (a line tapped, a drag, LANGUAGE stepped and back, ERASE EVERYTHING held), NAME YOUR ROCK, CRYSTAL ROAD (its card, the road lane by lane), the geode (its rim knocked and spun), the pool (a stone moved, its keys), NIGHT BLOOM's ring; a tap between two things, a finger off the screen, two on one key or knob, the panel and a finger together; no place under an if of its own" node tests/touch_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ]; then run link "OCT- and OCT+ outside the title (O7), the browser build: the keys' octave in the cave (its quarter of the keys lit, OCT+ or OCT- lit while moved, the ends, kept in the save); the title's language, the settings' OK and the music room's octave as before; UNDERSONG between two linked builds: a \"yay!\" and a \"hey!\" on both screens, Rock bouncing, ten pressed fast, four sent" node tests/oct_test.mjs; fi
     if [ -f build/emu/panel.js ] && node tests/panel_test.mjs --find >/dev/null 2>&1; then run link "the emulator's panel in headless Chrome: BIG SCREEN's knobs (all but MASTER, beside the screen, dragged and wheeled; in an upright phone and a phone on its side still all on the window), stirring the plate with the mouse and with two fingers at once on the panel and the strip, no scrolling; the drawn screen touched in BIG SCREEN and FULL SCREEN (the mouse, two fingers, one slid off, the rings, the controls brought back)" node tests/panel_test.mjs; fi
+    if [ -f build/emu/fm-arcave.wasm ] && node tests/panel_test.mjs --find >/dev/null 2>&1; then run link "the emulator page's first screen in headless Chrome: keyboard, mouse or touch; or the FM-1, whose save, USB or Bluetooth; BACK; greyed with why without Web MIDI and Web Bluetooth; a phone by finger" node tests/choose_page_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ] && node tests/panel_test.mjs --find >/dev/null 2>&1; then run link "touch through the real emulator page in headless Chrome: the cave and the well, the settings, the lamp, the dish, CRYSTAL ROAD, NIGHT BLOOM, the music room, THE GEODE, the pool, played with the mouse alone in BIG SCREEN and with a finger in an upright phone's window" node tests/touch_page_test.mjs; fi
     run link "Bluetooth: the BLE-MIDI packets, the rings, and the platform's rules (the record, the one restart, the boot guard)" sh tests/run_bt_tests.sh
     if [ -f build/fm-arcave.fwsc ]; then
@@ -237,10 +259,10 @@ if [ -n "$CHANGED" ]; then
     esac
 fi
 if [ -n "$SEL" ]; then
-    names=" $AREAS $(PASS=names; tests | tr '\n' ' ') "
+    names=" $AREAS $(PASS=names; tests | tr '\n' ' ') $(PASS=names; WIDEV=160; tests | tr '\n' ' ') "
     for x in $SEL; do case "$names" in *" $x "*) ;; *) echo "no area or test called $x (areas: $AREAS; --list names the tests)"; exit 2 ;; esac; done
 fi
-if [ -n "$LIST" ]; then PASS=list; tests; exit 0; fi
+if [ -n "$LIST" ]; then PASS=list; tests; WIDEV=160; tests; exit 0; fi
 
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 start=$(date +%s)
@@ -250,10 +272,12 @@ for b in build/host/bin/*; do          # builds of older sources go
     [ -e "$b" ] || continue
     case "${b##*/}" in "$AC_SRC_KEY"-*) ;; *) rm -rf "build/host/bin/${b##*/}" ;; esac
 done
-n=0; PASS=build; tests; wait                       # each set of settings built once, side by side
+n=0; PASS=build; tests; WIDEV=160; tests; WIDEV=; wait   # each set of settings built once, side by side (the wide ones too)
 built=$(date +%s); echo "-- built in $((built - start)) s ($JOBS at once)"
 rm -f build/host/jobs/*.done; n=0; PASS=game; tests; wait   # the play-throughs, side by side
 played=$(date +%s); echo "-- played in $((played - built)) s"
+WIDEV=160; tests; WIDEV=; wait                  # the wide check: the same again at margin 0 and 160 (after: they share logs)
+[ "$(date +%s)" -gt "$played" ] && echo "-- wide check in $(( $(date +%s) - played )) s"
 if [ ! -f build/emu/fm-arcave.wasm ]; then echo "-- no build/emu: web/emu/build.sh first for the browser tests"
 elif [ -n "$(find firmware -type f -newer build/emu/fm-arcave.wasm | head -1)" ]; then
     echo "-- build/emu is older than the firmware: the browser tests try the game as it was (web/emu/build.sh first)"; fi

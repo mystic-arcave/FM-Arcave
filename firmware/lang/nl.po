@@ -376,8 +376,10 @@ msgid "FOLLOWING A MIDI CLOCK"
 msgstr "VOLGT EEN MIDI-CLOCK"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
+#, fuzzy
+#| msgid "SELECT: MOVE   PRESETS: CHANGE   [PLAY]: OK"
 msgctxt "T_MENU_HELP"
-msgid "SELECT: MOVE   PRESETS: CHANGE   [PLAY]: OK"
+msgid "ALGORITHM: MOVE   PRESETS: CHANGE   [PLAY]: OK"
 msgstr "SELECT: KIEZEN   PRESETS: WIJZIGEN   [PLAY]: OK"
 
 msgctxt "T_ABOUT_1"
@@ -1161,8 +1163,10 @@ msgctxt "T_SH_OWNED"
 msgid "YOURS"
 msgstr "VAN JOU"
 
+#, fuzzy
+#| msgid "SELECT ↑↓   PRESETS ←→   EDIT: CLOSE"
 msgctxt "T_SH_CLOSE"
-msgid "SELECT ↑↓   PRESETS ←→   EDIT: CLOSE"
+msgid "SELECT ←→   ALGORITHM ↑↓   EDIT: CLOSE"
 msgstr "SELECT ↑↓   PRESETS ←→   EDIT: SLUITEN"
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
@@ -1296,6 +1300,30 @@ msgstr "JUKEBOXLIEDJE"
 msgctxt "T_SONG_ROOM"
 msgid "MUSIC ROOM SONG"
 msgstr "MUZIEKKAMERLIEDJE"
+
+#. | starts a new page of what is said (in a box: a new line). Keep as many.
+#. @ is the HOME button, drawn as a button. Keep it.
+msgctxt "T_TU_BACK"
+msgid "PRESS|@|TO RETURN"
+msgstr ""
+
+#. | starts a new page of what is said (in a box: a new line). Keep as many.
+msgctxt "T_SIGN_ROLLTO"
+msgid "ROLL TO|ARCAVE"
+msgstr ""
+
+#. | starts a new page of what is said (in a box: a new line). Keep as many.
+msgctxt "T_HAT_ARCAVE"
+msgid "YOU MIGHT BE WONDERING.|WHAT IS ARCAVE ANYWAYS?|WELL, IT'S AN ARCADE IN A CAVE. SIMPLE AS THAT."
+msgstr ""
+
+msgctxt "T_FXH"
+msgid "FX HELPERS"
+msgstr ""
+
+msgctxt "T_VER_NONE"
+msgid "NO VERSION"
+msgstr ""
 
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."

@@ -78,6 +78,7 @@ static void mach_card(const char *name, col_t c)
     TCH_COVER();                                 /* (touch: the card's own lines: PLAY's, HOME's, REC's) */
     used = gfit(120, 14 + 2 * ts(3, 4), 232, name, c, tsz() ? 3 : 2);
     y = 14 + 2 * ts(3, 4) + 5 * used + 10;
+    if (mc.which == MACH_MM && mc.state == MS_TITLE) { gtextc(120, y - 7, mb_ver_str(mb.cur), th->mute, 1); y += 4; }   /* (a loaded one: its version) */
     if (mc.state == MS_OVER) {                   /* how it went */
         y += gblock(4, y, 232, TR(T_GAMEOVER), th->caps[0], ts(2, 3), 1);
         num_str(b, mc.score); gtextc(120, y + 4, b, th->text, 4); y += 30;

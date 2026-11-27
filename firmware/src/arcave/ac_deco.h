@@ -306,7 +306,12 @@ static void pfx_draw(int32_t camx, int32_t camy, int32_t z)
         int32_t x, y, q, al;
         if (p->life <= 0) continue;
         x = ((p->x - camx) * z) >> 16; y = ((p->y - camy) * z) >> 16;
+#if AC_MX
+        if (x < vx0() - 20 || x > vx1() + 20 || y < -20 || y > AC_H + 20) continue;
+        gclip_side(x < -20 || x > AC_W + 20 ? x : 120);   /* (one the stage leaves out is drawn in its side only: rule 1) */
+#else
         if (x < -20 || x > AC_W + 20 || y < -20 || y > AC_H + 20) continue;
+#endif
         q = 256 - p->life * 256 / imax(1, p->max);           /* how far through its time */
         al = q < 180 ? 256 : (256 - q) * 256 / 76;
         ga = (a0 * (uint32_t)iclamp(al, 0, 256)) >> 8;
@@ -327,6 +332,7 @@ static void pfx_draw(int32_t camx, int32_t camy, int32_t z)
         case PX_BOW: ga = (a0 * (uint32_t)(256 - q)) >> 8; for (j = 0; j < 6; j++) grect(x - 2, y - 6 + j * 2, 4, 2, RB[j]); break;
         }
     }
+    gclip_xall();
     ga = a0;
 }
 /* a key of colour `zone` pressed with Rock at (x, y) (the world's, Q8): what that colour wears flies off him */
@@ -346,9 +352,8 @@ static void deco_fx_kind(int kind, col_t c, int32_t x, int32_t y)
 static void deco_key_fx(int zone, int32_t x, int32_t y) { deco_fx_kind(pf.zone[zone & 3][1], pf_zone_col(zone, fm1_ms), x, y); }
 /* rolling on the ground at (x, y foot) with speed vx (Q8 px/s): what he leaves behind, a piece every few pixels */
 static int32_t deco_trail_px;
-static void deco_trail(int32_t x, int32_t yfoot, int32_t vx, int32_t dt)
+static void deco_trail_k(int kind, int32_t x, int32_t yfoot, int32_t vx, int32_t dt)   /* (the shop: the one tried on) */
 {
-    int kind = pf.eq[3];
     int32_t back = vx > 0 ? -1 : 1;
     if (!kind || iabs(vx) < Q8(24)) return;
     deco_trail_px += iabs(vx) * dt / 1000;
@@ -364,6 +369,7 @@ static void deco_trail(int32_t x, int32_t yfoot, int32_t vx, int32_t dt)
     case 6: pfx_add(PX_BOW, x, yfoot - Q8(8), 0, 0, 620, 0); break;
     }
 }
+static void deco_trail(int32_t x, int32_t yfoot, int32_t vx, int32_t dt) { deco_trail_k(pf.eq[3], x, yfoot, vx, dt); }   /* the one he wears */
 
 /* ---------------------------------------------------------------- how he jumps
  * The jump itself is the same for everyone (how high, how far); what the key's colour wears is how it looks. */

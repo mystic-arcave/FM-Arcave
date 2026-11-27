@@ -11,10 +11,20 @@
 <style>
 main{padding:28px 0 0;display:grid;gap:22px}
 .stage{position:relative;max-width:1000px;margin:0 auto;width:100%}
-#on{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.72);border:0;cursor:pointer;border-radius:4%/6.4%;color:var(--text)}
-#on[hidden]{display:none}
-#on span{font:400 15px/1 var(--pix);letter-spacing:.1em;border:1px solid var(--opal);color:var(--opal);padding:16px 22px;background:#000}
-#on:hover span{background:var(--opal);color:#000}
+/* the first screen (Ben, 2026-11-27): how to play. Keyboard, mouse or touch; or the FM-1 as the controller, then whose
+   save, then USB or Bluetooth. A choice this browser cannot make is greyed, with why under it */
+#choose{position:absolute;inset:0;z-index:1;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.78);border-radius:4%/6.4%;color:var(--text)}
+#choose[hidden],#choose .step[hidden]{display:none}
+#choose .step{display:grid;gap:12px;width:min(520px,100%);text-align:center}
+#choose h2{margin:0 0 4px;font:400 clamp(13px,2vw,17px)/1.3 var(--pix);letter-spacing:.1em;color:var(--mute)}
+#choose .pickb{display:grid;gap:6px;width:100%;min-height:56px;padding:14px 16px;border:1px solid var(--opal);border-radius:6px;background:#000;color:var(--opal);cursor:pointer;font:400 clamp(13px,1.9vw,15px)/1.25 var(--pix);letter-spacing:.08em;touch-action:manipulation}
+#choose .pickb small{font:400 11px/1.35 var(--pix);letter-spacing:.05em;color:var(--mute)}
+#choose .pickb:hover:not(:disabled),#choose .pickb:focus-visible{background:var(--opal);color:#000}
+#choose .pickb:hover:not(:disabled) small{color:#000}
+#choose .pickb:disabled{border-color:var(--line2);color:var(--mute);cursor:not-allowed;opacity:.6}
+#choose .back{justify-self:center;background:none;border:0;color:var(--mute);font:400 11px/1 var(--pix);letter-spacing:.08em;cursor:pointer;padding:8px}
+#on span{display:block}
+#choose.fit{position:fixed;inset:auto;z-index:50;border-radius:0;overflow:auto}   /* (a phone: see fitChoose) */
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
 .bar .btn{padding:10px 14px;font-size:11px}
 .help{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 40px;max-width:1000px;margin:0 auto;width:100%}
@@ -53,7 +63,25 @@ main{padding:28px 0 0;display:grid;gap:22px}
 <main>
   <div class="stage">
     <div id="fm"></div>
-    <button id="on" aria-label="Switch on"><span>SWITCH ON</span></button>
+    <div id="choose">
+      <div class="step" id="step1">
+        <h2>HOW DO YOU WANT TO PLAY?</h2>
+        <button class="pickb" id="on" type="button"><span>PLAY USING KEYBOARD, MOUSE OR TOUCH</span><small>THE FM-1 DRAWN HERE, ITS GAME SAVED IN THIS BROWSER</small></button>
+        <button class="pickb" id="ch-fm1" type="button"><span>PLAY USING YOUR FM-1 AS THE CONTROLLER</span><small id="ch-fm1-why">NEEDS FM-ARCAVE @VERSION@ FLASHED ON IT (SEE INSTALL)</small></button>
+      </div>
+      <div class="step" id="step2" hidden>
+        <h2>WHICH SAVE DO YOU WANT TO PLAY?</h2>
+        <button class="pickb" id="ch-browser" type="button"><span>THIS BROWSER'S SAVE</span><small>THE FM-1 IS ONLY THE CONTROLLER: NOTHING ON IT CHANGES</small></button>
+        <button class="pickb" id="ch-mine" type="button"><span>YOUR FM-1'S SAVE</span><small>READ FROM IT FIRST; WHAT YOU PLAY GOES BACK TO IT</small></button>
+        <button class="back" data-back="step1" type="button">&larr; BACK</button>
+      </div>
+      <div class="step" id="step3" hidden>
+        <h2>HOW IS YOUR FM-1 CONNECTED?</h2>
+        <button class="pickb" id="ch-usb" type="button"><span>CONNECT OVER USB</span><small id="ch-usb-why">A USB CABLE, THE FM-1 SWITCHED ON</small></button>
+        <button class="pickb" id="ch-bt" type="button"><span>CONNECT OVER BLUETOOTH</span><small id="ch-bt-why">BLUETOOTH ON IN THE FM-1'S SETTINGS (GLO)</small></button>
+        <button class="back" data-back="step2" type="button">&larr; BACK</button>
+      </div>
+    </div>
     <div class="xfer" id="xfer" hidden>
       <div class="xfer-box">
         <h2 id="xfer-title">READING YOUR FM-1'S SAVE</h2>
@@ -82,6 +110,7 @@ main{padding:28px 0 0;display:grid;gap:22px}
     <div><b>Which knob</b><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd>, or scroll over one</span></div>
     <div><b>The jukebox (ALGORITHM)</b><span><kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd></span></div>
     <div><b>SELECT, PRESETS</b><span><kbd>↑</kbd> <kbd>↓</kbd>, with <kbd>Shift</kbd></span></div>
+    <div><b>In menus</b><span>SELECT pages or shelves, ALGORITHM (<kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd>) up and down, PRESETS the row's options</span></div>
     <div><b>Six keys of the bottom row</b><span>the mouse only: Z to / play ten of its sixteen, spread along it</span></div>
     <div><b>Touch the screen</b><span>with a finger or the mouse: tap what is drawn, push the ground to roll Rock, tap the air over him to jump, drag a knob's bar. In FULL SCREEN hold a finger on an empty place for the controls</span></div>
     <div><b>Play with your FM-1</b><span>plug it in by USB and press PLAY WITH MY FM-1, or switch its Bluetooth on (GLO, the settings) and press PLAY WITH MY FM-1 (BLUETOOTH): its save, its keys and knobs</span></div>
@@ -98,6 +127,7 @@ main{padding:28px 0 0;display:grid;gap:22px}
     <div><b>FX SCL ENV LFO EDIT</b><span><kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd></span></div>
     <div><b>SAVE ARP SEQ</b><span><kbd>0</kbd> <kbd>-</kbd> <kbd>=</kbd></span></div>
     <div><b>SELECT, PRESETS</b><span><kbd>↑</kbd> <kbd>↓</kbd>, with <kbd>Shift</kbd></span></div>
+    <div><b>In menus</b><span>SELECT pages or shelves, ALGORITHM (<kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd>) up and down, PRESETS the row's options</span></div>
     <div><b>Touch the screen</b><span>with a finger or the mouse: tap what is drawn, push the ground to roll Rock, tap the air over him to jump, drag a knob's bar. In FULL SCREEN hold a finger on an empty place for the controls</span></div>
     <div><b>Play with your FM-1</b><span>plug it in by USB and press PLAY WITH MY FM-1, or switch its Bluetooth on (GLO, the settings) and press PLAY WITH MY FM-1 (BLUETOOTH): its save, its keys and knobs</span></div>
     <div><b>UNDERSONG, for two</b><span>open this page in a second window: the two are linked</span></div>
@@ -126,6 +156,7 @@ const fm = mountFm1($("fm"), {
   enc: (id, n) => send({ type: "enc", id, n }),
   touch: (id, ph, x, y) => send({ type: "touch", id, ph, x, y }),   // (a finger on the drawn screen: web/emu/touch.h)
   bigOff: () => { $("big").setAttribute("aria-pressed", false); bigOn = false; send({ type: "big", on: false }); },
+  wide: (m) => send({ type: "wide", m }),   // (BIG SCREEN's wide picture: the margin at each side, docs/WIDE.md)
 });
 // COMPUTER KEYS: the computer's two bottom rows of letters are the FM-1's two rows of keys, every button and key says
 // its computer key (panel.js); kept for the next visit. BIG SCREEN: the screen as large as the window
@@ -163,6 +194,7 @@ const browserProf = () => { try { const s = localStorage.getItem(PROF_KEY); if (
 // a local test build (web/emu/build_local.sh) sets this: the FM-1 is only a controller (its save is neither used nor
 // written: nothing played here reaches it), and the game has a CPU player 2 waiting in the well for UNDERSONG
 const CTRL_ONLY = "@CTRLONLY@" === "1";
+let ctrlOnly = CTRL_ONLY;                         // (the FM-1 as the controller of this browser's own save: the first screen's choice, or the local test build)
 const ready = () => CTRL_ONLY ? "LOCAL TEST BUILD (@VERSION@): a CPU player 2 waits down the well for UNDERSONG. PLAY WITH MY FM-1 uses the FM-1 as a controller only: its save is not read or written."
   : "The same code that runs on the FM-1, version @VERSION@.";
 // the sound first, while the click still counts as one (a browser lets sound start only from a click)
@@ -195,22 +227,22 @@ async function boot(store, status, bank, prof) {
     if (bank === undefined) { bank = null; try { bank = readBank(localStorage, BANK_BYTES); } catch (e) {} }
     if (prof === undefined) prof = browserProf();   // (none given: this browser game's own rock)
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    node.port.postMessage({ type: "load", wasm: bytes, store, bank, prof, seed, big: bigOn }, [bytes]);
+    node.port.postMessage({ type: "load", wasm: bytes, store, bank, prof, seed, big: bigOn, wide: fm.wideMargin() }, [bytes]);
   } catch (err) { $("status").textContent = "Could not start: " + err; }
 }
 function onWorklet(n, m) {
-  if (m.type === "ready") { if (xfer.end === "start") xferHide(); $("on").hidden = true; $("status").textContent = n.status; window.__fm = { n, last: null }; sendHeld(); }
+  if (m.type === "ready") { if (xfer.end === "start") xferHide(); $("choose").hidden = true; $("status").textContent = n.status; window.__fm = { n, last: null }; sendHeld(); }
   else if (m.type === "error") $("status").textContent = "Could not start: " + m.text;
   else if (m.type === "touch") fm.touchHit(m.id, m.kind);
   else if (m.type === "frame") {
     if (m.places) fm.places(m.places);
-    if (m.fb) fm.screen(m.fb);
+    if (m.fb) fm.screen(m.fb, m.fbw || 240);
     if (m.hint !== undefined) { $("cpu-hint").hidden = !m.hint; $("cpu-hint").textContent = m.hint ? "PLAYER 2 SAYS: " + m.hint : ""; }
     fm.leds(m.leds[0], m.leds[1], m.leds[2], m.leds[3]);
     if (window.__fm) window.__fm.last = { state: m.state, clock: m.clock, bpm: m.bpm };
     const linked = remote && remote.state === "connected";
     if (linked) remote.lights(m.leds);
-    if (linked && !CTRL_ONLY && fm1.game) {        // (not while the FM-1's machines are still being asked about: this browser's own game is still the one running)
+    if (linked && !ctrlOnly && fm1.game) {        // (not while the FM-1's machines are still being asked about: this browser's own game is still the one running)
       if (m.store && saveWaiter) { saveWaiter(m.store); saveWaiter = null; }   // (the last save, asked for on leaving)
       else if (m.store && !fm1.leaving) { if (m.store.length === fm1.len) remote.sendSave(m.store); }
     } else if (m.store && !fm1.game) { try { localStorage.setItem(SAVE, btoa(String.fromCharCode(...m.store))); } catch (e) {} }   // (a controller only: this browser's own save)
@@ -223,7 +255,7 @@ function onWorklet(n, m) {
 // (the local test build, with no save of its own yet: one with the jukebox mended, so the well is open, UNDERSONG at
 // its first chapter; the same as tests/duo_test.mjs starts from)
 const seedSave = () => { const b = new Uint8Array(192), v = new DataView(b.buffer); v.setUint32(0, 0x41434156, true); b[6] = 4; b[10] = 90; b[11] = 2; return b; };
-function start() { if (node) return; audio(); boot(browserSave() || (CTRL_ONLY ? seedSave() : null)); }
+function start() { $("choose").hidden = true; if (node) return; audio(); boot(browserSave() || (CTRL_ONLY ? seedSave() : null)); }
 $("on").addEventListener("click", start);
 $("mute").addEventListener("click", () => {
   const off = $("mute").getAttribute("aria-pressed") !== "true";
@@ -317,8 +349,8 @@ function xferDraw() {
     if (remote && remote.state === "searching") {
       title = "LOOKING FOR YOUR FM-1";
       note = bt ? "CONNECTED BY BLUETOOTH. ASKING IT FOR ITS SAVE" : "PLUG IT IN BY USB, SWITCHED ON, WITH FM-ARCAVE RUNNING";
-    } else title = CTRL_ONLY ? "CONNECTING YOUR FM-1" : "READING YOUR FM-1'S SAVE";
-    if (CTRL_ONLY && !(remote && remote.state === "searching")) note = "AS A CONTROLLER ONLY: ITS SAVE IS NOT USED";
+    } else title = ctrlOnly ? "CONNECTING YOUR FM-1" : "READING YOUR FM-1'S SAVE";
+    if (ctrlOnly && !(remote && remote.state === "searching")) note = "AS A CONTROLLER ONLY: ITS SAVE IS NOT USED";
     if (p && p.dir === "in") { frac = p.of ? p.got / p.of : 0; bytes = kb(p.got) + " OF " + kb(p.of); }
   } else {
     title = "SAVING WHAT YOU PLAYED ON YOUR FM-1";
@@ -350,6 +382,7 @@ function fm1Off(text) {
   if (xfer.end !== "kept") xferHide();
   if (fm1.via === "bt") btLetGo();
   if (text) $("status").textContent = text;
+  if (!node) { $("choose").hidden = false; stepTo("step3"); }   // (no game running yet: the choice again, the reason above it)
 }
 // back to this browser's own game; the FM-1 is itself again, once it has kept what was just played (its last save, made
 // now and sent; the goodbye only after the FM-1 says it is kept: by Bluetooth that takes a few seconds)
@@ -395,7 +428,7 @@ function fm1Start(access, via) {
         "The Bluetooth link to your FM-1 broke (out of range, or switched off?). Press PLAY WITH MY FM-1 (BLUETOOTH) to carry on with it: what you play meanwhile is not kept."));
     },
     onSave: async (bytes) => {
-      if (CTRL_ONLY) {                            // (the FM-1 sends its save as it connects: left unread, the game here goes on)
+      if (ctrlOnly) {                             // (the FM-1 sends its save as it connects: left unread, the game here goes on)
         fm1.len = 0; fm1.game = false; xferHide();
         fm1Button(say("FM-1: CONTROLLER", "FM-1: CONTROLLER (BLUETOOTH)"), true);
         $("status").textContent = "Your FM-1 is the controller" + say("", " by Bluetooth") + ". Its save is not used, and nothing played here goes to it.";
@@ -441,15 +474,13 @@ function fm1Start(access, via) {
   });
   remote.start();
 }
-$("fm1").addEventListener("click", async () => {
-  if (fm1.on) { fm1Stop(); return; }
+async function fm1Usb() {
   audio();
   if (!(await getMidi())) return;
   await wasm();
   fm1Start(midi, "usb");
-});
-$("fm1bt").addEventListener("click", async () => {
-  if (fm1.on) { fm1Stop(); return; }
+}
+async function fm1Bt() {
   audio();
   ble = ble || new BlePorts({ message: (p, d, t) => { if (btAcc && p === btPort) btAcc.heard(d, t); } });
   const no = await bleSay(ble);
@@ -473,7 +504,41 @@ $("fm1bt").addEventListener("click", async () => {
   await wasm();
   btPort = p; btAcc = bleAccess(p);
   fm1Start(btAcc, "bt");
-});
+}
+// the toolbar's two buttons: the FM-1's own save, as ever (the first screen's FM-1 way, USB or Bluetooth)
+$("fm1").addEventListener("click", () => { if (fm1.on) { fm1Stop(); return; } $("choose").hidden = true; ctrlOnly = CTRL_ONLY; fm1Usb(); });
+$("fm1bt").addEventListener("click", () => { if (fm1.on) { fm1Stop(); return; } $("choose").hidden = true; ctrlOnly = CTRL_ONLY; fm1Bt(); });
+// the first screen: keyboard, mouse or touch (#on: start); or the FM-1, whose save, then how it is connected. USB is
+// Web MIDI (Chrome, Edge, Opera; Firefox asks for a site permission; Safari has none), Bluetooth is Web Bluetooth
+// (Chrome and Edge on a computer or Android; not Safari, Firefox or any iPhone browser)
+const HAS_MIDI = !!navigator.requestMIDIAccess, HAS_BT = !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
+function stepTo(id) { for (const s of ["step1", "step2", "step3"]) $(s).hidden = s !== id; const b = $(id).querySelector(".pickb:not(:disabled)"); if (b && !matchMedia("(pointer: coarse)").matches) b.focus(); }
+if (!HAS_MIDI) { $("ch-usb").disabled = true; $("ch-usb-why").textContent = "THIS BROWSER HAS NO WEB MIDI: USE CHROME OR EDGE (FIREFOX: ALLOW MIDI FOR THIS SITE)"; }
+if (!HAS_BT) { $("ch-bt").disabled = true; $("ch-bt-why").textContent = "THIS BROWSER HAS NO WEB BLUETOOTH: USE CHROME OR EDGE (NOT ON AN IPHONE OR IPAD)"; }
+if (!HAS_MIDI && !HAS_BT) { $("ch-fm1").disabled = true; $("ch-fm1-why").textContent = "THIS BROWSER CAN REACH NO FM-1 (NO WEB MIDI, NO WEB BLUETOOTH): USE CHROME OR EDGE"; }
+$("ch-fm1").addEventListener("click", () => stepTo("step2"));
+$("ch-browser").addEventListener("click", () => { ctrlOnly = true; stepTo("step3"); });
+$("ch-mine").addEventListener("click", () => { ctrlOnly = CTRL_ONLY; stepTo("step3"); });
+for (const b of document.querySelectorAll("#choose .back")) b.addEventListener("click", () => stepTo(b.dataset.back));
+// on a phone the drawn FM-1 is wider than the window, so the page is wider than what shows: the first screen is laid
+// over the part of the window that is seen, wherever the page is scrolled to
+function fitChoose() {
+  const v = window.visualViewport, c = $("choose");
+  if (!v || innerWidth - v.width < 20) { c.classList.remove("fit"); c.style.cssText = ""; return; }
+  c.classList.add("fit");
+  c.style.cssText = `left:${v.offsetLeft}px;top:${v.offsetTop}px;width:${v.width}px;height:${v.height}px`;
+}
+fitChoose();
+if (window.visualViewport) { visualViewport.addEventListener("resize", fitChoose); visualViewport.addEventListener("scroll", fitChoose); }
+addEventListener("resize", fitChoose);
+async function viaChosen(fn) {                    // (this browser's save: its game starts first, the FM-1 then its controller)
+  $("choose").hidden = true;
+  if (ctrlOnly && !node) { audio(); boot(browserSave() || (CTRL_ONLY ? seedSave() : null)); }
+  await fn();
+  if (!fm1.on && !node) { $("choose").hidden = false; stepTo("step3"); }   // (nothing came of it: the status says why)
+}
+$("ch-usb").addEventListener("click", () => viaChosen(fm1Usb));
+$("ch-bt").addEventListener("click", () => viaChosen(fm1Bt));
 setInterval(() => { if (remote) remote.tick(); xferDraw(); }, 20);
 addEventListener("pagehide", () => { if (remote) remote.stop(); });
 </script>

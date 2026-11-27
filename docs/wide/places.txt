@@ -1,0 +1,15 @@
+# docs/wide: the places you walk through (O16), one picture each, taken from a test's own script (tests/scripts) in the
+# wide build at margin 0, 93 (16:9) and 160 (21:9) by docs/wide/make.sh, framed by docs/wide/places.py.
+# NAME           SCRIPT    STORY SCENE AT        TICKETS MS     what it shows
+cave-dark        story     1     -     -         -       3600   # the cave before the light: the Hat, rock past the left wall
+cave-lit         lit       4     -     -         -       6000   # the cave lit: the jukebox, the ledges and their machines
+cave-ledges      cabinets  4     9     740,330   -       1500   # up by the machines: rock past the right wall
+cave-stall       giftshop  4     9     -64,181   100     1000   # the room up on the left: the gift shop's stall, the door, rock
+tunnel           tunnel    4     9     840,160   -       3000   # the tunnel out of the right wall, cut through the rock
+shop             shop      4     9     466,274   600     9600   # the gift shop's page: its shutters folded into the sides
+hall             hall      4     11    -         -       8000   # the music room's hall: its roof, slides, chimes, stations
+hall-in          room      4     11    -         -       1000   # coming in: the rings open the room, dark outside them
+pool             pool      4     11    -         -       3000   # THE POOL: the head and the strip on to the edges
+geode            room      4     11    -         -       58000  # THE GEODE: crystals in the far wall, glinting with it
+roots            roots     4     11    -         -       50000  # ROOTS: the roof, roots with nothing on them, the wind
+seam             seam      4     11    -         -       68500  # CRYSTAL SEAM: the rock and its seam on with their slope

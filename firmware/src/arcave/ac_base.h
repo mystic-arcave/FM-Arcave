@@ -9,7 +9,31 @@
 
 #define AC_W 240
 #define AC_H 240
-#define TAU16 65536                              /* angles: 65536 = a full turn */
+/* the wide picture (the browser's BIG SCREEN, docs/WIDE.md). The stage is x 0..239, what an FM-1 shows, and every
+ * coordinate keeps that meaning. A build may give the picture a margin at each side: AC_MX the largest (0 on the FM-1
+ * and in the host tests unless they ask, 160 in the browser), ac_mx the one in use now (0..AC_MX, set by the page).
+ * Drawing then reaches x vx0() .. vx1() - 1. A row of the picture is AC_FBW long, the stage starts AC_MX into it.
+ * Rule 1: with any margin the stage is pixel for pixel what margin 0 draws. Rule 2: the margin changes what is drawn,
+ * never what happens (no physics, timing, random number, save byte or MIDI message may depend on it). A screen that
+ * fills its sides says so each frame with AC_SIDES(); the sides of one that does not are black (ac_present) */
+#ifndef AC_MX
+#define AC_MX 0
+#endif
+#define AC_FBW (AC_W + 2 * AC_MX)
+#if AC_MX
+static int32_t ac_mx;                            /* the margin in use: 0..AC_MX */
+static uint8_t ac_sides;                         /* this frame's screen drew its sides */
+#define AC_SIDES() (ac_sides = 1)
+#define AC_SIDES_OFF() (ac_sides = 0)            /* (a page over the whole stage: the scene under it no longer fills the sides) */
+#else
+#define ac_mx 0
+#define AC_SIDES() ((void)0)
+#define AC_SIDES_OFF() ((void)0)
+#endif
+static inline int32_t vx0(void) { return -ac_mx; }        /* the left edge of what is drawn */
+static inline int32_t vx1(void) { return AC_W + ac_mx; }  /* one past its right edge (AC_W with no margin) */
+#define FBP(x, y) (&fb_px[(y) * AC_FBW + AC_MX + (x)])   /* the picture's pixel at stage (x, y) */
+#define TAU16 65536                             /* angles: 65536 = a full turn */
 #define Q8(x) ((int32_t)((x) * 256))
 #define AC_POOL __attribute__((section(".pool")))
 
@@ -70,13 +94,27 @@ static int32_t ipulse(uint32_t ms, uint32_t period_ms)   /* 0..256, a slow sine 
 }
 
 /* ---------------------------------------------------------------- the picture */
-static col_t fb_px[AC_W * AC_H] AC_POOL;         /* what the game draws */
-static col_t fb_prev[AC_W * AC_H] AC_POOL;       /* what the screen shows */
+static col_t fb_px[AC_FBW * AC_H] AC_POOL;       /* what the game draws (rows AC_FBW long: the stage and its sides) */
+static col_t fb_prev[AC_FBW * AC_H] AC_POOL;     /* what the screen shows */
 #define AC_TXROWS 32
-static col_t fb_tx[2][AC_W * AC_TXROWS] AC_POOL; /* a band on its way to the screen (two: one may still be going out) */
+static col_t fb_tx[2][AC_FBW * AC_TXROWS] AC_POOL; /* a band on its way to the screen (two: one may still be going out) */
 static uint8_t fb_txi, fb_all = 1;
 static uint32_t ga = 32;                         /* the ink's strength for everything drawn: 0..32 */
 static int32_t gclip_y0 = 0, gclip_y1 = AC_H;
+#if AC_MX
+/* (the wide build) the columns drawn: the whole picture, or narrowed to one side for drawing that reaches across a
+ * stage edge from the side and must leave the stage as margin 0 has it (rule 1) */
+static int32_t gclip_x0 = 0, gclip_x1 = AC_W;
+static void gclip_x(int32_t a, int32_t b) { gclip_x0 = imax(a, vx0()); gclip_x1 = imin(b, vx1()); }
+static void gclip_xall(void) { gclip_x0 = vx0(); gclip_x1 = vx1(); }
+/* kept to the side x is in (no narrowing when x is on the stage) */
+static void gclip_side(int32_t x) { if (x < 0) gclip_x(vx0(), 0); else if (x >= AC_W) gclip_x(AC_W, vx1()); else gclip_xall(); }
+static void ac_wide(int32_t m) { ac_mx = iclamp(m, 0, AC_MX); gclip_xall(); fb_all = 1; }
+#else
+#define gclip_x(a, b) ((void)0)
+#define gclip_xall() ((void)0)
+#define gclip_side(x) ((void)0)
+#endif
 
 static inline col_t mix565(col_t d, col_t s, uint32_t a)
 {
@@ -89,12 +127,17 @@ static void galpha(int32_t a256) { ga = (uint32_t)iclamp((a256 + 4) >> 3, 0, 32)
 static void gclear(col_t c)
 {
     uint32_t i;
-    for (i = 0; i < AC_W * AC_H; i++) fb_px[i] = c;
+    for (i = 0; i < AC_FBW * AC_H; i++) fb_px[i] = c;
 }
 static inline void gp(int32_t x, int32_t y, col_t c)
 {
+#if AC_MX
+    if (x >= gclip_x0 && x < gclip_x1 && y >= gclip_y0 && y < gclip_y1) {
+        col_t *p = FBP(x, y);
+#else
     if ((uint32_t)x < AC_W && y >= gclip_y0 && y < gclip_y1) {
         col_t *p = &fb_px[y * AC_W + x];
+#endif
         *p = ga >= 32u ? c : mix565(*p, c, ga);
     }
 }
@@ -102,10 +145,17 @@ static void ghl(int32_t x0, int32_t x1, int32_t y, col_t c)   /* x0 .. x1 - 1 */
 {
     col_t *p;
     if (y < gclip_y0 || y >= gclip_y1) return;
+#if AC_MX
+    if (x0 < gclip_x0) x0 = gclip_x0;
+    if (x1 > gclip_x1) x1 = gclip_x1;
+    if (x0 >= x1 || !ga) return;
+    p = FBP(x0, y);
+#else
     if (x0 < 0) x0 = 0;
     if (x1 > AC_W) x1 = AC_W;
     if (x0 >= x1 || !ga) return;
     p = &fb_px[y * AC_W + x0];
+#endif
     if (ga >= 32u) for (; x0 < x1; x0++) *p++ = c;
     else for (; x0 < x1; x0++, p++) *p = mix565(*p, c, ga);
 }
@@ -203,23 +253,23 @@ static void gfade(int32_t f)
     uint32_t i, a = (uint32_t)iclamp((f + 16) >> 5, 0, 8) * 4u;
     if (!a) return;
     if (a >= 32u) { gclear(0); return; }
-    for (i = 0; i < AC_W * AC_H; i++) if (fb_px[i]) fb_px[i] = mix565(fb_px[i], 0, a);
+    for (i = 0; i < AC_FBW * AC_H; i++) if (fb_px[i]) fb_px[i] = mix565(fb_px[i], 0, a);
 }
 /* a veil over the picture: every pixel a part of the way to c (the pause menu's glass) */
 static void gveil(col_t c, uint32_t a32)
 {
     uint32_t i;
-    for (i = 0; i < AC_W * AC_H; i++) fb_px[i] = mix565(fb_px[i], c, a32);
+    for (i = 0; i < AC_FBW * AC_H; i++) fb_px[i] = mix565(fb_px[i], c, a32);
 }
 /* the picture as it stands, enlarged z times (Q8, 256 and up) about (cx, cy): the camera going in. Done in place:
  * every pixel is read from one nearer the middle, so the rows and columns are gone through from the edges inward */
 static void gzoom_row(int32_t y, int32_t sy, int32_t cx, int32_t inv)
 {
-    const col_t *s = &fb_px[sy * AC_W];
-    col_t *d = &fb_px[y * AC_W];
+    const col_t *s = FBP(0, sy);                 /* (stage x; the sides too, read the same way from nearer the middle) */
+    col_t *d = FBP(0, y);
     int32_t x;
-    for (x = 0; x < cx; x++) d[x] = s[cx - (((cx - x) * inv) >> 16)];
-    for (x = AC_W - 1; x > cx; x--) d[x] = s[cx + (((x - cx) * inv) >> 16)];
+    for (x = vx0(); x < cx; x++) d[x] = s[cx - (((cx - x) * inv) >> 16)];
+    for (x = vx1() - 1; x > cx; x--) d[x] = s[cx + (((x - cx) * inv) >> 16)];
     d[cx] = s[cx];                               /* (the middle column too: left as it was, it showed as a tear) */
 }
 static void gzoom(int32_t cx, int32_t cy, int32_t z)
@@ -394,6 +444,55 @@ static int32_t gfoot(int32_t bottom, const char *s, col_t c, col_t bg, int32_t a
 }
 
 /* ---------------------------------------------------------------- to the screen: only the rows and columns that changed */
+#if AC_MX
+/* (the wide build) the whole row, sides and all, in the picture's own columns (0..AC_FBW-1; the stage at AC_MX): the
+ * page shows the middle 240 + 2 * ac_mx of them. A screen that did not draw its sides this frame gets them black */
+static void ac_present(void)
+{
+    int32_t y = 0;
+    if (!ac_sides) {
+        int32_t j, i;
+        for (j = 0; j < AC_H; j++) {
+            col_t *p = &fb_px[j * AC_FBW];
+            for (i = 0; i < AC_MX; i++) p[i] = p[AC_MX + AC_W + i] = 0;
+        }
+    }
+    ac_sides = 0;
+    while (y < AC_H) {
+        int32_t x0 = AC_FBW, x1 = -1, y0, rows = 0, r;
+        col_t *tx;
+        for (; y < AC_H; y++) {
+            const col_t *a = &fb_px[y * AC_FBW], *b = &fb_prev[y * AC_FBW];
+            int32_t i;
+            if (fb_all) { x0 = 0; x1 = AC_FBW - 1; break; }
+            for (i = 0; i < AC_FBW && a[i] == b[i]; i++) ;
+            if (i < AC_FBW) { int32_t j; for (j = AC_FBW - 1; a[j] == b[j]; j--) ; x0 = i; x1 = j; break; }
+        }
+        if (y >= AC_H) break;
+        y0 = y;
+        for (rows = 1, y++; rows < AC_TXROWS && y < AC_H; rows++, y++) {
+            const col_t *a = &fb_px[y * AC_FBW], *b = &fb_prev[y * AC_FBW];
+            int32_t i, j;
+            if (fb_all) continue;
+            for (i = 0; i < AC_FBW && a[i] == b[i]; i++) ;
+            if (i >= AC_FBW) break;
+            for (j = AC_FBW - 1; a[j] == b[j]; j--) ;
+            if (i < x0) x0 = i;
+            if (j > x1) x1 = j;
+        }
+        fb_txi ^= 1u;
+        tx = fb_tx[fb_txi];
+        for (r = 0; r < rows; r++) {
+            const col_t *a = &fb_px[(y0 + r) * AC_FBW + x0];
+            col_t *b = &fb_prev[(y0 + r) * AC_FBW + x0], *o = &tx[r * (x1 - x0 + 1)];
+            int32_t i;
+            for (i = 0; i <= x1 - x0; i++) { col_t v = a[i]; b[i] = v; o[i] = (col_t)(v >> 8 | v << 8); }
+        }
+        lcd_blit((uint32_t)x0, (uint32_t)y0, (uint32_t)(x1 - x0 + 1), (uint32_t)rows, tx);
+    }
+    fb_all = 0;
+}
+#else
 static void ac_present(void)
 {
     int32_t y = 0;
@@ -433,6 +532,7 @@ static void ac_present(void)
     }
     fb_all = 0;
 }
+#endif
 
 /* ---------------------------------------------------------------- the panel, read once a frame */
 #define AC_NKEY 27

@@ -224,6 +224,7 @@ static void roll_strum(int big)
     roll_bonus(big ? 64 : 40);
 }
 /* a key that jumped: a run up the ladder from the key's own note, a note a sixteenth, on the grid */
+static int32_t tjv_pct = 100, tjv_t = 100000;   /* TEMP_JUMPVOL: KNOB 2 on the opening course sets the jump's run, % of 0.29's level (never saved) */
 static void roll_jump(int32_t key, int big)
 {
     uint32_t t0 = rm_ms_to(TICKS_STEP), st = rm_step_ms(), i, cnt = big ? 5u : 3u, j;
@@ -231,7 +232,7 @@ static void roll_jump(int32_t key, int big)
     if (t0 < 45u) t0 += st;                      /* (not on top of the key's own note) */
     for (i = 0; i < cnt; i++) {
         int32_t n = rm_ladder(d0 + 1 + (int32_t)i) + 12;
-        sfx_fx(n, t0 + i * st, 520, i + 1u == cnt ? W_TRI : W_SINE, 2100, 2, 180, 0, (i & 1u) ? 36 : -36, 0, 110, 0);   /* (the top one a little brighter) */
+        sfx_fx(n, t0 + i * st, 520, i + 1u == cnt ? W_TRI : W_SINE, (uint32_t)(2100 * tjv_pct / 100), 2, 180, 0, (i & 1u) ? 36 : -36, 0, 110, 0);   /* (the top one a little brighter) TEMP_JUMPVOL: its level */
         for (j = 0; j < 8u; j++)
             if (!rv.pend[j].on) { rv.pend[j].on = 1; rv.pend[j].ms = (int16_t)(t0 + i * st); rv.pend[j].note = (uint8_t)n; break; }
     }

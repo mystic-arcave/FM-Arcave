@@ -1,6 +1,7 @@
 # the music room: HOME held in an instrument is HOW IT WORKS, the lessons by topic; one of its own, then one every
 # instrument has (LFO: the strip shows its page, the caption goes to the top), back to the list each time, out; then
 # the pool's
+# (the lessons no longer go on by themselves, Ben 2026-11-27: SELECT turns to the next step where they used to)
 1500 btn 3
 2600 btn 8
 3000 btndown 8
@@ -22,6 +23,7 @@
 10300 shot
 12600 shot
 15000 shot
+16600 enc 0 1
 16900 shot
 17300 enc 0 1
 17400 enc 0 1
@@ -33,6 +35,7 @@
 18000 btn 12
 21000 shot
 23500 shot
+26000 enc 0 1
 26400 btn 8
 26800 btn 8
 27400 btn 4

@@ -331,12 +331,33 @@ static uint32_t mb_info(void)
     }
     return sizeof mb_infob;
 }
+/* a loaded machine's or instrument's version as the screen shows it (bank slot b): VERSION n; 0, a file from before
+ * versions meant anything: NO VERSION (mm.h, mi.h) */
+static const char *mb_ver_str(uint32_t b)
+{
+    static char s[32];
+    const char *w = TR(T_VERSION);
+    uint32_t v = mb.ver[b], n = 0, d = 10000u;
+#ifdef DINGHY_HOST
+    { static uint32_t told = 0xFFFFFFFFu; if (told != (b << 16 | v)) { told = b << 16 | v; printf("%6u ms  slot %u shows: %s\n", fm1_ms, (unsigned)b, v ? "VERSION" : "NO VERSION"); if (v) printf("%6u ms  slot %u version %u\n", fm1_ms, (unsigned)b, (unsigned)v); } }
+#endif
+    if (!v) return TR(T_VER_NONE);
+    while (*w && n < 20u) s[n++] = *w++;
+    s[n++] = ' ';
+    while (d > 1u && v < d) d /= 10u;
+    for (; d; d /= 10u) s[n++] = (char)('0' + v / d % 10u);
+    s[n] = 0;
+    return s;
+}
+#ifndef AC_TEST_VER
+#define AC_TEST_VER 1                            /* (tests: TVER=0, the file as one from before versions) */
+#endif
 #ifdef AC_TEST_MOD                               /* (tests) GLOW CAPS as if loaded into slot AC_TEST_MOD - 1: a header and no code */
 static void mb_test_load(void)
 {
     static uint8_t img[40];
     uint32_t i, c;
-    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, (uint8_t)MM_API, 0, 0, 0, 16, 0, 1, 0};
+    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, (uint8_t)MM_API, 0, 0, 0, 16, 0, AC_TEST_VER, 0};
     for (i = 0; i < 12u; i++) img[i] = HEAD[i];
     img[12] = sizeof img;
     c = ~mm_crc_run(mm_crc_run(0xFFFFFFFFu, img, 16), img + MM_HEAD, sizeof img - MM_HEAD);
@@ -350,7 +371,7 @@ static void ib_test_load(void)
 {
     static uint8_t img[40];
     uint32_t i, c, b = MM_NSLOT + AC_TEST_INS - 1u;
-    static const uint8_t HEAD[12] = {0x4D, 0x49, 0x4E, 0x53, (uint8_t)MI_API, 0, 0, 0, 16, 0, 1, 0};
+    static const uint8_t HEAD[12] = {0x4D, 0x49, 0x4E, 0x53, (uint8_t)MI_API, 0, 0, 0, 16, 0, AC_TEST_VER, 0};
     for (i = 0; i < 12u; i++) img[i] = HEAD[i];
     img[12] = sizeof img;
     c = ~mm_crc_run(mm_crc_run(0xFFFFFFFFu, img, 16), img + MM_HEAD, sizeof img - MM_HEAD);

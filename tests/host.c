@@ -87,24 +87,34 @@ static uint32_t fm1_breaths(void) { return (fm1_ms - host_br_t0) / 2250u; }
 static uint64_t host_glow;                      /* the dim layer (not in the film log) */
 static void fm1_led_key_glow(uint32_t id, int on) { if (on) host_glow |= (uint64_t)1 << id; else host_glow &= ~((uint64_t)1 << id); }
 
-/* the screen: 240 x 240 RGB565, as the ST7789 gets it (gfx.c sends the bytes swapped) */
-static uint16_t fb[240 * 240];
+/* the screen: 240 x 240 RGB565, as the ST7789 gets it (gfx.c sends the bytes swapped). FM-ARCAVE built with -DAC_MX=M
+ * (its wide picture, docs/WIDE.md): rows 240 + 2 M long, the stage at column M; the game draws a margin of WIDE (the
+ * environment, 0..M, default M) at each side, and the screens are written 240 + 2 * WIDE wide */
+#if defined(AC_MX) && AC_MX > 0
+#define HOST_FBW (240u + 2u * (uint32_t)AC_MX)
+static int32_t ac_mx;                           /* (the game's margin: ac_base.h's, declared here first so main sets it) */
+static void ac_wide(int32_t m);
+#else
+#define HOST_FBW 240u
+#endif
+static uint32_t host_mx;                        /* the margin in use: the PPMs are 240 + 2 * host_mx wide */
+static uint16_t fb[HOST_FBW * 240];
 static void lcd_sync(void) {}
 static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
 {
     uint32_t i, j;
     for (j = y; j < y + h && j < 240u; j++)
         for (i = x; i < x + w && i < 240u; i++)
-            fb[j * 240u + i] = c;
+            fb[j * HOST_FBW + i] = c;
 }
 static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint16_t *px)
 {
     uint32_t i, j;
     for (j = 0; j < h; j++)
         for (i = 0; i < w; i++)
-            if (x + i < 240u && y + j < 240u) {
+            if (x + i < HOST_FBW && y + j < 240u) {
                 uint16_t c = px[j * w + i];
-                fb[(y + j) * 240u + x + i] = (uint16_t)(c >> 8 | c << 8);
+                fb[(y + j) * HOST_FBW + x + i] = (uint16_t)(c >> 8 | c << 8);
             }
 }
 #ifndef CV_MAX
@@ -124,9 +134,11 @@ static int host_load(uint8_t *a, uint32_t max, void *p, uint32_t n)   /* a[0] us
 static int host_save(uint8_t *a, uint32_t max, const void *p, uint32_t n, const char *what, uint32_t i)
 {
     if (n > max) return -1;
+    uint32_t k, sum = 2166136261u;             /* (and what was saved, as a sum: two runs that saved the same bytes say the same) */
     a[0] = 1; a[1] = (uint8_t)n; a[2] = (uint8_t)(n >> 8); a[3] = (uint8_t)(n >> 16);
     memcpy(a + 4, p, n);
-    printf("%6u ms  %s %u saved (%u B)\n", fm1_ms, what, i, n);
+    for (k = 0; k < n; k++) sum = (sum ^ ((const uint8_t *)p)[k]) * 16777619u;
+    printf("%6u ms  %s %u saved (%u B), sum %08x\n", fm1_ms, what, i, n, sum);
     return 0;
 }
 static int settings_load(void *p, uint32_t n) { return host_load(host_set, SECTOR_MAX, p, n); }
@@ -332,10 +344,11 @@ static void write_ppm_as(const char *name)
 {
     FILE *f;
     uint32_t i;
+    uint32_t w = 240u + 2u * host_mx, x0 = (HOST_FBW - w) / 2u;
     if (!(f = fopen(name, "wb"))) { perror(name); exit(1); }
-    fprintf(f, "P6 240 240 255\n");
-    for (i = 0; i < 240u * 240u; i++) {
-        uint16_t c = fb[i];
+    fprintf(f, "P6 %u 240 255\n", w);
+    for (i = 0; i < w * 240u; i++) {
+        uint16_t c = fb[i / w * HOST_FBW + x0 + i % w];
         fputc((c >> 11) * 255 / 31, f);
         fputc((c >> 5 & 63) * 255 / 63, f);
         fputc((c & 31) * 255 / 31, f);
@@ -348,7 +361,7 @@ static void write_ppm(uint32_t t)
     snprintf(name, sizeof name, "%s-%u.ppm", host_out, t);
     write_ppm_as(name);
     printf("%6u ms  screen -> %s\n", t, name);
-    printf("%6u ms  lights: breathing %04X, PLAY %u\n", t, host_breathe, host_play_led);   /* (bit = BTN_...; PLAY 2: breathing) */
+    printf("%6u ms  lights: breathing %04X, PLAY %u, keys lit %07X\n", t, host_breathe, host_play_led, (unsigned)(host_leds >> 14 & 0x7FFFFFFu));   /* (bit = BTN_...; PLAY 2: breathing; keys: by LED, bright only) */
 }
 
 static void write_wav(void)
@@ -489,6 +502,12 @@ int main(int argc, char **argv)
     if (argc > 1) host_out = argv[1];
     if (argc > 2) read_script(argv[2]);
     if (argc > 3) frame_fps = (uint32_t)atoi(argv[3]);
+#if defined(AC_MX) && AC_MX > 0
+    host_mx = getenv("WIDE") ? (uint32_t)atoi(getenv("WIDE")) : (uint32_t)AC_MX;
+    if (host_mx > (uint32_t)AC_MX) host_mx = (uint32_t)AC_MX;
+    ac_wide((int32_t)host_mx);
+    printf("     0 ms  wide picture: margin %u\n", host_mx);
+#endif
     perf_open();
     app_main();
     return 0;

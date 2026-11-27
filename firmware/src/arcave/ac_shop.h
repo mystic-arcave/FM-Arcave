@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The profile's screens, laid over a paused game like the settings:
  *   NAME YOUR ROCK   the FM-1's keyboard drawn with a letter on every key (the top row A to K, the bottom row L to Z
- *                    and a space): a key types. SELECT or KNOB 1 goes along the places, PRESETS or KNOB 2 rolls the
+ *                    and a space): a key types. SELECT or KNOB 1 goes along the places, ALGORITHM, PRESETS or KNOB 2 rolls the
  *                    letter in a place through the alphabet, the numbers and a few signs. FX throws the dice: a name
  *                    out of a small pool of rock names. OCT- rubs out, PLAY (or OCT+) keeps the name.
  *   the card         the settings' first line, once Rock has a name: him as he is worn, his tickets, and from there
  *                    the name again, the upgrades, the high scores.
- *   UPGRADES         EDIT, anywhere: the tickets spent. SELECT or KNOB 1 goes down a shelf, PRESETS or KNOB 2 (or
- *                    OCT- OCT+) to the next shelf; what is under the cursor is tried on at once. PLAY buys it (the Hat
+ *   UPGRADES         EDIT, anywhere: the tickets spent. ALGORITHM or KNOB 1 goes down a shelf, SELECT, PRESETS or KNOB 2
+ *                    (or OCT- OCT+) to the next shelf; what is under the cursor is tried on at once. PLAY buys it (the Hat
  *                    takes the tickets) or puts it on; on the keys' shelves a key gives it to that key's colour. */
 
 enum { PU_OFF, PU_NAME, PU_HELLO, PU_CARD, PU_SHOP };
@@ -90,7 +90,8 @@ static void pu_close(void) { pu.on = PU_OFF; pfx_clear(); pj.on = 0; pj.spin = 0
 /* ---------------------------------------------------------------- NAME YOUR ROCK */
 static int name_tick(int32_t dt)
 {
-    int32_t mv = in.enc[ENC_SELECT] + in.enc[ENC_KNOB1], ch = in.enc[ENC_PRESETS] + in.enc[ENC_KNOB2], k;
+    int32_t mv = in.enc[ENC_SELECT] + in.enc[ENC_KNOB1], ch = in.enc[ENC_PRESETS] + in.enc[ENC_ALGORITHM] + in.enc[ENC_KNOB2], k;   /* (SELECT along the places, left
+                                                    and right; ALGORITHM or PRESETS the letter up and down) */
     if (pu.hop_t > 0) pu.hop_t -= dt;
     led_key_dim_want |= (1u << AC_NKEY) - 1u; led_key_want |= in.keys; led_key_dim_want &= ~led_key_want;
     led_breathe_want |= 1u << BTN_FX;
@@ -231,7 +232,7 @@ static void hello_draw(void)
 /* ---------------------------------------------------------------- the card */
 static int card_tick(int32_t dt)
 {
-    int32_t mv = in.enc[ENC_SELECT] + in.enc[ENC_KNOB1];
+    int32_t mv = in.enc[ENC_ALGORITHM] + in.enc[ENC_SELECT] + in.enc[ENC_KNOB1];   /* (one page: ALGORITHM or SELECT up and down) */
     (void)dt;
     if (BDOWN(BTN_GLO) || BDOWN(BTN_HOME)) { pu.on = PU_OFF; snd_ui(67); return pu.from_menu ? PA_MENU : PA_CLOSED; }
     if (mv) { pu.sel = (uint8_t)iclamp(pu.sel + (mv > 0 ? 1 : -1), 0, 2); snd_ui(64 + pu.sel); }
@@ -327,7 +328,9 @@ static void sp_buy(const pf_item_t *it)
 }
 static int shop_tick(int32_t dt)
 {
-    int32_t mv = in.enc[ENC_SELECT] + in.enc[ENC_KNOB1], ch = in.enc[ENC_PRESETS] + in.enc[ENC_KNOB2], k, n;
+    int32_t mv = in.enc[ENC_ALGORITHM] + in.enc[ENC_KNOB1], ch = in.enc[ENC_SELECT] + in.enc[ENC_PRESETS] + in.enc[ENC_KNOB2], k, n;   /* Ben's rule
+                                                    (2026-11-27): SELECT the shelves, ALGORITHM up and down one; a thing has
+                                                    no options, so PRESETS turns the shelves as before */
     const pf_item_t *it;
     pfx_tick(dt);
     if (pu.hop_t > 0) pu.hop_t -= dt;
@@ -359,6 +362,21 @@ static int shop_tick(int32_t dt)
         if (r != pu.row[pu.cat]) { pu.row[pu.cat] = (uint8_t)r; snd_ui(64 + r); pu.poor_t = 0; sp_demo(0, pu.cat == PC_KSND); }
     }
     it = pf_item(pu.cat, pu.row[pu.cat]);
+    if (pu.cat == PC_TRAIL) {                    /* a trail tried on: left behind him as if he rolled on the spot (it was
+                                                    only ever made rolling, so the shelf showed none: Ben, 2026-11-27) */
+        static int32_t shown_t;
+        static const pf_item_t *shown;
+        deco_trail_k(it->kind, Q8(SP_RX - 18), Q8(SP_RY + 28), Q8(110), dt);   /* (from behind him, at his foot on the stage) */
+        if (shown != it) { shown = it; shown_t = 0; }
+        shown_t += dt;
+#ifdef DINGHY_HOST
+        if (shown_t >= 800 && shown_t - dt < 800) {
+            int32_t live = 0;
+            for (k = 0; k < PFX_N; k++) live += pfx[k].life > 0;
+            printf("%6u ms  shop: trail %s tried on, %d sparks\n", fm1_ms, it->name, (int)live);
+        }
+#endif
+    }
     if (BDOWN(BTN_PLAY)) {
         if (!pf_owned(it->cat, it->kind)) {
             if (pf.tickets >= it->price) sp_buy(it);
@@ -393,6 +411,9 @@ static void shop_cut_draw(void)
     if (pu.cut_cat < PC_ROCK_N) e[pu.cut_cat] = pu.cut_kind;
     gveil(th->bg, 29);
     if (t >= 1300) { galpha(imin(256, (t - 1300) * 256 / 150)); grect(0, 0, AC_W, AC_H, th->bg); galpha(256); }
+#if AC_MX
+    if (t >= 1300) { galpha(imin(256, (t - 1300) * 256 / 150)); grect(vx0(), 0, -vx0(), AC_H, th->bg); grect(AC_W, 0, vx1() - AC_W, AC_H, th->bg); galpha(256); }   /* (the sides too) */
+#endif
     if (t < 1500) {                              /* the Hat comes up, the tickets fly into him, he shakes */
         int32_t up = ease8(imin(t, 300) * 256 / 300), dn = t > 1300 ? ease8((t - 1300) * 256 / 200) : 0;
         int32_t hx = 120 + (t > 700 && t < 1300 ? (int32_t)(ihash(tm / 30u) % 7u) - 3 : 0), hy = 300 - up * 150 / 256 + dn * 170 / 256;
@@ -408,6 +429,9 @@ static void shop_cut_draw(void)
         int32_t q = imin(256, (t - 1300) * 256 / 600), z = 380 + ease8(q) * 560 / 256, sc = 4;
         int32_t hop = pu.cut_cat >= PC_ROCK_N ? sp_hop_y() : 0;
         if (t < 1500) { galpha((1500 - t) * 256 / 200); grect(0, 0, AC_W, AC_H, th->pad); galpha(256); }
+#if AC_MX
+        if (t < 1500) { galpha((1500 - t) * 256 / 200); grect(vx0(), 0, -vx0(), AC_H, th->pad); grect(AC_W, 0, vx1() - AC_W, AC_H, th->pad); galpha(256); }   /* (the flash: the sides too) */
+#endif
         for (i = 0; i < 10; i++) {               /* a ring of sparks going round him */
             int32_t a = i * 6553 + (int32_t)(tm * 18u), r = 62 + (ipulse(tm, 900) >> 4);
             galpha(q); gdisc(120 + ((icos(a) * r) >> 14), 112 + ((isin(a) * r) >> 14), 1 + (i & 1), th->caps[i % 5]); galpha(256);
@@ -422,6 +446,27 @@ static void shop_cut_draw(void)
         pfx_draw(Q8(SP_RX - 120), Q8(SP_RY - 116), 256);   /* (the keys' sparks, from where he stands now) */
     }
 }
+#if AC_MX
+/* (the wide picture, docs/WIDE.md) the two shutters that slide apart as the shop opens (shop_draw), folded back into
+ * the sides once it is open: the panel, its slats, the coloured edge where it meets the stage (where the opening ends) */
+static void shop_sides(void)
+{
+    int32_t x, side;
+    grect(vx0(), 0, -vx0(), AC_H, th->panel); grect(AC_W, 0, vx1() - AC_W, AC_H, th->panel);
+    for (side = 0; side < 2; side++)
+        for (x = 12; x < ac_mx; x += 12) {       /* the slats, every 12 columns out from the stage */
+            int32_t sx = side ? AC_W + x : -1 - x;
+            galpha(40); grect(sx, 0, 1, AC_H, th->pad);
+            galpha(40); grect(side ? sx + 1 : sx - 1, 0, 1, AC_H, th->bg);
+        }
+    galpha(256);
+    grect(-2, 0, 2, AC_H, th->pad); grect(AC_W, 0, 2, AC_H, th->pad);
+    for (side = 0; side < 2; side++) {           /* the head's line, across the shutters too */
+        galpha(120); ghl(side ? AC_W + 2 : vx0(), side ? vx1() : -2, 20, th->mute);
+    }
+    galpha(256);
+}
+#endif
 static void shop_draw(void)
 {
     uint32_t tm = (uint32_t)fm1_ms;
@@ -433,6 +478,10 @@ static void shop_draw(void)
     for (i = 0; i < 4; i++) e[i] = pf.eq[i];
     if (pu.cat < PC_ROCK_N) e[pu.cat] = it->kind;             /* tried on */
     grect(0, 0, AC_W, AC_H, th->bg);
+#if AC_MX
+    AC_SIDES();                                  /* (the wide picture: the shop's shutters, folded back into the sides) */
+    shop_sides();
+#endif
     /* the head: UPGRADES, and the pocket */
     gtext(6, 5, TR(T_SHOP), th->caps[3], gtextw(TR(T_SHOP), 2) > 120 ? 1 : 2);
     tix_pocket(234, 5, pf.tickets, 2, pu.poor_t > 0 && (pu.poor_t / 130) & 1 ? th->caps[0] : th->text);
@@ -491,7 +540,7 @@ static void shop_draw(void)
         int32_t sel = i == pu.row[pu.cat], own = pf_owned(r->cat, r->kind), sc = a, xr = 228;
         if (sel) { grect(4, y, 232, rh - 1, th->panel); gbox(4, y, 232, rh - 1, cc); if (pu.poor_t > 1000) gbox(5, y + 1, 230, rh - 3, th->caps[0]); }
         /* (touch: a thing tapped is tried on; tapped again, PLAY: bought, or put on) */
-        TCH_AT(4, y, 232, rh - 1, TCH_LINE, TCHL(i, sel, ENC_SELECT, ENC_SELECT, sel ? BTN_PLAY : TCH_NOBTN, 0));
+        TCH_AT(4, y, 232, rh - 1, TCH_LINE, TCHL(i, sel, ENC_ALGORITHM, ENC_ALGORITHM, sel ? BTN_PLAY : TCH_NOBTN, 0));   /* (ALGORITHM: down the shelf) */
         if (!own) {
             dnum(b, r->price);
             gtextr(xr, y + (rh - 1 - 5 * a) / 2 + 1, b, pf.tickets >= r->price ? (sel ? th->text : th->mute) : th->caps[0], a);
@@ -538,6 +587,7 @@ static __attribute__((noinline)) int pu_tick(int32_t dt)
 }
 static __attribute__((noinline)) void pu_draw(void)
 {
+    AC_SIDES_OFF();                              /* (the wide picture: black sides, not the scene under the page) */
     TCH_COVER();                                  /* (touch: over the game, only the profile's screens) */
     switch (pu.on) {
     case PU_NAME: name_draw(); break;

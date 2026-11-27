@@ -16,7 +16,7 @@ static uint32_t play_s, play_ms;                 /* the time played: whole secon
 
 #include "ac_tutor.h"
 #include "ac_mtutor.h"
-static void sheet_open(int kind) { tp_begin(); if (kind == SH_MACH) mtutor_open(); sh.on = (uint8_t)kind; sh.t = 0; sh.scroll = 0; sh.max = 0; snd_ui(74); sy_rumble_want = 0; }
+static void sheet_open(int kind) { tp_begin(); if (kind == SH_MACH) mtutor_open(); if (kind == SH_INTRO) tu_open(); sh.on = (uint8_t)kind; sh.t = 0; sh.scroll = 0; sh.max = 0; snd_ui(74); sy_rumble_want = 0; }
 static int sheet_tick(int32_t dt)
 {
     sh.t += dt;
@@ -113,6 +113,7 @@ static void sheet_row(int32_t y, const char *lab, const char *val, col_t c)
 }
 static void sheet_draw(void)
 {
+    AC_SIDES_OFF();                              /* (the wide picture: black sides, not the scene under the sheet) */
     TCH_COVER();                                 /* (touch: over the game, only the sheet) */
     /* (touch: the effects' page, a tap returns (HOME) and a drag up or down moves it; the scores, a tap closes (PLAY)
        and a swipe turns to CRYSTAL ROAD's page and back) */
@@ -156,108 +157,253 @@ static void sheet_draw(void)
     }
 }
 
-/* ---------------------------------------------------------------- FX: twelve of them */
+/* ---------------------------------------------------------------- FX: twelve of them
+ * A tap: one, a beat long at the effects' own length (a second), never the same twice running. Held half a second with
+ * no knob turned: latched, the one chosen plays on every beat of the game's clock until FX is tapped again. Held, the
+ * knobs set them (and do nothing else): PRESETS or SELECT which one, ALGORITHM a glitch, KNOB 4 the sound's volume,
+ * KNOB 3 and KNOB 2 two qualities of sound and picture, KNOB 1 strength and blend; kept in the save (its last part).
+ * Helpers at the frame's edges show what a knob sets while it turns (off: FX HELPERS in the settings). docs/FX.md */
 #define FX_N 12
 #define FX_MS 1000
-static struct { int32_t t; uint8_t kind, on, last; uint32_t seed; } fxs;
+#define FX_HOLD 500                              /* held this long with no knob turned: latched */
+static struct { int32_t t, dur; uint8_t kind, on, last; uint32_t seed; } fxs;
+static struct { uint8_t latch, down, turned; int32_t held, tab[7]; uint32_t beat; } fxh = {0, 0, 0, 0, {100000, 100000, 100000, 100000, 100000, 100000, 100000}, 0};
 static col_t fx_row[AC_W];
-
-static void fx_trigger(void)
+#define FXK_KIND fxk.b[0]                         /* (the save's last part, svr.fx in arcave.c; kept through fxk_p) */
+#define FXK_GLITCH fxk.b[1]
+#define FXK_VOL fxk.b[2]
+#define FXK_Q3 fxk.b[3]
+#define FXK_Q2 fxk.b[4]
+#define FXK_STR fxk.b[5]
+#define FXK_FLAGS fxk.b[6]                       /* 1: helpers off; 0x80: set (a save from before has 0: the defaults) */
+static const char *const FX_NAME[FX_N] = {"INVERTED", "WAVE", "MOSAIC", "BANDS", "SHAKE", "MIRROR", "TINT", "BURST", "GLOW", "SLIDE", "RINGS", "CONFETTI"};
+static void fx_init(void) { if (!(FXK_FLAGS & 0x80)) { FXK_KIND = 0; FXK_GLITCH = 0; FXK_VOL = 100; FXK_Q3 = 50; FXK_Q2 = 50; FXK_STR = 100; FXK_FLAGS = 0x80; } }
+static int32_t fx_qm(int32_t q) { return q < 50 ? 25 + q * 3 / 2 : 100 + (q - 50) * 2; }   /* 0..100 -> 25..200 %, 50 as it was */
+static int32_t fx_beat_ms(void) { return (int32_t)rm_step_ms() * 4; }
+/* an effect's note: its pitch moved by KNOB 2 (whole tones, an octave either way), its length by KNOB 3, its loudness
+ * by KNOB 4; the times in it fitted to how long the effect lasts this time */
+static void fx_note(int32_t note, uint32_t delay, uint32_t dur, uint32_t wave, uint32_t vol, uint32_t att, uint32_t send, int32_t det, int32_t pan, uint32_t sweep)
+{
+    int32_t sh = ((FXK_Q2 - 50) * 12 / 50) & ~1;
+    if (!FXK_VOL) return;
+    sfx_ex(note ? note + sh : 0, delay * (uint32_t)fxs.dur / FX_MS, dur * (uint32_t)fx_qm(FXK_Q3) / 100u, wave, vol * FXK_VOL / 100u, att, send, det, pan, sweep);
+}
+static void fx_play(int k, int32_t dur)
 {
     static const uint8_t UP[6] = {60, 64, 67, 72, 76, 79};
-    uint32_t i, k = ac_rnd() % FX_N;
-    if (k == fxs.last) k = (k + 1u + ac_rnd() % (FX_N - 1u)) % FX_N;   /* never the same one twice running */
-    fxs.kind = fxs.last = (uint8_t)k; fxs.t = 0; fxs.on = 1; fxs.seed = ac_rnd();
+    uint32_t i;
+    fxs.kind = (uint8_t)k; fxs.t = 0; fxs.on = 1; fxs.seed = ac_rnd(); fxs.dur = imax(120, dur);
     switch (k) {
-    case 0: for (i = 0; i < 6u; i++) sfx(UP[i] + 12, i * 60u, 220, W_SQUARE, 1500, 2, 120); break;                      /* inverted: a square run up */
-    case 1: sfx_ex(69, 0, 900, W_TRI, 3400, 20, 160, 0, -40, 65480); sfx_ex(64, 0, 900, W_TRI, 2600, 20, 160, 0, 40, 65250); break;   /* a wave: two tones sliding apart */
-    case 2: for (i = 0; i < 5u; i++) sfx(90 - (int32_t)i * 9, i * 150u, 120, W_NOISE, 2200, 1, 60); break;               /* mosaic: steps of noise */
-    case 3: for (i = 0; i < 8u; i++) sfx(60 + SC_PEN[i % 5u] + 12 * (int32_t)(i / 5u), i * 70u, 500, W_SINE, 2400, 4, 200); break;   /* rainbow: the scale */
-    case 4: sfx_ex(36, 0, 500, W_SINE, 7000, 2, 0, 0, 0, 65300); sfx(84, 0, 400, W_NOISE, 1800, 2, 80); break;           /* shake: a thump */
-    case 5: sfx(60, 0, 1200, W_SINE, 2600, 30, 200); sfx(67, 0, 1200, W_SINE, 2600, 30, 200); sfx(76, 0, 1200, W_SINE, 2600, 30, 200); break;   /* mirror: a chord */
-    case 6: sfx(84, 0, 1600, W_SINE, 3400, 2, 230); sfx(91, 0, 900, W_SINE, 1400, 2, 230); sfx(96, 30, 500, W_SINE, 900, 2, 230); break;      /* tint: a bell */
-    case 7: snd_whoosh(); break;                                                                                         /* burst */
-    case 8: sfx(48, 0, 700, W_SINE, 4200, 120, 100); sfx(48, 480, 700, W_SINE, 4200, 120, 100); break;                   /* a slow glow: two swells */
-    case 9: sfx_ex(79, 0, 900, W_SAW, 2200, 4, 150, 0, 0, 65250); break;                                                 /* slide: a falling tone */
-    case 10: for (i = 0; i < 4u; i++) sfx(88, i * 220u, 500, W_SINE, 2600 - i * 500u, 2, 240); break;                    /* rings: pings dying away */
-    default: for (i = 0; i < 10u; i++) sfx(84 + SC_PEN[ihash(fxs.seed + i) % 5u] + 12 * (int32_t)(i & 1u), i * 80u, 300, W_TRI, 1600, 2, 180); break;   /* confetti: a sprinkle */
+    case 0: for (i = 0; i < 6u; i++) fx_note(UP[i] + 12, i * 60u, 220, W_SQUARE, 1500, 2, 120, 0, 0, 0); break;                      /* inverted: a square run up */
+    case 1: fx_note(69, 0, 900, W_TRI, 3400, 20, 160, 0, -40, 65480); fx_note(64, 0, 900, W_TRI, 2600, 20, 160, 0, 40, 65250); break;   /* a wave: two tones sliding apart */
+    case 2: for (i = 0; i < 5u; i++) fx_note(90 - (int32_t)i * 9, i * 150u, 120, W_NOISE, 2200, 1, 60, 0, 0, 0); break;               /* mosaic: steps of noise */
+    case 3: for (i = 0; i < 8u; i++) fx_note(60 + SC_PEN[i % 5u] + 12 * (int32_t)(i / 5u), i * 70u, 500, W_SINE, 2400, 4, 200, 0, 0, 0); break;   /* rainbow: the scale */
+    case 4: fx_note(36, 0, 500, W_SINE, 7000, 2, 0, 0, 0, 65300); fx_note(84, 0, 400, W_NOISE, 1800, 2, 80, 0, 0, 0); break;           /* shake: a thump */
+    case 5: fx_note(60, 0, 1200, W_SINE, 2600, 30, 200, 0, 0, 0); fx_note(67, 0, 1200, W_SINE, 2600, 30, 200, 0, 0, 0); fx_note(76, 0, 1200, W_SINE, 2600, 30, 200, 0, 0, 0); break;   /* mirror: a chord */
+    case 6: fx_note(84, 0, 1600, W_SINE, 3400, 2, 230, 0, 0, 0); fx_note(91, 0, 900, W_SINE, 1400, 2, 230, 0, 0, 0); fx_note(96, 30, 500, W_SINE, 900, 2, 230, 0, 0, 0); break;      /* tint: a bell */
+    case 7: { static const uint8_t N[9] = {60, 64, 67, 72, 76, 79, 84, 88, 91}; for (i = 0; i < 9u; i++) fx_note(N[i], i * 45u, 500, W_TRI, 2620, 5, 130, 0, 0, 0); break; }   /* burst: the whoosh */
+    case 8: fx_note(48, 0, 700, W_SINE, 4200, 120, 100, 0, 0, 0); fx_note(48, 480, 700, W_SINE, 4200, 120, 100, 0, 0, 0); break;     /* a slow glow: two swells */
+    case 9: fx_note(79, 0, 900, W_SAW, 2200, 4, 150, 0, 0, 65250); break;                                                             /* slide: a falling tone */
+    case 10: for (i = 0; i < 4u; i++) fx_note(88, i * 220u, 500, W_SINE, 2600 - i * 500u, 2, 240, 0, 0, 0); break;                      /* rings: pings dying away */
+    default: for (i = 0; i < 10u; i++) fx_note(84 + SC_PEN[ihash(fxs.seed + i) % 5u] + 12 * (int32_t)(i & 1u), i * 80u, 300, W_TRI, 1600, 2, 180, 0, 0, 0); break;   /* confetti: a sprinkle */
     }
 }
-static void fx_rotate_row(int32_t y, int32_t d)  /* a row moved d to the right, what leaves comes back in */
+static void fx_trigger(void)                     /* a tap: one, never the same one twice running */
 {
-    col_t *p = &fb_px[y * AC_W];
+    uint32_t k = ac_rnd() % FX_N;
+    if (k == fxs.last) k = (k + 1u + ac_rnd() % (FX_N - 1u)) % FX_N;
+    fxs.last = (uint8_t)k; fx_play((int)k, FX_MS);
+}
+static void fx_unlatch(void) { if (fxh.latch) { fxh.latch = 0; fxs.on = 0; } }
+/* every frame outside the menus and the music room (arcave.c, before anything else reads the knobs): FX's press, hold
+ * and tap; while it is held the knobs are the effects' and nobody else's; latched, a beat of the clock plays one */
+static void fx_input(int32_t dt)
+{
+    static const uint8_t E[7] = {ENC_SELECT, ENC_PRESETS, ENC_ALGORITHM, ENC_KNOB4, ENC_KNOB3, ENC_KNOB2, ENC_KNOB1};
+    int32_t i, d;
+    uint32_t b;
+    fx_init();
+    for (i = 0; i < 7; i++) fxh.tab[i] = imin(100000, fxh.tab[i] + dt);
+    if (BDOWN(BTN_FX)) { fxh.down = 1; fxh.held = 0; fxh.turned = 0; if (!fxh.latch) fx_trigger(); }
+    if (fxh.down) {
+        fxh.held += dt;
+        for (i = 0; i < 7; i++) if ((d = in.enc[E[i]]) != 0) {
+            fxh.turned = 1; fxh.tab[i] = 0; pf_dirty = 1;
+            switch (i) {
+            case 0: case 1: FXK_KIND = (uint8_t)((FXK_KIND + FX_N + (d > 0 ? 1 : -1)) % FX_N); break;
+            case 2: FXK_GLITCH = (uint8_t)iclamp(FXK_GLITCH + d * 5, 0, 100); break;
+            case 3: FXK_VOL = (uint8_t)iclamp(FXK_VOL + d * 5, 0, 100); break;
+            case 4: FXK_Q3 = (uint8_t)iclamp(FXK_Q3 + d * 5, 0, 100); break;
+            case 5: FXK_Q2 = (uint8_t)iclamp(FXK_Q2 + d * 5, 0, 100); break;
+            default: FXK_STR = (uint8_t)iclamp(FXK_STR + d * 5, 0, 100); break;
+            }
+#ifdef DINGHY_HOST
+            printf("%6u ms  FX: %s %d, glitch %d, volume %d, KNOB 3 %d, KNOB 2 %d, strength %d\n", fm1_ms, FX_NAME[FXK_KIND], i, FXK_GLITCH, FXK_VOL, FXK_Q3, FXK_Q2, FXK_STR);
+#endif
+        }
+        for (i = 0; i < 7; i++) in.enc[i] = 0;   /* (held: the knobs are the effects' only) */
+        in.any_knob = 0;
+        if (!fxh.turned && !fxh.latch && fxh.held >= FX_HOLD && fxh.held - dt < FX_HOLD) {   /* latched */
+            fxh.latch = 1; fxh.beat = tr_now_q8() / (TICKS_STEP * 4u * 256u);
+            sfx(84, 0, 60, W_SQUARE, 1400, 1, 0); sfx(96, 60, 80, W_SQUARE, 1000, 1, 0);
+#ifdef DINGHY_HOST
+            printf("%6u ms  FX latched: %s on the beat\n", fm1_ms, FX_NAME[FXK_KIND]);
+#endif
+        }
+        if ((in.bup >> BTN_FX & 1u) || !BHELD(BTN_FX)) {   /* let go: a short tap with no knob unlatches */
+            if (fxh.latch && !fxh.turned && fxh.held < FX_HOLD) {
+                fx_unlatch(); sfx(96, 0, 60, W_SQUARE, 1000, 1, 0); sfx(84, 60, 80, W_SQUARE, 1400, 1, 0);
+#ifdef DINGHY_HOST
+                printf("%6u ms  FX unlatched\n", fm1_ms);
+#endif
+            }
+            fxh.down = 0;
+        }
+    }
+    if (fxh.latch) {                             /* the beat: the one chosen, a beat long */
+        b = tr_now_q8() / (TICKS_STEP * 4u * 256u);
+        if (b != fxh.beat) { fxh.beat = b; fx_play(FXK_KIND, fx_beat_ms()); }
+        led_btn_want |= 1u << BTN_FX;
+    }
+}
+/* a row moved d to the right (what leaves comes back in), mixed over the row as it was by the strength (0..32) */
+static void fx_rotate_row(int32_t y, int32_t d, uint32_t s)
+{
+    col_t *p = FBP(0, y);                        /* (the stage's row: the sides, if drawn, stay as they are) */
     int32_t x;
     d = ((d % AC_W) + AC_W) % AC_W;
     if (!d) return;
     for (x = 0; x < AC_W; x++) fx_row[(x + d) % AC_W] = p[x];
-    for (x = 0; x < AC_W; x++) p[x] = fx_row[x];
+    if (s >= 32u) for (x = 0; x < AC_W; x++) p[x] = fx_row[x];
+    else for (x = 0; x < AC_W; x++) p[x] = mix565(p[x], fx_row[x], s);
+}
+static void fx_tab(int32_t side, int32_t y, const char *name, const char *what, int32_t v, int32_t t)   /* a helper at an edge */
+{
+    int32_t a = t < 150 ? t * 256 / 150 : t < 1200 ? 256 : imax(0, 256 - (t - 1200) * 256 / 300), w = 92, x;
+    char b[24];
+    int32_t n = 0, k;
+    if (a <= 0) return;
+    for (k = 0; name[k] && n < 10; k++) b[n++] = name[k];
+    b[n++] = ' ';
+    for (k = 0; what[k] && n < 23; k++) b[n++] = what[k];
+    b[n] = 0;
+    w = imax(w, gtextw(b, 1) + 10);
+    x = side ? AC_W - w * ease8(a) / 256 : -w + w * ease8(a) / 256;
+    grect(x, y, w, 20, th->panel); gbox(x, y, w, 20, th->pad);
+    gtext(x + 5, y + 4, b, th->text, 1);
+    if (v >= 0) { grect(x + 5, y + 14, w - 10, 2, th->mute); grect(x + 5, y + 14, (w - 10) * v / 100, 2, th->pad); }
 }
 static void fx_apply(int32_t dt)                 /* after the scene is drawn, before the banner */
 {
-    int32_t t, p, q, x, y, k;
-    if (!fxs.on) return;
-    fxs.t += dt; t = fxs.t;
-    if (t >= FX_MS) { fxs.on = 0; return; }
-    p = t * 256 / FX_MS; q = 256 - p;            /* how far through, and how much is left */
+    int32_t t, p, q, x, y, k, u, m3 = fx_qm(FXK_Q3), m2 = fx_qm(FXK_Q2);
+    uint32_t s32 = (uint32_t)FXK_STR * 32u / 100u, sa = (uint32_t)FXK_STR * 256u / 100u;
+    if (fxs.on) {
+        fxs.t += dt; t = fxs.t;
+        if (t >= fxs.dur) fxs.on = 0;
+    }
+    if (fxs.on) {
+    u = t * FX_MS / fxs.dur;                     /* (the effect's own time, as if a second long) */
+    p = u * 256 / FX_MS; q = 256 - p;            /* how far through, and how much is left */
     switch (fxs.kind) {
-    case 0:                                      /* inverted, twice, slowly (never a strobe) */
-        if ((t / 250) % 2 == 0) for (k = 0; k < AC_W * AC_H; k++) fb_px[k] = (col_t)~fb_px[k];
-        break;
-    case 1:                                      /* a wave through the rows */
-        for (y = 0; y < AC_H; y++) fx_rotate_row(y, (isin(y * 900 + t * 90) * 14 >> 14) * q / 256);
-        break;
-    case 2: {                                    /* mosaic: coarse, then fine again */
-        int32_t b = 2 + (p < 128 ? p : 256 - p) / 10;
-        for (y = 0; y < AC_H; y++)
-            for (x = 0; x < AC_W; x++) fb_px[y * AC_W + x] = fb_px[(y - y % b) * AC_W + (x - x % b)];
+    case 0: {                                    /* inverted, KNOB 3 times (twice at the middle), slowly (never a strobe); KNOB 2: how much of the frame */
+        int32_t n = 1 + FXK_Q3 * 3 / 100, h = AC_H * imin(100, FXK_Q2 * 2) / 100, y0 = (AC_H - h) / 2;
+        if ((u * 2 * n / FX_MS) % 2 == 0) for (k = y0 * AC_FBW; k < (y0 + h) * AC_FBW; k++) fb_px[k] = s32 >= 32u ? (col_t)~fb_px[k] : mix565(fb_px[k], (col_t)~fb_px[k], s32);
         break;
     }
-    case 3:                                      /* bands of the five colours crossing */
+    case 1:                                      /* a wave through the rows */
+        for (y = 0; y < AC_H; y++) fx_rotate_row(y, (isin(y * 900 * m2 / 100 + u * 90) * 14 * m3 / 100 >> 14) * q / 256, s32);
+        break;
+    case 2: {                                    /* mosaic: coarse, then fine again */
+        int32_t pp = (p * m2 / 100) % 256, b = 2 + (pp < 128 ? pp : 256 - pp) * m3 / 1000;
+        for (y = 0; y < AC_H; y++)
+            for (x = 0; x < AC_W; x++) { col_t c = *FBP(x - x % b, y - y % b); *FBP(x, y) = s32 >= 32u ? c : mix565(*FBP(x, y), c, s32); }
+        break;
+    }
+    case 3: {                                    /* bands of the five colours crossing */
+        int32_t bw = imax(4, 28 * m3 / 100);
         for (y = 0; y < AC_H; y++)
             for (x = 0; x < AC_W; x++) {
-                col_t *px = &fb_px[y * AC_W + x];
-                *px = mix565(*px, th->caps[((x + y + t / 3) / 28) % 5], (uint32_t)(14 * q / 256));
+                col_t *px = FBP(x, y);
+                *px = mix565(*px, th->caps[((x + y + u / 3 * m2 / 100) / bw) % 5], (uint32_t)(14 * q / 256) * FXK_STR / 100u);
             }
         break;
+    }
     case 4:                                      /* a shake that settles */
-        k = (int32_t)(ihash(fxs.seed + (uint32_t)(t / 40)) % 21u) - 10;
-        for (y = 0; y < AC_H; y++) fx_rotate_row(y, k * q / 256);
+        k = (int32_t)(ihash(fxs.seed + (uint32_t)(u * m2 / 100 / 40)) % 21u) - 10;
+        for (y = 0; y < AC_H; y++) fx_rotate_row(y, k * q / 256 * m3 / 100, s32);
         break;
-    case 5:                                      /* a mirror down the middle */
-        for (y = 0; y < AC_H; y++)
-            for (x = 0; x < AC_W / 2; x++) fb_px[y * AC_W + AC_W - 1 - x] = fb_px[y * AC_W + x];
+    case 5: {                                    /* a mirror down the middle (KNOB 2 past half: the top on the bottom) */
+        int32_t wm = imax(1, (AC_W / 2) * imin(100, FXK_Q3 * 2) / 100);
+        if (FXK_Q2 <= 50) {
+            for (y = 0; y < AC_H; y++)
+                for (x = AC_W / 2 - wm; x < AC_W / 2; x++) { col_t *d = FBP(AC_W - 1 - x, y); *d = s32 >= 32u ? *FBP(x, y) : mix565(*d, *FBP(x, y), s32); }
+        } else {
+            for (y = AC_H / 2 - wm; y < AC_H / 2; y++)
+                for (x = 0; x < AC_W; x++) { col_t *d = FBP(x, AC_H - 1 - y); *d = s32 >= 32u ? *FBP(x, y) : mix565(*d, *FBP(x, y), s32); }
+        }
         break;
+    }
     case 6:                                      /* the colours, one after another, as a wash */
-        gveil(th->caps[(t / 180) % 5], (uint32_t)(15 * q / 256));
+        gveil(th->caps[(u / 180 + FXK_Q2 / 20) % 5], (uint32_t)imin(31, 15 * q / 256 * m3 / 100) * FXK_STR / 100u);
         break;
-    case 7:                                      /* a burst from the middle */
-        for (k = 0; k < 28; k++) {
-            int32_t a = (int32_t)ihash(fxs.seed + (uint32_t)k), r = 8 + (int32_t)(40 + ihash(fxs.seed + 99u + (uint32_t)k) % 120u) * p / 256;
-            galpha(q); gdisc(120 + ((r * icos(a)) >> 14), 120 + ((r * isin(a)) >> 14), 2 + (k & 1), th->caps[k % 5]);
+    case 7: {                                    /* a burst from the middle */
+        int32_t n = iclamp(28 * m2 / 100, 4, 56);
+        for (k = 0; k < n; k++) {
+            int32_t a = (int32_t)ihash(fxs.seed + (uint32_t)k), r = 8 + (int32_t)(40 + ihash(fxs.seed + 99u + (uint32_t)k) % 120u) * p / 256 * m3 / 100;
+            galpha(q * (int32_t)sa / 256); gdisc(120 + ((r * icos(a)) >> 14), 120 + ((r * isin(a)) >> 14), 2 + (k & 1), th->caps[k % 5]);
         }
         galpha(256);
         break;
-    case 8:                                      /* two slow swells of light */
-        gveil(th->pad, (uint32_t)(iabs(isin(t * 65536 / FX_MS)) * 14 >> 14));
+    }
+    case 8:                                      /* slow swells of light */
+        gveil(th->pad, (uint32_t)imin(31, (iabs(isin(u * 65536 / FX_MS * m2 / 100)) * 14 >> 14) * m3 / 100) * FXK_STR / 100u);
         break;
-    case 9:                                      /* the picture slides once round */
-        k = AC_W * ease8(p) / 256;
-        for (y = 0; y < AC_H; y++) fx_rotate_row(y, k);
+    case 9:                                      /* the picture slides round (KNOB 3: how far, KNOB 2: how fast) */
+        k = AC_W * ease8(imin(256, p * m2 / 100)) / 256 * m3 / 100;
+        for (y = 0; y < AC_H; y++) fx_rotate_row(y, k, s32);
         break;
-    case 10:                                     /* rings going out */
-        for (k = 0; k < 4; k++) {
-            int32_t r = (p - k * 40) * 170 / 256;
-            if (r > 2) { galpha(imax(0, q - k * 20)); garc(120, 120, r, r, 0, 65536, th->caps[k + 1], 1); }
+    case 10: {                                   /* rings going out */
+        int32_t n = iclamp(4 * m2 / 100, 1, 8);
+        for (k = 0; k < n; k++) {
+            int32_t r = (p - k * 40) * 170 / 256 * m3 / 100;
+            if (r > 2) { galpha(imax(0, q - k * 20) * (int32_t)sa / 256); garc(120, 120, r, r, 0, 65536, th->caps[k % 5], 1); }
         }
         galpha(256);
         break;
-    default:                                     /* confetti falling */
-        for (k = 0; k < 44; k++) {
+    }
+    default: {                                   /* confetti falling */
+        int32_t n = iclamp(44 * m2 / 100, 8, 88), sz = imax(1, 3 * m3 / 100);
+        for (k = 0; k < n; k++) {
             int32_t cx = (int32_t)(ihash(fxs.seed + (uint32_t)k) % 240u), sp = 180 + (int32_t)(ihash(fxs.seed + 50u + (uint32_t)k) % 200u);
-            int32_t cy = -10 + sp * t / FX_MS + (isin(t * 200 + k * 9000) >> 12);
-            galpha(imin(256, q * 2)); grect(cx + (isin(t * 120 + k * 5000) >> 11), cy, 3 + (k & 1), 3 + (k & 1), th->caps[k % 5]);
+            int32_t cy = -10 + sp * u / FX_MS + (isin(u * 200 + k * 9000) >> 12);
+            galpha(imin(256, q * 2) * (int32_t)sa / 256); grect(cx + (isin(u * 120 + k * 5000) >> 11), cy, sz + (k & 1), sz + (k & 1), th->caps[k % 5]);
         }
         galpha(256);
         break;
+    }
+    }
+    if (FXK_GLITCH) {                            /* ALGORITHM: torn rows, and a colour gone from a band, more as it goes up */
+        uint32_t g = fxs.seed ^ (uint32_t)(u / 60), n = (uint32_t)FXK_GLITCH / 8u + 1u, i;
+        for (i = 0; i < n; i++) {
+            int32_t y0 = (int32_t)(ihash(g + i * 3u) % (uint32_t)AC_H), h = 2 + (int32_t)(ihash(g + i * 3u + 1u) % 9u), dx = (int32_t)(ihash(g + i * 3u + 2u) % 61u) - 30;
+            if (ihash(g + i * 7u) % 100u >= (uint32_t)FXK_GLITCH) continue;
+            for (y = y0; y < y0 + h && y < AC_H; y++) {
+                fx_rotate_row(y, dx * FXK_GLITCH / 100, 32);
+                if (FXK_GLITCH > 40 && (i & 1u)) for (x = 0; x < AC_W; x++) *FBP(x, y) &= (col_t)((i & 2u) ? 0x07FFu : 0xF81Fu);
+            }
+        }
+    }
+    }
+    if (!(FXK_FLAGS & 1u) && (FXK_FLAGS & 0x80u)) {   /* the helpers: at the edge nearest the knob; LATCHED at the foot */
+        static const char *const NM[7] = {"SELECT", "PRESETS", "ALGO", "KNOB 4", "KNOB 3", "KNOB 2", "KNOB 1"};
+        static const char *const WH[7] = {"", "", "GLITCH", "VOLUME", "SIZE", "MOTION", "STRENGTH"};
+        const int32_t v[7] = {-1, -1, FXK_GLITCH, FXK_VOL, FXK_Q3, FXK_Q2, FXK_STR};
+        for (k = 0; k < 7; k++) if (fxh.tab[k] < 1500)
+            fx_tab(k >= 3, k >= 3 ? 4 + (6 - k) * 22 : 40 + k * 22, NM[k], k < 2 ? FX_NAME[FXK_KIND] : WH[k], v[k], fxh.tab[k]);
+        if (fxh.latch) {
+            int32_t w = gtextw("FX LATCHED", 1) + 10;
+            grect(120 - w / 2, 226, w, 12, th->panel); gbox(120 - w / 2, 226, w, 12, fxh.down ? th->caps[3] : th->pad);
+            gtext(120 - w / 2 + 5, 229, "FX LATCHED", th->text, 1);
+        }
     }
 }

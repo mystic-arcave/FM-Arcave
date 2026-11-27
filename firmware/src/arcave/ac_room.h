@@ -73,6 +73,7 @@ static struct {
     uint8_t list, row, lo, hi;                   /* the list of topics is up (of who); its row; steps lo..hi-1 are what plays */
     const rt_step_t *steps;                      /* the steps being played */
     int32_t t, label_t; const char *label;
+    int16_t scroll, smax;                        /* the caption scrolled (ALGORITHM), and how far it can go (its draw says) */
 } rt;
 #define RHELD(b) (BHELD(b) || (rt.on && rt.vhold == (b) + 1))
 #define RT_AT(ms_) (t >= (ms_) && t - dt < (ms_))  /* in a lesson's act: this frame is the one where ms_ goes by */
@@ -456,6 +457,9 @@ static void rm_knobs(const char *const n[4], const int32_t v[4], const int32_t m
 {
     int i;
     grect(0, RSTRIP_Y + 10, AC_W, AC_H - RSTRIP_Y - 10, th->bg);
+#if AC_MX
+    grect(vx0(), RSTRIP_Y + 10, -vx0(), AC_H - RSTRIP_Y - 10, th->bg); grect(AC_W, RSTRIP_Y + 10, vx1() - AC_W, AC_H - RSTRIP_Y - 10, th->bg);   /* (the sides: the strip's ground too) */
+#endif
     for (i = 0; i < 4; i++) {
         int32_t x = i * 60;
         if (!n[i]) continue;
@@ -470,6 +474,9 @@ static void rm_head(const char *name, const char *tag, col_t c)
 {
     uint32_t tick = rm.tq8 >> 8, beat = tick / TICKS_BEAT % 4u, k;
     grect(0, 0, AC_W, 12, th->bg);
+#if AC_MX
+    grect(vx0(), 0, -vx0(), 12, th->bg); grect(AC_W, 0, vx1() - AC_W, 12, th->bg); ghl(vx0(), 0, 12, th->mute); ghl(AC_W, vx1(), 12, th->mute);   /* (the sides: the head's line on to the edges) */
+#endif
     TCH_AT(218, 0, 22, 13, TCH_BTN, BTN_REC);   /* (touch: the header's corner, where REC's dot is, is REC) */
     gtext(4, 3, name, c, 1);
     if (tag) gtext(8 + gtextw(name, 1), 3, tag, th->text, 1);
@@ -525,6 +532,9 @@ static void ri_strip(int inst)
     }
     rm_knobs(n, v, mx, mid, w, c, rm_turned_t > 0 ? rm_turned : 0);
     grect(0, RSTRIP_Y, AC_W, 10, th->bg);
+#if AC_MX
+    grect(vx0(), RSTRIP_Y, -vx0(), 10, th->bg); grect(AC_W, RSTRIP_Y, vx1() - AC_W, 10, th->bg);
+#endif
     /* (touch: in EDIT, the hint's ARP and EDIT are their buttons) */
     TCH_AT(4 + gtextw("HOLD KEYS  ", 1) - 2, RSTRIP_Y, gtextw("ARP: SCATTER", 1) + 4, 10, TCH_IF(rm.edit && rm.note_t <= 0, TCH_BTN), BTN_ARP);
     TCH_AT(4 + gtextw("HOLD KEYS  ARP: SCATTER  ", 1) - 2, RSTRIP_Y, gtextw("EDIT: CLOSE", 1) + 4, 10, TCH_IF(rm.edit && rm.note_t <= 0, TCH_BTN), BTN_EDIT);
@@ -574,7 +584,7 @@ static void ri_menu_draw(int inst)
         if (SCR_VAL[i][0]) gtextr(x + w - 8, ry + 1, SCR_VAL[i][rm.scv[i]], th->text, 1);
         else { rm_bar(x + w - 60, ry + 1, 40, rm.scv[i], SCR_MAX[i], 0, ri_col(inst)); nb[0] = (char)('0' + rm.scv[i]); nb[1] = 0; gtextr(x + w - 8, ry + 1, nb, th->text, 1); }
     }
-    gtext(x + 6, y + h - 12, "SELECT: ROW  KNOB: SET  " PB ": ROLL", th->mute, 1);
+    gtext(x + 6, y + h - 12, "ALGO: ROW  KNOB: SET  " PB ": ROLL", th->mute, 1);
     TCH_AT(x + 3, y + h - 15, w - 6, 13, TCH_BTN, BTN_PLAY);
 }
 
@@ -617,7 +627,8 @@ static int ri_tick(int inst, int32_t dt)
         } else if ((in.bup >> BTN_REC & 1u) && rec_t < 900) rm_rec_tap();
     }
     if (rm.menu) {                               /* the scatter menu */
-        if (in.enc[ENC_SELECT]) rm.mrow = (uint8_t)iclamp(rm.mrow + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, SCR_N - 1);
+        i = in.enc[ENC_SELECT] + in.enc[ENC_ALGORITHM];   /* (up and down: ALGORITHM, Ben's rule; SELECT as before) */
+        if (i) rm.mrow = (uint8_t)iclamp(rm.mrow + (i > 0 ? 1 : -1), 0, SCR_N - 1);
         i = kn[0] + kn[1] + kn[2] + kn[3];
         if (i) rm.scv[rm.mrow] = (uint8_t)iclamp(rm.scv[rm.mrow] + (i > 0 ? 1 : -1), 0, SCR_MAX[rm.mrow]);
         for (i = 0; i + 1 < d->nkind && i < 11; i++) if (top >> i & 1u) { rm.sc_mask ^= (uint8_t)(1u << (i + 1)); snd_ui(76); }

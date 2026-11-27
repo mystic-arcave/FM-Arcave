@@ -1,23 +1,32 @@
 # the music room: open the MUSHROOM RACK (its lesson the first time), then play it
+# (the lessons no longer go on by themselves, Ben 2026-11-27: SELECT turns to the next step where they used to)
 300 shot
 2000 btn 5
 2700 shot
 6000 shot
+8280 enc 0 1
 9800 shot
 12800 shot
 15900 shot
+16480 enc 0 1
 18200 shot
 21500 shot
+23480 enc 0 1
 25200 shot
 30300 shot
+30880 enc 0 1
 33500 shot
 37500 shot
+38480 enc 0 1
 40500 shot
 44300 shot
+45480 enc 0 1
 47500 shot
 52300 shot
+53480 enc 0 1
 56500 shot
 # the lesson is over: the line with everything as it comes
+59000 enc 0 1
 61000 shot
 62300 shot
 # three pods, the ends bounce

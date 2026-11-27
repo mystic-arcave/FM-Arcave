@@ -409,12 +409,44 @@ static void sea_draw_one(int s, int32_t g, int still)
 #undef SX
 #undef SY
 }
+#if AC_MX
+/* (the wide picture, docs/WIDE.md) the rock and its seam on past the stage's two ends, each side kept to itself: the
+ * same slope, a jagged top every 14 columns, the strata and the seam's coloured line */
+static void sea_sides(void)
+{
+    int side, i;
+    col_t c = ri_col(RI_SEAM);
+    for (side = 0; side < 2 && ac_mx; side++) {
+        int32_t xy[2 * 20], n = 0, x0 = side ? 239 : 0, st = side ? 14 : -14, e = side ? vx1() + 14 : vx0() - 14, x, k;
+        gclip_side(side ? AC_W : -1);
+        xy[n++] = x0; xy[n++] = sea_gy(x0);
+        for (i = 0, x = x0 + st / 2; (side ? x < e : x > e) && n < 2 * 18; i++, x += st) {
+            xy[n++] = x; xy[n++] = iclamp(sea_gy(x) + (int32_t)(ihash((uint32_t)i * 37u + (side ? 400u : 300u)) % 5u) - 2, 14, 199);
+        }
+        xy[n] = xy[n - 2]; xy[n + 1] = 199; xy[n + 2] = x0; xy[n + 3] = 199;
+        gpoly(xy, n / 2 + 2, th->panel);
+        galpha(70);
+        for (k = 1; k <= 2; k++) {               /* the strata: the stage's two lines, on with their slope */
+            int32_t ya = imin(199, sea_gy(0) + k * 11), yb = imin(199, sea_gy(239) + k * 11 + 3), xe = side ? vx1() : vx0();
+            if (side) gline(239, yb, xe, iclamp(yb + (yb - ya) * (xe - 239) / 239, 14, 199), th->mute);
+            else gline(0, ya, xe, iclamp(ya + (ya - yb) * (-xe) / 239, 14, 199), th->mute);
+        }
+        galpha(256);
+        gpolyline(xy, n / 2, 0, th->mute);
+        galpha(110); for (i = 0; i + 1 < n / 2; i++) gline(xy[2 * i], xy[2 * i + 1] + 2, xy[2 * i + 2], xy[2 * i + 3] + 2, c); galpha(256);
+    }
+    gclip_xall();
+}
+#endif
 static void sea_draw(int edit)
 {
     const rinst_t *r = &ri[RI_SEAM];
     int still = edit && !r->run, s, i;
     int32_t xy[42];
     col_t c = ri_col(RI_SEAM);
+#if AC_MX
+    sea_sides();
+#endif
     /* the rock, and the seam along its top */
     xy[0] = 0; xy[1] = sea_gy(0);
     for (i = 0; i <= 16; i++) {

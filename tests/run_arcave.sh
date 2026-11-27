@@ -8,6 +8,10 @@
 #   AS=OTHER                             the screens, sound and sheet as build/host/OTHER* (two runs of one script side by side)
 #   BUILD_ONLY=1                         only make the build for these settings (nothing if another run is making it)
 #   tests/run_arcave.sh --srckey         prints the key of the sources (what the suite hands to each run as AC_SRC_KEY)
+#   WIDE=M                               also the wide check (docs/WIDE.md): the same script played again in the wide build
+#                                        (-DAC_MX=160) at margin M -> build/host/OTHER-wide*; the middle 240 columns of every
+#                                        screen, the whole log (MIDI out, saves with their sums, the game's lines) and the
+#                                        sound must be what margin 0 gave (tests/wide_check.py), or the run fails
 # Builds are kept in build/host/bin, one per set of settings and sources: a run whose settings and sources were built
 # before starts at once, and runs side by side with the same settings wait for one build.
 # macOS: Mach-O refuses the ELF section names (".pool"), so they are defined away on the host.
@@ -35,8 +39,10 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$TLANG" ] && D="$D -DAC_TEST_LANG=$TLANG"   # TLANG=0..6: start in that language (0 English, then Deutsch, Dansk, Français, Español, Türkçe, Nederlands)
 [ -n "$FM1LANG" ] && D="$D -DAC_TEST_FM1LANG=1"   # FM1LANG=1: as an FM-1, without the built-in language packs (English, and what is in its place)
 [ -n "$PACK" ] && D="$D -DAC_TEST_PACK=$PACK"   # PACK=1..6: with FM1LANG, that language's pack in the place as if sent before
+[ -n "$TVER" ] && D="$D -DAC_TEST_VER=$TVER"   # TVER=n: with MOD or INS, the loaded file says version n (0: one from before versions)
 [ -n "$PACKFW" ] && D="$D -DAC_TEST_PACKFW=$PACKFW"   # PACKFW=n: with PACK, that pack as made for firmware n (2 GLOW THREAD): another firmware's
-B="build/host/bin/${AC_SRC_KEY:-$(srckey)}-$(printf '%s' "$D" | hsh)"
+mk() {   # mk BIN DEFINES: the build for those settings, made once (runs side by side with the same settings wait for it)
+B="$1"; D="$2"
 L="$B.lock"; w=0
 until [ -x "$B" ]; do
     if mkdir "$L" 2>/dev/null; then                 # this run makes the build; any other with these settings waits
@@ -48,7 +54,20 @@ until [ -x "$B" ]; do
     else sleep 0.2; w=$((w + 1)); [ "$w" -lt 1500 ] || { rmdir "$L" 2>/dev/null || true; w=0; }   # a build left half-done (5 min): take over
     fi
 done
+}
+K="build/host/bin/${AC_SRC_KEY:-$(srckey)}"
+B0="$K-$(printf '%s' "$D" | hsh)"
+mk "$B0" "$D" || exit 0
+if [ -n "$WIDE" ]; then BW="$K-$(printf '%s' "$D -DAC_MX=160" | hsh)"; mk "$BW" "$D -DAC_MX=160" || exit 0; fi
 [ -n "$BUILD_ONLY" ] && exit 0
 rm -f build/host/"$O"-[0-9]*.ppm
-"$B" "build/host/$O" "tests/scripts/$N.txt" | grep -v 'screen ->' || true
+if [ -z "$WIDE" ]; then
+"$B0" "build/host/$O" "tests/scripts/$N.txt" | grep -v 'screen ->' || true
+else
+rm -f build/host/"$O"-wide-[0-9]*.ppm
+"$B0" "build/host/$O" "tests/scripts/$N.txt" > "build/host/$O.m0.out" || true
+WIDE="$WIDE" "$BW" "build/host/$O-wide" "tests/scripts/$N.txt" > "build/host/$O-wide.out" || true
+grep -v 'screen ->' "build/host/$O.m0.out" || true
+python3 tests/wide_check.py "build/host/$O" "$WIDE" || exit 1
+fi
 "${PYTHON:-python3}" tools/sheet.py "build/host/$O.png" $(ls build/host/"$O"-[0-9]*.ppm) 2>/dev/null || echo "(no contact sheet: Pillow missing)"

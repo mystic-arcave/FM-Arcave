@@ -80,6 +80,24 @@ machine that was not moved to that slot).
 
 A machine goes over in pieces of 1 KiB, each answered (CC 79) before the next.
 
+## Versions
+
+Ben, 2026-11-27: "Machines and instruments going forward should have version numbers." Every machine and instrument
+has one, in its header (`ver`, beside its number). The rule, for both (also in `mm.h` and `mi.h`):
+
+- A whole number that only goes up. 1 is the first: GLOW CAPS and THE SPRING are version 1.
+- A new number for any change a player could see, hear or keep: its game, its picture, its sound, its words, what it
+  keeps in the save, an instrument's kinds, knobs' ranges or layouts. The same number always means the same bytes:
+  the MACHINES page tells a slot's file from the catalogue's by number and version.
+- 0 is a file from before the rule. It loads and runs as ever; the game and the page show NO VERSION.
+- The version never decides whether a file runs: only its API does (MM_API, MI_API). What a newer version keeps in
+  the save must still read what an older one kept, since the save keeps it by the machine's number.
+
+Where it shows: on a loaded machine's start card under its name, under a loaded instrument's box in the music room,
+and on the MACHINES page (each slot: VERSION n or NO VERSION; each entry of the catalogue its version; a slot holding
+an older version of a listed one is offered UPDATE: VERSION n TO m). The firmware's own six carry no number: they are
+the firmware's version.
+
 ## Writing a machine
 
 Start from `firmware/machines/glowcaps.c`. A machine is one C file:

@@ -1,0 +1,43 @@
+# FX latched to the beat (Ben, 2026-11-27; docs/FX.md), in the Arcave: FX held half a second, no knob: latched, the
+# chosen effect (INVERTED) on every beat; held again, KNOB 3 up, PRESETS to WAVE, ALGORITHM the glitch up (the helpers
+# in at the edges), let go: still latched (a hold with a knob never unlatches); a tap: unlatched; held with KNOB 1
+# turned and let go after a second: not latched (a hold with a knob never latches). Kept in the save. Then the
+# settings: FX HELPERS off, and latched again with no helpers and no LATCHED tab
+1000 btndown 2
+1800 btnup 2
+2100 shot
+2400 shot
+3000 btndown 2
+3200 enc 4 3
+3400 enc 6 1
+3500 shot
+3800 enc 1 4
+4000 shot
+4300 btnup 2
+5000 shot
+5500 btn 2
+6400 shot
+6500 btndown 2
+6700 enc 2 -4
+7600 btnup 2
+8200 shot
+8600 btn 7
+8800 enc 1 1
+8900 enc 1 1
+9000 enc 1 1
+9100 enc 1 1
+9200 enc 1 1
+9300 enc 1 1
+9400 enc 1 1
+9500 enc 1 1
+9600 enc 1 1
+9700 enc 1 1
+9800 enc 1 1
+9900 shot
+10000 btn 12
+10200 shot
+10400 btn 7
+11000 btndown 2
+11800 btnup 2
+12300 shot
+13000 end

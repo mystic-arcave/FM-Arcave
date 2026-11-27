@@ -3,6 +3,8 @@
  * act that works the instrument's own controls while the caption is up, so what is shown is what will happen. A
  * picture of the knob, key row or button in use stands beside the caption. PLAY: the next step. HOME or REC: enough.
  * The instrument as the player left it is put away first and brought back after; nothing else in the room is heard.
+ * A step stays up until the player moves on (Ben, 2026-11-27: no auto advance): its act plays round again; SELECT turns
+ * to the next step or back, PLAY on; a caption too long for its box scrolls with ALGORITHM.
  *
  * HOME tapped by an instrument (or the first time one is opened): its whole lesson, start to end.
  * HOME held, in an instrument, in the pool, or by either: HOW IT WORKS, the same lessons cut into topics, and more of
@@ -52,7 +54,7 @@ static void rt_begin(int who, const rt_step_t *steps, int lo, int hi)
     rt_put_away(who);
     if (who < RI_N) { rmx[who].mute = 0; rmx[who].lvl = 12; }
     rt.on = 1; rt.who = (uint8_t)who; rt.steps = steps; rt.lo = (uint8_t)lo; rt.hi = (uint8_t)hi; rt.step = (uint8_t)lo;
-    rt.t = 0; rt.icon = 0; rt.label_t = 0; rt.vhold = 0;
+    rt.t = 0; rt.icon = 0; rt.label_t = 0; rt.vhold = 0; rt.scroll = 0;
     rm.tut = (uint8_t)(who + 1); rm.focus = (uint8_t)who; rm.edit = 0; rm.menu = 0; rm.rec = 0; rm.arm = 0; mx.menu = 0;
     /* a topic out of the middle: what the steps before it set up, without their time (as PLAY pressed through them);
        a topic that is not of the instrument's own lesson starts from that lesson's first picture */
@@ -382,9 +384,25 @@ static void rtutor_tick(int32_t dt)
     led_play_breathe = 1; led_breathe_want |= 1u << BTN_HOME;
     if (rt.icon >= RTI_BTN && (rt.t / 400) % 2 == 0) led_btn_want |= 1u << (rt.icon - RTI_BTN);
     if (rt.who < RI_N) ri_leds(rt.who); else mix_leds();
-    if (BDOWN(BTN_HOME) || BDOWN(BTN_REC) || BDOWN(BTN_PLAY) || rt.t >= rt.steps[rt.step].ms) {
+    if (rt.t >= rt.steps[rt.step].ms) { rt.t = 0; rt.vhold = 0; rq.demo = 0; rm.rec = 0; }   /* (round again, until the player moves on) */
+    if (in.enc[ENC_ALGORITHM]) rt.scroll = (int16_t)iclamp(rt.scroll + in.enc[ENC_ALGORITHM] * TLH(tsz() >= 2 ? 2 : 1), 0, rt.smax);
+    if (in.enc[ENC_SELECT] < 0 && rt.step > rt.lo) {   /* SELECT back: the step before, from its start */
+        rt.step--; rt.t = 0; rt.vhold = 0; rq.demo = 0; rm.rec = 0; rt.scroll = 0; snd_ui(67);
+#ifdef DINGHY_HOST
+        printf("%6u ms  lesson step %d of %d\n", fm1_ms, rt.step - rt.lo + 1, rt.hi - rt.lo);
+#endif
+        if (rt.who < RI_N && RD[rt.who]->nlesson && rt.steps == RD[rt.who]->lesson) rt_act(rt.steps, rt.step, 0, 0);
+        return;
+    }
+    if (BDOWN(BTN_HOME) || BDOWN(BTN_REC) || BDOWN(BTN_PLAY) || in.enc[ENC_SELECT] > 0) {
         int over = BDOWN(BTN_HOME) || BDOWN(BTN_REC) || rt.step + 1 >= rt.hi;
-        if (!over) { rt.step++; rt.t = 0; rt.vhold = 0; rq.demo = 0; rm.rec = 0; snd_ui(72); return; }
+        if (!over) {
+            rt.step++; rt.t = 0; rt.vhold = 0; rq.demo = 0; rm.rec = 0; rt.scroll = 0; snd_ui(72);
+#ifdef DINGHY_HOST
+            printf("%6u ms  lesson step %d of %d\n", fm1_ms, rt.step - rt.lo + 1, rt.hi - rt.lo);
+#endif
+            return;
+        }
         if (rt.list) {                           /* a topic out of the list: the list again, the room as it was */
             rt_bring_back();
             rt.list = 1; rm.focus = rt.then;
@@ -449,13 +467,15 @@ static void rtutor_draw(void)
 {
     const rt_step_t *st;
     const char *s;
-    int32_t sc = tsz() >= 2 ? 2 : 1, tw, h, y, k, n = rt.hi - rt.lo, up;
+    int32_t sc = tsz() >= 2 ? 2 : 1, tw, h, y, k, n = rt.hi - rt.lo, up, nh;
     char tag[20] = "HOW TO PLAY  1/8";
     col_t c = ri_col(rt.who);
     if (rt.list == 1) { rtopics_draw(); return; }
     st = &rt.steps[rt.step];
     s = lp_step(st->tx, rt.steps == RT_SHARED || rt.steps == RT_POOL ? 0 : RD[rt.who]->name);   /* (an instrument's own lesson: by its name too) */
-    tw = rt.icon ? 172 : 228; h = imax(rt.icon ? 40 : 20, gblock_h(tw, s, sc)) + 14;
+    tw = rt.icon ? 172 : 228; k = gblock_h(tw, s, sc); nh = imin(k, 4 * TLH(sc));   /* (at most four lines: ALGORITHM scrolls the rest) */
+    rt.smax = (int16_t)imax(0, k - nh); rt.scroll = (int16_t)imin(rt.scroll, rt.smax);
+    h = imax(rt.icon ? 40 : 20, nh + 4) + 14;
     up = rt.vhold && !rq.demo;                   /* a held button's page is on the strip: the caption goes to the top */
     y = up ? 13 : AC_H - h;
     if (rt.who < RI_N) {
@@ -472,7 +492,13 @@ static void rtutor_draw(void)
     }
     if (rq.demo) rq_draw(14);
     grect(0, y, AC_W, h, th->panel); ghl(0, AC_W, up ? y + h : y, c);
-    gblock(6, y + 5, tw, s, th->text, sc, 0);
+    gclip_y0 = y + 3; gclip_y1 = y + 5 + nh;
+    gblock(6, y + 5 - rt.scroll, tw, s, th->text, sc, 0);
+    gclip_y0 = 0; gclip_y1 = AC_H;
+    if (rt.smax) {                               /* more above or below: ALGORITHM */
+        if (rt.scroll > 0) gtextr(rt.icon ? 182 : 236, y + 4, "\xE2\x86\x91", th->pad, 1);
+        if (rt.scroll < rt.smax) gtextr(rt.icon ? 182 : 236, y + h - 17, "\xE2\x86\x93", th->pad, 1);
+    }
     if (rt.icon) rt_icon(210, y + 20, rt.icon, c);
     for (k = 0; k < n; k++) grect(6 + k * 8, y + h - 6, 6, 2, k <= rt.step - rt.lo ? c : th->mute);   /* how far through */
     grect(6 + (rt.step - rt.lo) * 8, y + h - 6, 6 * imin(rt.t, (int32_t)st->ms) / (int32_t)st->ms, 2, th->text);

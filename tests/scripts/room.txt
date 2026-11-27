@@ -1,16 +1,25 @@
 # the music room: in, roll to the geode, open it (its lesson the first time), then play
+# (the lessons no longer go on by themselves, Ben 2026-11-27: SELECT turns to the next step where they used to)
 300 shot
 1500 shot
 2000 btn 3
 2600 shot
 4000 shot
+7280 enc 0 1
 9000 shot
+12800 enc 0 1
 15000 shot
+19800 enc 0 1
 22000 shot
+27800 enc 0 1
 29000 shot
+34000 enc 0 1
 36000 shot
+41000 enc 0 1
 42000 shot
+47520 enc 0 1
 49000 shot
+53040 enc 0 1
 56000 shot
 58000 shot
 58500 enc 2 1

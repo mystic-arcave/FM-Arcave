@@ -1,13 +1,21 @@
 # the CRYSTAL SEAM: open it (its lesson the first time, 7 steps), then it plays by itself; every control in turn; EDIT; PLAY off and on
+# (the lessons no longer go on by themselves, Ben 2026-11-27: SELECT turns to the next step where they used to)
 300 shot
 1500 btn 6
 5500 shot
+7800 enc 0 1
 11500 shot
+14800 enc 0 1
 18500 shot
+21320 enc 0 1
 26500 shot
+28320 enc 0 1
 31500 shot
+35840 enc 0 1
 40000 shot
+44360 enc 0 1
 47000 shot
+50360 enc 0 1
 51500 shot
 54000 shot
 57500 shot

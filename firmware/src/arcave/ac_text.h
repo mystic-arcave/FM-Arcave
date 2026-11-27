@@ -51,6 +51,10 @@ enum {
     T_PR_PUTBACK, T_PR_FROMSAVE, T_PR_NEWER, T_PR_OTHER,
     T_KS_TITLE, T_KS_EMPTY, T_KS_DAMAGED, T_KS_FOOT, T_KS_REPLACE, T_KS_YESNO, T_KS_KEPT, T_KS_FAIL, T_KS_HINT,
     T_SONG_JUKE, T_SONG_ROOM,                    /* (F3b) the two songs' names: their roles (T_KS_EMPTY, _DAMAGED, _FOOT: no longer shown) */
+    T_TU_BACK, T_SIGN_ROLLTO,                    /* (O8) a lesson's end: the way back, stacked, @ the HOME button; the sign after it, two lines */
+    T_HAT_ARCAVE,                                /* (O9) the Hat spoken to with nothing he must say: what the Arcave is (Ben's words) */
+    T_FXH,                                       /* (O10) the settings: the FX helpers at the frame's edges, on or off */
+    T_VER_NONE,                                  /* (O11) a loaded machine or instrument from before versions */
     T_N
 };
 
@@ -153,7 +157,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_LINK_FOLLOW] = "IN STEP WITH THE OTHERS",
     [T_LINK_LEAD] = "LEADING THE OTHERS",
     [T_LINK_CLOCK] = "FOLLOWING A MIDI CLOCK",
-    [T_MENU_HELP] = "SELECT: MOVE   PRESETS: CHANGE   " PB ": OK",
+    [T_MENU_HELP] = "ALGORITHM: MOVE   PRESETS: CHANGE   " PB ": OK",
     [T_ABOUT_1] = "THE MYSTIC ARCAVE IS AN ELECTRIC UNDERGROUND ARCADE: A CAVE OF GLOWING MUSHROOMS WHERE PET ROCKS ROLL, JUMP AND RACE.",
     [T_ABOUT_2] = "IT BEGAN AS AN INSTALLATION: MANY PLAYERS STEER THEIR ROCKS FROM THEIR PHONES THROUGH ONE BIG PROJECTED CAVE.",
     [T_ABOUT_3] = "FM-ARCAVE IS THE ARCAVE YOU CAN HOLD: A MUSIC GAME FOR THE FM-1. SEVERAL FM-1S CAN LINK UP AND PLAY IN TIME.",
@@ -350,7 +354,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_SH_POOR] = "NOT ENOUGH TICKETS",
     [T_SH_NEW] = "NEW!",
     [T_SH_OWNED] = "YOURS",
-    [T_SH_CLOSE] = "SELECT \xE2\x86\x91\xE2\x86\x93   PRESETS \xE2\x86\x90\xE2\x86\x92   EDIT: CLOSE",
+    [T_SH_CLOSE] = "SELECT \xE2\x86\x90\xE2\x86\x92   ALGORITHM \xE2\x86\x91\xE2\x86\x93   EDIT: CLOSE",
     [T_HAT_TICKETS] = "ROCK! DID YOU SEE WHAT CAME OUT OF THAT MACHINE? TICKETS!|EVERY ROUND PAYS SOME. THE BETTER YOU PLAY, THE MORE COME OUT.|SPEND THEM AT THE GIFT SHOP, UP ON THE HIGH LEDGE ON THE LEFT, BY THE WAY OUT. OR PRESS EDIT, ANYWHERE.|STONE, HATS, FACES AND TRAILS FOR YOU. AND FOR EACH OF YOUR KEYBOARD'S FOUR COLOURS A LIGHT, A SPARK, A SOUND AND A JUMP.",
     [T_HAT_NAME] = "PSST, ROCK. TWO MACHINES PLAYED ALREADY! YOU ARE A REGULAR NOW.|A REGULAR NEEDS A NAME. ROCK IS A FINE ONE, BUT EVERY ROCK HAS IT.|PRESS GLO. THOSE ARE THE SETTINGS: LANGUAGE, TEXT SIZE, LINK AND MORE.|AT THE TOP IS PLAYER PROFILE. OPEN IT AND NAME YOUR ROCK. OR LET THE DICE DECIDE.",
     /* the Hat on the first thing bought (ac_cave.h): one line a shelf, '~' the thing's name (as the pack translates it: TRE).
@@ -386,5 +390,10 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_KS_HINT] = "SAVE: KEEP AS A SONG",
     [T_SONG_JUKE] = "JUKEBOX SONG",
     [T_SONG_ROOM] = "MUSIC ROOM SONG",
+    [T_TU_BACK] = "PRESS|@|TO RETURN",
+    [T_SIGN_ROLLTO] = "ROLL TO|ARCAVE",
+    [T_FXH] = "FX HELPERS",
+    [T_VER_NONE] = "NO VERSION",
+    [T_HAT_ARCAVE] = "YOU MIGHT BE WONDERING.|WHAT IS ARCAVE ANYWAYS?|WELL, IT'S AN ARCADE IN A CAVE. SIMPLE AS THAT.",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

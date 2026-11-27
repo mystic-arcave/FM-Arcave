@@ -59,6 +59,7 @@
 18640 enc 0 1
 18720 enc 0 1
 18800 enc 0 1
+18880 enc 0 1
 19100 shot
 19300 btndown 12
 20800 shot

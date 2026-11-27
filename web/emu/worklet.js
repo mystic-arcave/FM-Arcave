@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // FM-ARCAVE's emulator, the audio side: the WebAssembly FM-1 runs here, clocked by the sound the browser asks for.
-// It gets { type: "load", wasm, store, bank, prof (the rock's place), seed, big } and answers "ready"; then "buttons", "keys", "enc", "midi", "big" (BIG
-// SCREEN on or off: the text a size smaller) come in and
-// "frame" (the screen when it changed, the lights, MIDI out, the settings when they were saved, the rock's place when
+// It gets { type: "load", wasm, store, bank, prof (the rock's place), seed, big, wide } and answers "ready"; then "buttons", "keys", "enc", "midi", "big" (BIG
+// SCREEN on or off: the text a size smaller), "wide" { m } (the wide picture's margin, docs/WIDE.md) come in and
+// "frame" (the screen when it changed, with its width fbw: 240 + 2 * the margin; the lights, MIDI out, the settings when they were saved, the rock's place when
 // it was written) goes out, and "midi"
 // (MIDI out between two frames, so a link to another FM-1 is not held up by the picture).
 // "touch" { id, ph, x, y }: a finger on the drawn screen (web/emu/touch.h); a finger going down is answered with
@@ -34,6 +34,7 @@ class FmArcave extends AudioWorkletProcessor {
         ex.web_boot();
         this.pgen = ex.web_prof_gen ? ex.web_prof_gen() : 0;
         ex.web_big(m.big ? 1 : 0);
+        if (ex.web_wide) ex.web_wide(m.wide | 0);
         this.gen = ex.web_store_gen(); this.draws = -1;   // (started again from another save: the whole picture)
         this.ex = ex;
         this.port.postMessage({ type: "ready" });
@@ -48,6 +49,7 @@ class FmArcave extends AudioWorkletProcessor {
     else if (m.type === "midi") ex.web_midi(m.st, m.d1, m.d2);
     else if (m.type === "hidden") this.hidden = m.on;
     else if (m.type === "big") ex.web_big(m.on ? 1 : 0);
+    else if (m.type === "wide") { if (ex.web_wide) ex.web_wide(m.m | 0); }
     else if (m.type === "save") ex.web_save_now();             // (the next frame carries it)
     else if (m.type === "call" && /^web_(touch_goto|touch_pl|to_room|to_ledge|room_open|peek|scene|mach|room|duo)$/.test(m.fn) && ex[m.fn])   // (tests: a screen, the game's state)
       this.port.postMessage({ type: "called", id: m.id, v: ex[m.fn](...(m.args || [])) >>> 0 });
@@ -78,7 +80,8 @@ class FmArcave extends AudioWorkletProcessor {
       const tr = [];
       if (d !== this.draws) {
         this.draws = d;
-        msg.fb = new Uint16Array(ex.memory.buffer, ex.web_screen(), 240 * 240).slice();
+        msg.fbw = ex.web_screen_w ? ex.web_screen_w() : 240;
+        msg.fb = new Uint16Array(ex.memory.buffer, ex.web_screen(), msg.fbw * 240).slice();
         tr.push(msg.fb.buffer);
       }
       if (ex.web_duo_hint) {                      // (the local test build: what the CPU friend says, when it changes)

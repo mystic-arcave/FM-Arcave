@@ -163,7 +163,7 @@ function drawCat() {
   });
   for (const m of cat) {
     const a = el("article");
-    a.append(el("h3", "", m.name), el("p", "", m.about || ""), el("p", "tag", (m.fm1 ? "LOADED INTO A SLOT" : "THE BROWSER'S GAME ONLY, IN THIS BUILD") + " · " + (m.bytes / 1024).toFixed(1) + " KB"));
+    a.append(el("h3", "", m.name), el("p", "", m.about || ""), el("p", "tag", "VERSION " + m.ver + " · " + (m.fm1 ? "LOADED INTO A SLOT" : "THE BROWSER'S GAME ONLY, IN THIS BUILD") + " · " + (m.bytes / 1024).toFixed(1) + " KB"));
     rows.push(a);
   }
   $("cat").replaceChildren(...rows);
@@ -173,7 +173,7 @@ function drawCat() {
   });
   for (const m of cat2) {
     const a = el("article");
-    a.append(el("h3", "", m.name), el("p", "", m.about || ""), el("p", "tag", (m.fm1 ? "LOADED INTO A SLOT" : "THE BROWSER'S GAME ONLY, IN THIS BUILD") + " · " + (m.bytes / 1024).toFixed(1) + " KB"));
+    a.append(el("h3", "", m.name), el("p", "", m.about || ""), el("p", "tag", "VERSION " + m.ver + " · " + (m.fm1 ? "LOADED INTO A SLOT" : "THE BROWSER'S GAME ONLY, IN THIS BUILD") + " · " + (m.bytes / 1024).toFixed(1) + " KB"));
     rows2.push(a);
   }
   $("cat2").replaceChildren(...rows2);
@@ -258,7 +258,7 @@ function drawLedges() {
     const m = cat.find((x) => x.id === s.id);
     c.dataset.c = s.shows === "loaded" ? "3" : String(OWN_CAP[s.own]);
     c.append(el("p", "n", LEDGE[i] || "LEDGE " + (i + 1)), el("h3", "", s.title));
-    let how = s.shows === "loaded" ? "LOADED INTO THIS LEDGE'S SLOT" + (s.ver ? " · VERSION " + s.ver : "") : "THE FIRMWARE'S OWN", dim = false;
+    let how = s.shows === "loaded" ? "LOADED INTO THIS LEDGE'S SLOT" + " · " + verOf(s.ver) : "THE FIRMWARE'S OWN", dim = false;
     if (s.shows !== "loaded" && s.st === ST.OK && s.loaded && !info.runs) { how = "ITS LOADED MACHINE (" + s.name + ") RESTS UNTIL THE FM-1 IS SWITCHED OFF AND ON"; dim = true; }
     else if (s.shows !== "loaded" && s.st === ST.OTHER) { how = "IN ITS SLOT: A MACHINE THIS FM-ARCAVE CANNOT RUN" + (m ? " (" + m.name + ")" : ""); dim = true; }
     else if (s.shows !== "loaded" && s.st === ST.BAD) { how = "IN ITS SLOT: SOMETHING DAMAGED OR CUT SHORT"; dim = true; }
@@ -275,7 +275,7 @@ function drawLedges() {
     for (const x of cat) {
       const here = s.st === ST.OK && s.id === x.id && s.ver === x.ver;
       listed.add(x.id);
-      btn(x.name, here ? "IN ITS SLOT" : fm1() && !x.fm1 ? "NOT FOR AN FM-1 HERE" : "LOAD · " + (x.bytes / 1024).toFixed(1) + " KB", s.shows === "loaded" && s.id === x.id,
+      btn(x.name, here ? "IN ITS SLOT" : fm1() && !x.fm1 ? "NOT FOR AN FM-1 HERE" : loadLabel(s, x), s.shows === "loaded" && s.id === x.id,
         () => (here ? choose(i, 3) : load(i, x)));
     }
     if (s.st === ST.OK && !listed.has(s.id)) btn(s.name, "IN ITS SLOT", s.shows === "loaded", () => choose(i, 3));   // (a machine loaded from a file)
@@ -297,7 +297,7 @@ function drawPlaces() {
     const m = cat2.find((x) => x.id === s.id);
     c.dataset.c = String(INST_CAP[j] ?? 3);
     c.append(el("p", "n", PLACE[j] || "PLACE " + (j + 1)), el("h3", "", s.title));
-    let how = s.shows === "loaded" ? "LOADED INTO THIS PLACE'S SLOT" + (s.ver ? " · VERSION " + s.ver : "") : "THE FIRMWARE'S OWN", dim = false;
+    let how = s.shows === "loaded" ? "LOADED INTO THIS PLACE'S SLOT" + " · " + verOf(s.ver) : "THE FIRMWARE'S OWN", dim = false;
     if (s.shows !== "loaded" && s.st === ST.OK && s.loaded && !info.runs) { how = "ITS LOADED INSTRUMENT (" + s.name + ") RESTS UNTIL THE FM-1 IS SWITCHED OFF AND ON"; dim = true; }
     else if (s.shows !== "loaded" && s.st === ST.OTHER) { how = "IN ITS SLOT: AN INSTRUMENT THIS FM-ARCAVE CANNOT RUN" + (m ? " (" + m.name + ")" : ""); dim = true; }
     else if (s.shows !== "loaded" && s.st === ST.BAD) { how = "IN ITS SLOT: SOMETHING DAMAGED OR CUT SHORT"; dim = true; }
@@ -314,7 +314,7 @@ function drawPlaces() {
     for (const x of cat2) {
       const here = s.st === ST.OK && s.id === x.id && s.ver === x.ver;
       listed.add(x.id);
-      btn(x.name, here ? "IN ITS SLOT" : fm1() && !x.fm1 ? "NOT FOR AN FM-1 HERE" : "LOAD · " + (x.bytes / 1024).toFixed(1) + " KB", s.shows === "loaded" && s.id === x.id,
+      btn(x.name, here ? "IN ITS SLOT" : fm1() && !x.fm1 ? "NOT FOR AN FM-1 HERE" : loadLabel(s, x), s.shows === "loaded" && s.id === x.id,
         () => (here ? choosePlace(j, true) : loadPlace(j, x)));
     }
     if (s.st === ST.OK && !listed.has(s.id)) btn(s.name, "IN ITS SLOT", s.shows === "loaded", () => choosePlace(j, true));   // (an instrument loaded from a file)
@@ -324,6 +324,14 @@ function drawPlaces() {
     cards.push(c);
   }
   $("places").replaceChildren(...cards);
+}
+// versions (mm.h, mi.h): a whole number that only goes up; 0, a file from before versions: NO VERSION. A slot holding an
+// older version of a catalogue entry is offered the newer one as an update
+function verOf(v) { return v ? "VERSION " + v : "NO VERSION"; }
+function loadLabel(s, x) {
+  const kb = (x.bytes / 1024).toFixed(1) + " KB";
+  if (s.st === ST.OK && s.id === x.id && s.ver < x.ver) return "UPDATE: " + verOf(s.ver) + " TO " + x.ver + " · " + kb;
+  return "LOAD VERSION " + x.ver + " · " + kb;
 }
 function draw() { drawCat(); if (bank && bank.info) { drawLedges(); drawPlaces(); } }
 async function act(what, fn) {

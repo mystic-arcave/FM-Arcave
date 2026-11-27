@@ -67,9 +67,11 @@ typedef struct {
     uint8_t zone[4][4];                          /* what each key colour wears: light, effect, voice, jump */
     uint8_t bought;                              /* 1 + shelf * 16 + kind: the last thing bought before the Hat has
                                                     complimented one (PF_TOLD_BUY); 0, nothing yet */
-    uint8_t rsv[19];                             /* (room for more without another size of save) */
+    uint8_t rsv[19];                             /* (not spare since 0.30's profile: its mirror's stamp, ac_profrec.h pr_stamp) */
 } prof_save_t;
 static prof_save_t pf;
+typedef struct { uint8_t b[8]; } fx_save_t;     /* FX's settings (ac_sheet.h): a part of the save of its own (0.30) */
+static fx_save_t fxk;                            /* (kept as svr.fx: arcave.c copies it in to save, out on loading) */
 static uint8_t pf_dirty;                         /* something here changed: arcave.c saves */
 /* KEEP AS A SONG (ac_profrec.h): the jukebox's record screen and the pool open it over themselves */
 enum { KS_TAKE = 1, KS_LOOP = 2 };

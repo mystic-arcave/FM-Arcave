@@ -12,6 +12,9 @@
 //     a ring where a finger is, teal on something and grey on nothing; a double click on the picture plays, on the black
 //     at the sides leaves FULL SCREEN; a finger held on nothing there brings the controls back; the finger drawn
 //     tapping the first times BIG SCREEN opens.
+//   the wide picture (docs/WIDE.md): BIG SCREEN in a 1600 x 900 window asks the game for a margin and shows a picture
+//     wider than 240 (the page here answers as the game does), as wide as the room it has; a finger in a side is told
+//     below 0; at 375 x 740 (an upright phone) and outside BIG SCREEN the picture stays 240 square.
 //   node tests/panel_test.mjs            (after web/emu/build.sh; Chrome from $CHROME, or found where it usually is)
 //   SHOTS=dir node tests/panel_test.mjs  also keeps a picture of the big screen in each window size there
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
@@ -38,9 +41,11 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewp
 import { mountFm1, FM1_CSS } from "./panel.js";
 document.head.appendChild(Object.assign(document.createElement("style"), { textContent: FM1_CSS }));
 window.log = [];
+const board = (w) => Uint16Array.from({ length: w * 240 }, (_, i) => ((i % w >> 4) + (i / (16 * w) | 0)) & 1 ? 0x18e7 : 0x3a2c);   // (a board, to see the screen by)
 window.fm = mountFm1(document.getElementById("fm"), { buttons: (m) => log.push(["b", m]), keys: (m) => log.push(["k", m]),
-  enc: (id, n) => log.push(["e", id, n]), touch: (id, ph, x, y) => log.push(["t", id, ph, x, y]), bigOff() {} });
-fm.screen(Uint16Array.from({ length: 57600 }, (_, i) => ((i % 240 >> 4) + (i / 3840 | 0)) & 1 ? 0x18e7 : 0x3a2c));   // (a board, to see the screen by)
+  enc: (id, n) => log.push(["e", id, n]), touch: (id, ph, x, y) => log.push(["t", id, ph, x, y]), bigOff() {},
+  wide: (m) => { log.push(["w", m]); fm.screen(board(240 + 2 * m), 240 + 2 * m); } });   // (as the game answers: a picture that wide)
+fm.screen(board(240));
 window.ready = true;
 </script></body></html>`;
 const panelJs = readFileSync("build/emu/panel.js");
@@ -224,7 +229,8 @@ await js("fm.big(false), 1"); await frame();
 
 // ---- the drawn screen, touched: the big screen, then FULL SCREEN
 async function screenTouch(where) {
-  const sr = await rect(".fm1-screen"), at = (x, y) => [sr[0] + x * sr[2] / 240, sr[1] + y * sr[3] / 240];
+  const cw = await js("document.querySelector('.fm1-screen').width"), m = (cw - 240) / 2;   // (the wide picture: its margin)
+  const sr = await rect(".fm1-screen"), at = (x, y) => [sr[0] + (x + m) * sr[2] / cw, sr[1] + y * sr[3] / 240];
   const ts = async () => js("log.filter((e) => e[0] === 't')");
   const near = (e, ph, x, y) => e && e[2] === ph && Math.abs(e[3] - x) < 1.2 && Math.abs(e[4] - y) < 1.2;
   await clear();
@@ -251,10 +257,10 @@ async function screenTouch(where) {
   await touch("touchStart", [at(120, 120)]);
   const id = (await ts()).at(-1)[1];
   await js(`fm.touchHit(${id}, 6), 1`); await frame();
-  const px = await js("(() => { const c = document.querySelector('.fm1-screen').getContext('2d').getImageData(129, 120, 1, 1).data; return [c[0], c[1], c[2]]; })()");
+  const px = await js("(() => { const c = document.querySelector('.fm1-screen').getContext('2d').getImageData(" + (129 + m) + ", 120, 1, 1).data; return [c[0], c[1], c[2]]; })()");
   if (!(px[1] > 150 && px[2] > 150 && px[0] < 180)) fail(where + ": no teal ring round a finger on something (" + px + ")");
   await js(`fm.touchHit(${id}, 0), 1`); await frame();
-  const grey = await js("(() => { const d = document.querySelector('.fm1-screen').getContext('2d').getImageData(110, 110, 21, 21).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 0x8a) < 30 && Math.abs(d[i + 1] - 0x91) < 30 && Math.abs(d[i + 2] - 0x9c) < 30) n++; return n; })()");
+  const grey = await js("(() => { const d = document.querySelector('.fm1-screen').getContext('2d').getImageData(" + (110 + m) + ", 110, 21, 21).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 0x8a) < 30 && Math.abs(d[i + 1] - 0x91) < 30 && Math.abs(d[i + 2] - 0x9c) < 30) n++; return n; })()");
   if (grey < 6) fail(where + ": no grey ring round a finger on nothing");
   await touch("touchEnd", []);
   return t;
@@ -293,6 +299,32 @@ async function screenTouch(where) {
   }
   console.log("the drawn screen, FULL SCREEN: the same; a double click on the picture plays, on the black at the side leaves; a finger held on nothing brings the controls back");
   await js("document.getElementById('fm').classList.remove('full', 'peek'), fm.big(false), 1");
+}
+
+// ---- the wide picture: BIG SCREEN as wide as the room it has; an upright phone stays square
+{
+  await view(1600, 900);
+  await clear();
+  await js("fm.big(true), 1"); await frame();
+  const cw = await js("document.querySelector('.fm1-screen').width"), sr = await rect(".fm1-screen"), m = (cw - 240) / 2;
+  const asked = await js("log.filter((e) => e[0] === 'w').map((e) => e[1])");
+  if (!(cw > 240)) fail("1600 x 900, BIG SCREEN: the picture is " + cw + " wide, not wider than 240 (margins asked: " + asked + ")");
+  if (Math.abs(sr[2] / sr[3] - cw / 240) > 0.02) fail("1600 x 900: the picture is drawn " + sr[2] + " x " + sr[3] + ", not in its own proportions " + cw + " x 240");
+  if (sr[0] < 0 || sr[0] + sr[2] > 1600 || sr[3] > 900) fail("1600 x 900: the wide picture goes off the window: " + sr);
+  const free = 1600 - 196 - sr[2];             // (the room between the knob columns it leaves)
+  if (free > 40) fail("1600 x 900: the wide picture leaves " + free + " px of the room unused");
+  await clear();
+  await mouse("mousePressed", sr[0] + 10 * sr[2] / cw, sr[1] + sr[3] / 2); await mouse("mouseReleased", sr[0] + 10 * sr[2] / cw, sr[1] + sr[3] / 2);
+  const t = (await js("log.filter((e) => e[0] === 't')"))[0];
+  if (!t || Math.abs(t[3] - (10 - m)) > 1.2) fail("1600 x 900: a click 10 px into the left side reached the game at " + JSON.stringify(t) + ", not x " + (10 - m));
+  await shot("wide-1600x900");
+  await js("fm.big(false), 1"); await frame();
+  if ((await js("log.filter((e) => e[0] === 'w').at(-1)[1]")) !== 0) fail("BIG SCREEN left: the margin was not given back as 0");
+  await view(375, 740, true);
+  await js("fm.big(true), 1"); await frame();
+  if ((await js("document.querySelector('.fm1-screen').width")) !== 240) fail("375 x 740, BIG SCREEN: an upright phone's picture is not 240 square");
+  await js("fm.big(false), 1"); await frame();
+  console.log("the wide picture: BIG SCREEN at 1600 x 900 is " + cw + " x 240 (margin " + m + "), drawn " + Math.round(sr[2]) + " x " + Math.round(sr[3]) + "; a click in the left side reaches the game at x " + (10 - m) + "; 375 x 740 stays 240");
 }
 
 // ---- small windows: an upright phone, a low wide one

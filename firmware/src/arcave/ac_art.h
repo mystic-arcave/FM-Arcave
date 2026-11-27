@@ -45,15 +45,31 @@ static void sky_draw(void)
         gclear(0);
         for (i = 0; i < 46u; i++) {
             uint32_t h = ihash(i + 7u);
-            fb_px[(ihash(i + 90u) * 150u >> 16) * AC_W + (ihash(i) * 240u >> 16)] =
+            *FBP(ihash(i) * 240u >> 16, ihash(i + 90u) * 150u >> 16) =
                 h > 45875u ? HEXC(0x7fe6d2) : h > 19660u ? HEXC(0x8a94a0) : 0xFFFFu;
         }
+#if AC_MX
+        for (i = 0; i < 62u; i++) {              /* (the wide picture) as many again in each side, as thick: where they are
+                                                    does not hang on the margin, which only shows more or less of them */
+            uint32_t h = ihash(i + 3007u);
+            int32_t sx = (int32_t)(ihash(i + 3000u) * (uint32_t)AC_MX >> 16), sy = (int32_t)(ihash(i + 3090u) * 150u >> 16);
+            sx = (i & 1u) ? AC_W + sx : -1 - sx;
+            if (sx >= vx0() && sx < vx1()) *FBP(sx, sy) = h > 45875u ? HEXC(0x7fe6d2) : h > 19660u ? HEXC(0x8a94a0) : 0xFFFFu;
+        }
+#endif
         return;
     }
     for (y = 0; y < AC_H; y++) {
         uint32_t f = AC_SKYF[y], k = f >> 8, fr = f & 255u;
-        col_t *p = &fb_px[y * AC_W];
+        col_t *p = FBP(0, y);
         for (x = 0; x < AC_W; x++) p[x] = GLASS[k + (fr > BAYER[(y & 3u) * 4u + (x & 3u)] * 16u + 8u ? 1u : 0u)];
+#if AC_MX
+        {   /* (the wide picture) the sides in the same glass: the dither's columns go on as they would (x & 3) */
+            int32_t sx;
+            for (sx = vx0(); sx < 0; sx++) p[sx] = GLASS[k + (fr > BAYER[(y & 3u) * 4u + ((uint32_t)sx & 3u)] * 16u + 8u ? 1u : 0u)];
+            for (sx = AC_W; sx < vx1(); sx++) p[sx] = GLASS[k + (fr > BAYER[(y & 3u) * 4u + ((uint32_t)sx & 3u)] * 16u + 8u ? 1u : 0u)];
+        }
+#endif
     }
 }
 

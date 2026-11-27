@@ -1,0 +1,10 @@
+# the jukebox's dish, at its start: a little FM-1 in the top right corner with KNOB 1-4 lit and turning (Ben,
+# 2026-11-27), up until one of the four turns; SELECT does not send it away, KNOB 3 does
+400 shot
+1200 shot
+2000 enc 0 1
+2200 shot
+2600 enc 4 1
+2700 shot
+3200 shot
+3600 end

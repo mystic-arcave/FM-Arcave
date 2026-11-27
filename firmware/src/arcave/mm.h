@@ -16,7 +16,15 @@
  *
  * The API only grows: a machine built for MM_API n runs on every firmware whose MM_API is n or more; new functions
  * go at the END of mm_api_t, new facts at the end of mm_ctx_t, and nothing is taken out or moved. docs/MACHINES.md
- * tells how to write one. */
+ * tells how to write one.
+ * Versions (Ben, 2026-11-27: "Machines and instruments going forward should have version numbers"): the header's ver
+ * is the machine's own version, a whole number that only goes up. 1 is its first. A new number for any change a player
+ * could see, hear or keep (its game, its picture, its sound, its texts, what it keeps in the save); the same number
+ * for the same bytes, always (the site tells a slot's file from the catalogue's by number and version). 0 is a file
+ * from before the rule: it loads and runs as ever and shows NO VERSION. A game shows the version where the machine is
+ * chosen; the site's MACHINES page offers a newer version of what a slot holds as an update. The version never
+ * decides whether a file runs: only MM_API does. What a newer version keeps in the save must read what an older one
+ * kept (the save keeps it by number, not by version). */
 #ifndef MM_H
 #define MM_H
 #include <stdint.h>
@@ -96,7 +104,7 @@ typedef struct mm_api {
 typedef struct mm_head {
     uint32_t magic;                              /* MM_MAGIC */
     uint16_t api, state;                         /* the MM_API it was built for; the bytes of RAM it wants */
-    uint16_t id, ver;                            /* its own number (docs/MACHINES.md keeps the list), its version */
+    uint16_t id, ver;                            /* its own number (docs/MACHINES.md keeps the list), its version (1 up; 0: none) */
     uint32_t size, crc;                          /* (tools/mm_build.py and the page fill these in) */
     uint8_t cap, lives, per_ticket, rsv;         /* its colour, 0..4 of the five; hearts at the start of a game (0: none
                                                     shown); a ticket for every so many points (and one for playing) */

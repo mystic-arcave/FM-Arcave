@@ -81,9 +81,10 @@ const find = async (kind, f = () => true) => (await places()).find((p) => p.kind
 const mid = (p) => [p.x + p.w / 2, p.y + p.h / 2];
 
 // where a point of the game's 240 pixels is on the window
-const screenRect = () => js(`(() => { const r = document.querySelector(".fm1-screen").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()`);
+// (BIG SCREEN's wide picture, docs/WIDE.md: the canvas is 240 + 2 * margin wide, the game's 240 in its middle)
+const screenRect = () => js(`(() => { const c = document.querySelector(".fm1-screen"), r = c.getBoundingClientRect(); return [r.left, r.top, r.width, r.height, c.width]; })()`);
 let SR = null, touchMode = false;
-const at = (x, y) => [SR[0] + x * SR[2] / 240, SR[1] + y * SR[3] / 240];
+const at = (x, y) => { const cw = SR[4] || 240, m = (cw - 240) / 2; return [SR[0] + (x + m) * SR[2] / cw, SR[1] + y * SR[3] / 240]; };
 async function down(x, y) { const [cx, cy] = at(x, y); if (touchMode) await cdp("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: cx, y: cy, id: 1 }] }); else await cdp("Input.dispatchMouseEvent", { type: "mousePressed", x: cx, y: cy, button: "left", buttons: 1, clickCount: 1 }); }
 async function move(x, y) { const [cx, cy] = at(x, y); if (touchMode) await cdp("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: cx, y: cy, id: 1 }] }); else await cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: cx, y: cy, button: "left", buttons: 1 }); }
 async function up(x, y) { const [cx, cy] = at(x, y); if (touchMode) await cdp("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); else await cdp("Input.dispatchMouseEvent", { type: "mouseReleased", x: cx, y: cy, button: "left", buttons: 0, clickCount: 1 }); }

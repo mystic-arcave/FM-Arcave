@@ -20,10 +20,7 @@
 
 typedef struct { uint8_t grip, act; uint16_t ms; uint16_t tap[2]; uint8_t row[2]; } tu_step_t;
 enum { TA_ROLL, TA_HOP, TA_JUMP, TA_SWAP };      /* tap: when the thumb presses (0: it does not); row: 1 bottom, 2 top */
-#define TU_T_KEY 1500                            /* the jump: when the key goes down, Rock leaves the crest, lands, is gone */
-#define TU_T_OFF 1800
-#define TU_T_LAND 2600
-#define TU_T_OUT 3300
+#define TU_T_KEY 1500                            /* the jump: (its demo presses when Rock is up on the white keys) */
 static const tu_step_t TU_STEP[5] = {
     {0, TA_ROLL, 2400, {0, 0}, {0, 0}},
     {0, TA_HOP, 1800, {550, 1300}, {1, 1}},   /* (later: the hand at the keys comes in first) */
@@ -37,9 +34,15 @@ static const tu_step_t TU_STEP[5] = {
 #define TU_SLIDE 80                              /* the hands come in from the sides, and go out, when the grip changes */
 #define TU_GY 68                                 /* the scene: its ground, and where it ends */
 #define TU_SCENE_H 79
-#define TU_JX 198                                /* the jump: the bounce mushroom, the crest */
-#define TU_JY 60
-#define TU_CREST 120
+/* the jump's ground (scene px): flat, a hill with the white keys on its way up, its crest, a long slope down with the
+ * bounce mushroom on it, flat again */
+#define TU_KEY0 150
+#define TU_KEY1 185
+#define TU_CREST 190
+#define TU_JEND 400
+#define TU_MX 246                                /* the bounce mushroom (measured: where the course's physics lands a
+                                                    throw from the keys at a lively roll) */
+#define TU_CLOSE 104                             /* nearer the keys than this, a top key hops Rock over (the rescue hop) */
 /* the FM-1, 150 x 90 at (45, 134), under the words, from a photograph of one */
 #define TU_DX 45
 #define TU_DY 134
@@ -167,58 +170,157 @@ static void tp_end_card(int32_t n, col_t c, uint32_t tm)
     gfit(120, 112, 228, TR(T_TU_ALL), c, sc);
     for (k = 0; k < n; k++) tp_check(120 - n * 8 + k * 16 + 7, 120 + 5 * sc + 10, 9, th->pad);
 }
+#define TU_WX 2000
+static struct {
+    rock_t r;
+    int32_t drag, acc, camx, camy;               /* camx, camy: the scene's corner (Q8 scene px) */
+    int32_t jkey, land_t;                        /* the jump: the demo's ms its key went down; ms since Rock came down (-1) */
+    uint8_t ground, step, phase, thrown, exact, near, done, tapped;   /* thrown: off the keys (or hopped over); near: down on the
+                                                    mushroom; tapped: a key of the row to use, this step */
+} tus;
 static int32_t tu_tap(int32_t step, int32_t u, int32_t *row)
 {
     const tu_step_t *s = &TU_STEP[step];
     int k = s->tap[1] && u >= (int32_t)s->tap[1] - TU_REACH ? 1 : 0;
+    if (s->act == TA_JUMP) { *row = 2; return tus.jkey >= 0 ? u - tus.jkey : -1000; }   /* (the demo's key: when Rock was on the keys) */
     *row = s->row[k];
     return s->tap[k] ? u - (int32_t)s->tap[k] : -1000;
 }
-/* the course's lesson at your turn: what the scene shows is the player's own doing */
-#define TV_ROLL tp.v[0]                          /* how far Rock has rolled, in the demo's ms of rolling (46 px a second) */
-#define TV_SHOWN tp.v[1]                         /* the same, eased toward it */
-#define TV_JX tp.v[2]                            /* the jump: Rock along the hill (px * 16), and where it was thrown from */
-#define TV_JX0 tp.v[3]
-#define TV_FLY tp.v[4]                           /* ms since the key that threw it (-1: not yet) */
-#define TU_FLY_UP 300                            /* the jump: thrown, Rock goes on up to the crest, then flies as in the demo */
-static int tu_live;                              /* the scene being drawn is the player's: Rock where they put him */
-static int32_t tu_live_s, tu_live_hop, tu_jrx = -1, tu_want_knob;
+/* The lesson's Rock is the course's own: rock_phys with the course's knob drag, a key's hop, a pad's throw and its
+ * landing boost, and the rescue hop (ac_intro.h), on a ground of the lesson's own that land_y reads while a step runs or
+ * is drawn (land_alt). The demo is that Rock too, its knob and keys worked by the lesson. Scene px x is world TU_WX + x:
+ * clear of the course's walls and ends. The roll's ground goes round every 960 px (its bumps, its mushrooms). */
+static int32_t tu_h16(int32_t i)                 /* the lesson's ground at scene px i, in 1/16 px */
+{
+    if (tus.ground && i < 0) return 16 * TU_GY - imin(i * i, 3600) * 16 / 20;   /* (behind the start a bank: he rolls back) */
+    if (tus.ground) return 16 * TU_GY - 22 * 16 * smooth8(60, TU_CREST, i) / 256 + 70 * 16 * smooth8(TU_CREST, TU_JEND, i) / 256;
+    return 16 * TU_GY + ((48 * isin(i * 2048 / 3)) >> 14);
+}
+static int32_t tu_land(int32_t x) { int32_t i = (x >> 8) - TU_WX, f = x & 255; return (tu_h16(i) * (256 - f) + tu_h16(i + 1) * f) >> 4; }
+static int32_t tu_gy(int32_t i) { return tu_h16(i) >> 4; }
+static int32_t tu_rx(void) { return (tus.r.x >> 8) - TU_WX; }   /* Rock along the scene, px */
+static void tu_sim_reset(int ground)
+{
+    rock_t *r = &tus.r;
+    int32_t k;
+    for (k = 0; k < (int32_t)sizeof *r; k++) ((uint8_t *)r)[k] = 0;
+    tus.ground = (uint8_t)ground; tus.drag = tus.acc = 0; tus.jkey = -1; tus.land_t = -1; tus.thrown = tus.exact = tus.near = tus.done = 0;
+    land_alt = tu_land;
+    r->x = Q8(TU_WX + (ground ? 10 : 1080)); r->y = land_y(r->x) - rock_rad(0); r->g = 1; r->coy = 13;
+    land_alt = 0;
+    tus.camx = ground ? 0 : r->x - Q8(TU_WX + 120); tus.camy = 0;
+}
+/* a frame of the lesson's Rock: turn, knob detents; hop, a key's hop (-1: none) */
+static void tu_sim(int32_t dt, int32_t turn, int32_t hop)
+{
+    rock_t *r = &tus.r;
+    int32_t knob, first = 1, t, air;
+    land_alt = tu_land;
+    drag_turn(&tus.drag, turn); knob = drag_push(tus.drag); drag_ease(&tus.drag, dt);
+    r->jumped = r->touch = r->thud = 0;
+    tus.acc += dt * 128;
+    while (tus.acc >= 1000) {                    /* (down again: by a touch, or by coming within reach of the ground) */
+        air = !r->g; tus.acc -= 1000; rock_phys(r, knob, first ? hop : -1); first = 0;
+        if (tus.thrown && tus.land_t < 0 && (r->touch || (air && r->g && !r->jumped))) break;
+    }
+    if (tus.thrown && tus.land_t < 0 && r->g && !r->jumped) {   /* down from the throw: the course's landing boost, on the mushroom a big one */
+        tus.near = tus.exact && iabs(tu_rx() - TU_MX) < 28;
+        if (!r->touch) r->t_sl = land_sl(r->x);
+        if (r->vx > 0) pad_boost(r, 1, tus.exact);
+        tus.land_t = 0;
+#ifdef DINGHY_HOST
+        printf("%6u ms  lesson: down at x %d, %s\n", fm1_ms, (int)tu_rx(), tus.near ? "on the bounce mushroom" : "beside the mushroom");
+#endif
+        if (tus.near) { sfx(67, 0, 800, W_SINE, 3400, 4, 220); sfx(79, 60, 600, W_SINE, 1800, 4, 220); snd_chime(1); }
+    }
+    while (tus.acc >= 1000) { tus.acc -= 1000; rock_phys(r, knob, -1); }
+    if (tus.land_t >= 0) tus.land_t = imin(TP_LONG, tus.land_t + dt);
+    if (!tus.ground && tu_rx() > 1500) { r->x -= Q8(960); tus.camx -= Q8(960); }   /* (the roll's ground: round again) */
+    if (!tus.ground && tu_rx() < 500) { r->x += Q8(960); tus.camx += Q8(960); }
+    land_alt = 0;
+    t = r->x - Q8(TU_WX);
+    tus.camx = tus.ground ? iclamp(t - Q8(100), 0, Q8(200)) : t - Q8(120);
+    t = Q8(tu_gy(tu_rx()) - TU_GY);              /* the view keeps the ground under Rock where it was */
+    tus.camy += (t - tus.camy) * imin(dt, 300) / 300;
+    tus.camy = imin(tus.camy, r->y - Q8(12));    /* (a big hop: it goes up with him only near the top) */
+}
+/* the throw off the white keys that lands Rock on the bounce mushroom: of the course's 19 pad strengths, the one whose
+ * flight, by the course's own physics, comes down nearest it */
+static int32_t tu_aim(void)
+{
+    int32_t k, t, d, best = 0, bd = 0x7FFFFFFF;
+    land_alt = tu_land;
+    for (k = 0; k < 19; k++) {
+        rock_t c = tus.r;
+        rock_phys(&c, 0, k * 256 / 18); c.touch = 0;
+        for (t = 0; t < 600 && !c.touch && !(t > 2 && c.g); t++) rock_phys(&c, 0, -1);
+        d = iabs((c.x >> 8) - TU_WX - TU_MX);
+        if (t < 600 && d < bd) { bd = d; best = k; }
+    }
+    land_alt = 0;
+    return best * 256 / 18;
+}
+static int tu_on_keys(void) { int32_t x = tu_rx(); return tus.ground && x >= TU_KEY0 - 4 && x <= TU_KEY1 + 4; }
+static int tu_can_throw(void) { int32_t x = tu_rx(); return tus.ground && !tus.thrown && tus.r.coy > 0 && x >= TU_CLOSE && x <= TU_KEY1 + 4; }
+/* a top key in the jump: off the keys, aimed at the mushroom (the row that suits it: the course's bonus); short of
+ * them but close, the course's rescue hop over the crest (no bonus) */
+static void tu_throw(void)
+{
+    int32_t hop;
+    if (tu_on_keys()) { tus.exact = 1; hop = tu_aim(); tus.acc = 1000; tu_sim(0, 0, hop); }   /* (the jump itself, at once) */
+    else { land_alt = tu_land; climb_hop(&tus.r, Q8(TU_WX + TU_CREST), 1); land_alt = 0; tus.exact = 0; }
+    tus.thrown = 1;
+    snd_whoosh();
+#ifdef DINGHY_HOST
+    printf("%6u ms  lesson: thrown from x %d (%s)\n", fm1_ms, (int)tu_rx(), tus.exact ? "the keys" : "the rescue hop");
+#endif
+}
+/* the demo's hands at work: the knob turned, and the keys pressed when the step says (the jump: when Rock is up on
+ * the white keys) */
+static void tu_demo(int32_t dt)
+{
+    const tu_step_t *s = &TU_STEP[tp.step];
+    int32_t u = tp.pt % s->ms, pu = tp.prev < 0 ? -1 : tp.prev % s->ms, every = s->act == TA_ROLL ? 70 : s->act == TA_JUMP ? 45 : 150, turn = 0, hop = -1, j;
+    if (pu > u && s->act == TA_JUMP) { tu_sim_reset(1); pu = -1; }   /* (the demo again from its start) */
+    if (u > 200 && u < (int32_t)s->ms - 300 && u / every != pu / every && !(s->act == TA_JUMP && (tus.thrown || tu_rx() >= TU_KEY0 + 16))) turn = 1;
+    for (j = 0; j < 2; j++) if (s->act != TA_JUMP && s->tap[j] && pu < (int32_t)s->tap[j] && u >= (int32_t)s->tap[j]) hop = s->row[j] == 2 ? HOP_BIG : HOP_MID;
+    if (s->act == TA_JUMP && !tus.thrown && tu_rx() >= TU_KEY0 + 16 && tus.r.coy > 0) {
+        tus.jkey = u; sfx(key_note(22), 0, 600, W_TRI, 2800, 6, 200); tu_throw();
+    }
+    tu_sim(dt, turn, hop);
+}
+static int tu_live;                              /* the scene being drawn is the player's: the knob and keys as they are */
+static int32_t tu_want_knob, tu_pulse;           /* tu_pulse: the row (1 bottom, 2 top) breathing until it is tapped */
+#define TU_PULSE_MS 1600
+static void tu_open(void) { tu_sim_reset(0); tus.step = 0; tus.phase = TP_WATCH; tus.tapped = 0; tu_pulse = 0; }
 static void tu_start(void)
 {
     const tu_step_t *s = &TU_STEP[tp.step];
-    TV_SHOWN = TV_ROLL; TV_JX = 10 * 16; TV_FLY = -1;
+    if (s->act == TA_JUMP && (tp.seen != 2 || tus.thrown)) tu_sim_reset(1);   /* (your turn at the jump: from the foot of the
+                                                    hill; taken over mid-demo, from where Rock is) */
     tp.goal = s->act == TA_ROLL ? 12 : s->act == TA_HOP ? 2 : 1;
 }
 static void tu_live_tick(int32_t dt)
 {
     const tu_step_t *s = &TU_STEP[tp.step];
-    int32_t d = in.any_knob - in.enc[ENC_ALGORITHM], k, was;   /* every knob but ALGORITHM rolls, as on the course */
+    int32_t d = 0, k, hop = -1;
     if (tp.phase == TP_TRY) {
-        if (d) { tp.kev = 0; TV_ROLL += d * 160; }
+        d = in.any_knob - in.enc[ENC_ALGORITHM];   /* every knob but ALGORITHM rolls, as on the course */
+        if (d) tp.kev = 0;
         if (in.kdown) {
             for (k = AC_NKEY - 1; k > 0 && !(in.kdown >> k & 1u); k--) ;
-            tp.ev = 0; tp.evk = k;
+            tp.ev = 0; tp.evk = k; hop = in.hop;
             sfx(key_note(k), 0, 600, W_TRI, 2800, 6, 200);
         }
         switch (s->act) {
         case TA_ROLL: tp.prog = imin(tp.goal, tp.prog + iabs(d)); break;
         case TA_HOP: if (in.kdown && KEY_IS_SHARP[tp.evk] == (s->row[0] == 2)) tp.prog++; break;   /* the row it teaches */
         default:                                 /* the jump: roll up the hill; a top key on the white keys throws */
-            if (TV_FLY < 0) {
-                TV_JX = iclamp(TV_JX + d * 80, 10 * 16, TU_CREST * 16);
-                if (in.kdown && KEY_IS_SHARP[tp.evk] && TV_JX >= 80 * 16) { TV_FLY = 0; TV_JX0 = TV_JX; }
-            }
+            if (in.kdown && KEY_IS_SHARP[tp.evk] && tu_can_throw()) { tu_throw(); hop = -1; }
         }
     }
-    TV_SHOWN += (TV_ROLL - TV_SHOWN) * imin(dt, 100) / 150;
-    if (s->act == TA_JUMP && TV_FLY >= 0) {
-        was = TV_FLY; TV_FLY += dt;
-#define TU_PAST(ms) (was < (ms) && TV_FLY >= (ms))
-        if (TU_PAST(TU_FLY_UP)) snd_whoosh();
-        if (TU_PAST(TU_FLY_UP + TU_T_LAND - TU_T_OFF)) { sfx(67, 0, 800, W_SINE, 3400, 4, 220); sfx(79, 60, 600, W_SINE, 1800, 4, 220); snd_chime(1); }
-#undef TU_PAST
-        if (TV_FLY >= TU_FLY_UP + TU_T_OUT - TU_T_OFF + 500) tp.prog = 1;   /* (once BONUS is up) */
-    }
+    tu_sim(dt, d, hop);
+    if (s->act == TA_JUMP && tus.land_t >= (tus.near ? 900 : 400)) tp.prog = 1;   /* (down, and BONUS up a while) */
 }
 /* the row a step asks for: 1 the bottom keys, 2 the top, 3 both, 0 none */
 static int32_t tu_want_row(const tu_step_t *s) { return s->act == TA_HOP ? s->row[0] : s->act == TA_JUMP ? 2 : s->act == TA_SWAP ? 3 : 0; }
@@ -232,7 +334,6 @@ static int32_t tu_want_row(const tu_step_t *s) { return s->act == TA_HOP ? s->ro
 static int32_t tu_tip_t = TP_LONG, tu_tip_id, tu_blink_t = TP_LONG, tu_blink_what, tu_help_step = -1;   /* what: 1 bottom row, 2 top, 4 the knob */
 static int32_t tu_hikey(void) { int32_t k; for (k = AC_NKEY - 1; k >= 0 && !(in.kdown >> k & 1u); k--) ; return k; }
 static int32_t tu_knob(void) { return in.any_knob - in.enc[ENC_ALGORITHM]; }   /* every knob but ALGORITHM rolls */
-static int tu_on_keys(void) { return TV_JX >= 80 * 16; }   /* the jump: Rock is up on the white keys, a top key throws */
 static int tu_blinking(void) { return tu_blink_t < TU_BLINK_MS && (tu_blink_t / (TU_BLINK_MS / 6)) % 2 == 0; }
 /* during the demo: the player's own press or turn that does what the step asks takes it over */
 static int tu_take(void)
@@ -254,9 +355,9 @@ static int tu_wrong(int32_t *what)
         if (KEY_IS_SHARP[k] == (s->row[0] == 2)) return 0;
         *what = s->row[0]; return s->row[0] == 2 ? T_TU_TIP_TOP : T_TU_TIP_LOW;
     case TA_JUMP:
-        if (tp.phase == TP_TRY && TV_FLY >= 0) return 0;   /* (thrown: the rest is Rock's) */
+        if (tp.phase == TP_TRY && tus.thrown) return 0;   /* (thrown: the rest is Rock's) */
         if (!KEY_IS_SHARP[k]) { *what = 2; return T_TU_TIP_TOP; }
-        if (tp.phase == TP_TRY && TV_FLY < 0 && !tu_on_keys()) { *what = 4; return T_TU_TIP_HILL; }
+        if (tp.phase == TP_TRY && !tu_can_throw()) { *what = 4; return T_TU_TIP_HILL; }
         return 0;
     default: return 0;
     }
@@ -279,7 +380,7 @@ static void tu_help_tick(int32_t dt)
     }
     else if (tp.phase == TP_TRY && s->act != TA_SWAP && tp.idle >= TU_NUDGE_MS && (tp.idle - dt) / TU_NUDGE_MS != tp.idle / TU_NUDGE_MS) {
         tu_blink_t = 0;                          /* left alone: the control to use flashes again */
-        tu_blink_what = s->act == TA_HOP ? s->row[0] : s->act == TA_JUMP && (TV_FLY >= 0 || tu_on_keys()) ? 2 : 4;
+        tu_blink_what = s->act == TA_HOP ? s->row[0] : s->act == TA_JUMP && (tus.thrown || tu_on_keys()) ? 2 : 4;
     }
     if (tu_blinking() && (tu_blink_what & 3)) {   /* on the FM-1 itself: the row to use, bright */
         for (k = 0; k < AC_NKEY; k++) if (tu_blink_what >> KEY_IS_SHARP[k] & 1) m |= 1u << k;
@@ -297,13 +398,17 @@ static void tutor_tick(int32_t dt)
     tu_help_tick(dt);
     if (tp.phase == TP_END) return;
     s = &TU_STEP[tp.step];
+    if (tus.step != tp.step || tus.phase != tp.phase) {   /* a new step, or its demo again: the jump from the foot of its hill */
+        int jump = s->act == TA_JUMP;
+        if (jump && (tus.step != tp.step || tp.phase == TP_WATCH)) tu_sim_reset(1);
+        else if (!jump && tus.ground) tu_sim_reset(0);
+        if (tus.step != tp.step) tus.tapped = 0;
+        tus.step = (uint8_t)tp.step; tus.phase = (uint8_t)tp.phase;
+    }
     if (tp.phase == TP_WATCH) {                  /* the demo's sounds: a press is the key's own note, as on the course */
         for (j = 0; j < 2; j++)
-            if (s->tap[j] && TP_AT((int32_t)s->tap[j])) sfx(key_note(s->row[j] == 2 ? 22 : 23), 0, 600, W_TRI, 2800, 6, 200);
-        if (s->act == TA_JUMP) {
-            if (TP_AT(TU_T_OFF)) snd_whoosh();
-            if (TP_AT(TU_T_LAND)) { sfx(67, 0, 800, W_SINE, 3400, 4, 220); sfx(79, 60, 600, W_SINE, 1800, 4, 220); snd_chime(1); }
-        }
+            if (s->act != TA_JUMP && s->tap[j] && TP_AT((int32_t)s->tap[j])) sfx(key_note(s->row[j] == 2 ? 22 : 23), 0, 600, W_TRI, 2800, 6, 200);
+        tu_demo(dt);
         /* on the FM-1 itself: the row being shown glows, and lights as the key goes down */
         age = tu_tap(tp.step, tp.pt % s->ms, &row);
         if (row) for (k = 0; k < AC_NKEY; k++) if (KEY_IS_SHARP[k] == (row == 2)) rowmask |= 1u << k;
@@ -311,9 +416,13 @@ static void tutor_tick(int32_t dt)
         if (age >= 0 && age < 220) led_key_want |= rowmask;
         return;
     }
-    /* your turn: the keys to use glow on the FM-1, and light as they are pressed */
+    /* your turn: the keys to use glow on the FM-1, and light as they are pressed; the row to tap breathes, slowly, until
+     * a key of it has been tapped (Ben, 2026-11-27) */
     row = tu_want_row(s);
     for (k = 0; k < AC_NKEY; k++) if (row >> KEY_IS_SHARP[k] & 1) rowmask |= 1u << k;
+    if (tp.phase == TP_TRY && in.kdown && row != 3 && (row >> KEY_IS_SHARP[tu_hikey()] & 1)) tus.tapped = 1;
+    tu_pulse = tp.phase == TP_TRY && !tus.tapped && (s->act == TA_HOP || s->act == TA_JUMP) ? row : 0;
+    if (tu_pulse && ipulse((uint32_t)tp.pt, TU_PULSE_MS) > 150) led_key_want |= rowmask;
     led_key_dim_want |= rowmask;
     led_key_want |= in.keys;
 }
@@ -424,6 +533,13 @@ static void tu_device(int grip, int turn, int32_t row, int32_t rf, int32_t age, 
         for (k = 0; k < 16; k++) { tu_key(x0 + 11 + k * 8, y0 + 69, row & 1, k == pw ? aw : -1, c); TCH_AT(x0 + 11 + k * 8 - 1, y0 + 68, 8, 15, TCH_KEY, R_LOW[k]); }
         for (k = 0; k < 11; k++) { tu_key(x0 + 15 + TU_SHARP_AFTER[k] * 8, y0 + 54, (row & 2) != 0, TU_SHARP_AFTER[k] == ps ? as : -1, c); TCH_AT(x0 + 15 + TU_SHARP_AFTER[k] * 8 - 1, y0 + 53, 8, 15, TCH_KEY, R_TOP[k]); }
     }
+    if (tu_live && tu_pulse) {                   /* the row to tap, breathing slowly until a key of it is tapped */
+        int32_t ry = tu_pulse == 2 ? y0 + 54 : y0 + 69;
+        galpha(ipulse((uint32_t)tp.pt, TU_PULSE_MS) * 200 / 256);
+        if (tu_pulse == 2) { for (k = 0; k < 11; k++) grect(x0 + 16 + TU_SHARP_AFTER[k] * 8, ry + 1, 4, 11, c); }
+        else for (k = 0; k < 16; k++) grect(x0 + 12 + k * 8, ry + 1, 4, 11, c);
+        galpha(256);
+    }
     if (tu_blinking() && (tu_blink_what & 3)) {   /* the row to use, flashing, an arrow either side of it pointing in */
         int32_t top = tu_blink_what == 2, ry = top ? y0 + 54 : y0 + 69, xy[6];
         if (top) { for (k = 0; k < 11; k++) grect(x0 + 16 + TU_SHARP_AFTER[k] * 8, ry + 1, 4, 11, c); }
@@ -479,14 +595,6 @@ static void tu_device(int grip, int turn, int32_t row, int32_t rf, int32_t age, 
     }
 }
 
-/* the ground of the jump's scene under x: flat, a hill with the pad on its way up, a hollow beyond */
-static int32_t tu_hill(int32_t x)
-{
-    if (x < 50) return TU_GY;
-    if (x < TU_CREST) return TU_GY - 20 * smooth8(50, TU_CREST, x) / 256;
-    if (x < 160) return TU_GY - 20 + 24 * smooth8(TU_CREST, 160, x) / 256;
-    return TU_GY + 4;
-}
 static void tu_ground(int32_t x, int32_t y0, int32_t y1)
 {
     int32_t k;
@@ -498,85 +606,56 @@ static void tu_rock(int32_t x, int32_t y, int32_t ang, uint32_t tm)
 {
     prock_draw(x, y, 256, ang, (tm % 3100u) < 150u ? 30 : 256);
 }
-/* a roll, hop or other-grip step: how far Rock has rolled (s, in the scene's pixels: only the steps with a knob turning
- * move it) and how high it is hopping (a hop with each press: small from the bottom row, big from the top) */
-static void tu_roll_state(int32_t step, int32_t u, int32_t loops, int32_t *s, int32_t *hop)
+/* the scene: the lesson's Rock on its ground, the view following him (ground x and the view in scene px) */
+#define TU_SX(x) ((x) - (tus.camx >> 8))
+#define TU_SY(y) ((y) - (tus.camy >> 8))
+static void tu_scene_roll(uint32_t tm)
 {
-    const tu_step_t *st = &TU_STEP[step];
-    int32_t k, roll = loops * 6200 + (step > 0 ? 2400 : 0) + (st->act == TA_ROLL || st->act == TA_SWAP ? u : 0);
-    if (tu_live) { *s = tu_live_s; *hop = tu_live_hop; return; }
-    *s = roll * 46 / 1000; *hop = 0;
-    for (k = 0; k < 2; k++) {
-        int32_t d = u - (int32_t)st->tap[k], len = st->row[k] == 2 ? 640 : 480, h = st->row[k] == 2 ? 26 : 12;
-        if (st->tap[k] && d >= 0 && d < len) *hop = 4 * h * d / len * (len - d) / len;
-    }
-}
-/* the jump: where Rock is (rx, ry, its middle) and how far it has turned */
-static void tu_jump_pos(int32_t u, int32_t *rx, int32_t *ry)
-{
-    int32_t sq = u >= TU_T_LAND && u < TU_T_LAND + 250 ? 256 - (u - TU_T_LAND) * 256 / 250 : 0;
-    if (tu_jrx >= 0 && u < TU_T_OFF) { *rx = tu_jrx; *ry = tu_hill(*rx) - 9 - tu_live_hop; return; }   /* (the player's) */
-    if (u < TU_T_OFF) {                          /* rolling up, faster and faster */
-        int32_t f = u * 256 / TU_T_OFF;
-        *rx = 10 + 110 * (f + f * f / 256) / 512; *ry = tu_hill(*rx) - 9;
-    } else if (u < TU_T_LAND) {                  /* thrown from the crest */
-        int32_t f = (u - TU_T_OFF) * 256 / (TU_T_LAND - TU_T_OFF);
-        *rx = TU_CREST + (TU_JX - TU_CREST) * f / 256; *ry = 39 + (TU_JY - 18 - 39) * f / 256 - 4 * 24 * f / 256 * (256 - f) / 256;
-    } else {                                     /* and thrown again by the mushroom */
-        int32_t f = imin(256, (u - TU_T_LAND) * 256 / (TU_T_OUT - TU_T_LAND));
-        *rx = TU_JX + 56 * f / 256; *ry = TU_JY - 18 + 3 * sq / 256 - 12 * f / 256 - 4 * 22 * f / 256 * (256 - f) / 256;
-    }
-}
-/* the scene of a roll, hop or other-grip step: Rock in the middle, the ground and its mushrooms going by as it rolls */
-static void tu_scene_roll(int32_t step, int32_t u, int32_t loops, uint32_t tm)
-{
-    int32_t k, x, s, hop, n0;
-    tu_roll_state(step, u, loops, &s, &hop);
-#define TU_G(wx) (TU_GY + (isin((wx) * 700) * 3 >> 14))
-    n0 = (s - 40) / 78;
+    int32_t k, x, n0, cx = tus.camx >> 8;
+    n0 = (cx - 40) / 96;
     for (k = n0; k < n0 + 5; k++) {              /* mushrooms along the way, glowing */
-        int32_t wx = k * 78 + 30, sx = wx - s;
-        if (k < 0 || sx < -30 || sx > 270) continue;
-        mush_draw(sx, TU_G(wx) + 1, 100 + (int32_t)(ihash((uint32_t)k + 40u) % 70u), th->caps[k % 5], th->stem, 128 + (tsin(tm, 20, k * 9000) >> 7));
+        int32_t wx = k * 96 + 30, sx = TU_SX(wx);
+        if (sx < -30 || sx > 270) continue;
+        mush_draw(sx, TU_SY(tu_gy(wx)) + 1, 100 + (int32_t)(ihash((uint32_t)(k % 10) + 40u) % 70u), th->caps[k % 5], th->stem, 128 + (tsin(tm, 20, k * 9000) >> 7));
     }
-    for (x = 0; x < 240; x += 4) tu_ground(x, TU_G(s + x), TU_G(s + x + 4));
-    tu_rock(120, TU_G(s + 120) - 9 - hop, s * 1304, tm);
-#undef TU_G
+    for (x = 0; x < 240; x += 4) tu_ground(x, TU_SY(tu_gy(cx + x)), TU_SY(tu_gy(cx + x + 4)));
+    tu_rock(TU_SX(tu_rx()), TU_SY(tus.r.y >> 8), tus.r.th, tm);
 }
-/* the scene of the jump */
-static void tu_scene_jump(int32_t u, uint32_t tm)
+static void tu_scene_jump(uint32_t tm)
 {
-    int32_t x, k, rx, ry, ang, sq = u >= TU_T_LAND && u < TU_T_LAND + 250 ? 256 - (u - TU_T_LAND) * 256 / 250 : 0;
+    int32_t x, k, rx = tu_rx(), cx = tus.camx >> 8, sq = tus.near && tus.land_t >= 0 && tus.land_t < 250 ? 256 - tus.land_t * 256 / 250 : 0;
+    int32_t jx = TU_SX(TU_MX), jy = TU_SY(tu_gy(TU_MX)) - 8;
     col_t jc = th->caps[0];
-    for (x = 0; x < 240; x += 4) tu_ground(x, tu_hill(x), tu_hill(x + 4));
-    mush_draw(22, TU_GY + 1, 120, th->caps[2], th->stem, 128 + (tsin(tm, 20, 0) >> 7));
-    mush_draw(232, TU_GY + 5, 90, th->caps[4], th->stem, 128 + (tsin(tm, 20, 20000) >> 7));
-    for (x = 84; x < 109; x++) {                 /* the white keys in the hill; the one under Rock goes down */
-        int32_t key = (x - 84) / 5, sink = 0;
-        if ((x - 84) % 5 == 4) continue;
-        if (u < TU_T_OFF) { int32_t rxn, ryn; tu_jump_pos(u, &rxn, &ryn); if (iabs(rxn - (86 + key * 5)) < 5 && ryn >= tu_hill(rxn) - 10) sink = 2; }
-        grect(x, tu_hill(x) - 2 + sink, 1, 7, th->pad);
+    for (x = 0; x < 240; x += 4) tu_ground(x, TU_SY(tu_gy(cx + x)), TU_SY(tu_gy(cx + x + 4)));
+    mush_draw(TU_SX(22), TU_SY(TU_GY) + 1, 120, th->caps[2], th->stem, 128 + (tsin(tm, 20, 0) >> 7));
+    mush_draw(TU_SX(TU_JEND + 30), TU_SY(tu_gy(TU_JEND + 30)) + 1, 90, th->caps[4], th->stem, 128 + (tsin(tm, 20, 20000) >> 7));
+    for (x = TU_KEY0; x < TU_KEY1; x++) {        /* the white keys in the hill; the one under Rock goes down */
+        int32_t key = (x - TU_KEY0) / 5, sink = 0;
+        if ((x - TU_KEY0) % 5 == 4) continue;
+        if (tus.r.g && iabs(rx - (TU_KEY0 + 2 + key * 5)) < 4) sink = 2;
+        grect(TU_SX(x), TU_SY(tu_gy(x)) - 2 + sink, 1, 7, th->pad);
     }
-    {   /* the bounce mushroom: a jelly cap, glowing, squashed as it throws */
-        int32_t jrx = 15 * (256 + sq * 3 / 10) / 256, jry = 10 * (256 - sq * 4 / 10) / 256, jy = TU_JY + 3 * sq / 256;
-        galpha(51 + sq / 3); gdisc(TU_JX, jy, 22, jc); galpha(256);
-        gellf(TU_JX, jy, jrx, jry, jc, 1);
+    {   /* the bounce mushroom on the slope: a jelly cap, glowing, squashed as it throws */
+        int32_t jrx = 15 * (256 + sq * 3 / 10) / 256, jry = 10 * (256 - sq * 4 / 10) / 256, y = jy + 3 * sq / 256;
+        galpha(51 + sq / 3); gdisc(jx, y, 22, jc); galpha(256);
+        gellf(jx, y, jrx, jry, jc, 1);
         for (k = -2; k <= 2; k++) {
-            int32_t tx = TU_JX + jrx * k / 3, sw = tsin(tm, 30, k * 10430) * 3 >> 14;
-            gline(tx, jy, tx + sw, jy + 7 * jry / 10, jc); gline(tx + sw, jy + 7 * jry / 10, tx, jy + (12 + (tsin(tm, 20, k * 10430) >> 13)) * jry / 10, jc);
+            int32_t tx = jx + jrx * k / 3, sw = tsin(tm, 30, k * 10430) * 3 >> 14;
+            gline(tx, y, tx + sw, y + 7 * jry / 10, jc); gline(tx + sw, y + 7 * jry / 10, tx, y + (12 + (tsin(tm, 20, k * 10430) >> 13)) * jry / 10, jc);
         }
-        grect(TU_JX - 7, jy - 6, 2, 2, th->stem); grect(TU_JX + 3, jy - 8, 2, 2, th->stem);
+        grect(jx - 7, y - 6, 2, 2, th->stem); grect(jx + 3, y - 8, 2, 2, th->stem);
     }
-    tu_jump_pos(u, &rx, &ry); ang = rx * 1304;
-    if (u < TU_T_OUT) tu_rock(rx, ry, ang, tm);
-    if (u >= TU_T_LAND) {                        /* rings from the mushroom, and the word the course gives for it */
-        int32_t a = imin(256, (u - TU_T_LAND) * 256 / 700), sc = ts(2, 3);
-        for (k = 0; k < 3; k++) { galpha(imax(0, 256 - a) * (256 - k * 64) / 256); gcirc(TU_JX, TU_JY - 8, 8 + k * 7 + a * 40 / 256, th->caps[(k + 1) % 5]); }
-        galpha(u > 4000 ? imax(0, (4300 - u) * 256 / 300) : imin(256, (u - TU_T_LAND) * 256 / 150));
+    tu_rock(TU_SX(rx), TU_SY(tus.r.y >> 8), tus.r.th, tm);
+    if (tus.land_t >= 0 && tus.exact) {          /* rings from the mushroom, and the word the course gives for it */
+        int32_t a = imin(256, tus.land_t * 256 / 700), sc = ts(2, 3);
+        if (tus.near) for (k = 0; k < 3; k++) { galpha(imax(0, 256 - a) * (256 - k * 64) / 256); gcirc(jx, jy - 8, 8 + k * 7 + a * 40 / 256, th->caps[(k + 1) % 5]); }
+        galpha(tus.land_t > 1400 ? imax(0, (1700 - tus.land_t) * 256 / 300) : imin(256, tus.land_t * 256 / 150));
         gfit(70, 6 + 2 * sc, 130, TR(T_BONUS), th->pad, sc);
         galpha(256);
     }
 }
+#undef TU_SX
+#undef TU_SY
 
 /* the FM-1's own screen: the game as it plays on it, very small. A third of the scene's size, following Rock: the
  * ground in hills, the glowing mushrooms, Rock rolling as the knob turns and hopping as the thumb presses; in the jump,
@@ -602,16 +681,14 @@ static int32_t tu_mground(int32_t wx)            /* the hills of the little scre
 {
     return (isin(wx * 160) * 3 >> 14) + (isin(wx * 67 + 9000) * 2 >> 14);
 }
-static void tu_mini(int32_t step, int32_t u, int32_t loops, uint32_t tm)
+static void tu_mini(uint32_t tm)
 {
-    const tu_step_t *st = &TU_STEP[step];
-    int32_t c, k, wx, gy, cx, rx, ry, h;
+    int32_t c, k, wx, gy, cx, rx = tu_rx(), ry = tus.r.y >> 8, h;
     tu_mwx = TU_DX + 40; tu_mwy = TU_DY + 8;
     for (k = 0; k < 4; k++) tu_mp((int32_t)(ihash((uint32_t)k * 5u + 1u) % 33u), 2 + (int32_t)(ihash((uint32_t)k * 11u + 2u) % 9u), th->mute);
-    if (st->act != TA_JUMP) {
-        int32_t s, hop;
-        tu_roll_state(step, u, loops, &s, &hop);
-        cx = s + 120;                            /* Rock stays in the middle; the world goes by */
+    if (!tus.ground) {
+        int32_t hop = imax(0, tu_gy(rx) - 9 - ry);
+        cx = rx;                                 /* Rock stays in the middle; the world goes by */
         for (c = 0; c < TU_MW; c++) {
             wx = cx + (c - 16) * 3; gy = 22 - tu_mground(wx);
             tu_mp(c, gy, th->rim);
@@ -619,38 +696,37 @@ static void tu_mini(int32_t step, int32_t u, int32_t loops, uint32_t tm)
             galpha(50); if ((wx / 3 + c) % 4 < 2) tu_mp(c, gy + 4, th->bands[1]);
             galpha(256);
         }
-        for (k = (cx - 60) / 78 - 1; k <= (cx + 60) / 78 + 1; k++) {
-            int32_t mx = 16 + (k * 78 + 30 - cx) / 3;
+        for (k = (cx - 60) / 96 - 1; k <= (cx + 60) / 96 + 1; k++) {
+            int32_t mx = 16 + (k * 96 + 30 - cx) / 3;
             if (k < 0) continue;
-            tu_mmush(mx, 22 - tu_mground(k * 78 + 30), th->caps[k % 5], 128 + (tsin(tm, 20, k * 9000) >> 7));
+            tu_mmush(mx, 22 - tu_mground(k * 96 + 30), th->caps[k % 5], 128 + (tsin(tm, 20, k * 9000) >> 7));
         }
-        tu_mrock(16, 22 - tu_mground(cx) - 3 - hop / 3, s * 1304);
+        tu_mrock(16, 22 - tu_mground(cx) - 3 - imin(hop, 60) / 3, tus.r.th);
         return;
     }
-    tu_jump_pos(u, &rx, &ry);
-    cx = iclamp(rx, 60, 180);                    /* the jump: the view follows Rock up the hill and over */
+    cx = iclamp(rx, 60, TU_JEND);                /* the jump: the view follows Rock up the hill and over */
     for (c = 0; c < TU_MW; c++) {
-        wx = cx + (c - 16) * 3; gy = 22 + (tu_hill(wx) - TU_GY) / 3;
+        wx = cx + (c - 16) * 3; gy = 22 + (tu_gy(wx) - TU_GY) / 3;
         tu_mp(c, gy, th->rim);
         galpha(90); if ((wx / 3 + c) % 3) tu_mp(c, gy + 2, th->bands[0]);
         galpha(256);
-        if (wx >= 84 && wx < 109) tu_mp(c, gy - 1, th->pad);   /* the white keys in the hill */
+        if (wx >= TU_KEY0 && wx < TU_KEY1) tu_mp(c, gy - 1, th->pad);   /* the white keys in the hill */
     }
     {   /* the bounce mushroom: a jelly cap of five, glowing, with its strands */
-        int32_t mx = 16 + (TU_JX - cx) / 3, my = 22 + (TU_JY - TU_GY) / 3, sq = u >= TU_T_LAND && u < TU_T_LAND + 250;
+        int32_t mx = 16 + (TU_MX - cx) / 3, my = 22 + (tu_gy(TU_MX) - 8 - TU_GY) / 3, sq = tus.near && tus.land_t >= 0 && tus.land_t < 250;
         galpha(70); for (k = -3; k <= 3; k++) tu_mp(mx + k, my - 2, th->caps[0]); galpha(256);
         for (k = -2; k <= 2; k++) tu_mp(mx + k, my - 1 + sq, th->caps[0]);
         for (k = -1; k <= 1; k++) tu_mp(mx + k, my - 2 + sq, th->caps[0]);
         for (k = -2; k <= 2; k += 2) { tu_mp(mx + k, my + sq, th->caps[0]); tu_mp(mx + k + ((tm / 200u) & 1u), my + 1 + sq, th->caps[0]); }
-        if (u >= TU_T_LAND) {                    /* a ring going out from it */
-            int32_t a = imin(256, (u - TU_T_LAND) * 256 / 600);
+        if (tus.near && tus.land_t >= 0) {       /* a ring going out from it */
+            int32_t a = imin(256, tus.land_t * 256 / 600);
             h = 3 + a * 7 / 256;
             galpha(256 - a);
             for (k = 0; k < 24; k++) tu_mp(mx + ((h * icos(k * 2731) + 8192) >> 14), my - 2 + ((h * isin(k * 2731) + 8192) >> 14), th->caps[1]);
             galpha(256);
         }
     }
-    if (u < TU_T_OUT) tu_mrock(16 + (rx - cx) / 3, 22 + (ry - TU_GY) / 3, rx * 1304);
+    tu_mrock(16 + (rx - cx) / 3, 22 + (ry - TU_GY) / 3, tus.r.th);
 }
 
 /* the foot, taking turns: HOME back, PLAY skips a step (and in a machine, REC back to the Arcave) */
@@ -659,11 +735,32 @@ static void tp_foot(int n, uint32_t tm)
     static const int ID[3] = {T_HELP_RETURN, T_TU_SKIP, T_REC_BACK};
     uint32_t f = (tm / 3000u) % (uint32_t)n;
     /* (touch: the foot is the button it names just now; at the end, HOME) */
-    TCH_AT(0, 222, AC_W, 18, TCH_BTN, tp.phase == TP_END || f == 0u ? BTN_HOME : f == 1u ? BTN_PLAY : BTN_REC);
-    if (tp.phase == TP_END) {                    /* all done: only the way back, large, under the ticks */
-        int32_t a = ts(2, 3);
+    TCH_AT(0, tp.phase == TP_END ? 160 : 222, AC_W, tp.phase == TP_END ? 80 : 18, TCH_BTN, tp.phase == TP_END || f == 0u ? BTN_HOME : f == 1u ? BTN_PLAY : BTN_REC);   /* (at the end: the stacked way back) */
+    if (tp.phase == TP_END) {                    /* all done: only the way back, large and stacked under the ticks, HOME in a box
+                                                    as the button is (Ben, 2026-11-27) */
+        const char *t = TR(T_TU_BACK);
+        int32_t a, k, n, y, bw, lh, top = 120 + 5 * ts(2, 4) + 18;
+        char ln[4][24];
+        for (n = 0, k = 0; n < 4; t++) {         /* its lines: '|' between them */
+            if (*t == '|' || !*t) { ln[n++][k] = 0; k = 0; if (!*t) break; }
+            else if (k < 23) ln[n][k++] = *t;
+        }
+        for (a = ts(2, 3); a > 1; a--) {         /* as large as fits under the ticks and across */
+            for (k = 0, y = 0; k < n; k++) { y += ln[k][0] == '@' && !ln[k][1] ? 9 * a + 2 * a : 5 * a + 2 * a; if (gtextw(ln[k], a) > 228) break; }
+            if (k == n && y <= 238 - top) break;
+        }
+        bw = gtextw("HOME", a) + 6 * a;
+        for (k = 0, y = 0; k < n; k++) y += ln[k][0] == '@' && !ln[k][1] ? 11 * a : 7 * a;
+        y = top + (238 - top - y) / 2;
         galpha(170 + ipulse(tm, 1400) * 86 / 256);
-        gfit(120, 232 - 5 * a, 232, TR(T_HELP_RETURN), th->pad, a);
+        for (k = 0; k < n; k++) {
+            if (ln[k][0] == '@' && !ln[k][1]) {  /* HOME, drawn as the button is */
+                lh = 11 * a;
+                grect(120 - bw / 2, y, bw, 9 * a, th->bg); gbox(120 - bw / 2, y, bw, 9 * a, th->pad); gbox(120 - bw / 2 + 1, y + 1, bw - 2, 9 * a - 2, th->pad);
+                gtext(120 - bw / 2 + 3 * a, y + 2 * a, "HOME", th->pad, a);
+            } else { lh = 7 * a; gtextc(120, y, ln[k], th->pad, a); }
+            y += lh;
+        }
         galpha(256);
         return;
     }
@@ -674,7 +771,7 @@ static void tp_foot(int n, uint32_t tm)
 static void tutor_draw(void)
 {
     static const int IDS[3] = {T_HELP_ROLL, T_HELP_LOW, T_HELP_HIGH};
-    int32_t step, u, loops = 0, k, n, sc, a, fade = 0, id, row, age, live = tp_live();
+    int32_t step, u, k, n, sc, a, fade = 0, id, row, age, live = tp_live();
     uint32_t tm = (uint32_t)sh.t;
     const tu_step_t *st;
     const char *s, *rest;
@@ -683,27 +780,15 @@ static void tutor_draw(void)
     if (tp.phase == TP_END) { tp_end_card(TU_N, th->caps[0], tm); tp_foot(2, tm); return; }
     step = tp.step; st = &TU_STEP[step];
     u = tp.pt % st->ms;
-    tu_live = live; tu_jrx = -1; tu_live_hop = 0; tu_want_knob = st->act != TA_HOP;
-    if (live) {                                  /* your turn: Rock where the player has put him */
-        if (tp.evk >= 0) {                       /* a hop from the last key pressed: small from the bottom row, big from the top */
-            int32_t big = KEY_IS_SHARP[tp.evk], len = big ? 640 : 480, h = big ? 26 : 12;
-            if (tp.ev < len) tu_live_hop = 4 * h * tp.ev / len * (len - tp.ev) / len;
-        }
-        tu_live_s = TV_SHOWN * 46 / 1000;
-        if (st->act == TA_JUMP) {
-            u = 1000;
-            if (TV_FLY < 0) tu_jrx = TV_JX / 16;
-            else if (TV_FLY < TU_FLY_UP) { tu_jrx = (TV_JX0 + (TU_CREST * 16 - TV_JX0) * TV_FLY / TU_FLY_UP) / 16; tu_live_hop = 0; }
-            else u = TU_T_OFF + TV_FLY - TU_FLY_UP;
-        }
-        age = tp.ev; row = tu_want_row(st);
-    } else age = tu_tap(step, u, &row);
+    tu_live = live; tu_want_knob = st->act != TA_HOP;
+    if (live) { age = tp.ev; row = tu_want_row(st); }   /* your turn: Rock where the player has put him */
+    else age = tu_tap(step, u, &row);
     c = st->act == TA_ROLL ? th->caps[0] : st->act == TA_JUMP ? th->pad : st->act == TA_SWAP ? th->caps[3] : th->caps[row == 2 ? 4 : 2];
     grect(0, 0, AC_W, AC_H, th->bg);
     TCH_AT(0, 0, AC_W, AC_H, TCH_IF(!live, TCH_SWIPE), TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_PLAY), 0));   /* (touch: while it is shown, a tap skips it, as PLAY) */
     for (k = 0; k < 22; k++) gp((int32_t)(ihash((uint32_t)k * 7u + 3u) % 240u), (int32_t)(ihash((uint32_t)k * 13u + 5u) % 60u), th->mute);
     gclip_y1 = TU_SCENE_H;
-    if (st->act == TA_JUMP) tu_scene_jump(u, tm); else tu_scene_roll(step, u, loops, tm);
+    if (tus.ground) tu_scene_jump(tm); else tu_scene_roll(tm);
     /* the demo's jump is another place: it fades in, and out again before your turn; so does the other grip's start */
     if (!live) {
         if (st->act == TA_JUMP) fade = u < 250 ? 256 - u * 256 / 250 : u > st->ms - 300 ? 256 - (st->ms - u) * 256 / 300 : 0;
@@ -750,9 +835,9 @@ static void tutor_draw(void)
             /* the hand at the keys: away while the first step only turns the knob, in as the second begins */
             st_ = step == 0 ? 3 * TU_SLIDE / 2 : step == 1 && u < 300 ? TU_SLIDE * (300 - u) / 300 * (300 - u) / 300 : sl;
         }
-        tu_device(st->grip, live ? tp.kev < 250 : st->act == TA_ROLL || st->act == TA_SWAP || (st->act == TA_JUMP && u < TU_T_OFF),
+        tu_device(st->grip, live ? tp.kev < 250 : st->act == TA_ROLL || st->act == TA_SWAP || (st->act == TA_JUMP && !tus.thrown),
                   row, rf, age, sl, st_, c, tm);
-        tu_mini(step, u, loops, tm);
+        tu_mini(tm);
     }
     /* under the scene, over the device: the rest of the line, in the size the settings ask for, on as many lines as it needs */
     {   /* (the wrong control: a tip in its place for a while, in the step's colour, with a little shake as it comes) */
@@ -771,5 +856,5 @@ static void tutor_draw(void)
         galpha(256);
     }
     tp_foot(2, tm);
-    tu_live = 0; tu_jrx = -1;
+    tu_live = 0;
 }

@@ -495,7 +495,11 @@ static int cave_tick(int32_t dt)
     } else cv.door = imax(0, cv.door - dt * 256 / 600);
     if (cv.near) led_play_breathe = 1;
     if (BDOWN(BTN_PLAY) && cv.near) {
-        if (cv.near == 1) dlg_open(T_HAT, story < 4 ? T_HAT_REMIND : T_HAT_FREE);
+        if (cv.near == 1) dlg_open(T_HAT, story < 4 ? T_HAT_REMIND : T_HAT_ARCAVE);   /* (nothing he must say: Ben's line, 2026-11-27;
+                                                    FREE PLAY is no longer said) */
+#ifdef DINGHY_HOST
+        if (cv.near == 1) printf("%6u ms  the Hat: %s\n", fm1_ms, story < 4 ? "the jukebox, over there" : "what the Arcave is");
+#endif
         else if (cv.near == 2) act = story < 4 ? CVA_LAMP : CVA_DISH;   /* mended: the dish again, for a new song */
         else if (cv.near == 6) act = CVA_SCORES;
         else if (cv.near == 7) act = CVA_EXIT;
@@ -738,7 +742,12 @@ static void cave_shop(int32_t x, int32_t y, int on, uint32_t tm)
     static const uint8_t HATS[3] = {2, 10, 4};   /* (a party hat, a crown, a mushroom cap: ac_deco.h) */
     int32_t i;
     rk_t k;
+#if AC_MX
+    if (x < vx0() - 60 || x > vx1() + 60) return;
+    gclip_side(x < -60 || x > 300 ? x : 120);    /* (the wide picture: one the stage leaves out, in its side only) */
+#else
     if (x < -60 || x > 300) return;
+#endif
     galpha(imax(on ? 256 : 70, cave_light(CV_SHOP_X, 170)));
     grect(x - 38, y - 64, 2, 46, th->stem); grect(x + 36, y - 64, 2, 46, th->stem);   /* its posts */
     grect(x - 30, y - 41, 60, 2, th->stem);                                           /* the shelf, and what stands on it */
@@ -787,6 +796,65 @@ static void cave_tdoor(int32_t x, int32_t y, int32_t open, uint32_t tm)
     }
 }
 
+#if AC_MX
+/* (the wide picture, docs/WIDE.md) solid rock in a side, past where a place ends: picture column sx (world column wx),
+ * screen rows y0 .. y1 - 1, wy0 the world y of row 0, a how lit (0..256). A faint fill, and strata every 8 rows that
+ * step a little every 8 columns and break here and there. Used by the cave and the music room's hall */
+static void wide_rock(int32_t sx, int32_t wx, int32_t y0, int32_t y1, int32_t wy0, int32_t a)
+{
+    int32_t y, o = (int32_t)(ihash((uint32_t)(wx >> 3) + 4000u) % 3u);
+    y0 = imax(y0, 0); y1 = imin(y1, AC_H);
+    if (y0 >= y1) return;
+    galpha(a / 5); grect(sx, y0, 1, y1 - y0, th->rim);
+    galpha(a / 3);
+    for (y = y0 + ((8 - ((wy0 + y0 + o) & 7)) & 7); y < y1; y += 8)
+        if (ihash((uint32_t)(((wx >> 4) + 500) * 131 + ((wy0 + y + o) >> 3))) % 3u) gp(sx, y, th->rim);
+    galpha(256);
+}
+/* one piece of ledge i from x, as the stage draws its pieces (cave_draw) */
+static void cave_ledge_piece(int32_t i, int32_t x, int32_t cx, int32_t cy)
+{
+    const cv_plat_t *p = &CV_PLAT[i];
+    int32_t y0 = cave_top_q8((uint32_t)i, x << 8) >> 8, y1 = cave_top_q8((uint32_t)i, imin(x + 4, p->x1) << 8) >> 8, lit = cave_light(x, p->y), k;
+    galpha(lit);
+    gline(x - cx, y0 - cy, x + 4 - cx, y1 - cy, th->rim);
+    for (k = 0; k < 3; k++)
+        if (((x / 4 + k * 3) % (5 + k * 2)) < 3 + k) { galpha(lit * (150 - k * 40) / 256); gline(x - cx, y0 + 3 + k * 4 - cy, x + 4 - cx, y1 + 3 + k * 4 - cy, th->bands[(k + i) % 5]); }
+    galpha(256);
+}
+/* the cave's own rock: left of the room up on the left, under that room's floor left of the cave's left wall, and right
+ * of the right wall (the tunnel cut through it once it is mended) */
+static int cave_is_rock(int32_t wx, int32_t wy, int on)
+{
+    if (wx < CV_XL - 2) return 1;
+    if (wx < 2) return wy >= 193;
+    if (wx > CV_W - 2) {
+        if (on && wx < CV_TUN_X1) { int32_t tf = cave_tun_q8(wx << 8) >> 8; return wy < tf - CV_TUN_H - 6 || wy > tf; }
+        return !on || wx > CV_TUN_X1 + 1;
+    }
+    return 0;
+}
+/* that rock in the sides, as wide_rock draws it. Where the stage's own edge shows the dark past the cave's end (the
+ * camera at the tunnel's end, or in the room up on the left), the stage has no rock to meet: there the rock comes in
+ * over the 32 columns nearest the stage, so the side does not start with a hard edge */
+static void cave_rock_sides(int32_t cx, int32_t cy, int on)
+{
+    int32_t sx, y, a = on ? 150 : 60;
+    for (sx = vx0(); sx < vx1(); sx = sx == -1 ? AC_W : sx + 1) {
+        int32_t wx = cx + sx, ex = sx < 0 ? cx : cx + AC_W - 1, f = imin(256, (sx < 0 ? -sx : sx - AC_W + 1) * 8), o = (int32_t)(ihash((uint32_t)(wx >> 3) + 4000u) % 3u);
+        if (wx >= 2 && wx <= CV_W - 2 && wx >= CV_XL - 2) continue;
+        for (y = 0; y < AC_H; y++) {
+            int32_t wy = cy + y, aa;
+            if (!cave_is_rock(wx, wy, on)) continue;
+            aa = cave_is_rock(ex, wy, on) ? a * f >> 8 : a;
+            galpha(aa / 5); gp(sx, y, th->rim);
+            if (!((wy + o) & 7) && ihash((uint32_t)(((wx >> 4) + 500) * 131 + ((wy + o) >> 3))) % 3u) { galpha(aa / 3); gp(sx, y, th->rim); }
+        }
+    }
+    galpha(256);
+}
+#endif
+
 static void cave_draw(void)
 {
     int32_t cx = cv.camx >> 8, cy = cv.camy >> 8, i, k, lit;
@@ -795,6 +863,10 @@ static void cave_draw(void)
 #define SX(x) ((x) - cx)
 #define SY(y) ((y) - cy)
     gclear(th->bg);
+#if AC_MX
+    AC_SIDES();                                  /* (the wide picture: more of the cave at the sides, rock past its ends) */
+    cave_rock_sides(cx, cy, on);
+#endif
     /* the roof: a ragged line with teeth, lit only where a mushroom is near (or by the jukebox, once it plays) */
     for (i = -1; i < 14; i++) {
         int32_t wx = ((cx / 20) + i) * 20, h0 = 20 + (int32_t)(ihash((uint32_t)(wx / 20 + 900)) * 16u >> 16), h1 = 20 + (int32_t)(ihash((uint32_t)(wx / 20 + 901)) * 16u >> 16);
@@ -806,23 +878,48 @@ static void cave_draw(void)
             gline(SX(wx + 4), SY(ry + h0), SX(wx + 9), SY(ry + h0 + l), th->rim); gline(SX(wx + 9), SY(ry + h0 + l), SX(wx + 14), SY(ry + h1), th->rim);
         }
     }
+#if AC_MX
+    for (i = -2 - (ac_mx + 19) / 20; i < 15 + (ac_mx + 19) / 20; i = i == -2 ? 14 : i + 1) {   /* (the sides: the same roof on outward) */
+        int32_t wx = ((cx / 20) + i) * 20, h0 = 20 + (int32_t)(ihash((uint32_t)(wx / 20 + 900)) * 16u >> 16), h1 = 20 + (int32_t)(ihash((uint32_t)(wx / 20 + 901)) * 16u >> 16);
+        int32_t ry = CV_GROUND - 392;
+        if (wx + 20 < CV_XL || wx > CV_W - 8) continue;   /* (past the walls: rock, no roof) */
+        gclip_side(i < 0 ? -1 : AC_W);
+        galpha(on ? 140 : 40);
+        gline(SX(wx), SY(ry + h0), SX(wx + 20), SY(ry + h1), th->rim);
+        if (ihash((uint32_t)(wx / 20 + 77)) > 40000u) {
+            int32_t l = 8 + (int32_t)(ihash((uint32_t)(wx / 20 + 5)) * 22u >> 16);
+            gline(SX(wx + 4), SY(ry + h0), SX(wx + 9), SY(ry + h0 + l), th->rim); gline(SX(wx + 9), SY(ry + h0 + l), SX(wx + 14), SY(ry + h1), th->rim);
+        }
+    }
+    gclip_xall();
+#endif
     galpha(256);
     /* the mushrooms and their light */
     for (i = 0; i < (int32_t)CV_NSHROOM; i++) {
         const cv_shroom_t *m = &CV_SHROOM[i];
         int32_t glow = 128 + (tsin(tm, 12, i * 9000) >> 7);
+#if AC_MX
+        if (SX(m->x) < vx0() - 60 || SX(m->x) > vx1() + 60) continue;
+        gclip_side(SX(m->x) < -60 || SX(m->x) > 300 ? SX(m->x) : 120);   /* (one the stage leaves out: in its side only) */
+#else
         if (SX(m->x) < -60 || SX(m->x) > 300) continue;
+#endif
         galpha(14 + glow / 16); gdisc(SX(m->x), SY(m->y - 10), 18 + m->s / 4, th->caps[m->c]);
         galpha(256);
         mush_draw(SX(m->x), SY(m->y == CV_GROUND ? cave_floor_q8(m->x << 8) >> 8 : m->y), m->s, th->caps[m->c], th->stem, glow);
     }
+    gclip_xall();
     /* the floors */
     for (i = 0; i < (int32_t)CV_NPLAT; i++) {
         const cv_plat_t *p = &CV_PLAT[i];
         int32_t x;
         if (p->kind == 2) {                      /* the tunnel (mended): its floor and roof, its end, the door, notes drifting up it */
             if (!on || SX(p->x1) < -40) continue;
+#if AC_MX
+            for (x = imax(CV_W - 4, cx + vx0() - 4) & ~3; x < imin(p->x1, cx + vx1() + 4); x += 4) {   /* (world columns of 4: the sides add whole ones) */
+#else
             for (x = imax(CV_W - 4, cx - 4) & ~3; x < imin(p->x1, cx + 244); x += 4) {
+#endif
                 int32_t y0 = cave_tun_q8(x << 8) >> 8, y1 = cave_tun_q8((x + 4) << 8) >> 8;
                 galpha(256); gline(SX(x), SY(y0), SX(x + 4), SY(y1), th->rim);
                 galpha(150); gline(SX(x), SY(y0 - CV_TUN_H - 4 + (int32_t)(ihash((uint32_t)(x / 4)) * 4u >> 16)), SX(x + 4), SY(y1 - CV_TUN_H - 4 + (int32_t)(ihash((uint32_t)(x / 4 + 1)) * 4u >> 16)), th->rim);
@@ -856,7 +953,11 @@ static void cave_draw(void)
             continue;
         }
         if (i == 0) {                            /* the ground: flat, and curving up at both ends */
+#if AC_MX
+            for (x = imax(4, cx + vx0() - 4) & ~3; x < imin(CV_W - 4, cx + vx1() + 4); x += 4) {   /* (world columns of 4: the sides add whole ones) */
+#else
             for (x = imax(4, cx - 4) & ~3; x < imin(CV_W - 4, cx + 244); x += 4) {
+#endif
                 int32_t y0 = cave_floor_q8(x << 8) >> 8, y1 = cave_floor_q8((x + 4) << 8) >> 8;
                 lit = cave_light(x, y0);
                 galpha(lit);
@@ -884,6 +985,16 @@ static void cave_draw(void)
             for (k = 0; k < 3; k++)
                 if (((x / 4 + k * 3) % (5 + k * 2)) < 3 + k) { galpha(lit * (150 - k * 40) / 256); gline(SX(x), SY(y0 + 3 + k * 4), SX(x + 4), SY(y1 + 3 + k * 4), th->bands[(k + i) % 5]); }
         }
+#if AC_MX
+        {   /* (the sides: the ledge on from where the stage's pieces of 4 start and stop, outward, each side kept to itself) */
+            int32_t s0 = imax(p->x0, cx - 4), e0 = s0 + ((imax(0, imin(p->x1, cx + 244) - s0) + 3) & ~3);
+            gclip_x(vx0(), 0);
+            for (x = s0 - 4; x + 4 > cx + vx0() - 4 && x + 4 > p->x0; x -= 4) if (x < p->x1) cave_ledge_piece(i, imax(x, p->x0), cx, cy);
+            gclip_x(AC_W, vx1());
+            for (x = e0; x < imin(p->x1, cx + vx1() + 4); x += 4) cave_ledge_piece(i, x, cx, cy);
+            gclip_xall();
+        }
+#endif
         if (i) {                                 /* a ledge's ends hang as rock */
             if (p->x0 != CV_XL) { galpha(cave_light(p->x0, p->y)); gline(SX(p->x0), SY(p->y), SX(p->x0 + 10), SY(p->y + 16), th->rim); }
             galpha(cave_light(p->x1, p->y)); gline(SX(p->x1), SY(p->y), SX(p->x1 - 10), SY(p->y + 16), th->rim);
@@ -894,7 +1005,12 @@ static void cave_draw(void)
         static const int16_t WL[3][3] = {{4, 190, 0}, {CV_XL, CV_GROUND - 360, 190}, {CV_W - 4, CV_GROUND - 360, 0}};
         for (i = 0; i < 3; i++) {
             int32_t wx = WL[i][0], ya = WL[i][1], yb = WL[i][2] ? WL[i][2] : cave_floor_q8(wx << 8) >> 8, y, px = wx;
+#if AC_MX
+            if (SX(wx) < vx0() - 8 || SX(wx) > vx1() + 8) continue;
+            gclip_side(SX(wx) < -8 || SX(wx) > 248 ? SX(wx) : 120);
+#else
             if (SX(wx) < -8 || SX(wx) > 248) continue;
+#endif
             for (y = ya; y < yb; y += 8) {
                 int32_t nx = wx + (int32_t)(ihash((uint32_t)(y / 8 + i * 77 + 31)) * 5u >> 16) - 2, y1 = imin(yb, y + 8);
                 if (y1 == yb) nx = wx;
@@ -904,10 +1020,16 @@ static void cave_draw(void)
                 px = nx;
             }
         }
+        gclip_xall();
     }
     {   /* the door outside: an arch of the five colours with the evening in it, seen in any light */
         int32_t x = SX(CV_DOOR_X), y = SY(190);
+#if AC_MX
+        gclip_side(x > -40 && x < 280 ? 120 : x);
+        if (x > vx0() - 40 && x < vx1() + 40) {
+#else
         if (x > -40 && x < 280) {
+#endif
             galpha(256);
             gellf(x, y, 15, 30, th->far1, 1); grect(x - 15, y, 31, 1, th->rim);
             for (k = 0; k < 4; k++) { galpha(230 - k * 45); garc(x, y, 18 + k * 4, 33 + k * 5, 32768, 65536, th->caps[(k + (int32_t)(tm / 800u)) % 5], 1); }
@@ -915,6 +1037,7 @@ static void cave_draw(void)
             galpha(256);
             for (k = 0; k < 3; k++) gp(x - 8 + k * 7, y - 20 + ((k * 5) % 7) - 3, th->pad);   /* stars */
         }
+        gclip_xall();
     }
     galpha(256);
     if (on) {                                    /* strings of lights from floor to floor */
@@ -928,6 +1051,7 @@ static void cave_draw(void)
     }
     /* high up: the gift shop, the chimes hanging from the roof, the ring */
     cave_shop(SX(CV_SHOP_X), SY(190 + CV_MDIP_D), on, tm);
+    gclip_xall();
     for (i = 0; i < CV_NCHIME; i++) {
         int32_t x = SX(CHIME_X(i)), y = SY(CHIME_Y(i)), on_ = cv.chime_t[i] > 0, xy[8];
         col_t c = th->caps[i % 5];
@@ -1020,7 +1144,7 @@ static void cave_draw(void)
     {   /* (what his keys threw off and what he leaves behind, then him, in the jump he wears) */
         pfx_draw(cv.camx & ~255, cv.camy & ~255, 256);
         prock_live(SX(cv.x >> 8), SY(cv.y >> 8), 256, cv.th, (tm % 3700u) < 160u ? iabs((int32_t)(tm % 3700u) - 80) * 256 / 80 : 256);
-        TCH_AT(0, 0, AC_W, AC_H, TCH_ROLL, TCHXY(SX(cv.x >> 8), SY(cv.y >> 8)));   /* (touch: the ground pushed, the air tapped) */
+        TCH_AT(vx0(), 0, vx1() - vx0(), AC_H, TCH_ROLL, TCHXY(SX(cv.x >> 8), SY(cv.y >> 8)));   /* (touch: the ground pushed, the air tapped; the whole picture, sides and all) */
     }
     /* words */
     if (!dlg.on && cv.psst > 1200 && ((!cv.met && (cv.x >> 8) < CV_HAT_X - 130) || (cv.met && on && pf_hat_due() && iabs((cv.x >> 8) - CV_HAT_X) > 130))) {
@@ -1072,6 +1196,9 @@ static void cave_draw(void)
         TCH_AT(px - imin(232, gtextw(s, ts(1, 3))) / 2 - 8, py + 2 - 6 * ts(1, 3), imin(232, gtextw(s, ts(1, 3))) + 16, 5 * ts(1, 3) + 26, TCH_BTN, BTN_PLAY);
     }
     if (cv.power_t > 0) { galpha(cv.power_t * 256 / 1600); grect(0, 0, 240, 240, th->pad); galpha(256); }
+#if AC_MX
+    if (cv.power_t > 0) { galpha(cv.power_t * 256 / 1600); grect(vx0(), 0, -vx0(), AC_H, th->pad); grect(AC_W, 0, vx1() - AC_W, AC_H, th->pad); galpha(256); }   /* (the flash: the sides too) */
+#endif
     dlg_draw();
     if (cv.wl >= CVW_LOWER) {                    /* the camera comes in on the well as the bucket goes down, a shake as the rope snaps */
         int32_t sh = cv.wl == CVW_SNAP && cv.wt < 300 ? (tsin(tm, 40, 0) * (300 - cv.wt) / 300) >> 13 : 0;

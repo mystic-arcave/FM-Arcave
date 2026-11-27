@@ -3,10 +3,10 @@
 1000 btn 6
 1500 enc 6 1
 1700 enc 6 1
-1900 enc 0 1
-2000 enc 0 1
-2100 enc 0 1
-2200 enc 0 1
+1900 enc 2 1
+2000 enc 2 1
+2100 enc 2 1
+2200 enc 2 1
 2800 shot
 3500 btn 12
 4200 shot

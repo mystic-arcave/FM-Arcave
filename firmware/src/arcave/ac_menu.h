@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The settings, on GLO: the game holds still under a sheet of dark glass. SELECT (or KNOB 1) moves, PRESETS (or
- * KNOB 2) changes; PLAY or OCT+ confirms or steps on (OCT- steps back). LANGUAGE is where the language is chosen once
+/* The settings, on GLO: the game holds still under a sheet of dark glass. ALGORITHM (or SELECT, or KNOB 1) moves up and
+ * down, PRESETS (or KNOB 2) changes the line's value (Ben's rule for menus, 2026-11-27: SELECT pages, ALGORITHM rows,
+ * PRESETS the row's options; one page here, so SELECT moves too, and in ABOUT it turns the pages); PLAY or OCT+ confirms or steps on (OCT- steps back). LANGUAGE is where the language is chosen once
  * the title is past, so it is found without reading: a globe beside it, its name turning through the seven languages'
  * words for it while another line is selected, its value each language's own name;
  * GLO closes. ABOUT tells what the Mystic Arcave is. The first line is the player's profile (ac_shop.h); the last
@@ -11,7 +12,7 @@
  * mended and Rock is not in it already: there at once, in a beam of light (arcave.c). In the music room the first line
  * is MUSIC ROOM: the room's own settings (ac_hall.h), and the list opens on it. */
 
-enum { MI_ROOM, MI_PROFILE, MI_TELE, MI_LANG, MI_TEXT, MI_EAR, MI_LOOK, MI_LINK, MI_BT, MI_ABOUT, MI_REPLAY, MI_SKIP, MI_DUORESET, MI_VER, MI_WIPE, MI_N };
+enum { MI_ROOM, MI_PROFILE, MI_TELE, MI_LANG, MI_TEXT, MI_EAR, MI_LOOK, MI_LINK, MI_BT, MI_ABOUT, MI_REPLAY, MI_SKIP, MI_DUORESET, MI_FXH, MI_VER, MI_WIPE, MI_N };
 enum { MA_NONE, MA_REPLAY, MA_DUORESET, MA_DUOWIPE, MA_CHANGED, MA_SKIP, MA_PROFILE, MA_WIPE, MA_BT, MA_TELE, MA_ROOM };
 static struct { uint8_t on, sel, about, sure; int32_t t, win, rest, hold; } mn;
 static uint8_t mn_tele_ok;                        /* (arcave.c, each frame: the music room can be teleported to) */
@@ -27,11 +28,12 @@ static void set_look(int l) { look_i = (uint8_t)(l & 1); th = &LOOKS[look_i]; }
 
 static int menu_tick(int32_t dt)
 {
-    int32_t mv = in.enc[ENC_SELECT] + in.enc[ENC_KNOB1], ch = in.enc[ENC_PRESETS] + in.enc[ENC_KNOB2];
+    int32_t mv = in.enc[ENC_ALGORITHM] + in.enc[ENC_SELECT] + in.enc[ENC_KNOB1], ch = in.enc[ENC_PRESETS] + in.enc[ENC_KNOB2];
     int act = MA_NONE, ok = BDOWN(BTN_PLAY) || BDOWN(BTN_OCT_UP);
     mn.t += dt;
     if (BDOWN(BTN_OCT_DOWN)) ch -= 1;
     if (mn.about) {                              /* PLAY: on, a screenful at a time, then the next part; GLO: back */
+        ch += in.enc[ENC_SELECT];                /* (SELECT turns the pages too) */
         if (ok || ch > 0) {
             snd_ui(72);
             if (mn.rest) mn.win += mn.rest;
@@ -55,6 +57,9 @@ static int menu_tick(int32_t dt)
         do k += d; while (k >= 0 && k < MI_N && !mi_pickable(k));
         if (k >= 0 && k < MI_N) mn.sel = (uint8_t)k;
         mn.sure = 0; mn.hold = 0; snd_ui(64 + mn.sel);
+#ifdef DINGHY_HOST
+        printf("%6u ms  settings: line %d\n", fm1_ms, (int)mn.sel);
+#endif
     }
     if (mn.sel == MI_WIPE) {                     /* the whole save: PLAY held three seconds, a bar filling */
         led_play_breathe = 1; led_btn_want |= 1u << BTN_GLO;
@@ -76,6 +81,7 @@ static int menu_tick(int32_t dt)
         case MI_LANG: if (lang_step(d) >= 0) act = MA_CHANGED; else snd_ui(76); break;   /* (English all there is here: the languages card) */
         case MI_TEXT: tsize = (uint8_t)((tsize + 3 + d) % 3); act = MA_CHANGED; break;
         case MI_EAR: sy_ear = !sy_ear; act = MA_CHANGED; break;
+        case MI_FXH: fx_init(); FXK_FLAGS ^= 1u; pf_dirty = 1; break;   /* FX HELPERS (ac_sheet.h) */
         case MI_LOOK: set_look(look_i + 1); act = MA_CHANGED; break;
         case MI_LINK: link_id = (uint8_t)((link_id + 5 + d) % 5); act = MA_CHANGED; break;
         case MI_ABOUT: mn.about = 1; mn.win = 0; break;
@@ -116,6 +122,7 @@ static __attribute__((noinline)) void lang_card_draw(void)
 {
     int32_t i, j, a = imin(256, (int32_t)lp_card_t * 256 / 250), x0 = 135, y0 = 72, m = 3;
     TCH_COVER(); TCH_AT(0, 0, AC_W, AC_H, TCH_BTN, BTN_PLAY);   /* (touch: anywhere closes it, as any button does) */
+    AC_SIDES_OFF();
     galpha(a);
     grect(0, 0, AC_W, AC_H, th->bg);
     for (i = 0; i < 11; i++) for (j = 0; j < 11; j++)   /* the globe, twice its size on the LANGUAGE line */
@@ -134,7 +141,7 @@ static __attribute__((noinline)) void lang_card_draw(void)
 }
 static __attribute__((noinline)) void menu_draw(void)   /* (its own function: inside arcave_frame it cost twice its size) */
 {
-    static const int LAB[MI_N] = {T_MR_NAME, T_PROFILE, T_TELE, T_LANGUAGE, T_TEXTSIZE, T_EAR, T_LOOK, T_LINK, T_BT, T_ABOUT, T_REPLAY, T_SKIP, T_DUO_RESET, T_VERSION, T_WIPE_ALL};
+    static const int LAB[MI_N] = {T_MR_NAME, T_PROFILE, T_TELE, T_LANGUAGE, T_TEXTSIZE, T_EAR, T_LOOK, T_LINK, T_BT, T_ABOUT, T_REPLAY, T_SKIP, T_DUO_RESET, T_FXH, T_VERSION, T_WIPE_ALL};
     static const int BTS[5] = {T_OFF, T_BT_START, T_BT_ADV, T_BT_CONN, T_BT_FAIL};
     int bt_up = mn.sel == MI_BT && bt_state() != BT_OFF && bt_state() != BT_NONE;   /* the radio's line, and it is doing something */
     static const int LKS[4] = {T_LINK_ALONE, T_LINK_FOLLOW, T_LINK_LEAD, T_LINK_CLOCK};
@@ -175,7 +182,7 @@ static __attribute__((noinline)) void menu_draw(void)   /* (its own function: in
     if (bt_up) gfit(120, foot + 2 * sf, 232, TR(BTS[imin(bt_state(), 4)]), bt_state() == BT_FAILED ? th->caps[0] : th->caps[3], sf);   /* what it is doing */
     else
     gfit(120, foot + 2 * sf, 232, mn.sel == MI_LINK && link_id ? TR(LKS[lk.state]) : 
-         "SELECT \xE2\x86\x91\xE2\x86\x93   OCT+ OK", mn.sel == MI_LINK && link_id ? th->caps[3] : th->mute, sf);
+         "ALGORITHM \xE2\x86\x91\xE2\x86\x93   OCT+ OK", mn.sel == MI_LINK && link_id ? th->caps[3] : th->mute, sf);
     /* the lines: as many as fit, the list moving under the selected one. A line too long for the size wraps its
      * name onto a second row rather than shrink (small print is what the size setting is there to avoid) */
     {
@@ -194,6 +201,7 @@ static __attribute__((noinline)) void menu_draw(void)   /* (its own function: in
             else if (i == MI_LANG) val = TR(T_LANG);
             else if (i == MI_TEXT) val = TR(T_SMALL + tsize);
             else if (i == MI_EAR) val = TR(sy_ear ? T_ON : T_OFF);
+            else if (i == MI_FXH) val = TR((FXK_FLAGS & 0x81u) == 0x81u ? T_OFF : T_ON);
             else if (i == MI_LOOK) val = look_i ? "SLOW GLASS" : "BLACK OPAL";
             else if (i == MI_LINK) { if (link_id) { idb[0] = (char)('0' + link_id); idb[1] = 0; val = idb; } else val = TR(T_OFF); }
             if (i == MI_VER) sc = smin;          /* (small: something to read, not to set) */

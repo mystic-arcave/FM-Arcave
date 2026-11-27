@@ -1,0 +1,17 @@
+# TEMP_JUMPVOL (this build only): on the opening course KNOB 2 sets the jump's level in the mix; a little box pops in
+# at the left edge with the number (100% = 0.29's level) while it turns, and goes; never saved
+600 btn 12
+2600 btn 12
+7000 enc 2 6
+7300 enc 2 6
+7600 enc 3 3
+7700 shot
+8000 keys 0x4000
+8100 keys 0
+8300 enc 3 -9
+8400 shot
+8800 keys 0x4000
+8900 keys 0
+9200 shot
+10200 shot
+11000 end

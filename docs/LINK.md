@@ -38,6 +38,29 @@ Bluetooth MIDI stacks that drop SysEx.
 it is from the leader, and can lead from its own clock when no FM-1 should. `tests/emu_test.mjs` plays a hub against
 the browser build: the follower lands within two ticks (about 12 ms at 100 BPM) in that test.
 
+
+### Where the hub's clock comes from
+
+Ben, 2026-11-27: "The LINK page should have a drop down menu to choose if the clock should come externally: for example
+through Ableton Link or another MIDI signal." CLOCK on the LOCAL page:
+
+- **INTERNAL** (as before): the page's own clock at TEMPO, or the FM-1 picked as LEADER.
+- **MIDI CLOCK IN**: the input picked under FROM. `F8` (24 to a beat) gives the tempo (the mean of the last 24
+  intervals) and moves the position a sixteenth of a beat; `FA` START: the next `F8` is bar one; `FB` CONTINUE: on
+  from where the link is; `FC` STOP. No FM-1 leads: every FM-1 is a follower and is sent the clock moved ahead by its
+  own delay, as any follower is. The page shows "Following n BPM from (input)".
+- **ABLETON LINK (AS MIDI CLOCK)**: a web page cannot join Ableton Link: Link finds its peers on the local network,
+  which a browser cannot reach, and no Link library runs in one. The smallest honest way is MIDI clock: Live (or any
+  Link app) sends MIDI clock to a virtual MIDI port (the IAC Driver on a Mac, loopMIDI on Windows) and that port is
+  picked here. It then works exactly as MIDI CLOCK IN, with those instructions on the page. A helper program that
+  joins Link and speaks to the page directly was not written: it would have to be installed and kept up, for what
+  MIDI clock already carries. The tempo goes one way only (from Link to the FM-1s).
+- **The clock stops** (`FC`, or no `F8` for half a second): the link runs on at the last tempo from where it was
+  (the page's own clock takes over under it without a jump, as when a leading FM-1 goes quiet), and the page says so.
+  A clock back without START picks up from where the link is.
+
+`tests/link_clock_test.mjs` runs the page's own script in Node with a made-up clock and a made-up FM-1.
+
 ## Bluetooth
 
 An FM-1 running FM-ARCAVE can be a **Bluetooth LE MIDI peripheral**: a computer or phone connects to it as to any
@@ -374,7 +397,7 @@ the page's `web/emu/remote.js`:
 | 79 | from it | what became of the page's save: 1 kept, 2 not this FM-1's size (it needs the page's version), 3 damaged |
 | 80-92 | to the FM-1 | the lights, 7 bits each: lit buttons (bit 14 PLAY lit, 15 PLAY breathing) in 3, lit keys in 4, glowing keys in 4, breathing buttons in 2 |
 
-The save is 3404 bytes (with the music room and the slots of its places), about 3900 messages. The FM-1 sends four a millisecond at most (its USB
+The save is 3412 bytes (with the music room, the slots of its places and, since 0.30, FX's settings), about 3900 messages. The FM-1 sends four a millisecond at most (its USB
 ring holds 64 and is emptied at 2 kHz); the page sends two a millisecond by Web MIDI's own timestamps, and the FM-1
 draws nothing while one comes in, so its ring of 64 coming in is read often enough. A save of another length is
 refused (the FM-1 asks to be updated, on its screen; the page says the same), and a damaged one is never written.
@@ -383,7 +406,7 @@ The page needs Web MIDI: Chrome and Edge have it, Safari does not.
 `tests/remote_test.mjs` runs all of it without an FM-1: one browser build is the FM-1, another the page's game, the
 page's `remote.js` between them on a made-up MIDI port that keeps to Web MIDI's timestamps. What only a real FM-1 can
 show: that its USB port is the one that answers (the page takes the first port to answer and the output of the same
-name), that the flash write of a 3404-byte save while the page goes on sending lights loses nothing, and how quick the
+name), that the flash write of a 3412-byte save while the page goes on sending lights loses nothing, and how quick the
 keys feel through the computer.
 
 ### The same link for the SAVES and MACHINES pages

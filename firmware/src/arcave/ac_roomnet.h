@@ -582,10 +582,16 @@ static void rn_rocks_draw(int32_t cx)
     for (s = 0; s < (int)rn.np; s++) {
         const rn_peer_t *q = rn_at(s);
         if (!q || q->st || q->vw || !q->pos_ok) continue;
+#if AC_MX
+        if (q->x - cx < vx0() - 20 || q->x - cx > vx1() + 20) continue;
+        gclip_side(q->x - cx < -20 || q->x - cx > 260 ? q->x - cx : 120);   /* (the wide picture: one the stage leaves out, in its side only) */
+#else
         if (q->x - cx < -20 || q->x - cx > 260) continue;
+#endif
         rn_body(q->x - cx, q->y, s, 256, q->th);
         gfit(q->x - cx, q->y - 22, 76, rn_name(s), RN_COL[s], 1);
     }
+    gclip_xall();
 }
 static void rn_draw(void)                        /* over the room: who is here; a friend's room on its way */
 {
@@ -605,6 +611,9 @@ static void rn_draw(void)                        /* over the room: who is here; 
             const char *a = rn.vw ? "WATCHING " : "", *n = rn_name(w);
             int32_t x = 3 + gtextw(a, 1);
             grect(0, 0, 240, 11, th->panel);
+#if AC_MX
+            grect(vx0(), 0, -vx0(), 11, th->panel); grect(AC_W, 0, vx1() - AC_W, 11, th->panel);
+#endif
             gtext(3, 2, a, th->text, 1); gtext(x, 2, n, RN_COL[w & 3], 1);
             if (!rn.vw) gtext(x + gtextw(n, 1), 2, " IS WATCHING", th->text, 1);
             gtextr(237, 2, "OCT- + OCT+: SWAP", th->mute, 1);

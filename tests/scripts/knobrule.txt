@@ -1,0 +1,21 @@
+# Ben's rule for menus (2026-11-27): SELECT pages or shelves, ALGORITHM up and down, PRESETS the row's options.
+# The settings: ALGORITHM moves down the lines. The upgrades: SELECT to the TRAILS shelf, ALGORITHM down it to NOTES,
+# then back up to BUBBLES; a trail tried on is left behind Rock on his stage (it was never shown before: a bug)
+1000 btn 7
+1300 enc 1 1
+1500 enc 1 1
+1700 shot
+1900 btn 7
+2500 btn 6
+2900 enc 0 1
+3100 enc 0 1
+3300 enc 0 1
+3500 enc 1 1
+3700 enc 1 1
+3900 enc 1 1
+4600 shot
+4800 enc 1 -1
+5800 shot
+6200 enc 6 1
+6600 shot
+7000 end

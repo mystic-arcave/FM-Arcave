@@ -51,9 +51,12 @@ input[type=number]{width:84px}
   <div class="bar">
     <button class="btn on" id="go">START THE HUB</button>
     <button class="btn" id="bt">ADD AN FM-1 BY BLUETOOTH</button>
+    <label>CLOCK <select id="clk"><option value="int">INTERNAL</option><option value="midi">MIDI CLOCK IN</option><option value="link">ABLETON LINK (AS MIDI CLOCK)</option></select></label>
+    <label id="clkin-l" hidden>FROM <select id="clkin"></select></label>
     <label>LEADER <select id="leader"><option value="page">THIS PAGE</option></select></label>
     <label>TEMPO <input type="number" id="bpm" min="40" max="240" value="100"></label>
     <span class="status" id="status" role="status">Stopped. On each FM-1: GLO, LINK, pick a number from 1 to 4.</span>
+    <p class="status" id="clksay" role="status" hidden></p>
   </div>
   <div class="btbox" id="btbox" hidden>
     <div class="bts" id="bts" hidden></div>
@@ -72,6 +75,7 @@ input[type=number]{width:84px}
     <div><h3>HOW CLOSE</h3><p>The page measures each FM-1's delay with a ping and sends each one the clock moved ahead by that much. "OFF BY" shows how far each FM-1 is from the leader. Bluetooth takes longer than a cable and not the same time twice, so the page pings a Bluetooth FM-1 more often and goes by the quickest answers. These numbers come from the emulator so far, not from four FM-1s on a table.</p></div>
     <div><h3>UNDERSONG, FOR TWO OR THREE</h3><p>The game for two or three FM-1s, down the well in the Arcave's floor. Bring them all in here, by USB or by Bluetooth, start the hub, and roll each Rock to the well: this page passes what each player does to the others, and the clock of the one that leads. With three in the well, every game is played for three. LINK does not have to be on for it. Friends on other computers: the <a href="online/">ONLINE</a> tab.</p></div>
     <div><h3>THE MUSIC ROOM, FOR UP TO FOUR</h3><p>With the hub started, every FM-1 whose Rock is in the music room shares one room: the room of whoever was there first. Each player takes an instrument of their own (or the pool), sees the others' rocks, and hears what they change. Nothing to choose: go into the room. To keep a room to yourself, turn TOGETHER off in the room's settings (GLO in the music room).</p></div>
+    <div><h3>WHERE THE CLOCK COMES FROM</h3><p>CLOCK: INTERNAL is this page or the FM-1 picked as LEADER. MIDI CLOCK IN follows a DAW, a drum machine or any other MIDI clock on the input picked under FROM: its tempo, and START for bar one. ABLETON LINK: a web page cannot join Link itself, so let Live or another Link app send MIDI clock to a virtual MIDI port (on a Mac the IAC Driver, on Windows loopMIDI) and pick that port. If the clock stops, the FM-1s run on at its last tempo from where they were.</p></div>
     <div><h3>WITHOUT THIS PAGE</h3><p>An FM-1 with LINK on also follows a plain MIDI clock (USB, Bluetooth or the TRS jack) from a DAW or a drum machine, and START sets it to bar one. A computer's own Bluetooth MIDI settings can connect an FM-1 too (on a Mac: Audio MIDI Setup); it then comes in here as a MIDI port, like a USB one.</p></div>
   </div>
 </main>
@@ -99,7 +103,32 @@ function devPos(d, t) {                                     // where an FM-1's c
   const s = d.ref; if (!s) return null;
   return (s.pos + (t - (s.t - d.delay)) * rate(d.bpm)) % MOD;
 }
+// Where the clock comes from (Ben, 2026-11-27): INTERNAL, as before (this page, or the FM-1 picked as LEADER); MIDI
+// CLOCK IN, from an input picked here (0xF8 24 to a beat, START 0xFA to bar one, STOP 0xFC, CONTINUE 0xFB); or ABLETON
+// LINK, which a web page cannot join itself (Link speaks on the local network, out of a browser's reach): Live, or any
+// Link app, sends MIDI clock to a virtual port and that is followed here. Every FM-1 then follows it, through the hub.
+// The clock stops (STOP, or no clock for half a second): the link runs on at the last tempo from where it was, as an
+// FM-1 left alone does; START again: bar one; CONTINUE, or a clock with no START: on from where the link is
+const ext = { pos: 0, t: 0, last: 0, bpm: 0, run: true, iv: [], seen: false, start: false };
+const clockSrc = () => $("clk").value || "int";
+function clockIn(b, t) {
+  if (b === 0xFA) { ext.pos = MOD - 16; ext.t = t; ext.run = true; ext.seen = true; ext.start = true; return; }   // (the next clock is bar one's first)
+  if (b === 0xFB) { ext.pos = pagePos(t); ext.t = t; ext.run = true; return; }
+  if (b === 0xFC) { ext.run = false; return; }
+  if (b !== 0xF8) return;
+  if (ext.last && t - ext.last > 2 && t - ext.last < 250) { ext.iv.push(t - ext.last); if (ext.iv.length > 24) ext.iv.shift(); }
+  else if (t - ext.last >= 500) { ext.iv = []; if (!ext.start) { ext.pos = (pagePos(t) + MOD - 16) % MOD; ext.t = t; } }   // (back after a silence with no START: on from where the link is)
+  if (ext.iv.length >= 3) ext.bpm = 60000 / (24 * ext.iv.reduce((a, x) => a + x, 0) / ext.iv.length);
+  ext.last = t; ext.seen = true; ext.start = false;
+  if (ext.run) { ext.pos = (ext.pos + 16) % MOD; ext.t = t; }
+}
+const extLive = (now) => ext.run && ext.bpm > 0 && now - ext.last < 500;
 function leaderPos(t) {
+  if (clockSrc() !== "int") {
+    if (!extLive(performance.now())) return { pos: pagePos(t), bpm: page.bpm };   // (stopped: the page's clock runs on from there)
+    page.bpm = ext.bpm; page.t0 = t; page.pos0 = (ext.pos + Math.min(16, (t - ext.t) * rate(ext.bpm))) % MOD;
+    return { pos: page.pos0, bpm: ext.bpm };
+  }
   const v = $("leader").value;
   if (v === "page") return { pos: pagePos(t), bpm: page.bpm };
   const d = devs.get(v);
@@ -134,6 +163,7 @@ function relay(port, d) {
 }
 function onMsg(port, data, t) {
   const [st, d1, d2] = data;
+  if (st >= 0xF8 && clockSrc() !== "int" && port.id === $("clkin").value) { clockIn(st, t); return; }
   if (st !== 0xBF || data.length < 3 || !running) return;
   if (twins.take(port.id, rankOf(port), d1, d2, t)) return; // a second road to an FM-1 already heard: left out
   const p = (port.acc ||= { tempo: 0, pos: 0 }), g = (port.gather ||= new Gather());
@@ -178,8 +208,9 @@ function onMsg(port, data, t) {
     }
   }
 }
+const leadKey = () => (clockSrc() === "int" ? $("leader").value : "the clock in");   // (an outside clock: no FM-1 leads)
 function tick() {
-  const now = performance.now(), lead = $("leader").value;
+  const now = performance.now(), lead = leadKey();
   let gone = false;
   seq++;
   for (const d of [...devs.values()]) {
@@ -219,7 +250,8 @@ function rebuild() {
   $("none").hidden = devs.size > 0;
 }
 function paint() {
-  const now = performance.now(), lead = $("leader").value;
+  const now = performance.now(), lead = leadKey();
+  paintClock(now);
   for (const d of devs.values()) {
     const live = now - d.seen <= 3000, isLead = d.key === lead, r = d.row;
     r.classList.toggle("lead", isLead);
@@ -269,7 +301,7 @@ $("go").addEventListener("click", async () => {
     if (!navigator.requestMIDIAccess) noMidi = "This browser has no Web MIDI.";
     else try { midi = await navigator.requestMIDIAccess(); } catch (e) { noMidi = "The browser gave no MIDI access."; }
     if (midi) {
-      const hook = () => { for (const i of midi.inputs.values()) i.onmidimessage = (e) => onMsg(i, e.data, e.timeStamp || performance.now()); repair(); };
+      const hook = () => { for (const i of midi.inputs.values()) i.onmidimessage = (e) => onMsg(i, e.data, e.timeStamp || performance.now()); repair(); clockInputs(); };
       hook(); midi.onstatechange = hook;
     }
   }
@@ -279,7 +311,27 @@ $("go").addEventListener("click", async () => {
   $("status").textContent = midi ? "Listening on " + midi.inputs.size + " MIDI ports" + (bt ? " and " + bt : "") + "..."
     : noMidi + " Bluetooth only: " + (bt ? "listening to " + bt + "..." : "add an FM-1 by Bluetooth.");
 });
-window.__link = { devs, page, duo, ble, twins, proven };
+// the clock's own line: what it follows, its tempo, and what happens when it stops
+function clockInputs() {
+  const sel = $("clkin"), keep = sel.value;
+  sel.innerHTML = midi ? [...midi.inputs.values()].map((i) => `<option value="${i.id}"></option>`).join("") : "";
+  if (midi) [...midi.inputs.values()].forEach((i, k) => { sel.children[k] && (sel.children[k].textContent = i.name); });
+  if (midi && midi.inputs.has(keep)) sel.value = keep;
+}
+function paintClock(now) {
+  const src = clockSrc(), ext_ = src !== "int", name = midi?.inputs.get($("clkin").value)?.name || "the input picked";
+  $("clkin-l").hidden = !ext_; $("leader").disabled = ext_; $("bpm").disabled = ext_; $("clksay").hidden = !ext_;
+  if (!ext_) return;
+  const live = extLive(now), bpm = Math.round((live ? ext.bpm : page.bpm) * 10) / 10;
+  $("clksay").textContent = !running ? "Start the hub, then pick the input the clock comes in on."
+    : live ? "Following " + bpm + " BPM from " + name + "."
+    : ext.seen ? "The clock stopped: the link runs on at " + bpm + " BPM from where it was. Start it again for bar one."
+    : "Waiting for a MIDI clock on " + name + "." + (src === "link" ? " A web page cannot join Ableton Link itself: let Live (or another Link app) send MIDI clock to a virtual MIDI port (on a Mac the IAC Driver, on Windows loopMIDI) and pick that port here." : "");
+  if (live) $("bpm").value = Math.round(ext.bpm);
+}
+$("clk").addEventListener("change", () => { ext.iv = []; ext.last = 0; ext.seen = false; ext.bpm = 0; paintClock(performance.now()); });
+$("clkin").addEventListener("change", () => { ext.iv = []; ext.last = 0; ext.seen = false; ext.bpm = 0; });
+window.__link = { devs, page, duo, ble, twins, proven, ext };
 </script>
 </body>
 </html>
