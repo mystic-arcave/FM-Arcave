@@ -330,9 +330,11 @@ def main():
                                     # ..._970, 0.11 ..._971 (a number the updaters read whole, so it keeps rising), up to
                                     # 0.29; a .Z only in the text
         m = re.fullmatch(r"(\d)\.(\d{1,2})(\.\d)?(-[A-Za-z0-9]+)?", a.release)
-        if not m or not 1 <= int(m[2]) <= 29:
-            raise SystemExit(f"--release {a.release}: use X.Y, X.Y.Z or X.Y-suffix, Y from 1 to 29")
-        PRODUCT = BOARD_PREFIX[BOARD][:-1] + str(int(BOARD_PREFIX[BOARD][-1]) * 10 + int(m[2]))
+        if not m or not 1 <= int(m[2]) <= 99:
+            raise SystemExit(f"--release {a.release}: use X.Y, X.Y.Z or X.Y-suffix, Y from 1 to 99")
+        # from 0.30 on the identity stays ..._989 (Ben, 2026-11-27): ..._990 and up are Dinghy's own (99N), and
+        # FM-ARCAVE is not in the firmware hub yet; only the version text rises
+        PRODUCT = BOARD_PREFIX[BOARD][:-1] + str(int(BOARD_PREFIX[BOARD][-1]) * 10 + min(int(m[2]), 29))
         VERSION = m[1] + "." + m[2] + (m[3] or "")
         name = f"fm-arcave-{a.release}{suffix}.fwsc"
     fm1pkg_make.SDK = a.sdk
