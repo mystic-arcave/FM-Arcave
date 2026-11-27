@@ -19,7 +19,7 @@ Everything below that is not quoted from Ben is my choice; each says why.
 |---|---|---|
 | FX pressed | one effect at once, as before (a different one from the last) | nothing yet |
 | let go within 500 ms, no knob turned | (done: the effect already played) | **unlatched**: the loop stops |
-| held 500 ms with no knob turned | **latched**: the effect chosen with PRESETS/SELECT now plays on every beat | stays latched |
+| held 500 ms with no knob turned | **latched**: the effect chosen with PRESETS now plays as often as SELECT says (every beat at first) | stays latched |
 | held, a knob turned (at any time) | the knobs set the effect (below); letting go never latches | the knobs set it; letting go never unlatches |
 
 Why: a hold where a knob turned is for setting, so it must neither latch nor unlatch (Ben's own concern in the
@@ -42,7 +42,8 @@ the beat's length), so faster music makes faster effects.
 
 | Knob | What | Range, default | Why the default |
 |---|---|---|---|
-| PRESETS, SELECT | which of the twelve effects loops (a turn: the next or the one before) | 1..12, INVERTED | the list's first |
+| PRESETS | which of the twelve effects loops (a turn: the next or the one before) | 1..12, INVERTED | the list's first |
+| SELECT (O26) | how often the latched effect fires on the clock: EVERY 2 BARS, EVERY BAR, EVERY HALF, EVERY BEAT, EVERY 8TH, EVERY 16TH (a firing lasts that long) | 6 steps, ends stop | EVERY BEAT (as before) |
 | ALGORITHM | the glitch: rows torn sideways and a colour channel dropped, more and more often | 0..100, 0 | Ben: off by default |
 | KNOB 4 | the volume of the effect's sound | 0..100, 100 | 100 is the level the effects have always had |
 | KNOB 3 | the first quality: the effect's size (picture), how long its sound rings (sound) | 0..100, 50 | 50 is each effect as it was |
@@ -81,8 +82,8 @@ would be twenty-four things to learn; one rule is two.
 
 While FX is held and a knob turns, a small tab slides in from the edge of the frame nearest that knob on the FM-1:
 KNOB 1-4 at the top right (they are at the top right of the FM-1), SELECT, PRESETS and ALGORITHM at the left. Each
-shows the knob's name, what it does here and a bar of its value (the effect's name for PRESETS/SELECT), and slides out
-1.2 s after the knob stops. They take no touch and leave the middle of the frame clear.
+shows, in one box of three lines (O26, Ben), the knob's name, what it does here (the effect's name for PRESETS, the step for SELECT) and a meter of its value, and slides out
+half a second after the knob stops (O26, Ben; it was 1.2 s). They take no touch and leave the middle of the frame clear.
 
 Off: the settings' new line **FX HELPERS: ON / OFF**, just under START UNDERSONG OVER (low in the list, so every line
 players and tests count down to keeps its place; only the version and ERASE EVERYTHING move one down). The
@@ -91,7 +92,8 @@ LATCHED tab is a helper too.
 ## Where it is kept
 
 The game's save, in a part of its own at the end (`svr.fx`, 8 bytes, arcave.c: effect, glitch, volume, the two
-qualities, strength, and a byte of flags: helpers off, and "set": a save from before this firmware is 8 bytes shorter,
+qualities, strength, SELECT's step (O26: its last, spare byte, kept as steps from EVERY BEAT so a save from before reads
+as every beat), and a byte of flags: helpers off, and "set": a save from before this firmware is 8 bytes shorter,
 is read as it was, and gets the defaults). The plan first had the profile's 19 "spare" bytes (`pf.rsv`); building it
 showed they are not spare: the rock's record stamps them on every save (ac_profrec.h `pr_stamp`), so the comment there
 now says so. Why not the rock itself (ac_profrec.h): the rock is what every Mystic Arcave firmware shares; how this

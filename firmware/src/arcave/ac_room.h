@@ -21,7 +21,7 @@
  *   LFO          held, KNOB 1-4: that law swings by itself in time; SELECT: how slowly. A tap: all swings on or off
  *   ENV          held, KNOB 1-4: ATTACK, LENGTH, BEND, BRIGHT of every hit
  *   FX           held, KNOB 1-4: ECHO, REVERB, DRIVE, LEVEL (its strip of the mixer). A tap: mute
- *   SCL          the scale; held, KNOB 1: the root         OCT- OCT+   the octave
+ *   SEL          the scale; held, KNOB 1: the root         OCT- OCT+   the octave
  *   EDIT         stops the world and opens it: hold bottom keys (they stay in hand), KNOB 1-4: WHAT, SIZE, NOTE,
  *                QUALITY; top row: a kind at one press, then turn, turn, mirror, clear, scatter;
  *                ARP: the scatter menu (random layouts under conditions); PLAY: hear it; EDIT: close
@@ -626,7 +626,7 @@ static int ri_tick(int inst, int32_t dt)
     if (i == 1) { if (rm.menu) rm.menu = 0; else if (rm.edit) { rm.edit = 0; r->run = 1; } else return 1; snd_ui(67); }
     if (BDOWN(BTN_SAVE)) { room_keep(); rm_say("SAVED", "THE WHOLE ROOM"); snd_chime(0); }
     if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP)) { r->oct = (int8_t)iclamp(r->oct + (BDOWN(BTN_OCT_UP) ? 1 : -1), -2, 2); rm_say_n("OCTAVE", r->oct); ri_strike(inst, 0, 160); }
-    /* SCL: the scale; held with KNOB 1, the root */
+    /* SEL: the scale; held with KNOB 1, the root */
     if (BHELD(BTN_SEL) && kn[0]) { rm.root = (uint8_t)((rm.root + 12 + (kn[0] > 0 ? 1 : 11)) % 12); rm.held_used = 1; rm_say("ROOT", NOTE_NAME[rm.root]); kn[0] = 0; }
     if ((in.bup >> BTN_SEL & 1u) && !rm.held_used) { rm.scale = (uint8_t)((rm.scale + 1) % RSC_N); rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }
     /* REC: onto the loop; held a second, this instrument's part of the loop is wiped */

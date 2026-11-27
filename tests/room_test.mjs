@@ -125,7 +125,7 @@ console.log(`a loop of ${loop} hits on all four`);
 const ticks = live().map((f) => f.ex.web_tick());
 if (Math.max(...ticks) - Math.min(...ticks) > 12 + DELAY / 4) fail("the clocks: " + ticks);
 
-// ---- watching. A, loose in the room, holds GLO and taps SCL: onto THE GEODE, which B plays, so A watches it
+// ---- watching. A, loose in the room, holds GLO and taps SEL: onto THE GEODE, which B plays, so A watches it
 A.ex.web_buttons(1 << 7); run(150); A.ex.web_buttons(1 << 7 | 1 << 3); run(80); A.ex.web_buttons(1 << 7); run(150); A.ex.web_buttons(0); run(600);
 if (st(A).focus !== 1 || st(A).vw !== 2 || st(A).st !== 0 || st(B).focus !== 1 || st(B).st !== 2) fail("A is not watching B's geode: " + JSON.stringify([st(A), st(B)]));
 const w1 = byte(B, REP + 129);
@@ -184,7 +184,7 @@ console.log("two FM-1s with THE SPRING loaded stepped out beside friends with th
 B.on = false; C.on = false;                                 // the friends gone: the two with the same instruments find each other
 until("E and G did not find each other", () => st(E).np === 2 && st(G2).np === 2 && st(E).seat < 4 && st(G2).seat < 4 && !st(E).tuning && !st(G2).tuning && st(E).tag && st(E).tag === st(G2).tag, 15000);
 until("E and G do not hold the same room", () => sum(E) === sum(G2), 6000);
-open(E, 3, 1);                                              // E on THE SPRING (SCL, THE GEODE's button): its heat up
+open(E, 3, 1);                                              // E on THE SPRING (SEL, THE GEODE's button): its heat up
 E.ex.web_enc(2, 3); run(300);
 until("G did not hear E's knob on THE SPRING", () => sum(E) === sum(G2) && byte(G2, REP + 128) === byte(E, REP + 128), 5000);
 if (byte(E, REP + 128) !== 7) fail("KNOB 1 on THE SPRING: " + byte(E, REP + 128));

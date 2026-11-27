@@ -2,7 +2,7 @@
 /* The music room itself: the inside of a great geode, down the tunnel from the cave's high right ledge. Rock rolls
  * about it; the four instruments stand along it and THE POOL, the mixer, lies in the middle. By one of them a box
  * says what PLAY and HOME do there. Each also has a button of its own, lit while Rock is loose in the room:
- *   FX ROOTS    SCL THE GEODE    ENV THE POOL    LFO MUSHROOM RACK    EDIT CRYSTAL SEAM
+ *   FX ROOTS    SEL THE GEODE    ENV THE POOL    LFO MUSHROOM RACK    EDIT CRYSTAL SEAM
  * Once one is open those buttons are that instrument's own (ac_room.h). Everything keeps playing while Rock rolls.
  *
  * THE POOL: each instrument is a stone afloat in it. Near the front is loud, far is quiet; left and right are left
@@ -21,7 +21,7 @@
  *
  * Anywhere in the room:
  *   GLO held    THE QUICK MIX, gone again when GLO is let go: the same sixteen keys (mute, solo, stop, wipe), KNOB 1-4
- *               the four levels, PLAY everything stops or starts; FX, SCL, ENV, LFO or EDIT goes straight to that
+ *               the four levels, PLAY everything stops or starts; FX, SEL, ENV, LFO or EDIT goes straight to that
  *               one (room_jump; a friend's is watched: ac_roomnet.h). A tap on GLO is still the settings, whose first
  *               line in here is MUSIC ROOM: the room's own settings (rset, ac_room.h)
  *   HOME held   HOW IT WORKS: the lessons by topic (ac_rtutor.h)
@@ -33,7 +33,7 @@
 static const int16_t RH_ST[5] = {112, 197, 280, 363, 448};   /* ROOTS, THE GEODE, THE POOL, MUSHROOM RACK, CRYSTAL SEAM */
 static const uint8_t RH_WHO[5] = {RI_ROOTS, RI_GEODE, RI_MIX, RI_RACK, RI_SEAM};
 static const uint8_t RH_BTN[5] = {BTN_FX, BTN_SEL, BTN_ENV, BTN_LFO, BTN_EDIT};
-static const char *const RH_BTN_NAME[5] = {"FX", "SCL", "ENV", "LFO", "EDIT"};
+static const char *const RH_BTN_NAME[5] = {"FX", "SEL", "ENV", "LFO", "EDIT"};
 static struct {
     int32_t x, y, vx, vy, th, camx, drag, acc, intro, zoom, leave;
     uint8_t g, near, inited, want, closing;      /* near: 0 nothing, 1..5 a station, 6 the door; want: the station being opened */
@@ -710,7 +710,7 @@ static void rq_draw(int32_t y)
     gtext(x + 7, y + 146, "FOUR KEYS EACH: MUTE  SOLO  STOP  WIPE", th->text, 1);
     gtext(x + 7, y + 155, "KNOB 1-4: LEVELS    " PB ": ALL STOP, OR START", th->mute, 1);
     TCH_AT(x + 4, y + 153, w - 8, 9, TCH_BTN, BTN_PLAY);
-    gtext(x + 7, y + 164, "FX SCL ENV LFO EDIT: GO STRAIGHT THERE", th->mute, 1);
+    gtext(x + 7, y + 164, "FX SEL ENV LFO EDIT: GO STRAIGHT THERE", th->mute, 1);
 }
 
 /* ---------------------------------------------------------------- the room's own settings (GLO: the settings; MUSIC

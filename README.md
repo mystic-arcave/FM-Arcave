@@ -79,7 +79,7 @@ rescue).
 | **OCT- / OCT+** | on the title, the language: English and the language pack the FM-1 holds (the browser game: English, German, Danish, French, Spanish, Turkish and Dutch; after the title, the settings' LANGUAGE line). With no pack, the languages card: each language by its own name and a QR code of the LANGUAGES page. On the course, in the cave and in the machines, the keys' octave: what the keys play (Rock's key voice, the note a machine sounds from a key) moves down one or up two octaves; a quarter of the keys glows a moment to show which, and OCT+ or OCT- stays lit while the keys are moved that way; kept in the save. In UNDERSONG, a sung "yay!" (OCT+) or "hey!" (OCT-) in your key voice, your Rock bouncing on every player's screen. Elsewhere they belong to the screen they are on: the music room's octave, the jukebox's keys, the settings' steps, NAME YOUR ROCK, a loaded machine's own buttons |
 | **HOME** | how it is played: the controls on the course, a lesson in each machine and instrument |
 | **EDIT** | the upgrades (outside the music room) |
-| **FX** | one of a dozen effects, picture and sound. Held half a second: latched, the chosen one on every beat until FX is tapped; held, the knobs set it: PRESETS or SELECT which, ALGORITHM a glitch, KNOB 4 its volume, KNOB 3 and 2 two qualities, KNOB 1 its strength ([docs/FX.md](docs/FX.md)) |
+| **FX** | one of a dozen effects, picture and sound. Held half a second: latched, the chosen one on the beat until FX is tapped; held, the knobs set it: PRESETS which, SELECT how often (every 2 bars to every 16th), ALGORITHM a glitch, KNOB 4 its volume, KNOB 3 and 2 two qualities, KNOB 1 its strength ([docs/FX.md](docs/FX.md)) |
 | **REC** | in the middle of any game, a box: REC again leaves for the Arcave, PLAY plays on |
 
 ## The game
@@ -152,7 +152,7 @@ and listen to. Each has a button of its own while Rock is loose in the room:
 | Button | | |
 | --- | --- | --- |
 | **FX** | **ROOTS** | sixteen roots hang from the roof, a pod at each tip (a shaker, a woodblock, a bell, a drum, a snare); the wind swings them and they knock together |
-| **SCL** | **THE GEODE** | a turning shell with stones loose inside; bare rock clicks, crystal rings, mushrooms throw back an acid bass, moss is noise, ooze plays a chord; a plectrum keeps time |
+| **SEL** | **THE GEODE** | a turning shell with stones loose inside; bare rock clicks, crystal rings, mushrooms throw back an acid bass, moss is noise, ooze plays a chord; a plectrum keeps time |
 | **ENV** | **THE POOL** | the mixer: each instrument is a stone afloat, near the front loud, left and right are left and right; the current, dives, the loop, the echo, the tempo; SEQ: THE STEPPING STONES, the loop arranged bar by bar ([docs/ARRANGE.md](docs/ARRANGE.md)) |
 | **LFO** | **MUSHROOM RACK** | spore pods bounce along a row of sixteen caps, each landing an acid bass note; the cap's kind is the bounce |
 | **EDIT** | **CRYSTAL SEAM** | sixteen crystals grow out of a slope; full-grown and stressed one breaks, rings, and throws shards that set off others |
@@ -161,11 +161,11 @@ Inside an instrument the bottom row of keys is its sixteen parts, KNOB 1-4 its l
 lines, REC records onto the room's loop, SAVE keeps the whole room, HOME goes back to the room. Anywhere in the room:
 
 - **GLO held: THE QUICK MIX**, gone when GLO is let go. Four bottom keys for each instrument (mute, solo, stop, wipe its
-  loop), KNOB 1-4 the levels, PLAY stops or starts everything. **FX, SCL, ENV, LFO or EDIT goes straight to that
+  loop), KNOB 1-4 the levels, PLAY stops or starts everything. **FX, SEL, ENV, LFO or EDIT goes straight to that
   instrument**, from the floor or from another instrument.
 - **A tap on GLO:** the settings, whose first line here is MUSIC ROOM: Rock's sounds, the metronome, the count-in,
   the volume, whether the instruments play when Rock comes in, the lessons, playing together, and I HEAR.
-- **HOME held: HOW IT WORKS**, the lessons by topic: each instrument's own, and what LFO, ENV, FX, ARP, SCL, the
+- **HOME held: HOW IT WORKS**, the lessons by topic: each instrument's own, and what LFO, ENV, FX, ARP, SEL, the
   presets, REC and the quick mix do. The first time an instrument is opened its whole lesson plays.
 
 The four places are slots: each holds its own instrument or one loaded from the MACHINES page (THE SPRING is the first:

@@ -32,7 +32,7 @@ const L = { w: 1000, h: 624, screen: [292, 44, 256],
   grid: [582, 174, 54, 48, 63, 62], keybed: [36, 332, 928, 256] };
 // the buttons as printed, with the firmware's ids (BTN_OCT_DOWN 0, OCT_UP 1, FX 2, SEL 3, ENV 4, LFO 5, EDIT 6, GLO 7,
 // HOME 8, SAVE 9, ARP 10, SEQ 11, PLAY 12, REC 13)
-const ROWS = [[["FX", 2], ["SCL", 3], ["ENV", 4], ["LFO", 5], ["EDIT", 6], ["GLO", 7]],
+const ROWS = [[["FX", 2], ["SEL", 3], ["ENV", 4], ["LFO", 5], ["EDIT", 6], ["GLO", 7]],
               [["HOME", 8], ["SAVE", 9], ["ARP", 10], ["SEQ", 11], ["PLAY", 12], ["REC", 13]]];
 const WHITE = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26];
 const BLACK = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25];
@@ -41,7 +41,7 @@ const KEYMAP = { KeyZ: 0, KeyX: 2, KeyC: 4, KeyV: 6, KeyB: 7, KeyN: 9, KeyM: 11,
   KeyS: 1, KeyD: 3, KeyF: 5, KeyH: 8, KeyJ: 10, KeyL: 13, Semicolon: 15, Quote: 17,
   KeyQ: 18, KeyW: 19, KeyE: 20, KeyR: 21, KeyT: 22, KeyY: 23, KeyU: 24, KeyI: 25, KeyO: 26 };
 const BTNMAP = { Space: 12, Enter: 12, KeyG: 7, Escape: 7, KeyA: 8, Backspace: 8, KeyP: 13, BracketLeft: 0, BracketRight: 1,
-  Digit5: 2, Digit6: 3, Digit7: 4, Digit8: 5, Digit9: 6, Digit0: 9, Minus: 10, Equal: 11 };   // FX SCL ENV LFO EDIT, SAVE ARP SEQ
+  Digit5: 2, Digit6: 3, Digit7: 4, Digit8: 5, Digit9: 6, Digit0: 9, Minus: 10, Equal: 11 };   // FX SEL ENV LFO EDIT, SAVE ARP SEQ
 // the "computer" layout: the computer's two bottom rows of letters are the FM-1's two rows of keys. A to ' are the
 // eleven of the top row, in order; Z to / are ten of the sixteen below, spread along it, each under the key in the
 // same place, so every colour lane of the games has its own (3, 2, 2, 3). The buttons on the rows above, where they
@@ -58,7 +58,7 @@ const CAP = { Comma: ",", Period: ".", Slash: "/", Semicolon: ";", Quote: "'", M
 const capOf = (code) => CAP[code] || code.replace(/^(Key|Digit)/, "");
 // the knobs' own keys, the same in both layouts
 const KNOB_CAP = { 0: "↑ ↓", 6: "⇧ ↑ ↓", 1: "⇧ ← →", 2: "1", 3: "2", 4: "3", 5: "4" };
-const BTN_NAMES = ["OCT -", "OCT +", "FX", "SCL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC"];
+const BTN_NAMES = ["OCT -", "OCT +", "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC"];
 
 function el(tag, attrs, parent) {
   const e = document.createElementNS(NS, tag);

@@ -8,7 +8,7 @@
  *
  * HOME tapped by an instrument (or the first time one is opened): its whole lesson, start to end.
  * HOME held, in an instrument, in the pool, or by either: HOW IT WORKS, the same lessons cut into topics, and more of
- * them (what LFO, ENV, FX, ARP, SCL, the presets, REC and the quick mix do; the pool's own). SELECT or any knob moves
+ * them (what LFO, ENV, FX, ARP, SEL, the presets, REC and the quick mix do; the pool's own). SELECT or any knob moves
  * down the list, PLAY plays the one chosen, and it comes back to the list; HOME: out. While the list is up the room
  * plays on as it was. The topics' own captions are in English only (the whole lessons are in every language). */
 static struct {
@@ -216,10 +216,10 @@ static const rt_step_t RT_SHARED[8] = {
     {7600, {"HOLD ENV AND TURN KNOB 1 TO 4: THE ATTACK, LENGTH, BEND AND BRIGHTNESS OF EVERY HIT THIS INSTRUMENT MAKES."}, rtx_env},
     {8800, {"HOLD FX AND TURN KNOB 1 TO 4: ECHO, REVERB, DRIVE AND LEVEL. IT IS THIS INSTRUMENT'S STRIP OF THE MIXER. A TAP ON FX: MUTE."}, rtx_fx},
     {8200, {"TAP ARP: EVERY FEW BARS THE LAYOUT CHANGES A LITTLE BY ITSELF. HOLD ARP AND TURN KNOB 1 TO 4: HOW, HOW OFTEN, HOW MUCH, AND WHETHER IT COMES HOME AGAIN."}, rtx_arp},
-    {8400, {"TAP SCL: THE NEXT SCALE, FOR THE WHOLE ROOM. HOLD SCL AND TURN KNOB 1: THE ROOT. OCT- AND OCT+: THIS INSTRUMENT'S OCTAVE."}, rtx_scale},
+    {8400, {"TAP SEL: THE NEXT SCALE, FOR THE WHOLE ROOM. HOLD SEL AND TURN KNOB 1: THE ROOT. OCT- AND OCT+: THIS INSTRUMENT'S OCTAVE."}, rtx_scale},
     {8000, {"PRESETS CHANGES WHAT IS LOOSE IN THIS WORLD. ALGORITHM STEPS THROUGH READY-MADE LAYOUTS. THE FIRST ONE IS YOUR OWN: WHATEVER YOU EDIT GOES THERE."}, rtx_layouts},
     {7600, {"REC RECORDS EVERYTHING THAT SOUNDS ONTO THE LOOP, WHICH GOES ROUND WITH THE ROOM. REC AGAIN: ENOUGH. HOLD REC A SECOND: THIS INSTRUMENT'S PART OF THE LOOP IS WIPED."}, rtx_rec},
-    {8000, {"HOLD GLO ANYWHERE IN THE ROOM: THE QUICK MIX. FOUR BOTTOM KEYS FOR EACH INSTRUMENT: MUTE, SOLO, STOP, WIPE ITS LOOP. KNOB 1 TO 4: THE LEVELS. FX, SCL, ENV, LFO OR EDIT GOES STRAIGHT TO THAT ONE. LET GO AND IT IS GONE."}, rtx_quick},
+    {8000, {"HOLD GLO ANYWHERE IN THE ROOM: THE QUICK MIX. FOUR BOTTOM KEYS FOR EACH INSTRUMENT: MUTE, SOLO, STOP, WIPE ITS LOOP. KNOB 1 TO 4: THE LEVELS. FX, SEL, ENV, LFO OR EDIT GOES STRAIGHT TO THAT ONE. LET GO AND IT IS GONE."}, rtx_quick},
 };
 
 /* ---------------------------------------------------------------- the pool's */
@@ -417,7 +417,7 @@ static void rtutor_tick(int32_t dt)
 static void rt_icon(int32_t x, int32_t y, int icon, col_t c)   /* the control in use, at (x, y), about 36 across */
 {
     static const char *const KN[7] = {"KNOB 1", "KNOB 2", "KNOB 3", "KNOB 4", "SELECT", "PRESETS", "ALGORITHM"};
-    static const char *const BN[14] = {"OCT-", "OCT+", "FX", "SCL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC"};
+    static const char *const BN[14] = {"OCT-", "OCT+", "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC"};
     int32_t k;
     if (icon >= RTI_K1 && icon <= RTI_ALGO) {    /* a knob, turning one way and back */
         int32_t a = (tsin(rm.t, 30, 0) * 12000) >> 14;

@@ -13,7 +13,7 @@
  * What an instrument of the room is (ac_room.h): a small physical world of 16 parts, one to each key of the bottom
  * row, stepped a hundred times a second in whole numbers. A sound comes only when something in that world meets
  * something else. The firmware gives every instrument the same controls (KNOB 1-4 its four laws, SELECT a fifth,
- * PRESETS, ALGORITHM's layouts, SEQ's steady device, ARP, LFO, ENV, FX, SCL, EDIT, REC, the loop, the mixer, playing
+ * PRESETS, ALGORITHM's layouts, SEQ's steady device, ARP, LFO, ENV, FX, SEL, EDIT, REC, the loop, the mixer, playing
  * together), keeps and saves the layout and the laws, and shows the strip along the foot of the screen. The
  * instrument brings the names of those things, its world (init, step), its picture (draw, small), what its keys do,
  * its ready-made layouts, the sound of each of its voices, and its lesson.

@@ -1,0 +1,21 @@
+# O26 (Ben): SELECT while FX is held sets how often the latched effect fires: latched (every beat); held, SELECT one
+# step on: EVERY 8TH (its helper: three lines, the knob, the step, a meter; it stays half a second after the turn,
+# then slides out); held again, SELECT four steps back: EVERY 2 BARS; PRESETS alone picks the effect
+1000 btndown 2
+1800 btnup 2
+4000 btndown 2
+4200 enc 0 1
+4400 shot
+4600 btnup 2
+4650 shot
+4900 shot
+5100 shot
+9000 btndown 2
+9100 enc 0 -1
+9200 enc 0 -1
+9300 enc 0 -1
+9400 enc 0 -1
+9500 enc 6 1
+9700 shot
+9900 btnup 2
+16000 end

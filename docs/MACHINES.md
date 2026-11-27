@@ -175,7 +175,7 @@ MI_INSTRUMENT(mine) = { MI_MAGIC, MI_API, sizeof(my_t), 17, 1, 0, 0,     /* its 
 
 The rules are a machine's (no variables of its own, nothing of the firmware's by name, no C library), and so are the
 steps: add it to `MI_TWINS` in `ac_slots.h` and to `INSTRUMENTS` in `tools/mm_build.py`; play it with
-`INS=2 tests/run_arcave.sh NAME 4 11` (it stands in THE GEODE's place, SCL opens it) or in the browser build;
+`INS=2 tests/run_arcave.sh NAME 4 11` (it stands in THE GEODE's place, SEL opens it) or in the browser build;
 `python3 tools/mm_build.py` makes `build/machines/NAME.minst`.
 
 Change an instrument's kinds, knobs' ranges or layouts and it is another instrument to friends playing together (its
