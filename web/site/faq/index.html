@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FM-ARCAVE: questions</title>
-<meta name="description" content="Questions about FM-ARCAVE: how it is made (with Claude Code), whether it can harm an FM-1, the way back to the stock firmware, browsers, price, credits and licence.">
+<meta name="description" content="Questions about FM-ARCAVE: how it is made (with Claude Code), where its world comes from, open source, whether it can harm an FM-1, the way back to the stock firmware, browsers, price and how to keep in touch.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Silkscreen&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../site.css">
@@ -38,24 +38,30 @@ main{padding:clamp(36px,6vw,72px) 0 0}
   <p class="kicker">Questions</p>
   <h1>Questions and answers</h1>
   <p><span class="nw">What people ask about FM-ARCAVE: how it is made, what it does to an FM-1, and how to go back.</span></p>
-  <p class="draft">DRAFT FOR BEN: every sentence underlined like this is new wording, for Ben to read before this page goes up. The rest is his own, from the README and the site's pages (three of his sentences are marked too: a few words changed to fit here).</p>
+  <p class="draft">DRAFT FOR BEN: your three answers (made with AI, the world and its ideas, who made it) are in as you wrote them. Every sentence underlined like this is still new wording, for you to read before this page goes up; the Patreon link at the bottom is a placeholder.</p>
 </div>
 
 <div class="qa">
   <h2>How it is made</h2>
   <details open><summary>Is FM-ARCAVE made with AI?</summary><div class="a">
-    <p>FM-ARCAVE is made by one person, me, working with a great deal of Claude Code: I decide what the game is, play it and say what is wrong with it, and Claude writes most of the code, the tests and the pages from that.</p>
-    <p><span class="nw">Claude Code is Anthropic's AI for writing software.</span></p>
+    <p>FM-ARCAVE is made by one person, me, working with a great deal of Claude Code. I decide what the game is, play it on a real FM-1 and say what to change in order to make it a fun experience. Claude writes most of the code, the tests and the pages from that.</p>
+    <p>Claude Code is Anthropic's AI for writing software and I am not sponsored by them or any other business.</p>
+  </div></details>
+  <details><summary>Is it open source?</summary><div class="a">
+    <p><span class="nw">Yes. FM-ARCAVE is free software under the GPL-3.0 (version 3 only), and all of it is on <a href="https://github.com/mystic-arcave/FM-Arcave">GitHub</a>: the game, the emulator, this site and the tests. <a href="https://github.com/mystic-arcave/FM-Arcave/blob/main/LICENSING.md">LICENSING.md</a> says who made what.</span></p>
+    <p><span class="nw">It builds on other people's open work: <a href="https://github.com/zvenson/dinghy">Dinghy</a> by zvenson, the platform of <a href="https://github.com/hugelton/Felucca">Felucca</a> by Leo Kuroshita (Hügelton Instruments) as <a href="https://github.com/isod89/sloop-fm1">SLOOP</a> (isod89) has it, and for Bluetooth the Optimist stack (hdavid), JIANT FM (Juan Jiant) and Melodee (Kerem Kilic).</span></p>
+    <p><span class="nw">To build it you need Python 3 with Pillow, Emscripten for the browser build, Node for the tests and Docker for the FM-1 build; the README's <a href="https://github.com/mystic-arcave/FM-Arcave#building-it">Building it</a> has the commands. Change it as you like and share it: if you give someone a firmware built from it, give them its source too.</span> Build it, change it, make your own machine for the fourth ledge.</p>
   </div></details>
   <details><summary>Where do the world and its ideas come from?</summary><div class="a">
-    <p>The world and its ideas (Rock, the Hat, the cave of arcade machines, music you play by moving through a place) come from <b>Mystic Arcave</b>, the art installation game project I started in the fall of 2024. This firmware carries that world onto a small synth you can hold in your hands.</p>
-    <p>The Mystic Arcave began as an installation: a cave of glowing mushrooms projected large, where many players steer pet rocks from their phones, racing for mushrooms. FM-ARCAVE is the Arcave you can hold.</p>
+    <p>The world and its ideas (Rock, the Hat, the cave of arcade machines, music you play by moving through a place) come from "<b>Mystic Arcave</b>: the electric underground arcade", an ongoing art installation game project I started in the fall of 2024. This firmware carries that world onto a small synth you can hold in your hands.</p>
+    <p>The Mystic Arcave began as an installation: a cave of glowing mushrooms (hand crafted paper mushrooms with LEDs) and projection mapped on physical surfaces, where many players steer pet rocks from their phones, racing and collecting mushrooms.</p>
+    <p>I hand programmed the original Mystic Arcave game in TouchDesigner and until October 2026 that was the only game which existed for the world. Then I discovered the open source move around FM-1 and long story short I tried out vibecoding to see how much AI could optimize for its 2mb memory and 240x240 screen and now here we are.</p>
   </div></details>
   <details><summary>Is there any AI in the game itself?</summary><div class="a">
     <p><span class="nw">No. The game on the FM-1 is one small C program with no network connection: nothing in it asks an AI anything while you play.</span> The source is one small C program with no floating point, the same code on the FM-1, in this site's emulator and in the tests.</p>
   </div></details>
   <details><summary>Who made it?</summary><div class="a">
-    <p>FM-ARCAVE is by benjamuels (Mystic Arcave), from the Mystic Arcave installation, written with Claude Code. It is built on <a href="https://github.com/zvenson/dinghy">Dinghy</a> by zvenson, which carries the platform of <a href="https://github.com/hugelton/Felucca">Felucca</a> by Leo Kuroshita (Hügelton Instruments) as <a href="https://github.com/isod89/sloop-fm1">SLOOP</a> (isod89) has it. The rings and the dish are after UMBRA OBSCURA.</p>
+    <p>FM-Arcave is by me, Ben Samuels (benjamuels on socials). I work as a freelance post production artist, have kids and other hobbies but have been teaching myself game design on the side. This project is the first one where I feel like the vision in my mind came to life. I hope you enjoy it. FM-ARCAVE is built on <a href="https://github.com/zvenson/dinghy">Dinghy</a> by zvenson, which carries the platform of <a href="https://github.com/hugelton/Felucca">Felucca</a> by Leo Kuroshita (Hügelton Instruments) as <a href="https://github.com/isod89/sloop-fm1">SLOOP</a> (isod89) has it.</p>
     <p>FM-ARCAVE is not made or endorsed by M-VAVE.</p>
   </div></details>
 
@@ -74,7 +80,7 @@ main{padding:clamp(36px,6vw,72px) 0 0}
     <p><span class="nw">No.</span> <a href="../emu/">The emulator</a> is the firmware's own code built for the web, the FM-1 drawn around it; it keeps its own save in the browser.</p>
   </div></details>
 
-  <h2>Browsers, price, licence</h2>
+  <h2>Browsers, price, problems</h2>
   <details><summary>Which browsers does it work in?</summary><div class="a">
     <p>The installer updates an FM-1 over USB from Chrome or Edge, with the newest release.</p>
     <p><span class="nw">The emulator plays in any current browser, by keyboard, mouse or touch. Playing it with your FM-1 as the controller needs Web MIDI for USB (Chrome, Edge; Firefox asks for a permission) or Web Bluetooth (Chrome and Edge on a computer or Android; not Safari, and no browser on an iPhone or iPad). The page greys out what your browser cannot do and says why.</span></p>
@@ -82,12 +88,14 @@ main{padding:clamp(36px,6vw,72px) 0 0}
   <details><summary>Is it free?</summary><div class="a">
     <p>It is free software under GPL-3.0. <span class="nw">It costs nothing: the tickets in the game are earned by playing, never bought.</span></p>
   </div></details>
-  <details><summary>What is the licence?</summary><div class="a">
-    <p>Everything is GPL-3.0-only; <a href="https://github.com/mystic-arcave/FM-Arcave/blob/main/LICENSING.md">LICENSING.md</a> says who made what.</p>
-    <p>Build it, change it, make your own machine for the fourth ledge.</p>
-  </div></details>
   <details><summary>Where do I report a problem?</summary><div class="a">
     <p><span class="nw">On the project's <a href="https://github.com/mystic-arcave/FM-Arcave/issues">GitHub issues</a>: say which version (the settings' VERSION line) and what happened.</span></p>
+  </div></details>
+
+  <h2>Keep in touch</h2>
+  <!-- PLACEHOLDER for Ben: href="#patreon" is to become the Patreon page's address -->
+  <details open><summary>What if I want to connect with you?</summary><div class="a">
+    <p><span class="nw">I would love that! Come and join my free community on <a href="#patreon">Patreon</a>. It starts free: you can follow the development as it happens, try what is coming, and help shape what comes next. Say hello there any time.</span></p>
   </div></details>
 </div>
 </main>
