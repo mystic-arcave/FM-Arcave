@@ -440,6 +440,8 @@ static void rtopics_draw(void)
 {
     int32_t top = iclamp(rt.row - 4, 0, imax(0, rtl_n - 10)), k, own = rt.who < RI_N ? 1 + rtp_own_n(rt.who) : rtl_n - 1;
     col_t c = ri_col(rt.who);
+    AC_SIDES();                                  /* (the wide picture: the page cleared to the edges, its head's line and the
+                                                    foot's on across) */
     gclear(th->bg);
     TCH_COVER();                                 /* (touch: a topic tapped is watched; a drag up or down; the foot, HOME) */
     rm_head(rt.who < RI_N ? RD[rt.who]->name : "THE POOL", "HOW IT WORKS", c);
@@ -458,6 +460,7 @@ static void rtopics_draw(void)
     if (top > 0) gtextc(120, 13, "\xE2\x86\x91", th->mute, 1);
     if (top + 10 < rtl_n) gtextc(120, 199, "\xE2\x86\x93", th->mute, 1);
     grect(0, 206, AC_W, 34, th->bg); ghl(0, AC_W, 206, th->mute);
+    SIDE_RECT(206, 34, th->bg); SIDE_RECT(206, 1, th->mute);
     gfit(120, 213, 232, "SELECT: CHOOSE    " PB ": WATCH IT", th->text, ts(1, 2));
     gfit(120, 229, 232, "HOME: BACK", th->mute, 1);
     TCH_AT(0, 224, AC_W, 16, TCH_BTN, BTN_HOME);
@@ -471,6 +474,8 @@ static void rtutor_draw(void)
     char tag[20] = "HOW TO PLAY  1/8";
     col_t c = ri_col(rt.who);
     if (rt.list == 1) { rtopics_draw(); return; }
+    AC_SIDES();                                  /* (the wide picture: the instrument's own sides, as in the room; the caption's
+                                                    panel and its line on across) */
     st = &rt.steps[rt.step];
     s = lp_step(st->tx, rt.steps == RT_SHARED || rt.steps == RT_POOL ? 0 : RD[rt.who]->name);   /* (an instrument's own lesson: by its name too) */
     tw = rt.icon ? 172 : 228; k = gblock_h(tw, s, sc); nh = imin(k, 4 * TLH(sc));   /* (at most four lines: ALGORITHM scrolls the rest) */
@@ -492,6 +497,7 @@ static void rtutor_draw(void)
     }
     if (rq.demo) rq_draw(14);
     grect(0, y, AC_W, h, th->panel); ghl(0, AC_W, up ? y + h : y, c);
+    SIDE_RECT(y, h, th->panel); SIDE_RECT(up ? y + h : y, 1, c);
     gclip_y0 = y + 3; gclip_y1 = y + 5 + nh;
     gblock(6, y + 5 - rt.scroll, tw, s, th->text, sc, 0);
     gclip_y0 = 0; gclip_y1 = AC_H;

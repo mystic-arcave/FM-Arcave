@@ -511,13 +511,13 @@ static int mt_juice(int32_t step, int32_t u, uint32_t tm, mt_act_t *act, uint32_
         if (step == 4 && MJ_MOVE >= 0) gx = BX[0] + (BX[1] - BX[0]) * mt_ramp(MJ_MOVE, 0, 400) / 256;
         u = step == 3 ? (MJ_SERVE >= 0 ? 700 + MJ_SERVE : 0) : 1000;   /* (the ticket, GOOD: as the demo's, from the serve) */
     }
-    ghl(0, 240, 3, th->rim);
+    ghl(0, 240, 3, th->rim); SIDE_RECT(3, 1, th->rim);
     for (k = 0; k < 2; k++) { grect(BX[k] - 1, 3, 3, 3, th->rim); mt_tank(BX[k], k, k == 0 ? valve : 0); }
     if (valve) {                                 /* the stream, down to the glass */
         int32_t top = floor - 1 - (has ? jw_total(&g) * JW_UPX / 256 : 0), y;
         for (y = 26; y < top; y += 4) grect(BX[0] - (valve + 1) / 2 + ((tsin(tm, 90, y * 900) > 9000) ? 1 : 0), y, valve + 1, imin(4, top - y), JW_COL[0]);
     }
-    ghl(0, 240, floor + 1, th->rim);
+    ghl(0, 240, floor + 1, th->rim); SIDE_RECT(floor + 1, 1, th->rim);
     for (k = 0; k < 2; k++) if (!(has && iabs(gx - BX[k]) < 4)) { galpha(70); gbox(BX[k] - 9, floor - 3, 19, 3, th->mute); galpha(256); }
     if (has) {
         int32_t pop = mt_lv ? mt_ramp(MJ_POP, 0, 200) : step == 0 ? mt_ramp(u, 700, 900) : step == 4 ? mt_ramp(u, 200, 400) : 256;
@@ -630,6 +630,9 @@ static int mt_bloom(int32_t step, int32_t u, uint32_t tm, mt_act_t *act, uint32_
     if (step == 3) { w3 = mt_ramp(u, 0, 600); a3 = -16384 + (-16384 + 40000) * mt_ramp(u, 800, 2400) / 256; }
     if (mt_lv) { a1 = MB_A(0); a2 = MB_A(1); a3 = MB_A(2); w2 = step >= 2 ? 256 : 0; w3 = step == 3 ? 256 : 0; u = 100000; }   /* (none of the demo's spores) */
     galpha(140); for (k = 0; k < 18; k++) gp((int32_t)(ihash((uint32_t)k * 7u + 1u) % 240u), (int32_t)(ihash((uint32_t)k * 3u + 9u) % 76u), th->mute); galpha(256);
+#if AC_MX
+    galpha(140); for (k = 0; k < 24; k++) gp(side_at((uint32_t)k, 1901u), (int32_t)(ihash((uint32_t)k * 3u + 1909u) % 76u), th->mute); galpha(256);   /* (the sides' own) */
+#endif
     /* the garden: a flower for each spore caught so far in the loop */
     bloomed = mt_lv ? MB_BLOOM : step == 0 ? (u >= 2600) : step == 1 ? 1 + (u >= 1300) + (u >= 3000) : step == 2 ? 3 + (u >= 3000) : 4 + (u >= 3000);
     for (k = 0; k < bloomed; k++) {
@@ -745,6 +748,7 @@ static void mjo_front(int32_t ox, uint32_t tm)
     }
     /* the counter, the till on it: its screen lights as the button goes down, with the drink on it */
     grect(0, 150, AC_W, 90, th->panel); ghl(0, 240, 150, th->rim); ghl(0, 240, 152, th->mute);
+    SIDE_RECT(150, 90, th->panel); SIDE_RECT(150, 1, th->rim); SIDE_RECT(152, 1, th->mute);   /* (the counter on to the edges) */
     cx = 124 + ox;
     grect(cx - 18, 116, 37, 26, th->bg); gbox(cx - 18, 116, 37, 26, th->text); grect(cx - 3, 142, 7, 8, th->rim);
     ba = t >= 2900 && t < 4200 ? 256 : 0;
@@ -833,6 +837,8 @@ static void mtutor_draw(void)
     int blit = -1, bdown = -1;
     mt_act_t act[4];
     col_t c = th->caps[w * 2 % 5];
+    AC_SIDES(); SIDE_RECT(0, AC_H, th->bg);      /* (the wide picture: a page, plain to the edges; what the scene draws past
+                                                    its edges shows there, as the road's mushrooms; the device stays in the middle) */
     if (tp.phase == TP_END) { tp_end_card(MT_DEF[w].n, c, tm); tp_foot(3, tm); return; }
     TCH_AT(0, 0, AC_W, AC_H, TCH_IF(!live, TCH_SWIPE), TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_PLAY), 0));   /* (touch: while it is shown, a tap skips it, as PLAY) */
     mj_tkdx = 0;
@@ -866,7 +872,7 @@ static void mtutor_draw(void)
     gclip_y1 = AC_H;
     mt_mini(120);                                /* (before the overlay: the FM-1's own screen shows the game alone) */
     gclip_y1 = TU_SCENE_H; tp_overlay(40, c); gclip_y1 = AC_H;
-    if (!live && u < 250) { galpha(256 - u * 256 / 250); grect(0, 0, AC_W, TU_SCENE_H, th->bg); galpha(256); }   /* each demo fades in */
+    if (!live && u < 250) { galpha(256 - u * 256 / 250); grect(0, 0, AC_W, TU_SCENE_H, th->bg); SIDE_RECT(0, TU_SCENE_H, th->bg); galpha(256); }   /* each demo fades in */
     /* under the scene, a mark for each step (the machine is the one just left: the scene is all its own) */
     tp_pips(MT_DEF[w].n, TU_SCENE_H + 1, mt_watch_ms(w), c, tm);
     {   /* the step's line, under the scene, over the device; a second taking turns with it (CRYSTAL ROAD: a bar each) */

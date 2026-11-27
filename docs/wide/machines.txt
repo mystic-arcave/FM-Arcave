@@ -1,0 +1,19 @@
+# docs/wide: the machines (O17), one picture each, taken from a test's own script (tests/scripts) in the wide build at
+# margin 0, 93 (16:9) and 160 (21:9) by docs/wide/make.sh, framed by docs/wide/places.py (machines.txt).
+# DEFS: the test settings, comma-joined (CATCH=1 every note caught, MOD=n GLOW CAPS loaded into ledge n's slot, TVER=n
+# the loaded file's version: 1 is GLOW CAPS as built before MM_REV 2, without MMF_SIDES); -: none.
+# NAME           SCRIPT     STORY SCENE DEFS          MS     what it shows
+road-card        roaddemo   4     3     -             2000   # CRYSTAL ROAD's start card over its road: the land on past the road
+road             road       4     3     CATCH=1       9000   # SPORE DRIFT played: ground, hills, horizon, spores and mushrooms out to the edges
+road-roll        roadsongs  4     3     CATCH=1       129500 # ROLL ON: rock friends rolling along a second row, in the sides only
+road-night       roadsongs  4     3     CATCH=1       69500  # MYCELIUM NIGHTS: its threads run on into the sides, fireflies there too
+road-lesson      helprun    4     3     -             9000   # HOME in CRYSTAL ROAD: the page plain to the edges, the road's mushrooms past its edges
+juice            table      4     4     CATCH=1       4050   # JUICE WORKS: the cellar wall and its bubbles, the main pipe, the floor
+juice-order      juicehelp  4     4     -             900    # ORDER UP!: the order comes along the pipe out of the left side
+juice-front      help       4     4     -             2600   # JUICE WORKS' opening: the shop's counter on to the edges
+bloom-card       homebig    4     5     -             2000   # NIGHT BLOOM's start card: the garden at night, its lights and stars
+bloom            bloom4     4     5     CATCH=1       40000  # NIGHT BLOOM played: the night sky, faint lights far out, spores coming in through the sides
+bloom-lesson     helpbloom  4     5     -             5000   # HOME in NIGHT BLOOM: the page and its stars
+recask           recask     4     4     -             3000   # REC in a game: the game dimmed to the edges under the box
+glowcaps         glowcaps   4     3     MOD=1         5095   # GLOW CAPS (version 2, MMF_SIDES): its spores and ground on to the edges
+glowcaps-old     glowcaps   4     3     MOD=1,TVER=1  5095   # GLOW CAPS as built before (version 1): kept to the 240 columns, plain sides

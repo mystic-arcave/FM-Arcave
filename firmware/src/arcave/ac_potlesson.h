@@ -228,23 +228,28 @@ static void pl_draw(uint32_t tm)
     mt_act_t act[2];
     col_t c = th->caps[2];
     const char *s;
+    SIDE_RECT(0, AC_H, th->bg);                  /* (the wide picture: a page, plain to the edges, as the machines' lessons) */
     if (tp.phase == TP_END) { tp_end_card(PL_N, c, tm); return; }
     for (k = 0; k < 27; k++) mt_age[k] = -1;
     mt_lv = live; mt_hl = 0;
     pl_me = du.seat & 1; pl_fr = !pl_me; du.np = 2;
     n = pl_scene(step, u, live, tm, act, &lit);
+#if AC_MX
+    if (step == 0 || step >= 4) SIDE_RECT(0, TU_SCENE_H, th->bg);   /* (the wide picture: beside the half-size screens, the
+                                                    page plain; the scenes of the game's own size keep the well's rings) */
+#endif
     du = keep;
     TCH_COVER();                                 /* (touch: as the machines' lessons: the drawn FM-1; while shown, a tap skips) */
     TCH_AT(0, 0, AC_W, AC_H, TCH_IF(!live, TCH_SWIPE), TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_PLAY), 0));
     gclip_y1 = AC_H;
-    grect(0, TU_SCENE_H, AC_W, AC_H - TU_SCENE_H, th->bg);
+    grect(0, TU_SCENE_H, AC_W, AC_H - TU_SCENE_H, th->bg); SIDE_RECT(TU_SCENE_H, AC_H - TU_SCENE_H, th->bg);
     if (live) {                                  /* your turn: no hands; the key the player pressed goes down */
         n = 0;
         if (tp.evk >= 0 && tp.ev < 420) mt_age[mt_bit((int)tp.evk)] = tp.ev;
     }
     mt_mini(120);
     gclip_y1 = TU_SCENE_H; tp_overlay(40, c); gclip_y1 = AC_H;
-    if (!live && u < 250) { galpha(256 - u * 256 / 250); grect(0, 0, AC_W, TU_SCENE_H, th->bg); galpha(256); }
+    if (!live && u < 250) { galpha(256 - u * 256 / 250); grect(0, 0, AC_W, TU_SCENE_H, th->bg); SIDE_RECT(0, TU_SCENE_H, th->bg); galpha(256); }
     tp_pips(PL_N, TU_SCENE_H + 1, PL_MS[step], c, tm);
     s = TR(T_PL_1 + step);                       /* the step's line, large, under the scene */
     a = ts(2, 3);

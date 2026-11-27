@@ -110,6 +110,9 @@ static void gclip_xall(void) { gclip_x0 = vx0(); gclip_x1 = vx1(); }
 /* kept to the side x is in (no narrowing when x is on the stage) */
 static void gclip_side(int32_t x) { if (x < 0) gclip_x(vx0(), 0); else if (x >= AC_W) gclip_x(AC_W, vx1()); else gclip_xall(); }
 static void ac_wide(int32_t m) { ac_mx = iclamp(m, 0, AC_MX); gclip_xall(); fb_all = 1; }
+/* everything drawn moved this far along x (0 but while a scene draws a side as a screen of its own: the screen beside
+ * the stage, AC_W to the left or right, its own culls and all; ECHO STEPS, ac_duoplace.h) */
+static int32_t g_ox;
 #else
 #define gclip_x(a, b) ((void)0)
 #define gclip_xall() ((void)0)
@@ -132,6 +135,7 @@ static void gclear(col_t c)
 static inline void gp(int32_t x, int32_t y, col_t c)
 {
 #if AC_MX
+    x += g_ox;
     if (x >= gclip_x0 && x < gclip_x1 && y >= gclip_y0 && y < gclip_y1) {
         col_t *p = FBP(x, y);
 #else
@@ -146,6 +150,7 @@ static void ghl(int32_t x0, int32_t x1, int32_t y, col_t c)   /* x0 .. x1 - 1 */
     col_t *p;
     if (y < gclip_y0 || y >= gclip_y1) return;
 #if AC_MX
+    x0 += g_ox; x1 += g_ox;
     if (x0 < gclip_x0) x0 = gclip_x0;
     if (x1 > gclip_x1) x1 = gclip_x1;
     if (x0 >= x1 || !ga) return;
@@ -434,11 +439,28 @@ static int32_t gblock(int32_t x, int32_t y, int32_t w, const char *s, col_t c, i
 {
     return gtext_wrap(x, y + 2 * a, w, s, c, a, TLH(a), -1, align, 0, 1, 0, 0) * TLH(a);
 }
-/* a block centred at the foot of the screen, on a cleared strip (what is under it would spoil it); its top */
+/* (the wide picture) SIDE_RECT(y, h, c): rows y .. y + h - 1 across both sides, not the stage (a band behind words, a
+ * page's background, on to the picture's edges). AC_SIDES_BG(c): a page plain to the edges in c, and its sides drawn
+ * this frame (call it before what the page draws: whatever runs past the stage's edges then shows). Nothing on the FM-1 */
+#if AC_MX
+static void side_rect(int32_t y, int32_t h, col_t c) { grect(vx0(), y, -vx0(), h, c); grect(AC_W, y, vx1() - AC_W, h, c); }
+#define SIDE_RECT(y, h, c) side_rect(y, h, c)
+#define AC_SIDES_BG(c) (side_rect(0, AC_H, (c)), AC_SIDES())
+static uint8_t gfoot_framed;                     /* (a page whose sides are a frame of its own, the shop's shutters: its feet
+                                                    stay on the stage) */
+#else
+#define SIDE_RECT(y, h, c) ((void)0)
+#define AC_SIDES_BG(c) ((void)0)
+#endif
+/* a block centred at the foot of the screen, on a cleared strip (what is under it would spoil it); its top. (The wide
+ * picture: the strip runs on across the sides, as every band behind words does) */
 static int32_t gfoot(int32_t bottom, const char *s, col_t c, col_t bg, int32_t a)
 {
     int32_t h = gblock_h(232, s, a), y = bottom - h;
     grect(0, y - 2, AC_W, h + 3, bg);
+#if AC_MX
+    if (!gfoot_framed) side_rect(y - 2, h + 3, bg);
+#endif
     gblock(4, y, 232, s, c, a, 1);
     return y;
 }

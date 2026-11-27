@@ -16,6 +16,13 @@ static struct { uint8_t which, state; int32_t t, score, lives, combo, msg_t, fla
  * long, hb_rest set aside for so long yet, hb_al how much of it shows */
 static uint32_t best[4];                         /* the firmware's three; [MACH_MM]: the loaded machine's, while it is played */
 static uint8_t save_dirty;
+/* (the wide picture, docs/WIDE.md "The machines") a machine's screen is fixed at 240: its sides continue its own
+ * background, and play stays in the middle. SIDE_RECT(y, h, c) (ac_base.h since O19): rows y .. y + h - 1 across both
+ * sides, not the stage; SIDE_AT(i, n): the i-th of n things placed over the widest side (AC_MX), the odd ones right:
+ * where one stands does not hang on the margin, which only shows more or less of them (nothing on the FM-1) */
+#if AC_MX
+static int32_t side_at(uint32_t i, uint32_t salt) { int32_t d = (int32_t)(ihash(i * 13u + salt) * (uint32_t)AC_MX >> 16); return (i & 1u) ? AC_W + d : -1 - d; }
+#endif
 
 /* REC once in any game: a box over it, REC again to leave for the Arcave. stay: the game holds still under it, and
  * PLAY goes on (the machines); otherwise it runs on and the box goes by itself (UNDERSONG, on everyone's clock) */
@@ -24,7 +31,7 @@ static void rec_box_draw(int stay, uint32_t tm)
     int32_t a = ts(1, 2), h, h2, y, bh;
     while (a > 1 && gblock_h(184, TR(T_REC_AGAIN), a) > 120) a--;
     h = gblock_h(184, TR(T_REC_AGAIN), a); h2 = stay ? TLH(a) + 8 : 0; bh = h + h2 + 24; y = 120 - bh / 2;
-    if (stay) { galpha(150); grect(0, 0, AC_W, AC_H, th->bg); galpha(256); }
+    if (stay) { galpha(150); grect(0, 0, AC_W, AC_H, th->bg); SIDE_RECT(0, AC_H, th->bg); galpha(256); }
     TCH_COVER_IF(stay);                          /* (touch: the box, REC; its last line, PLAY) */
     TCH_AT(18, y, 204, bh, TCH_BTN, BTN_REC);
     TCH_AT(18, y + 6 + h, 204, bh - h - 6, TCH_IF(stay, TCH_BTN), BTN_PLAY);
@@ -72,7 +79,7 @@ static void mach_card(const char *name, col_t c)
     int32_t y, a = ts(1, 3), used, n = 0;
     if (mc.which == 2 && mc.state == MS_TITLE) {   /* (NIGHT BLOOM's start: its garden in colour, a shade behind the words only) */
         int32_t sh = 14 + 2 * ts(3, 4) + 5 * (tsz() ? 3 : 2) + 4 + 2 * TLH(ts(1, 3)), yy;
-        for (yy = 0; yy < sh + 24; yy++) { galpha(yy < sh ? 150 : 150 * (sh + 24 - yy) / 24); grect(0, yy, AC_W, 1, th->bg); }
+        for (yy = 0; yy < sh + 24; yy++) { galpha(yy < sh ? 150 : 150 * (sh + 24 - yy) / 24); grect(0, yy, AC_W, 1, th->bg); SIDE_RECT(yy, 1, th->bg); }
         galpha(256);
     } else gveil(th->bg, 24);
     TCH_COVER();                                 /* (touch: the card's own lines: PLAY's, HOME's, REC's) */
@@ -118,7 +125,7 @@ static void home_big_draw(uint32_t tm)
     bw = gtextw("HOME", u) + 6 * u; bh = 9 * u; th_ = gblock_h(tw, r, a);
     h = 12 + bh + 8 + th_ + 8;
     x = 120 - w / 2; y = 120 - h / 2 + rise;
-    galpha(al * 110 / 256); grect(0, 0, AC_W, AC_H, th->bg);   /* the card stays, dimmed under it */
+    galpha(al * 110 / 256); grect(0, 0, AC_W, AC_H, th->bg); SIDE_RECT(0, AC_H, th->bg);   /* the card stays, dimmed under it */
     galpha(al);
     grect(x, y, w, h, th->panel);
     TCH_AT(x, y, w, h, TCH_BTN, BTN_HOME);         /* (touch: the box is HOME) */
@@ -452,6 +459,64 @@ static void road_tick(int32_t dt)
 static const uint8_t GH_SCOL[JUKE_N] = {9, 3, 0, 4, 1, 2};   /* (9: the light of the dish, th->pad) */
 static col_t gh_song_col(uint32_t t) { t %= JUKE_N; return GH_SCOL[t] > 4 ? th->pad : th->caps[GH_SCOL[t]]; }
 static int32_t gh_floor_div(int32_t a, int32_t b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
+#if AC_MX
+/* (the wide picture) CRYSTAL ROAD's sides: the sky (sky_draw) and the far hills (far_layer) go on by themselves; here
+ * the rest of the land past the road's edges. Each is kept to its side: the stage is what margin 0 draws */
+static void road_sides_sky(uint32_t t, col_t sc, uint32_t tm)   /* the JUKEBOX SONG's stars, in the sides too */
+{
+    uint32_t i;
+    (void)sc;
+    if (t) return;
+    for (i = 0; i < 24u; i++) {
+        int32_t sx = side_at(i, 701u), sy = 8 + (int32_t)(ihash(i * 3u + 905u) % 60u), tw = ipulse(tm + i * 300u + 77u, 1400);
+        gclip_side(sx);
+        galpha(60 + tw * 3 / 4); gline(sx - 2, sy, sx + 2, sy, th->text); gline(sx, sy - 2, sx, sy + 2, th->text);
+    }
+    gclip_xall(); galpha(256);
+}
+static void road_sides_ground(col_t sc)          /* the ground on to the edges, the horizon's line in the song's colour */
+{
+    SIDE_RECT(GH_YH, AC_H - GH_YH, th->ground);
+    galpha(120); SIDE_RECT(GH_YH, 1, sc); galpha(256);
+}
+/* a second row of the song's things by the road, farther out, on the whole beats (the stage's own row is on the half
+ * beats): only ever in a side, coming in faintly at its edge so nothing is cut there */
+static void road_sides_row(int32_t now, int32_t b0, int32_t beat, uint32_t t)
+{
+    int32_t b, x, y, s;
+    for (b = b0 + 4; b >= b0 - 1; b--) {
+        int32_t z = 256 - (b * 96 - now) * 256 / GH_LOOK, u = ((b & 1) ? -1 : 1) * (600 + (int32_t)(ihash((uint32_t)b * 5u + 3u) % 90u)), d, a;
+        if (z < 8) continue;
+        gh_proj(u, z, &x, &y, &s);
+        d = iabs(x - 120) - 120;                 /* (how far into its side) */
+        if (d <= 8) continue;
+        a = imin(256, (d - 8) * 256 / 48);
+        gclip_side(x);
+        galpha((70 + imin(z, 300) / 2) * a / 256);
+        if (t == 2) gh_crystal(x, y, s * 7 / 8, th->caps[(uint32_t)(b + 2) % 5u], beat, 0, 0);
+        else if (t == 5 && !(b & 2)) prock_draw(x, y - 6 * s / 256 - beat * s / 1600, s, now * 500 * (u > 0 ? -1 : 1), 256);
+        else mush_draw(x, y, s * 200 / 256 + beat * s / 1800, th->caps[(uint32_t)(b + 2) % 5u], th->stem, beat);
+    }
+    gclip_xall(); galpha(256);
+}
+static void road_sides_air(int32_t now, uint32_t t, col_t sc, uint32_t tm)   /* SPORE DRIFT's spores, MYCELIUM NIGHTS' fireflies */
+{
+    uint32_t i;
+    if (t == 1)
+        for (i = 0; i < 16u; i++) {
+            int32_t x0 = side_at(i, 1101u), sy = 236 - (int32_t)(((uint32_t)now * 2u / 3u + i * 61u + 31u) % 236u), sx = x0 + (isin(sy * 300 + (int32_t)i * 4000) >> 11);
+            gclip_side(x0);
+            galpha(60 + (int32_t)(i & 3u) * 30); gdisc(sx, sy, 3, sc); galpha(256); gp(sx, sy, th->text);
+        }
+    if (t == 3)
+        for (i = 0; i < 12u; i++) {
+            int32_t x0 = side_at(i, 1301u), fx = x0 + (isin((int32_t)tm * 3 + (int32_t)i * 9000) >> 10), fy = 96 + (int32_t)(ihash(i * 9u + 1300u) % 90u) + (icos((int32_t)tm * 2 + (int32_t)i * 5000) >> 11);
+            gclip_side(x0);
+            galpha(ipulse(tm + i * 377u, 1700)); gdisc(fx, fy, 2, th->caps[2]); galpha(256);
+        }
+    gclip_xall(); galpha(256);
+}
+#endif
 /* the road and everything on it, for song t; play: 0 the road alone (behind a card) */
 static void road_scene(int32_t now, int play, uint32_t tm, uint32_t t)
 {
@@ -468,10 +533,16 @@ static void road_scene(int32_t now, int play, uint32_t tm, uint32_t t)
         }
         galpha(256);
     }
+#if AC_MX
+    road_sides_sky(t, sc, tm);
+#endif
     far_layer(now / 8, 0, 256, GH_YH - 20, 0, th->far1, th->fill);
     far_layer(now / 4, 0, 256, GH_YH - 6, 1, th->far2, th->fill);
     grect(0, GH_YH, 240, 240 - GH_YH, th->ground);
     galpha(120); ghl(0, 240, GH_YH, sc); galpha(256);
+#if AC_MX
+    road_sides_ground(sc);
+#endif
     if (t == 3)                                  /* MYCELIUM NIGHTS: glowing threads in the dark ground, either side of the road */
         for (i = 0; i < 6; i++) {
             int32_t side = (i & 1) ? 1 : -1, k, px = 0, py = 0;
@@ -512,6 +583,10 @@ static void road_scene(int32_t now, int play, uint32_t tm, uint32_t t)
         else mush_draw(x, y, s * 230 / 256 + beat * s / 1800, th->caps[(uint32_t)b % 5u], th->stem, beat);
     }
     galpha(256);
+#if AC_MX
+    road_sides_row(now, b0, beat, t);
+    road_sides_air(now, t, sc, tm);
+#endif
     if (t == 1)                                  /* SPORE DRIFT: spores drifting up through it all */
         for (i = 0; i < 16; i++) {
             int32_t sy = 236 - (int32_t)(((uint32_t)now * 2u / 3u + (uint32_t)i * 61u) % 236u), sx = (int32_t)(ihash((uint32_t)i * 11u) % 240u) + (isin(sy * 300 + i * 4000) >> 11);
@@ -580,6 +655,7 @@ static void road_scene(int32_t now, int play, uint32_t tm, uint32_t t)
             }
     }
     TCH_AT(0, GH_YH - 6, AC_W, GH_KB - GH_YH - 2, TCH_IF(play, TCH_ROAD), (uint32_t)L);   /* (touch: the road itself, lane by lane) */
+    SIDE_RECT(GH_KB - 4, AC_H - GH_KB + 4, th->bg);   /* (the keyboard's band on to the edges) */
     gh_kb(GH_KB, lit, dim & ~lit, play ? in.keys : 0, L);
 }
 static void gh_hud(int32_t now)
@@ -611,7 +687,7 @@ static void road_draw(void)
     int32_t now = gh.playing || mc.state == MS_PLAY ? gh_now() : (int32_t)(tr_now_q8() >> 8);
     if (!gh.L) gh_lanes(GH_LANES[gh_mode]);
     road_scene(now, mc.state == MS_PLAY, (uint32_t)mc.t, mc.state == MS_PLAY ? gh.track : mc.state == MS_OVER ? gh.track : mus_track);
-    if (mc.flash > 0) { galpha(mc.flash * 110 / 300); grect(0, 0, 240, 240, th->caps[0]); galpha(256); }
+    if (mc.flash > 0) { galpha(mc.flash * 110 / 300); grect(0, 0, 240, 240, th->caps[0]); SIDE_RECT(0, AC_H, th->caps[0]); galpha(256); }
     if (mc.state == MS_PLAY) gh_hud(now);
 }
 
@@ -977,6 +1053,24 @@ static void jw_glass_draw(int32_t x, int32_t y, int32_t hw, const jw_glass_t *g,
     gline(x - hw, y - h, x - hw, y, rim); gline(x + hw, y - h, x + hw, y, rim); ghl(x - hw, x + hw + 1, y, rim);
     for (k = 1; k <= JW_CAP; k++) ghl(x - hw + 1, x - hw + (k % 3 ? 3 : 5), y - 1 - k * JW_UPX, rim);   /* a mark to a part */
 }
+#if AC_MX
+/* (the wide picture) JUICE WORKS' sides: more of the cellar wall and its slow bubbles, the main pipe on to the edges
+ * with a joint and a bracket every 48 px (the floor's lines: juice_draw). The taps, glasses and keys stay in the middle */
+static void juice_sides(uint32_t tm)
+{
+    uint32_t k;
+    int32_t x;
+    for (k = 0; k < 14u; k++) {
+        int32_t q = (int32_t)((tm / 14u + k * 97u + 41u) % 260u), x0 = side_at(k, 1501u);
+        gclip_side(x0);
+        galpha(26); gdisc(x0 + (tsin(tm, 9, (int32_t)k * 7000 + 3000) >> 12), 250 - q, 3 + (int32_t)(k % 4u), JW_COL[(k + 1u) % 4u]);
+    }
+    gclip_xall(); galpha(256);
+    SIDE_RECT(16, 1, th->rim);
+    for (x = -24; x > vx0() - 4; x -= 48) { grect(x - 1, 13, 3, 7, th->rim); grect(x, 0, 1, 13, th->mute); }
+    for (x = AC_W + 23; x < vx1() + 4; x += 48) { grect(x - 1, 13, 3, 7, th->rim); grect(x, 0, 1, 13, th->mute); }
+}
+#endif
 static void juice_draw(void)
 {
     uint32_t tm = (uint32_t)mc.t;
@@ -988,6 +1082,9 @@ static void juice_draw(void)
     }
     galpha(256);
     ghl(0, 240, 16, th->rim);                    /* the main pipe the four tanks hang from */
+#if AC_MX
+    juice_sides(tm);
+#endif
     for (k = 0; k < 4; k++) {
         int32_t x = JW_X(k), v = jw.valve[k], top = JW_FLOOR;
         col_t c = JW_COL[k];
@@ -1026,6 +1123,7 @@ static void juice_draw(void)
         for (i = 0; i < 7; i++) gbox(x - 24 + i * 7, JW_FLOOR + 15, 6, 9, jw.has[k] ? c : th->mute);
     }
     ghl(0, 240, JW_FLOOR + 1, th->rim); ghl(0, 240, JW_FLOOR + 4, th->mute);
+    SIDE_RECT(JW_FLOOR + 1, 1, th->rim); SIDE_RECT(JW_FLOOR + 4, 1, th->mute);   /* (the floor on to the edges) */
     for (i = 0; i < JW_NTK; i++)                 /* the tickets: the drink as it should stand in the glass */
         if (jw.tk[i].on) {
             int32_t x = 60 + i * 60, left = jw.tk[i].t * 256 / jw.tk[i].life, sway = tsin(tm, 14, i * 20000) >> 13;
@@ -1047,7 +1145,7 @@ static void juice_draw(void)
         jw_glass_draw(jw.out_x, JW_FLOOR + (jw.out_ok ? -q * 40 / 500 : q * 30 / 500), 13, &jw.out, jw.out_ok ? th->pad : th->caps[0]);
         galpha(256);
     }
-    if (mc.flash > 0) { galpha(mc.flash * 110 / 300); grect(0, 0, 240, 240, th->caps[0]); galpha(256); }
+    if (mc.flash > 0) { galpha(mc.flash * 110 / 300); grect(0, 0, 240, 240, th->caps[0]); SIDE_RECT(0, AC_H, th->caps[0]); galpha(256); }
     if (mc.state == MS_PLAY && mc.t < 1900)      /* the start: ORDER UP!, from off the screen */
         say_box(TR(T_JW_ORDERUP), 112, imin(imin(256, mc.t * 256 / 200), (1900 - mc.t) * 256 / 300), tm);
     k = jw_hint_bay();
@@ -1237,13 +1335,41 @@ static void bloom_tick(int32_t dt)
 /* NIGHT BLOOM's start card: the garden at night in all its colours (the game itself stays dark, so the spores stand
  * out). A sky from deep blue to plum, four soft lights drifting in the rings' colours, the four rings with their petals
  * turning, spores of every colour curling in to them and bursting, and the game's own flower in the middle. */
+#if AC_MX
+/* (the wide picture) NIGHT BLOOM's sides: the garden's night goes on. Soft lights drifting far out in the rings'
+ * colours (on the start card as bright as its own four; in a game very faint, so a spore coming in through a side is
+ * never taken for one) and, on the start card, its twinkling stars. The rings, spores and flower stay in the middle */
+static void bloom_sides(uint32_t tm, int title)
+{
+    static const col_t GLOW[4] = {AC_RGB(255, 214, 40), AC_RGB(255, 80, 170), AC_RGB(40, 224, 96), AC_RGB(48, 112, 255)};
+    uint32_t k, i;
+    for (k = 0; k < 4u; k++) {                   /* two lights a side, 90 px and more out: they never reach the stage */
+        int32_t d = 90 + (int32_t)(ihash(k + 1700u) % 50u), r = title ? 66 : 54;
+        int32_t gx = ((k & 1u) ? AC_W + d : -1 - d) + ((tsin(tm, 3 + k, (int32_t)k * 11000) * 12) >> 14);
+        int32_t gy = 50 + (int32_t)(k / 2u) * 130 + ((tsin(tm, 4 + k, (int32_t)k * 7000) * 14) >> 14);
+        gclip_side(gx);
+        for (i = 0; i < 6u; i++) { galpha(title ? (th->dark ? 18 : 26) : (th->dark ? 7 : 10)); gdisc(gx, gy, r * (6 - (int32_t)i) / 6, GLOW[(k + 1u) % 4u]); }
+    }
+    gclip_xall();
+    if (title)
+        for (i = 0; i < 56u; i++) {              /* stars, twinkling, as thick as on the stage */
+            uint32_t h = ihash(i * 7u + 1703u);
+            galpha(90 + ((tsin(tm, 20 + (h & 15u), (int32_t)h) + 16384) >> 8));
+            gp(side_at(i, 1707u), (int32_t)((h >> 8) % 240u), th->dark ? HEXC(0xffffff) : HEXC(0x8a5aa0));
+        }
+    galpha(256);
+}
+#endif
 static void bloom_title_bg(uint32_t tm, int32_t beat)
 {
     static const col_t GLOW[4] = {AC_RGB(255, 214, 40), AC_RGB(255, 80, 170), AC_RGB(40, 224, 96), AC_RGB(48, 112, 255)};
     static const int16_t GL[4][3] = {{36, 74, 70}, {206, 70, 66}, {40, 196, 70}, {204, 190, 74}};
     int32_t y, k, i, cx = 120, cy = 126;
     col_t top = th->dark ? HEXC(0x0c0630) : HEXC(0xfff2d4), bot = th->dark ? HEXC(0x52125a) : HEXC(0xffc4e4);
-    for (y = 0; y < AC_H; y++) grect(0, y, AC_W, 1, mix565(top, bot, (uint32_t)(y * 32 / AC_H)));
+    for (y = 0; y < AC_H; y++) { grect(0, y, AC_W, 1, mix565(top, bot, (uint32_t)(y * 32 / AC_H))); SIDE_RECT(y, 1, mix565(top, bot, (uint32_t)(y * 32 / AC_H))); }
+#if AC_MX
+    bloom_sides(tm, 1);                          /* (the sides' own lights and stars, under the stage's) */
+#endif
     for (k = 0; k < 4; k++) {                    /* the four lights */
         int32_t gx = GL[k][0] + ((tsin(tm, 3 + k, k * 16000) * 12) >> 14), gy = GL[k][1] + ((tsin(tm, 4 + k, k * 9000) * 10) >> 14);
         for (i = 0; i < 6; i++) { galpha(th->dark ? 18 : 26); gdisc(gx, gy, GL[k][2] * (6 - i) / 6, GLOW[k]); }   /* (soft: six discs, each a little) */
@@ -1281,6 +1407,9 @@ static void bloom_draw(void)
     int32_t cx = 120, cy = 126, k, beat = 256 - imin(256, (int32_t)(now % 96u) * 256 / 50);
     if (mc.state == MS_TITLE) { bloom_title_bg((uint32_t)fm1_ms, 256 - imin(256, (int32_t)((tr_now_q8() >> 8) % 96u) * 256 / 50)); return; }
     sky_draw();
+#if AC_MX
+    bloom_sides(tm, 0);
+#endif
     for (i = 0; i < nb.nfl; i++) {               /* the garden so far: faint, flat little flowers (nothing like a spore's glow) */
         col_t c = NB_COL[nb.fl[i].c];
         int32_t x = nb.fl[i].x, y = nb.fl[i].y, s = 2 + ((tsin(tm, 20, (int32_t)i * 7000) + 16384) >> 14);
@@ -1325,7 +1454,7 @@ static void bloom_draw(void)
         const int16_t *t = NB_TAG[nb.rings - 1];
         nb_tag(t[0], t[1], t[2], t[3], t[4], (int)nb.rings - 1, imin(256, imin(nb.ring_t, NB_TAG_MS - nb.ring_t + 150) * 256 / 300), tm, 2);
     }
-    if (mc.flash > 0 && mc.msg == T_MISS && mc.msg_t > 0) { galpha(mc.flash * 110 / 300); grect(0, 0, 240, 240, th->caps[0]); galpha(256); }
+    if (mc.flash > 0 && mc.msg == T_MISS && mc.msg_t > 0) { galpha(mc.flash * 110 / 300); grect(0, 0, 240, 240, th->caps[0]); SIDE_RECT(0, AC_H, th->caps[0]); galpha(256); }
 }
 
 #include "ac_mmrun.h"
@@ -1424,6 +1553,7 @@ static int mach_tick(int32_t dt)
 }
 static void mach_draw(void)
 {
+    AC_SIDES();                                  /* (the wide picture: every machine fills its sides, a loaded one too: ac_mmrun.h) */
     if (mc.which == 0) { road_draw(); if (mc.state != MS_PLAY) gh_card(); }
     else {
         if (mc.which == 1) juice_draw(); else if (mc.which == 2) bloom_draw(); else mm_draw();

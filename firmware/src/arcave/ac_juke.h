@@ -267,6 +267,8 @@ static void lamp_draw(void)
 {
     int32_t cx = 120, cy = 116, i, k, agree = (lamp_eq(0, 1) ? 1 : 0) + (lamp_eq(1, 2) ? 1 : 0) + (lamp_eq(2, 3) ? 1 : 0);
     uint32_t tm = (uint32_t)lp.t;
+    AC_SIDES();                                  /* (the wide picture: the lamp's room, cleared to the edges; its light and
+                                                    the bloom into the dish run on into the sides) */
     if (lp.hint) { lamp_hint_draw(); return; }
     if (lp.skip && lp.skip_t < (LP_RINGS - 1) * LP_STAGGER + LP_GLIDE) agree = 0;
     gclear(th->bg);
@@ -906,6 +908,7 @@ static void dish_draw(void)
 {
     int32_t cx = 120, cy = 122, i, a16 = (ds.a * 10430) >> 8, k;
     uint32_t tm = (uint32_t)ds.t;
+    AC_SIDES();                                  /* (the wide picture: the dish's room, cleared to the edges) */
     gclear(th->bg);
     /* the dish: light on a tilted plate, dust riding it */
     for (i = 4; i >= 0; i--) {

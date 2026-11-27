@@ -108,16 +108,24 @@ static void gc_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
 {
     gc_t *s = st;
     int32_t now = (int32_t)c->beat_q8, i, k, ph = now & 255, beat = ph < 64 ? 64 - ph : 0;   /* beat: 64 on it, 0 a quarter on */
+    int32_t x0 = MM_VX0(c), x1 = MM_VX1(c);     /* (MMF_SIDES: the picture's edges; 0 and 240 on an FM-1) */
     a->alpha(256);
-    a->rect(0, 0, 240, 240, c->col[MMC_BG]);
+    a->rect(x0, 0, x1 - x0, 240, c->col[MMC_BG]);
     for (i = 0; i < 26; i++) {                   /* spores hanging in the dark, each breathing in its own time */
         uint32_t h = a->hash((uint32_t)i * 97u + 5u);
         a->alpha(40 + (a->sin((int32_t)(c->ms * 9u + h)) + 16384) * 60 / 32768);
         a->rect((int32_t)(h % 240u), (int32_t)((h >> 8) % 150u), 1, 1, c->col[MMC_CAP0 + i % 5]);
     }
+    for (i = 0; c->mx && i < 36; i++) {          /* (version 2) as many again in each side, placed over the widest side
+                                                    (160) so they stand still whatever c->mx is; the edges keep the rest out */
+        uint32_t h = a->hash((uint32_t)i * 89u + 1007u);
+        int32_t d = (int32_t)(h % 160u);
+        a->alpha(40 + (a->sin((int32_t)(c->ms * 9u + h)) + 16384) * 60 / 32768);
+        a->rect(i & 1 ? 240 + d : -1 - d, (int32_t)((h >> 8) % 150u), 1, 1, c->col[MMC_CAP0 + i % 5]);
+    }
     a->alpha(256);
-    a->rect(0, 206, 240, 34, c->col[MMC_PANEL]);
-    a->line(0, 206, 239, 206, c->col[MMC_RIM]);
+    a->rect(x0, 206, x1 - x0, 34, c->col[MMC_PANEL]);   /* the ground they stand in, on to the edges */
+    a->line(x0, 206, x1 - 1, 206, c->col[MMC_RIM]);
     for (i = 0; i < GC_NCAP; i++) {
         int32_t x = gc_x(i), y = gc_y(i), key = GC_KEY[i], r = 6, d = 9999, pop = s->pop_t[i] > 0 ? s->pop_t[i] : 0;
         mm_col_t col = c->col[MMC_ZONE0 + c->zone[key]];
@@ -162,8 +170,9 @@ static const uint8_t GC_SIGN[32] = {
     0x03, 0xC0, 0x03, 0xC0, 0x03, 0xC0, 0x03, 0xC0, 0x03, 0xC0, 0x07, 0xE0, 0x07, 0xE0, 0x00, 0x00,
 };
 MM_MACHINE(glowcaps) = {
-    MM_MAGIC, MM_API, sizeof(gc_t), 16, 1, 0, 0,
-    3, 5, 40, 0,                                 /* the fourth of the five colours; five hearts; a ticket for every 40 points */
+    MM_MAGIC, MM_API, sizeof(gc_t), 16, 2, 0, 0,   /* version 2 (2026-11-27): its sides in the browser's wide BIG SCREEN */
+    3, 5, 40, MMF_SIDES,                         /* the fourth of the five colours; five hearts; a ticket for every 40 points;
+                                                    it draws its sides */
     "GLOW CAPS", GC_HELP, GC_SIGN,
     gc_start, gc_tick, gc_draw,
 };

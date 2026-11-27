@@ -85,7 +85,8 @@ A machine goes over in pieces of 1 KiB, each answered (CC 79) before the next.
 Ben, 2026-11-27: "Machines and instruments going forward should have version numbers." Every machine and instrument
 has one, in its header (`ver`, beside its number). The rule, for both (also in `mm.h` and `mi.h`):
 
-- A whole number that only goes up. 1 is the first: GLOW CAPS and THE SPRING are version 1.
+- A whole number that only goes up. 1 is the first: THE SPRING is version 1; GLOW CAPS is version 2 (2026-11-27: it
+  draws its sides in the browser's wide BIG SCREEN).
 - A new number for any change a player could see, hear or keep: its game, its picture, its sound, its words, what it
   keeps in the save, an instrument's kinds, knobs' ranges or layouts. The same number always means the same bytes:
   the MACHINES page tells a slot's file from the catalogue's by number and version.
@@ -109,7 +110,7 @@ static void my_start(void *st, mm_ctx_t *c, const mm_api_t *a) { ... }   /* a ga
 static void my_tick(void *st, mm_ctx_t *c, const mm_api_t *a)  { ... }   /* a frame of the game */
 static void my_draw(void *st, mm_ctx_t *c, const mm_api_t *a)  { ... }   /* its picture, under the cards too */
 MM_MACHINE(mine) = { MM_MAGIC, MM_API, sizeof(my_t), 17, 1, 0, 0,   /* its number (16 is GLOW CAPS), its version */
-    2, 5, 40, 0,                                 /* its colour (0..4), hearts at the start, a ticket per 40 points */
+    2, 5, 40, MMF_SIDES,                         /* its colour (0..4), hearts at the start, a ticket per 40 points; it draws its sides (or 0) */
     "MY MACHINE", MY_HELP, MY_SIGN, my_start, my_tick, my_draw };
 ```
 
@@ -124,6 +125,13 @@ The rules, all of them checked by the build or by the firmware:
 - **On the beat.** `c->beat_q8` is the jukebox's clock, 256 a beat; it stands still while the game is held.
 - **Help in seven languages**, `help[0]` English; a language left 0 shows the English.
 - **A sign**, sixteen rows of sixteen dots, for its cabinet in the cave.
+- **Its sides, if it wants them** (`MM_REV` 2). The browser's BIG SCREEN can be wider than the FM-1 (docs/WIDE.md):
+  a machine whose header's flags say `MMF_SIDES` is told how far, `c->mx` (0..160; 0 on an FM-1), and may draw from
+  `MM_VX0(c)` to `MM_VX1(c) - 1`. Continue its own background there (a sky, a wall, a floor); play stays in the 240
+  columns, and those 240 must come out the same whatever `c->mx` is (the suite's wide check plays every script both
+  ways). A thing placed for the sides is placed over the widest side, 160, so it does not move when the window does
+  (GLOW CAPS' side spores). A machine without the flag (every one built before) is told 0, is kept to the 240 columns,
+  and its sides are plain, in its background colour.
 
 Then:
 
@@ -137,6 +145,13 @@ Then:
 
 **The API only grows.** A machine built for `MM_API` n runs on every firmware whose `MM_API` is n or more: new
 functions go at the end of `mm_api_t`, new facts at the end of `mm_ctx_t`, nothing is moved or removed.
+
+**`MM_REV`, the header's own revision**, goes up for something new a machine may use that every firmware already
+answers rightly, so no new `MM_API` is needed and the machine still runs on every FM-1 out there. `MM_REV` 2
+(2026-11-27): `c->mx` and `MMF_SIDES` took the two bytes that were spare and always 0 (`mm_ctx_t`'s after `tsize`,
+`mm_head_t`'s after `per_ticket`); an older firmware says 0 sides, which is right for an FM-1. `MM_API` stays 1 (raising
+it would have every FM-1 with 0.29 refuse new machines, and changed the FM-1's image). `MM_REV` is never in a file;
+a machine's source may test it (`#if MM_REV >= 2`).
 
 Machine numbers: 0 to 2 are the firmware's own; 16 GLOW CAPS; take the next free one for yours.
 

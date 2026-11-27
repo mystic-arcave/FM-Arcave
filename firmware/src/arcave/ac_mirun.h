@@ -79,7 +79,16 @@ static void mi_cols(int j)
 #define MI_OUT() do { if (--mi_depth == 0) bank_mark(0); mi_cur = was_; } while (0)
 static void mi_init_(int j) { MI_IN(j); h->init(w, c, &MI_HOST); MI_OUT(); }
 static void mi_step_(int j) { MI_IN(j); h->step(w, c, &MI_HOST); MI_OUT(); }
-static void mi_draw_(int j) { MI_IN(j); mi_cols(j); h->draw(w, c, &MI_HOST); galpha(256); MI_OUT();
+static void mi_draw_(int j) { MI_IN(j); mi_cols(j);
+#if AC_MX
+    gclip_x(0, AC_W);                            /* (the wide picture: an instrument from the bank knows only the 240 columns,
+                                                    as a machine without MMF_SIDES; the room's frame runs on beside it) */
+#endif
+    h->draw(w, c, &MI_HOST); galpha(256);
+#if AC_MX
+    gclip_xall();
+#endif
+    MI_OUT();
     /* (touch: a loaded instrument cannot name its places yet, so its picture is the keys, plainly: the top row along
        its top, the bottom row under it, left to right) */
     TCH_AT(0, 14, AC_W, 30, TCH_KEYS, TCHKS(1, 0, 0)); TCH_AT(0, 44, AC_W, RSTRIP_Y - 44, TCH_KEYS, TCHKS(0, 0, 0)); }

@@ -56,7 +56,7 @@ RELOC = 0x4C524D4D                             # "MMRL"
 
 # the catalogue: (file name, its number, its name, its version, a line about it)
 MACHINES = [
-    ("glowcaps", 16, "GLOW CAPS", 1,
+    ("glowcaps", 16, "GLOW CAPS", 2,             # 2 (2026-11-27): its sides in the wide BIG SCREEN (MMF_SIDES)
      "Sixteen caps, one for each key of the bottom row. A cap glows before its turn and a ring closes on it: press its "
      "key as they meet and it sings its note of the tune. On the beat, then faster."),
 ]

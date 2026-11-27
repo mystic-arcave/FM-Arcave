@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # docs/wide/make.sh's pictures of the places (docs/wide/places.txt): each place at 16:9 and 21:9 (NAME-16x9.png,
 # NAME-21x9.png), framed as sheet.py frames the opening, and a sheet of all of them at each (sheet-places-*.png) with
-# the FM-1's own picture beside it.
+# the FM-1's own picture beside it. A third argument names another list in the same form (machines.txt: the machines,
+# sheet-machines-*.png); a line's last word is its moment (ms).
 import os
 import sys
 from PIL import Image, ImageDraw
@@ -21,11 +22,12 @@ def framed(im, m, k=2):
     return c
 
 
+lst = sys.argv[3] if len(sys.argv) > 3 else "places.txt"
 places = []
-for line in open(os.path.join(os.path.dirname(__file__), "places.txt")):
+for line in open(os.path.join(os.path.dirname(__file__), lst)):
     line = line.split("#")[0].split()
     if line:
-        places.append((line[0], int(line[6])))
+        places.append((line[0], int(line[-1])))
 RATIO = {0: "fm1", 93: "16x9", 160: "21x9"}
 for m, tag in RATIO.items():
     rows = []
@@ -41,5 +43,6 @@ for m, tag in RATIO.items():
     y = 0
     for r in rows:
         sheet.paste(r, (0, y)); y += r.height + 8
-    sheet.save(f"{out}/sheet-places-{tag}.png")
-    print(f"{out}/sheet-places-{tag}.png", sheet.size)
+    kind = os.path.splitext(lst)[0]
+    sheet.save(f"{out}/sheet-{kind}-{tag}.png")
+    print(f"{out}/sheet-{kind}-{tag}.png", sheet.size)

@@ -1,0 +1,40 @@
+# UNDERSONG beside a friend who never misses (DUO=0), every note of yours caught (CATCH=1), and the friend gone part of
+# the way through POTION CHOIR (GONE=14000: not heard from after 14 s): the game stops for both, SOMEONE GONE says who,
+# crossed out (docs/WIDE.md: its veil and red bars across the whole picture). No key touched after 13.4 s.
+# (POTION CHOIR's card: PLAY skips the opening, then each of the lesson's six steps, then ALL DONE)
+500 shot
+900 btn 12
+1300 shot
+1700 btn 12
+1800 btn 12
+1900 btn 12
+2000 btn 12
+2100 btn 12
+2100 shot
+2200 btn 12
+2300 btn 12
+2400 btn 12
+2500 btn 12
+3300 shot
+4200 shot
+5000 btn 12
+5700 btn 12
+6400 btn 12
+7100 btn 12
+7500 shot
+7800 btn 12
+8500 btn 12
+9200 btn 12
+9900 btn 12
+10600 btn 12
+11300 btn 12
+12000 btn 12
+12700 btn 12
+13000 shot
+13400 btn 12
+15000 shot
+16800 shot
+17500 shot
+19000 shot
+21000 shot
+22000 end

@@ -276,6 +276,12 @@ firmware itself compiled to WebAssembly, the FM-1 drawn around it; it keeps its 
 - **COMPUTER KEYS:** the computer's two bottom rows of letters are the FM-1's two rows of keys, every key and button
   labelled with its own.
 - **BIG SCREEN:** the game fills the window, its knobs (all but MASTER) beside it and its keys and buttons below.
+- **The wide screen:** in a window wider than it is tall, BIG SCREEN (and FULL SCREEN) draws the picture wider too, up
+  to 21:9, with what an FM-1's square screen cannot show at its left and right: more of the course, the cave and the
+  music room, each machine's and UNDERSONG's land and sky going on, menus and pages on their own background to the
+  edges. The middle 240 columns are what an FM-1 shows, pixel for pixel, and the sides change only the picture, never
+  the game, so a wide browser and an FM-1 play UNDERSONG together in step. An upright phone stays square. None of it is
+  in the FM-1's build ([docs/WIDE.md](docs/WIDE.md)).
 - **Stir the plate:** hold the mouse button or a finger down and move along the keys: each key you come onto plays,
   on the drawn FM-1 and on the big screen alike, every finger on its own.
 - **Touch the screen:** a finger or the mouse on the game's own picture plays it. Tap what is drawn (a word naming a

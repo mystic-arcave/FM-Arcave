@@ -48,6 +48,9 @@ static void mm_fill(int32_t dt)
     for (i = 0; i < 5u; i++) mb.col[MMC_CAP0 + i] = th->caps[i];
     for (i = 0; i < 4u; i++) mb.col[MMC_ZONE0 + i] = PF_KEYCOL[i];
     c->col = mb.col; c->zone = KEY_ZONE; c->keep = ms.rec[mb.cur].keep;
+#if AC_MX
+    c->mx = (uint8_t)(mm_h()->flags & MMF_SIDES ? ac_mx : 0);   /* (MM_REV 2: the sides, to a machine that draws them) */
+#endif
 }
 static void mm_wipe(void) { uint32_t i, n = mm_h()->state; for (i = 0; i < n && i < MM_STATE_MAX; i++) mm_state[i] = 0; }
 /* walked up to: its RAM zero (its picture is drawn under the start card), its best score from what is kept for it */
@@ -80,7 +83,16 @@ static void mm_tick(int32_t dt)
 static void mm_draw(void)
 {
     mm_fill(0);
+#if AC_MX
+    /* (the wide picture) the sides plain in the machine's background first; a machine that does not say MMF_SIDES (every
+       one built before MM_REV 2) is kept to the 240 columns, so they stay so whatever it draws */
+    galpha(256); SIDE_RECT(0, AC_H, th->bg);
+    if (!(mm_h()->flags & MMF_SIDES)) gclip_x(0, AC_W);
+#endif
     mm_h()->draw(mm_state, &mb.c, &MM_HOST);
+#if AC_MX
+    gclip_xall();
+#endif
     galpha(256);
     /* (touch: a loaded machine cannot name its places yet, so its picture is the keys, plainly: the top row along its
        top, the bottom row below it, left to right) */
@@ -98,7 +110,7 @@ static void mm_help_draw(void)
     const char *s = lang < LG_KNOWN ? h->help[lang] : 0;
     int32_t a = ts(2, 3), y;
     if (!s) s = TRE(h->help[0]);                 /* (a language it has no text for: the pack's, for its English) */
-    galpha(256); grect(0, 0, AC_W, AC_H, th->bg);
+    galpha(256); grect(0, 0, AC_W, AC_H, th->bg); SIDE_RECT(0, AC_H, th->bg);   /* (a page: plain to the edges) */
     TCH_COVER(); TCH_AT(0, 0, AC_W, AC_H, TCH_BTN, BTN_HOME);   /* (touch: a tap puts the words away, as HOME; the foot, REC) */
     TCH_AT(0, 236 - TLH(ts(1, 2)), AC_W, TLH(ts(1, 2)) + 4, TCH_BTN, BTN_REC);
     y = 12 + 2 * ts(2, 3);

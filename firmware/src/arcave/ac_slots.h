@@ -24,6 +24,14 @@
 #include "mi.h"
 #define MB_NSLOT (MM_NSLOT + MI_NSLOT)           /* the bank's slots: the ledges', then the room's places' */
 
+/* (tests) the version a loaded file says: TVER=n (AC_TEST_VER) for both kinds, else GLOW CAPS' (2) and THE SPRING's (1) */
+#ifdef AC_TEST_VER
+#define AC_TEST_MVER AC_TEST_VER
+#define AC_TEST_IVER AC_TEST_VER
+#else
+#define AC_TEST_MVER 2
+#define AC_TEST_IVER 1
+#endif
 #ifndef MM_XIP
 #include "../../machines/glowcaps.c"
 static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps};
@@ -127,6 +135,10 @@ static void mb_check(uint32_t i)
 #else
     for (k = 0; k < sizeof MM_TWINS / sizeof MM_TWINS[0]; k++) if (MM_TWINS[k]->id == mb.id[i]) mb.h[i] = MM_TWINS[k];
     if (!mb.h[i]) return;
+#if defined AC_TEST_MOD && AC_TEST_MVER < 2      /* (tests: TVER=0 or 1, GLOW CAPS as it was before version 2: without
+                                                    MMF_SIDES, as every machine built before MM_REV 2) */
+    if (mb.h[i] == &mm_machine_glowcaps) { static mm_head_t old; old = mm_machine_glowcaps; old.flags = 0; mb.h[i] = &old; }
+#endif
 #endif
     mb.st[i] = MBS_OK;
 }
@@ -349,15 +361,12 @@ static const char *mb_ver_str(uint32_t b)
     s[n] = 0;
     return s;
 }
-#ifndef AC_TEST_VER
-#define AC_TEST_VER 1                            /* (tests: TVER=0, the file as one from before versions) */
-#endif
 #ifdef AC_TEST_MOD                               /* (tests) GLOW CAPS as if loaded into slot AC_TEST_MOD - 1: a header and no code */
 static void mb_test_load(void)
 {
     static uint8_t img[40];
     uint32_t i, c;
-    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, (uint8_t)MM_API, 0, 0, 0, 16, 0, AC_TEST_VER, 0};
+    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, (uint8_t)MM_API, 0, 0, 0, 16, 0, AC_TEST_MVER, 0};
     for (i = 0; i < 12u; i++) img[i] = HEAD[i];
     img[12] = sizeof img;
     c = ~mm_crc_run(mm_crc_run(0xFFFFFFFFu, img, 16), img + MM_HEAD, sizeof img - MM_HEAD);
@@ -371,7 +380,7 @@ static void ib_test_load(void)
 {
     static uint8_t img[40];
     uint32_t i, c, b = MM_NSLOT + AC_TEST_INS - 1u;
-    static const uint8_t HEAD[12] = {0x4D, 0x49, 0x4E, 0x53, (uint8_t)MI_API, 0, 0, 0, 16, 0, AC_TEST_VER, 0};
+    static const uint8_t HEAD[12] = {0x4D, 0x49, 0x4E, 0x53, (uint8_t)MI_API, 0, 0, 0, 16, 0, AC_TEST_IVER, 0};
     for (i = 0; i < 12u; i++) img[i] = HEAD[i];
     img[12] = sizeof img;
     c = ~mm_crc_run(mm_crc_run(0xFFFFFFFFu, img, 16), img + MM_HEAD, sizeof img - MM_HEAD);

@@ -81,6 +81,7 @@ static int32_t sheet_pars(const int *ids, int32_t n, int32_t y, int draw, int he
 static void sheet_page(const char *name, col_t nc, const int *ids, int32_t n, int heads)
 {
     int32_t fa = ts(1, 2), st = ts(2, 3), used, top, bot, h;
+    AC_SIDES_BG(0);                              /* (the wide picture: black to the edges, its two rules on across) */
     grect(0, 0, AC_W, AC_H, 0);
     used = gfit(120, 4 + 2 * st, 232, name, nc, st);
     top = 4 + 2 * st + 5 * used + 7;
@@ -93,6 +94,7 @@ static void sheet_page(const char *name, col_t nc, const int *ids, int32_t n, in
     }
     bot -= 5;
     grect(0, top - 4, AC_W, 1, th->mute); grect(0, bot + 2, AC_W, 1, th->mute);
+    SIDE_RECT(top - 4, 1, th->mute); SIDE_RECT(bot + 2, 1, th->mute);
     h = sheet_pars(ids, n, 0, 0, heads);
     sh.max = imax(sh.max > 0 ? 1 : 0, h - (bot - top));   /* (once it scrolls it goes on scrolling: the hint's own line took room) */
     sh.scroll = iclamp(sh.scroll, 0, sh.max);
@@ -113,8 +115,8 @@ static void sheet_row(int32_t y, const char *lab, const char *val, col_t c)
 }
 static void sheet_draw(void)
 {
-    AC_SIDES_OFF();                              /* (the wide picture: black sides, not the scene under the sheet) */
-    TCH_COVER();                                 /* (touch: over the game, only the sheet) */
+    TCH_COVER();                                 /* (touch: over the game, only the sheet; the wide picture: each page fills its
+                                                    sides itself, the scores veil the scene's with the stage) */
     /* (touch: the effects' page, a tap returns (HOME) and a drag up or down moves it; the scores, a tap closes (PLAY)
        and a swipe turns to CRYSTAL ROAD's page and back) */
     TCH_AT(0, 0, AC_W, AC_H, TCH_IF(sh.on == SH_FX, TCH_ENC), TCHEB(ENC_KNOB1, 4, TCHE_V, BTN_HOME));
@@ -266,6 +268,84 @@ static void fx_input(int32_t dt)
         led_btn_want |= 1u << BTN_FX;
     }
 }
+#if AC_MX
+/* (the wide picture) FX over the whole picture: the stage's own code stays as it was (rule 1), and each side gets the same
+ * effect after it, on the same grid; a row moved goes round within its own side, as the stage's goes round within the
+ * stage */
+static void fx_rotate_sides(int32_t y, int32_t d, uint32_t s)
+{
+    static col_t row[AC_MX];
+    int32_t k, x, w = ac_mx, dd;
+    if (!w) return;
+    for (k = 0; k < 2; k++) {
+        col_t *p = k ? FBP(AC_W, y) : FBP(-w, y);
+        dd = ((d % w) + w) % w;
+        if (!dd) continue;
+        for (x = 0; x < w; x++) row[(x + dd) % w] = p[x];
+        for (x = 0; x < w; x++) p[x] = s >= 32u ? row[x] : mix565(p[x], row[x], s);
+    }
+}
+static int32_t fx_fl(int32_t x, int32_t b) { return x - (((x % b) + b) % b); }   /* x down to a multiple of b (below 0 too) */
+static void fx_sides(int32_t u, int32_t p, int32_t q, int32_t m2, int32_t m3, uint32_t s32, uint32_t sa)
+{
+    int32_t x, y, k, x0 = vx0(), x1 = vx1();
+    if (!ac_mx) return;
+    switch (fxs.kind) {
+    case 2: {                                    /* mosaic: the same blocks, on the stage's grid */
+        int32_t pp = (p * m2 / 100) % 256, b = 2 + (pp < 128 ? pp : 256 - pp) * m3 / 1000;
+        for (y = 0; y < AC_H; y++)
+            for (x = x0; x < x1; x++) {
+                col_t c;
+                if (x == 0) x = AC_W;
+                if (x >= x1) break;
+                c = *FBP(fx_fl(x, b), y - y % b);
+                *FBP(x, y) = s32 >= 32u ? c : mix565(*FBP(x, y), c, s32);
+            }
+        break;
+    }
+    case 3: {                                    /* the bands: on across, the same stripes */
+        int32_t bw = imax(4, 28 * m3 / 100);
+        for (y = 0; y < AC_H; y++)
+            for (x = x0; x < x1; x++) {
+                col_t *px;
+                if (x == 0) x = AC_W;
+                if (x >= x1) break;
+                px = FBP(x, y);
+                *px = mix565(*px, th->caps[((x + y + u / 3 * m2 / 100 + 5 * bw * 64) / bw) % 5], (uint32_t)(14 * q / 256) * FXK_STR / 100u);
+            }
+        break;
+    }
+    case 5:                                      /* the mirror: the left side onto the right once the whole frame is mirrored;
+                                                    the top on the bottom across the sides too */
+        if (FXK_Q2 <= 50) {
+            if ((AC_W / 2) * imin(100, FXK_Q3 * 2) / 100 >= AC_W / 2)
+                for (y = 0; y < AC_H; y++)
+                    for (x = x0; x < 0; x++) { col_t *d = FBP(AC_W - 1 - x, y); *d = s32 >= 32u ? *FBP(x, y) : mix565(*d, *FBP(x, y), s32); }
+        } else {
+            int32_t wm = imax(1, (AC_W / 2) * imin(100, FXK_Q3 * 2) / 100);
+            for (y = AC_H / 2 - wm; y < AC_H / 2; y++)
+                for (x = x0; x < x1; x++) {
+                    col_t *d;
+                    if (x == 0) x = AC_W;
+                    if (x >= x1) break;
+                    d = FBP(x, AC_H - 1 - y); *d = s32 >= 32u ? *FBP(x, y) : mix565(*d, *FBP(x, y), s32);
+                }
+        }
+        break;
+    case 11: {                                   /* the confetti: as thick again over each side, kept to it */
+        int32_t n = iclamp(44 * m2 / 100, 8, 88) * AC_MX / 240, sz = imax(1, 3 * m3 / 100);
+        for (k = 0; k < n; k++) {
+            int32_t cx = side_at((uint32_t)k, fxs.seed + 777u), sp = 180 + (int32_t)(ihash(fxs.seed + 350u + (uint32_t)k) % 200u);
+            int32_t cy = -10 + sp * u / FX_MS + (isin(u * 200 + k * 9000) >> 12);
+            gclip_side(cx);
+            galpha(imin(256, q * 2) * (int32_t)sa / 256); grect(cx + (isin(u * 120 + k * 5000) >> 11), cy, sz + (k & 1), sz + (k & 1), th->caps[k % 5]);
+        }
+        galpha(256); gclip_xall();
+        break;
+    }
+    }
+}
+#endif
 /* a row moved d to the right (what leaves comes back in), mixed over the row as it was by the strength (0..32) */
 static void fx_rotate_row(int32_t y, int32_t d, uint32_t s)
 {
@@ -276,6 +356,9 @@ static void fx_rotate_row(int32_t y, int32_t d, uint32_t s)
     for (x = 0; x < AC_W; x++) fx_row[(x + d) % AC_W] = p[x];
     if (s >= 32u) for (x = 0; x < AC_W; x++) p[x] = fx_row[x];
     else for (x = 0; x < AC_W; x++) p[x] = mix565(p[x], fx_row[x], s);
+#if AC_MX
+    fx_rotate_sides(y, d, s);
+#endif
 }
 static void fx_tab(int32_t side, int32_t y, const char *name, const char *what, int32_t v, int32_t t)   /* a helper at an edge */
 {
@@ -371,7 +454,7 @@ static void fx_apply(int32_t dt)                 /* after the scene is drawn, be
         galpha(256);
         break;
     }
-    default: {                                   /* confetti falling */
+    default: {                                   /* confetti falling (11) */
         int32_t n = iclamp(44 * m2 / 100, 8, 88), sz = imax(1, 3 * m3 / 100);
         for (k = 0; k < n; k++) {
             int32_t cx = (int32_t)(ihash(fxs.seed + (uint32_t)k) % 240u), sp = 180 + (int32_t)(ihash(fxs.seed + 50u + (uint32_t)k) % 200u);
@@ -382,6 +465,9 @@ static void fx_apply(int32_t dt)                 /* after the scene is drawn, be
         break;
     }
     }
+#if AC_MX
+    fx_sides(u, p, q, m2, m3, s32, sa);
+#endif
     if (FXK_GLITCH) {                            /* ALGORITHM: torn rows, and a colour gone from a band, more as it goes up */
         uint32_t g = fxs.seed ^ (uint32_t)(u / 60), n = (uint32_t)FXK_GLITCH / 8u + 1u, i;
         for (i = 0; i < n; i++) {
@@ -390,6 +476,9 @@ static void fx_apply(int32_t dt)                 /* after the scene is drawn, be
             for (y = y0; y < y0 + h && y < AC_H; y++) {
                 fx_rotate_row(y, dx * FXK_GLITCH / 100, 32);
                 if (FXK_GLITCH > 40 && (i & 1u)) for (x = 0; x < AC_W; x++) *FBP(x, y) &= (col_t)((i & 2u) ? 0x07FFu : 0xF81Fu);
+#if AC_MX
+                if (FXK_GLITCH > 40 && (i & 1u)) for (x = vx0(); x < vx1(); x++) if (x < 0 || x >= AC_W) *FBP(x, y) &= (col_t)((i & 2u) ? 0x07FFu : 0xF81Fu);
+#endif
             }
         }
     }

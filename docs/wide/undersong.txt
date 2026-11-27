@@ -1,0 +1,20 @@
+# docs/wide: UNDERSONG (O18), one picture each, taken from a test's own script (tests/scripts) in the wide build at
+# margin 0, 93 (16:9) and 160 (21:9) by docs/wide/make.sh, framed by docs/wide/places.py (undersong.txt).
+# DEFS: the test settings, comma-joined (DUO=n a friend who never misses, n chapters in; CATCH=1 every note of yours
+# caught; AT=X:Y with SCENE 9: Rock starts in the cave there); -: none.
+# NAME           SCRIPT        STORY SCENE DEFS             MS     what it shows
+us-wait          well          4     9     AT=246:380       17300  # waiting for a friend, falling down the well: the rings that have gone past, on out
+us-menu          duo           4     10    DUO=0,CATCH=1    500    # the list: the well's rings rising, on into the sides
+us-potion-well   duolesson     4     10    DUO=0            1500   # POTION CHOIR's opening: down the well, its bricks on into the sides
+us-potion-open   duolesson     4     10    DUO=0            9300   # the choir's cavern: the roof, its stalactites, the ledge and the floor on
+us-potion-lesson duolesson     4     10    DUO=0            19800  # POTION CHOIR's lesson: the page plain to the edges
+us-potion        duo           4     10    DUO=0,CATCH=1    17000  # POTION CHOIR played: the well's rings (nothing to pour on in a side)
+us-road          duosong       4     10    DUO=4,CATCH=1    20000  # TWIN ROAD: the road wider than the stage, fields, furrows, bands and crystals beside it
+us-echo-open     duoecho       4     10    DUO=2,CATCH=1    11900  # ECHO STEPS' opening: the grotto and the chasm, more of the cave
+us-echo          duo           4     10    DUO=0,CATCH=1    122281 # ECHO STEPS played: the chasms before and after, their ledges, stones, mushrooms
+us-rally-open    duorallyplace 4     10    DUO=3,CATCH=1    4400   # NOTE RALLY's opening: the corridor's rings, lamps and floor on
+us-rally         duo           4     10    DUO=0,CATCH=1    216801 # NOTE RALLY played: the giant's hall, its pillars and floor on
+us-voice-open    duovoice      4     10    DUO=0,CATCH=1    4500   # ONE VOICE's opening: the pool on the right, the shore and its mushrooms on the left
+us-voice         duovoice      4     10    DUO=0,CATCH=1    39000  # ONE VOICE played: the tunnel's walls and ribs on
+us-finale        duo           4     10    DUO=0,CATCH=1    268081 # the story told: notes rising out of the well, in the sides too
+us-rockoff       duo           4     10    DUO=0,CATCH=1    278881 # ROCK-OFF: the line the notes are played on, on to the edges

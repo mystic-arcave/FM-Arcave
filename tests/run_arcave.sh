@@ -27,6 +27,7 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$TSIZE" ] && D="$D -DAC_TEST_TSIZE=$TSIZE"   # TSIZE=0|1|2: the text size (default: medium, 1)
 [ -n "$DUO" ] && D="$D -DAC_TEST_DUO=$DUO"       # DUO=0..4: UNDERSONG with a friend who never misses, that many chapters in
 [ -n "$NP" ] && D="$D -DAC_TEST_NP=$NP"          # NP=3: with DUO, two such friends (UNDERSONG for three)
+[ -n "$GONE" ] && D="$D -DAC_TEST_GONE=$GONE"    # GONE=ms: with DUO, the friends not heard from after that moment (someone gone)
 [ -n "$AT" ] && D="$D -DAC_TEST_X=${AT%,*} -DAC_TEST_Y=${AT#*,}"   # AT=X,Y: with SCENE 9, Rock starts in the cave there
 [ -n "$TICKETS" ] && D="$D -DAC_TEST_TICKETS=$TICKETS"   # TICKETS=n: that many tickets in the pocket
 [ -n "$DONE" ] && D="$D -DAC_TEST_DONE=$DONE"   # DONE=bits: machines a round has been finished on (1 CRYSTAL ROAD, 2 JUICE WORKS, 4 NIGHT BLOOM)

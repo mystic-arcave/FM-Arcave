@@ -481,6 +481,7 @@ static void shop_draw(void)
 #if AC_MX
     AC_SIDES();                                  /* (the wide picture: the shop's shutters, folded back into the sides) */
     shop_sides();
+    gfoot_framed = 1;                            /* (its feet stay on the stage, between the shutters; pu_draw clears it) */
 #endif
     /* the head: UPGRADES, and the pocket */
     gtext(6, 5, TR(T_SHOP), th->caps[3], gtextw(TR(T_SHOP), 2) > 120 ? 1 : 2);
@@ -587,7 +588,8 @@ static __attribute__((noinline)) int pu_tick(int32_t dt)
 }
 static __attribute__((noinline)) void pu_draw(void)
 {
-    AC_SIDES_OFF();                              /* (the wide picture: black sides, not the scene under the page) */
+    AC_SIDES_BG(th->bg);                         /* (the wide picture: each page plain to the edges; the shop draws its shutters
+                                                    over that, the hello's confetti flies on into the sides) */
     TCH_COVER();                                  /* (touch: over the game, only the profile's screens) */
     switch (pu.on) {
     case PU_NAME: name_draw(); break;
@@ -595,4 +597,7 @@ static __attribute__((noinline)) void pu_draw(void)
     case PU_CARD: card_draw(); break;
     case PU_SHOP: shop_draw(); break;
     }
+#if AC_MX
+    gfoot_framed = 0;
+#endif
 }

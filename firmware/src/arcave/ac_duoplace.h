@@ -38,7 +38,7 @@ static void dw_title(int32_t t, int32_t t0, int mission, col_t c)
     int32_t a = iclamp((t - t0) * 256 / 300, 0, 256), y = 70 + 30 * (256 - dw_ramp(t, t0, t0 + 500)) / 256;
     char b[8];
     if (t < t0) return;
-    galpha(a * 3 / 4); grect(0, y - 14, AC_W, 64, th->bg); galpha(a);
+    galpha(a * 3 / 4); grect(0, y - 14, AC_W, 64, th->bg); SIDE_RECT(y - 14, 64, th->bg); galpha(a);
     ghl(20, 220, y - 12, c); ghl(20, 220, y + 48, c);
     gfit(120, y, 228, DU_NAME[mission], c, 4);
     b[0] = (char)('1' + du_chap(mission)); b[1] = ' '; b[2] = '/'; b[3] = ' '; b[4] = '4'; b[5] = 0;
@@ -48,7 +48,7 @@ static void dw_title(int32_t t, int32_t t0, int mission, col_t c)
 static void dw_skip(uint32_t tm)                 /* the opening's foot: PLAY skips it */
 {
     galpha(110 + ipulse(tm, 1500) * 80 / 256);
-    gfoot(238, TR(T_DU_SKIPOPEN), th->mute, th->bg, 1);
+    gfoot(238, TR(T_DU_SKIPOPEN), th->mute, th->bg, 1); DU_FOOT_SIDES(TR(T_DU_SKIPOPEN));
     galpha(256);
 }
 static int dw_at(int32_t t0, int32_t t1, int32_t at) { return t0 < at && t1 >= at; }   /* (a moment of an opening, just passed) */
@@ -99,9 +99,20 @@ static void ew_ledge(int32_t x0, int32_t x1, int k)
     ew_tufts(x0, x1, EW_LY, k);
 }
 /* the cave: the dark, stalactites far off, glow-worms on the roof, mist rising out of the deep */
+#if AC_MX
+/* (the wide picture, docs/WIDE.md "UNDERSONG") ECHO STEPS' cave goes on at the sides: each side is drawn as the
+ * screen beside the stage, the camera AC_W along and everything moved back by as much (g_ox), kept to that side.
+ * ew_sp: the side being drawn so (-1 left, 1 right; 0 the stage). The cave's far layers (ew_back) are screen-wide
+ * patterns that repeat, so they are drawn on into the sides as they are, not as another screen (ew_back_sides) */
+static int ew_sp;
+static void ew_side_run(int32_t a, uint32_t tm, int intro);
+#endif
 static void ew_back(uint32_t tm)
 {
     int32_t k, y;
+#if AC_MX
+    if (ew_sp) return;                           /* (the sides' are ew_back_sides') */
+#endif
     for (y = 0; y < 240; y += 8) grect(0, y, 240, 8, dw_mix(AC_RGB(2, 4, 12), AC_RGB(8, 18, 28), y * 256 / 240));
     for (k = 0; k < 9; k++) {                    /* stalactites, drifting by slower than the ledges */
         int32_t x = ((k * 67 - ew_cam / 3) % 300 + 300) % 300 - 30, h = 26 + (k * 37) % 44, xy[6];
@@ -120,6 +131,41 @@ static void ew_back(uint32_t tm)
     }
     galpha(256);
 }
+#if AC_MX
+/* ew_back's layers on across the sides: its stalactites repeat every 300 px, its glow-worms and motes every 260, so
+ * each is drawn again a period to each side, kept to the sides (the stage keeps its own) */
+static void ew_back_sides(uint32_t tm)
+{
+    int32_t k, y, n, s;
+    for (y = 0; y < 240; y += 8) SIDE_RECT(y, 8, dw_mix(AC_RGB(2, 4, 12), AC_RGB(8, 18, 28), y * 256 / 240));
+    for (s = 0; s < 2; s++) {
+        if (s) gclip_x(AC_W, vx1()); else gclip_x(vx0(), 0);
+        for (k = 0; k < 9; k++) {
+            int32_t x = ((k * 67 - ew_cam / 3) % 300 + 300) % 300 - 30, h = 26 + (k * 37) % 44, xy[6];
+            for (n = -1; n <= 1; n++) {
+                xy[0] = x + n * 300 - 12 - k % 3 * 3; xy[1] = 0; xy[2] = x + n * 300 + 12; xy[3] = 0; xy[4] = x + n * 300 + 2; xy[5] = h;
+                gpoly(xy, 3, AC_RGB(12, 22, 34));
+            }
+        }
+        for (k = 0; k < 28; k++) {
+            int32_t x = (((int32_t)(ihash((uint32_t)k * 13u) % 520u) - ew_cam / 2) % 260 + 260) % 260 - 10, y2 = 3 + (int32_t)(ihash((uint32_t)k * 7u) % 34u);
+            galpha(60 + ipulse(tm + (uint32_t)k * 377u, 1900 + (uint32_t)k * 31u) * 196 / 256);
+            for (n = -1; n <= 1; n++) { gp(x + n * 260, y2, k % 3 ? th->caps[3] : th->caps[2]); if (k % 4 == 0) gp(x + n * 260 + 1, y2, th->caps[3]); }
+        }
+    }
+    gclip_xall();
+    for (k = 0; k < 5; k++) { galpha(12 + k * 6); SIDE_RECT(196 + k * 9, 9, th->caps[2]); }   /* the mist */
+    for (s = 0; s < 2; s++) {
+        if (s) gclip_x(AC_W, vx1()); else gclip_x(vx0(), 0);
+        for (k = 0; k < 10; k++) {
+            int32_t z = (int32_t)((tm / 7u + (uint32_t)k * 97u) % 160u), x = (((int32_t)(ihash((uint32_t)k * 31u) % 300u) - ew_cam) % 260 + 260) % 260 - 10;
+            galpha(140 - z * 140 / 160);
+            for (n = -1; n <= 1; n++) gp(x + n * 260, 236 - z, th->caps[3]);
+        }
+    }
+    gclip_xall(); galpha(256);
+}
+#endif
 /* a stepping stone at (x, y) of colour lane: rise 0..256 (coming up out of the deep), kind 0 solid, 1 a glimmer
  * (sunk: only where it was), 2 wobbly (a wrong note) */
 static void ew_stone(int32_t x, int32_t y, int lane, int32_t rise, int kind, uint32_t tm)
@@ -269,6 +315,9 @@ static void du_echo_world(int32_t now)
     next = (ph == 1 && c != me) || (ph == 3 && !last && nc == me) || (ph < 0 && c == me);
     ew_cz = 128;
     ew_cam = ew_gl(r) - 50 + (q >= 1152 ? (last ? 100 : EW_SP) * dw_ramp(q, 1170, 1420) / 256 : 0);
+#if AC_MX
+    ew_cam += ew_sp * AC_W;                      /* (a side, drawn as the screen beside the stage) */
+#endif
     ew_back(tm);
     for (k = 0; k <= DU_ECHO_R; k++) {           /* the ledges between the chasms (the first and the last go on) */
         int32_t x0 = k ? ew_gl(k) - (EW_SP - EW_GW) : -400, x1 = k < DU_ECHO_R ? ew_gl(k) : ew_gl(k) + 400;
@@ -333,6 +382,9 @@ static void du_echo_world(int32_t now)
     ew_critter(ex - ew_cam, ey, sing, 256, look, 0, tm);
     if (last && q >= 1300) for (k = 0; k < 4; k++) ew_note(ex - ew_cam - 6 + k * 8, ey - 18, (int32_t)((q - 1300 - k * 30) * 6), th->caps[k], 1);
     if ((ph == 1 || (ph == 3 && !last)) && q % 96 < 80) ew_bubble(ex - ew_cam - (ex - ew_cam > 200 ? 20 : -20), ey - 28, 4 - b, q % 96 < 60 ? 256 : (80 - q % 96) * 256 / 20);
+#if AC_MX
+    if (ew_sp) { ew_cz = 192; return; }          /* (a side: the cave only; what is said stays on the stage) */
+#endif
     /* what it is now, said large; the rounds and the bar's beats at the top; YOUR TURN */
     if (ph >= 0) {
         int id = ph == 0 ? (c == me ? T_DU_CALL : T_DU_WATCH) : ph == 1 ? (next ? T_DU_GETREADY : T_DU_NEXT_FR)
@@ -349,6 +401,9 @@ static void du_echo_world(int32_t now)
     }
     du_kb();
     ew_cz = 192;
+#if AC_MX
+    ew_side_run(now, tm, 0);
+#endif
 }
 
 /* ---------------------------------------------------------------- ECHO STEPS: the opening */
@@ -356,6 +411,9 @@ static void ec_intro(int32_t t, uint32_t tm)
 {
     int32_t px, tx, cx, cy, perk, sing = 0, look = -1, sad = 0, k, pz = 0, ride = 0;
     ew_cam = -440 + 410 * dw_ramp(t, 7200, 10400) / 256;
+#if AC_MX
+    ew_cam += ew_sp * AC_W;                      /* (a side, drawn as the screen beside the stage) */
+#endif
     ew_back(tm);
     {   /* beyond the chasm, far off: a wall of rock, darker, where the family waits */
         int32_t q[12];
@@ -439,11 +497,32 @@ static void ec_intro(int32_t t, uint32_t tm)
     }
     ew_mushroom(-236 - ew_cam, EW_LY, 26, th->caps[0], tm, 5);   /* (the mushroom it hides behind, in front of it) */
     if (ride && t > 12500) for (k = 0; k < 3; k++) ew_note(192 + k * 10 - ew_cam, 100 + k * 6, t - 12500 - k * 200, AC_RGB(206, 190, 255), 1);
+#if AC_MX
+    if (ew_sp) return;                           /* (a side: the cave only) */
+    ew_side_run(t, tm, 1);                       /* (the sides, before the camera closes in on the whole picture) */
+#endif
     gzoom(150 - 90 * dw_ramp(t, 7000, 9600) / 256, 140, 430 - 174 * dw_ramp(t, 7000, 9600) / 256);   /* close in the grotto,
                                                     pulling back to show the chasm */
     dw_title(t, 12900, DM_ECHO, th->caps[0]);
     if (t < 12900) dw_skip(tm);
 }
+#if AC_MX
+/* the two sides of ECHO STEPS (the game, or its opening when intro is set), each as the screen beside the stage; then
+ * the stage's camera as it was */
+static void ew_side_run(int32_t a, uint32_t tm, int intro)
+{
+    int32_t cam = ew_cam;
+    int v;
+    if (ew_sp || !ac_mx) return;
+    ew_back_sides(tm);
+    for (v = -1; v <= 1; v += 2) {
+        ew_sp = v; g_ox = v * AC_W;
+        if (v < 0) gclip_x(vx0(), 0); else gclip_x(AC_W, vx1());
+        if (intro) ec_intro(a, tm); else du_echo_world(a);
+    }
+    ew_sp = 0; g_ox = 0; gclip_xall(); ew_cam = cam; galpha(256);
+}
+#endif
 static void ec_sounds(int32_t t0, int32_t t1)    /* the opening's sounds, as their moments pass */
 {
     int k;
@@ -523,6 +602,11 @@ static void rh_floor(int32_t sh)
     ghl(0, 240, RH_FL, AC_RGB(50, 60, 84));
     for (k = 0; k < 6; k++) ghl(0, 240, RH_FL + 8 + k * 7, AC_RGB(16, 22, 34));
     for (k = 0; k < 12; k++) gline(k * 24 + sh - 20, RH_FL + 1, k * 30 - 60 + sh, 240, AC_RGB(18, 24, 36));
+#if AC_MX
+    SIDE_RECT(RH_FL, 240 - RH_FL, AC_RGB(12, 16, 26)); SIDE_RECT(RH_FL, 1, AC_RGB(50, 60, 84));   /* (the wide picture: the floor on) */
+    for (k = 0; k < 6; k++) SIDE_RECT(RH_FL + 8 + k * 7, 1, AC_RGB(16, 22, 34));
+    for (k = -6; k < 19; k++) if (k < 0 || k >= 12) gline(k * 24 + sh - 20, RH_FL + 1, k * 30 - 60 + sh, 240, AC_RGB(18, 24, 36));   /* (all in the sides) */
+#endif
 }
 static void rh_note(int32_t x, int32_t y, uint32_t tm)   /* the note: a glowing ball with a note in it */
 {
@@ -538,6 +622,12 @@ static void rh_hall(int32_t smile, int32_t eye, int lit, int32_t sh, uint32_t tm
         int32_t x = 10 + k * 73 + sh / 2;
         grect(x, 0, 12, RH_FL, AC_RGB(8, 10, 18)); ghl(x - 3, x + 15, 8, AC_RGB(14, 18, 30));
     }
+#if AC_MX
+    for (k = -3; k < 7; k++) if (k < 0 || k >= 4) {   /* (the wide picture: the hall's pillars on, every 73 px, all in the sides) */
+        int32_t x = 10 + k * 73 + sh / 2;
+        grect(x, 0, 12, RH_FL, AC_RGB(8, 10, 18)); ghl(x - 3, x + 15, 8, AC_RGB(14, 18, 30));
+    }
+#endif
     rh_giant(smile, eye, lit, 256, sh, tm);
 }
 
@@ -565,6 +655,12 @@ static void du_rally_hall(int32_t now)
         int32_t z = (q * 4 + k * 37) % 200;
         gdisc(20 + k * 33 + (int32_t)(ihash((uint32_t)k) % 20u), z, 1 + k % 2, AC_RGB(90, 100, 120));
     }
+#if AC_MX
+    if (q >= 0 && q < 160) {                     /* (the wide picture: from the roof over the sides too) */
+        for (k = 0; k < 8; k++) { int32_t z = (q * 4 + k * 41) % 200, x = side_at((uint32_t)k, 3301u); gclip_side(x); gdisc(x, z, 1 + k % 2, AC_RGB(90, 100, 120)); }
+        gclip_xall();
+    }
+#endif
     gbox(70, 2, 100, 5, th->mute);               /* how much of the song is left */
     grect(72, 4, 96 * iclamp(du.end_tick - now, 0, du.end_tick) / imax(du.end_tick, 1), 1, th->pad);
     for (s = 0; s < du.np; s++) if (s != me) dw_rock((du.rx[s] >> 8) + sh, RH_ON, s, 210, (du.rx[s] >> 8) * 1159, du.hop[s] > 0 ? (240 - du.hop[s]) * 256 / 240 : 0, tm);
@@ -601,6 +697,17 @@ static void ra_corridor(int32_t t, uint32_t tm)
     }
     grect(0, 170, 240, 70, AC_RGB(14, 18, 28)); ghl(0, 240, 170, AC_RGB(60, 70, 96));
     for (k = 0; k < 9; k++) ghl(k * 28, k * 28 + 20, 180 + (k % 3) * 12, AC_RGB(20, 26, 38));
+#if AC_MX
+    for (k = -4; k < 9; k++) if (k < 0 || k >= 6) {   /* (the wide picture: the corridor on: its rings, lamps and floor) */
+        int32_t x = 20 + k * 52, c = (k % 5 + 5) % 5;
+        gclip_side(x);
+        galpha(50); garc(x, 96, 18, 18, 0, 65536, th->caps[c], 0); garc(x, 96, 11, 11, 0, 65536, th->caps[(c + 2) % 5], 0); galpha(256);
+        if (k % 2 == 0) { galpha(90 + ipulse(tm + (uint32_t)(k + 8) * 300u, 1700) * 120 / 256); gdisc(x + 26, 70, 3, th->caps[(c + 3) % 5]); galpha(40); gdisc(x + 26, 70, 9, th->caps[(c + 3) % 5]); galpha(256); }
+    }
+    gclip_xall();
+    SIDE_RECT(170, 70, AC_RGB(14, 18, 28)); SIDE_RECT(170, 1, AC_RGB(60, 70, 96));
+    for (k = -6; k < 15; k++) if (k < 0 || k >= 9) ghl(k * 28, k * 28 + 20, 180 + ((k % 3 + 3) % 3) * 12, AC_RGB(20, 26, 38));
+#endif
     grect(128, 40, 90, 130, AC_RGB(2, 2, 6));    /* the doorway: dark behind the door */
     if (t > 4300) { galpha(imin(256, (t - 4300) / 3)); gtext(166, 90 - (t - 4300) / 40, "Z", AC_RGB(160, 210, 255), 1); galpha(256); }
     xs = 172 + 70 * open / 256;                  /* the door: five rings, lit one by one; it rolls aside */
@@ -626,7 +733,7 @@ static void ra_intro(int32_t t, uint32_t tm)
     if (t < 5600) {                              /* the corridor, the door, in */
         ra_corridor(t, tm);
         gzoom(130, 150, 340);
-        if (t > 5000) { galpha((t - 5000) * 256 / 600); grect(0, 0, AC_W, AC_H, AC_RGB(0, 0, 0)); galpha(256); }
+        if (t > 5000) { galpha((t - 5000) * 256 / 600); grect(0, 0, AC_W, AC_H, AC_RGB(0, 0, 0)); SIDE_RECT(0, AC_H, AC_RGB(0, 0, 0)); galpha(256); }
         dw_skip(tm);
         return;
     }
@@ -655,7 +762,7 @@ static void ra_intro(int32_t t, uint32_t tm)
     hp = q >= 5150 && q < 5450 ? dw_hop(q, 5150, 300) : 0;
     ht = q >= 5250 && q < 5550 ? dw_hop(q, 5250, 300) : 0;
     rh_hall(smile, eye, 0, sh, tm);
-    if (light < 256) { galpha(256 - light); grect(0, 0, AC_W, RH_FL, AC_RGB(2, 3, 8)); galpha(256); }
+    if (light < 256) { galpha(256 - light); grect(0, 0, AC_W, RH_FL, AC_RGB(2, 3, 8)); SIDE_RECT(0, RH_FL, AC_RGB(2, 3, 8)); galpha(256); }
     if (eye < 10 && q < 4600) rh_snore(256, tm);
     rh_floor(sh);
     for (k = 0; k < 8; k++) rh_cushion(RH_PX[k] + sh, 12, DU_COL[k < 4 ? 0 : 1], 0);
@@ -667,7 +774,7 @@ static void ra_intro(int32_t t, uint32_t tm)
     dw_rock(px + sh, RH_ON, 0, 210, q >= 5600 && q < 6300 ? -(q - 5600) * 60 : look < 0 ? -2000 : 0, hp, tm);
     if (note) rh_note(nx + sh, ny, tm);
     if (q >= 2900 && q < 3600) { galpha(256 - (q - 2900) * 256 / 700); gcirc(120, 164, 6 + (q - 2900) / 20, AC_RGB(255, 226, 140)); galpha(256); }
-    if (q < 900) { galpha(256 - q * 256 / 900); grect(0, 0, AC_W, AC_H, AC_RGB(0, 0, 0)); galpha(256); }
+    if (q < 900) { galpha(256 - q * 256 / 900); grect(0, 0, AC_W, AC_H, AC_RGB(0, 0, 0)); SIDE_RECT(0, AC_H, AC_RGB(0, 0, 0)); galpha(256); }
     gzoom(120, 112, 256 + 200 * (256 - dw_ramp(q, 0, 2600)) / 256);   /* (close on its sleeping eye, pulling back) */
     dw_title(t, 14000, DM_DRUM, th->caps[3]);
     if (t < 14000) dw_skip(tm);
@@ -735,6 +842,21 @@ static void po_well(int32_t t, uint32_t tm)
             if (h % 7u == 0u && (x == 36 - (36 - off) % 16 || x + 15 >= 204)) ghl(x, x + 15, y, th->moss);
         }
     }
+#if AC_MX
+    for (y = -12 - ((d % 12) + 12) % 12; y < 240 && ac_mx; y += 12) {   /* (the wide picture: the well's walls on into the sides,
+                                                    brick for brick as the stage's rows go on) */
+        int32_t row = (y + d) / 12, off = (row & 1) ? 8 : 0;
+        col_t c = dw_mix(AC_RGB(58, 64, 84), AC_RGB(22, 26, 38), iclamp((y + d) * 256 / 800, 0, 256));
+        for (x = -16 + off - 16 * ((AC_MX + 31) / 16); x < AC_W + AC_MX + 16; x += 16) {
+            uint32_t h = ihash((uint32_t)(row * 31 + x));
+            if (x >= -16 + off && x < 240) continue; /* (the stage's own) */
+            if (x + 15 < vx0() || x >= vx1()) continue;
+            grect(x, y, 15, 11, dw_mix(c, AC_RGB(10, 12, 20), (int32_t)(h % 70u)));
+            if (h % 13u == 0u) { galpha(150 + ipulse(tm + h % 900u, 1400) * 100 / 256); gp(x + 4 + (int32_t)(h >> 8) % 7, y + 4, th->caps[(h >> 12) % 5u]); galpha(256); }
+            if (h % 7u == 0u && x >= 240) ghl(x, x + 15, y, th->moss);   /* (moss as on the right wall's bricks) */
+        }
+    }
+#endif
     galpha(150); gline(52, 0, 52, 240, AC_RGB(10, 12, 20)); gline(188, 0, 188, 240, AC_RGB(10, 12, 20)); galpha(256);
     po_bucket(120 + (tsin(tm, 36, 0) >> 12), 132, 1, t > 900 && t < 1900 ? 1 : 0, tm);
 }
@@ -750,7 +872,7 @@ static void po_intro(int32_t t, uint32_t tm)
     __typeof__(du) keep = du;
     if (t < PO_B) {                              /* down the well */
         po_well(t, tm);
-        if (t > 2300) { galpha((t - 2300) * 256 / 500); grect(0, 0, AC_W, AC_H, AC_RGB(0, 0, 0)); galpha(256); }
+        if (t > 2300) { galpha((t - 2300) * 256 / 500); grect(0, 0, AC_W, AC_H, AC_RGB(0, 0, 0)); SIDE_RECT(0, AC_H, AC_RGB(0, 0, 0)); galpha(256); }
         dw_skip(tm);
         return;
     }
@@ -765,6 +887,14 @@ static void po_intro(int32_t t, uint32_t tm)
             xy[0] = x - 10; xy[1] = 13; xy[2] = x + 10; xy[3] = 13; xy[4] = x + 1; xy[5] = 13 + h;
             gpoly(xy, 3, AC_RGB(12, 16, 26));
         }
+#if AC_MX
+        SIDE_RECT(0, 14, AC_RGB(12, 16, 26));     /* (the wide picture: the roof and its stalactites on, all in the sides) */
+        for (k = -6; k < 15; k++) if (k < 0 || k >= 9) {
+            int32_t x = 8 + k * 29, h = 12 + ((k * 37) % 22 + 22) % 22;
+            xy[0] = x - 10; xy[1] = 13; xy[2] = x + 10; xy[3] = 13; xy[4] = x + 1; xy[5] = 13 + h;
+            gpoly(xy, 3, AC_RGB(12, 16, 26));
+        }
+#endif
         xy[0] = 155; xy[1] = 12; xy[2] = 165; xy[3] = 12; xy[4] = 160; xy[5] = 34;
         gpoly(xy, 3, th->caps[1]); galpha(60 + ipulse(tm, 1800) * 100 / 256); gdisc(160, 24, 9, th->caps[1]); galpha(256);
     }
@@ -774,6 +904,15 @@ static void po_intro(int32_t t, uint32_t tm)
         gpoly(xy, 4, AC_RGB(20, 28, 40)); ghl(0, 240, PO_LG, th->moss);
         grect(0, PO_FL, AC_W, AC_H - PO_FL, AC_RGB(16, 22, 32)); ghl(0, 240, PO_FL, th->moss);
         for (k = 0; k < 30; k++) { int32_t x = (int32_t)(ihash((uint32_t)k * 5u) % 240u); gline(x, PO_FL, x - 1, PO_FL - 2 - k % 3, th->moss); }
+#if AC_MX
+        if (ac_mx) {                             /* (the wide picture: the ledge and the floor on, the moss on them) */
+            grect(vx0(), PO_LG, -vx0(), 14, AC_RGB(20, 28, 40)); grect(AC_W, PO_LG, vx1() - AC_W, 12, AC_RGB(20, 28, 40));
+            SIDE_RECT(PO_LG, 1, th->moss);
+            SIDE_RECT(PO_FL, AC_H - PO_FL, AC_RGB(16, 22, 32)); SIDE_RECT(PO_FL, 1, th->moss);
+            for (k = 0; k < 40; k++) { int32_t x = side_at((uint32_t)k, 5507u); gclip_side(x); gline(x, PO_FL, x - 1, PO_FL - 2 - k % 3, th->moss); }
+            gclip_xall();
+        }
+#endif
     }
     for (k = 0; k < 6; k++) {                    /* the deep choir, silent, their colours gone; the one who needs it in its
                                                     colours in Pink's gleam, and at the end, singing */
@@ -866,7 +1005,7 @@ static void po_intro(int32_t t, uint32_t tm)
         galpha(256);
     }
     du = keep;
-    if (q < 500) { galpha(256 - q * 256 / 500); grect(0, 0, AC_W, AC_H, AC_RGB(0, 0, 0)); galpha(256); }
+    if (q < 500) { galpha(256 - q * 256 / 500); grect(0, 0, AC_W, AC_H, AC_RGB(0, 0, 0)); SIDE_RECT(0, AC_H, AC_RGB(0, 0, 0)); galpha(256); }
     dw_title(t, PO_B + 8900, DM_PIPE, th->caps[2]);
     if (t < PO_B + 8900) dw_skip(tm);
 }

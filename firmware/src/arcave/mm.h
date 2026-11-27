@@ -30,6 +30,18 @@
 #include <stdint.h>
 
 #define MM_API 1u
+/* This file's own revision, raised when it gains something a machine may use, within the same MM_API because older
+ * firmware already gives the right answer for it (so a machine using it still runs on every FM-1 out there). It is never
+ * in a machine's file and nothing checks it at run time; a machine's source may test it (#if MM_REV >= 2).
+ *   1  2026-11-25  the first
+ *   2  2026-11-27  the wide picture (docs/WIDE.md): c->mx, the byte that was spare after tsize, says how far the
+ *                  picture reaches past the 240 columns at each side (MM_VX0, MM_VX1); a machine that draws its sides
+ *                  sets MMF_SIDES in its header's flags (the byte that was spare after per_ticket). A machine without
+ *                  it (every one built before) is told 0 and kept to the 240 columns, its sides plain (MMC_BG). */
+#define MM_REV 2
+#define MMF_SIDES 1u                             /* its header's flags: it draws its own sides, MM_VX0(c) .. MM_VX1(c) - 1 */
+#define MM_VX0(c) (-(int32_t)(c)->mx)            /* the left edge of the picture (0 with no sides) */
+#define MM_VX1(c) (240 + (int32_t)(c)->mx)       /* one past its right edge (240 with no sides) */
 #define MM_MAGIC 0x48434D4Du                     /* "MMCH", the first word of a machine */
 #define MM_NSLOT 3u                              /* a slot a ledge */
 #define MM_SLOT 0xA000u                          /* 40 KiB: ten sectors of the FM-1's data flash */
@@ -60,8 +72,13 @@ typedef struct mm_ctx {
     uint32_t keys, kdown, kup;                   /* the keys held, pressed this frame, let go */
     uint32_t btn, bdown;                         /* the buttons */
     int32_t enc[8];                              /* each knob's clicks this frame */
-    uint8_t lang, state, tsize, rsv;             /* the language (0 English, 1 Deutsch, 2 Dansk, 3 Français, 4 Español,
-                                                    5 Türkçe, 6 Nederlands); MM_TITLE..; the text size 0..2 */
+    uint8_t lang, state, tsize, mx;              /* the language (0 English, 1 Deutsch, 2 Dansk, 3 Français, 4 Español,
+                                                    5 Türkçe, 6 Nederlands); MM_TITLE..; the text size 0..2;
+                                                    mx (read only, MM_REV 2): how far the picture reaches past the 240
+                                                    columns at each side, 0..160. Only the browser's BIG SCREEN has sides,
+                                                    and only for a machine whose header says MMF_SIDES; an FM-1, and every
+                                                    firmware before MM_REV 2 (where this byte was spare and always 0),
+                                                    says 0. Draw from MM_VX0(c) to MM_VX1(c) - 1 */
     int32_t score, lives;                        /* the game's: the machine changes them, the firmware shows them */
     uint32_t led_keys, led_glow;                 /* the keys it wants lit and glowing this frame (set in tick) */
     const mm_col_t *col;                         /* MMC_... */
@@ -71,7 +88,8 @@ typedef struct mm_ctx {
 
 typedef struct mm_api {
     uint32_t api;                                /* the firmware's MM_API */
-    /* the picture: 240 x 240, x to the right, y down. alpha: 256 solid, less lets what is under show, for all that follows */
+    /* the picture: 240 x 240, x to the right, y down (with MMF_SIDES, x reaches MM_VX0(c) .. MM_VX1(c) - 1: the middle
+       240 must be the same whatever c->mx is). alpha: 256 solid, less lets what is under show, for all that follows */
     void (*alpha)(int32_t a256);
     void (*rect)(int32_t x, int32_t y, int32_t w, int32_t h, mm_col_t c);
     void (*box)(int32_t x, int32_t y, int32_t w, int32_t h, mm_col_t c);
@@ -106,8 +124,9 @@ typedef struct mm_head {
     uint16_t api, state;                         /* the MM_API it was built for; the bytes of RAM it wants */
     uint16_t id, ver;                            /* its own number (docs/MACHINES.md keeps the list), its version (1 up; 0: none) */
     uint32_t size, crc;                          /* (tools/mm_build.py and the page fill these in) */
-    uint8_t cap, lives, per_ticket, rsv;         /* its colour, 0..4 of the five; hearts at the start of a game (0: none
-                                                    shown); a ticket for every so many points (and one for playing) */
+    uint8_t cap, lives, per_ticket, flags;       /* its colour, 0..4 of the five; hearts at the start of a game (0: none
+                                                    shown); a ticket for every so many points (and one for playing);
+                                                    MMF_... (0 in every machine from before MM_REV 2) */
     const char *name;                            /* in capitals, as over its cabinet (twenty letters at most) */
     const char *const *help;                     /* seven texts, a language each (0: the English one): how it is played */
     const uint8_t *sign;                         /* sixteen rows of sixteen dots, two bytes a row, the left dot the high

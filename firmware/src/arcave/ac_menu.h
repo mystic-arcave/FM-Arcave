@@ -122,9 +122,9 @@ static __attribute__((noinline)) void lang_card_draw(void)
 {
     int32_t i, j, a = imin(256, (int32_t)lp_card_t * 256 / 250), x0 = 135, y0 = 72, m = 3;
     TCH_COVER(); TCH_AT(0, 0, AC_W, AC_H, TCH_BTN, BTN_PLAY);   /* (touch: anywhere closes it, as any button does) */
-    AC_SIDES_OFF();
     galpha(a);
     grect(0, 0, AC_W, AC_H, th->bg);
+    SIDE_RECT(0, AC_H, th->bg);                  /* (the wide picture: the card's ground to the edges, coming in with it) */
     for (i = 0; i < 11; i++) for (j = 0; j < 11; j++)   /* the globe, twice its size on the LANGUAGE line */
         if (((i == 0 || i == 10) ? 0x0F8u : (i == 1 || i == 9) ? 0x326u : (i == 2 || i == 8) ? 0x451u : i == 5 ? 0x7FFu : 0x489u) >> j & 1u)
             grect(109 + 2 * j, 8 + 2 * i, 2, 2, th->text);

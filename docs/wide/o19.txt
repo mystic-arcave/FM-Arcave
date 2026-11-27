@@ -1,0 +1,22 @@
+# docs/wide: menus, lists, pages, lessons and the rest (O19), one picture each, taken from a test's own script
+# (tests/scripts) in the wide build at margin 0, 93 (16:9) and 160 (21:9) by docs/wide/make.sh, framed by
+# docs/wide/places.py (o19.txt). STORY, SCENE: - for none. DEFS: the test settings, comma-joined (DUO=n, CATCH=1,
+# GONE=ms the friend gone then, JUKESONG=1, FM1LANG=1, INS=n); -: none.
+# NAME           SCRIPT      STORY SCENE DEFS                    MS     what it shows
+lamp             welcome     2     1     -                       500    # the jukebox's four rings of glass: the room cleared to the edges
+lamp-bloom       welcome     2     1     -                       5800   # the light filling the screen as the lamp opens: over the whole picture
+lamp-hint        hint        2     1     -                       62500  # the lamp's hint page: plain to the edges
+dish             keepask     4     2     JUKESONG=1              2880   # the dish stirred: its room to the edges
+dish-effects     keepask     4     2     JUKESONG=1              16080  # HOME at the dish, the song's effects: a sheet, black to the edges, its rules across
+dish-rec         keepask     4     2     JUKESONG=1              26180  # recording at the dish
+controls         controls    -     -     -                       9700   # HOME on the course, the controls lesson: the little course on into the sides, the hands out there
+name             name        4     9     -                       2800   # NAME YOUR ROCK: plain to the edges
+hello            name        4     9     -                       5500   # HELLO: its confetti flies on into the sides
+card             name        4     9     -                       8000   # the profile's card
+settings         name        4     9     -                       10500  # the settings over the course: the course veiled to the edges
+fx-mosaic        fx          4     -     -                       11250  # FX MOSAIC over the whole picture, on the stage's grid
+fx-rings         fx          4     -     -                       9950   # FX RINGS going out past the stage
+topics           roomtopics  4     11    -                       4000   # HOW IT WORKS's topics: the page and its lines to the edges
+room-lesson      roomtopics  4     11    -                       10300  # a lesson in the music room: THE GEODE's own sides, the caption's panel across
+rack-lesson      rack        4     11    -                       12800  # MUSHROOM RACK's lesson: its panel across, the rack on the stage
+gone             duogone     4     10    DUO=0,CATCH=1,GONE=14000 17500 # UNDERSONG, someone gone: its veil and bars across

@@ -859,6 +859,9 @@ static void du_lost(int s)
     int k;
     if (du.state == DUS_COUNT || du.state == DUS_PLAY || du.state == DUS_CARD) du_abort();
     du.gone = (uint8_t)s; du.state = DUS_ERROR; du.t = 0;
+#ifdef DINGHY_HOST
+    printf("%6u ms  UNDERSONG: seat %d gone, the game stopped\n", fm1_ms, s);
+#endif
     for (k = 0; k < 4; k++) du.pkeys[k] = 0;
     sfx(55, 0, 300, W_TRI, 2400, 4, 100); sfx(48, 160, 500, W_TRI, 2400, 4, 100); sfx(43, 400, 700, W_SQUARE, 900, 4, 60);
 }
@@ -874,6 +877,9 @@ static int duo_tick(int32_t dt)
     if (duo_prog < AC_TEST_DUO) duo_prog = AC_TEST_DUO;   /* (that many chapters cleared on all; 4: the story told) */
     du.nonce = 1; du.last_rx = fm1_ms;
     for (s = 1; s < AC_TEST_NP; s++) {
+#ifdef AC_TEST_GONE
+        if (fm1_ms >= AC_TEST_GONE) break;       /* (tests) from then on the friends are not heard from: someone gone */
+#endif
         du.pnon[s - 1] = (uint8_t)(100 + s); du.plast[s - 1] = fm1_ms;
         du.prog[s] = (uint8_t)imax(AC_TEST_DUO, duo_prog); du.pst[s] = du.state == DUS_LOBBY ? DUS_MENU : du.state;
     }
@@ -1037,6 +1043,12 @@ static void du_bg(uint32_t tm)                   /* the well: rings of the five 
     }
     galpha(256);
 }
+/* (the wide picture) gfoot's strip at 238 (scale 1) on across the sides, as dim as it is drawn */
+#if AC_MX
+#define DU_FOOT_SIDES(s) ((void)(s))                 /* (O19: gfoot runs its strip on across the sides itself now) */
+#else
+#define DU_FOOT_SIDES(s) ((void)0)
+#endif
 /* a player's Rock as they have him (what he wears: yours as you have him, a friend's as their FM-1 says), his rim in
    their colour */
 static void du_body(int32_t x, int32_t y, int seat, int32_t z, int32_t a, int32_t eyes)
@@ -1141,10 +1153,76 @@ static void du_shape(int32_t x, int32_t y, int32_t r, int seat, col_t c, int ful
         gpoly(xy, n, i ? c : ec);
     }
 }
+#if AC_MX
+/* (the wide picture, docs/WIDE.md "UNDERSONG") TWIN ROAD's land beside the road, in the sides only: fields from the
+ * horizon down outside the road's edges, their furrows running to where the road does, the road's bands on across them
+ * as the beats come, and crystals standing by the road, one a side each beat. It comes in from the stage's edge (the
+ * stage shows the well behind the road there, so land starting full at its edge would be a hard edge). Drawing only */
+static int32_t rd_edge_a(int32_t x)              /* how much of the land shows at x: none at the stage's edge, all 56 px out */
+{
+    int32_t e = x < 0 ? -x : x - AC_W + 1;
+    return iclamp(e * 256 / 56, 0, 256);
+}
+static void rd_land_hl(int32_t x0, int32_t x1, int32_t y, col_t c, int32_t a)   /* x0 .. x1 - 1, in 4 px steps of fading */
+{
+    int32_t x;
+    for (x = x0; x < x1; x = (x + 4) & ~3) {
+        int32_t e = imin(x1, (x + 4) & ~3);
+        if (x >= 0 && x < AC_W) { x = AC_W - 1; continue; }   /* (never the stage) */
+        galpha(a * rd_edge_a(x < 0 ? e - 1 : x) / 256);
+        ghl(x, x < 0 ? imin(e, 0) : e, y, c);
+    }
+}
+static void rd_land(int32_t now, int32_t l0, int32_t l1)
+{
+    int32_t y, b, k, xl0 = rd_x(l0, 240 - RD_HOR), xl1 = rd_x(l1, 240 - RD_HOR);
+    col_t fur = mix565(th->bg, th->moss, 14u), band = mix565(th->bg, th->rim, 20u);
+    if (!ac_mx) return;
+    for (y = RD_HOR + 1; y < AC_H; y++) {        /* the fields, darker far off */
+        int32_t f = (y - RD_HOR) * 256 / (AC_H - RD_HOR);
+        int32_t ra = 116 + (xl0 - 116) * (y - RD_HOR) / (240 - RD_HOR), rb = 124 + (xl1 - 124) * (y - RD_HOR) / (240 - RD_HOR);
+        col_t c = mix565(th->bg, th->moss, (uint32_t)(2 + f * 5 / 256));
+        rd_land_hl(vx0(), imin(0, ra), y, c, 256);
+        rd_land_hl(imax(AC_W, rb + 1), vx1(), y, c, 256);
+        for (k = 1; k < 16; k++) {               /* the furrows: every 40 px out from the road at its foot, to the horizon */
+            int32_t xa = 120 + (l0 - 40 * k - 120) * (y - RD_HOR) / (DU_YL - RD_HOR), xb = 120 + (l1 + 40 * k - 120) * (y - RD_HOR) / (DU_YL - RD_HOR);
+            if (xa < 0 && xa >= vx0()) { galpha((60 + f * 120 / 256) * rd_edge_a(xa) / 256); gp(xa, y, fur); }
+            if (xb >= AC_W && xb < vx1()) { galpha((60 + f * 120 / 256) * rd_edge_a(xb) / 256); gp(xb, y, fur); }
+        }
+    }
+    rd_land_hl(vx0(), 0, RD_HOR, band, 200); rd_land_hl(AC_W, vx1(), RD_HOR, band, 200);   /* the horizon */
+    for (b = (now - 200) / 96; b * 96 - now < RD_LOOK; b++) {
+        int32_t dt = b * 96 - now, s, x, h, e, xy[6];
+        if (dt < -200) continue;
+        s = rd_s(dt); y = RD_HOR + s;
+        if (y > 300) continue;
+        if (y < AC_H) {                          /* the beat's band, on across the fields */
+            rd_land_hl(vx0(), imin(0, rd_x(l0, s)), y, band, imin(90, s));
+            rd_land_hl(imax(AC_W, rd_x(l1, s) + 1), vx1(), y, band, imin(90, s));
+        }
+        for (k = 0; k < 2; k++) {                /* (crystals: one a side, nearer the road and farther out by turns) */
+            x = rd_x(k ? l1 + ((b & 1) ? 64 : 150) : l0 - ((b & 1) ? 150 : 64), s); h = 4 + 26 * s / (DU_YL - RD_HOR);
+            e = k ? x - AC_W : -x;               /* (how far into its side) */
+            if (e < -h) continue;
+            gclip_side(k ? AC_W : -1);
+            galpha(imin(256, s * 6) * iclamp((e + h) * 256 / 48, 0, 256) / 256);
+            xy[0] = x - h / 3; xy[1] = y; xy[2] = x + h / 3; xy[3] = y; xy[4] = x; xy[5] = y - h;
+            gpoly(xy, 3, th->caps[(uint32_t)(b * 3 + k) % 5u]);
+            xy[0] = x; xy[1] = y - h; xy[2] = x + h / 3; xy[3] = y; xy[4] = x + h / 8; xy[5] = y;   /* (its lit face) */
+            gpoly(xy, 3, mix565(th->caps[(uint32_t)(b * 3 + k) % 5u], th->text, 12u));
+        }
+        gclip_xall();
+    }
+    galpha(256);
+}
+#endif
 static void rd_road(int32_t now)                 /* the road itself, its bands where the beats are at now */
 {
     int i;
     int32_t xy[8], s, y, b, l0 = du.lx[0] - 36, l1 = du.lx[3] + 36;
+#if AC_MX
+    rd_land(now, l0, l1);
+#endif
     xy[0] = 116; xy[1] = RD_HOR; xy[2] = 124; xy[3] = RD_HOR;   /* the road, to the foot */
     xy[4] = rd_x(l1, 240 - RD_HOR); xy[5] = 240; xy[6] = rd_x(l0, 240 - RD_HOR); xy[7] = 240;
     galpha(150); gpoly(xy, 4, th->bg); galpha(256);
@@ -1205,7 +1283,7 @@ static void du_field(int32_t now)
         if (du.lflash[i] > 0) { galpha(du.lflash[i] * 150 / 240); grect(du.lx[i] - 20, 34, 41, DU_YL - 24, DU_COL[du.lcol[i]]); }
     }
     galpha(256);
-    ghl(0, 240, DU_YL + 10, th->mute);
+    ghl(0, 240, DU_YL + 10, th->mute); SIDE_RECT(DU_YL + 10, 1, th->mute);   /* (the wide picture: the line on to the edges) */
     /* (touch: each lane, its colour's key: the note played where it comes down) */
     TCH_AT(du.lx[0] - 20, 34, 41, DU_YL - 24, TCH_KEY, tch_zone_key(0)); TCH_AT(du.lx[1] - 20, 34, 41, DU_YL - 24, TCH_KEY, tch_zone_key(1));
     TCH_AT(du.lx[2] - 20, 34, 41, DU_YL - 24, TCH_KEY, tch_zone_key(2)); TCH_AT(du.lx[3] - 20, 34, 41, DU_YL - 24, TCH_KEY, tch_zone_key(3));
@@ -1498,6 +1576,23 @@ static void du_fall(uint32_t tm)
             gpolyline(xy, 12, 1, th->caps[id % 5u]);
         }
     }
+#if AC_MX
+    for (k = 9; k < 13 && ac_mx; k++) {          /* (the wide picture) the rings that have gone past, on out into the sides,
+                                                    fading; kept to the sides (a corner of the stage can still be in reach) */
+        int32_t p = (int32_t)((u & 1023u) + (uint32_t)k * 1024u) / 9, pp = (p * p) >> 10, r = 5 + ((pp * 215) >> 10);
+        int32_t cx = vx + (((nx - vx) * pp) >> 10), cy = vy + (((ny - vy) * pp) >> 10);
+        uint32_t id = id0 - (uint32_t)k;
+        int32_t tw = (int32_t)(id * 1800u & 65535u) + (int32_t)((tm * 5u) & 65535u) * ((id & 1u) ? 1 : -1);
+        galpha(236 * iclamp(1480 - p, 0, 456) / 456 * in8 / 256);
+        for (j = 0; j < 12; j++) {
+            int32_t rr = r * (236 + (int32_t)(ihash(id * 16u + (uint32_t)j) % 40u)) / 256, a = j * 5461 + tw;
+            xy[2 * j] = cx + ((icos(a) * rr) >> 14); xy[2 * j + 1] = cy + ((isin(a) * rr) >> 14);
+        }
+        gclip_x(vx0(), 0); gpolyline(xy, 12, 1, th->caps[id % 5u]);
+        gclip_x(AC_W, vx1()); gpolyline(xy, 12, 1, th->caps[id % 5u]);
+    }
+    gclip_xall(); galpha(256);
+#endif
     for (k = 0; k < 26; k++) {                   /* dust going by, faster the nearer it is */
         uint32_t per = 1400u + ihash((uint32_t)k + 50u) % 2200u;
         int32_t p = (int32_t)(((tm + ihash((uint32_t)k + 99u) * 7u) % per) * 1024u / per), pp = (p * p) >> 10;
@@ -1539,7 +1634,7 @@ static void du_fall(uint32_t tm)
         hh = gblock_h(224, s, a);
         top = pg >= 1 && pg <= 3 ? TLH(a) : 0;
         y = 220 - du_fpage_h((int)pg, a);
-        galpha(al * 232 / 256); grect(0, y - 8, 240, 228 - (y - 8), th->bg);
+        galpha(al * 232 / 256); grect(0, y - 8, 240, 228 - (y - 8), th->bg); SIDE_RECT(y - 8, 228 - (y - 8), th->bg);
         galpha(al * 220 / 256); w = 20 + al * 90 / 256;
         ghl(120 - w, 120 + w, y - 8, DU_COL[me]); ghl(120 - w, 120 + w, 227, DU_COL[!me]);
         galpha(al);
@@ -1561,6 +1656,8 @@ static void duo_draw(void)
     int32_t y, a, i, n;
     uint8_t it[8];
     du.emo_seen = 0;
+    AC_SIDES();                                  /* (the wide picture: the well's rings go on into the sides by themselves;
+                                                    each place fills its own, docs/WIDE.md "UNDERSONG") */
     du_bg(tm);
     switch (du.state) {
     case DUS_LOBBY:
@@ -1595,8 +1692,8 @@ static void duo_draw(void)
         {   /* (the others not back from what they were doing: wait for them) */
             int s, busy = 0;
             for (s = 0; s < du.np; s++) if (s != du.seat && du.pst[s] != DUS_MENU) busy = 1;
-            if (busy) { galpha(150 + ipulse(tm, 1500) * 106 / 256); gfoot(238, TR(T_DU_BUSY), th->pad, th->bg, 1); galpha(256); }
-            else gfoot(238, TR(T_DU_CHOOSE), th->mute, th->bg, 1);
+            if (busy) { galpha(150 + ipulse(tm, 1500) * 106 / 256); gfoot(238, TR(T_DU_BUSY), th->pad, th->bg, 1); DU_FOOT_SIDES(TR(T_DU_BUSY)); galpha(256); }
+            else { gfoot(238, TR(T_DU_CHOOSE), th->mute, th->bg, 1); DU_FOOT_SIDES(TR(T_DU_CHOOSE)); }
         }
         break;
     case DUS_CARD: {
@@ -1682,6 +1779,15 @@ static void duo_draw(void)
             galpha(256 - q * 256 / 1000);
             gtext(14 + i * 26 + (tsin(tm, 20, i * 9000) >> 12), 236 - q * 236 / 1000, "\xE2\x99\xAA", th->caps[i % 5], 2);
         }
+#if AC_MX
+        for (i = 0; i < 12; i++) {               /* (the wide picture: more of them in the sides, each kept to its side) */
+            int32_t q = (int32_t)((tm / 4u + (uint32_t)i * 157u + 90u) % 1000u), x = side_at((uint32_t)i, 4411u);
+            gclip_side(x);
+            galpha(256 - q * 256 / 1000);
+            gtext(x - 6 + (tsin(tm, 20, i * 7000) >> 12), 236 - q * 236 / 1000, "\xE2\x99\xAA", th->caps[(i + 2) % 5], 2);
+        }
+        gclip_xall();
+#endif
         galpha(256);
         gfit(120, 14, 232, "UNDERSONG", th->caps[(tm / 300u) % 5u], 4);
         du_pair(60, 0);
@@ -1695,8 +1801,8 @@ static void duo_draw(void)
         break;
     case DUS_ERROR: {                            /* someone gone: who, in their colour, faded and crossed out */
         int32_t sh = du.t < 400 ? ((tsin(tm, 30, 0) * (400 - du.t) / 400) >> 12) : 0;
-        galpha(200); grect(0, 0, 240, 240, th->bg); galpha(256);
-        grect(0, 0, 240, 4, th->caps[0]); grect(0, 236, 240, 4, th->caps[0]);
+        galpha(200); grect(0, 0, 240, 240, th->bg); SIDE_RECT(0, AC_H, th->bg); galpha(256);
+        grect(0, 0, 240, 4, th->caps[0]); grect(0, 236, 240, 4, th->caps[0]); SIDE_RECT(0, 4, th->caps[0]); SIDE_RECT(236, 4, th->caps[0]);
         gfit(120 + sh, 18, 232, TR(T_DU_LOSTT), th->caps[0], 3);
         galpha(110); du_rock(120, 92, du.gone, 330); galpha(256);
         gline2(96, 68, 144, 116, th->caps[0]); gline2(144, 68, 96, 116, th->caps[0]);

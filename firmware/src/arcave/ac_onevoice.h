@@ -51,7 +51,7 @@ static void hm_spark(int32_t x, int32_t y, int32_t r, col_t c)
     gline(x - r, y, x + r, y, c); gline(x, y - r, x, y + r, c);
     if (r > 2) { gp(x - 1, y - 1, c); gp(x + 1, y - 1, c); gp(x - 1, y + 1, c); gp(x + 1, y + 1, c); }
 }
-static void hm_dark(int32_t a) { if (a > 0) { galpha(a); grect(0, 0, AC_W, AC_H, AC_RGB(0, 0, 0)); galpha(256); } }
+static void hm_dark(int32_t a) { if (a > 0) { galpha(a); grect(0, 0, AC_W, AC_H, AC_RGB(0, 0, 0)); SIDE_RECT(0, AC_H, AC_RGB(0, 0, 0)); galpha(256); } }
 
 /* ---------------------------------------------------------------- the Hum */
 /* its outline about (cx, cy): radius r, shape 0 round .. 256 square .. 512 spiky (five points), turned by rot, squashed
@@ -113,6 +113,12 @@ static void hm_tunnel(int32_t run, int32_t home, uint32_t tm)
     xy[0] = HM_VX + 10; xy[2] = HM_VX + 10; xy[4] = 294; xy[6] = 294; gpoly(xy, 4, AC_RGB(6, 10, 24));
     xy[0] = HM_VX - 10; xy[1] = HM_VY + 8; xy[2] = HM_VX + 10; xy[3] = HM_VY + 8; xy[4] = 294; xy[5] = 240; xy[6] = -54; xy[7] = 240;
     gpoly(xy, 4, AC_RGB(9, 16, 34));             /* and floor */
+#if AC_MX
+    if (ac_mx) {                                 /* (the wide picture) its sides go on: past x -54 and 294 the side walls are
+                                                    all there is from the top to the foot (the floor's edges meet the foot there) */
+        grect(vx0(), 0, -54 - vx0(), AC_H, AC_RGB(6, 10, 24)); grect(294, 0, vx1() - 294, AC_H, AC_RGB(6, 10, 24));
+    }
+#endif
     for (k = 13; k >= 0; k--) {                  /* its ribs, crystals at their feet and teeth in the roof: the far ones first */
         int32_t z = 140 + m0 + k * 200, s = hm_s(z), fog = iclamp((z - 200) * 256 / 2500, 0, 256);
         int32_t x0 = HM_VX - 124 * s / 256, x1 = HM_VX + 124 * s / 256, y0 = HM_VY - 98 * s / 256, y1 = HM_VY + 100 * s / 256;
@@ -400,13 +406,48 @@ static void hm_world(int32_t now)
         const char *s = TR(me == high ? T_HM_HIGH : T_HM_SHAPE);
         int32_t a = ts(1, 2);
         while (a > 1 && gtextw(s, a) > 220) a--;
-        galpha(190); grect(0, 11, 240, 5 * a + 8, AC_RGB(3, 5, 14)); galpha(256);
+        galpha(190); grect(0, 11, 240, 5 * a + 8, AC_RGB(3, 5, 14)); SIDE_RECT(11, 5 * a + 8, AC_RGB(3, 5, 14)); galpha(256);
         gfit(120, 15, 228, s, DU_COL[me], a);
     }
 }
 
 /* ---------------------------------------------------------------- the opening */
 #define HM_INTRO_POOL 9600                       /* (the pool until then, the tunnel after) */
+#if AC_MX
+/* (the wide picture, docs/WIDE.md "UNDERSONG") ONE VOICE's pool goes on: the cave wall and its stalactites and
+ * glow-worms both ways; on the left the shore the two rocks sit on, more mushrooms; on the right the pool, its ripples */
+static void hm_pool_sides(uint32_t tm)
+{
+    int32_t k, y, xy[6];
+    if (!ac_mx) return;
+    for (y = 0; y < 240; y += 8) SIDE_RECT(y, 8, dw_mix(AC_RGB(3, 5, 14), AC_RGB(10, 22, 40), y * 256 / 240));
+    for (k = -5; k < 13; k++) if (k < 0 || k >= 8) {
+        int32_t x = 8 + k * 33 + ((k * 17) % 11 + 11) % 11, h = 18 + ((k * 29) % 34 + 34) % 34;
+        gclip_side(x);
+        xy[0] = x - 9; xy[1] = 0; xy[2] = x + 9; xy[3] = 0; xy[4] = x + 1; xy[5] = h; gpoly(xy, 3, AC_RGB(10, 18, 32));
+    }
+    for (k = 0; k < 30; k++) {
+        int32_t x = side_at((uint32_t)k, 6203u);
+        gclip_side(x);
+        galpha(60 + ipulse(tm + (uint32_t)k * 377u, 1900u + (uint32_t)k * 31u) * 190 / 256);
+        gp(x, 3 + (int32_t)(ihash((uint32_t)k * 7u + 6211u) % 30u), k % 3 ? th->caps[3] : th->caps[2]);
+    }
+    galpha(256);
+    gclip_x(AC_W, vx1());                        /* the pool, on the right */
+    grect(AC_W, 180, vx1() - AC_W, 60, AC_RGB(6, 22, 44)); ghl(AC_W, vx1(), 180, AC_RGB(40, 90, 130));
+    for (k = 0; k < 14; k++) {                   /* (the stage's ripples come along every 260 px: the next ones on) */
+        int32_t x = (int32_t)((ihash((uint32_t)k * 91u) + tm / 60u) % 260u) - 10 + 260, yy = 186 + (k * 37) % 50;
+        galpha(50 + ipulse(tm + (uint32_t)k * 500u, 2400) * 60 / 256); ghl(x, x + 8 + k % 5, yy, AC_RGB(60, 120, 160));
+    }
+    galpha(256);
+    gclip_x(vx0(), 0);                           /* the shore, on the left */
+    grect(vx0(), 172, -vx0(), 68, AC_RGB(16, 26, 36)); ghl(vx0(), 0, 172, th->moss); ghl(vx0(), 0, 173, AC_RGB(14, 80, 86));
+    for (k = -4; k > vx0(); k -= 7) { int32_t h = 2 + (int32_t)(ihash((uint32_t)(k + 4000)) % 4u); gline(k, 172, k - 1, 172 - h, th->moss); }
+    mush_draw(-46, 172, 110, th->caps[4], th->stem, 120 + ipulse(tm + 1700u, 2600) * 100 / 256);
+    mush_draw(-118, 172, 160, th->caps[1], th->stem, 120 + ipulse(tm + 400u, 2600) * 100 / 256);
+    gclip_xall();
+}
+#endif
 static void hm_pool(uint32_t tm)
 {
     int32_t k, y, xy[10];
@@ -436,6 +477,9 @@ static void hm_pool(uint32_t tm)
     for (k = 4; k < 100; k += 7) { int32_t h = 2 + (int32_t)(ihash((uint32_t)k) % 4u); gline(k, 172, k - 1, 172 - h, th->moss); }
     mush_draw(14, 172, 150, th->caps[0], th->stem, 120 + ipulse(tm, 2600) * 100 / 256);
     mush_draw(100, 173, 90, th->caps[2], th->stem, 120 + ipulse(tm + 900u, 2600) * 100 / 256);
+#if AC_MX
+    hm_pool_sides(tm);
+#endif
 }
 static void hm_ripple(int32_t x, int32_t q, int32_t life, int32_t reach)
 {
@@ -446,7 +490,7 @@ __attribute__((noinline)) static void hm_title(int32_t t, int32_t t0)
 {
     int32_t a = hm_fade(t, t0, t0 + 300), y = 70 + 30 * (256 - dw_ramp(t, t0, t0 + 500)) / 256;
     if (t < t0) return;
-    galpha(a * 3 / 4); grect(0, y - 14, AC_W, 64, th->bg); galpha(a);
+    galpha(a * 3 / 4); grect(0, y - 14, AC_W, 64, th->bg); SIDE_RECT(y - 14, 64, th->bg); galpha(a);
     ghl(20, 220, y - 12, HM_BODY); ghl(20, 220, y + 48, HM_BODY);
     gfit(120, y, 228, DU_NAME[DM_HUM], HM_BODY, 4);
     gtextc(120, y + 36, "\xE2\x99\xAA", th->mute, 1);
@@ -502,6 +546,11 @@ static void hm_intro(int32_t t, uint32_t tm)
         if (t >= 8700) {                         /* the chord from down the tunnel: a warm light from the right */
             int32_t k, a = hm_fade(t, 8700, 9300);
             for (k = 0; k < 6; k++) { galpha(a * (12 + k * 7) / 256 * (180 + ipulse(tm, 500) * 76 / 256) / 256); grect(200 + k * 7, 0, 7, 180, HM_GLOW); }
+#if AC_MX
+            for (k = 6; 200 + k * 7 < vx1(); k++) {   /* (the wide picture: on into the right side, where it comes from) */
+                galpha(a * imin(12 + k * 7, 110) / 256 * (180 + ipulse(tm, 500) * 76 / 256) / 256); grect(200 + k * 7, 0, 7, 180, HM_GLOW);
+            }
+#endif
             galpha(256);
         }
         if (t < 2100) gzoom(110, 150, 256 + 60 * (256 - dw_ramp(t, 0, 1800)) / 256);

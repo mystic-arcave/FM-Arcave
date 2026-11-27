@@ -142,7 +142,7 @@ static void tp_overlay(int32_t cy, col_t c)
 {
     if (tp.phase == TP_TRY && tp.pt < TP_SWAP_MS && tp.seen == 1) {
         int32_t a = tp.pt < TP_SWAP_MS - 250 ? imin(256, tp.pt * 256 / 120) : (TP_SWAP_MS - tp.pt) * 256 / 250, sc = ts(2, 3);
-        galpha(a * 3 / 4); grect(0, cy - 3 * sc - 3, AC_W, 5 * sc + 6, th->bg);
+        galpha(a * 3 / 4); grect(0, cy - 3 * sc - 3, AC_W, 5 * sc + 6, th->bg); SIDE_RECT(cy - 3 * sc - 3, 5 * sc + 6, th->bg);   /* (the band on to the edges: O17) */
         galpha(a); gfit(120, cy - 3 * sc + 1, 228, TR(T_TU_TURN), c, sc); galpha(256);
     }
     if (tp.phase == TP_DONE) {
@@ -154,12 +154,25 @@ static void tp_overlay(int32_t cy, col_t c)
         galpha(256);
     }
 }
+#if AC_MX
+/* (the wide picture) a lesson's page on into the sides: its background, and stars as thick as the stage's (22 over its
+ * 240 columns), placed over the widest side so a narrower margin only shows fewer of them; y in 0 .. h - 1 */
+static void tu_side_stars(int32_t h)
+{
+    uint32_t k;
+    AC_SIDES_BG(th->bg);
+    for (k = 0; k < 30u; k++) gp(side_at(k, 913u), (int32_t)(ihash(k * 13u + 917u) % (uint32_t)h), th->mute);
+}
+#endif
 /* the end of a lesson: every step ticked, Rock bouncing for joy, ALL DONE */
 static void tp_end_card(int32_t n, col_t c, uint32_t tm)
 {
     int32_t k, sc = ts(2, 4), b = (int32_t)(tm % 700u), hop = 4 * 18 * b / 700 * (700 - b) / 700;
     grect(0, 0, AC_W, AC_H, th->bg);
     for (k = 0; k < 22; k++) gp((int32_t)(ihash((uint32_t)k * 7u + 3u) % 240u), (int32_t)(ihash((uint32_t)k * 13u + 5u) % 200u), th->mute);
+#if AC_MX
+    tu_side_stars(200);                          /* (the wide picture: the page and its stars on to the edges) */
+#endif
     for (k = 0; k < 6; k++) {                    /* rings going out, in the caps' colours */
         int32_t q = (int32_t)((tm + (uint32_t)k * 400u) % 2400u) * 256 / 2400;
         galpha(256 - q); gcirc(120, 70, 20 + q * 80 / 256, th->caps[k % 5]);
@@ -602,6 +615,18 @@ static void tu_ground(int32_t x, int32_t y0, int32_t y1)
     for (k = 0; k < 2; k++)
         if (((x / 4 + k * 3) % (5 + k * 2)) < 3 + k) { galpha(150 - k * 50); gline(x, y0 + 3 + k * 4, x + 4, y1 + 3 + k * 4, th->bands[k]); galpha(256); }
 }
+#if AC_MX
+/* (the wide picture) the lesson's ground on into the sides, a piece of 4 px at a time as the stage's, each kept to its side */
+static void tu_ground_sides(int32_t cx)
+{
+    int32_t x;
+    gclip_x(vx0(), 0);
+    for (x = -4; x >= vx0() - 4; x -= 4) tu_ground(x, tu_gy(cx + x) - (tus.camy >> 8), tu_gy(cx + x + 4) - (tus.camy >> 8));
+    gclip_x(AC_W, vx1());
+    for (x = AC_W; x < vx1(); x += 4) tu_ground(x, tu_gy(cx + x) - (tus.camy >> 8), tu_gy(cx + x + 4) - (tus.camy >> 8));
+    gclip_xall();
+}
+#endif
 static void tu_rock(int32_t x, int32_t y, int32_t ang, uint32_t tm)
 {
     prock_draw(x, y, 256, ang, (tm % 3100u) < 150u ? 30 : 256);
@@ -618,7 +643,20 @@ static void tu_scene_roll(uint32_t tm)
         if (sx < -30 || sx > 270) continue;
         mush_draw(sx, TU_SY(tu_gy(wx)) + 1, 100 + (int32_t)(ihash((uint32_t)(k % 10) + 40u) % 70u), th->caps[k % 5], th->stem, 128 + (tsin(tm, 20, k * 9000) >> 7));
     }
+#if AC_MX
+    for (k = (cx + vx0() - 40) / 96 - 1; k <= (cx + vx1() + 40) / 96; k++) {   /* (the wide picture: the ones past the stage's
+                                                    reach, each kept to its side) */
+        int32_t wx = k * 96 + 30, sx = TU_SX(wx);
+        if (k < 0 || (k >= n0 && k < n0 + 5 && sx >= -30 && sx <= 270) || sx < vx0() - 30 || sx > vx1() + 30) continue;
+        gclip_side(sx);
+        mush_draw(sx, TU_SY(tu_gy(wx)) + 1, 100 + (int32_t)(ihash((uint32_t)(k % 10) + 40u) % 70u), th->caps[k % 5], th->stem, 128 + (tsin(tm, 20, k * 9000) >> 7));
+    }
+    gclip_xall();
+#endif
     for (x = 0; x < 240; x += 4) tu_ground(x, TU_SY(tu_gy(cx + x)), TU_SY(tu_gy(cx + x + 4)));
+#if AC_MX
+    tu_ground_sides(cx);
+#endif
     tu_rock(TU_SX(tu_rx()), TU_SY(tus.r.y >> 8), tus.r.th, tm);
 }
 static void tu_scene_jump(uint32_t tm)
@@ -627,6 +665,9 @@ static void tu_scene_jump(uint32_t tm)
     int32_t jx = TU_SX(TU_MX), jy = TU_SY(tu_gy(TU_MX)) - 8;
     col_t jc = th->caps[0];
     for (x = 0; x < 240; x += 4) tu_ground(x, TU_SY(tu_gy(cx + x)), TU_SY(tu_gy(cx + x + 4)));
+#if AC_MX
+    tu_ground_sides(cx);
+#endif
     mush_draw(TU_SX(22), TU_SY(TU_GY) + 1, 120, th->caps[2], th->stem, 128 + (tsin(tm, 20, 0) >> 7));
     mush_draw(TU_SX(TU_JEND + 30), TU_SY(tu_gy(TU_JEND + 30)) + 1, 90, th->caps[4], th->stem, 128 + (tsin(tm, 20, 20000) >> 7));
     for (x = TU_KEY0; x < TU_KEY1; x++) {        /* the white keys in the hill; the one under Rock goes down */
@@ -787,6 +828,10 @@ static void tutor_draw(void)
     grect(0, 0, AC_W, AC_H, th->bg);
     TCH_AT(0, 0, AC_W, AC_H, TCH_IF(!live, TCH_SWIPE), TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_PLAY), 0));   /* (touch: while it is shown, a tap skips it, as PLAY) */
     for (k = 0; k < 22; k++) gp((int32_t)(ihash((uint32_t)k * 7u + 3u) % 240u), (int32_t)(ihash((uint32_t)k * 13u + 5u) % 60u), th->mute);
+#if AC_MX
+    tu_side_stars(60);                           /* (the wide picture: the page to the edges; the scene's sky, ground and
+                                                    mushrooms on into the sides; the hands, going out, are seen there) */
+#endif
     gclip_y1 = TU_SCENE_H;
     if (tus.ground) tu_scene_jump(tm); else tu_scene_roll(tm);
     /* the demo's jump is another place: it fades in, and out again before your turn; so does the other grip's start */
@@ -794,7 +839,7 @@ static void tutor_draw(void)
         if (st->act == TA_JUMP) fade = u < 250 ? 256 - u * 256 / 250 : u > st->ms - 300 ? 256 - (st->ms - u) * 256 / 300 : 0;
         else if (st->act == TA_SWAP && u < 250) fade = 256 - u * 256 / 250;
     }
-    if (fade > 0) { galpha(fade); grect(0, 0, AC_W, TU_SCENE_H, th->bg); galpha(256); }
+    if (fade > 0) { galpha(fade); grect(0, 0, AC_W, TU_SCENE_H, th->bg); SIDE_RECT(0, TU_SCENE_H, th->bg); galpha(256); }
     gclip_y1 = AC_H;
     /* the word, large: what this step's control does. One size for the three of them, in every language */
     sc = ts(2, 3);
