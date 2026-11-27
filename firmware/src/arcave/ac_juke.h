@@ -28,11 +28,15 @@ static const int16_t LP_GW[LP_RINGS] = {3400, 2700, 2100, 1700};   /* a crack's 
 #define LP_GLIDE 900                             /* how long a ring takes to glide into line; the next starts after LP_STAGGER */
 #define LP_STAGGER 260
 #define LP_DONE_MS 3200                          /* the light back: this long, then the dish */
+#define LP_KNOBS_MS 5000                         /* at the rings this long with no knob 1-4 turned: the little FM-1 shows them */
 #define JK_BLOOM_IN 800                          /* its last moments: the light swells to fill the screen */
 static struct {
     int32_t pos[LP_RINGS], hold, spin, flash[LP_RINGS], t, done_t, idle, home_t, skip_t, off[LP_RINGS];
     uint8_t done, hint, home_on, skip, lock;     /* lock: the rings locked in line (bit = ring), one run of neighbours */
     int32_t lock_t[LP_RINGS], nope[LP_RINGS];    /* since each locked (ms, for its flash); a locked knob turned (ms left) */
+    int32_t kidle, kp_t;                         /* the little FM-1 with KNOB 1-4: ms at the rings with none of them turned; ms
+                                                    since it came (kup 1) or began to go (kup 2) */
+    uint8_t kup;                                 /* 0 not yet, 1 up, 2 going, 3 gone for this visit (a knob 1-4 has turned) */
 } lp;
 static int32_t lp_stuck;                         /* time spent at the rings without the light, every visit (not saved) */
 static uint8_t lp_read;                          /* the hint page has been read: 1 before the skip was offered, 2 after (the
@@ -116,6 +120,23 @@ static int lamp_tick(int32_t dt)
         }
     }
     if (lp.hint && BDOWN(BTN_REC)) return -1;
+    /* the little FM-1 with KNOB 1-4 (Ben, 2026-11-27): only here, only when none of the four has turned for the first 5
+     * seconds; it goes as soon as one turns, and does not come back this visit */
+    lp.kp_t += dt;
+    if (in.enc[ENC_KNOB1] || in.enc[ENC_KNOB2] || in.enc[ENC_KNOB3] || in.enc[ENC_KNOB4]) {
+        if (lp.kup == 1) {
+            lp.kup = 2; lp.kp_t = 0;
+#ifdef DINGHY_HOST
+            printf("%6u ms  rings: a knob 1-4 turned, the knobs' FM-1 goes\n", fm1_ms);
+#endif
+        } else if (lp.kup == 0) lp.kup = 3;
+    } else if (lp.kup == 0 && !lp.hint && !lp.skip && !lp.done && (lp.kidle += dt) >= LP_KNOBS_MS) {
+        lp.kup = 1; lp.kp_t = 0;
+#ifdef DINGHY_HOST
+        printf("%6u ms  rings: no knob 1-4 turned, the knobs' FM-1 comes\n", fm1_ms);
+#endif
+    }
+    if (lp.kup == 2 && lp.kp_t > 300) lp.kup = 3;
     lamp_turn(0, in.enc[ENC_KNOB1]); lamp_turn(1, in.enc[ENC_KNOB2]); lamp_turn(2, in.enc[ENC_KNOB3]); lamp_turn(3, in.enc[ENC_KNOB4]);
     if (!lp.skip && !lp.done) lamp_lock();
     for (i = 0; i < LP_RINGS; i++) { lp.flash[i] = imax(0, lp.flash[i] - dt); lp.nope[i] = imax(0, lp.nope[i] - dt); lp.lock_t[i] += dt; }
@@ -263,6 +284,37 @@ static void jk_bloom(int32_t cx, int32_t cy, int32_t f, uint32_t tm)
     galpha(256);
     if (f > 150) gveil(th->text, (uint32_t)iclamp((f - 150) * 32 / 106, 0, 32));
 }
+/* At the four rings of glass, when none of KNOB 1-4 has turned for 5 s (Ben, 2026-11-27; at first it was the dish's):
+ * a little FM-1 pops in over the rings with KNOB 1-4 lit and turning, numbered, so it is seen where they are; it shrinks
+ * away as soon as one of the four turns. Drawn by the game, so it is on the FM-1's screen and in the browser alike.
+ * a: how much of it there is (0..256) */
+static void jk_knobs_draw(uint32_t tm, int32_t a)
+{
+    static const uint8_t KX[4] = {57, 68, 80, 91};   /* (KNOB 1-4 on a 106 x 64 FM-1: where they are on the real one) */
+    int32_t s = 16 + 240 * ease8(a) / 256, x0, y0, w, h, k;
+    if (a <= 0) return;
+    w = 106 * s / 256; h = 64 * s / 256; x0 = 120 - w / 2; y0 = 104 - h / 2;
+    galpha(a * 7 / 8); grect(x0 - 3, y0 - 11, w + 6, h + 24, th->bg); galpha(a);
+    gbox(x0, y0, w, h, th->rim);
+    if (s > 220) {
+        gbox(x0 + 28, y0 + 5, 24, 24, th->rim);  /* its screen, the button rows, its keys */
+        for (k = 0; k < 12; k++) gbox(x0 + 57 + (k % 6) * 7, y0 + 20 + (k / 6) * 7, 5, 5, th->mute);
+        gbox(x0 + 4, y0 + 36, w - 8, 24, th->mute);
+        for (k = 0; k < 16; k++) grect(x0 + 8 + k * 6, y0 + 49, 4, 9, th->rim);
+        for (k = 0; k < 11; k++) grect(x0 + 11 + TU_SHARP_AFTER_J[k] * 6, y0 + 39, 4, 8, th->rim);
+        for (k = 0; k < 4; k++) {                /* KNOB 1-4: lit, a ring going out, the pointer turning one way and back */
+            int32_t kx = x0 + KX[k], ky = y0 + 10, r = (int32_t)((tm + (uint32_t)k * 250u) % 1000u), an = (tsin(tm, 40, k * 16000) * 12000 >> 14) - 16384;
+            char num[2] = {(char)('1' + k), 0};
+            col_t c = th->caps[k + 1];
+            gdisc(kx, ky, 4, th->bg); gcirc(kx, ky, 4, c); gcirc(kx, ky, 3, c);
+            gline(kx, ky, kx + ((4 * icos(an)) >> 14), ky + ((4 * isin(an)) >> 14), c);
+            galpha(a * (256 - r * 256 / 1000) / 256); gcirc(kx, ky, 5 + r * 6 / 1000, c); galpha(a);
+            gtextc(kx, y0 - 9, num, c, 1);
+        }
+        gtextc(120, y0 + h + 4, "KNOB 1-4", th->text, 1);
+    }
+    galpha(256);
+}
 static void lamp_draw(void)
 {
     int32_t cx = 120, cy = 116, i, k, agree = (lamp_eq(0, 1) ? 1 : 0) + (lamp_eq(1, 2) ? 1 : 0) + (lamp_eq(2, 3) ? 1 : 0);
@@ -332,6 +384,8 @@ static void lamp_draw(void)
             galpha(256);
         }
     }
+    if (lp.kup == 1 || lp.kup == 2)              /* KNOB 1-4 shown, over it all; it pops in, and shrinks away at a turn */
+        jk_knobs_draw(tm, lp.kup == 1 ? imin(256, lp.kp_t * 256 / 250) : imax(0, 256 - lp.kp_t * 256 / 300));
 }
 
 /* ---------------------------------------------------------------- the dish */
@@ -349,8 +403,6 @@ static struct {
     int32_t oct, oct_t;                          /* the keys' octave (OCT- OCT+), -2..+2; it was just changed: it shows */
     int32_t pop_t;                               /* the words that pop up as a take ends ("RECORDED!") */
     uint8_t dub, base, pop, full;                /* adding a part (EDIT): the song plays on, the notes it had are ev[0..base) */
-    uint8_t kseen;                               /* KNOB 1-4: one has turned this visit (the little FM-1 showing them goes) */
-    int32_t kp_t;                                /* the little FM-1: ms it has been up, or (kseen) since it began to go */
 } ds;
 static struct { uint8_t again, n, bpm, fx[4], ev[TAKE_MAX][2]; } ds_old;   /* the song there was, should this one not be kept */
 #define DS_SLIDE 8                               /* keys a hand must cross before its speed is believed */
@@ -667,13 +719,6 @@ static int dish_tick(int32_t dt)
         if (ds.stage != DS_STIR) return 2;
         dish_abort(); return -1;
     }
-    if (!ds.intro) ds.kp_t += dt;                /* the little FM-1 with KNOB 1-4: up from the dish's start until one of them turns */
-    if (!ds.kseen && (in.enc[ENC_KNOB1] || in.enc[ENC_KNOB2] || in.enc[ENC_KNOB3] || in.enc[ENC_KNOB4])) {
-        ds.kseen = 1; ds.kp_t = 0;
-#ifdef DINGHY_HOST
-        printf("%6u ms  jukebox: a knob 1-4 turned, the knobs' FM-1 goes\n", fm1_ms);
-#endif
-    }
     if (ds.intro) {                              /* the welcome: PLAY, or a key (which then counts), and the dish is yours */
         jk_intro_tick(dt);
         if (ds.intro_t < JI_END && !BDOWN(BTN_PLAY) && !(in.kdown && ds.intro_t > 400)) return 0;
@@ -872,36 +917,6 @@ static void dish_bars_at(int32_t fy, uint32_t tm)   /* over the words at the foo
     int32_t h = imin(DB_H, fy - 6 - 184);
     if (h >= 12) dish_bars(fy - 6 - h, h, tm);
 }
-/* At the dish's start, every visit (Ben, 2026-11-27): a little FM-1 in the top right corner pops in with KNOB 1-4 lit
- * and turning, numbered, so it is seen where they are; it goes as soon as one of the four turns. Drawn by the game, so
- * it is on the FM-1's screen and in the browser alike */
-static void jk_knobs_draw(uint32_t tm)
-{
-    static const uint8_t KX[4] = {57, 68, 80, 91};   /* (KNOB 1-4 on a 106 x 64 FM-1: where they are on the real one) */
-    int32_t a = ds.kseen ? imax(0, 256 - ds.kp_t * 256 / 300) : imin(256, ds.kp_t * 256 / 250), s = 16 + 240 * ease8(a) / 256, x0, y0, w, h, k;
-    if (a <= 0) return;
-    w = 106 * s / 256; h = 64 * s / 256; x0 = 120 - w / 2; y0 = 104 - h / 2;
-    galpha(a * 7 / 8); grect(x0 - 3, y0 - 11, w + 6, h + 24, th->bg); galpha(a);
-    gbox(x0, y0, w, h, th->rim);
-    if (s > 220) {
-        gbox(x0 + 28, y0 + 5, 24, 24, th->rim);  /* its screen, the button rows, its keys */
-        for (k = 0; k < 12; k++) gbox(x0 + 57 + (k % 6) * 7, y0 + 20 + (k / 6) * 7, 5, 5, th->mute);
-        gbox(x0 + 4, y0 + 36, w - 8, 24, th->mute);
-        for (k = 0; k < 16; k++) grect(x0 + 8 + k * 6, y0 + 49, 4, 9, th->rim);
-        for (k = 0; k < 11; k++) grect(x0 + 11 + TU_SHARP_AFTER_J[k] * 6, y0 + 39, 4, 8, th->rim);
-        for (k = 0; k < 4; k++) {                /* KNOB 1-4: lit, a ring going out, the pointer turning one way and back */
-            int32_t kx = x0 + KX[k], ky = y0 + 10, r = (int32_t)((tm + (uint32_t)k * 250u) % 1000u), an = (tsin(tm, 40, k * 16000) * 12000 >> 14) - 16384;
-            char num[2] = {(char)('1' + k), 0};
-            col_t c = th->caps[k + 1];
-            gdisc(kx, ky, 4, th->bg); gcirc(kx, ky, 4, c); gcirc(kx, ky, 3, c);
-            gline(kx, ky, kx + ((4 * icos(an)) >> 14), ky + ((4 * isin(an)) >> 14), c);
-            galpha(a * (256 - r * 256 / 1000) / 256); gcirc(kx, ky, 5 + r * 6 / 1000, c); galpha(a);
-            gtextc(kx, y0 - 9, num, c, 1);
-        }
-        gtextc(120, y0 + h + 4, "KNOB 1-4", th->text, 1);
-    }
-    galpha(256);
-}
 static void dish_draw(void)
 {
     int32_t cx = 120, cy = 122, i, a16 = (ds.a * 10430) >> 8, k;
@@ -1057,6 +1072,5 @@ static void dish_draw(void)
             jk_big(TR(ds.pop), cy - 4, ds.pop_t, 0, 1500, 0, tm);
         }
     }
-    if (!ds.intro && !(ds.kseen && ds.kp_t > 300)) jk_knobs_draw(tm);
     if (ks_up()) ks_draw();                      /* KEEP AS A SONG, over it all */
 }
