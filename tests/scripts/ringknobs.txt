@@ -1,0 +1,12 @@
+# the four rings of glass (Ben, 2026-11-27): no knob 1-4 turned for 5 s, a little FM-1 pops in over the rings with
+# KNOB 1-4 lit and turning; SELECT does not send it away, KNOB 3 does (it shrinks away and does not come back)
+1000 shot
+4800 shot
+5600 shot
+6000 enc 0 1
+6200 shot
+6600 enc 4 1
+6750 shot
+7200 shot
+12500 shot
+13000 end

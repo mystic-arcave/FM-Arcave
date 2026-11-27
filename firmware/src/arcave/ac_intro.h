@@ -400,13 +400,7 @@ static int intro_tick(int32_t dt)
         knob = live && G.race != 3 ? drag_push(G.drag) : 0;   /* (not while the congratulations are up) */
         if (iabs(knob) > 13) G.turned = 1;
         drag_ease(&G.drag, dt);
-        if (live && in.enc[ENC_KNOB2]) {         /* TEMP_JUMPVOL: KNOB 2 sets the jump's level (it rolls too, as before) */
-            tjv_pct = iclamp(tjv_pct + in.enc[ENC_KNOB2] * 5, 0, 300); tjv_t = tjv_t < 1450 ? 150 : 0;   /* TEMP_JUMPVOL (already up: it stays) */
-#ifdef DINGHY_HOST
-            printf("%6u ms  TEMP_JUMPVOL jump volume %d%%\n", fm1_ms, (int)tjv_pct);   /* TEMP_JUMPVOL */
-#endif
-        }
-        tjv_t = imin(100000, tjv_t + dt);        /* TEMP_JUMPVOL */
+        tjv_knob(dt, live);                      /* TEMP_JUMPVOL: KNOB 2, the jump notes' level (it rolls too, as before) */
         if (live && G.race != 3) jump = in.hop;
         r->jumped = 0; r->touch = 0; r->thud = 0;
         if (live && d > 0) {
@@ -1273,16 +1267,7 @@ static void intro_draw(void)
             }
         }
     }
-    if (G.phase == IP_PLAY && tjv_t < 1600) {    /* TEMP_JUMPVOL: KNOB 2's number, in from the left edge while it turns */
-        char b[16] = "JUMP VOL ";        /* TEMP_JUMPVOL */
-        int32_t a = tjv_t < 1300 ? 256 : (1600 - tjv_t) * 256 / 300, w, x;   /* TEMP_JUMPVOL */
-        w = 9; if (tjv_pct >= 100) b[w++] = (char)('0' + tjv_pct / 100);   /* TEMP_JUMPVOL */
-        if (tjv_pct >= 10) b[w++] = (char)('0' + tjv_pct / 10 % 10); b[w++] = (char)('0' + tjv_pct % 10); b[w] = '%'; b[w + 1] = 0;   /* TEMP_JUMPVOL */
-        w = gtextw(b, 1) + 10; x = -w + w * ease8(imin(256, tjv_t * 256 / 150 + (tjv_t >= 1300 ? 256 : 0))) / 256;   /* TEMP_JUMPVOL */
-        galpha(a); grect(x, 6, w, 24, th->panel); gbox(x, 6, w, 24, th->caps[3]); gtext(x + 5, 10, b, th->text, 1);   /* TEMP_JUMPVOL */
-        grect(x + 5, 21, w - 10, 3, th->mute); grect(x + 5, 21, (w - 10) * tjv_pct / 300, 3, th->caps[3]);   /* TEMP_JUMPVOL */
-        grect(x + 5 + (w - 10) / 3, 19, 1, 7, th->text); galpha(256);   /* TEMP_JUMPVOL: the tick at 100% */
-    }
+    if (G.phase == IP_PLAY) tjv_draw();          /* TEMP_JUMPVOL */
     if (G.race == 3) race_cheer_draw(WX(r->x), WY(r->y), tm);
     gfade(G.fade);
 #undef WX

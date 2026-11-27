@@ -1,4 +1,4 @@
-# CRYSTAL ROAD (CATCH=1): all six songs one after another, each its own road (the JUKEBOX SONG the dish and its stars, SPORE
+# CRYSTAL ROAD (CATCH=1): all six songs one after another, each its own road (YOUR SONG the dish and its stars, SPORE
 # DRIFT spores, CRYSTAL STEPS crystals, MYCELIUM NIGHTS threads and fireflies, OPAL TIDE waves, ROLL ON rock friends);
 # SELECT turns the song after each, slowest first from OPAL TIDE (the card shows the new song, its best)
 200 enc 0 1

@@ -529,7 +529,7 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   const x0 = g.ex.web_room() >>> 0;
   g.drag(1, 40, ry + 20, 200, ry + 20, 600); g.run(400);
   ok("the music room's floor: the ground pushed rolls Rock (as in the cave)");
-  const plate = g.find(K.BTN, (p) => (p.arg & 15) === BTN.SEL);   // (THE GEODE's plate: SCL)
+  const plate = g.find(K.BTN, (p) => (p.arg & 15) === BTN.SEL);   // (THE GEODE's plate: SEL)
   if (!plate) fail("the room's floor: THE GEODE's plate is not a place");
   g.tap(...g.mid(plate)); g.run(2500);
   if ((RM() & 255) !== 1) fail("THE GEODE's plate tapped: not at THE GEODE (" + (RM() & 255) + ")");

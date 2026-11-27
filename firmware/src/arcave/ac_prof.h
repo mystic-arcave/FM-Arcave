@@ -71,6 +71,7 @@ typedef struct {
 } prof_save_t;
 static prof_save_t pf;
 typedef struct { uint8_t b[8]; } fx_save_t;     /* FX's settings (ac_sheet.h): a part of the save of its own (0.30) */
+typedef struct { uint8_t ver, on, len, rsv; uint8_t st[4][16]; } arr_save_t;   /* THE STEPPING STONES (O25, ac_room.h ar): a part of its own (0.30) */
 static fx_save_t fxk;                            /* (kept as svr.fx: arcave.c copies it in to save, out on loading) */
 static uint8_t pf_dirty;                         /* something here changed: arcave.c saves */
 /* KEEP AS A SONG (ac_profrec.h): the jukebox's record screen and the pool open it over themselves */
@@ -78,7 +79,7 @@ enum { KS_TAKE = 1, KS_LOOP = 2 };
 static void ks_open(int src);
 static int ks_tick(void);                        /* 1: it is up, and took this frame's buttons and knobs */
 static int ks_up(void);
-static int pr_keep_asks(void);                   /* (the dish's PLAY: KEEP) a JUKEBOX SONG to replace: asked first, 1 */
+static int pr_keep_asks(void);                   /* (the dish's PLAY: KEEP) a YOUR SONG to replace: asked first, 1 */
 static void ks_draw(void);
 static uint32_t pr_other_n(void);                /* the profile's things only other games know (the card) */
 static int pr_claimed(void);                     /* the rock's name is its account's (the site's ACCOUNT page): the card's mark */

@@ -211,6 +211,26 @@ static struct {
 static int32_t cvw_by(void) { return CV_WELL_Y - 58 + cv.low * 50 / 256; }   /* the bucket's rim (world y) */
 static uint8_t story;                            /* 0 the intro, 1 in the cave, 2 asked to mend the jukebox, 3 the light is back, 4 power */
 
+/* the Hat with nothing he must say (O23, Ben): a line from his pool, what the Arcave is first; then a new one at random
+ * (never the last again) only once HAT_NEW_S of play have gone by since the last was given: until then he says that one
+ * again. Not saved: after a power-on the pool starts from its first line */
+#define HAT_NEW_S 300u
+static const uint16_t HAT_POOL[9] = {T_HAT_ARCAVE, T_HAT_TIP1, T_HAT_TIP2, T_HAT_TIP3, T_HAT_TIP4, T_HAT_FL1, T_HAT_FL2, T_HAT_FL3, T_HAT_FL4};
+static uint8_t hat_line, hat_given;              /* the last line given (index in the pool); one has been given */
+static uint32_t hat_at;                          /* play_s when it was given */
+static uint32_t play_s;                          /* (the time played, seconds: kept in the save, counted in ac_sheet.h and arcave.c) */
+static int hat_pick(void)
+{
+    if (!hat_given) { hat_given = 1; hat_line = 0; hat_at = play_s; }
+    else if (play_s - hat_at >= HAT_NEW_S) {
+        hat_line = (uint8_t)((hat_line + 1u + ac_rnd() % 8u) % 9u);   /* (any of the other eight) */
+        hat_at = play_s;
+    }
+#ifdef DINGHY_HOST
+    printf("%6u ms  the Hat's line %u of the pool\n", fm1_ms, (unsigned)hat_line);
+#endif
+    return HAT_POOL[hat_line];
+}
 static void cave_enter(int fresh)
 {
     if (!cv.inited || fresh) { cv.x = Q8(134); cv.y = cave_floor_q8(Q8(134)) - Q8(9); cv.vx = 0; cv.vy = 0; cv.th = 0; cv.inited = 1; cv.camx = 0; cv.camy = Q8(CV_GROUND - 250); cv.psst = 0; }
@@ -495,10 +515,10 @@ static int cave_tick(int32_t dt)
     } else cv.door = imax(0, cv.door - dt * 256 / 600);
     if (cv.near) led_play_breathe = 1;
     if (BDOWN(BTN_PLAY) && cv.near) {
-        if (cv.near == 1) dlg_open(T_HAT, story < 4 ? T_HAT_REMIND : T_HAT_ARCAVE);   /* (nothing he must say: Ben's line, 2026-11-27;
+        if (cv.near == 1) dlg_open(T_HAT, story < 4 ? T_HAT_REMIND : hat_pick());   /* (nothing he must say: Ben's line, 2026-11-27;
                                                     FREE PLAY is no longer said) */
 #ifdef DINGHY_HOST
-        if (cv.near == 1) printf("%6u ms  the Hat: %s\n", fm1_ms, story < 4 ? "the jukebox, over there" : "what the Arcave is");
+        if (cv.near == 1) printf("%6u ms  the Hat: %s\n", fm1_ms, story < 4 ? "the jukebox, over there" : hat_line == 0 ? "what the Arcave is" : "a line from his pool");
 #endif
         else if (cv.near == 2) act = story < 4 ? CVA_LAMP : CVA_DISH;   /* mended: the dish again, for a new song */
         else if (cv.near == 6) act = CVA_SCORES;

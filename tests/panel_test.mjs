@@ -271,6 +271,16 @@ async function screenTouch(where) {
   if ((await js("+localStorage.getItem('fm-arcave-emu-touch-hint') || 0")) !== n0 + 1) fail("BIG SCREEN opened: the finger drawn tapping was not counted");
   await screenTouch("big screen");
   await shot("touch-big");
+  // O21 (Ben): the hint's hand is the pointing hand of his reference, drawn on a blank canvas and looked at: its
+  // fingertip light with the dark outline over it and the light halo over that; nothing beside the raised finger
+  // over the curled ones; the curled fingers and the tucked thumb light; the palm's flat base outlined
+  const hand = await js(`(async () => { const m = await import("./panel.js"); const c = document.createElement("canvas"); c.width = c.height = 80;
+    const g = c.getContext("2d"); m.pointingHand(g, 30, 10, 1); const px = (x, y) => Array.from(g.getImageData(x, y, 1, 1).data);
+    return { tip: px(30, 13), above: px(30, 9), halo: px(30, 7), beside: px(40, 12), curled: px(38, 33), thumb: px(21, 44), base: px(40, 58), under: px(40, 63) }; })()`);
+  const hLight = (p) => p[3] > 200 && p[0] > 200, hDark = (p) => p[3] > 200 && p[0] < 60, hClear = (p) => p[3] < 20;
+  if (!hLight(hand.tip) || !hDark(hand.above) || !(hand.halo[3] > 60 && hand.halo[0] > 120) || !hClear(hand.beside) || !hLight(hand.curled) || !hLight(hand.thumb) || !hDark(hand.base) || !hClear(hand.under))
+    fail("the touch hint's hand is not the pointing hand: " + JSON.stringify(hand));
+  console.log("the touch hint's hand (O21): Ben's pointing hand, light inside a thick dark outline with a light halo, first finger up, three curled, the thumb tucked");
   console.log("the drawn screen, big screen: the mouse and two fingers at once reach the game in its 240 pixels; slid off it, still the same finger until up; teal and grey rings");
   await js("document.querySelector('.fm1-full').click(), 1"); await frame();
   if (!(await js("document.getElementById('fm').classList.contains('full')"))) fail("FULL SCREEN did not come on");

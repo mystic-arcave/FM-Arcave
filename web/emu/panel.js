@@ -32,7 +32,7 @@ const L = { w: 1000, h: 624, screen: [292, 44, 256],
   grid: [582, 174, 54, 48, 63, 62], keybed: [36, 332, 928, 256] };
 // the buttons as printed, with the firmware's ids (BTN_OCT_DOWN 0, OCT_UP 1, FX 2, SEL 3, ENV 4, LFO 5, EDIT 6, GLO 7,
 // HOME 8, SAVE 9, ARP 10, SEQ 11, PLAY 12, REC 13)
-const ROWS = [[["FX", 2], ["SCL", 3], ["ENV", 4], ["LFO", 5], ["EDIT", 6], ["GLO", 7]],
+const ROWS = [[["FX", 2], ["SEL", 3], ["ENV", 4], ["LFO", 5], ["EDIT", 6], ["GLO", 7]],
               [["HOME", 8], ["SAVE", 9], ["ARP", 10], ["SEQ", 11], ["PLAY", 12], ["REC", 13]]];
 const WHITE = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26];
 const BLACK = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25];
@@ -41,7 +41,7 @@ const KEYMAP = { KeyZ: 0, KeyX: 2, KeyC: 4, KeyV: 6, KeyB: 7, KeyN: 9, KeyM: 11,
   KeyS: 1, KeyD: 3, KeyF: 5, KeyH: 8, KeyJ: 10, KeyL: 13, Semicolon: 15, Quote: 17,
   KeyQ: 18, KeyW: 19, KeyE: 20, KeyR: 21, KeyT: 22, KeyY: 23, KeyU: 24, KeyI: 25, KeyO: 26 };
 const BTNMAP = { Space: 12, Enter: 12, KeyG: 7, Escape: 7, KeyA: 8, Backspace: 8, KeyP: 13, BracketLeft: 0, BracketRight: 1,
-  Digit5: 2, Digit6: 3, Digit7: 4, Digit8: 5, Digit9: 6, Digit0: 9, Minus: 10, Equal: 11 };   // FX SCL ENV LFO EDIT, SAVE ARP SEQ
+  Digit5: 2, Digit6: 3, Digit7: 4, Digit8: 5, Digit9: 6, Digit0: 9, Minus: 10, Equal: 11 };   // FX SEL ENV LFO EDIT, SAVE ARP SEQ
 // the "computer" layout: the computer's two bottom rows of letters are the FM-1's two rows of keys. A to ' are the
 // eleven of the top row, in order; Z to / are ten of the sixteen below, spread along it, each under the key in the
 // same place, so every colour lane of the games has its own (3, 2, 2, 3). The buttons on the rows above, where they
@@ -58,13 +58,39 @@ const CAP = { Comma: ",", Period: ".", Slash: "/", Semicolon: ";", Quote: "'", M
 const capOf = (code) => CAP[code] || code.replace(/^(Key|Digit)/, "");
 // the knobs' own keys, the same in both layouts
 const KNOB_CAP = { 0: "↑ ↓", 6: "⇧ ↑ ↓", 1: "⇧ ← →", 2: "1", 3: "2", 4: "3", 5: "4" };
-const BTN_NAMES = ["OCT -", "OCT +", "FX", "SCL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC"];
+const BTN_NAMES = ["OCT -", "OCT +", "FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ", "PLAY", "REC"];
 
 function el(tag, attrs, parent) {
   const e = document.createElementNS(NS, tag);
   for (const k in attrs) e.setAttribute(k, attrs[k]);
   if (parent) parent.appendChild(e);
   return e;
+}
+
+// The touch hint's hand (O21, Ben 2026-11-27: "Try to use a hand design like this", docs/touch/ben-hand-reference.png;
+// the preview docs/touch/one-finger-hand.gif): a pointing hand in a thick, even dark outline with rounded ends, the
+// first finger straight up (its tip at x, y: what taps), three shorter fingers curled beside it, the thumb tucked at
+// the lower left, a rounded palm with a flat base; light inside, a thin light halo round the outline so it reads on
+// the game's dark picture. In the game's own pixels (the screen's canvas), drawn as the preview draws it.
+const HAND_RR = [[-4, 0, 4, 32, 4], [4, 11, 11, 32, 3.5], [11, 14, 18, 32, 3.5], [18, 18, 24, 33, 3], [-9, 25, 24, 47, 6]];
+const HAND_THUMB = [-13, 28, -4, 39, 4.5], HAND_SPLIT = [[4, 14, 4, 30], [11, 17, 11, 30], [18, 21, 18, 31]];
+export function pointingHand(c, x, y, alpha) {
+  const rr = (x0, y0, x1, y1, r) => {          // a rounded rectangle, as a path
+    c.beginPath(); c.moveTo(x0 + r, y0); c.arcTo(x1, y0, x1, y1, r); c.arcTo(x1, y1, x0, y1, r); c.arcTo(x0, y1, x0, y0, r); c.arcTo(x0, y0, x1, y0, r); c.closePath();
+  };
+  const layer = (grow, col) => {               // every part, grown by `grow` all round (the halo, the outline) or as it is
+    c.strokeStyle = c.fillStyle = col; c.lineJoin = "round"; c.lineCap = "round";
+    for (const [x0, y0, x1, y1, r] of HAND_RR) { rr(x + x0, y + y0, x + x1, y + y1, r); c.fill(); if (grow) { c.lineWidth = 2 * grow; c.stroke(); } }
+    const [a0, b0, a1, b1, r] = HAND_THUMB;
+    c.beginPath(); c.moveTo(x + a0, y + b0); c.lineTo(x + a1, y + b1); c.lineWidth = 2 * (r + grow); c.stroke();
+  };
+  c.save(); c.globalAlpha = alpha;
+  layer(3.2, "#bec4c8");                       // the halo
+  layer(2.2, "#0b0c0e");                       // the outline, thick and even
+  layer(0, "#f4f6f3");                         // the hand
+  c.strokeStyle = "#0b0c0e"; c.lineWidth = 1.6; c.lineCap = "round";
+  for (const [x0, y0, x1, y1] of HAND_SPLIT) { c.beginPath(); c.moveTo(x + x0, y + y0); c.lineTo(x + x1, y + y1); c.stroke(); }
+  c.restore();
 }
 
 export function mountFm1(host, on) {
@@ -116,7 +142,7 @@ export function mountFm1(host, on) {
       if (!f.up) { ctx.fillStyle = on ? "#7fe6d2" : "#8a919c"; ctx.globalAlpha = .35; ctx.beginPath(); ctx.arc(f.x, f.y, 5, 0, 7); ctx.fill(); }
       ctx.globalAlpha = 1;
     }
-    if (ghost) {                                 // the first times: a finger comes up from below and taps the screen twice
+    if (ghost) {                                 // the first times: the pointing hand comes up from below and taps the screen twice
       const t = now - ghost, T = 2600;
       if (t > T) ghost = 0; else {
         more = true;
@@ -124,9 +150,7 @@ export function mountFm1(host, on) {
         const tx = tgt[0] + tgt[2] / 2, ty = tgt[1] + tgt[3] / 2, k = Math.min(1, t / 700), e = 1 - (1 - k) * (1 - k);
         const x = 200 + (tx - 200) * e, y = 260 + (ty - 260) * e, fade = t > T - 400 ? (T - t) / 400 : Math.min(1, t / 200);
         const press = [900, 1500].some((s) => t > s && t < s + 180), ring = [900, 1500].map((s) => t - s).filter((d) => d > 0 && d < 500);
-        ctx.globalAlpha = fade * .9; ctx.fillStyle = "#f4f6f3"; ctx.strokeStyle = "#0b0c0e"; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.ellipse(x + 3, y + 22, 9, 22, -0.35, 0, 7); ctx.fill(); ctx.stroke();   // the finger
-        ctx.beginPath(); ctx.arc(x, y + (press ? 1 : 0), press ? 8 : 7, 0, 7); ctx.fill(); ctx.stroke();   // its tip
+        pointingHand(ctx, x, y + (press ? 1 : 0), fade * .95);   // (O21, Ben's pointing hand; its fingertip is what taps)
         for (const d of ring) { ctx.globalAlpha = fade * (1 - d / 500); ctx.strokeStyle = "#7fe6d2"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tx, ty, 8 + d / 25, 0, 7); ctx.stroke(); }
         ctx.globalAlpha = 1;
       }
@@ -168,7 +192,7 @@ export function mountFm1(host, on) {
   function peek() { host.classList.add("peek"); clearTimeout(peekT); peekT = setTimeout(() => host.classList.remove("peek"), 5000); }
   host.addEventListener("pointerdown", (e) => { if (host.classList.contains("peek") && !e.target.closest(".fm1-screen")) { clearTimeout(peekT); peekT = setTimeout(() => host.classList.remove("peek"), 5000); } }, true);
   const HINT = "fm-arcave-emu-touch-hint";
-  function hint() {                              // the finger drawn tapping, the first three times BIG SCREEN opens
+  function hint() {                              // the hand drawn tapping, the first three times BIG SCREEN opens
     let n = 0; try { n = +localStorage.getItem(HINT) || 0; localStorage.setItem(HINT, n + 1); } catch (e) { /* none kept */ }
     if (n < 3) setTimeout(() => { ghost = performance.now(); paint(); }, 700);
   }

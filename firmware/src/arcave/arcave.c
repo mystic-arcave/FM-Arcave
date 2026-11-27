@@ -88,7 +88,7 @@ typedef struct {                                 /* (the same as save3_t as far 
 #define SAVE4_SIZE 192                           /* (the save of 0.19: up to duo_road) */
 #define SAVE5_SIZE 200                           /* (a save of an early 0.20: up to trio_best) */
 #define SAVE_MAGIC 0x41434156u                   /* "ACAV" */
-static struct { save_t g; room_save_t room; prof_save_t prof; mach_save_t mach; inst_save_t ins; fx_save_t fx; } svr;   /* the game's save, then the music room's, the profile's (0.21), the ledges' slots, the room's places', FX's (0.30) */
+static struct { save_t g; room_save_t room; prof_save_t prof; mach_save_t mach; inst_save_t ins; fx_save_t fx; arr_save_t arr; } svr;   /* the game's save, then the music room's, the profile's (0.21), the ledges' slots, the room's places', FX's (0.30) */
 #define sv svr.g
 _Static_assert(sizeof svr <= FMR_BUF, "the save no longer fits the remote's buffer (ac_remote.h)");
 #include "ac_profrec.h"                         /* the rock in a place of its own, and the two songs (after the save: it keeps the mirror there) */
@@ -105,6 +105,11 @@ static void save_now(void)
     for (i = 0; i < 3u; i++) v->best[i] = best[i];
     sv.rsv[0] = (uint8_t)kb_oct;
     svr.fx = fxk;                                /* FX's settings (ac_sheet.h) */
+    {   /* THE STEPPING STONES (ac_room.h): the path, its length, whether it is what plays */
+        uint32_t l, s;
+        svr.arr.ver = 1; svr.arr.on = ar.on; svr.arr.len = ar.len; svr.arr.rsv = 0;
+        for (l = 0; l < 4u; l++) for (s = 0; s < AR_N; s++) svr.arr.st[l][s] = ar.st[l][s];
+    }
     sv.play_s = play_s; sv.ear = sy_ear; sv.secrets = cv.secrets; sv.race_cs = race_best_cs;
     for (i = 0; i < 4u; i++) sv.fx1[i] = (uint8_t)(take_fx[i] + 1u);
     for (i = 0; i < JUKE_N * 3u; i++) sv.gh_best[i / 3u][i % 3u] = gh_best[i / 3u][i % 3u];
@@ -142,6 +147,32 @@ static void spare_keep(void)
 #define TELE_OUT 900
 #define TELE_IN 1100
 static int32_t tele_t;
+static void tele_start(void)                     /* the beam: from the settings' TELEPORT TO MUSIC ROOM, or GLO held (below) */
+{
+    tele_t = 1; sy_rumble_want = 0;
+    sfx_ex(48, 0, 900, W_SAW, 1800, 300, 200, 0, 0, 66500); sfx(84, 200, 700, W_SINE, 1600, 200, 220); sfx(91, 450, 500, W_SINE, 1400, 100, 220);
+}
+/* GLO held outside the music room (O23, Ben): after GT_WAIT a popup in the ERASE EVERYTHING box's look counts 3, 2, 1
+ * with a bar filling; held through it, the beam to the music room. Let go before GT_WAIT: the settings, as a tap; let
+ * go during the count: nothing (it is called off). Not in the music room (GLO held is its quick mix), nor in a loaded
+ * machine (its buttons are its own), nor over the settings, a sheet or the profile's pages */
+#define GT_WAIT 1500
+#define GT_COUNT 2400
+static int32_t gt_t;                             /* ms GLO has been held toward it (0: not) */
+static uint8_t gt_armed;                         /* GLO went down free (nothing open that it closes) */
+static void gt_draw(void)
+{
+    int32_t a = ts(1, 3), big = ts(4, 5), w = 200, h = gblock_h(w - 20, TR(T_GLO_TELE), a), u = gt_t - GT_WAIT, n = 3 - u * 3 / GT_COUNT, yb, tot;
+    char num[2] = {(char)('0' + iclamp(n, 1, 3)), 0};
+    tot = 8 + h + 6 + 7 * big + 8 + 9 + 8;
+    yb = 120 - tot / 2;
+    grect(120 - w / 2, yb, w, tot, th->panel); gbox(120 - w / 2, yb, w, tot, th->caps[0]);
+    TCH_AT(120 - w / 2, yb, w, tot, TCH_BTN, BTN_GLO);   /* (touch: the box is GLO, held as it is) */
+    gblock(120 - w / 2 + 10, yb + 8, w - 20, TR(T_GLO_TELE), th->text, a, 1);
+    gtextc(120, yb + 8 + h + 6, num, (u / 100) & 1 ? th->pad : th->caps[0], big);
+    gbox(120 - w / 2 + 16, yb + tot - 17, w - 32, 9, th->mute);
+    grect(120 - w / 2 + 18, yb + tot - 15, (w - 36) * imin(u, GT_COUNT) / GT_COUNT, 5, th->caps[0]);
+}
 static void tele_draw(void)
 {
     uint32_t tm = fm1_ms;
@@ -170,6 +201,8 @@ static void tele_draw(void)
     galpha(256);
 }
 
+static uint8_t live_on;                          /* (O22) MUSIC ROOM LIVE is what plays (below, by juke_change) */
+static void live_start(void);
 static void to_cave(int fresh)
 {
     if (scene == SC_MACH && mc.which == MACH_MM) mm_leave();
@@ -180,7 +213,8 @@ static void to_cave(int fresh)
     duo_leave();                                 /* (out of the well, if that is where Rock was: the friend is told) */
     cave_enter(fresh);
     mus_solo = 0; mus_demo = 0; gh.playing = 0;  /* (CRYSTAL ROAD's song or its demo, if one was under way, is over) */
-    if (story >= 4) mus_set(MUS_JUKE, juke_track); else mus_set(MUS_OFF, 0);
+    if (live_on) live_start();                   /* (MUSIC ROOM LIVE on: out of the room it goes on being heard) */
+    else if (story >= 4) mus_set(MUS_JUKE, juke_track); else mus_set(MUS_OFF, 0);
 }
 static void story_reset(void)
 {
@@ -202,6 +236,7 @@ static void save_wipe(void)
     uint32_t i;
     pf_reset(); pr_wipe(); bt_set(1); pu.on = PU_OFF; pfx_clear(); tix.on = 0;   /* (as new: Bluetooth on; a new rock, its songs gone) */
     for (i = 0; i < sizeof fxk; i++) fxk.b[i] = 0;   /* (FX as new: fx_init's defaults; unlatched) */
+    for (i = 0; i < sizeof ar; i++) ((uint8_t *)&ar)[i] = 0;   /* (no path: the loop plays) */
     fx_unlatch();
 #ifdef DINGHY_HOST
     printf("%6u ms  the whole save wiped\n", fm1_ms);
@@ -242,6 +277,10 @@ static void arcave_init(void)
     int have = settings_load(&svr, sizeof svr) == 0;
     save_spared = 0;
     if (have) spare_keep();
+    if (!have) {                                 /* a save from before THE STEPPING STONES (shorter): all of it, no path */
+        for (i = 0; i < sizeof svr; i++) ((uint8_t *)&svr)[i] = 0;
+        have = settings_load(&svr, __builtin_offsetof(__typeof__(svr), arr)) == 0;
+    }
     if (!have) {                                 /* a save from before FX latched (shorter): all of it, FX as it was (fx_init) */
         for (i = 0; i < sizeof svr; i++) ((uint8_t *)&svr)[i] = 0;
         have = settings_load(&svr, __builtin_offsetof(__typeof__(svr), fx)) == 0;
@@ -297,6 +336,12 @@ static void arcave_init(void)
         for (i = 0; i < 3u; i++) best[i] = v->best[i];
         kb_oct = (int8_t)iclamp((int8_t)sv.rsv[0], KB_LO, KB_HI);
         fxk = svr.fx;                            /* (all 0 from a save before it: fx_init sets the defaults) */
+        if (svr.arr.ver == 1u && svr.arr.len <= AR_N) {   /* (none in a save before it: no path, the loop plays as ever) */
+            uint32_t l, s;
+            ar.on = (uint8_t)(svr.arr.on ? 1u : 0u); ar.len = svr.arr.len;
+            for (l = 0; l < 4u; l++) for (s = 0; s < AR_N; s++) ar.st[l][s] = (uint8_t)(svr.arr.st[l][s] <= 8u ? svr.arr.st[l][s] : 0u);
+            if (!ar.len) ar.on = 0;
+        }
         play_s = play_saved_s = sv.play_s; sy_ear = sv.ear ? 1u : 0u; cv.secrets = sv.secrets & 14u; race_best_cs = sv.race_cs;
         for (i = 0; i < 4u; i++) if (sv.fx1[i]) take_fx[i] = (uint8_t)imin(sv.fx1[i] - 1, TAKE_FX_MAX);
         for (i = 0; i < JUKE_N * 3u; i++) gh_best[i / 3u][i % 3u] = sv.gh_best[i / 3u][i % 3u];
@@ -359,7 +404,7 @@ static void arcave_init(void)
     story = AC_TEST_STORY;
     if (story >= 4u) { take_n = 3; take_ev[0][0] = 0; take_ev[0][1] = 5; take_ev[1][0] = 8; take_ev[1][1] = 12; take_ev[2][0] = 20; take_ev[2][1] = 9; }
 #endif
-#ifdef AC_TEST_JUKESONG                          /* (tests) that song kept as the JUKEBOX SONG already, as after an earlier keep */
+#ifdef AC_TEST_JUKESONG                          /* (tests) that song kept as YOUR SONG already, as after an earlier keep */
     pr_juke_keep();
 #endif
     scene = SC_INTRO;
@@ -429,30 +474,104 @@ static int fmr_game_keep(const uint8_t *p, uint32_t n)
 }
 
 static int lang_tip_up(void) { return scene == SC_INTRO && G.phase == IP_WIDE && G.t < 1800; }
+/* ---- MUSIC ROOM LIVE (O22, Ben: "the live audio as it's being played in the music room"): the last of the jukebox's
+ * list, in the cave only. The room plays on out here as it does in there: its loop, its instruments tending
+ * themselves, and the friends linked to it (it joins them as it does on coming in); the jukebox's tune is off. It ends
+ * on leaving the cave for anywhere but the room (whose door it simply goes on through), or at ALGORITHM */
+static void live_start(void)
+{
+    if (!rm.on) room_unpack();
+    rm.ptq8 = 0; rm.acc = 0; rm_gain = 256; rm_own = 0;
+    if (!tr_follow) tr_bpm_q8 = (uint32_t)rm.bpm << 8;
+    room_echo_set();
+    if (!rn.on) rn_enter();
+    live_on = 1;
+#ifdef DINGHY_HOST
+    rm_heard = 0;
+#endif
+}
+static void live_stop(void)
+{
+    if (!live_on) return;
+    live_on = 0;
+    if (scene != SC_ROOM) room_leave();
+#ifdef DINGHY_HOST
+    printf("%6u ms  MUSIC ROOM LIVE over: %u of the room's sounds heard out here\n", fm1_ms, (unsigned)rm_heard);
+#endif
+}
+static void live_frame(int32_t dt)
+{
+    if (!live_on || scene == SC_ROOM) return;
+    if (scene != SC_CAVE) {                      /* (out of the cave: the place's own music; a machine: the jukebox's tune again) */
+        live_stop();
+        if (scene == SC_MACH) mus_set(MUS_JUKE, juke_track);
+        return;
+    }
+    if (!tr_follow) tr_bpm_q8 = (uint32_t)rm.bpm << 8;
+    rn_frame(dt);
+    rm_frame(dt);
+}
+/* ---- the tunnel (O22, Ben: "As you move close to the music room door in the tunnel the audio from the jukebox starts
+ * to transition to the music room's audio"): over the last TUN_FADE px before the door the jukebox's tune goes down
+ * and the room comes up, the room on its own clock (the tune keeps the shared one), until at the door it is the room */
+#define TUN_FADE 240                             /* (from the tunnel's mouth, the cave's right edge, to the door) */
+static int32_t tun_f;                            /* 0: the jukebox alone .. 256: the room alone */
+static void tunnel_frame(int32_t dt)
+{
+    int32_t f = 0, was = tun_f;
+    if (scene == SC_CAVE && story >= 4 && !live_on && !tele_t) {
+        int32_t d = CV_TDOOR_X - (cv.x >> 8);
+        f = iclamp((TUN_FADE - d) * 256 / (TUN_FADE - 40), 0, 256);
+    }
+    tun_f = f;
+    if (f > 0) {
+        if (!was) {                              /* (coming into it: the room from where its own clock starts) */
+            if (!rm.on) room_unpack();
+            rm.ptq8 = 0; rm.acc = 0; rm_own = 1; rm_own_q8 = tr_now_q8();
+        }
+        rm_gain = f; rm_own = 1;
+        sy_music_want = 256 - f;
+        rm_frame(dt);
+    } else if (was) { sy_music_want = 256; rm_gain = 256; rm_own = 0; }
+#ifdef DINGHY_HOST
+    if (f / 64 != was / 64) printf("%6u ms  tunnel: the room %d/256, the jukebox %d/256\n", fm1_ms, (int)f, (int)(256 - f));
+#endif
+}
 static void juke_change(int32_t d)
 {
     if (story < 4) {
         if (algo_quiet <= 0) { banner_show("", TR(T_JUKE_BROKEN), 0); sfx_ex(41, 0, 240, W_SAW, 2200, 2, 160, 0, 0, 65250); algo_quiet = 900; }
         return;
     }
-    {   /* the list (F3c, Ben: "Drop YOUR SONG from the jukebox list"): the JUKEBOX SONG (the take: track 0, played over the
+    {   /* the list (F3c, Ben: "Drop YOUR SONG from the jukebox list"): YOUR SONG (the take: track 0, played over the
          * jukebox's own tune; there once a song is kept, which the mending's first song is), the five tunes, then out of
-         * the machines the MUSIC ROOM SONG once one is kept (ac_profrec.h). A JUKEBOX SONG another firmware made, which the
+         * the machines the MUSIC ROOM LOOP once one is kept (ac_profrec.h). A YOUR SONG another firmware made, which the
          * take cannot be, plays as it is in the take's place */
-        int32_t n = JUKE_N + (scene == SC_MACH ? 0 : 1), k;
-        int32_t v = mus_mode == MUS_SONG && ps_which ? (ps_which == 1u ? 0 : JUKE_N) : juke_track;
+        int32_t n = JUKE_N + (scene == SC_MACH ? 0 : scene == SC_CAVE ? 2 : 1), k;   /* (+ the MUSIC ROOM LOOP; in the cave + LIVE) */
+        int32_t v = live_on ? JUKE_N + 1 : mus_mode == MUS_SONG && ps_which ? (ps_which == 1u ? 0 : JUKE_N) : juke_track;
         for (k = 0; k < n; k++) {
             v = (v + n + (d > 0 ? 1 : -1)) % n;
             if (v == 0 && !pr_juke_there()) continue;
-            if (v >= JUKE_N && !pr_song_get(1u, 0)) continue;
+            if (v == JUKE_N && !pr_song_get(1u, 0)) continue;
             break;
         }
+        if (v == JUKE_N + 1) {                   /* MUSIC ROOM LIVE */
+            ps_stop(); mus_set(MUS_OFF, 0); sy_music_want = 256;
+            live_start();
+            banner_show(TR(T_NOWPLAYING), TR(T_SONG_LIVE), 1);
+#ifdef DINGHY_HOST
+            printf("%6u ms  jukebox: MUSIC ROOM LIVE\n", fm1_ms);
+#endif
+            snd_ui(84);
+            return;
+        }
+        live_stop();
         if ((v >= JUKE_N || (v == 0 && pr_juke_alien())) && ps_start(v >= JUKE_N ? 1u : 0u)) {
             uint32_t s_ = v >= JUKE_N ? 1u : 0u;
             mus_set(MUS_SONG, s_);
             banner_show(TR(T_NOWPLAYING), ps_name(s_), 1);
 #ifdef DINGHY_HOST
-            printf("%6u ms  jukebox: %s (as it is)\n", fm1_ms, s_ ? "MUSIC ROOM SONG" : "JUKEBOX SONG");
+            printf("%6u ms  jukebox: %s (as it is)\n", fm1_ms, s_ ? "MUSIC ROOM LOOP" : "YOUR SONG");
 #endif
             snd_ui(84);
             return;
@@ -465,7 +584,7 @@ static void juke_change(int32_t d)
     if (!(scene == SC_MACH && mc.which == 0))   /* (CRYSTAL ROAD's card shows the song itself) */
         banner_show(TR(T_NOWPLAYING), juke_track ? SONGS[juke_track].name : TR(T_SONG_JUKE), 1);
 #ifdef DINGHY_HOST
-    printf("%6u ms  jukebox: track %u (%s)\n", fm1_ms, (unsigned)juke_track, juke_track ? SONGS[juke_track].name : "JUKEBOX SONG");
+    printf("%6u ms  jukebox: track %u (%s)\n", fm1_ms, (unsigned)juke_track, juke_track ? SONGS[juke_track].name : "YOUR SONG");
 #endif
     snd_ui(84);
     save_soon();
@@ -526,7 +645,41 @@ static void arcave_frame(void)
     if (BDOWN(BTN_GLO)) glo_used = mn.on || pu.on || (scene == SC_ROOM && rsm.on);
     /* in the music room GLO held is the quick mix (ac_hall.h): only a tap opens the settings */
     if (scene == SC_ROOM && !mn.on && !pu.on && !sh.on && !tele_t && rq_tick(dt)) glo_used = 1;
-    if ((in.bup >> BTN_GLO & 1u) && !glo_used && !pu.on) menu_open();
+    if (BDOWN(BTN_GLO)) { gt_armed = (uint8_t)!glo_used; gt_t = 0; }
+    if (gt_armed && BHELD(BTN_GLO) && story >= 4u && scene != SC_ROOM && !tele_t && !mn.on && !pu.on && !sh.on && !lp_card_on
+        && !(scene == SC_MACH && mc.which == MACH_MM)) {
+        int32_t was = gt_t;
+        gt_t += dt;
+        if (gt_t >= GT_WAIT) {
+            glo_used = 1; led_btn_want |= 1u << BTN_GLO;
+            if (was < GT_WAIT) {
+                snd_ui(79);
+#ifdef DINGHY_HOST
+                printf("%6u ms  GLO held: to the music room in 3\n", fm1_ms);
+#endif
+            } else if ((was - GT_WAIT) * 3 / GT_COUNT != (gt_t - GT_WAIT) * 3 / GT_COUNT && gt_t < GT_WAIT + GT_COUNT) snd_ui(84);
+        }
+        if (gt_t >= GT_WAIT + GT_COUNT) {
+            gt_t = 0; gt_armed = 0; tele_start();
+#ifdef DINGHY_HOST
+            printf("%6u ms  GLO held through the count: the beam\n", fm1_ms);
+#endif
+        }
+    } else {
+        if (gt_t >= GT_WAIT) {
+            snd_ui(55);
+#ifdef DINGHY_HOST
+            printf("%6u ms  GLO let go: the teleport called off\n", fm1_ms);
+#endif
+        }
+        gt_t = 0;
+    }
+    if ((in.bup >> BTN_GLO & 1u) && !glo_used && !pu.on) {
+        menu_open();
+#ifdef DINGHY_HOST
+        printf("%6u ms  GLO let go: the settings\n", fm1_ms);
+#endif
+    }
     /* the radio, if it was on and did not start: off, and said so (the next power-on does not try again) */
     if ((pf.flags & PF_BT) && bt_state() == BT_FAILED) { pf.flags &= (uint8_t)~PF_BT; bt_set(0); banner_show("", TR(T_BT_FAIL), 0); save_soon(); }
     if (bt_state() == BT_CONN && !bt_seen) { bt_seen = 1; banner_show("BLUETOOTH", TR(T_BT_CONN), 0); snd_chime(0); }
@@ -569,10 +722,7 @@ static void arcave_frame(void)
         else if (r == MA_WIPE) save_wipe();
         else if (r == MA_PROFILE) pu_open(pf_named() ? PU_CARD : PU_NAME, 1);   /* (the first time: NAME YOUR ROCK) */
         else if (r == MA_ROOM) rsm_open();       /* the music room's own settings (ac_hall.h) */
-        else if (r == MA_TELE) {                 /* TELEPORT TO MUSIC ROOM: the beam (tele_draw), the room at its flash */
-            tele_t = 1; sy_rumble_want = 0;
-            sfx_ex(48, 0, 900, W_SAW, 1800, 300, 200, 0, 0, 66500); sfx(84, 200, 700, W_SINE, 1600, 200, 220); sfx(91, 450, 500, W_SINE, 1400, 100, 220);
-        }
+        else if (r == MA_TELE) tele_start();     /* TELEPORT TO MUSIC ROOM: the beam (tele_draw), the room at its flash */
         else if (r == MA_BT) {                   /* kept at once: the first time it is turned on the FM-1 restarts by itself */
             pf.flags ^= PF_BT; save_dirty = 0; save_now();
             bt_set((pf.flags & PF_BT) != 0);
@@ -656,9 +806,9 @@ static void arcave_frame(void)
             else if (r == 2) sheet_open(SH_FX);
             else if (r > 0) {                    /* the song is kept: the first time, the power comes back */
                 int first = story < 4u;
-                pr_juke_keep();                  /* (the song kept: the JUKEBOX SONG, the rock's to take along) */
+                pr_juke_keep();                  /* (the song kept: YOUR SONG, the rock's to take along) */
                 story = 4; juke_track = 0;
-                gh_best[0][0] = gh_best[0][1] = gh_best[0][2] = 0; gh_gem[0] = 0;   /* (a new song: the JUKEBOX SONG's scores on CRYSTAL ROAD start again) */
+                gh_best[0][0] = gh_best[0][1] = gh_best[0][2] = 0; gh_gem[0] = 0;   /* (a new song: YOUR SONG's scores on CRYSTAL ROAD start again) */
                 to_cave(0);
                 cv.juke_ready = 0;               /* (the offer of another song waits until Rock comes back to it) */
                 if (first) { cv.power_t = 1600; cv.fade = 0; thanks_due = 1; thanks_t = 2600; sfx(36, 0, 2400, W_SINE, 5200, 20, 0); }
@@ -700,6 +850,7 @@ static void arcave_frame(void)
     if (pu.on && !mn.on) pu_draw();
     if (mn.on) menu_draw();
     if (tele_t) tele_draw();
+    if (gt_t >= GT_WAIT) gt_draw();
     if (lp_card_on) lang_card_draw();
     banner_draw(dt);
     if (!mn.on && batt_pct() >= 0 && batt_low && (now / 500u) & 1u) {   /* the battery running low: it flashes in the corner, on any screen */
@@ -717,7 +868,8 @@ static void arcave_frame(void)
     }
     ac_leds_end();
     pr_stir(in.kdown ^ (uint32_t)in.any_knob << 9 ^ now);   /* (the moments of the player's hands: a new rock's id) */
-    if (mus_mode == MUS_SONG && scene != SC_ROOM) pz_frame();   /* (the MUSIC ROOM SONG: its hits through the room's instruments) */
+    live_frame(dt); tunnel_frame(dt);            /* (O22: MUSIC ROOM LIVE out of the room; the tunnel's crossfade) */
+    if (mus_mode == MUS_SONG && scene != SC_ROOM) pz_frame();   /* (the MUSIC ROOM LOOP: its hits through the room's instruments) */
     if (pf_dirty) { pf_dirty = 0; if (!save_dirty) save_soon(); }   /* (tickets, a name, something bought or put on) */
     if (save_dirty && (int32_t)(fm1_ms - save_at) >= 0) { save_dirty = 0; save_now(); }
 }

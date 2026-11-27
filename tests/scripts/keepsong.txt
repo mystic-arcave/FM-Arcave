@@ -1,6 +1,7 @@
-# the JUKEBOX SONG (F3c: the jukebox's take and the song kept with the rock are one): a new song at the mended jukebox,
-# as newsong.txt; PLAY: KEEP keeps it as the JUKEBOX SONG at once (none kept yet); in the cave ALGORITHM back from it:
-# the last tune (no MUSIC ROOM SONG kept: not in the list), and on again: the JUKEBOX SONG, first in the list
+# YOUR SONG (F3c: the jukebox's take and the song kept with the rock are one): a new song at the mended jukebox,
+# as newsong.txt; PLAY: KEEP keeps it as YOUR SONG at once (none kept yet); in the cave ALGORITHM back from it:
+# MUSIC ROOM LIVE (O22: the last of the list in the cave), again: the last tune (no MUSIC ROOM LOOP kept: not in the
+# list); on twice: past LIVE to YOUR SONG, first in the list
 500 keys 1
 540 keys 2
 580 keys 4
@@ -135,6 +136,9 @@
 36400 shot
 37000 enc 1 -1
 37400 shot
+37800 enc 1 -1
+38200 shot
 39000 enc 1 1
-39400 shot
+39400 enc 1 1
+39800 shot
 41000 end

@@ -18,6 +18,7 @@ beside ALGORITHM: it has no pages to turn there.
 | UPGRADES (EDIT, the gift shop) | SELECT or KNOB 1 down a shelf; PRESETS, KNOB 2, OCT- OCT+ the next shelf | **SELECT**, PRESETS, KNOB 2, OCT- OCT+ the shelves; **ALGORITHM** or KNOB 1 down a shelf (a thing on a shelf has no options, so PRESETS stays on the shelves); the foot reads SELECT ←→ ALGORITHM ↑↓ |
 | A music room instrument's scatter menu (ARP in EDIT) | SELECT rows; KNOB 1-4 the value | **ALGORITHM** or SELECT rows; KNOB 1-4 the value |
 | The pool's menu (EDIT at the pool) | SELECT rows; KNOB 1-4 each instrument's value; ALGORITHM the tempo | unchanged: ALGORITHM is the room's tempo there (play), kept |
+| THE STEPPING STONES (SEQ at the pool, O25: docs/ARRANGE.md) | new | **SELECT** along the path, **ALGORITHM** the channels, **PRESETS** the stone's bar (its option) |
 | An instrument while EDIT is open | SELECT the part in hand; ALGORITHM the layout | unchanged: both are play |
 | The music room's lessons (HOME by an instrument, HOW IT WORKS topics) | each step went on by itself; PLAY next | **no step goes on by itself** (its demonstration plays round again); **SELECT** next and back; PLAY next; **ALGORITHM** scrolls a caption longer than four lines |
 | HOW IT WORKS (the list of topics) | any knob up and down | unchanged (ALGORITHM among them) |

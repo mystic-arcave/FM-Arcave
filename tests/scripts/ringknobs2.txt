@@ -1,0 +1,5 @@
+# the four rings of glass: KNOB 1 turned in the first seconds, so the little FM-1 with KNOB 1-4 never comes
+2000 enc 2 1
+6000 shot
+9000 shot
+9500 end

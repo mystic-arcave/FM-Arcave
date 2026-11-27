@@ -162,12 +162,16 @@ static void sheet_draw(void)
 /* ---------------------------------------------------------------- FX: twelve of them
  * A tap: one, a beat long at the effects' own length (a second), never the same twice running. Held half a second with
  * no knob turned: latched, the one chosen plays on every beat of the game's clock until FX is tapped again. Held, the
- * knobs set them (and do nothing else): PRESETS or SELECT which one, ALGORITHM a glitch, KNOB 4 the sound's volume,
+ * knobs set them (and do nothing else): PRESETS which one, SELECT how often it fires when latched (O26), ALGORITHM a glitch, KNOB 4 the sound's volume,
  * KNOB 3 and KNOB 2 two qualities of sound and picture, KNOB 1 strength and blend; kept in the save (its last part).
  * Helpers at the frame's edges show what a knob sets while it turns (off: FX HELPERS in the settings). docs/FX.md */
 #define FX_N 12
 #define FX_MS 1000
 #define FX_HOLD 500                              /* held this long with no knob turned: latched */
+#define FX_TAB_H 31
+#define FX_TAB_IN 150
+#define FX_TAB_STAY 500
+#define FX_TAB_OUT 250
 static struct { int32_t t, dur; uint8_t kind, on, last; uint32_t seed; } fxs;
 static struct { uint8_t latch, down, turned; int32_t held, tab[7]; uint32_t beat; } fxh = {0, 0, 0, 0, {100000, 100000, 100000, 100000, 100000, 100000, 100000}, 0};
 static col_t fx_row[AC_W];
@@ -178,10 +182,17 @@ static col_t fx_row[AC_W];
 #define FXK_Q2 fxk.b[4]
 #define FXK_STR fxk.b[5]
 #define FXK_FLAGS fxk.b[6]                       /* 1: helpers off; 0x80: set (a save from before has 0: the defaults) */
+#define FXK_DIV fxk.b[7]                         /* (O26) SELECT: how often the latched effect fires; 0 every beat (so a save from before is that) */
+/* SELECT's steps, slowest first (Ben, O26: "the frequency the effect triggers on the beat"); in ticks of the clock */
+#define FX_NDIV 6
+static const uint16_t FX_DIV_T[FX_NDIV] = {8u * TICKS_BEAT, 4u * TICKS_BEAT, 2u * TICKS_BEAT, TICKS_BEAT, TICKS_BEAT / 2u, TICKS_BEAT / 4u};
+static const char *const FX_DIV_NAME[FX_NDIV] = {"EVERY 2 BARS", "EVERY BAR", "EVERY HALF", "EVERY BEAT", "EVERY 8TH", "EVERY 16TH"};
+static int fx_div(void) { return (FXK_DIV + 3) % FX_NDIV; }   /* (kept as steps from EVERY BEAT, so 0 is the default) */
 static const char *const FX_NAME[FX_N] = {"INVERTED", "WAVE", "MOSAIC", "BANDS", "SHAKE", "MIRROR", "TINT", "BURST", "GLOW", "SLIDE", "RINGS", "CONFETTI"};
 static void fx_init(void) { if (!(FXK_FLAGS & 0x80)) { FXK_KIND = 0; FXK_GLITCH = 0; FXK_VOL = 100; FXK_Q3 = 50; FXK_Q2 = 50; FXK_STR = 100; FXK_FLAGS = 0x80; } }
 static int32_t fx_qm(int32_t q) { return q < 50 ? 25 + q * 3 / 2 : 100 + (q - 50) * 2; }   /* 0..100 -> 25..200 %, 50 as it was */
-static int32_t fx_beat_ms(void) { return (int32_t)rm_step_ms() * 4; }
+static int32_t fx_beat_ms(void) { return (int32_t)rm_step_ms() * 4 * (int32_t)FX_DIV_T[fx_div()] / (int32_t)TICKS_BEAT; }   /* (one firing: as long as SELECT's step) */
+static uint32_t fx_beat_no(void) { return tr_now_q8() / ((uint32_t)FX_DIV_T[fx_div()] * 256u); }
 /* an effect's note: its pitch moved by KNOB 2 (whole tones, an octave either way), its length by KNOB 3, its loudness
  * by KNOB 4; the times in it fitted to how long the effect lasts this time */
 static void fx_note(int32_t note, uint32_t delay, uint32_t dur, uint32_t wave, uint32_t vol, uint32_t att, uint32_t send, int32_t det, int32_t pan, uint32_t sweep)
@@ -230,9 +241,10 @@ static void fx_input(int32_t dt)
     if (fxh.down) {
         fxh.held += dt;
         for (i = 0; i < 7; i++) if ((d = in.enc[E[i]]) != 0) {
-            fxh.turned = 1; fxh.tab[i] = 0; pf_dirty = 1;
+            fxh.turned = 1; fxh.tab[i] = fxh.tab[i] < FX_TAB_STAY + FX_TAB_OUT ? imin(fxh.tab[i], FX_TAB_IN) : 0; pf_dirty = 1;   /* (already up: it stays, its half second from now) */
             switch (i) {
-            case 0: case 1: FXK_KIND = (uint8_t)((FXK_KIND + FX_N + (d > 0 ? 1 : -1)) % FX_N); break;
+            case 0: FXK_DIV = (uint8_t)((iclamp(fx_div() + (d > 0 ? 1 : -1), 0, FX_NDIV - 1) + FX_NDIV - 3) % FX_NDIV); fxh.beat = fx_beat_no(); break;   /* (SELECT, O26) */
+            case 1: FXK_KIND = (uint8_t)((FXK_KIND + FX_N + (d > 0 ? 1 : -1)) % FX_N); break;
             case 2: FXK_GLITCH = (uint8_t)iclamp(FXK_GLITCH + d * 5, 0, 100); break;
             case 3: FXK_VOL = (uint8_t)iclamp(FXK_VOL + d * 5, 0, 100); break;
             case 4: FXK_Q3 = (uint8_t)iclamp(FXK_Q3 + d * 5, 0, 100); break;
@@ -240,16 +252,16 @@ static void fx_input(int32_t dt)
             default: FXK_STR = (uint8_t)iclamp(FXK_STR + d * 5, 0, 100); break;
             }
 #ifdef DINGHY_HOST
-            printf("%6u ms  FX: %s %d, glitch %d, volume %d, KNOB 3 %d, KNOB 2 %d, strength %d\n", fm1_ms, FX_NAME[FXK_KIND], i, FXK_GLITCH, FXK_VOL, FXK_Q3, FXK_Q2, FXK_STR);
+            printf("%6u ms  FX: %s %d, %s, glitch %d, volume %d, KNOB 3 %d, KNOB 2 %d, strength %d\n", fm1_ms, FX_NAME[FXK_KIND], i, FX_DIV_NAME[fx_div()], FXK_GLITCH, FXK_VOL, FXK_Q3, FXK_Q2, FXK_STR);
 #endif
         }
         for (i = 0; i < 7; i++) in.enc[i] = 0;   /* (held: the knobs are the effects' only) */
         in.any_knob = 0;
         if (!fxh.turned && !fxh.latch && fxh.held >= FX_HOLD && fxh.held - dt < FX_HOLD) {   /* latched */
-            fxh.latch = 1; fxh.beat = tr_now_q8() / (TICKS_STEP * 4u * 256u);
+            fxh.latch = 1; fxh.beat = fx_beat_no();
             sfx(84, 0, 60, W_SQUARE, 1400, 1, 0); sfx(96, 60, 80, W_SQUARE, 1000, 1, 0);
 #ifdef DINGHY_HOST
-            printf("%6u ms  FX latched: %s on the beat\n", fm1_ms, FX_NAME[FXK_KIND]);
+            printf("%6u ms  FX latched: %s on the beat, %s\n", fm1_ms, FX_NAME[FXK_KIND], FX_DIV_NAME[fx_div()]);
 #endif
         }
         if ((in.bup >> BTN_FX & 1u) || !BHELD(BTN_FX)) {   /* let go: a short tap with no knob unlatches */
@@ -263,8 +275,13 @@ static void fx_input(int32_t dt)
         }
     }
     if (fxh.latch) {                             /* the beat: the one chosen, a beat long */
-        b = tr_now_q8() / (TICKS_STEP * 4u * 256u);
-        if (b != fxh.beat) { fxh.beat = b; fx_play(FXK_KIND, fx_beat_ms()); }
+        b = fx_beat_no();                        /* (SELECT's step: every two bars to every sixteenth) */
+        if (b != fxh.beat) {
+            fxh.beat = b; fx_play(FXK_KIND, fx_beat_ms());
+#ifdef DINGHY_HOST
+            printf("%6u ms  FX fires: %s\n", fm1_ms, FX_NAME[FXK_KIND]);
+#endif
+        }
         led_btn_want |= 1u << BTN_FX;
     }
 }
@@ -360,21 +377,19 @@ static void fx_rotate_row(int32_t y, int32_t d, uint32_t s)
     fx_rotate_sides(y, d, s);
 #endif
 }
-static void fx_tab(int32_t side, int32_t y, const char *name, const char *what, int32_t v, int32_t t)   /* a helper at an edge */
+/* a helper at an edge (O26, Ben): three lines in one box, the knob's name, what it does, its meter; in over 150 ms, on
+ * screen until half a second after the knob last turned, then out over 250 ms. t: ms since it last turned */
+static void fx_tab(int32_t side, int32_t y, const char *name, const char *what, int32_t v, int32_t t)
 {
-    int32_t a = t < 150 ? t * 256 / 150 : t < 1200 ? 256 : imax(0, 256 - (t - 1200) * 256 / 300), w = 92, x;
-    char b[24];
-    int32_t n = 0, k;
+    int32_t a = t < FX_TAB_IN ? t * 256 / FX_TAB_IN : t < FX_TAB_STAY ? 256 : imax(0, 256 - (t - FX_TAB_STAY) * 256 / FX_TAB_OUT), w, x;
     if (a <= 0) return;
-    for (k = 0; name[k] && n < 10; k++) b[n++] = name[k];
-    b[n++] = ' ';
-    for (k = 0; what[k] && n < 23; k++) b[n++] = what[k];
-    b[n] = 0;
-    w = imax(w, gtextw(b, 1) + 10);
+    w = imax(72, imax(gtextw(name, 1), gtextw(what, 1)) + 12);
     x = side ? AC_W - w * ease8(a) / 256 : -w + w * ease8(a) / 256;
-    grect(x, y, w, 20, th->panel); gbox(x, y, w, 20, th->pad);
-    gtext(x + 5, y + 4, b, th->text, 1);
-    if (v >= 0) { grect(x + 5, y + 14, w - 10, 2, th->mute); grect(x + 5, y + 14, (w - 10) * v / 100, 2, th->pad); }
+    grect(x, y, w, FX_TAB_H, th->panel); gbox(x, y, w, FX_TAB_H, th->pad);
+    gtext(x + 6, y + 4, name, th->mute, 1);      /* the knob */
+    gtext(x + 6, y + 14, what, th->text, 1);     /* what it does */
+    grect(x + 6, y + 25, w - 12, 2, th->mute);   /* its meter */
+    if (v >= 0) grect(x + 6, y + 25, (w - 12) * v / 100, 2, th->pad);
 }
 static void fx_apply(int32_t dt)                 /* after the scene is drawn, before the banner */
 {
@@ -486,9 +501,9 @@ static void fx_apply(int32_t dt)                 /* after the scene is drawn, be
     if (!(FXK_FLAGS & 1u) && (FXK_FLAGS & 0x80u)) {   /* the helpers: at the edge nearest the knob; LATCHED at the foot */
         static const char *const NM[7] = {"SELECT", "PRESETS", "ALGO", "KNOB 4", "KNOB 3", "KNOB 2", "KNOB 1"};
         static const char *const WH[7] = {"", "", "GLITCH", "VOLUME", "SIZE", "MOTION", "STRENGTH"};
-        const int32_t v[7] = {-1, -1, FXK_GLITCH, FXK_VOL, FXK_Q3, FXK_Q2, FXK_STR};
-        for (k = 0; k < 7; k++) if (fxh.tab[k] < 1500)
-            fx_tab(k >= 3, k >= 3 ? 4 + (6 - k) * 22 : 40 + k * 22, NM[k], k < 2 ? FX_NAME[FXK_KIND] : WH[k], v[k], fxh.tab[k]);
+        const int32_t v[7] = {fx_div() * 100 / (FX_NDIV - 1), FXK_KIND * 100 / (FX_N - 1), FXK_GLITCH, FXK_VOL, FXK_Q3, FXK_Q2, FXK_STR};
+        for (k = 0; k < 7; k++) if (fxh.tab[k] < FX_TAB_STAY + FX_TAB_OUT)
+            fx_tab(k >= 3, k >= 3 ? 4 + (6 - k) * (FX_TAB_H + 3) : 40 + k * (FX_TAB_H + 3), NM[k], k == 0 ? FX_DIV_NAME[fx_div()] : k == 1 ? FX_NAME[FXK_KIND] : WH[k], v[k], fxh.tab[k]);
         if (fxh.latch) {
             int32_t w = gtextw("FX LATCHED", 1) + 10;
             grect(120 - w / 2, 226, w, 12, th->panel); gbox(120 - w / 2, 226, w, 12, fxh.down ? th->caps[3] : th->pad);

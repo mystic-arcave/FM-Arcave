@@ -69,6 +69,10 @@ static volatile int32_t sy_rv_fb = 214, sy_rv_hold = 4200;   /* its combs' feedb
 static volatile uint8_t sy_ear;                  /* child ear protection: everything 12 dB down and capped well under full scale */
 
 static volatile int32_t sy_drone_want, sy_rumble_want, sy_rumble_pitch = 256, sy_music_want = 256;   /* 0..256 */
+static int32_t sy_vscale = 100;                  /* TEMP_JUMPVOL: % on every sound queued while it is set (the jump notes) */
+static int32_t tjv_pct = 100, tjv_t = 100000;    /* TEMP_JUMPVOL: KNOB 2 on the course and in its lesson: the jump notes' level, % of 0.29's (never saved) */
+#define TJV_ON() (sy_vscale = tjv_pct)           /* TEMP_JUMPVOL */
+#define TJV_OFF() (sy_vscale = 100)              /* TEMP_JUMPVOL */
 static int32_t sy_drone, sy_rumble, sy_music;
 
 /* ---- the clock */
@@ -143,6 +147,7 @@ static void sfx_fx(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wa
     e = &sy_q[w % SY_QN];
     e->at = sy_t + delay_ms * 441u / 10u;
     e->note = (int8_t)iclamp(note, 0, 127); e->det = (int8_t)det; e->pan = (int8_t)pan;
+    if (sy_vscale != 100) vol = (uint32_t)imin((int32_t)(vol * (uint32_t)sy_vscale / 100u), 65535);   /* TEMP_JUMPVOL */
     e->vol = (uint16_t)vol; e->att_ms = (uint16_t)att_ms; e->dur_ms = (uint16_t)imin((int32_t)dur_ms, 60000);
     e->wave = (uint8_t)wave; e->send = (uint8_t)send; e->sweep = (uint16_t)(sweep ? sweep : 0u);
     e->rsend = (uint8_t)rsend; e->drv = (uint8_t)drv;

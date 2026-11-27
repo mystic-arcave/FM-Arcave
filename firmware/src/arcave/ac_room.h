@@ -21,7 +21,7 @@
  *   LFO          held, KNOB 1-4: that law swings by itself in time; SELECT: how slowly. A tap: all swings on or off
  *   ENV          held, KNOB 1-4: ATTACK, LENGTH, BEND, BRIGHT of every hit
  *   FX           held, KNOB 1-4: ECHO, REVERB, DRIVE, LEVEL (its strip of the mixer). A tap: mute
- *   SCL          the scale; held, KNOB 1: the root         OCT- OCT+   the octave
+ *   SEL          the scale; held, KNOB 1: the root         OCT- OCT+   the octave
  *   EDIT         stops the world and opens it: hold bottom keys (they stay in hand), KNOB 1-4: WHAT, SIZE, NOTE,
  *                QUALITY; top row: a kind at one press, then turn, turn, mirror, clear, scatter;
  *                ARP: the scatter menu (random layouts under conditions); PLAY: hear it; EDIT: close
@@ -104,7 +104,20 @@ static const uint8_t RSC[RSC_N][8] = {{5, 0, 2, 4, 7, 9}, {5, 0, 3, 5, 7, 10}, {
                                       {7, 0, 2, 3, 5, 7, 9, 10}, {7, 0, 1, 3, 5, 7, 8, 10}, {7, 0, 2, 3, 5, 7, 8, 11}, {6, 0, 2, 4, 6, 8, 10}};
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 #define RL_N 256
-typedef struct { uint16_t t; uint8_t ik, deg, vel, sq; } rev_t;   /* a recorded hit: when in the loop; instrument << 4 | sound; ... */
+typedef struct { uint16_t t; uint8_t ik, deg, vel, sq; } rev_t;
+/* (O25) THE STEPPING STONES (docs/ARRANGE.md): the loop arranged. A stone is a section, one bar of one instrument's
+   part of the loop: st[inst][slot] = 1 + that bar, or 0 (open water: a rest). on: the room plays the path (len bars)
+   instead of going round the loop. len 0: never laid (it is laid as the loop repeated when first opened) */
+#define AR_N 16
+static struct { uint8_t on, len, cl, cs, lift, lift_from, page; uint8_t st[RI_N][AR_N]; } ar;
+/* (O22) the room heard from outside it: how loud (256: as in the room), and whether it keeps its own clock (the tunnel's
+   crossfade, while the jukebox's tune keeps the shared one) or the shared one (MUSIC ROOM LIVE, the room itself) */
+static int32_t rm_gain = 256;
+static uint8_t rm_own;
+static uint32_t rm_own_q8;
+#ifdef DINGHY_HOST
+static uint32_t rm_heard;                        /* (tests) the room's sounds that went out */
+#endif   /* a recorded hit: when in the loop; instrument << 4 | sound; ... */
 
 /* the scatter menu's conditions */
 enum { SCR_FILL, SCR_CLUMP, SCR_SIZES, SCR_NOTES, SCR_QUALS, SCR_REPEAT, SCR_WHERE, SCR_N };
@@ -197,11 +210,14 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
     if (rm.tut && rm.tut <= RI_N ? inst != rm.tut - 1 : (rmx[inst].mute || (any && !rmx[inst].solo))) return;   /* (the pool's lesson: all four) */
     if (!rm.tut && rn_deaf(inst)) return;
     vel = iclamp(vel, 1, 255); size = iclamp(size, 0, 7); qual = iclamp(qual, 0, 7);
-    rc.vol = (96 + vel * 160 / 255) * rm_lvl_eff(inst) / 12 * rset.vol / 8;
+    rc.vol = (96 + vel * 160 / 255) * rm_lvl_eff(inst) / 12 * rset.vol / 8 * rm_gain / 256;
     rc.pan = rm_pan_eff(inst); rc.send = imin(255, rmx[inst].echo * 30); rc.rs = imin(255, rmx[inst].rev * 30); rc.drv = rmx[inst].drv;
     rc.att = ATT[r->env[0]]; rc.len = LEN[r->env[1]]; rc.bend = r->env[2]; rc.bright = (r->env[3] - 4) * 6 + (rmx[inst].tone - 8) * 5;
     rc.delay = delay; rc.flt = 0;
     rm.pulse[inst] = imax(rm.pulse[inst], vel);
+#ifdef DINGHY_HOST
+    rm_heard++;
+#endif
     if (mi_on(inst)) mi_voice(inst, kind, deg, vel, size, qual); else rm_std(inst, kind, deg, vel, size, qual);
     sy_x.fmode = 0; sy_x.gl = 0;
 }
@@ -610,7 +626,7 @@ static int ri_tick(int inst, int32_t dt)
     if (i == 1) { if (rm.menu) rm.menu = 0; else if (rm.edit) { rm.edit = 0; r->run = 1; } else return 1; snd_ui(67); }
     if (BDOWN(BTN_SAVE)) { room_keep(); rm_say("SAVED", "THE WHOLE ROOM"); snd_chime(0); }
     if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP)) { r->oct = (int8_t)iclamp(r->oct + (BDOWN(BTN_OCT_UP) ? 1 : -1), -2, 2); rm_say_n("OCTAVE", r->oct); ri_strike(inst, 0, 160); }
-    /* SCL: the scale; held with KNOB 1, the root */
+    /* SEL: the scale; held with KNOB 1, the root */
     if (BHELD(BTN_SEL) && kn[0]) { rm.root = (uint8_t)((rm.root + 12 + (kn[0] > 0 ? 1 : 11)) % 12); rm.held_used = 1; rm_say("ROOT", NOTE_NAME[rm.root]); kn[0] = 0; }
     if ((in.bup >> BTN_SEL & 1u) && !rm.held_used) { rm.scale = (uint8_t)((rm.scale + 1) % RSC_N); rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }
     /* REC: onto the loop; held a second, this instrument's part of the loop is wiped */
@@ -720,11 +736,18 @@ static void ri_leds(int inst)
     if (rmx[inst].mute) led_breathe_want |= 1u << BTN_FX;
 }
 
+static void ar_lay(void)                         /* the path as the loop repeated: each channel bar 1, 2, ... round again */
+{
+    int l, s, b = rm.bars ? rm.bars : 4;
+    ar.len = (uint8_t)(b * 2 < 4 ? 4 : b * 2 > AR_N ? AR_N : b * 2);
+    for (l = 0; l < RI_N; l++) for (s = 0; s < AR_N; s++) ar.st[l][s] = (uint8_t)(s % b + 1);
+}
 /* ---------------------------------------------------------------- the room's time: every instrument stepped, the loop played */
 static void rm_frame(int32_t dt)
 {
     static const uint16_t EVERY[4] = {384, 768, 1536, 3072};
-    uint32_t t0 = tr_now_q8(), step = tr_bpm_q8 * 96u / 6000u, n = 0, len = (uint32_t)rm.bars * TICKS_BAR;
+    uint32_t t0, step = (rm_own ? (uint32_t)rm.bpm << 8 : tr_bpm_q8) * 96u / 6000u, n = 0, len = (uint32_t)rm.bars * TICKS_BAR;
+    if (rm_own) { rm_own_q8 += step * (uint32_t)dt / 10u; t0 = rm_own_q8; } else t0 = tr_now_q8();   /* (heard from the tunnel: its own clock) */
     int i, s;
     rm.t += (uint32_t)dt;
     rm.acc += dt;
@@ -736,10 +759,21 @@ static void rm_frame(int32_t dt)
         rm.tq8 = t0 + n * step;
         if (rm.ptq8 == 0 || rm.tq8 - rm.ptq8 > (TICKS_BAR << 8)) rm.ptq8 = rm.tq8 - step;
         if ((int32_t)(rm.tq8 - rm.ptq8) > 0) {
-            a = (rm.ptq8 >> 8) % len; b = (rm.tq8 >> 8) % len;
+            int stones = ar.on && ar.len;
+            uint32_t alen = stones ? (uint32_t)ar.len * TICKS_BAR : len;   /* (THE STONES: the clock runs along the path) */
+            a = (rm.ptq8 >> 8) % alen; b = (rm.tq8 >> 8) % alen;
             if (a != b && !rm.loop_off && !rm.tut) for (i = 0; i < rm.loop_n; i++) {   /* the loop: what was recorded where the clock now is */
                 const rev_t *e = &rm.loop[i];
-                if (a < b ? (e->t > a && e->t <= b) : (e->t > a || e->t <= b)) rm_voice(e->ik >> 4, e->ik & 15, e->deg, e->vel, e->sq >> 4, e->sq & 15, (uint32_t)rm.sub);
+                if (!stones) {
+                    if (a < b ? (e->t > a && e->t <= b) : (e->t > a || e->t <= b)) rm_voice(e->ik >> 4, e->ik & 15, e->deg, e->vel, e->sq >> 4, e->sq & 15, (uint32_t)rm.sub);
+                } else {                         /* the stones: this hit wherever a stone of its channel carries its bar */
+                    uint32_t eb = e->t / TICKS_BAR + 1u, o = e->t % TICKS_BAR, sl, T;
+                    const uint8_t *row = ar.st[(e->ik >> 4) % RI_N];
+                    for (sl = 0; sl < ar.len; sl++) if (row[sl] == eb) {
+                        T = sl * TICKS_BAR + o;
+                        if (a < b ? (T > a && T <= b) : (T > a || T <= b)) rm_voice(e->ik >> 4, e->ik & 15, e->deg, e->vel, e->sq >> 4, e->sq & 15, (uint32_t)rm.sub);
+                    }
+                }
             }
             {   /* the click: the metronome, and REC's count; at the bar line counted to, REC is on */
                 uint32_t bi;
