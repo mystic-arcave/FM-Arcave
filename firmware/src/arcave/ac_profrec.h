@@ -435,6 +435,31 @@ static int32_t pr_song_take(uint8_t *g, uint32_t max)
 }
 /* the room's loop as a song (from the room as the save has it: s; room_pack first when in the room): a part for each place
  * that has hits, its hits with the room's own extras so that this game plays them back as they were */
+/* (O25) what the room plays, as a room save: the loop as it is, or with THE STEPPING STONES on, the path written out
+   bar by bar (its length in bars; hits past RL_N are cut, and said) */
+static room_save_t ar_tmp;
+static const room_save_t *ar_song_src(void)
+{
+    uint32_t s, l, k, n = 0, cut = 0;
+    if (!ar.on || !ar.len || rm.loop_off || !room_sv) return room_sv;
+    ar_tmp = *room_sv;
+    for (s = 0; s < ar.len; s++) for (l = 0; l < RI_N; l++) {
+        uint32_t v = ar.st[l][s];
+        if (!v) continue;
+        for (k = 0; k < room_sv->loop_n && k < RL_N; k++) {
+            const rev_t *e = &room_sv->loop[k];
+            if ((uint32_t)(e->ik >> 4) != l || e->t / TICKS_BAR + 1u != v) continue;
+            if (n >= RL_N) { cut++; continue; }
+            ar_tmp.loop[n] = *e; ar_tmp.loop[n].t = (uint16_t)(s * TICKS_BAR + e->t % TICKS_BAR); n++;
+        }
+    }
+    ar_tmp.loop_n = (uint16_t)n; ar_tmp.bars = ar.len;
+#ifdef DINGHY_HOST
+    printf("%6u ms  KEEP AS A SONG: the stones written out, %u bars, %u hits%s\n", fm1_ms, (unsigned)ar.len, (unsigned)n, cut ? " (some cut)" : "");
+#endif
+    if (cut) rm_say("THE STONES", "TOO MANY HITS: CUT");
+    return &ar_tmp;
+}
 static int32_t pr_song_loop(uint8_t *g, uint32_t max, const room_save_t *s)
 {
     static const uint8_t ROLE[RI_N] = {MPR_HITS, MPR_MELODY, MPR_BASS, MPR_MELODY};   /* ROOTS the drums, GEODE, the RACK's acid
@@ -444,7 +469,7 @@ static int32_t pr_song_loop(uint8_t *g, uint32_t max, const room_save_t *s)
     if (!s || (s->ver != ROOM_VER && s->ver != 1u) || !s->loop_n || s->loop_n > RL_N) return 0;
     for (i = 0; i < RI_N; i++) { for (k = 0; k < s->loop_n; k++) if ((s->loop[k].ik >> 4) == i) break; np += k < s->loop_n; }
     if (24u + np * 26u + 6u * s->loop_n > max) return -1;
-    pr_put_head(g, np, s->bpm, (uint32_t)(s->bars == 1 || s->bars == 2 || s->bars == 8 ? s->bars : 4) * TICKS_BAR, s->root % 12u, s->scale % RSC_N, MPM_ROOM);
+    pr_put_head(g, np, s->bpm, (uint32_t)(s->bars >= 1 && s->bars <= 16 ? s->bars : 4) * TICKS_BAR,   /* (16: THE STEPPING STONES' longest path) */ s->root % 12u, s->scale % RSC_N, MPM_ROOM);
     for (i = 0; i < RI_N; i++) {
         const uint8_t *st = s->strip[i];         /* lvl, pan, echo, rev, drv, tone, mute, solo */
         const rinst_t *r = &s->inst[i];
@@ -645,7 +670,7 @@ __attribute__((noinline)) static void ks_keep(int quiet)
 {
     int32_t n;
     int r;
-    if (ks.src == KS_LOOP) { room_pack(); n = pr_song_loop(pr_song, MP_SONG_MAX, room_sv); }
+    if (ks.src == KS_LOOP) { room_pack(); n = pr_song_loop(pr_song, MP_SONG_MAX, ar_song_src()); }   /* (O25: the stones, if they play) */
     else n = pr_song_take(pr_song, MP_SONG_MAX);
     if (n > 0) pr_song_name(pr_song, ks.sel);
     r = n > 0 ? pr_song_put(ks.sel, pr_song, (uint32_t)n) : -1;

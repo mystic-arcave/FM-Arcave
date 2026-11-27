@@ -12,7 +12,8 @@
  *   bottom row  four keys a stone: MUTE, SOLO, STOP IT, WIPE ITS LOOP
  *   LFO         the current: the stones drift round, so the mix moves. Held: KNOB 1 how far, KNOB 2 how slowly
  *   ARP         dives: by turns a stone goes under for a while. Held: KNOB 1 how often, KNOB 2 how many at once
- *   SEQ         the loop plays or rests. Held: KNOB 1 its length in bars, KNOB 2 how recording is tidied (the sieve)
+ *   SEQ         THE STEPPING STONES: the loop arranged (O25, docs/ARRANGE.md); in there SEQ chooses what plays (the stones,
+ *               the loop, nothing). Held: KNOB 1 the loop's length in bars, KNOB 2 how recording is tidied (the sieve)
  *   FX          held: KNOB 1 the echo's time, KNOB 2 how long it goes on
  *   ENV         held: KNOB 1-4 the tone of each       REC   record; held: wipe the whole loop
  *   EDIT        its menu: every setting of the room in one list (SELECT a row, KNOB 1-4 set it)
@@ -61,7 +62,7 @@ static int32_t rh_top_q8(int k, int32_t x)
 }
 static int32_t rh_scale_note(int32_t deg) { const uint8_t *sc = RSC[rm.scale % RSC_N]; return 60 + rm.root + 12 * (deg / sc[0]) + sc[1 + deg % sc[0]]; }
 static struct {
-    uint8_t sel, stir_on, stir, stir_rate, dive_on, dive_every, dive_max, dive_mask, rsv, menu, row, all_stop;
+    uint8_t sel, stir_on, stir, stir_rate, dive_on, dive_every, dive_max, dive_mask, rsv, menu, row, all_stop, arr;   /* arr: THE STEPPING STONES are up (O25) */
     int32_t ripple[RI_N];
 } mx;
 static uint8_t room_seen;                        /* bit i: instrument i's lesson has been shown */
@@ -279,6 +280,156 @@ static void mix_keymap(int32_t x0, int32_t y, int32_t cw, int32_t ch, int32_t ga
         else gtextc(cx + 1, cy - 2, k == 0 ? "M" : k == 1 ? "S" : "W", ink, 1);
     }
 }
+/* ---------------------------------------------------------------- THE STEPPING STONES (O25, docs/ARRANGE.md)
+ * SEQ tapped at the pool: the loop arranged as a path of stones over four channels of water, one an instrument. The
+ * knob rule (docs/KNOBS.md): SELECT along the path, ALGORITHM the channels, PRESETS the stone's bar (or water). PLAY
+ * lifts a stone and sets it down (a swap), EDIT copies it onto the next, OCT- OCT+ the path's length, SEQ what plays
+ * (THE STONES, THE LOOP, NOTHING), REC held lays the path again, a bottom key goes to that stone, HOME the pool */
+#define AR_VIS 8                                 /* stones in view at once (a page) */
+static void ar_log(const char *what)
+{
+#ifdef DINGHY_HOST
+    printf("%6u ms  stones: %s; channel %d, stone %d; path", fm1_ms, what, (int)ar.cl, (int)ar.cs + 1);
+    { int s; for (s = 0; s < ar.len; s++) printf(" %d", (int)ar.st[ar.cl][s]); }
+    printf(" (%s)\n", rm.loop_off ? "nothing plays" : ar.on ? "the stones play" : "the loop plays");
+#else
+    (void)what;
+#endif
+}
+static void ar_touched(void)                     /* a stone changed: the stones are what plays */
+{
+    if (!ar.on || rm.loop_off) { ar.on = 1; rm.loop_off = 0; rm_say("THE STONES", "PLAY"); }
+}
+static void arr_open(void)
+{
+    if (!ar.len) ar_lay();
+    ar.cs = (uint8_t)imin(ar.cs, ar.len - 1); ar.lift = 0;
+    mx.arr = 1; snd_ui(79);
+    ar_log("opened");
+}
+static void arr_tick(int32_t dt, const int32_t *kn)
+{
+    static int32_t rec_t;
+    int32_t d, k;
+    (void)kn;
+    if (BDOWN(BTN_REC)) rec_t = 0;
+    if (BHELD(BTN_REC)) { rec_t += dt; if (rec_t >= 900 && rec_t - dt < 900) { ar_lay(); ar.lift = 0; ar.cs = (uint8_t)imin(ar.cs, ar.len - 1); rm_say("THE STONES", "LAID AGAIN"); snd_ui(55); ar_log("laid again"); } }
+    if ((d = in.enc[ENC_SELECT]) != 0) {
+        ar.cs = (uint8_t)iclamp(ar.cs + (d > 0 ? 1 : -1), 0, ar.len - 1); snd_ui(ar.lift ? 74 : 72);
+    }
+    if ((d = in.enc[ENC_ALGORITHM]) != 0) {
+        if (ar.lift) snd_ui(55);                 /* (a stone stays in its own channel) */
+        else { ar.cl = (uint8_t)iclamp(ar.cl + (d > 0 ? 1 : -1), 0, RI_N - 1); snd_ui(72); }
+    }
+    if ((d = in.enc[ENC_PRESETS]) != 0 && !ar.lift) {
+        int32_t n = rm.bars ? rm.bars : 4;
+        uint8_t *p = &ar.st[ar.cl][ar.cs];
+        *p = (uint8_t)((*p + n + 1 + (d > 0 ? 1 : -1)) % (n + 1));
+        ar_touched(); snd_ui(*p ? 76 : 60); ar_log("bar");
+    }
+    if (BDOWN(BTN_PLAY)) {
+        if (!ar.lift) { ar.lift = 1; ar.lift_from = ar.cs; snd_ui(84); ar_log("lifted"); }
+        else {
+            uint8_t *row = ar.st[ar.cl], x = row[ar.lift_from];
+            row[ar.lift_from] = row[ar.cs]; row[ar.cs] = x; ar.lift = 0;
+            ar_touched(); snd_ui(67); ar_log("set down");
+        }
+    }
+    if (BDOWN(BTN_EDIT) && !ar.lift && ar.cs + 1 < ar.len) {
+        ar.st[ar.cl][ar.cs + 1] = ar.st[ar.cl][ar.cs]; ar.cs++;
+        ar_touched(); snd_ui(79); ar_log("copied on");
+    }
+    if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP) && !ar.lift) {
+        ar.len = (uint8_t)iclamp(ar.len + (BDOWN(BTN_OCT_UP) ? 1 : -1), 1, AR_N);
+        ar.cs = (uint8_t)imin(ar.cs, ar.len - 1);
+        rm_say_n("THE PATH, BARS", ar.len); ar_log("length");
+    }
+    if (BDOWN(BTN_SEQ)) {                        /* what the room plays: the loop, the stones, nothing; round */
+        int st = rm.loop_off ? 2 : ar.on ? 1 : 0;
+        st = (st + 1) % 3;
+        ar.on = (uint8_t)(st == 1); rm.loop_off = (uint8_t)(st == 2);
+        rm_say(st == 2 ? "NOTHING" : st == 1 ? "THE STONES" : "THE LOOP", st == 2 ? "RESTS" : "PLAYS"); snd_ui(st == 1 ? 84 : 72);
+        ar_log("SEQ");
+    }
+    for (k = 0; k < 16; k++) if ((in.kdown >> R_LOW[k] & 1u) && k < ar.len) { ar.cs = (uint8_t)k; snd_ui(72); ar_log("key"); }
+    ar.page = (uint8_t)(ar.cs / AR_VIS);
+    if (ar.on || !rm.loop_off) led_btn_want |= 1u << BTN_SEQ;
+    led_play_breathe = 1;
+}
+static void arr_draw(void)
+{
+    static const char *const NM[RI_N] = {"ROOT", "GEOD", "RACK", "SEAM"};
+    uint32_t alen = (uint32_t)ar.len * TICKS_BAR, pos = alen ? (rm.tq8 >> 8) % alen : 0, pb = pos / TICKS_BAR, i;
+    int32_t l, s, s0 = ar.page * AR_VIS, sw = 25, x0 = 36, y0 = 54, lh = 34;
+    char b[24];
+    gclear(th->bg);
+    gtextc(120, 3, "THE STEPPING STONES", th->text, 1);
+    {
+        const char *st = rm.loop_off ? "NOTHING PLAYS" : ar.on ? "THE STONES PLAY" : "THE LOOP PLAYS";
+        int32_t n = 0;
+        while (st[n]) { b[n] = st[n]; n++; }
+        b[n] = 0;
+        gtextc(120, 13, b, ar.on && !rm.loop_off ? th->pad : th->mute, 1);
+        { char r[16]; int32_t q = 0, a = s0 + 1, z = imin(s0 + AR_VIS, ar.len);
+          if (a >= 10) r[q++] = (char)('0' + a / 10); r[q++] = (char)('0' + a % 10); r[q++] = '-';
+          if (z >= 10) r[q++] = (char)('0' + z / 10); r[q++] = (char)('0' + z % 10); r[q++] = '/';
+          if (ar.len >= 10) r[q++] = (char)('0' + ar.len / 10); r[q++] = (char)('0' + ar.len % 10); r[q] = 0;
+          gtextr(236, 3, r, th->mute, 1); }
+    }
+    for (l = 0; l < RI_N; l++) {                 /* the channels: water in the instrument's colour, ripples drifting */
+        int32_t y = y0 + l * lh;
+        col_t c = ri_col(l);
+        galpha(l == ar.cl ? 60 : 30); grect(x0 - 4, y + 6, 236 - x0 + 4, 22, c); galpha(256);
+        for (i = 0; i < 12u; i++) {
+            int32_t x = x0 - 4 + (int32_t)((i * 37u + rm.t / 60u + (uint32_t)l * 13u) % (uint32_t)(236 - x0));
+            galpha(70); ghl(x, x + 3, y + 9 + (int32_t)(i % 3u) * 7, c); galpha(256);
+        }
+        gtext(3, y + 14, NM[l], l == ar.cl ? th->text : c, 1);
+        TCH_AT(0, y + 4, x0 - 4, 26, TCH_LINE, TCHL(l, l == ar.cl, ENC_ALGORITHM, TCH_NOENC, TCH_NOBTN, 0));   /* (touch: the channel's name goes to it) */
+        for (s = s0; s < s0 + AR_VIS && s < ar.len; s++) {
+            int32_t cx = x0 + (s - s0) * sw + sw / 2, cy = y + 17, v = ar.st[l][s];
+            int lifted = ar.lift && l == ar.cl && s == ar.lift_from, here = l == ar.cl && s == ar.cs, on = (uint32_t)s == pb && ar.on && !rm.loop_off;
+            /* (touch: in the channel in hand a stone goes to it, dragged its bar; another channel's stone: to that channel) */
+            TCH_AT(cx - 12, cy - 12, 24, 24, TCH_LINE, l == ar.cl ? TCHL(s, s == ar.cs, ENC_SELECT, ENC_PRESETS, TCH_NOBTN, 0) : TCHL(l, 0, ENC_ALGORITHM, TCH_NOENC, TCH_NOBTN, 0));
+            if (lifted) continue;
+            if (v) {
+                int hollow = v > (rm.bars ? rm.bars : 4);
+                gellf(cx, cy, 10, 8, on ? c : th->panel, 0);
+                garc(cx, cy, 10, 8, 0, 65536, c, 0);
+                if (!hollow) for (i = 0; i < rm.loop_n; i++) {   /* its hits: glints along it, where they fall in the bar */
+                    const rev_t *e = &rm.loop[i];
+                    if ((e->ik >> 4) == (uint32_t)l && e->t / TICKS_BAR + 1u == (uint32_t)v)
+                        gp(cx - 8 + (int32_t)(e->t % TICKS_BAR) * 16 / (int32_t)TICKS_BAR, cy - 2 + (int32_t)(e->deg % 4u), on ? th->bg : th->text);
+                }
+                b[0] = (char)('0' + v % 10); b[1] = 0;
+                gtextc(cx, cy + 9, b, hollow ? th->mute : c, 1);
+            } else { galpha(90); garc(cx, cy, 6, 3, 0, 65536, c, 0); galpha(256); }   /* open water */
+            if (here && !ar.lift) garc(cx, cy, 13, 11, 0, 65536, th->text, 0);
+        }
+    }
+    if (ar.lift) {                               /* the stone in hand: up off the water over where it would go, its shadow */
+        int32_t y = y0 + ar.cl * lh, cx = x0 + (ar.cs - s0) * sw + sw / 2, cy = y + 17, v = ar.st[ar.cl][ar.lift_from];
+        col_t c = ri_col(ar.cl);
+        galpha(140); gellf(cx, cy + 3, 9, 4, th->bg, 0); galpha(256);
+        gellf(cx, cy - 8, 10, 8, v ? th->panel : th->bg, 0); garc(cx, cy - 8, 10, 8, 0, 65536, th->text, 1);
+        b[0] = (char)('0' + v % 10); b[1] = 0;
+        gtextc(cx, cy - 11, v ? b : "~", c, 1);
+    }
+    if ((uint32_t)s0 <= pb && pb < (uint32_t)(s0 + AR_VIS) && !rm.loop_off) {   /* Rock hops along the top, over the stone that plays */
+        int32_t f = (int32_t)(pos % TICKS_BAR) * 256 / (int32_t)TICKS_BAR, hx = x0 + (int32_t)(pb - (uint32_t)s0) * sw + sw / 2, hop = isin(f * 128) * 10 >> 14;
+        deco_rock(hx, y0 - 8 - hop, 200, 0, 256, pf.eq, rm.t);
+    }
+    grect(0, 192, AC_W, AC_H - 192, th->bg);
+    gtextc(120, 196, "SELECT \xE2\x86\x90\xE2\x86\x92  ALGORITHM \xE2\x86\x91\xE2\x86\x93  PRESETS: BAR", th->mute, 1);
+    gtextc(120, 207, ar.lift ? "PLAY: SET IT DOWN" : "PLAY: LIFT  EDIT: COPY ON  OCT: LENGTH", th->mute, 1);
+    {
+        int32_t w = gtextw("SEQ: WHAT PLAYS  HOME: POOL", 1), x = 120 - w / 2;
+        gtext(x, 218, "SEQ: WHAT PLAYS  HOME: POOL", th->mute, 1);
+        TCH_AT(x - 3, 216, gtextw("SEQ: WHAT PLAYS", 1) + 6, 10, TCH_BTN, BTN_SEQ);
+        TCH_AT(x + w - gtextw("HOME: POOL", 1) - 3, 216, gtextw("HOME: POOL", 1) + 6, 10, TCH_BTN, BTN_HOME);
+    }
+    TCH_AT(0, 205, AC_W, 10, TCH_BTN, BTN_PLAY);
+}
 static int mix_tick(int32_t dt)
 {
     int32_t kn[4], i, any = 0, d;
@@ -290,8 +441,9 @@ static int mix_tick(int32_t dt)
     if (BDOWN(BTN_LFO) || BDOWN(BTN_ENV) || BDOWN(BTN_FX) || BDOWN(BTN_SEQ) || BDOWN(BTN_ARP) || BDOWN(BTN_SEL)) rm.held_used = 0;
     i = rm_home(dt);
     if (i == 2) { rtopics_open(RI_MIX, RI_MIX); return 0; }   /* held: how the pool works, topic by topic */
-    if (i == 1) { snd_ui(67); if (mx.menu) mx.menu = 0; else return 1; }
+    if (i == 1) { snd_ui(67); if (mx.arr) { mx.arr = 0; ar.lift = 0; ar_log("closed"); } else if (mx.menu) mx.menu = 0; else return 1; }
     if (BDOWN(BTN_SAVE)) { room_keep(); rm_say("SAVED", "THE WHOLE ROOM"); snd_chime(0); }
+    if (mx.arr) { arr_tick(dt, kn); return 0; }   /* THE STEPPING STONES have the buttons and knobs (O25) */
     if (BDOWN(BTN_EDIT)) { mx.menu = !mx.menu; snd_ui(mx.menu ? 79 : 67); }
     {
         static int32_t rec_t;
@@ -323,7 +475,7 @@ static int mix_tick(int32_t dt)
         if (BDOWN(BTN_PLAY)) {
             if (mx.row == MR_SONG) { if (rm.loop_n) ks_open(KS_LOOP); else { rm_say("THE LOOP", "IS EMPTY"); snd_ui(55); } }   /* (one of the two songs kept with the rock) */
             else if (mx.row == MR_WIPE) { rm.loop_n = 0; rm.rec = 0; rm.arm = 0; rm_say("LOOP", "ALL OF IT WIPED"); snd_ui(55); rn_wipe_tx(RI_N); }
-            else if (mx.row == MR_RESET) { uint8_t seen = room_seen; rn_wipe_tx(RI_N); room_defaults(); room_seen = seen; rm.focus = RI_MIX; mx.menu = 1; mx.row = MR_RESET; room_echo_set(); rm_say("THE ROOM", "AS NEW"); snd_chime(0); }
+            else if (mx.row == MR_RESET) { uint8_t seen = room_seen; rn_wipe_tx(RI_N); room_defaults(); ar.len = 0; ar.on = 0; room_seen = seen; rm.focus = RI_MIX; mx.menu = 1; mx.row = MR_RESET; room_echo_set(); rm_say("THE ROOM", "AS NEW"); snd_chime(0); }
         }
         return 0;
     }
@@ -340,7 +492,7 @@ static int mix_tick(int32_t dt)
     }
     if ((in.bup >> BTN_LFO & 1u) && !rm.held_used) { mx.stir_on = !mx.stir_on; rm_say("THE CURRENT", mx.stir_on ? "ON" : "OFF"); snd_ui(mx.stir_on ? 84 : 72); }
     if ((in.bup >> BTN_ARP & 1u) && !rm.held_used) { mx.dive_on = !mx.dive_on; mx.dive_mask = 0; rm_say("DIVES", mx.dive_on ? "ON" : "OFF"); snd_ui(mx.dive_on ? 84 : 72); }
-    if ((in.bup >> BTN_SEQ & 1u) && !rm.held_used) { rm.loop_off = !rm.loop_off; rm_say("THE LOOP", rm.loop_off ? "RESTS" : "PLAYS"); }
+    if ((in.bup >> BTN_SEQ & 1u) && !rm.held_used && !mx.menu) arr_open();   /* (O25: the loop arranged; what plays is chosen in there) */
     if ((in.bup >> BTN_SEL & 1u) && !rm.held_used) { rm.scale = (uint8_t)((rm.scale + 1) % RSC_N); rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }
     if (BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) { for (i = 0; i < RI_N; i++) ri[i].oct = (int8_t)iclamp(ri[i].oct + (BDOWN(BTN_OCT_UP) ? 1 : -1), -2, 2); rm_say("OCTAVE", BDOWN(BTN_OCT_UP) ? "ALL UP" : "ALL DOWN"); }
     if (BDOWN(BTN_PLAY)) mix_all();
@@ -365,6 +517,7 @@ static void mix_stone_xy(int i, int32_t *x, int32_t *y)
 }
 static void mix_draw(void)
 {
+    if (mx.arr) { arr_draw(); return; }
     static const char *const FXN[4] = {"ECHO TIME", "ECHO LASTS", 0, 0}, *const LFN[4] = {"HOW FAR", "HOW SLOW", 0, 0}, *const ARN[4] = {"HOW OFTEN", "AT ONCE", 0, 0}, *const SQN[4] = {"LOOP BARS", "SIEVE", 0, 0};
     const char *n[4], *w[4] = {0, 0, 0, 0}, *hint = 0;
     int32_t v[4], m[4], i, k;
@@ -466,7 +619,7 @@ static void mix_draw(void)
         TCH_AT(x - 3, RSTRIP_Y, gtextw("DIVES", 1) + 6, 10, TCH_BTN, BTN_ARP);
         x = gtext(x, RSTRIP_Y + 2, "DIVES", mx.dive_on ? th->pad : th->mute, 1) + 6;
         TCH_AT(x - 3, RSTRIP_Y, gtextw("LOOP", 1) + 6, 10, TCH_BTN, BTN_SEQ);
-        x = gtext(x, RSTRIP_Y + 2, "LOOP", !rm.loop_off && rm.loop_n ? th->pad : th->mute, 1) + 6;
+        x = gtext(x, RSTRIP_Y + 2, ar.on ? "PATH" : "LOOP", !rm.loop_off && rm.loop_n ? th->pad : th->mute, 1) + 6;
         gtextr(236, RSTRIP_Y + 2, "EDIT: MENU  HOME: ROOM", th->mute, 1);
         TCH_AT(232 - gtextw("EDIT: MENU  HOME: ROOM", 1), RSTRIP_Y, gtextw("EDIT: MENU ", 1) + 4, 10, TCH_BTN, BTN_EDIT);
         TCH_AT(236 - gtextw("HOME: ROOM", 1) - 3, RSTRIP_Y, gtextw("HOME: ROOM", 1) + 7, 10, TCH_BTN, BTN_HOME);

@@ -153,7 +153,7 @@ and listen to. Each has a button of its own while Rock is loose in the room:
 | --- | --- | --- |
 | **FX** | **ROOTS** | sixteen roots hang from the roof, a pod at each tip (a shaker, a woodblock, a bell, a drum, a snare); the wind swings them and they knock together |
 | **SCL** | **THE GEODE** | a turning shell with stones loose inside; bare rock clicks, crystal rings, mushrooms throw back an acid bass, moss is noise, ooze plays a chord; a plectrum keeps time |
-| **ENV** | **THE POOL** | the mixer: each instrument is a stone afloat, near the front loud, left and right are left and right; the current, dives, the loop, the echo, the tempo |
+| **ENV** | **THE POOL** | the mixer: each instrument is a stone afloat, near the front loud, left and right are left and right; the current, dives, the loop, the echo, the tempo; SEQ: THE STEPPING STONES, the loop arranged bar by bar ([docs/ARRANGE.md](docs/ARRANGE.md)) |
 | **LFO** | **MUSHROOM RACK** | spore pods bounce along a row of sixteen caps, each landing an acid bass note; the cap's kind is the bounce |
 | **EDIT** | **CRYSTAL SEAM** | sixteen crystals grow out of a slope; full-grown and stressed one breaks, rings, and throws shards that set off others |
 

@@ -88,7 +88,7 @@ typedef struct {                                 /* (the same as save3_t as far 
 #define SAVE4_SIZE 192                           /* (the save of 0.19: up to duo_road) */
 #define SAVE5_SIZE 200                           /* (a save of an early 0.20: up to trio_best) */
 #define SAVE_MAGIC 0x41434156u                   /* "ACAV" */
-static struct { save_t g; room_save_t room; prof_save_t prof; mach_save_t mach; inst_save_t ins; fx_save_t fx; } svr;   /* the game's save, then the music room's, the profile's (0.21), the ledges' slots, the room's places', FX's (0.30) */
+static struct { save_t g; room_save_t room; prof_save_t prof; mach_save_t mach; inst_save_t ins; fx_save_t fx; arr_save_t arr; } svr;   /* the game's save, then the music room's, the profile's (0.21), the ledges' slots, the room's places', FX's (0.30) */
 #define sv svr.g
 _Static_assert(sizeof svr <= FMR_BUF, "the save no longer fits the remote's buffer (ac_remote.h)");
 #include "ac_profrec.h"                         /* the rock in a place of its own, and the two songs (after the save: it keeps the mirror there) */
@@ -105,6 +105,11 @@ static void save_now(void)
     for (i = 0; i < 3u; i++) v->best[i] = best[i];
     sv.rsv[0] = (uint8_t)kb_oct;
     svr.fx = fxk;                                /* FX's settings (ac_sheet.h) */
+    {   /* THE STEPPING STONES (ac_room.h): the path, its length, whether it is what plays */
+        uint32_t l, s;
+        svr.arr.ver = 1; svr.arr.on = ar.on; svr.arr.len = ar.len; svr.arr.rsv = 0;
+        for (l = 0; l < 4u; l++) for (s = 0; s < AR_N; s++) svr.arr.st[l][s] = ar.st[l][s];
+    }
     sv.play_s = play_s; sv.ear = sy_ear; sv.secrets = cv.secrets; sv.race_cs = race_best_cs;
     for (i = 0; i < 4u; i++) sv.fx1[i] = (uint8_t)(take_fx[i] + 1u);
     for (i = 0; i < JUKE_N * 3u; i++) sv.gh_best[i / 3u][i % 3u] = gh_best[i / 3u][i % 3u];
@@ -231,6 +236,7 @@ static void save_wipe(void)
     uint32_t i;
     pf_reset(); pr_wipe(); bt_set(1); pu.on = PU_OFF; pfx_clear(); tix.on = 0;   /* (as new: Bluetooth on; a new rock, its songs gone) */
     for (i = 0; i < sizeof fxk; i++) fxk.b[i] = 0;   /* (FX as new: fx_init's defaults; unlatched) */
+    for (i = 0; i < sizeof ar; i++) ((uint8_t *)&ar)[i] = 0;   /* (no path: the loop plays) */
     fx_unlatch();
 #ifdef DINGHY_HOST
     printf("%6u ms  the whole save wiped\n", fm1_ms);
@@ -271,6 +277,10 @@ static void arcave_init(void)
     int have = settings_load(&svr, sizeof svr) == 0;
     save_spared = 0;
     if (have) spare_keep();
+    if (!have) {                                 /* a save from before THE STEPPING STONES (shorter): all of it, no path */
+        for (i = 0; i < sizeof svr; i++) ((uint8_t *)&svr)[i] = 0;
+        have = settings_load(&svr, __builtin_offsetof(__typeof__(svr), arr)) == 0;
+    }
     if (!have) {                                 /* a save from before FX latched (shorter): all of it, FX as it was (fx_init) */
         for (i = 0; i < sizeof svr; i++) ((uint8_t *)&svr)[i] = 0;
         have = settings_load(&svr, __builtin_offsetof(__typeof__(svr), fx)) == 0;
@@ -326,6 +336,12 @@ static void arcave_init(void)
         for (i = 0; i < 3u; i++) best[i] = v->best[i];
         kb_oct = (int8_t)iclamp((int8_t)sv.rsv[0], KB_LO, KB_HI);
         fxk = svr.fx;                            /* (all 0 from a save before it: fx_init sets the defaults) */
+        if (svr.arr.ver == 1u && svr.arr.len <= AR_N) {   /* (none in a save before it: no path, the loop plays as ever) */
+            uint32_t l, s;
+            ar.on = (uint8_t)(svr.arr.on ? 1u : 0u); ar.len = svr.arr.len;
+            for (l = 0; l < 4u; l++) for (s = 0; s < AR_N; s++) ar.st[l][s] = (uint8_t)(svr.arr.st[l][s] <= 8u ? svr.arr.st[l][s] : 0u);
+            if (!ar.len) ar.on = 0;
+        }
         play_s = play_saved_s = sv.play_s; sy_ear = sv.ear ? 1u : 0u; cv.secrets = sv.secrets & 14u; race_best_cs = sv.race_cs;
         for (i = 0; i < 4u; i++) if (sv.fx1[i]) take_fx[i] = (uint8_t)imin(sv.fx1[i] - 1, TAKE_FX_MAX);
         for (i = 0; i < JUKE_N * 3u; i++) gh_best[i / 3u][i % 3u] = sv.gh_best[i / 3u][i % 3u];
