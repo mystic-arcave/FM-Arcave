@@ -9,7 +9,8 @@
 #    - C6 sounds at first and is gone by 1.4 s (let go before it started: it rang out as an ordinary note)
 #  HOLD=2: 22 saws at full level held 1-3 s: the limiter keeps every sample under 30100 (the clip is 32767), and the
 #          sound stays loud (it is turned down, not off)
-#   python3 tests/hold_level.py build/host/hold1 build/host/hold2 build/host/holdq
+#  the jukebox (optional 4th and 5th): a key held 14-16 s at the record screen keeps sounding until let go, then fades
+#   python3 tests/hold_level.py build/host/hold1 build/host/hold2 build/host/holdq [build/host/dishhold build/host/dishholdq]
 import sys, wave, struct, math
 
 
@@ -63,4 +64,15 @@ s = h2[int(1.1 * rate) * 2:int(3.0 * rate) * 2]
 pk = max(abs(v) for v in s)
 loud = math.sqrt(sum(v * v for v in s) / len(s))
 check(pk < 30100 and loud > 6000, "22 held saws: peak %d (under 30100), level %.0f (still loud)" % (pk, loud))
+if len(sys.argv) > 5:   # the jukebox's record screen: a key held 14-16 s holds its note (a ringing note would have died by 14.7 s)
+    _, k = left(sys.argv[4])
+    _, kq = left(sys.argv[5])
+    m = min(len(k), len(kq))
+    dk = [k[i] - kq[i] for i in range(m)]
+    a, b = rms(dk, rate, 14.2, 14.6), rms(dk, rate, 15.4, 15.9)
+    e1, e3 = rms(dk, rate, 16.15, 16.45), rms(dk, rate, 17.25, 17.5)
+    check(a > 300 and b > a * 0.4, "jukebox key held: level %.0f at 14.2-14.6 s, %.0f at 15.4-15.9 s" % (a, b))
+    # let go: the note itself stops at once; what is left is the jukebox's echo (on by default), each repeat ~60% of
+    # the one before. A note still held would stay near b
+    check(e1 < b * 0.7 and e3 < e1 * 0.6, "jukebox key let go at 16 s: %.0f at 16.15-16.45 s, %.0f at 17.25-17.5 s (only echoes, dying)" % (e1, e3))
 sys.exit(1 if bad else 0)

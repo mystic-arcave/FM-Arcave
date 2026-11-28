@@ -639,6 +639,8 @@ static void arcave_frame(void)
     if (now - ac_last_ms < 40u) return;
     dt = imin((int32_t)(now - ac_last_ms), 60);
     ac_last_ms = now;
+    if (!jk_hk_live) jk_keys_held(0);            /* (the dish's held keys let go when its record screen did not run) */
+    jk_hk_live = 0;
 #ifdef AC_TEST_HOLD
     ac_test_hold(now);
 #endif

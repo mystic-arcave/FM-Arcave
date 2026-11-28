@@ -59,11 +59,17 @@ static volatile uint8_t take_fx[4] = {4, 0, 0, 0};
  * delay ms. Each knob's eight steps rise on a curve: gentle at first, far stronger at the top (echo: more of it, and it
  * comes back longer, take_bus; reverb: wetter, the dry note stepping back, and a longer ring; distortion: driven up to
  * 32 times into the clip; chorus: up to 60 cents apart, wider, and the two copies as loud as the note) */
+static const uint8_t TV_SEND[9] = {0, 40, 70, 100, 130, 160, 195, 225, 255}, TV_RSND[9] = {0, 36, 64, 96, 128, 160, 196, 228, 255};
+static const uint8_t TV_DRV[9] = {0, 2, 3, 5, 8, 12, 18, 27, 40}, TV_DET[9] = {0, 6, 9, 13, 18, 25, 34, 46, 60}, TV_PAN[9] = {0, 40, 50, 58, 64, 70, 75, 80, 84};
+static const uint16_t TV_DVOL[9] = {3000, 2600, 2300, 2050, 1850, 1700, 1580, 1480, 1400};   /* (a clipped note is louder) */
+#define SEND TV_SEND
+#define RSND TV_RSND
+#define DRV TV_DRV
+#define DET TV_DET
+#define PAN TV_PAN
+#define DVOL TV_DVOL
 static void take_voice_at(int32_t note, int irq, uint32_t delay)
 {
-    static const uint8_t SEND[9] = {0, 40, 70, 100, 130, 160, 195, 225, 255}, RSND[9] = {0, 36, 64, 96, 128, 160, 196, 228, 255};
-    static const uint8_t DRV[9] = {0, 2, 3, 5, 8, 12, 18, 27, 40}, DET[9] = {0, 6, 9, 13, 18, 25, 34, 46, 60}, PAN[9] = {0, 40, 50, 58, 64, 70, 75, 80, 84};
-    static const uint16_t DVOL[9] = {3000, 2600, 2300, 2050, 1850, 1700, 1580, 1480, 1400};   /* (a clipped note is louder) */
     uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, c = take_fx[3] % 9u, k, vol = DVOL[d];
     if (r) vol = vol * (24u - r) / 24u;
     if (c) vol = vol * 4u / 5u;
@@ -74,6 +80,27 @@ static void take_voice_at(int32_t note, int irq, uint32_t delay)
         else sfx_fx(note, delay, 700, W_TRI, v, 5, SEND[e], det, pan, 0, RSND[r], DRV[d]);
     }
 }
+/* the same note HELD (a key held down at the dish): it falls to a little over half and stays until take_let_go; the
+   chorus's copies held with it. h: its handles, up to three */
+static void take_hold(int32_t note, uint16_t *h)
+{
+    uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, c = take_fx[3] % 9u, k, vol = DVOL[d];
+    if (r) vol = vol * (24u - r) / 24u;
+    if (c) vol = vol * 4u / 5u;
+    for (k = 0; k < 3u; k++) h[k] = 0;
+    for (k = 0; k < (c ? 3u : 1u); k++) {
+        int32_t det = k == 1u ? DET[c] : k == 2u ? -(int32_t)DET[c] : 0, pan = k == 1u ? PAN[c] : k == 2u ? -(int32_t)PAN[c] : 0;
+        uint32_t v = k ? vol * (10u + c) / 20u : vol;
+        h[k] = (uint16_t)sfx_hold(note, W_TRI, v, 5, 700, 140, 300, SEND[e], det, pan, RSND[r], DRV[d]);
+    }
+}
+static void take_let_go(uint16_t *h) { uint32_t k; for (k = 0; k < 3u; k++) { sfx_release(h[k]); h[k] = 0; } }
+#undef SEND
+#undef RSND
+#undef DRV
+#undef DET
+#undef PAN
+#undef DVOL
 /* the echo and reverb (shared by every sound) set for the player's song while it is what plays (the dish, or its tune
  * on the jukebox): the echo three sixteenths long at its tempo, coming back more often the higher KNOB 1; the reverb
  * ringing longer the higher KNOB 2. Off: as they were (the music room sets its own as it is entered) */

@@ -704,6 +704,24 @@ static void jk_intro_draw(uint32_t tm)
 
 /* 0: still at it; 1: the song is kept (the power comes back); -1: HOME while stirring: away; 2: HOME after that: the
  * effects' page (arcave.c opens it; REC from there leaves) */
+/* the keys at the dish's record screen: a key held down holds its note (take_hold), let go it fades. A key pressed
+   and let go between two frames plays the ringing note as before. live 0 (arcave_frame, any frame the record screen
+   did not run: another scene, the settings over it): every held note let go */
+static uint16_t jk_hk[AC_NKEY][3];
+static uint8_t jk_hk_live;
+static void jk_keys_held(int live)
+{
+    uint32_t k;
+    jk_hk_live = (uint8_t)live;
+    for (k = 0; k < AC_NKEY; k++) {
+        if (jk_hk[k][0] && (!live || !(in.keys >> k & 1u) || (in.kdown >> k & 1u))) take_let_go(jk_hk[k]);
+        if (live && (in.kdown >> k & 1u)) {
+            if (in.keys >> k & 1u) take_hold(key_note((int32_t)k) + 12 + 12 * ds.oct, jk_hk[k]);
+            else take_voice(key_note((int32_t)k) + 12 + 12 * ds.oct, 0);
+        }
+    }
+}
+
 static int dish_tick(int32_t dt)
 {
     int32_t k;
@@ -848,7 +866,7 @@ static int dish_tick(int32_t dt)
             ds.fx_k = (uint8_t)k; ds.fx_t = 1600; ds.oct_t = 0;
             if (v != take_fx[k]) { take_fx[k] = (uint8_t)v; take_voice(72 + SC_PEN[v % 5] + 12 * (v / 5), 0); }   /* and how it sounds now */
         }
-        for (k = 0; k < AC_NKEY; k++) if (in.kdown >> k & 1u) take_voice(key_note(k) + 12 + 12 * ds.oct, 0);
+        jk_keys_held(1);                         /* the keys: each note held while its key is */
         if (ds.stage == DS_WAIT && ipulse((uint32_t)ds.t, 900) > 128) led_btn_want |= 1u << BTN_REC;
         if (ds.oct > 0) led_btn_want |= 1u << BTN_OCT_UP;   /* OCT+ or OCT- lit while the keys are moved that way */
         else if (ds.oct < 0) led_btn_want |= 1u << BTN_OCT_DOWN;
