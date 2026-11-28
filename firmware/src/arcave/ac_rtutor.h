@@ -385,7 +385,7 @@ static void rtutor_tick(int32_t dt)
     if (rt.icon >= RTI_BTN && (rt.t / 400) % 2 == 0) led_btn_want |= 1u << (rt.icon - RTI_BTN);
     if (rt.who < RI_N) ri_leds(rt.who); else mix_leds();
     if (rt.t >= rt.steps[rt.step].ms) { rt.t = 0; rt.vhold = 0; rq.demo = 0; rm.rec = 0; }   /* (round again, until the player moves on) */
-    if (in.enc[ENC_ALGORITHM]) rt.scroll = (int16_t)iclamp(rt.scroll + in.enc[ENC_ALGORITHM] * TLH(tsz() >= 2 ? 2 : 1), 0, rt.smax);
+    if (in.enc[ENC_ALGORITHM]) rt.scroll = (int16_t)iclamp(rt.scroll + in.enc[ENC_ALGORITHM] * TLH(ts(1, 2)), 0, rt.smax);
     if (in.enc[ENC_SELECT] < 0 && rt.step > rt.lo) {   /* SELECT back: the step before, from its start */
         rt.step--; rt.t = 0; rt.vhold = 0; rq.demo = 0; rm.rec = 0; rt.scroll = 0; snd_ui(67);
 #ifdef DINGHY_HOST
@@ -424,11 +424,11 @@ static void rt_icon(int32_t x, int32_t y, int icon, col_t c)   /* the control in
         gcirc(x, y - 4, 10, th->text); gcirc(x, y - 4, 9, th->text);
         gline2(x, y - 4, x + ((8 * icos(a - 16384)) >> 14), y - 4 + ((8 * isin(a - 16384)) >> 14), c);
         garc(x, y - 4, 14, 14, 36000, 62000, c, 0);
-        gfit(x, y + 13, 58, KN[icon - RTI_K1], th->text, 1);
+        gfit(x, y + 13, 58, KN[icon - RTI_K1], th->text, ts(1, 2));
     } else if (icon == RTI_LOW || icon == RTI_TOP) {   /* the two rows of keys, the one in use lit */
         for (k = 0; k < 8; k++) { if (icon == RTI_LOW && ((rm.t / 260u) % 8u) == (uint32_t)k) grect(x - 20 + k * 5, y - 2, 4, 9, c); else gbox(x - 20 + k * 5, y - 2, 4, 9, icon == RTI_LOW ? th->text : th->mute); }
         for (k = 0; k < 6; k++) { int32_t kx = x - 18 + k * 5 + (k >= 2 ? 5 : 0) + (k >= 5 ? 5 : 0); if (icon == RTI_TOP && ((rm.t / 260u) % 6u) == (uint32_t)k) grect(kx, y - 12, 4, 8, c); else gbox(kx, y - 12, 4, 8, icon == RTI_TOP ? th->text : th->mute); }
-        gfit(x, y + 13, 56, icon == RTI_LOW ? "LOW KEYS" : "TOP KEYS", th->text, 1);
+        gfit(x, y + 13, 56, icon == RTI_LOW ? "LOW KEYS" : "TOP KEYS", th->text, ts(1, 2));
     } else if (icon >= RTI_BTN && icon < RTI_BTN + 14) {   /* a button, pressed and let go */
         int down = (rm.t / 400u) % 2u == 0u;
         if (icon - RTI_BTN == BTN_PLAY) { play_big = 1; play_draw(x - play_w(1) / 2, y - 6, 1); play_big = 0; return; }
@@ -470,7 +470,7 @@ static void rtutor_draw(void)
 {
     const rt_step_t *st;
     const char *s;
-    int32_t sc = tsz() >= 2 ? 2 : 1, tw, h, y, k, n = rt.hi - rt.lo, up, nh;
+    int32_t sc = ts(1, 2), tw, h, y, k, n = rt.hi - rt.lo, up, nh;   /* (the size the other lessons' captions have) */
     char tag[20] = "HOW TO PLAY  1/8";
     col_t c = ri_col(rt.who);
     if (rt.list == 1) { rtopics_draw(); return; }
