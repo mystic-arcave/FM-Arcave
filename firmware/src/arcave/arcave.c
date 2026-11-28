@@ -609,6 +609,28 @@ static void kb_step(int d)
 /* every pass of the main loop (and while the screen is being sent): the link wants its messages read promptly */
 static void arcave_poll(void) { if (ac_started) { link_poll(); duo_poll(); rn_poll(); fmr_poll(); } }
 
+#ifdef AC_TEST_HOLD
+/* tests/hold_test.sh: held notes, played over whatever the game sounds (the test takes the difference with a run
+   without them). 1: a chord held 1-4 s through a burst of 30 notes at 2 s (more than there are voices: the chord must
+   stay), and a note let go before it could start (it rings out as an ordinary note). 2: 22 loud saws held 1-3 s (the
+   limiter must keep them under the clip) */
+static void ac_test_hold(uint32_t now)
+{
+    static uint32_t step, h[SY_NV];
+    uint32_t i;
+    if (step == 0u && now >= 1000u) {
+        step = 1;
+        if (AC_TEST_HOLD == 1) {
+            static const int8_t CH[3] = {60, 64, 67};
+            for (i = 0; i < 3u; i++) h[i] = sfx_hold(CH[i], W_SINE, 9000, 20, 200, 180, 300, 0, 0, 0, 0, 0);
+            sfx_release(sfx_hold(84, W_SINE, 9000, 20, 200, 180, 300, 0, 0, 0, 0, 0));
+        } else
+            for (i = 0; i < SY_NV; i++) h[i] = sfx_hold(36 + (int32_t)i * 2, W_SAW, 32767, 5, 50, 255, 200, 0, 0, 0, 0, 0);
+    }
+    if (AC_TEST_HOLD == 1 && step == 1u && now >= 2000u) { step = 2; for (i = 0; i < 30u; i++) sfx(72 + (int32_t)(i % 12u), 0, 1500, W_TRI, 3000, 2, 0); }
+    if (step < 3u && now >= (AC_TEST_HOLD == 1 ? 4000u : 3000u)) { step = 3; for (i = 0; i < SY_NV; i++) sfx_release(h[i]); }
+}
+#endif
 static void arcave_frame(void)
 {
     uint32_t now = fm1_ms;
@@ -617,6 +639,9 @@ static void arcave_frame(void)
     if (now - ac_last_ms < 40u) return;
     dt = imin((int32_t)(now - ac_last_ms), 60);
     ac_last_ms = now;
+#ifdef AC_TEST_HOLD
+    ac_test_hold(now);
+#endif
     if (fmr.on) { fmr_frame(); return; }           /* a page plays with this FM-1: its own screen, the page's lights */
     ac_input();
     lang_card_input(dt);                         /* (the languages card up: it takes every press, ac_menu.h) */

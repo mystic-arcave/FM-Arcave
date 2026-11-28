@@ -3,6 +3,11 @@
  * rock's rumble, and the clock every tune runs on. It all runs in the audio interrupt; the game asks for sounds
  * through a queue (one writer: the main loop), so nothing is shared half-written.
  *
+ * A note either rings out by itself (sfx, sfx_ex, sfx_fx: it rises, then dies away over its length) or is HELD
+ * (sfx_hold): it rises, falls to its sustain level and stays there until sfx_release lets it go, then fades over its
+ * release. A held voice is the last to be taken for a new note. Whoever holds a note must let it go:
+ * sfx_release_all() lets every held note go at once (leaving a scene).
+ *
  * The clock counts ticks, 96 to a quarter note, from power-on and never stops: bars are 384 ticks. Tunes read their
  * place from it, so two FM-1s whose clocks agree (ac_sync.h) play in step whatever tune or scene each is in. */
 
@@ -19,7 +24,11 @@ typedef struct {
     int32_t fcut, fenv, fq, lp, bp;              /* Q8 semitones (a note number), Q8 semitones, the damping Q15, its state */
     uint32_t fdec, inc_to;                       /* the cutoff's fall a block (as dec); the pitch a glide ends on */
     uint16_t swn;                                /* blocks of sweep left before the pitch settles on inc_to (0: no end) */
-    uint8_t on, wave, stage, fmode;              /* fmode 0: no filter; 1: low-pass; 2: band-pass */
+    uint8_t on, wave, stage, fmode;              /* fmode 0: no filter; 1: low-pass; 2: band-pass. stage 0: rising; 1: dying
+                                                    away; held notes: 3 held at sus, 4 let go (falling by rel) */
+    uint16_t hid;                                /* a held note's handle (0: a note that rings out by itself) */
+    int32_t sus;                                 /* Q23: the level a held note stays at */
+    uint32_t rel;                                /* a held note's fall once let go: amp * rel >> 16 a block */
 } sy_voice_t;
 static sy_voice_t sy_v[SY_NV];
 
@@ -32,9 +41,14 @@ typedef struct {
     uint8_t fmode, cut, res, fenv, fms8;         /* the filter: 0 none; its cutoff as a note; resonance 0..255; how many
                                                     semitones above the cutoff it opens to; that fall's time, 8 ms units */
     int8_t gl; uint8_t glms8;                    /* a glide: it starts gl semitones away and takes glms8 * 8 ms to arrive */
+    uint8_t kind;                                /* 0: a note; 1: let held note hid go (hid 0: every held note) */
+    uint8_t sus;                                 /* a held note: its sustain level, 0..255 of vol */
+    uint16_t hid, rel_ms;                        /* a held note's handle (0: not held), its release time */
 } sy_ev_t;
-/* the filter and glide of the next note asked for with sfx_fx (the music room sets it, sfx_fx takes it and clears it) */
-static struct { uint8_t fmode, cut, res, fenv, fms8, glms8; int8_t gl; } sy_x;
+/* the filter and glide of the next note asked for with sfx_fx (the music room sets it, sfx_fx takes it and clears it);
+   sfx_hold sets hid, sus, rel the same way */
+static struct { uint8_t fmode, cut, res, fenv, fms8, glms8; int8_t gl; uint8_t sus; uint16_t hid, rel; } sy_x;
+static uint16_t sy_hid_next;                     /* the last handle given (main loop) */
 static void sfx_filter(int mode, int32_t cut, int32_t res, int32_t fenv, int32_t ms)
 {
     sy_x.fmode = (uint8_t)mode; sy_x.cut = (uint8_t)(cut < 1 ? 1 : cut > 127 ? 127 : cut); sy_x.res = (uint8_t)(res < 0 ? 0 : res > 255 ? 255 : res);
@@ -104,6 +118,7 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
         {                                        /* (the quietest gives way; one still swelling counts as what it swells to,
                                                     or a slow chord would be the first to go) */
             int32_t a = sy_v[i].stage == 0u ? sy_v[i].vol : sy_v[i].amp;
+            if (sy_v[i].hid && sy_v[i].stage != 4u) a = (a >> 2) + 0x40000000;   /* (held: after every other voice) */
             if (a < low) { low = a; pick = i; }
         }
     }
@@ -134,7 +149,25 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
         v->inc_to = v->inc; v->inc = sy_inc(e->note + e->gl, e->det);
         v->sweep = (uint32_t)(65536 - e->gl * 3785 / nb); v->swn = (uint16_t)nb;
     }
+    v->hid = e->hid;
+    if (e->hid) {
+        v->sus = (int32_t)(((int64_t)v->vol * e->sus) / 255);
+        v->rel = 65536u - 328499u / (uint32_t)imax((int32_t)e->rel_ms, 20);
+    }
     v->on = 1;
+}
+
+/* in the interrupt: let held note h go (h 0: every held note). One still waiting to start becomes a note that rings
+   out by itself, so a release that arrives first never leaves it held for ever */
+static void sy_let_go(uint16_t h)
+{
+    uint32_t i;
+    for (i = 0; i < SY_NV; i++) {
+        sy_voice_t *o = &sy_v[i];
+        if (o->on && o->hid && (!h || o->hid == h) && o->stage != 4u) o->stage = 4u;
+    }
+    for (i = 0; i < sy_npend; i++)
+        if (!sy_pend[i].kind && sy_pend[i].hid && (!h || sy_pend[i].hid == h)) sy_pend[i].hid = 0;
 }
 
 /* from the main loop: a note, `delay_ms` from now. vol 0..32767; send 0..255 (how much goes to the echo) */
@@ -152,9 +185,34 @@ static void sfx_fx(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wa
     e->wave = (uint8_t)wave; e->send = (uint8_t)send; e->sweep = (uint16_t)(sweep ? sweep : 0u);
     e->rsend = (uint8_t)rsend; e->drv = (uint8_t)drv;
     e->fmode = sy_x.fmode; e->cut = sy_x.cut; e->res = sy_x.res; e->fenv = sy_x.fenv; e->fms8 = sy_x.fms8; e->gl = sy_x.gl; e->glms8 = sy_x.glms8;
-    sy_x.fmode = 0; sy_x.gl = 0;
+    e->kind = 0; e->hid = sy_x.hid; e->sus = sy_x.sus; e->rel_ms = sy_x.rel;
+    sy_x.fmode = 0; sy_x.gl = 0; sy_x.hid = 0;
     sy_qw = w + 1u;
 }
+/* a HELD note: it rises over att_ms, falls over dec_ms to sus (0..255 of vol) and stays there until sfx_release(the
+   handle returned), then fades over rel_ms. The rest as sfx_fx (sfx_filter and sfx_glide before it apply to it too).
+   0: the queue was full and nothing will sound (sfx_release(0) would let every held note go: do not pass it on) */
+static uint32_t sfx_hold(int32_t note, uint32_t wave, uint32_t vol, uint32_t att_ms, uint32_t dec_ms, uint32_t sus,
+                         uint32_t rel_ms, uint32_t send, int32_t det, int32_t pan, uint32_t rsend, uint32_t drv)
+{
+    uint32_t w = sy_qw;
+    if (w - sy_qr >= SY_QN) { sy_x.fmode = 0; sy_x.gl = 0; return 0; }
+    if (!++sy_hid_next) sy_hid_next = 1;
+    sy_x.hid = sy_hid_next; sy_x.sus = (uint8_t)(sus > 255u ? 255u : sus); sy_x.rel = (uint16_t)(rel_ms > 60000u ? 60000u : rel_ms);
+    sfx_fx(note, 0, att_ms + dec_ms, wave, vol, att_ms, send, det, pan, 0, rsend, drv);
+    return sy_hid_next;
+}
+static void sy_q_let_go(uint32_t h)
+{
+    uint32_t w = sy_qw;
+    sy_ev_t *e;
+    if (w - sy_qr >= SY_QN) return;              /* (full: the held notes' own end, sfx_release_all at a scene's change) */
+    e = &sy_q[w % SY_QN];
+    e->at = sy_t; e->kind = 1; e->hid = (uint16_t)h;
+    sy_qw = w + 1u;
+}
+static void sfx_release(uint32_t h) { if (h) sy_q_let_go(h); }   /* let held note h go */
+static void sfx_release_all(void) { sy_q_let_go(0); }            /* let every held note go */
 static void sfx_ex(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wave, uint32_t vol, uint32_t att_ms,
                    uint32_t send, int32_t det, int32_t pan, uint32_t sweep)
 {
@@ -172,7 +230,7 @@ static void sy_now_fx(int32_t note, uint32_t dur_ms, uint32_t wave, uint32_t vol
     e.at = 0; e.note = (int8_t)iclamp(note, 0, 127); e.det = (int8_t)det; e.pan = (int8_t)pan;
     e.vol = (uint16_t)((vol * (uint32_t)sy_music) >> 8); e.att_ms = (uint16_t)att_ms; e.dur_ms = (uint16_t)dur_ms;
     e.wave = (uint8_t)wave; e.send = (uint8_t)send; e.sweep = (uint16_t)sweep; e.rsend = (uint8_t)rsend; e.drv = (uint8_t)drv;
-    e.fmode = 0; e.gl = 0; e.glms8 = 0;
+    e.fmode = 0; e.gl = 0; e.glms8 = 0; e.kind = 0; e.hid = 0;
     if (e.vol) sy_start(&e);
 }
 static void sy_now(int32_t note, uint32_t dur_ms, uint32_t wave, uint32_t vol, uint32_t att_ms, uint32_t send, int32_t det, int32_t pan, uint32_t sweep)
@@ -190,6 +248,13 @@ static inline int32_t sy_sine(uint32_t ph)
 }
 
 static void mus_tick(uint32_t tick);             /* ac_music.h: the tunes */
+
+#define SY_LIM_AT 30000                         /* the limiter's ceiling, after the knee (the platform clips at 32767) */
+static int32_t sy_lim = 32768;                   /* its gain now, Q15 (32768: nothing done) */
+static volatile int32_t sy_lim_min = 32768;      /* the lowest it has been (the FM-1's ABOUT page; tests) */
+/* the sound's share of the FM-1's time, in tenths of a percent of the time a block has (fm_arcave.c measures it on
+   the FM-1; 0 where nothing measures it: the host, the browser) */
+static volatile uint32_t sy_load, sy_load_pk;
 
 static uint32_t sy_noise = 0xACE1ACE1u;
 static uint32_t sy_dph[3], sy_lfo;
@@ -224,7 +289,10 @@ static void arcave_audio(int32_t *out, uint32_t n)
         }
         /* notes that are due */
         for (k = 0; k < sy_npend; ) {
-            if ((int32_t)(sy_pend[k].at - t) <= 0) { sy_start(&sy_pend[k]); sy_pend[k] = sy_pend[--sy_npend]; }
+            if ((int32_t)(sy_pend[k].at - t) <= 0) {
+                if (sy_pend[k].kind) sy_let_go(sy_pend[k].hid); else sy_start(&sy_pend[k]);
+                sy_pend[k] = sy_pend[--sy_npend];
+            }
             else k++;
         }
         sy_music += (sy_music_want - sy_music) > 0 ? imin(4, sy_music_want - sy_music) : imax(-4, sy_music_want - sy_music);
@@ -233,8 +301,12 @@ static void arcave_audio(int32_t *out, uint32_t n)
             uint32_t ph, inc;
             int32_t a, gl, gr, sd, rs, dr, ff = 0, fq = 0, flp = 0, fbp = 0;
             if (!o->on) continue;
-            if (o->stage == 0u) { o->amp += o->att; if (o->amp >= o->vol) { o->amp = o->vol; o->stage = 1; } }
-            else { o->amp = (int32_t)(((int64_t)o->amp * o->dec) >> 16); if (o->amp < 2048) { o->on = 0; continue; } }
+            if (o->stage == 0u) { o->amp += o->att; if (o->amp >= o->vol) { o->amp = o->vol; o->stage = o->hid ? 3u : 1u; } }
+            else if (o->stage == 1u) { o->amp = (int32_t)(((int64_t)o->amp * o->dec) >> 16); if (o->amp < 2048) { o->on = 0; continue; } }
+            else if (o->stage == 3u) {           /* held: falling to sus, then staying */
+                o->amp = o->sus + (int32_t)(((int64_t)(o->amp - o->sus) * o->dec) >> 16);
+                if (o->amp < 2048) { o->on = 0; continue; }
+            } else { o->amp = (int32_t)(((int64_t)o->amp * o->rel) >> 16); if (o->amp < 2048) { o->on = 0; continue; } }
             if (o->sweep != 65536u) {
                 o->inc = (uint32_t)(((uint64_t)o->inc * o->sweep) >> 16);
                 if (o->swn && --o->swn == 0u) { o->inc = o->inc_to; o->sweep = 65536u; }
@@ -346,12 +418,28 @@ static void arcave_audio(int32_t *out, uint32_t n)
                 mix[2u * i + 2u] += wl; mix[2u * i + 3u] += wr;
             }
         }
-        for (i = 0; i < 64u; i++) {
-            int32_t s = mix[i];
-            if (s > 20000) s = 20000 + ((s - 20000) >> 2);   /* a soft knee before the platform's clip */
-            else if (s < -20000) s = -20000 + ((s + 20000) >> 2);
-            if (sy_ear) { s >>= 2; s = s > 5000 ? 5000 : s < -5000 ? -5000 : s; }
-            out[2u * b + i] += s;
+        {   /* a soft knee before the platform's clip, then the limiter: when a block would still go past SY_LIM_AT (many
+               notes held at once), the whole block is turned down to fit, and the level comes back slowly after (about
+               a second from half). Below it nothing is touched, so what never reached it sounds exactly as before */
+            int32_t pk = 0, g;
+            for (i = 0; i < 64u; i++) {
+                int32_t s = mix[i];
+                if (s > 20000) s = 20000 + ((s - 20000) >> 2);
+                else if (s < -20000) s = -20000 + ((s + 20000) >> 2);
+                mix[i] = s;
+                if (s < 0) s = -s;
+                if (s > pk) pk = s;
+            }
+            g = imin(sy_lim + 16, 32768);
+            if (pk > SY_LIM_AT) g = imin(g, (int32_t)(((int64_t)SY_LIM_AT << 15) / pk));
+            sy_lim = g;
+            if (sy_lim_min > g) sy_lim_min = g;
+            for (i = 0; i < 64u; i++) {
+                int32_t s = mix[i];
+                if (g < 32768) s = (int32_t)(((int64_t)s * g) >> 15);
+                if (sy_ear) { s >>= 2; s = s > 5000 ? 5000 : s < -5000 ? -5000 : s; }
+                out[2u * b + i] += s;
+            }
         }
         sy_t = t + 32u;
     }

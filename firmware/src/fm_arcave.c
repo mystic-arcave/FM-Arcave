@@ -23,7 +23,22 @@ _Static_assert(MM_BASE == FL_XIP(SLOTS_AT) && MB_NSLOT * MM_SLOT == BANK_LEN && 
 _Static_assert(FM1_CODE_BANK_END <= PROF_AT, "the machine bank runs into the profile's place");
 #endif
 
+#ifndef DINGHY_HOST
+/* the sound's share of the time: how long arcave_audio took, against the time the block lasts (n frames at 44.1 kHz,
+   FM1_TICKS_PER_US ticks a microsecond), in tenths of a percent: the last few blocks' average, and the most since
+   power-on (the ABOUT page's last page shows both) */
+static void app_audio(int32_t *out, uint32_t n)
+{
+    uint32_t t0 = fm1_ticks(), d, pm;
+    arcave_audio(out, n);
+    d = fm1_ticks() - t0;
+    pm = (uint32_t)(((uint64_t)d * 44100u) / ((uint64_t)n * 1000u * FM1_TICKS_PER_US));
+    sy_load = sy_load ? (sy_load * 7u + pm) / 8u : pm;
+    if (pm > sy_load_pk && fm1_ms > 2000u) sy_load_pk = pm;   /* (not the start-up's first blocks) */
+}
+#else
 static void app_audio(int32_t *out, uint32_t n) { arcave_audio(out, n); }
+#endif
 static uint8_t idle_ok;
 static void app_idle(void) { if (idle_ok) arcave_poll(); }
 static void app_main(void)

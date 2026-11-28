@@ -157,6 +157,18 @@ static __attribute__((noinline)) void menu_draw(void)   /* (its own function: in
         if (mn.about == 4) {                     /* the version; and the battery's raw reading (to set its scale by) */
             s = APP_VER; while (*s && n < 260) buf[n++] = *s++;
             if (batt_raw >= 0) { int32_t v = batt_raw; buf[n++] = ' '; buf[n++] = 'B'; buf[n++] = (char)('0' + v / 1000 % 10); buf[n++] = (char)('0' + v / 100 % 10); buf[n++] = (char)('0' + v / 10 % 10); buf[n++] = (char)('0' + v % 10); }
+            if (sy_load_pk) {                    /* the sound's share of the time, now / the most: S 12/31% (FM-1 only) */
+                uint32_t k, v2[2]; v2[0] = (sy_load + 5u) / 10u; v2[1] = (sy_load_pk + 5u) / 10u;
+                buf[n++] = ' '; buf[n++] = 'S';
+                for (k = 0; k < 2u; k++) {
+                    uint32_t v = v2[k] > 999u ? 999u : v2[k];
+                    buf[n++] = k ? '/' : ' ';
+                    if (v >= 100u) buf[n++] = (char)('0' + v / 100u);
+                    if (v >= 10u) buf[n++] = (char)('0' + v / 10u % 10u);
+                    buf[n++] = (char)('0' + v % 10u);
+                }
+                buf[n++] = '%';
+            }
         }
         buf[n] = 0;
         gfit(120, 6 + 2 * sh, 232, "FM-ARCAVE", th->caps[3], sh);
