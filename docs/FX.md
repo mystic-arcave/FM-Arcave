@@ -42,7 +42,7 @@ the beat's length), so faster music makes faster effects.
 
 | Knob | What | Range, default | Why the default |
 |---|---|---|---|
-| PRESETS | which of the twelve effects loops (a turn: the next or the one before) | 1..12, INVERTED | the list's first |
+| PRESETS | which of the twelve effects loops (a turn: the next or the one before) | 1..12, BANDS | the stripes: Ben, 2026-11-28 (it was INVERTED, the strobing one) |
 | SELECT (O26) | how often the latched effect fires on the clock: EVERY 2 BARS, EVERY BAR, EVERY HALF, EVERY BEAT, EVERY 8TH, EVERY 16TH (a firing lasts that long) | 6 steps, ends stop | EVERY BEAT (as before) |
 | ALGORITHM | the glitch: rows torn sideways and a colour channel dropped, more and more often | 0..100, 0 | Ben: off by default |
 | KNOB 4 | the volume of the effect's sound | 0..100, 100 | 100 is the level the effects have always had |

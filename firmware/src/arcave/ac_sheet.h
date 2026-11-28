@@ -181,7 +181,7 @@ static col_t fx_row[AC_W];
 #define FXK_Q3 fxk.b[3]
 #define FXK_Q2 fxk.b[4]
 #define FXK_STR fxk.b[5]
-#define FXK_FLAGS fxk.b[6]                       /* 1: helpers off; 0x80: set (a save from before has 0: the defaults) */
+#define FXK_FLAGS fxk.b[6]                       /* 1: helpers off; 0x80: set (a save from before has 0: the defaults); 0x40: BANDS first */
 #define FXK_DIV fxk.b[7]                         /* (O26) SELECT: how often the latched effect fires; 0 every beat (so a save from before is that) */
 /* SELECT's steps, slowest first (Ben, O26: "the frequency the effect triggers on the beat"); in ticks of the clock */
 #define FX_NDIV 6
@@ -189,7 +189,12 @@ static const uint16_t FX_DIV_T[FX_NDIV] = {8u * TICKS_BEAT, 4u * TICKS_BEAT, 2u 
 static const char *const FX_DIV_NAME[FX_NDIV] = {"EVERY 2 BARS", "EVERY BAR", "EVERY HALF", "EVERY BEAT", "EVERY 8TH", "EVERY 16TH"};
 static int fx_div(void) { return (FXK_DIV + 3) % FX_NDIV; }   /* (kept as steps from EVERY BEAT, so 0 is the default) */
 static const char *const FX_NAME[FX_N] = {"INVERTED", "WAVE", "MOSAIC", "BANDS", "SHAKE", "MIRROR", "TINT", "BURST", "GLOW", "SLIDE", "RINGS", "CONFETTI"};
-static void fx_init(void) { if (!(FXK_FLAGS & 0x80)) { FXK_KIND = 0; FXK_GLITCH = 0; FXK_VOL = 100; FXK_Q3 = 50; FXK_Q2 = 50; FXK_STR = 100; FXK_FLAGS = 0x80; } }
+#define FX_KIND0 3                               /* the latched effect at first: BANDS, the stripes (Ben, 2026-11-28; was INVERTED) */
+static void fx_init(void)
+{
+    if (!(FXK_FLAGS & 0x80)) { FXK_KIND = FX_KIND0; FXK_GLITCH = 0; FXK_VOL = 100; FXK_Q3 = 50; FXK_Q2 = 50; FXK_STR = 100; FXK_FLAGS = 0xC0; }
+    else if (!(FXK_FLAGS & 0x40)) { if (FXK_KIND == 0) FXK_KIND = FX_KIND0; FXK_FLAGS |= 0x40; }   /* (a preview save on the old first one moves once) */
+}
 static int32_t fx_qm(int32_t q) { return q < 50 ? 25 + q * 3 / 2 : 100 + (q - 50) * 2; }   /* 0..100 -> 25..200 %, 50 as it was */
 static int32_t fx_beat_ms(void) { return (int32_t)rm_step_ms() * 4 * (int32_t)FX_DIV_T[fx_div()] / (int32_t)TICKS_BEAT; }   /* (one firing: as long as SELECT's step) */
 static uint32_t fx_beat_no(void) { return tr_now_q8() / ((uint32_t)FX_DIV_T[fx_div()] * 256u); }
