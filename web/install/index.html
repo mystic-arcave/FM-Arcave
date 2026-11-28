@@ -62,8 +62,8 @@ label.lg select{font:400 13px/1.2 var(--pix);letter-spacing:.06em;background:#00
     <li><div>
       <h2>INSTALL</h2>
       <p>Leave the cable in and the FM-1 on until this page says it is done. The FM-1's screen shows FM-ARCAVE and a bar while it writes.</p>
-      <label class="lg"><span>Its language</span><select id="lang" aria-describedby="lang-note"><option value="">ENGLISH</option></select></label>
-      <p id="lang-note">English is built in. Any other language is a pack this page sends once FM-ARCAVE is running, over the same cable; the <a href="../languages/">LANGUAGES</a> page sends another later.</p>
+      <label class="lg"><span>Extra language</span><select id="lang" aria-describedby="lang-note"><option value="">NO EXTRA LANGUAGE</option></select></label>
+      <p id="lang-note">English is always built in. An FM-1 holds one extra language beside it: pick one here and this page sends it once FM-ARCAVE is running, over the same cable. The <a href="../languages/">LANGUAGES</a> page can send or change it later.</p>
       <label class="ck"><input type="checkbox" id="ok"><span>I understand that this replaces the firmware on my FM-1 and that I install it at my own risk.</span></label>
       <div class="row"><button class="btn on" id="go" disabled>INSTALL FM-ARCAVE</button></div>
       <progress id="bar" max="100" value="0" aria-label="Install progress"></progress>
@@ -71,7 +71,7 @@ label.lg select{font:400 13px/1.2 var(--pix);letter-spacing:.06em;background:#00
     </div></li>
     <li><div>
       <h2>PLAY</h2>
-      <p>The FM-1 restarts into the title, in the language chosen above. OCT- and OCT+ turn between it and English there; later it is in the settings (GLO), on the line with the globe. Press PLAY.</p>
+      <p>The FM-1 restarts into the title, in the extra language if you chose one, else in English. OCT- and OCT+ turn between the two there; later it is in the settings (GLO), on the line with the globe. Press PLAY.</p>
     </div></li>
   </ol>
   <div>
@@ -91,7 +91,7 @@ label.lg select{font:400 13px/1.2 var(--pix);letter-spacing:.06em;background:#00
 <script type="module">
 import { Updater } from "../lib/fm1ota.js";
 import { productOf, logicalImage } from "../lib/fm1pkg.js";
-import { Fm1Langs, parsePack, packChoice, ourPacks, WHY } from "../emu/langs.js";
+import { Fm1Langs, parsePack, ourPacks, WHY } from "../emu/langs.js";
 import { Backups, Game, Fm1Save, backupAll } from "../emu/saves.js";
 const META = /*META*/{ version: "dev", product: "FM-1_960", pkg: "../firmware/fm-arcave.fwsc" }/*META*/;
 const $ = (id) => document.getElementById(id);
@@ -102,8 +102,6 @@ let packs = null;                                   // the language packs (../la
 fetch("../languages/index.json").then((r) => r.json()).then((j) => {
   packs = j;
   for (const p of ourPacks(j)) { const o = document.createElement("option"); o.value = p.file; o.textContent = p.name; o.lang = p.tag; $("lang").appendChild(o); }
-  const c = packChoice(j, navigator.languages || [navigator.language]);
-  if (c) $("lang").value = c.file;
 }).catch(() => { $("lang-note").textContent = "The list of languages could not be read: the FM-1 will be in English. The LANGUAGES page can send one later."; });
 // the pack chosen, sent once the new firmware answers on the same cable (it restarts into the game after the install)
 async function sendLang(file) {

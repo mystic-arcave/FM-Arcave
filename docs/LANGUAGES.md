@@ -165,8 +165,8 @@ by USB in the test (the browser build as the FM-1, the page's pace), and by Blue
 `tests/remote_ble_test.mjs` 52.8 s (one 20-octet write a connection event) or 19.6 s (as a Mac writes), nothing
 dropped. A real radio is not measured.
 
-**The install page** asks for the language before INSTALL (each language in its own name; the browser's language
-chosen if there is a pack for it). When the install is done it waits for the game to answer on the same USB link,
+**The install page** asks for an extra language before INSTALL (each language in its own name). English is built in,
+so it is not in the list, and the default is NO EXTRA LANGUAGE (Ben, 2026-11-28). When the install is done it waits for the game to answer on the same USB link,
 sends the pack and lets go: the FM-1 is at its title in that language. If that fails the page says so and sends
 the player to LANGUAGES. **The LANGUAGES page** (`web/site/languages/`) lists the packs with their own names, says
 which one the FM-1 holds and whether it was made for this firmware, and sends one by USB or by Bluetooth. Both are
