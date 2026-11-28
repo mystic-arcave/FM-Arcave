@@ -331,7 +331,7 @@ static void arcave_init(void)
         set_lang(v->lang); set_look(v->look); story = v->story > 4u ? 0u : v->story; link_id = v->link % 5u; juke_track = v->track % JUKE_N;
         take_bpm = v->take_bpm ? v->take_bpm : 90u;
         tsize = v->tsize1 >= 1u && v->tsize1 <= 3u ? (uint8_t)(v->tsize1 - 1u) : 1u;
-        for (i = 0; i < TAKE_MAX; i++) { take_ev[i][0] = tk_sane(v->take[i][0]); take_ev[i][1] = v->take[i][1] % AC_NKEY; }
+        for (i = 0; i < TAKE_MAX; i++) { take_ev[i][0] = tk_sane(v->take[i][0]); take_ev[i][1] = (uint8_t)((v->take[i][1] & 0xE0u) | (v->take[i][1] & 31u) % AC_NKEY); }   /* (the key, and how long it was held) */
         take_n = v->take_n > TAKE_MAX ? 0u : v->take_n;
         for (i = 0; i < 3u; i++) best[i] = v->best[i];
         kb_oct = (int8_t)iclamp((int8_t)sv.rsv[0], KB_LO, KB_HI);

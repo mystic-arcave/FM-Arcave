@@ -197,7 +197,7 @@ static uint32_t sfx_hold(int32_t note, uint32_t wave, uint32_t vol, uint32_t att
 {
     uint32_t w = sy_qw;
     if (w - sy_qr >= SY_QN) { sy_x.fmode = 0; sy_x.gl = 0; return 0; }
-    if (!++sy_hid_next) sy_hid_next = 1;
+    if (++sy_hid_next >= 0x8000u) sy_hid_next = 1;   /* (0x8000 and up: the interrupt's own, sy_now_hold) */
     sy_x.hid = sy_hid_next; sy_x.sus = (uint8_t)(sus > 255u ? 255u : sus); sy_x.rel = (uint16_t)(rel_ms > 60000u ? 60000u : rel_ms);
     sfx_fx(note, 0, att_ms + dec_ms, wave, vol, att_ms, send, det, pan, 0, rsend, drv);
     return sy_hid_next;
@@ -236,6 +236,22 @@ static void sy_now_fx(int32_t note, uint32_t dur_ms, uint32_t wave, uint32_t vol
 static void sy_now(int32_t note, uint32_t dur_ms, uint32_t wave, uint32_t vol, uint32_t att_ms, uint32_t send, int32_t det, int32_t pan, uint32_t sweep)
 {
     sy_now_fx(note, dur_ms, wave, vol, att_ms, send, det, pan, sweep, 0, 0);
+}
+/* in the interrupt (a tune): a held note now, as sfx_hold; sy_let_go(the handle) lets it go. 0: nothing sounds */
+static uint16_t sy_irq_hid = 0x7FFFu;
+static uint32_t sy_now_hold(int32_t note, uint32_t wave, uint32_t vol, uint32_t att_ms, uint32_t dec_ms, uint32_t sus, uint32_t rel_ms,
+                            uint32_t send, int32_t det, int32_t pan, uint32_t rsend, uint32_t drv)
+{
+    sy_ev_t e;
+    e.at = 0; e.note = (int8_t)iclamp(note, 0, 127); e.det = (int8_t)det; e.pan = (int8_t)pan;
+    e.vol = (uint16_t)((vol * (uint32_t)sy_music) >> 8); e.att_ms = (uint16_t)att_ms; e.dur_ms = (uint16_t)(att_ms + dec_ms);
+    e.wave = (uint8_t)wave; e.send = (uint8_t)send; e.sweep = 0; e.rsend = (uint8_t)rsend; e.drv = (uint8_t)drv;
+    e.fmode = 0; e.gl = 0; e.glms8 = 0; e.kind = 0;
+    if (!e.vol) return 0;
+    if (++sy_irq_hid < 0x8000u) sy_irq_hid = 0x8000u;
+    e.hid = sy_irq_hid; e.sus = (uint8_t)(sus > 255u ? 255u : sus); e.rel_ms = (uint16_t)(rel_ms > 60000u ? 60000u : rel_ms);
+    sy_start(&e);
+    return e.hid;
 }
 
 static inline int32_t sy_sine(uint32_t ph)

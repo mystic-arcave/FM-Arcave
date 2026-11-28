@@ -42,11 +42,23 @@ static int32_t song_root(const song_t *s) { int32_t t = (int32_t)(s - SONGS); re
 /* the player's own tune (kept in the save; ac_game.c copies it here) */
 #define TAKE_MAX 48
 static volatile uint8_t take_n, take_bpm = 90;
-static uint8_t take_ev[TAKE_MAX][2];             /* [step of 32 | octave << 5, key]: the octave (OCT- OCT+ at the dish) in the
-                                                    top three bits, -2..+2 (0 in every song made before it could be set) */
+static uint8_t take_ev[TAKE_MAX][2];             /* [step of 32 | octave << 5, key | length << 5]: the octave (OCT- OCT+ at the
+                                                    dish) in the first byte's top three bits, -2..+2 (0 in every song made
+                                                    before it could be set); how long the key was held in the second's
+                                                    (TK_LEN: 0, a note that rings out by itself, as every note made before) */
 static uint32_t tk_step(const uint8_t *e) { return e[0] & 31u; }
 static int32_t tk_oct(const uint8_t *e) { return (int32_t)(int8_t)(e[0] & 0xE0u) >> 5; }
 static uint8_t tk_pack(uint32_t step, int32_t oct) { return (uint8_t)((step & 31u) | (((uint32_t)oct & 7u) << 5)); }
+/* a note's length: the second byte's top three bits -> sixteenths (0: it rings out by itself, as a key tapped) */
+static const uint8_t TK_LEN[8] = {0, 1, 2, 3, 4, 6, 8, 16};
+static uint32_t tk_key(const uint8_t *e) { return (e[1] & 31u) % AC_NKEY; }
+static uint32_t tk_len(const uint8_t *e) { return TK_LEN[e[1] >> 5]; }
+static uint32_t tk_lcode(uint32_t steps)         /* sixteenths held (1 and up) -> the nearest length there is, 1..7 */
+{
+    uint32_t c, best = 1;
+    for (c = 2; c < 8u; c++) if (iabs((int32_t)TK_LEN[c] - (int32_t)steps) < iabs((int32_t)TK_LEN[best] - (int32_t)steps)) best = c;
+    return steps ? best : 0u;
+}
 static uint8_t tk_sane(uint32_t b)               /* a step byte from a save: an octave out of range is none */
 {
     int32_t o = (int32_t)(int8_t)(b & 0xE0u) >> 5;
@@ -82,7 +94,7 @@ static void take_voice_at(int32_t note, int irq, uint32_t delay)
 }
 /* the same note HELD (a key held down at the dish): it falls to a little over half and stays until take_let_go; the
    chorus's copies held with it. h: its handles, up to three */
-static void take_hold(int32_t note, uint16_t *h)
+static void take_hold(int32_t note, uint16_t *h, int irq)
 {
     uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, c = take_fx[3] % 9u, k, vol = DVOL[d];
     if (r) vol = vol * (24u - r) / 24u;
@@ -91,10 +103,39 @@ static void take_hold(int32_t note, uint16_t *h)
     for (k = 0; k < (c ? 3u : 1u); k++) {
         int32_t det = k == 1u ? DET[c] : k == 2u ? -(int32_t)DET[c] : 0, pan = k == 1u ? PAN[c] : k == 2u ? -(int32_t)PAN[c] : 0;
         uint32_t v = k ? vol * (10u + c) / 20u : vol;
-        h[k] = (uint16_t)sfx_hold(note, W_TRI, v, 5, 700, 140, 300, SEND[e], det, pan, RSND[r], DRV[d]);
+        h[k] = (uint16_t)(irq ? sy_now_hold(note, W_TRI, v, 5, 700, 140, 300, SEND[e], det, pan, RSND[r], DRV[d])
+                              : sfx_hold(note, W_TRI, v, 5, 700, 140, 300, SEND[e], det, pan, RSND[r], DRV[d]));
     }
 }
 static void take_let_go(uint16_t *h) { uint32_t k; for (k = 0; k < 3u; k++) { sfx_release(h[k]); h[k] = 0; } }
+static int32_t key_note(int32_t key);
+static void take_voice(int32_t note, int irq);
+/* the player's song playing (the interrupt): each held note's handles and the tick it is let go at */
+static uint16_t take_ph[TAKE_MAX][3];
+static uint32_t take_poff[TAKE_MAX];
+static void take_play_note(uint32_t k, uint32_t tick)
+{
+    int32_t note = key_note((int32_t)tk_key(take_ev[k])) + 12 + 12 * tk_oct(take_ev[k]);
+    uint32_t j, len = tk_len(take_ev[k]);
+    if (!len) { take_voice(note, 1); return; }
+    for (j = 0; j < 3u; j++) if (take_ph[k][j]) sy_let_go(take_ph[k][j]);
+    take_hold(note, take_ph[k], 1);
+    take_poff[k] = tick + len * TICKS_STEP;
+#ifdef DINGHY_HOST
+    printf("%6u ms  song: note %u held from tick %u\n", fm1_ms, (unsigned)k, (unsigned)tick);
+#endif
+}
+static void take_play_off(uint32_t tick)         /* (every tick, whatever plays: a held note always ends) */
+{
+    uint32_t k, j;
+    for (k = 0; k < TAKE_MAX; k++)
+        if (take_ph[k][0] && (int32_t)(tick - take_poff[k]) >= 0) {
+            for (j = 0; j < 3u; j++) { if (take_ph[k][j]) sy_let_go(take_ph[k][j]); take_ph[k][j] = 0; }
+#ifdef DINGHY_HOST
+            printf("%6u ms  song: note %u let go at tick %u\n", fm1_ms, (unsigned)k, (unsigned)tick);
+#endif
+        }
+}
 #undef SEND
 #undef RSND
 #undef DRV
@@ -264,7 +305,7 @@ static int32_t mus_note_at(uint32_t track, uint32_t ss, int32_t *pitch, int *par
     if (track % JUKE_N == 0u) {
         int32_t k = mus_take_first(ss % 32u), key;
         if (k < 0) return MUS_NONE;
-        key = take_ev[k][1];
+        key = (int32_t)tk_key(take_ev[k]);
         *pitch = key_note(key) + 12 + 12 * tk_oct(take_ev[k]); *part = 2;
         return key * 15 / 26;
     }
@@ -334,7 +375,7 @@ static void mus_juke(uint32_t step)
         uint32_t s32 = step % 32u;
         int32_t first = solo && !mus_demo ? mus_take_first(s32) : -1;   /* (the one the player plays is left out) */
         for (k = 0; k < take_n; k++)
-            if (tk_step(take_ev[k]) == s32 && (int32_t)k != first) take_voice(key_note(take_ev[k][1]) + 12 + 12 * tk_oct(take_ev[k]), 1);
+            if (tk_step(take_ev[k]) == s32 && (int32_t)k != first) take_play_note(k, step * TICKS_STEP);
     }
 }
 
@@ -399,6 +440,7 @@ static void mus_lesson(uint32_t step)
 static void mus_roll(uint32_t step);             /* ac_rollmus.h: the roll's piece */
 static void mus_tick(uint32_t tick)
 {
+    take_play_off(tick);
     if (mus_mode == MUS_SONG) { mus_song_tick(tick); return; }   /* (a song's notes fall on any tick) */
     if (tick % TICKS_STEP) return;
     if (mus_mode == MUS_INTRO) mus_intro(tick / TICKS_STEP);

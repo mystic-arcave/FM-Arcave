@@ -416,20 +416,25 @@ static void pr_put_head(uint8_t *g, uint32_t parts, uint32_t bpm, uint32_t len, 
     g[0] = 24; g[1] = (uint8_t)parts; mp_w16(g + 14, bpm * 10u); mp_w16(g + 16, len); g[18] = 4;
     g[19] = (uint8_t)key; g[20] = (uint8_t)scale; g[21] = (uint8_t)made; g[22] = 1;
 }
-/* the jukebox's take as a song: one part in the jukebox's voice, its effects as the part's settings */
+/* the jukebox's take as a song: one part in the jukebox's voice, its effects as the part's settings. A take with held
+   notes gives each event a length (MPX_LENGTH, ticks; 0: a note that rings out by itself); one without is as before */
 static int32_t pr_song_take(uint8_t *g, uint32_t max)
 {
-    uint32_t at = 24u + 16u, k, s;
-    if (!take_n || 40u + 4u * take_n > max) return 0;
+    uint32_t at = 24u + 16u, k, s, held = 0, eb;
+    for (k = 0; k < take_n; k++) if (tk_len(take_ev[k])) held = 1;
+    eb = held ? 6u : 4u;
+    if (!take_n || 40u + eb * take_n > max) return 0;
     pr_put_head(g, 1, take_bpm, 32u * TICKS_STEP, 0, 0, MPM_JUKEBOX);
-    pr_put_part(g, 24, MPR_MELODY, MPI_JUKEBOX, take_n, 4, MPX_NONE, 12, 8, 4);
+    pr_put_part(g, 24, MPR_MELODY, MPI_JUKEBOX, take_n, eb, held ? MPX_LENGTH : MPX_NONE, 12, 8, 4);
     for (k = 0; k < 4u; k++) g[24 + 12 + k] = take_fx[k];
     for (s = 0; s < 32u; s++)                    /* (in time order) */
         for (k = 0; k < take_n; k++) {
             if (tk_step(take_ev[k]) != s) continue;
             mp_w16(g + at, s * TICKS_STEP);
-            g[at + 2] = (uint8_t)iclamp(key_note(take_ev[k][1]) + 12 + 12 * tk_oct(take_ev[k]), 0, 127);
-            g[at + 3] = 100; at += 4u;
+            g[at + 2] = (uint8_t)iclamp(key_note((int32_t)tk_key(take_ev[k])) + 12 + 12 * tk_oct(take_ev[k]), 0, 127);
+            g[at + 3] = 100;
+            if (held) mp_w16(g + at + 4, tk_len(take_ev[k]) * TICKS_STEP);
+            at += eb;
         }
     return (int32_t)at;
 }
@@ -738,6 +743,10 @@ static int pr_take_from(const uint8_t *g, int apply)
         int32_t oct;
         if (t % TICKS_STEP || t >= 32u * TICKS_STEP || !pr_note_key(ev[2], &ks_[e][1], &oct)) return 0;
         ks_[e][0] = tk_pack(t / TICKS_STEP, oct);
+        if (g[at + 7] == MPX_LENGTH && eb >= 6u) {   /* a length: held that long (to the nearest the take keeps); 0: rings out */
+            uint32_t l = mp_le16(ev + 4);
+            ks_[e][1] = (uint8_t)(ks_[e][1] | tk_lcode(l ? imax(1, (int32_t)(l + TICKS_STEP / 2u) / (int32_t)TICKS_STEP) : 0) << 5);
+        }
     }
     if (!apply) return 1;
     for (e = 0; e < ne; e++) { take_ev[e][0] = ks_[e][0]; take_ev[e][1] = ks_[e][1]; }
@@ -763,7 +772,11 @@ static void pr_juke_boot(void)                   /* (pr_boot) YOUR SONG kept wit
     const uint8_t *g = pr_song_get(0, &n);
     if (g && !pr_take_is(g, n) && pr_take_from(g, 1)) {
 #ifdef DINGHY_HOST
-        printf("%6u ms  profile: YOUR SONG is the jukebox's take again (%u notes)\n", fm1_ms, (unsigned)take_n);
+        uint32_t k;
+        printf("%6u ms  profile: YOUR SONG is the jukebox's take again (%u notes)", fm1_ms, (unsigned)take_n);
+        for (k = 0; k < take_n; k++) if (tk_len(take_ev[k])) break;
+        if (k < take_n) { printf(", held"); for (k = 0; k < take_n; k++) printf(" %u", (unsigned)tk_len(take_ev[k])); }
+        printf("\n");
 #endif
     }
 }

@@ -776,6 +776,12 @@ distortion, chorus, 0-8). Example: 20 notes at 90 BPM.
 
 Song: 24 + 12 + 4 + 20 × 4 = 120 bytes; a full take (48 notes) 232.
 
+**Held notes (2026-11-28).** A key held down at the dish now holds its note, and the take keeps how long: the key
+byte's top three bits (`take_ev[k][1]`: key 0-26 | length << 5; `TK_LEN` 0, 1, 2, 3, 4, 6, 8, 16 sixteenths; 0 a note
+that rings out by itself, as every note made before). A take with any held note is written with a length on each event
+(extras kind 2, `MPX_LENGTH`, 6 bytes an event: the length in ticks, 0 for a note that rings out by itself); a take
+without one is written exactly as above. Read back, a length is taken to the nearest the take keeps.
+
 ### Song 2 at the move: the music room's loop
 
 Today: `rm.loop[256]` of `rev_t` (tick in the loop, instrument << 4 | sound, scale step, velocity 1-255, size << 4 |

@@ -709,6 +709,29 @@ static void jk_intro_draw(uint32_t tm)
    did not run: another scene, the settings over it): every held note let go */
 static uint16_t jk_hk[AC_NKEY][3];
 static uint8_t jk_hk_live;
+/* recording: the note each key held down is making (its index + 1; 0 none) and when it was pressed (tr_now_q8). Let
+   go (or the two bars over), its length is how long it was held, to the nearest TK_LEN; a key tapped between two
+   frames makes a note that rings out by itself, as it sounded */
+static uint8_t ds_hk_ev[AC_NKEY];
+static uint32_t ds_hk_t[AC_NKEY];
+static uint32_t ds_hk_steps(uint32_t k, uint32_t now)   /* sixteenths held so far (at least 1) */
+{
+    return (uint32_t)imax(1, (int32_t)(((now - ds_hk_t[k]) >> 8) + TICKS_STEP / 2u) / (int32_t)TICKS_STEP);
+}
+static void ds_hk_close(uint32_t k, uint32_t now)
+{
+    uint8_t *e;
+    if (!ds_hk_ev[k]) return;
+    e = ds.ev[ds_hk_ev[k] - 1u];
+    e[1] = (uint8_t)((e[1] & 31u) | tk_lcode(ds_hk_steps(k, now)) << 5);
+#ifdef DINGHY_HOST
+    printf("%6u ms  take: note %u (key %u) held %u sixteenths, kept as %u\n", fm1_ms, (unsigned)(ds_hk_ev[k] - 1u), (unsigned)k,
+           (unsigned)ds_hk_steps(k, now), (unsigned)tk_len(e));
+#endif
+    ds_hk_ev[k] = 0;
+}
+static void ds_hk_reset(void) { uint32_t k; for (k = 0; k < AC_NKEY; k++) ds_hk_ev[k] = 0; }
+static void ds_hk_close_all(uint32_t now) { uint32_t k; for (k = 0; k < AC_NKEY; k++) ds_hk_close(k, now); }
 static void jk_keys_held(int live)
 {
     uint32_t k;
@@ -716,7 +739,7 @@ static void jk_keys_held(int live)
     for (k = 0; k < AC_NKEY; k++) {
         if (jk_hk[k][0] && (!live || !(in.keys >> k & 1u) || (in.kdown >> k & 1u))) take_let_go(jk_hk[k]);
         if (live && (in.kdown >> k & 1u)) {
-            if (in.keys >> k & 1u) take_hold(key_note((int32_t)k) + 12 + 12 * ds.oct, jk_hk[k]);
+            if (in.keys >> k & 1u) take_hold(key_note((int32_t)k) + 12 + 12 * ds.oct, jk_hk[k], 0);
             else take_voice(key_note((int32_t)k) + 12 + 12 * ds.oct, 0);
         }
     }
@@ -820,13 +843,13 @@ static int dish_tick(int32_t dt)
                 for (k = 0; k < take_n; k++) { ds.ev[k][0] = take_ev[k][0]; ds.ev[k][1] = take_ev[k][1]; }
                 ds.n = take_n; ds.base = take_n; ds.dub = 1; ds.few = 0; ds.full = 0; ds.pop = 0;
                 ds.start_step = ((step + 16u + 31u) / 32u) * 32u;
-                ds.stage = DS_COUNT; ds.stage_t = 0;
+                ds.stage = DS_COUNT; ds.stage_t = 0; ds_hk_reset();
                 snd_ui(88);
             }
         } else if ((ds.stage == DS_WAIT || ds.stage == DS_REVIEW) && BDOWN(BTN_REC)) {
             take_n = 0; ds.n = 0; ds.few = 0; ds.dub = 0; ds.base = 0; ds.full = 0; ds.pop = 0;
             ds.start_step = ((step + 16u + 31u) / 32u) * 32u;
-            ds.stage = DS_COUNT; ds.stage_t = 0;
+            ds.stage = DS_COUNT; ds.stage_t = 0; ds_hk_reset();
             snd_ui(84);
         } else if (ds.stage == DS_COUNT) {
             if (step >= ds.start_step) { ds.stage = DS_REC; ds.stage_t = 0; }
@@ -839,6 +862,7 @@ static int dish_tick(int32_t dt)
         }
         if (ds.stage == DS_REC) {
             if (step >= ds.start_step + 32u) {
+                ds_hk_close_all((ds.start_step + 32u) * TICKS_STEP << 8);   /* (still held at the end: held to the end) */
                 if (!ds.dub && ds.n < 3u) { ds.stage = DS_WAIT; ds.few = 1; }
                 else {
                     for (k = 0; k < ds.n; k++) { take_ev[k][0] = ds.ev[k][0]; take_ev[k][1] = ds.ev[k][1]; }
@@ -851,13 +875,16 @@ static int dish_tick(int32_t dt)
                 }
                 ds.dub = 0; ds.stage_t = 0;
             } else
-                for (k = 0; k < AC_NKEY; k++)
+                for (k = 0; k < AC_NKEY; k++) {
+                    if (ds_hk_ev[k] && (!(in.keys >> k & 1u) || (in.kdown >> k & 1u))) ds_hk_close(k, now);   /* let go (or pressed again) */
                     if (in.kdown >> k & 1u) {
                         if (ds.n < TAKE_MAX) {
                             uint32_t s = (((now >> 8) + TICKS_STEP / 2u) / TICKS_STEP - ds.start_step) % 32u;
                             ds.ev[ds.n][0] = tk_pack(s, ds.oct); ds.ev[ds.n][1] = (uint8_t)k; ds.n++;
+                            if (in.keys >> k & 1u) { ds_hk_ev[k] = (uint8_t)ds.n; ds_hk_t[k] = now; }
                         } else if (!ds.full) { ds.full = 1; dish_msg(T_TAKE_FULL); }
                     }
+                }
             led_btn_want |= 1u << (ds.dub ? BTN_EDIT : BTN_REC);
         }
         for (k = 0; k < 4; k++) {                /* the four knobs: the song's effects */
@@ -915,14 +942,20 @@ static void dish_bars(int32_t y0, int32_t h, uint32_t tm)
     if (ds.oct) { ob[4] = ds.oct > 0 ? '+' : '-'; ob[5] = (char)('0' + iabs(ds.oct)); ob[6] = 0; }
     gtextr(DB_X + DB_W, y0 - 9, ob, ds.oct ? th->caps[0] : th->mute, 1);
     for (k = 0; k < (ds.stage == DS_WAIT && !ds.few ? 0 : ds.n); k++) {   /* the notes */
-        int32_t st = (int32_t)tk_step(ds.ev[k]), key = ds.ev[k][1], p = key_note(key) + 12 * tk_oct(ds.ev[k]);
-        int32_t x = DB_X + st * DB_W / 32 + 1, y = y0 + h - 3 - (p - 24) * (h - 6) / 72;
-        int old = k < ds.base && (rec || cnt || (ds.pop && ds.pop_t < 2000)), hit = (uint32_t)st == s32 && !rec && !cnt;
+        int32_t st = (int32_t)tk_step(ds.ev[k]), key = (int32_t)tk_key(ds.ev[k]), p = key_note(key) + 12 * tk_oct(ds.ev[k]);
+        int32_t x = DB_X + st * DB_W / 32 + 1, y = y0 + h - 3 - (p - 24) * (h - 6) / 72, ln = (int32_t)tk_len(ds.ev[k]), w, w2;
+        int old = k < ds.base && (rec || cnt || (ds.pop && ds.pop_t < 2000)), hit;
         col_t c = JK_ZONE[KEY_ZONE[key]];
+        if (rec && ds_hk_ev[key] == (uint8_t)(k + 1)) ln = (int32_t)ds_hk_steps((uint32_t)key, now);   /* (still held: growing) */
+        hit = !rec && !cnt && (ln ? ((int32_t)s32 - st + 32) % 32 < ln : (uint32_t)st == s32);
         y = iclamp(y, y0 + 1, y0 + h - 3);
-        if (old) { galpha(110); grect(x, y, sw - 1, 2, c); galpha(256); continue; }
+        w = imax(1, ln) * sw - 1; w2 = 0;        /* a held note as long as it was held; past the second bar's end it goes on at the first's start */
+        if (st + imax(1, ln) > 32) { w2 = (st + ln - 32) * sw - 1; w = (32 - st) * sw - 1; }
+        if (old) { galpha(110); grect(x, y, w, 2, c); if (w2 > 0) grect(DB_X + 1, y, w2, 2, c); galpha(256); continue; }
         if (hit) { galpha(120); gdisc(x + sw / 2, y + 1, 4, c); galpha(256); }
-        grect(x, y - (hit ? 1 : 0), sw - 1, hit ? 4 : 3, c);
+        grect(x, y - (hit ? 1 : 0), w, hit ? 4 : 3, c);
+        if (w2 > 0) { galpha(170); grect(DB_X + 1, y - (hit ? 1 : 0), w2, hit ? 4 : 3, c); galpha(256); }
+        if (ln) { galpha(hit ? 256 : 150); grect(x, y - 2, 2, 7, c); galpha(256); }   /* (a held note: a tick where it starts) */
     }
     if (!cnt) {                                  /* the playhead */
         col_t c = rec ? red : th->text;
@@ -969,10 +1002,17 @@ static void dish_draw(void)
         int32_t n = ds.n;
         uint32_t s32 = ((tr_now_q8() >> 8) / TICKS_STEP) % 32u;
         for (k = 0; k < n; k++) {
-            int32_t st = (int32_t)tk_step(ds.ev[k]), a = st * 2048 * 2 - 16384, rr = 24 + ds.ev[k][1] * 2;
-            int32_t x = cx + ((rr * icos(a)) >> 14), y = cy + ((rr * 55 / 100 * isin(a)) >> 14);
-            int hit = (uint32_t)st == s32 && ds.stage == DS_REVIEW;
-            galpha(80); gdisc(x, y, hit ? 6 : 3, th->caps[ds.ev[k][1] % 5]); galpha(256);
+            int32_t key = (int32_t)tk_key(ds.ev[k]), st = (int32_t)tk_step(ds.ev[k]), a = st * 2048 * 2 - 16384, rr = 24 + key * 2;
+            int32_t x = cx + ((rr * icos(a)) >> 14), y = cy + ((rr * 55 / 100 * isin(a)) >> 14), ln = (int32_t)tk_len(ds.ev[k]), j;
+            int hit;
+            if (ds.stage == DS_REC && ds_hk_ev[key] == (uint8_t)(k + 1)) ln = (int32_t)ds_hk_steps((uint32_t)key, tr_now_q8());
+            hit = ds.stage == DS_REVIEW && (ln ? ((int32_t)s32 - st + 32) % 32 < ln : (uint32_t)st == s32);
+            for (j = 1; j <= 2 * ln; j++) {      /* a held note: a trail round the dish, as far as it was held */
+                int32_t b = a + j * 2048, tx = cx + ((rr * icos(b)) >> 14), ty = cy + ((rr * 55 / 100 * isin(b)) >> 14);
+                galpha(hit ? 150 : 70); grect(tx - 1, ty - 1, 3, 3, th->caps[key % 5]);
+                galpha(hit ? 240 : 150); gp(tx, ty, th->text);
+            }
+            galpha(80); gdisc(x, y, hit ? 6 : 3, th->caps[key % 5]); galpha(256);
             grect(x - 1, y - 1, hit ? 3 : 2, hit ? 3 : 2, th->text);
         }
     }
