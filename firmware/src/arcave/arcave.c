@@ -613,11 +613,30 @@ static void arcave_poll(void) { if (ac_started) { link_poll(); duo_poll(); rn_po
 /* tests/hold_test.sh: held notes, played over whatever the game sounds (the test takes the difference with a run
    without them). 1: a chord held 1-4 s through a burst of 30 notes at 2 s (more than there are voices: the chord must
    stay), and a note let go before it could start (it rings out as an ordinary note). 2: 22 loud saws held 1-3 s (the
-   limiter must keep them under the clip) */
+   limiter must keep them under the clip). 3: movement (sfx_move), one held note at a time, each 1.5 s from 1, 3, 5, 7
+   and 9 s: vibrato, tremolo, a square's width, a filter's cutoff, and a vibrato that waits 0.6 s */
 static void ac_test_hold(uint32_t now)
 {
     static uint32_t step, h[SY_NV];
     uint32_t i;
+    if (AC_TEST_HOLD == 3) {
+        static uint32_t hm;
+        if (step < 10u && now >= 1000u + step / 2u * 2000u + (step & 1u) * 1500u) {
+            if (step & 1u) { sfx_release(hm); hm = 0; }
+            else {
+                switch (step / 2u) {
+                case 0: sfx_move(60, 0, 30, 0, 0, 0); hm = sfx_hold(69, W_SINE, 9000, 5, 50, 255, 100, 0, 0, 0, 0, 0); break;
+                case 1: sfx_move(40, 0, 0, 200, 0, 0); hm = sfx_hold(69, W_SINE, 9000, 5, 50, 255, 100, 0, 0, 0, 0, 0); break;
+                case 2: sfx_move(10, 0, 0, 0, 0, 220); hm = sfx_hold(57, W_SQUARE, 9000, 5, 50, 255, 100, 0, 0, 0, 0, 0); break;
+                case 3: sfx_filter(1, 60, 100, 0, 100); sfx_move(10, 0, 0, 0, 24, 0);
+                        hm = sfx_hold(45, W_SAW, 9000, 5, 50, 255, 100, 0, 0, 0, 0, 0); break;
+                default: sfx_move(60, 600, 30, 0, 0, 0); hm = sfx_hold(69, W_SINE, 9000, 5, 50, 255, 100, 0, 0, 0, 0, 0); break;
+                }
+            }
+            step++;
+        }
+        return;
+    }
     if (step == 0u && now >= 1000u) {
         step = 1;
         if (AC_TEST_HOLD == 1) {

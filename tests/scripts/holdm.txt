@@ -1,0 +1,3 @@
+# movement on held notes (tests/move_test.sh): the title left alone; HOLD=3 plays five held notes over it, each moving
+# its own way, and the same run without HOLD gives the difference
+11000 end

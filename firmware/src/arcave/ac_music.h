@@ -93,7 +93,8 @@ static void take_voice_at(int32_t note, int irq, uint32_t delay)
     }
 }
 /* the same note HELD (a key held down at the dish): it falls to a little over half and stays until take_let_go; the
-   chorus's copies held with it. h: its handles, up to three */
+   chorus's copies held with it. Held past a third of a second it starts to sing: a vibrato of 14 cents at 5.2 Hz, coming
+   in gently (each copy sways out of step with the others). h: its handles, up to three */
 static void take_hold(int32_t note, uint16_t *h, int irq)
 {
     uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, c = take_fx[3] % 9u, k, vol = DVOL[d];
@@ -103,6 +104,7 @@ static void take_hold(int32_t note, uint16_t *h, int irq)
     for (k = 0; k < (c ? 3u : 1u); k++) {
         int32_t det = k == 1u ? DET[c] : k == 2u ? -(int32_t)DET[c] : 0, pan = k == 1u ? PAN[c] : k == 2u ? -(int32_t)PAN[c] : 0;
         uint32_t v = k ? vol * (10u + c) / 20u : vol;
+        if (irq) sy_move(52, 350, 14, 0, 0, 0); else sfx_move(52, 350, 14, 0, 0, 0);
         h[k] = (uint16_t)(irq ? sy_now_hold(note, W_TRI, v, 5, 700, 140, 300, SEND[e], det, pan, RSND[r], DRV[d])
                               : sfx_hold(note, W_TRI, v, 5, 700, 140, 300, SEND[e], det, pan, RSND[r], DRV[d]));
     }
