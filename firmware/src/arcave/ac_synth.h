@@ -341,7 +341,10 @@ static void arcave_audio(int32_t *out, uint32_t n)
                 ph += inc;
                 switch (o->wave) {
                 case W_SINE: s = sy_sine(ph); break;
-                case W_TRI: s = (int32_t)(ph >> 15) & 0xFFFF; s = (ph & 0x80000000u) ? 49151 - s : s - 16384; if (s > 32767) s = 32767; break;
+                case W_TRI:                      /* (its shape as it always was, flat top and all, less its average:
+                                                    14336 off zero, which held notes piled up into the clip) */
+                    s = (int32_t)(ph >> 15) & 0xFFFF; s = (ph & 0x80000000u) ? 49151 - s : s - 16384; if (s > 32767) s = 32767;
+                    s -= 14336; break;
                 case W_SQUARE: s = (ph & 0x80000000u) ? -14000 : 14000; break;
                 case W_SAW: s = ((int32_t)ph >> 17); break;
                 case W_NOISE:
