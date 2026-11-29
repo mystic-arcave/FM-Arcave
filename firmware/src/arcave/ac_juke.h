@@ -29,6 +29,7 @@ static const int16_t LP_GW[LP_RINGS] = {3400, 2700, 2100, 1700};   /* a crack's 
 #define LP_STAGGER 260
 #define LP_DONE_MS 3200                          /* the light back: this long, then the dish */
 #define LP_KNOBS_MS 5000                         /* at the rings this long with no knob 1-4 turned: the little FM-1 shows them */
+#define LP_ARROW_MS 6000                         /* the little FM-1 up this long, still none turned: an arrow to the right instead */
 #define JK_BLOOM_IN 800                          /* its last moments: the light swells to fill the screen */
 static struct {
     int32_t pos[LP_RINGS], hold, spin, flash[LP_RINGS], t, done_t, idle, home_t, skip_t, off[LP_RINGS];
@@ -37,6 +38,7 @@ static struct {
     int32_t kidle, kp_t;                         /* the little FM-1 with KNOB 1-4: ms at the rings with none of them turned; ms
                                                     since it came (kup 1) or began to go (kup 2) */
     uint8_t kup;                                 /* 0 not yet, 1 up, 2 going, 3 gone for this visit (a knob 1-4 has turned) */
+    uint8_t karrow;                              /* the little FM-1 has made way for the arrow and TURN 4 KNOBS ON RIGHT */
 } lp;
 static int32_t lp_stuck;                         /* time spent at the rings without the light, every visit (not saved) */
 static uint8_t lp_read;                          /* the hint page has been read: 1 before the skip was offered, 2 after (the
@@ -134,6 +136,14 @@ static int lamp_tick(int32_t dt)
         lp.kup = 1; lp.kp_t = 0;
 #ifdef DINGHY_HOST
         printf("%6u ms  rings: no knob 1-4 turned, the knobs' FM-1 comes\n", fm1_ms);
+#endif
+    }
+    /* (Ben, 2026-11-29) the little FM-1 up 6 s and still none of the four turned: it makes way for an arrow to the right
+     * of the screen, where the knobs are, and TURN 4 KNOBS ON RIGHT in a box; it goes as the picture would */
+    if (lp.kup == 1 && !lp.karrow && lp.kp_t >= LP_ARROW_MS) {
+        lp.karrow = 1; lp.kp_t = 0;
+#ifdef DINGHY_HOST
+        printf("%6u ms  rings: still no knob 1-4 turned, an arrow to the right and TURN 4 KNOBS ON RIGHT\n", fm1_ms);
 #endif
     }
     if (lp.kup == 2 && lp.kp_t > 300) lp.kup = 3;
@@ -315,6 +325,29 @@ static void jk_knobs_draw(uint32_t tm, int32_t a)
     }
     galpha(256);
 }
+/* in the little FM-1's place, after LP_ARROW_MS: TURN 4 KNOBS ON RIGHT in a box at the left, and a large arrow from it
+ * to the screen's right edge, nudging that way. a: how much of it there is (0..256) */
+static void jk_arrow_draw(uint32_t tm, int32_t a)
+{
+    int32_t cy = 108, bx = 8, bw = 148, sc = ts(1, 2), bh, by, x0, x1, nudge;
+    col_t c = th->caps[0];
+    if (a <= 0) return;
+    while (sc > 1 && gblock_h(bw - 16, TR(T_LAMP_ARROW), sc) > 3 * TLH(sc)) sc--;
+    bh = gblock_h(bw - 16, TR(T_LAMP_ARROW), sc) + 14;
+    by = cy - bh / 2 + (256 - ease8(a)) * 16 / 256;
+    galpha(a * 7 / 8); grect(bx, by, bw, bh, th->panel); galpha(a);
+    gbox(bx, by, bw, bh, ipulse(tm, 1200) > 128 ? c : th->pad);
+    gblock(bx + 8, by + 7, bw - 16, TR(T_LAMP_ARROW), th->text, sc, 1);
+    nudge = ipulse(tm, 900) * 8 / 256;           /* the arrow: a thick shaft and a wide head, nudging to the right */
+    x0 = bx + bw + 6 + nudge / 2; x1 = 214 + nudge;
+    {
+        int32_t pt[14] = {x0, cy - 5, x1, cy - 5, x1, cy - 16, x1 + 20, cy, x1, cy + 16, x1, cy + 5, x0, cy + 5};
+        galpha(a * 3 / 4); grect(x0 - 2, cy - 18, x1 + 24 - x0, 37, th->bg); galpha(a);
+        gpoly(pt, 7, c);
+        gpolyline(pt, 7, 1, th->text);
+    }
+    galpha(256);
+}
 static void lamp_draw(void)
 {
     int32_t cx = 120, cy = 116, i, k, agree = (lamp_eq(0, 1) ? 1 : 0) + (lamp_eq(1, 2) ? 1 : 0) + (lamp_eq(2, 3) ? 1 : 0);
@@ -386,8 +419,11 @@ static void lamp_draw(void)
             galpha(256);
         }
     }
-    if (lp.kup == 1 || lp.kup == 2)              /* KNOB 1-4 shown, over it all; it pops in, and shrinks away at a turn */
-        jk_knobs_draw(tm, lp.kup == 1 ? imin(256, lp.kp_t * 256 / 250) : imax(0, 256 - lp.kp_t * 256 / 300));
+    if (lp.kup == 1 || lp.kup == 2) {            /* KNOB 1-4 shown, over it all; it pops in, and shrinks away at a turn (after
+                                                    6 s, the arrow and its words in its place) */
+        int32_t a = lp.kup == 1 ? imin(256, lp.kp_t * 256 / 250) : imax(0, 256 - lp.kp_t * 256 / 300);
+        if (lp.karrow) jk_arrow_draw(tm, a); else jk_knobs_draw(tm, a);
+    }
 }
 
 /* ---------------------------------------------------------------- the dish */

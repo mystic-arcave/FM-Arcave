@@ -43,6 +43,7 @@ static const tu_step_t TU_STEP[5] = {
 #define TU_MX 246                                /* the bounce mushroom (measured: where the course's physics lands a
                                                     throw from the keys at a lively roll) */
 #define TU_CLOSE 104                             /* nearer the keys than this, a top key hops Rock over (the rescue hop) */
+#define TU_MISS 24                               /* this far past the crest, not thrown: the jump missed, back to the start */
 /* the FM-1, 150 x 90 at (45, 134), under the words, from a photograph of one */
 #define TU_DX 45
 #define TU_DY 134
@@ -418,6 +419,17 @@ static void tutor_tick(int32_t dt)
         else if (!jump && tus.ground) tu_sim_reset(0);
         if (tus.step != tp.step) tus.tapped = 0;
         tus.step = (uint8_t)tp.step; tus.phase = (uint8_t)tp.phase;
+    }
+    /* the jump missed (Ben, 2026-11-29): at YOUR TURN, Rock over the crest and on his way down without the throw (rolled
+     * past the white keys, or hopped over them with a bottom key): back to the foot of the hill to try again, the top
+     * row flashing */
+    if (tp.phase == TP_TRY && s->act == TA_JUMP && !tus.thrown && tu_rx() > TU_CREST + TU_MISS) {
+#ifdef DINGHY_HOST
+        printf("%6u ms  lesson: the jump missed at x %d, back to the foot of the hill\n", fm1_ms, (int)tu_rx());
+#endif
+        tu_sim_reset(1); tus.tapped = 0; tp.idle = 0;
+        tu_blink_t = 0; tu_blink_what = 2;
+        sfx(55, 0, 260, W_TRI, 2400, 4, 140); sfx(48, 120, 420, W_TRI, 2400, 6, 140);
     }
     if (tp.phase == TP_WATCH) {                  /* the demo's sounds: a press is the key's own note, as on the course */
         for (j = 0; j < 2; j++)

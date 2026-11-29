@@ -1,0 +1,41 @@
+# the controls lesson's jump, missed (Ben, 2026-11-29): at YOUR TURN Rock is rolled up the hill and on over the white
+# keys and the crest without a top key; on his way down the far side he is back at the foot of the hill, the top row
+# flashing, to try again; then rolled up again and a top key on the white keys: thrown onto the bounce mushroom
+600 btn 12
+2600 btn 12
+7000 btn 8
+10000 enc 6 4
+10200 enc 6 4
+10400 enc 6 4
+13600 keys 1
+13700 keys 0
+13900 keys 1
+14000 keys 0
+17100 keys 2
+17200 keys 0
+17400 keys 2
+17500 keys 0
+23400 shot
+23500 enc 6 4
+23700 enc 6 4
+23900 enc 6 4
+24100 enc 6 4
+24300 enc 6 4
+24500 enc 6 4
+24700 enc 6 4
+24900 enc 6 4
+24950 shot
+25100 shot
+25200 shot
+25500 shot
+25600 enc 6 4
+25800 enc 6 4
+26000 enc 6 4
+26200 enc 6 4
+26950 keys 2
+27000 shot
+27050 keys 0
+27400 shot
+28000 shot
+29000 shot
+29500 end
