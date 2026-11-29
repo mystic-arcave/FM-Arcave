@@ -105,7 +105,8 @@ static struct { uint8_t fmode, cut, res, fenv, fms8, glms8; int8_t gl; uint8_t s
 static uint8_t sy_bus_irq;                       /* the interrupt's next note through the EFFECT (a tune sets it) */
 /* ---- the song's EFFECT (2026-11-29): one bus the notes asked for with sfx_bus / sy_bus go through, then on to the mix
    (the game's other sounds never do). sy_efx picks it; 0: nothing, the bus straight on (byte for byte as without it) */
-enum { EF_NONE, EF_FLANGE, EF_CHORUS, EF_PHASER, EF_PINGPONG, EF_TAPE, EF_CRUSH, EF_SWEEP, EF_PUMP, EF_VAST, EF_N };
+enum { EF_NONE, EF_FLANGE, EF_CHORUS, EF_PHASER, EF_PINGPONG, EF_TAPE, EF_CRUSH, EF_SWEEP, EF_PUMP, EF_VAST,
+       EF_RESON, EF_SHIMMER, EF_GRAINS, EF_REPEAT, EF_N };   /* (step 6: RESONATE, SHIMMER, GRAINS, REPEAT) */
 static volatile uint8_t sy_efx;
 #define SY_EDN 1024u                             /* the EFFECT's delay, each side: 23 ms (FLANGE, CHORUS, TAPE) */
 static int16_t sy_ed[2][SY_EDN] AC_POOL;
@@ -415,11 +416,13 @@ static int32_t sy_ed_read(const int16_t *d, int32_t back_q8)   /* the delay, bac
     int32_t a = d[(sy_edw - (uint32_t)bi) & (SY_EDN - 1u)], b = d[(sy_edw - (uint32_t)bi - 1u) & (SY_EDN - 1u)];
     return a + (((b - a) * fr) >> 8);
 }
-static void sy_efx_block(int32_t *fxm, int32_t *mix, int32_t *rvb)
+static void sy_efx_block(int32_t *fxm, int32_t *mix, int32_t *rvb, int32_t *snd)
 {
     uint32_t kind = sy_efx, i, c;
     if (kind != sy_efx_was) {                    /* (another EFFECT: what the last one held let go of) */
         for (c = 0; c < 2u; c++) { for (i = 0; i < SY_EDN; i++) sy_ed[c][i] = 0; for (i = 0; i < 10u; i++) sy_est[c][i] = 0; }
+        if (kind == EF_REPEAT || sy_efx_was == EF_REPEAT)   /* (REPEAT's catch, past the echo's half: gone) */
+            for (i = SY_DLN / 2u; i < SY_DLN; i++) sy_dl[i] = 0;
         sy_efx_was = (uint8_t)kind;
 #ifdef DINGHY_HOST
         printf("%6u ms  sound: the song's effect now %u\n", fm1_ms, (unsigned)kind);
@@ -509,6 +512,132 @@ static void sy_efx_block(int32_t *fxm, int32_t *mix, int32_t *rvb)
             mix[2u * i] += fxm[2u * i]; mix[2u * i + 1u] += fxm[2u * i + 1u];
         }
         if (any) sy_rv_live = sy_rv_hold;
+        return;
+    }
+    case EF_RESON: {                             /* RESONATE: four tuned strings each side ringing with the song's notes, in its
+                                                    key (C major pentatonic): left C4 G4 D5 A5, right E4 C5 G5 E6; Q 160 */
+        /* (each a state-variable band-pass, f = 2 sin(pi fc / 44100) in Q15; its state 16 times over, for the low ones'
+           sake; its input scaled by 1/Q so it rings back at about the note's own level) */
+        static const int32_t F[2][4] = {{1221, 1830, 2741, 4106}, {1539, 2442, 3658, 6147}};
+        for (i = 0; i < 32u; i++)
+            for (c = 0; c < 2u; c++) {
+                int32_t *s_ = sy_est[c], x = fxm[2u * i + c], xi = (x * 205) >> 11, sum = 0, j;
+                for (j = 0; j < 4; j++) {
+                    int32_t lp = s_[2 * j], bp = s_[2 * j + 1];
+                    lp += (int32_t)(((int64_t)F[c][j] * bp) >> 15); lp = iclamp(lp, -2000000, 2000000);
+                    bp += (int32_t)(((int64_t)F[c][j] * (xi - lp - ((205 * bp) >> 15))) >> 15); bp = iclamp(bp, -2000000, 2000000);
+                    s_[2 * j] = lp; s_[2 * j + 1] = bp; sum += bp;
+                }
+                mix[2u * i + c] += (x >> 1) + ((sum * 3) >> 6);
+            }
+        return;
+    }
+    case EF_SHIMMER: {                           /* SHIMMER: the notes, and an octave up of them (and of that, fed back: two,
+                                                    three octaves) into the reverb, which rings long (take_bus) */
+        /* (one delay of 2048 for both sides, read twice as fast as written by two heads half of it apart, each faded out
+           where it jumps) */
+        int16_t *d = &sy_ed[0][0];
+        int32_t any = 0;
+        for (i = 0; i < 32u; i++) {
+            uint32_t w = sy_edw & 2047u, o1 = 2047u - (sy_eph & 2047u), o2 = (o1 + 1024u) & 2047u;
+            int32_t x = (fxm[2u * i] + fxm[2u * i + 1u]) >> 1, w1 = o1 < 1024u ? (int32_t)o1 : (int32_t)(2047u - o1), y;
+            y = (d[(w - o1) & 2047u] * w1 + d[(w - o2) & 2047u] * (1023 - w1)) >> 10;
+            d[w] = (int16_t)iclamp(x + ((y * 115) >> 8), -32000, 32000);
+            sy_edw++; sy_eph++;
+            rvb[i] += y >> 2; any |= y;
+            mix[2u * i] += fxm[2u * i] + (y >> 3); mix[2u * i + 1u] += fxm[2u * i + 1u] + (y >> 3);
+        }
+        if (any) sy_rv_live = sy_rv_hold;
+        return;
+    }
+    case EF_GRAINS: {                            /* GRAINS: the notes, and into the echo; and three grains at a time out of the
+                                                    echo's memory, 93 ms each from somewhere a tenth of a second to its whole
+                                                    length back, at the note's pitch, an octave up or an octave down, each
+                                                    to its own side */
+        int32_t *g = &sy_est[0][0];              /* (each grain: [0] where it reads, sy_dl Q8; [1] how fast, Q8 of a half-rate
+                                                    sample a frame; [2] its age in frames; [3] its side, 0 left..256 right;
+                                                    [4] on. [15]: started) */
+        uint32_t len = sy_echo_len, k;
+        if (!g[15]) { for (k = 0; k < 3u; k++) g[5u * k + 2u] = 4096 - (int32_t)k * 1365; g[15] = 1; }
+        for (i = 0; i < 32u; i++) {
+            int32_t l = 0, r = 0;
+            snd[i] += (fxm[2u * i] + fxm[2u * i + 1u]) >> 2;
+            mix[2u * i] += (fxm[2u * i] * 3) >> 2; mix[2u * i + 1u] += (fxm[2u * i + 1u] * 3) >> 2;
+            for (k = 0; k < 3u; k++) {
+                int32_t *q = g + 5u * k, a, b, v, wn;
+                uint32_t at;
+                if (q[2] >= 4096) {              /* (a new grain) */
+                    static const uint8_t RATE[4] = {128, 255, 255, 64};
+                    uint32_t back;
+                    sy_eph2 ^= sy_eph2 << 13; sy_eph2 ^= sy_eph2 >> 17; sy_eph2 ^= sy_eph2 << 5;
+                    if (!sy_eph2) sy_eph2 = 0x9E3779B9u;
+                    back = len > 4400u ? 2600u + (sy_eph2 >> 8) % (len - 3800u) : len / 2u;
+                    q[0] = (int32_t)(((sy_dlw + len - back) % len) << 8);
+                    q[1] = RATE[sy_eph2 & 3u]; q[3] = (int32_t)((sy_eph2 >> 2) & 255u); q[2] = 0; q[4] = 1;
+                }
+                at = (uint32_t)q[0] >> 8;
+                if (at >= len) at %= len;        /* (the echo made shorter meanwhile) */
+                a = sy_dl[at]; b = sy_dl[at + 1u < len ? at + 1u : 0u];
+                v = a + (((b - a) * (q[0] & 255)) >> 8);
+                wn = q[2] < 2048 ? q[2] : 4096 - q[2];
+                v = q[4] ? (v * wn) >> 11 : 0;
+                l += (v * (256 - q[3])) >> 8; r += (v * q[3]) >> 8;
+                at = (((uint32_t)q[0] & 255u) + (at << 8) + (uint32_t)q[1]);
+                if ((at >> 8) >= len) at -= len << 8;
+                q[0] = (int32_t)at;
+                q[2]++;
+            }
+            mix[2u * i] += (l * 3) >> 1; mix[2u * i + 1u] += (r * 3) >> 1;
+        }
+        return;
+    }
+    case EF_REPEAT: {                            /* REPEAT: the first sixteenth of every second bar's last beat caught, and
+                                                    played three more times over the rest of that beat, each softer, the
+                                                    notes themselves silent meanwhile. The catch kept at half rate in the
+                                                    echo's second half (take_bus keeps the echo within the first) */
+        int16_t *buf = sy_dl + SY_DLN / 2u;
+        int32_t *s_ = sy_est[0];                 /* ([0] 0 through, 1 catching, 2 repeating; [1] caught; [2] its length,
+                                                    half-rate; [3] where it plays, frames; [4] which time; [5] the odd
+                                                    frame's sample) */
+        uint32_t pos = tr_tick % (2u * TICKS_BAR), last = 2u * TICKS_BAR - TICKS_BEAT;
+        static const int32_t G[4] = {256, 200, 156, 120};
+        if (sy_echo_len > SY_DLN / 2u) { for (i = 0; i < 64u; i++) mix[i] += fxm[i]; return; }   /* (no room) */
+        if (s_[0] == 0 && pos >= last && pos < last + TICKS_STEP) {
+            s_[0] = 1; s_[1] = 0;
+            s_[2] = (int32_t)imin((int32_t)((330750u << 8) / imax((int32_t)tr_bpm_q8, 40 << 8)), (int32_t)(SY_DLN / 2u));
+        }
+        if (s_[0] == 2 && pos < last) {          /* (the beat over) */
+            s_[0] = 0;
+#ifdef DINGHY_HOST
+            printf("%6u ms  sound: REPEAT done, %d times and %d frames\n", fm1_ms, (int)s_[4], (int)s_[3]);
+#endif
+        }
+        for (i = 0; i < 32u; i++) {
+            int32_t x = (fxm[2u * i] + fxm[2u * i + 1u]) >> 1;
+            if (s_[0] != 2) {
+                mix[2u * i] += fxm[2u * i]; mix[2u * i + 1u] += fxm[2u * i + 1u];
+                if (s_[0] == 1) {
+                    if (!(i & 1u)) s_[5] = x;
+                    else {
+                        buf[s_[1]++] = (int16_t)iclamp((s_[5] + x) >> 1, -32000, 32000);
+                        if (s_[1] >= s_[2]) {
+                            s_[0] = 2; s_[3] = 0; s_[4] = 0;
+#ifdef DINGHY_HOST
+                            printf("%6u ms  sound: REPEAT from here, %d samples\n", fm1_ms, (int)(2 * s_[2]));
+#endif
+                        }
+                    }
+                }
+            } else {
+                int32_t n2 = 2 * s_[2], at = s_[3] >> 1, v, e;
+                v = buf[at];
+                if (s_[3] & 1) v = (v + buf[at + 1 < s_[2] ? at + 1 : at]) >> 1;
+                e = imin(imin(s_[3], n2 - s_[3]), 64);
+                v = (v * G[imin(s_[4], 3)] >> 8) * e >> 6;
+                mix[2u * i] += v; mix[2u * i + 1u] += v;
+                if (++s_[3] >= n2) { s_[3] = 0; s_[4]++; }
+            }
+        }
         return;
     }
     default:                                     /* none (and PING-PONG, the echo's own): straight on */
@@ -765,7 +894,7 @@ static void arcave_audio(int32_t *out, uint32_t n)
             o->ph = ph;
             if (o->fmode) { o->lp = flp; o->bp = fbp; }
         }
-        sy_efx_block(fxm, mix, rvb);             /* the song's EFFECT on its notes */
+        sy_efx_block(fxm, mix, rvb, snd);             /* the song's EFFECT on its notes */
         /* the cave's hum: two low sines a hair apart and a fifth that comes and goes */
         sy_drone += iclamp(sy_drone_want - sy_drone, -1, 1);
         sy_lfo += 2600u * 32u;                   /* about 0.06 Hz */

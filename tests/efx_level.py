@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # The song's EFFECTs, measured (tests/efx_test.sh): tests/scripts/efx.txt rendered with HOLD=6 and without; the
 # difference is a note through each EFFECT in turn, from 1 s, 2 s apart, held 1.2 s: a saw at C3 (TAPE: a sine at A4;
-# PING-PONG, last: a short note into the echo).
+# step 6: RESONATE a saw at G3, GRAINS a sine at E4, SHIMMER a sine at A4, REPEAT noise held 4.5 s; PING-PONG, last, from
+# 29 s: a short note into the echo).
 #   FLANGE   its harmonics swept (the 5th 4 times over or more), the two sides apart
 #   CHORUS   the same, gentler (2.5 times), the two sides apart
 #   PHASER   some harmonic of 2-8 swept 2 times over or more
@@ -10,10 +11,14 @@
 #   SWEEP    the 5th harmonic opened and shut 10 times over
 #   PUMP     the level down to a third or less, and back
 #   VAST     still sounding 0.3-0.7 s after the note's end (the others gone)
+#   RESONATE   ringing on after the note (G4, D5), within 3 dB of CRUSH
+#   GRAINS     the note an octave down and up as well (165, 659 Hz), within 3 dB of TAPE (a sine too)
+#   SHIMMER    after the note, one and two octaves up of it (880, 1760 Hz) in the reverb, within 3 dB of TAPE
+#   REPEAT     where the log says it starts: three times the same sixteenth, each softer, the catch before it like it
 #   PING-PONG  echoes after the note, the two sides apart
 #   every one but PUMP within 3 dB of CRUSH (the note as it is, held in steps); none of them off centre
 #   python3 tests/efx_level.py build/host/efx build/host/efxq
-import sys, wave, struct, math
+import sys, wave, struct, math, re
 
 
 def rd(p):
@@ -58,7 +63,9 @@ def pitches(x, t0, t1, win=0.02):
 
 
 N = ["FLANGE", "CHORUS", "PHASER", "TAPE", "CRUSH", "SWEEP", "PUMP", "VAST", "PING-PONG"]
-T = {n: 1 + 2 * k for k, n in enumerate(N)}
+N6 = ["RESONATE", "GRAINS", "SHIMMER", "REPEAT"]
+T = {n: 1 + 2 * k for k, n in enumerate(N[:8] + N6)}
+T["PING-PONG"] = 29
 bad = 0
 
 
@@ -98,6 +105,50 @@ check(max(w) > 3 * min(w), "PUMP: level %d-%d" % (min(w), max(w)))
 tails = {n: rms(seg(L, T[n] + 1.5, T[n] + 1.9)) for n in N}
 check(tails["VAST"] > 50 and all(tails[n] < 10 for n in N[:7]),
       "VAST: %d after the note; the others at most %d" % (tails["VAST"], max(tails[n] for n in N[:7])))
+for n in N6[:3]:                                 # (the sines against TAPE's, all wet: the note as it is)
+    lv[n] = rms(seg(L, T[n] + 0.2, T[n] + 1.15))
+    to = "CRUSH" if n == "RESONATE" else "TAPE"
+    db = 20 * math.log10(lv[n] / lv[to])
+    s = seg(L, T[n] + 0.2, T[n] + 1.15)
+    check(abs(db) <= 3 and abs(sum(s) / len(s)) < lv[n] * 0.05, "%-9s level %d (%+.1f dB against %s)" % (n, lv[n], db, to))
+t0 = T["RESONATE"]
+ring = rms(seg(L, t0 + 1.25, t0 + 1.45)) + rms(seg(R, t0 + 1.25, t0 + 1.45))
+g4, d5 = tone(seg(L, t0 + 1.22, t0 + 1.42), 392.0), tone(seg(L, t0 + 1.22, t0 + 1.42), 587.33)
+check(ring > 0.1 * lv["RESONATE"] and g4 > 50 and d5 > 20, "RESONATE: ringing %d after the note, G4 %d, D5 %d" % (ring / 2, g4, d5))
+t0 = T["GRAINS"]
+s = seg(L, t0 + 0.4, t0 + 1.15)
+lo, mid, hi = tone(s, 164.81), tone(s, 329.63), tone(s, 659.26)
+c = seg(L, T["CHORUS"] + 0.4, T["CHORUS"] + 1.15)
+check(lo > 0.05 * mid and hi > 0.05 * mid, "GRAINS: 165 Hz %d, 330 Hz %d, 659 Hz %d" % (lo, mid, hi))
+t0 = T["SHIMMER"]
+s = seg(L, t0 + 1.3, t0 + 1.8)
+o1, o2, a4 = tone(s, 880), tone(s, 1760), tone(s, 440)
+check(o1 > 20 and o2 > 5, "SHIMMER: after the note 440 Hz %d, 880 Hz %d, 1760 Hz %d" % (a4, o1, o2))
+lg = open(sys.argv[1] + ".log").read()
+m = [(int(a), int(b)) for a, b in re.findall(r"(\d+) ms  sound: REPEAT from here, (\d+) samples", lg)]
+m = [x for x in m if T["REPEAT"] * 1000 <= x[0] <= T["REPEAT"] * 1000 + 4500]
+if m:
+    ms, n = m[0]
+    a = int(ms / 1000 * r)
+    # (the log's ms is the frame's, the block it began in up to a frame later: find it within 20 ms back)
+    best = None
+    for off in range(0, int(0.02 * r), 4):
+        x0 = a - off
+        p1, p2, p3 = L[x0:x0 + n], L[x0 + n:x0 + 2 * n], L[x0 + 2 * n:x0 + 3 * n]
+        mid = slice(n // 8, n - n // 8)
+        e = rms([u * 200 / 256 - v for u, v in zip(p1[mid], p2[mid])]) / max(1, rms(p1[mid]))
+        if best is None or e < best[0]:
+            best = (e, x0, rms(p1[mid]), rms([u * 156 / 200 - v for u, v in zip(p2[mid], p3[mid])]) / max(1, rms(p2[mid])))
+    e, x0, lvl, e2 = best
+    cat = L[x0 - n:x0]
+    p1 = L[x0:x0 + n]
+    cc = sum(u * v for u, v in zip(cat[n // 8:-n // 8], p1[n // 8:-n // 8])) / max(1, math.sqrt(
+        sum(u * u for u in cat[n // 8:-n // 8]) * sum(v * v for v in p1[n // 8:-n // 8])))
+    # (the third looser: the title's own echo, 0.37 s now that REPEAT has it shorter, lands on it in this run only)
+    check(lvl > 300 and e < 0.15 and e2 < 0.35 and cc > 0.7,
+          "REPEAT: at %d ms, %d frames, level %d; the repeats alike (off by %.2f, %.2f), like the catch (%.2f)" % (ms, n, lvl, e, e2, cc))
+else:
+    check(False, "REPEAT: never started")
 t0 = T["PING-PONG"]
 lr = rms([a - b for a, b in zip(seg(L, t0 + 0.2, t0 + 1.9), seg(R, t0 + 0.2, t0 + 1.9))])
 e = rms(seg(L, t0 + 0.2, t0 + 1.9)) + rms(seg(R, t0 + 0.2, t0 + 1.9))

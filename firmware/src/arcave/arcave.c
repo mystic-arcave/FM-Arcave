@@ -627,7 +627,7 @@ static void arcave_poll(void) { if (ac_started) { link_poll(); duo_poll(); rn_po
    stay), and a note let go before it could start (it rings out as an ordinary note). 2: 22 loud saws held 1-3 s (the
    limiter must keep them under the clip). 3: movement (sfx_move), one held note at a time, each 1.5 s from 1, 3, 5, 7
    and 9 s: vibrato, tremolo, a square's width, a filter's cutoff, and a vibrato that waits 0.6 s. 4: the waves with a
-   TONE (tests/wave_test.sh). 5: the song's eight SOUNDs, a note each (the same). 6: the song's EFFECTs (tests/efx_test.sh). 7: step 5's waves (tests/wave_test.sh) */
+   TONE (tests/wave_test.sh). 5: the song's eight SOUNDs, a note each (the same). 6: the song's EFFECTs (tests/efx_test.sh; step 6's four too). 7: step 5's waves (tests/wave_test.sh) */
 static void ac_test_hold(uint32_t now)
 {
     static uint32_t step, h[SY_NV];
@@ -651,17 +651,26 @@ static void ac_test_hold(uint32_t now)
         return;
     }
     if (AC_TEST_HOLD == 6) {                     /* the song's EFFECTs: each from 1 s, 2 s apart, a held note through it 1.2 s
-                                                    (a saw at C3; TAPE a sine at A4; PING-PONG a short note into the echo) */
-        static const uint8_t ORD[9] = {EF_FLANGE, EF_CHORUS, EF_PHASER, EF_TAPE, EF_CRUSH, EF_SWEEP, EF_PUMP, EF_VAST, EF_PINGPONG};
-        static uint32_t he;                      /* (PING-PONG last: it moves the title's own echo too, so after it the
-                                                    difference is not the note alone) */
-        if (step < 18u && now >= 1000u + step / 2u * 2000u + (step & 1u) * 1200u) {
-            uint32_t k = ORD[step / 2u];
+                                                    (a saw at C3; TAPE and SHIMMER a sine at A4, GRAINS one at E4; RESONATE a
+                                                    saw at G3; REPEAT noise, held 4.5 s for a whole two bars at 120, from
+                                                    23 s; PING-PONG, from 29 s, a short note into the echo) */
+        static const uint8_t ORD[13] = {EF_FLANGE, EF_CHORUS, EF_PHASER, EF_TAPE, EF_CRUSH, EF_SWEEP, EF_PUMP, EF_VAST,
+                                        EF_RESON, EF_GRAINS, EF_SHIMMER, EF_REPEAT, EF_PINGPONG};
+        static uint32_t he;                      /* (REPEAT and PING-PONG last: they move the title's own echo too, so after
+                                                    them the difference is not the note alone) */
+        uint32_t k = ORD[step / 2u % 13u], at = 1000u + step / 2u * 2000u + (step / 2u >= 12u ? 4000u : 0u);
+        if (step & 1u) at += k == EF_REPEAT ? 4500u : 1200u;
+        if (step < 26u && now >= at) {
             if (step & 1u) { sfx_release(he); he = 0; }
             else {
                 sy_efx = (uint8_t)k;
-                if (k == EF_PINGPONG) { sfx_bus(); sfx(60, 0, 120, W_SINE, 9000, 2, 255); }
-                else { sfx_bus(); he = sfx_hold(k == EF_TAPE ? 69 : 48, k == EF_TAPE ? W_SINE : W_SAW, 9000, 5, 50, 255, 60, 0, 0, 0, 0, 0); }
+                if (k == EF_REPEAT) sy_echo_len = SY_DLN / 2u;   /* (as take_bus has it) */
+                if (k == EF_PINGPONG) { sy_echo_len = SY_DLN; sfx_bus(); sfx(60, 0, 120, W_SINE, 9000, 2, 255); }
+                else {
+                    int32_t nt = k == EF_TAPE || k == EF_SHIMMER ? 69 : k == EF_GRAINS ? 64 : k == EF_RESON ? 55 : 48;
+                    uint32_t wv = k == EF_TAPE || k == EF_SHIMMER || k == EF_GRAINS ? W_SINE : k == EF_REPEAT ? W_NOISE : W_SAW;
+                    sfx_bus(); he = sfx_hold(nt, wv, 9000, 5, 50, 255, 60, 0, 0, 0, 0, 0);
+                }
             }
             step++;
         }

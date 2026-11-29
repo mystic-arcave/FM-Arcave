@@ -89,7 +89,8 @@ static volatile uint8_t take_snd;                /* the SOUND now: the keys', an
 static uint8_t take_es[TAKE_MAX];
 /* the song's EFFECT (SELECT at the dish; 2026-11-29): on all its notes, while it plays (take_bus), EF_* in ac_synth.h */
 static volatile uint8_t take_efx;
-static const char *const TK_EFX_NAME[EF_N] = {"NO EFFECT", "FLANGE", "CHORUS", "PHASER", "PING-PONG", "TAPE", "CRUSH", "SWEEP", "PUMP", "VAST"};                /* each note's own SOUND, as it was recorded (a part added in another SOUND
+static const char *const TK_EFX_NAME[EF_N] = {"NO EFFECT", "FLANGE", "CHORUS", "PHASER", "PING-PONG", "TAPE", "CRUSH", "SWEEP", "PUMP", "VAST",
+                                                 "RESONATE", "SHIMMER", "GRAINS", "REPEAT"};                /* each note's own SOUND, as it was recorded (a part added in another SOUND
                                                     plays in that one; the notes there were keep theirs) */
 static const char *const TK_SND_NAME[TAKE_SND_N] = {"GLASS", "BELL", "KEYS", "PLUCK", "TEAR", "HOLLOW", "CLANG", "BUZZ",
                                                      "STRING", "PIPE", "CHOIR", "SWARM"};
@@ -198,9 +199,15 @@ static void take_bus(int on)
         uint32_t r = take_fx[1] % 9u, n = 22050u * 45u / (uint32_t)imax(take_bpm, 40), ef = take_efx % EF_N;
         if (n > SY_DLN) n = n * 2u / 3u;         /* (slow: two sixteenths) */
         if (ef == EF_PINGPONG && 2u * n <= SY_DLN) n *= 2u;   /* (PING-PONG: right at the echo's time, left at twice it) */
+        if (ef == EF_REPEAT) {                   /* (REPEAT: its catch in the echo's second half; the echo three sixteenths,
+                                                    two or one, whichever fits the first) */
+            uint32_t s16 = 22050u * 15u / (uint32_t)imax(take_bpm, 40);
+            n = 3u * s16 <= SY_DLN / 2u ? 3u * s16 : 2u * s16 <= SY_DLN / 2u ? 2u * s16 : s16;
+        }
         sy_echo_len = n; sy_echo_fb = FB[take_fx[0] % 9u];
         sy_rv_fb = 214 + (int32_t)r * 4; sy_rv_hold = 4200 + (int32_t)r * 1200;
         if (ef == EF_VAST) { sy_rv_fb = 242; sy_rv_hold = 20000; }   /* (VAST: a reverb that barely dies, 14 s awake) */
+        if (ef == EF_SHIMMER) { sy_rv_fb = 236; sy_rv_hold = 16000; }   /* (SHIMMER: long, a little less) */
         sy_efx = (uint8_t)ef;
         take_bus_on = 1;
     } else if (take_bus_on) {
