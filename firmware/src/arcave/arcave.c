@@ -627,11 +627,29 @@ static void arcave_poll(void) { if (ac_started) { link_poll(); duo_poll(); rn_po
    stay), and a note let go before it could start (it rings out as an ordinary note). 2: 22 loud saws held 1-3 s (the
    limiter must keep them under the clip). 3: movement (sfx_move), one held note at a time, each 1.5 s from 1, 3, 5, 7
    and 9 s: vibrato, tremolo, a square's width, a filter's cutoff, and a vibrato that waits 0.6 s. 4: the waves with a
-   TONE (tests/wave_test.sh). 5: the song's eight SOUNDs, a note each (the same). 6: the song's EFFECTs (tests/efx_test.sh) */
+   TONE (tests/wave_test.sh). 5: the song's eight SOUNDs, a note each (the same). 6: the song's EFFECTs (tests/efx_test.sh). 7: step 5's waves (tests/wave_test.sh) */
 static void ac_test_hold(uint32_t now)
 {
     static uint32_t step, h[SY_NV];
     uint32_t i;
+    if (AC_TEST_HOLD == 7) {                     /* step 5's waves: STRING, PIPE, VOICE (A to U), SWARM, A3 held 1.2 s each, 2 s
+                                                    apart from 1 s; then five strings at once at 9 s (one more than the delays) */
+        static const uint8_t W[4] = {W_STRING, W_PIPE, W_VOICE, W_SWARM}, T0[4] = {230, 70, 0, 200}, T1[4] = {50, 70, 255, 200};
+        static const uint16_t TMS[4] = {900, 0, 900, 0};
+        static uint32_t hw, h5[5];
+        if (step < 8u && now >= 1000u + step / 2u * 2000u + (step & 1u) * 1200u) {
+            if (step & 1u) { sfx_release(hw); hw = 0; }
+            else { uint32_t k = step / 2u; sfx_tone(T0[k], T1[k], TMS[k], 0); hw = sfx_hold(57, W[k], 9000, 3, 50, 255, 60, 0, 0, 0, 0, 0); }
+            step++;
+        }
+        if (step == 8u && now >= 9000u) {
+            uint32_t i;
+            for (i = 0; i < 5u; i++) { sfx_tone(200, 60, 900, 0); h5[i] = sfx_hold(57 + (int32_t)i * 4, W_STRING, 6000, 3, 50, 255, 60, 0, 0, 0, 0, 0); }
+            step = 9;
+        }
+        if (step == 9u && now >= 10500u) { uint32_t i; for (i = 0; i < 5u; i++) sfx_release(h5[i]); step = 10; }
+        return;
+    }
     if (AC_TEST_HOLD == 6) {                     /* the song's EFFECTs: each from 1 s, 2 s apart, a held note through it 1.2 s
                                                     (a saw at C3; TAPE a sine at A4; PING-PONG a short note into the echo) */
         static const uint8_t ORD[9] = {EF_FLANGE, EF_CHORUS, EF_PHASER, EF_TAPE, EF_CRUSH, EF_SWEEP, EF_PUMP, EF_VAST, EF_PINGPONG};
@@ -649,7 +667,7 @@ static void ac_test_hold(uint32_t now)
         }
         return;
     }
-    if (AC_TEST_HOLD == 5) {                     /* the song's eight SOUNDs, a note each (ringing, the default effects), one a second */
+    if (AC_TEST_HOLD == 5) {                     /* the song's SOUNDs, a note each (ringing, the default effects), one a second */
         if (step < TAKE_SND_N && now >= 1000u + step * 1000u) { take_snd = (uint8_t)step; take_voice(72, 0); step++; }
         return;
     }

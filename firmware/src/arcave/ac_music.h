@@ -84,19 +84,24 @@ static const uint16_t TV_DVOL[9] = {3000, 2600, 2300, 2050, 1850, 1700, 1580, 14
    TONE: a bell and keys (FM), a pluck (phase distortion: bright for its first 75 ms, short, so it is no KEYS), a sync's tear, a hollow fold, a clang (ring), a buzz (a saw with
    its octave under it). Each: its wave, its TONE from and to and how long (ms), the FM's or the ring's ratio (16ths), its
    level against GLASS (%), how long a note rings (ms) */
-#define TAKE_SND_N 8
+#define TAKE_SND_N 12
 static volatile uint8_t take_snd;                /* the SOUND now: the keys', and every note recorded from now on */
 static uint8_t take_es[TAKE_MAX];
 /* the song's EFFECT (SELECT at the dish; 2026-11-29): on all its notes, while it plays (take_bus), EF_* in ac_synth.h */
 static volatile uint8_t take_efx;
 static const char *const TK_EFX_NAME[EF_N] = {"NO EFFECT", "FLANGE", "CHORUS", "PHASER", "PING-PONG", "TAPE", "CRUSH", "SWEEP", "PUMP", "VAST"};                /* each note's own SOUND, as it was recorded (a part added in another SOUND
                                                     plays in that one; the notes there were keep theirs) */
-static const char *const TK_SND_NAME[TAKE_SND_N] = {"GLASS", "BELL", "KEYS", "PLUCK", "TEAR", "HOLLOW", "CLANG", "BUZZ"};
+static const char *const TK_SND_NAME[TAKE_SND_N] = {"GLASS", "BELL", "KEYS", "PLUCK", "TEAR", "HOLLOW", "CLANG", "BUZZ",
+                                                     "STRING", "PIPE", "CHOIR", "SWARM"};
 static const struct { uint8_t wave, t0, t1, ratio; uint16_t tms; uint8_t pct; uint16_t dur; } TK_SND[TAKE_SND_N] = {
     {W_TRI, 0, 0, 0, 0, 100, 700},     {W_FM, 170, 25, 56, 900, 59, 1400},  {W_FM, 140, 10, 16, 260, 85, 900},
     {W_PD, 255, 15, 0, 75, 115, 420},  {W_SYNC, 20, 150, 0, 600, 143, 700}, {W_FOLD, 210, 40, 0, 500, 105, 800},
     {W_RING, 255, 255, 37, 0, 100, 900}, {W_SUB, 200, 200, 0, 0, 115, 600},
+    /* (step 5) a plucked string, bright then mellow; a reed pipe; a choir's "ah" closing to "oh"; five saws */
+    {W_STRING, 230, 70, 0, 900, 117, 1500}, {W_PIPE, 60, 60, 0, 0, 255, 900}, {W_VOICE, 0, 190, 0, 800, 146, 1000},
+    {W_SWARM, 180, 180, 0, 0, 230, 800},
 };
+#define TK_KS(s) (TK_SND[(s) % TAKE_SND_N].wave == W_STRING || TK_SND[(s) % TAKE_SND_N].wave == W_PIPE)
 static void take_tone(int irq, uint32_t s)       /* SOUND s's TONE, for the next note (sfx_tone / sy_tone) */
 {
     s %= TAKE_SND_N;
@@ -110,8 +115,9 @@ static void take_voice_s(int32_t note, int irq, uint32_t delay, uint32_t sn)   /
     sn %= TAKE_SND_N;
     vol = vol * TK_SND[sn].pct / 100u;
     if (r) vol = vol * (24u - r) / 24u;
-    if (c) vol = vol * 4u / 5u;
-    for (k = 0; k < (c ? 3u : 1u); k++) {        /* chorus: two more of it, off pitch, one each side */
+    if (c && !TK_KS(sn)) vol = vol * 4u / 5u;
+    for (k = 0; k < (c && !TK_KS(sn) ? 3u : 1u); k++) {   /* chorus: two more of it, off pitch, one each side (not a
+                                                    string or a pipe: their delays are few; SELECT's CHORUS is there) */
         int32_t det = k == 1u ? DET[c] : k == 2u ? -(int32_t)DET[c] : 0, pan = k == 1u ? PAN[c] : k == 2u ? -(int32_t)PAN[c] : 0;
         uint32_t v = k ? vol * (10u + c) / 20u : vol;
         take_tone(irq, sn);
@@ -129,9 +135,9 @@ static void take_hold_s(int32_t note, uint16_t *h, int irq, uint32_t sn)
     sn %= TAKE_SND_N; w = TK_SND[sn].wave;
     vol = vol * TK_SND[sn].pct / 100u;
     if (r) vol = vol * (24u - r) / 24u;
-    if (c) vol = vol * 4u / 5u;
+    if (c && !TK_KS(sn)) vol = vol * 4u / 5u;
     for (k = 0; k < 3u; k++) h[k] = 0;
-    for (k = 0; k < (c ? 3u : 1u); k++) {
+    for (k = 0; k < (c && !TK_KS(sn) ? 3u : 1u); k++) {
         int32_t det = k == 1u ? DET[c] : k == 2u ? -(int32_t)DET[c] : 0, pan = k == 1u ? PAN[c] : k == 2u ? -(int32_t)PAN[c] : 0;
         uint32_t v = k ? vol * (10u + c) / 20u : vol;
         if (irq) sy_move(52, 350, 14, 0, 0, 0); else sfx_move(52, 350, 14, 0, 0, 0);

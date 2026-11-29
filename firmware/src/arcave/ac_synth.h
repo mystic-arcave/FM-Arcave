@@ -22,8 +22,21 @@ enum { W_SINE, W_TRI, W_SQUARE, W_SAW, W_NOISE, W_HAT,
           W_SUB   a saw with a square an octave under it: TONE how loud the square
           W_NES   noise from a short loop of bits, clocked by the note (the old consoles' metallic noise)
           W_METAL six squares at clashing ratios (a cymbal's or a cowbell's ring; best through a band-pass)
-          W_CRACK crackle: clicks at random, TONE how many */
-       W_FM, W_PD, W_SYNC, W_RING, W_FOLD, W_SUB, W_NES, W_METAL, W_CRACK };
+          W_CRACK crackle: clicks at random, TONE how many
+          (2026-11-29, step 5)
+          W_STRING a plucked string (Karplus-Strong: a burst of noise round a delay as long as the note's cycle, a little
+                  softer each time round): TONE how bright, the pluck and as it rings. One of SY_KS delays (six at once)
+          W_PIPE  a reed pipe: breath (noise) into a delay fed back upside down, so only odd harmonics ring (a clarinet's
+                  kind): TONE how much breath. One of the SY_KS delays too
+          W_VOICE a buzz through two resonances where a voice's are: TONE the vowel, A E I O U (0, 64, 128, 192, 255)
+          W_SWARM five saws a little apart: TONE how far (the stacked saws of a trance lead) */
+       W_FM, W_PD, W_SYNC, W_RING, W_FOLD, W_SUB, W_NES, W_METAL, W_CRACK, W_STRING, W_PIPE, W_VOICE, W_SWARM };
+#define SY_KS 6                                  /* the string's and the pipe's delays: six sound at once (a seventh: the
+                                                    oldest of them stops) */
+#define SY_KSN 512u                              /* each 512 samples: a cycle down to 86 Hz (lower: an octave up) */
+static int16_t sy_ks[SY_KS][SY_KSN];
+static uint8_t sy_ks_next;
+static uint32_t sy_ks_seed = 0x2545F491u;        /* (the plucks' own noise) */
 typedef struct {
     uint32_t ph, inc;
     int32_t amp, vol, att;                       /* Q23: the level now, its peak, the attack's step a block */
@@ -54,6 +67,11 @@ typedef struct {
     uint16_t nz;
     uint8_t ratio;                               /* the second sine's pitch to the note's, 16ths (16: the same) */
     uint8_t bus;                                 /* 1: through the song's EFFECT (sy_efx), not straight to the mix */
+    uint8_t ks;                                  /* W_STRING, W_PIPE: its delay, sy_ks[ks - 1] (0: none) */
+    uint16_t kw;                                 /* where it writes in it */
+    int32_t kz;                                  /* the pipe's loop filter */
+    int32_t fs[4];                               /* W_VOICE: its two resonances' state */
+    uint32_t sph[4];                             /* W_SWARM: the four other saws' phases */
 } sy_voice_t;
 /* a TONE (sfx_tone): where it starts and settles, 0..255; the time it takes, ms; the ratio, 16ths (0: 16) */
 typedef struct { uint8_t t0, t1, ratio; uint16_t tms; } sy_tm_t;
@@ -233,6 +251,42 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
         v->tdec = 65536u - 328499u / (uint32_t)imax((int32_t)e->tm.tms, 20);
         v->ratio = e->tm.ratio ? e->tm.ratio : 16u; v->oph = 0; v->ns = 0; v->nz = 0x5A5Au;
     }
+    v->ks = 0;
+    if (e->wave == W_STRING || e->wave == W_PIPE) {   /* a delay of its own: a free one, else the next in turn */
+        uint32_t s, k, got = SY_KS;
+        for (s = 0; s < SY_KS && got == SY_KS; s++) {
+            for (k = 0; k < SY_NV; k++) if (sy_v[k].on && sy_v[k].ks == s + 1u && &sy_v[k] != v) break;
+            if (k == SY_NV) got = s;
+        }
+        if (got == SY_KS) {
+            got = sy_ks_next; sy_ks_next = (uint8_t)((sy_ks_next + 1u) % SY_KS);
+            for (k = 0; k < SY_NV; k++) if (sy_v[k].ks == got + 1u && &sy_v[k] != v) { sy_v[k].on = 0; sy_v[k].ks = 0; }   /* (the one there before stops) */
+        }
+        v->ks = (uint8_t)(got + 1u); v->kw = 0; v->kz = 0;
+        {                                        /* the string's pluck: noise, as bright as its TONE begins (the pipe: still),
+                                                    less its average (the loop would keep an offset ringing as long as it) */
+            int32_t z = 0, k2 = 4096 + (int32_t)e->tm.t0 * 112, sum = 0, m;
+            for (s = 0; s < SY_KSN; s++) {
+                int32_t x = 0;
+                if (e->wave == W_STRING) {
+                    sy_ks_seed ^= sy_ks_seed << 13; sy_ks_seed ^= sy_ks_seed >> 17; sy_ks_seed ^= sy_ks_seed << 5;
+                    x = (int32_t)(sy_ks_seed & 0xFFFFu) - 32768;
+                    z += ((x - z) * k2) >> 15; x = iclamp(z * 3 / 2, -30000, 30000);
+                }
+                sy_ks[got][s] = (int16_t)x; sum += x;
+            }
+            {                                    /* (what goes round is the last cycle's worth, from SY_KSN - the cycle on) */
+                uint32_t pq = 0xFFFFFFFFu / ((v->inc >> 8) | 1u), pn;   /* (2^40 / inc in 32 bits: the FM-1 has no 64-bit divide) */
+                while (pq > ((SY_KSN - 4u) << 8)) pq >>= 1;
+                pn = (pq >> 8) + 2u;
+                for (sum = 0, s = SY_KSN - pn; s < SY_KSN; s++) sum += sy_ks[got][s];
+                m = sum / (int32_t)pn;
+            }
+            for (s = 0; s < SY_KSN; s++) sy_ks[got][s] = (int16_t)iclamp(sy_ks[got][s] - m, -32000, 32000);
+        }
+    }
+    if (e->wave == W_VOICE) v->fs[0] = v->fs[1] = v->fs[2] = v->fs[3] = 0;
+    if (e->wave == W_SWARM) { v->sph[0] = 0x31000000u; v->sph[1] = 0x77000000u; v->sph[2] = 0xA3000000u; v->sph[3] = 0xD5000000u; }
     v->bus = e->bus;
     v->hid = e->hid;
     if (e->hid) {
@@ -562,12 +616,35 @@ static void arcave_audio(int32_t *out, uint32_t n)
                 case W_FM: case W_RING: tk1 = (uint32_t)(((uint64_t)inc * o->ratio) >> 4); tk2 = (uint32_t)te * 654u; break;
                 case W_PD:
                     tk0 = (uint32_t)(32768 - te * 126);
-                    tk1 = (uint32_t)((32768ull << 16) / tk0); tk2 = (uint32_t)((32768ull << 16) / (65536u - tk0)); break;
+                    tk1 = 0x80000000u / tk0; tk2 = 0x80000000u / (65536u - tk0); break;   /* (32-bit: no 64-bit divide on the FM-1) */
                 case W_SYNC: tk1 = (uint32_t)(((uint64_t)inc * (uint32_t)(256 + te * 4)) >> 8); break;
                 case W_METAL: {                  /* (the classic drum machine's six ratios, a block at a time) */
                     static const uint16_t MR[6] = {256, 370, 414, 493, 641, 682};
                     uint32_t j;
                     for (j = 0; j < 6u; j++) mi[j] = (uint32_t)(((uint64_t)inc * MR[j]) >> 8);
+                    break;
+                }
+                case W_STRING: case W_PIPE: {    /* tk1 the cycle in samples, Q8 (the pipe's loop is half of it: upside down,
+                                                    it goes round twice a cycle); tk2 how much each time round is smoothed */
+                    uint32_t pq = (o->wave == W_STRING ? 0xFFFFFFFFu : 0x7FFFFFFFu) / ((inc >> 8) | 1u);   /* (2^40 / inc, 2^39 /
+                                                    inc, in 32 bits: the FM-1 has no 64-bit divide) */
+                    while (pq > ((SY_KSN - 4u) << 8)) pq >>= 1;
+                    tk1 = pq - 128u;             /* (less half a sample: the smoothing's own delay) */
+                    tk2 = (uint32_t)(140 - te * 100 / 255);
+                    break;
+                }
+                case W_VOICE: {                  /* the two resonances, a block at a time, between the five vowels */
+                    static const uint16_t F1[5] = {730, 530, 270, 570, 300}, F2[5] = {1090, 1840, 2290, 840, 870};
+                    int32_t at = te * 4, vi = at >> 8, fr = at & 255, f1, f2;
+                    if (vi >= 4) { vi = 3; fr = 256; }
+                    f1 = F1[vi] + (((int32_t)F1[vi + 1] - F1[vi]) * fr >> 8); f2 = F2[vi] + (((int32_t)F2[vi + 1] - F2[vi]) * fr >> 8);
+                    tk1 = (uint32_t)(f1 * 4668 >> 10); tk2 = (uint32_t)(f2 * 4668 >> 10);   /* 2 pi f / fs, Q15 */
+                    break;
+                }
+                case W_SWARM: {                  /* the four others, +-0.3% and +-0.65% at TONE 255 */
+                    static const int16_t SO[4] = {197, -197, 426, -426};
+                    uint32_t j;
+                    for (j = 0; j < 4u; j++) mi[j] = (uint32_t)((int64_t)inc + (((int64_t)inc * SO[j] * te) >> 24));
                     break;
                 }
                 default: break;
@@ -623,6 +700,37 @@ static void arcave_audio(int32_t *out, uint32_t n)
                     s = 0;
                     for (j = 0; j < 6u; j++) s += ((n * mi[j]) & 0x80000000u) ? -4600 : 4600;
                     break;
+                }
+                case W_STRING: case W_PIPE: {
+                    int16_t *d = sy_ks[(o->ks ? o->ks : 1u) - 1u];
+                    uint32_t bi = tk1 >> 8, fr = tk1 & 255u, w = o->kw;
+                    int32_t a0 = d[(w - bi) & (SY_KSN - 1u)], a1 = d[(w - bi - 1u) & (SY_KSN - 1u)], a2 = d[(w - bi - 2u) & (SY_KSN - 1u)];
+                    int32_t y0 = a0 + (((a1 - a0) * (int32_t)fr) >> 8), y1 = a1 + (((a2 - a1) * (int32_t)fr) >> 8), nw;
+                    if (!o->ks) { s = 0; break; }
+                    if (o->wave == W_STRING)     /* each time round: smoothed (darker with less TONE), a hair softer */
+                        nw = ((y0 + (((y1 - y0) * (int32_t)tk2) >> 8)) * 32720) >> 15;
+                    else {                       /* the pipe: upside down through its own low-pass, breath added */
+                        o->kz += ((y0 - o->kz) * 18000) >> 15;
+                        sy_noise ^= sy_noise << 13; sy_noise ^= sy_noise >> 17; sy_noise ^= sy_noise << 5;
+                        nw = -((o->kz * 31900) >> 15) + ((((int32_t)(sy_noise & 0xFFFFu) - 32768) * (int32_t)(16 + (tk0 >> 2))) >> 9);
+                    }
+                    nw = iclamp(nw, -32000, 32000);
+                    d[w & (SY_KSN - 1u)] = (int16_t)nw; o->kw = (uint16_t)((w + 1u) & (SY_KSN - 1u));
+                    s = o->wave == W_STRING ? nw * 2 : nw * 3;   /* (as loud as a saw, about) */
+                    s = iclamp(s, -60000, 60000); break;
+                }
+                case W_VOICE: {                  /* a saw through the two resonances (band-pass), the second a little less */
+                    int32_t x = (int32_t)ph >> 17, *f = o->fs;
+                    f[0] += (int32_t)(((int64_t)tk1 * f[1]) >> 15); f[1] += (int32_t)(((int64_t)tk1 * (x - f[0] - ((5000 * f[1]) >> 15))) >> 15);
+                    f[2] += (int32_t)(((int64_t)tk2 * f[3]) >> 15); f[3] += (int32_t)(((int64_t)tk2 * (x - f[2] - ((6500 * f[3]) >> 15))) >> 15);
+                    f[1] = iclamp(f[1], -200000, 200000); f[3] = iclamp(f[3], -200000, 200000);
+                    s = ((f[1] + (f[3] >> 1)) * 3) >> 3; break;
+                }
+                case W_SWARM: {
+                    uint32_t j;
+                    s = (int32_t)ph >> 17;
+                    for (j = 0; j < 4u; j++) { o->sph[j] += mi[j]; s += (int32_t)o->sph[j] >> 17; }
+                    s = s * 3 / 8; break;
                 }
                 case W_CRACK: {                  /* a click now and then, smeared a little (oph: what is left of the last) */
                     int32_t z = (int32_t)o->oph;

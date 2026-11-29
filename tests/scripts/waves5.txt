@@ -1,0 +1,3 @@
+# step 5's waves (tests/wave_test.sh): the title left alone; HOLD=7 holds STRING, PIPE, VOICE, SWARM in turn over it,
+# then five strings at once; the same run without HOLD gives the difference
+11500 end

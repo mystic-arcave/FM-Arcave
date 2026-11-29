@@ -769,7 +769,7 @@ distortion, chorus, 0-8). Example: 20 notes at 90 BPM.
 | part: role, instrument | 0 (melody), 1 (the jukebox's voice) | one part for each SOUND the take's notes are in (2026-11-29: a part added at the dish in another SOUND keeps it); a take all in one SOUND is one part, as before. The effects are the same in each |
 | events, bytes each, extras, layout | 20, 4, 0, 0 | |
 | level, pan | 12, 8 | |
-| settings (4 bytes, 5 or 6) | echo 4, reverb 0, distortion 0, chorus 0; a fifth, the part's SOUND, only when it is not GLASS or there is a sixth: 0 GLASS, 1 BELL, 2 KEYS, 3 PLUCK, 4 TEAR, 5 HOLLOW, 6 CLANG, 7 BUZZ (2026-11-28; none, or one past 7: GLASS); a sixth, the song's EFFECT, only when it has one, the same in every part: 1 FLANGE, 2 CHORUS, 3 PHASER, 4 PING-PONG, 5 TAPE, 6 CRUSH, 7 SWEEP, 8 PUMP, 9 VAST (2026-11-29; none, or one past 9: no EFFECT) | `take_fx`, `take_es`, `take_efx` |
+| settings (4 bytes, 5 or 6) | echo 4, reverb 0, distortion 0, chorus 0; a fifth, the part's SOUND, only when it is not GLASS or there is a sixth: 0 GLASS, 1 BELL, 2 KEYS, 3 PLUCK, 4 TEAR, 5 HOLLOW, 6 CLANG, 7 BUZZ, 8 STRING, 9 PIPE, 10 CHOIR, 11 SWARM (2026-11-28, 8-11 2026-11-29; none, or one past 11: GLASS); a sixth, the song's EFFECT, only when it has one, the same in every part: 1 FLANGE, 2 CHORUS, 3 PHASER, 4 PING-PONG, 5 TAPE, 6 CRUSH, 7 SWEEP, 8 PUMP, 9 VAST (2026-11-29; none, or one past 9: no EFFECT) | `take_fx`, `take_es`, `take_efx` |
 | each event: tick | step × 24 | `tk_step` |
 | note | `key_note(key) + 12 + 12 × octave` | as the jukebox plays it (`ac_music.h` line 240) |
 | velocity | 100 | the jukebox has none |
