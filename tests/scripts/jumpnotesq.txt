@@ -1,0 +1,5 @@
+# as jumpnotes.txt with no key: the same roll and music, so the difference is the jump's own notes
+600 btn 12
+2600 btn 12
+7000 enc 3 -10
+10400 end

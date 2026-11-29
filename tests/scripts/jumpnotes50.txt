@@ -1,8 +1,0 @@
-# TEMP_JUMPVOL: KNOB 2 on the course to 50% (the jump notes' level), then one key makes Rock jump: its notes (the key's
-# voice, the bell over it, the run up the ladder, the landing) at that level. Measured against jumpnotes50/200 (tests/jumpnotes_level.py)
-600 btn 12
-2600 btn 12
-7000 enc 3 -10
-9000 keys 0x4000
-9100 keys 0
-10400 end

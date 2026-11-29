@@ -400,7 +400,6 @@ static int intro_tick(int32_t dt)
         knob = live && G.race != 3 ? drag_push(G.drag) : 0;   /* (not while the congratulations are up) */
         if (iabs(knob) > 13) G.turned = 1;
         drag_ease(&G.drag, dt);
-        tjv_knob(dt, live);                      /* TEMP_JUMPVOL: KNOB 2, the jump notes' level (it rolls too, as before) */
         if (live && G.race != 3) jump = in.hop;
         r->jumped = 0; r->touch = 0; r->thud = 0;
         if (live && d > 0) {
@@ -1267,7 +1266,6 @@ static void intro_draw(void)
             }
         }
     }
-    if (G.phase == IP_PLAY) tjv_draw();          /* TEMP_JUMPVOL */
     if (G.race == 3) race_cheer_draw(WX(r->x), WY(r->y), tm);
     gfade(G.fade);
 #undef WX

@@ -205,10 +205,10 @@ static void roll_keys(uint32_t down)
     for (k = 0; k < AC_NKEY; k++)
         if (down >> k & 1u) {
             int32_t n = rm_ladder(k * 15 / 26), o = n + kb_sh();   /* (o: in the keys' octave, ac_music.h) */
-            TJV_ON();                            /* TEMP_JUMPVOL: a key on the course is a jump's: its notes at KNOB 2's level */
+            JN_ON();                             /* a key on the course is a jump's: its notes at the jump notes' level */
             pf_key_voice(k, o);
             sfx_fx(o + 12, 0, 650, W_SINE, 1400, 3, 190, 0, 0, 0, 100, 0);
-            TJV_OFF();                           /* TEMP_JUMPVOL */
+            JN_OFF();
             rm_spark(n);
 #ifdef DINGHY_HOST
             printf("%6u ms  roll key %d plays %d (place %d)\n", fm1_ms, (int)k, (int)o, rm_place_now());   /* (tests) */
@@ -220,11 +220,11 @@ static void roll_strum(int big)
 {
     const rm_chord_t *c = rm_chord_now();
     uint32_t i, cnt = big ? 7u : 5u;
-    TJV_ON();                                    /* TEMP_JUMPVOL */
+    JN_ON();
     for (i = 0; i < cnt; i++)
         sfx_fx(c->arp[i & 3u] + 12 * (int32_t)(i / 4u), i * 42u, 620, W_TRI, 1900, 4, 150, 0, (i & 1u) ? 36 : -36, 0, 90, 0);
     if (big) sfx_fx(c->arp[0] + 24, cnt * 42u, 1300, W_SINE, 2300, 6, 200, 0, 0, 0, 140, 0);
-    TJV_OFF();                                   /* TEMP_JUMPVOL */
+    JN_OFF();
     roll_bonus(big ? 64 : 40);
 }
 /* a key that jumped: a run up the ladder from the key's own note, a note a sixteenth, on the grid */
@@ -235,46 +235,22 @@ static void roll_jump(int32_t key, int big)
     if (t0 < 45u) t0 += st;                      /* (not on top of the key's own note) */
     for (i = 0; i < cnt; i++) {
         int32_t n = rm_ladder(d0 + 1 + (int32_t)i) + 12;
-        TJV_ON();                                /* TEMP_JUMPVOL */
+        JN_ON();
         sfx_fx(n, t0 + i * st, 520, i + 1u == cnt ? W_TRI : W_SINE, 2100, 2, 180, 0, (i & 1u) ? 36 : -36, 0, 110, 0);   /* (the top one a little brighter) */
-        TJV_OFF();                               /* TEMP_JUMPVOL */
+        JN_OFF();
         for (j = 0; j < 8u; j++)
             if (!rv.pend[j].on) { rv.pend[j].on = 1; rv.pend[j].ms = (int16_t)(t0 + i * st); rv.pend[j].note = (uint8_t)n; break; }
     }
-}
-/* TEMP_JUMPVOL: KNOB 2 sets the jump notes' level, on the course and in its lesson (it rolls too, as before) */
-static void tjv_knob(int32_t dt, int live)
-{
-    if (live && in.enc[ENC_KNOB2]) {             /* TEMP_JUMPVOL */
-        tjv_pct = iclamp(tjv_pct + in.enc[ENC_KNOB2] * 5, 0, 300); tjv_t = tjv_t < 1450 ? 150 : 0;   /* TEMP_JUMPVOL (already up: it stays) */
-#ifdef DINGHY_HOST
-        printf("%6u ms  TEMP_JUMPVOL jump notes %d%%\n", fm1_ms, (int)tjv_pct);   /* TEMP_JUMPVOL */
-#endif
-    }
-    tjv_t = imin(100000, tjv_t + dt);            /* TEMP_JUMPVOL */
-}
-static void tjv_draw(void)                       /* TEMP_JUMPVOL: KNOB 2's number, in from the left edge while it turns */
-{
-    char b[20] = "JUMP NOTES ";              /* TEMP_JUMPVOL */
-    int32_t a, w, x;                             /* TEMP_JUMPVOL */
-    if (tjv_t >= 1600) return;                   /* TEMP_JUMPVOL */
-    a = tjv_t < 1300 ? 256 : (1600 - tjv_t) * 256 / 300;   /* TEMP_JUMPVOL */
-    w = 11; if (tjv_pct >= 100) b[w++] = (char)('0' + tjv_pct / 100);   /* TEMP_JUMPVOL */
-    if (tjv_pct >= 10) b[w++] = (char)('0' + tjv_pct / 10 % 10); b[w++] = (char)('0' + tjv_pct % 10); b[w] = '%'; b[w + 1] = 0;   /* TEMP_JUMPVOL */
-    w = gtextw(b, 1) + 10; x = -w + w * ease8(imin(256, tjv_t * 256 / 150 + (tjv_t >= 1300 ? 256 : 0))) / 256;   /* TEMP_JUMPVOL */
-    galpha(a); grect(x, 6, w, 24, th->panel); gbox(x, 6, w, 24, th->caps[3]); gtext(x + 5, 10, b, th->text, 1);   /* TEMP_JUMPVOL */
-    grect(x + 5, 21, w - 10, 3, th->mute); grect(x + 5, 21, (w - 10) * tjv_pct / 300, 3, th->caps[3]);   /* TEMP_JUMPVOL */
-    grect(x + 5 + (w - 10) / 3, 19, 1, 7, th->text); galpha(256);   /* TEMP_JUMPVOL: the tick at 100% */
 }
 /* down again after a real jump: the chord's own low note, falling onto it (vn: how hard, Q8 px/s) */
 static void roll_land(int32_t vn)
 {
     const rm_chord_t *c = rm_chord_now();
     if (rv.air_ms < 220) return;
-    TJV_ON();                                    /* TEMP_JUMPVOL */
+    JN_ON();
     sfx_ex(c->bass + 24, 0, 170, W_SINE, (uint32_t)iclamp(1500 + vn / 30, 1500, 3000), 2, 20, 0, 0, 65150);
     sfx(c->bass + 12, 0, 650, W_SINE, 2900, 4, 40);
-    TJV_OFF();                                   /* TEMP_JUMPVOL */
+    JN_OFF();
 }
 static void roll_thud(void) { sfx_ex(rm_chord_now()->bass + 12, 0, 160, W_SINE, 2200, 2, 30, 0, 0, 64700); }   /* a hard bump on the ground */
 /* a spore: the next note up the ladder while they keep coming (a line of them is a scale), on the nearest thirty-second */

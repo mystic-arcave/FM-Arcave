@@ -1,0 +1,8 @@
+# The jump notes' level: Rock rolled (KNOB 2), then one key makes him jump: its notes (the key's voice, the bell over
+# it, the run up the ladder, the landing). Rendered at the game's level and at JNV=100 (tests/jumpnotes_level.py)
+600 btn 12
+2600 btn 12
+7000 enc 3 -10
+9000 keys 0x4000
+9100 keys 0
+10400 end
