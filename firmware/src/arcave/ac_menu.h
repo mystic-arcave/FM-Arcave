@@ -217,8 +217,16 @@ static __attribute__((noinline)) void menu_draw(void)   /* (its own function: in
             else if (i == MI_LOOK) val = look_i ? "SLOW GLASS" : "BLACK OPAL";
             else if (i == MI_LINK) { if (link_id) { idb[0] = (char)('0' + link_id); idb[1] = 0; val = idb; } else val = TR(T_OFF); }
             if (i == MI_VER) sc = smin;          /* (small: something to read, not to set) */
+            vals[i] = val;
+            if (i == MI_PROFILE && pf_named() && gtextw(lab, sc) + gtextw(val, sc) + 14 > 216) {
+                /* a long name: PLAYER PROFILE whole on its line, the name on a row under it at the right (Ben, 2026-11-29) */
+                while (sc > smin && (gtextw(lab, sc) > 216 || gtextw(val, sc) > 216)) sc--;
+                scs[i] = sc; lw[i] = -216;       /* (negative: the two-row kind) */
+                hs[i] = imax(rh, gblock_h(216, lab, sc) + TLH(sc) + 8);
+                continue;
+            }
             while (sc > smin && gtextw(lab, sc) + gtextw(val, sc) + 14 > 216) sc--;
-            vals[i] = val; scs[i] = sc; lw[i] = 216 - (val[0] ? gtextw(val, sc) + 10 : 0) - (i == MI_LANG ? 16 : 0);
+            scs[i] = sc; lw[i] = 216 - (val[0] ? gtextw(val, sc) + 10 : 0) - (i == MI_LANG ? 16 : 0);
             hs[i] = imax(rh, gblock_h(lw[i], lab, sc) + 8);
         }
         first = mn.sel;                          /* the selected line, then lines after it, then before it, while there is room */
@@ -228,12 +236,18 @@ static __attribute__((noinline)) void menu_draw(void)   /* (its own function: in
         while (first + vis < MI_N && tot + hs[first + vis] <= room) { tot += hs[first + vis]; vis++; }
         for (i = first, y = y0; i < first + vis; y += hs[i], i++) {
             const char *lab = i == MI_LANG ? mi_lang_lab() : TR(LAB[i]);
-            int32_t sel = i == mn.sel, bh = gblock_h(lw[i], lab, scs[i]), gx = i == MI_LANG ? 16 : 0;
+            int32_t sel = i == mn.sel, two = lw[i] < 0, bh = gblock_h(two ? 216 : lw[i], lab, scs[i]), gx = i == MI_LANG ? 16 : 0;
             if (!hs[i]) continue;
             if (sel) { grect(6, y, 228, hs[i] - 2, th->panel); gbox(6, y, 228, hs[i] - 2, i == MI_WIPE ? th->caps[0] : th->pad); }
             if (gx) mi_globe(17, y + (hs[i] - 2) / 2, sel ? th->pad : th->mute);   /* LANGUAGE's globe */
             /* (touch: a line is gone to and OK pressed; a swipe right, a value back) */
             TCH_AT(6, y, 228, hs[i] - 2, TCH_IF(i != MI_VER, TCH_LINE), TCHL(i, sel, ENC_SELECT, ENC_SELECT, BTN_PLAY, TCHL_BACK | (i == MI_WIPE ? TCHL_HOLD : 0)));
+            if (two) {                           /* the label, then the name under it at the right */
+                int32_t yt = y + (hs[i] - 2 - bh - TLH(scs[i])) / 2;
+                gblock(12, yt, 216, lab, sel ? th->text : th->mute, scs[i], 0);
+                gtextr(228, yt + bh + (TLH(scs[i]) - 5 * scs[i]) / 2 + 1, vals[i], sel ? th->pad : th->mute, scs[i]);
+                continue;
+            }
             gblock(12 + gx, y + (hs[i] - 2 - bh) / 2, lw[i] - gx, lab, sel ? th->text : th->mute, scs[i], 0);
             gtextr(228, y + (hs[i] - 2 - 5 * scs[i]) / 2 + 1, vals[i], sel ? th->pad : th->mute, scs[i]);
         }

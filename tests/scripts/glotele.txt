@@ -1,4 +1,4 @@
-# GLO held in the cave (O23, Ben): at 1.5 s a box in the ERASE EVERYTHING box's look counts 3, 2, 1 with a bar;
+# GLO held in the cave (O23, Ben): at 1 s a box in the ERASE EVERYTHING box's look counts 3, 2, 1 with a bar;
 # held through it, the beam: Rock in the music room
 1000 btndown 7
 2200 shot

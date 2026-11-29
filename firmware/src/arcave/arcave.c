@@ -160,7 +160,7 @@ static void tele_start(void)                     /* the beam: from the settings'
  * with a bar filling; held through it, the beam to the music room. Let go before GT_WAIT: the settings, as a tap; let
  * go during the count: nothing (it is called off). Not in the music room (GLO held is its quick mix), nor in a loaded
  * machine (its buttons are its own), nor over the settings, a sheet or the profile's pages */
-#define GT_WAIT 1500
+#define GT_WAIT 1000                             /* (Ben, 2026-11-29: half a second less than 1500) */
 #define GT_COUNT 2400
 static int32_t gt_t;                             /* ms GLO has been held toward it (0: not) */
 static uint8_t gt_armed;                         /* GLO went down free (nothing open that it closes) */

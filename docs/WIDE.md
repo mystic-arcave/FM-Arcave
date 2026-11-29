@@ -187,16 +187,15 @@ can go are as they were). Every piece is under `#if AC_MX`, in the order the rec
 - **The cave** (`ac_cave.h`, `cave_draw`): its roof, mushrooms and their light, the floor (whole world columns of 4,
   as the stage's), each ledge (joined on from where the stage's pieces start and stop), the walls, the door outside,
   the gift shop's stall (`cave_shop`) are looked for as far as the picture reaches; the ones the stage leaves out are
-  kept to their side. Rock (`cave_rock_sides`, `wide_rock`) fills what is not cave: left of the room up on the left,
-  under that room's floor left of the cave's wall, right of the right wall, with the tunnel cut through it once it is
-  mended. The power coming back flashes the sides too; touch rolls Rock from anywhere in the picture.
+  kept to their side. What is not cave stays empty and dark (Ben, 2026-11-29: the rock that
+  filled it, left of the room up on the left and right of the right wall, is gone; so is the music room hall's). The power coming back flashes the sides too; touch rolls Rock from anywhere in the picture.
 - **The gift shop's page** (`ac_shop.h`, `shop_sides`): the two shutters that slide apart as it opens stand folded
   back in the sides (panel, slats, the coloured edge at the stage where the opening ends); the head's line runs on
   across them; a thing bought veils and flashes the sides too. The profile's other pages (NAME, hello, the card) stay
   black: they are O19's.
 - **The music room's hall** (`ac_hall.h`, `room_draw_in`): its roof of crystal teeth, its floor, the stations (and a
-  friend on one, `rn_rocks_draw`), more confetti at the sides when all seven chimes ring; rock past its two walls
-  (`hall_rock_sides`); the rings that open the room as Rock comes in keep the sides dark outside them.
+  friend on one, `rn_rocks_draw`), more confetti at the sides when all seven chimes ring; past its two walls empty
+  dark; the rings that open the room as Rock comes in keep the sides dark outside them.
 - **The instruments** (`ac_room.h`: `rm_head`, `rm_knobs`, `ri_strip`; `mix_draw`; `rn_draw`'s bar): the head's line
   and the knobs' strip run to the picture's edges. Each its own background: **THE POOL** plain (its pool is all on the
   stage); **ROOTS** (`roo_sides`) its roof on outward, bare roots with nothing on them bent by the same wind, the wind's
@@ -478,8 +477,7 @@ Made while building O15 (mine):
 `ac_mtutor.h` / `ac_potlesson.h` (pixels through `FBP`), `arcave.c` (the teleport); `web/emu/web_host.c`,
 `worklet.js`, `panel.js`, `index.html`, `build.sh`, `build_local.sh`; `tests/host.c`, `tests/run_arcave.sh`,
 `tests/run_arcave_tests.sh`, `tests/wide_check.py`, `tests/panel_test.mjs`, `tests/touch_page_test.mjs`;
-`docs/wide/` (`make.sh`, `roll.txt`, `sheet.py` and the pictures). O16: `ac_cave.h` (`wide_rock`, `cave_rock_sides`,
-`cave_ledge_piece`), `ac_hall.h` (`hall_rock_sides`), `ac_room.h`, `ac_roomnet.h`, `ac_seam.h` (`sea_sides`),
+`docs/wide/` (`make.sh`, `roll.txt`, `sheet.py` and the pictures). O16: `ac_cave.h` (`cave_ledge_piece`), `ac_hall.h`, `ac_room.h`, `ac_roomnet.h`, `ac_seam.h` (`sea_sides`),
 `ac_roots.h` (`roo_sides`), `ac_geode.h` (`ge_sides`), `ac_shop.h` (`shop_sides`); `docs/wide/places.txt` and
 `places.py`. O17: `ac_mach.h` (`SIDE_RECT`, `side_at`, `road_sides_*`, `juice_sides`, `bloom_sides`), `ac_mmrun.h`,
 `mm.h` (`MM_REV`, `MMF_SIDES`, `MM_VX0`, `MM_VX1`), `ac_slots.h` (test versions), `ac_mtutor.h`, `ac_tutor.h`

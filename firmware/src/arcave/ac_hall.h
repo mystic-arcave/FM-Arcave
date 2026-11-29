@@ -1024,17 +1024,6 @@ static int room_tick(int32_t dt)
     return 0;
 }
 
-#if AC_MX
-/* (the wide picture) rock past the hall's two walls */
-static void hall_rock_sides(int32_t cx)
-{
-    int32_t sx;
-    for (sx = vx0(); sx < vx1(); sx = sx == -1 ? AC_W : sx + 1) {
-        int32_t wx = cx + sx;
-        if (wx < 3 || wx > RH_W - 5) wide_rock(sx, wx, 0, AC_H, 0, 130);
-    }
-}
-#endif
 /* a station as it stands in the room, small, moving with what its instrument is doing */
 static void room_station(int st, int32_t x, int32_t fy)
 {
@@ -1117,8 +1106,7 @@ static void room_draw_in(void)
         galpha(26 + rm.pulse[who] * 150 / 256); gpoly(xy, 3, ri_col(who));
         galpha(150); gpolyline(xy, 3, 0, th->rim);
     }
-    gclip_xall();
-    hall_rock_sides(cx);
+    gclip_xall();                                /* (past the hall's walls: empty dark, Ben 2026-11-29) */
 #endif
     galpha(256);
     for (k = 0; k < 14; k++) {                   /* motes adrift */

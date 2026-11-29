@@ -817,20 +817,6 @@ static void cave_tdoor(int32_t x, int32_t y, int32_t open, uint32_t tm)
 }
 
 #if AC_MX
-/* (the wide picture, docs/WIDE.md) solid rock in a side, past where a place ends: picture column sx (world column wx),
- * screen rows y0 .. y1 - 1, wy0 the world y of row 0, a how lit (0..256). A faint fill, and strata every 8 rows that
- * step a little every 8 columns and break here and there. Used by the cave and the music room's hall */
-static void wide_rock(int32_t sx, int32_t wx, int32_t y0, int32_t y1, int32_t wy0, int32_t a)
-{
-    int32_t y, o = (int32_t)(ihash((uint32_t)(wx >> 3) + 4000u) % 3u);
-    y0 = imax(y0, 0); y1 = imin(y1, AC_H);
-    if (y0 >= y1) return;
-    galpha(a / 5); grect(sx, y0, 1, y1 - y0, th->rim);
-    galpha(a / 3);
-    for (y = y0 + ((8 - ((wy0 + y0 + o) & 7)) & 7); y < y1; y += 8)
-        if (ihash((uint32_t)(((wx >> 4) + 500) * 131 + ((wy0 + y + o) >> 3))) % 3u) gp(sx, y, th->rim);
-    galpha(256);
-}
 /* one piece of ledge i from x, as the stage draws its pieces (cave_draw) */
 static void cave_ledge_piece(int32_t i, int32_t x, int32_t cx, int32_t cy)
 {
@@ -840,37 +826,6 @@ static void cave_ledge_piece(int32_t i, int32_t x, int32_t cx, int32_t cy)
     gline(x - cx, y0 - cy, x + 4 - cx, y1 - cy, th->rim);
     for (k = 0; k < 3; k++)
         if (((x / 4 + k * 3) % (5 + k * 2)) < 3 + k) { galpha(lit * (150 - k * 40) / 256); gline(x - cx, y0 + 3 + k * 4 - cy, x + 4 - cx, y1 + 3 + k * 4 - cy, th->bands[(k + i) % 5]); }
-    galpha(256);
-}
-/* the cave's own rock: left of the room up on the left, under that room's floor left of the cave's left wall, and right
- * of the right wall (the tunnel cut through it once it is mended) */
-static int cave_is_rock(int32_t wx, int32_t wy, int on)
-{
-    if (wx < CV_XL - 2) return 1;
-    if (wx < 2) return wy >= 193;
-    if (wx > CV_W - 2) {
-        if (on && wx < CV_TUN_X1) { int32_t tf = cave_tun_q8(wx << 8) >> 8; return wy < tf - CV_TUN_H - 6 || wy > tf; }
-        return !on || wx > CV_TUN_X1 + 1;
-    }
-    return 0;
-}
-/* that rock in the sides, as wide_rock draws it. Where the stage's own edge shows the dark past the cave's end (the
- * camera at the tunnel's end, or in the room up on the left), the stage has no rock to meet: there the rock comes in
- * over the 32 columns nearest the stage, so the side does not start with a hard edge */
-static void cave_rock_sides(int32_t cx, int32_t cy, int on)
-{
-    int32_t sx, y, a = on ? 150 : 60;
-    for (sx = vx0(); sx < vx1(); sx = sx == -1 ? AC_W : sx + 1) {
-        int32_t wx = cx + sx, ex = sx < 0 ? cx : cx + AC_W - 1, f = imin(256, (sx < 0 ? -sx : sx - AC_W + 1) * 8), o = (int32_t)(ihash((uint32_t)(wx >> 3) + 4000u) % 3u);
-        if (wx >= 2 && wx <= CV_W - 2 && wx >= CV_XL - 2) continue;
-        for (y = 0; y < AC_H; y++) {
-            int32_t wy = cy + y, aa;
-            if (!cave_is_rock(wx, wy, on)) continue;
-            aa = cave_is_rock(ex, wy, on) ? a * f >> 8 : a;
-            galpha(aa / 5); gp(sx, y, th->rim);
-            if (!((wy + o) & 7) && ihash((uint32_t)(((wx >> 4) + 500) * 131 + ((wy + o) >> 3))) % 3u) { galpha(aa / 3); gp(sx, y, th->rim); }
-        }
-    }
     galpha(256);
 }
 #endif
@@ -884,8 +839,7 @@ static void cave_draw(void)
 #define SY(y) ((y) - cy)
     gclear(th->bg);
 #if AC_MX
-    AC_SIDES();                                  /* (the wide picture: more of the cave at the sides, rock past its ends) */
-    cave_rock_sides(cx, cy, on);
+    AC_SIDES();                                  /* (the wide picture: more of the cave at the sides; past its ends, empty dark (Ben, 2026-11-29: no rock)) */
 #endif
     /* the roof: a ragged line with teeth, lit only where a mushroom is near (or by the jukebox, once it plays) */
     for (i = -1; i < 14; i++) {
