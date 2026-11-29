@@ -430,6 +430,7 @@ static void sy_efx_block(int32_t *fxm, int32_t *mix, int32_t *rvb, int32_t *snd)
     uint32_t kind = sy_efx, i, c;
     if (kind != sy_efx_was) {                    /* (another EFFECT: what the last one held let go of) */
         for (c = 0; c < 2u; c++) { for (i = 0; i < SY_EDN; i++) sy_ed[c][i] = 0; for (i = 0; i < 10u; i++) sy_est[c][i] = 0; }
+        sy_edw = 0;                              /* (SHIMMER counts it on unmasked; FLANGE CHORUS TAPE write at it first) */
         if (kind == EF_REPEAT || sy_efx_was == EF_REPEAT)   /* (REPEAT's catch, past the echo's half: gone) */
             for (i = SY_DLN / 2u; i < SY_DLN; i++) sy_dl[i] = 0;
         sy_efx_was = (uint8_t)kind;
