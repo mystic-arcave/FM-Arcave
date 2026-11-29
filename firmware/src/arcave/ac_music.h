@@ -86,7 +86,10 @@ static const uint16_t TV_DVOL[9] = {3000, 2600, 2300, 2050, 1850, 1700, 1580, 14
    level against GLASS (%), how long a note rings (ms) */
 #define TAKE_SND_N 8
 static volatile uint8_t take_snd;                /* the SOUND now: the keys', and every note recorded from now on */
-static uint8_t take_es[TAKE_MAX];                /* each note's own SOUND, as it was recorded (a part added in another SOUND
+static uint8_t take_es[TAKE_MAX];
+/* the song's EFFECT (SELECT at the dish; 2026-11-29): on all its notes, while it plays (take_bus), EF_* in ac_synth.h */
+static volatile uint8_t take_efx;
+static const char *const TK_EFX_NAME[EF_N] = {"NO EFFECT", "FLANGE", "CHORUS", "PHASER", "PING-PONG", "TAPE", "CRUSH", "SWEEP", "PUMP", "VAST"};                /* each note's own SOUND, as it was recorded (a part added in another SOUND
                                                     plays in that one; the notes there were keep theirs) */
 static const char *const TK_SND_NAME[TAKE_SND_N] = {"GLASS", "BELL", "KEYS", "PLUCK", "TEAR", "HOLLOW", "CLANG", "BUZZ"};
 static const struct { uint8_t wave, t0, t1, ratio; uint16_t tms; uint8_t pct; uint16_t dur; } TK_SND[TAKE_SND_N] = {
@@ -112,6 +115,7 @@ static void take_voice_s(int32_t note, int irq, uint32_t delay, uint32_t sn)   /
         int32_t det = k == 1u ? DET[c] : k == 2u ? -(int32_t)DET[c] : 0, pan = k == 1u ? PAN[c] : k == 2u ? -(int32_t)PAN[c] : 0;
         uint32_t v = k ? vol * (10u + c) / 20u : vol;
         take_tone(irq, sn);
+        if (irq) sy_bus(); else sfx_bus();       /* (through the song's EFFECT) */
         if (irq) sy_now_fx(note, TK_SND[sn].dur, TK_SND[sn].wave, v, 5, SEND[e], det, pan, 0, RSND[r], DRV[d]);
         else sfx_fx(note, delay, TK_SND[sn].dur, TK_SND[sn].wave, v, 5, SEND[e], det, pan, 0, RSND[r], DRV[d]);
     }
@@ -132,6 +136,7 @@ static void take_hold_s(int32_t note, uint16_t *h, int irq, uint32_t sn)
         uint32_t v = k ? vol * (10u + c) / 20u : vol;
         if (irq) sy_move(52, 350, 14, 0, 0, 0); else sfx_move(52, 350, 14, 0, 0, 0);
         take_tone(irq, sn);
+        if (irq) sy_bus(); else sfx_bus();
         h[k] = (uint16_t)(irq ? sy_now_hold(note, w, v, 5, 700, 140, 300, SEND[e], det, pan, RSND[r], DRV[d])
                               : sfx_hold(note, w, v, 5, 700, 140, 300, SEND[e], det, pan, RSND[r], DRV[d]));
     }
@@ -184,13 +189,17 @@ static void take_bus(int on)
 {
     static const uint8_t FB[9] = {115, 120, 130, 145, 160, 175, 190, 205, 220};
     if (on) {
-        uint32_t r = take_fx[1] % 9u, n = 22050u * 45u / (uint32_t)imax(take_bpm, 40);
+        uint32_t r = take_fx[1] % 9u, n = 22050u * 45u / (uint32_t)imax(take_bpm, 40), ef = take_efx % EF_N;
         if (n > SY_DLN) n = n * 2u / 3u;         /* (slow: two sixteenths) */
+        if (ef == EF_PINGPONG && 2u * n <= SY_DLN) n *= 2u;   /* (PING-PONG: right at the echo's time, left at twice it) */
         sy_echo_len = n; sy_echo_fb = FB[take_fx[0] % 9u];
         sy_rv_fb = 214 + (int32_t)r * 4; sy_rv_hold = 4200 + (int32_t)r * 1200;
+        if (ef == EF_VAST) { sy_rv_fb = 242; sy_rv_hold = 20000; }   /* (VAST: a reverb that barely dies, 14 s awake) */
+        sy_efx = (uint8_t)ef;
         take_bus_on = 1;
     } else if (take_bus_on) {
         sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_rv_fb = 214; sy_rv_hold = 4200;
+        sy_efx = EF_NONE;
         take_bus_on = 0;
     }
 }

@@ -106,7 +106,7 @@ static void save_now(void)
     for (i = 0; i < TAKE_MAX; i++) { v->take[i][0] = take_ev[i][0]; v->take[i][1] = take_ev[i][1]; }
     for (i = 0; i < 3u; i++) v->best[i] = best[i];
     sv.rsv[0] = (uint8_t)kb_oct; sv.rsv[1] = (uint8_t)(take_snd + 1u);
-    svr.jk.ver = 1; svr.jk.rsv[0] = svr.jk.rsv[1] = svr.jk.rsv[2] = 0;
+    svr.jk.ver = 1; svr.jk.rsv[0] = (uint8_t)(take_efx + 1u); svr.jk.rsv[1] = svr.jk.rsv[2] = 0;
     for (i = 0; i < TAKE_MAX; i++) svr.jk.es[i] = take_es[i];
     svr.fx = fxk;                                /* FX's settings (ac_sheet.h) */
     {   /* THE STEPPING STONES (ac_room.h): the path, its length, whether it is what plays */
@@ -226,7 +226,7 @@ static void story_reset(void)
     uint8_t keep = cv.secrets;                   /* (starting the story over keeps what was found; wiping the save does not) */
     for (i = 0; i < sizeof cv; i++) ((uint8_t *)&cv)[i] = 0;
     cv.secrets = keep;
-    take_fx[0] = 4; take_fx[1] = take_fx[2] = take_fx[3] = 0; take_snd = 0;
+    take_fx[0] = 4; take_fx[1] = take_fx[2] = take_fx[3] = 0; take_snd = 0; take_efx = 0;
     for (i = 0; i < TAKE_MAX; i++) take_es[i] = 0;
     story = 0; take_n = 0; juke_track = 0; replay = 0; thanks_due = 0; dlg.on = 0;
     scene = SC_INTRO; intro_reset(); mus_set(MUS_INTRO, 0);
@@ -355,6 +355,7 @@ static void arcave_init(void)
         for (i = 0; i < 4u; i++) if (sv.fx1[i]) take_fx[i] = (uint8_t)imin(sv.fx1[i] - 1, TAKE_FX_MAX);
         take_snd = (uint8_t)(sv.rsv[1] && sv.rsv[1] <= TAKE_SND_N ? sv.rsv[1] - 1u : 0u);
         for (i = 0; i < TAKE_MAX; i++) take_es[i] = svr.jk.ver ? (uint8_t)(svr.jk.es[i] % TAKE_SND_N) : take_snd;
+        take_efx = (uint8_t)(svr.jk.rsv[0] && svr.jk.rsv[0] <= EF_N ? svr.jk.rsv[0] - 1u : 0u);
         for (i = 0; i < JUKE_N * 3u; i++) gh_best[i / 3u][i % 3u] = sv.gh_best[i / 3u][i % 3u];
         for (i = 0; i < JUKE_N; i++) gh_gem[i] = sv.gh_gem[i] & 63u;
         gh_flags = sv.gh_flags & 1u; gh_mode = (uint8_t)(sv.gh_mode % 3u);
@@ -626,11 +627,28 @@ static void arcave_poll(void) { if (ac_started) { link_poll(); duo_poll(); rn_po
    stay), and a note let go before it could start (it rings out as an ordinary note). 2: 22 loud saws held 1-3 s (the
    limiter must keep them under the clip). 3: movement (sfx_move), one held note at a time, each 1.5 s from 1, 3, 5, 7
    and 9 s: vibrato, tremolo, a square's width, a filter's cutoff, and a vibrato that waits 0.6 s. 4: the waves with a
-   TONE (tests/wave_test.sh). 5: the song's eight SOUNDs, a note each (the same) */
+   TONE (tests/wave_test.sh). 5: the song's eight SOUNDs, a note each (the same). 6: the song's EFFECTs (tests/efx_test.sh) */
 static void ac_test_hold(uint32_t now)
 {
     static uint32_t step, h[SY_NV];
     uint32_t i;
+    if (AC_TEST_HOLD == 6) {                     /* the song's EFFECTs: each from 1 s, 2 s apart, a held note through it 1.2 s
+                                                    (a saw at C3; TAPE a sine at A4; PING-PONG a short note into the echo) */
+        static const uint8_t ORD[9] = {EF_FLANGE, EF_CHORUS, EF_PHASER, EF_TAPE, EF_CRUSH, EF_SWEEP, EF_PUMP, EF_VAST, EF_PINGPONG};
+        static uint32_t he;                      /* (PING-PONG last: it moves the title's own echo too, so after it the
+                                                    difference is not the note alone) */
+        if (step < 18u && now >= 1000u + step / 2u * 2000u + (step & 1u) * 1200u) {
+            uint32_t k = ORD[step / 2u];
+            if (step & 1u) { sfx_release(he); he = 0; }
+            else {
+                sy_efx = (uint8_t)k;
+                if (k == EF_PINGPONG) { sfx_bus(); sfx(60, 0, 120, W_SINE, 9000, 2, 255); }
+                else { sfx_bus(); he = sfx_hold(k == EF_TAPE ? 69 : 48, k == EF_TAPE ? W_SINE : W_SAW, 9000, 5, 50, 255, 60, 0, 0, 0, 0, 0); }
+            }
+            step++;
+        }
+        return;
+    }
     if (AC_TEST_HOLD == 5) {                     /* the song's eight SOUNDs, a note each (ringing, the default effects), one a second */
         if (step < TAKE_SND_N && now >= 1000u + step * 1000u) { take_snd = (uint8_t)step; take_voice(72, 0); step++; }
         return;

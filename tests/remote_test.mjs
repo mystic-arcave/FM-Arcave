@@ -170,13 +170,14 @@ ok("no hello for three seconds: the FM-1 goes back to its own game");
 // 7. a save of another size, and a damaged one
 ticking = true; saveIn = null; kept = []; R = new Fm1Remote(access, { ...page, now: () => now }); R.start();
 until("the FM-1 never answered a third time", () => saveIn, 3000);
-R.sendSave(new Uint8Array(size - 8).fill(7)); run(2000);
+R.sendSave(new Uint8Array(size - 8).fill(7));   // (two messages a millisecond: waited for, not a fixed time, as saves grow)
+until("no answer to a save of the wrong size", () => kept.includes(2), (pack7(new Uint8Array(size)).length + 6) / 2 + 1000);
 if (!kept.includes(2) || remoteMsg(F) !== 2) fail("a save of the wrong size: " + kept + ", msg " + remoteMsg(F));
 const before = F.ex.web_store_gen();
 const bad = storeOf(D); let sum = 0; for (const b of bad) sum += b; sum += 1;
 const raw = [[74, bad.length >> 7], [75, bad.length & 127], ...pack7(bad).map((v) => [76, v]), [77, sum >> 7 & 127], [77, sum & 127]];
 raw.forEach(([c, v], i) => output.send([0xbf, c, v], now + 1 + i / 2));
-run(2000);
+until("no answer to a damaged save", () => kept.includes(3), raw.length / 2 + 1000);
 if (!kept.includes(3) || F.ex.web_store_gen() !== before) fail("a damaged save: " + kept);
 run(300); shot(F, "remote-fm1-update");
 ok("a save of another size is refused (UPDATE THIS FM-1 on its screen); a damaged one is refused and not written");

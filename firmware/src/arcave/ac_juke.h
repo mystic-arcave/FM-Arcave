@@ -406,7 +406,7 @@ static struct {
     int32_t pop_t;                               /* the words that pop up as a take ends ("RECORDED!") */
     uint8_t dub, base, pop, full;                /* adding a part (EDIT): the song plays on, the notes it had are ev[0..base) */
 } ds;
-static struct { uint8_t again, n, bpm, fx[4], snd, ev[TAKE_MAX][2], es[TAKE_MAX]; } ds_old;   /* the song there was, should this one not be kept */
+static struct { uint8_t again, n, bpm, fx[4], snd, efx, ev[TAKE_MAX][2], es[TAKE_MAX]; } ds_old;   /* the song there was, should this one not be kept */
 #define DS_SLIDE 8                               /* keys a hand must cross before its speed is believed */
 
 static void dish_reset(int again)
@@ -414,7 +414,7 @@ static void dish_reset(int again)
     uint32_t i;
     ds_old.again = (uint8_t)again; ds_old.n = take_n; ds_old.bpm = take_bpm;
     for (i = 0; i < 4u; i++) ds_old.fx[i] = take_fx[i];
-    ds_old.snd = take_snd;
+    ds_old.snd = take_snd; ds_old.efx = take_efx;
     for (i = 0; i < TAKE_MAX; i++) { ds_old.ev[i][0] = take_ev[i][0]; ds_old.ev[i][1] = take_ev[i][1]; ds_old.es[i] = take_es[i]; }
     for (i = 0; i < sizeof ds; i++) ((uint8_t *)&ds)[i] = 0;
     ds.lastk = -1; ds.last16 = 0; ds.last4 = 0;  /* (at rest on its first beat: no "faster" before a hand has touched it) */
@@ -432,7 +432,7 @@ static void dish_abort(void)                     /* left without keeping a song:
     if (!ds_old.again) return;
     take_bpm = ds_old.bpm;
     for (i = 0; i < 4u; i++) take_fx[i] = ds_old.fx[i];
-    take_snd = ds_old.snd;
+    take_snd = ds_old.snd; take_efx = ds_old.efx;
     for (i = 0; i < TAKE_MAX; i++) { take_ev[i][0] = ds_old.ev[i][0]; take_ev[i][1] = ds_old.ev[i][1]; take_es[i] = ds_old.es[i]; }
     take_n = ds_old.n;
 }
@@ -913,6 +913,15 @@ static int dish_tick(int32_t dt)
             printf("%6u ms  dish: the song's sound is %s\n", fm1_ms, TK_SND_NAME[take_snd]);
 #endif
         }
+        if (in.enc[ENC_SELECT]) {                /* SELECT: the song's EFFECT, round the ten (and how it sounds) */
+            take_efx = (uint8_t)(((int32_t)take_efx + in.enc[ENC_SELECT] % EF_N + EF_N) % EF_N);
+            ds.fx_k = 5; ds.fx_t = 1600; ds.oct_t = 0;
+            take_bus(1);                         /* (at once, the song's bus as it is now) */
+            take_voice(72, 0);
+#ifdef DINGHY_HOST
+            printf("%6u ms  dish: the song's effect is %s\n", fm1_ms, TK_EFX_NAME[take_efx % EF_N]);
+#endif
+        }
         jk_keys_held(1);                         /* the keys: each note held while its key is */
         if (ds.stage == DS_WAIT && ipulse((uint32_t)ds.t, 900) > 128) led_btn_want |= 1u << BTN_REC;
         if (ds.oct > 0) led_btn_want |= 1u << BTN_OCT_UP;   /* OCT+ or OCT- lit while the keys are moved that way */
@@ -1066,8 +1075,9 @@ static void dish_draw(void)
             galpha(256);
         }
         if (ds.fx_t > 0 && !ds.pop) {            /* the one just turned: its name, and how much */
-            char b[40]; const char *p = ds.fx_k < 4u ? TR(T_FX_NAME1 + ds.fx_k) : TK_SND_NAME[take_snd % TAKE_SND_N]; int32_t n = 0;
-            while (*p && n < 34) b[n++] = *p++;    /* (the SOUND, ALGORITHM's: its name alone) */
+            char b[40]; const char *p = ds.fx_k < 4u ? TR(T_FX_NAME1 + ds.fx_k) : ds.fx_k == 4u ? TK_SND_NAME[take_snd % TAKE_SND_N] : TK_EFX_NAME[take_efx % EF_N];
+            int32_t n = 0;
+            while (*p && n < 34) b[n++] = *p++;    /* (the SOUND, ALGORITHM's, and the EFFECT, SELECT's: a name alone) */
             if (ds.fx_k < 4u) { b[n++] = ' '; b[n++] = (char)('0' + take_fx[ds.fx_k]); }
             b[n] = 0;
             galpha(imin(256, ds.fx_t));
@@ -1118,8 +1128,11 @@ static void dish_draw(void)
             TCH_AT(0, fy - 2, AC_W, 240 - fy, TCH_BTN, BTN_REC);   /* (touch: each line at the foot, its button) */
             if (dish_can_dub()) fy = gfoot(fy - 2, TR(T_TAKE_DUB), th->caps[2], th->bg, hint);
             TCH_AT(0, fy - 2, AC_W, gblock_h(232, TR(T_TAKE_DUB), hint) + 2, TCH_IF(dish_can_dub(), TCH_BTN), BTN_EDIT);
-            fy = gfoot(fy - 2, TR(T_FX_HINT), th->mute, th->bg, hint);
-            TCH_AT(0, fy - 2, AC_W, gblock_h(232, TR(T_FX_HINT), hint) + 2, TCH_BTN, BTN_HOME);
+            {                                    /* (KNOB 1-4 and HOME, then ALGORITHM and SELECT, taking turns) */
+                int id = (tm / 3000u) & 1u ? T_SND_HINT : T_FX_HINT;
+                fy = gfoot(fy - 2, TR(id), th->mute, th->bg, hint);
+                TCH_AT(0, fy - 2, AC_W, gblock_h(232, TR(id), hint) + 2, TCH_BTN, BTN_HOME);
+            }
             dish_bars_at(fy, tm);
         } else if (ds.stage == DS_COUNT) {
             uint32_t step = (tr_now_q8() >> 8) / TICKS_STEP;
@@ -1139,8 +1152,11 @@ static void dish_draw(void)
             fy = gfoot(238, TR(T_TAKE_KEEP), th->pad, th->bg, a);
             TCH_AT(0, fy - 2, AC_W / 2, 240 - fy, TCH_BTN, BTN_PLAY);   /* (touch: "PLAY: KEEP" at the left, "REC: AGAIN" at the right) */
             TCH_AT(AC_W / 2, fy - 2, AC_W / 2, 240 - fy, TCH_BTN, BTN_REC);
-            fy = gfoot(fy - 2, TR((tm / 3000u) & 1u ? T_FX_HINT : T_TAKE_DUB), (tm / 3000u) & 1u ? th->mute : th->caps[2], th->bg, hint);   /* (taking turns: room for the strip) */
-            TCH_AT(0, fy - 2, AC_W, gblock_h(232, TR(T_TAKE_DUB), hint) + 2, TCH_BTN, (tm / 3000u) & 1u ? BTN_HOME : BTN_EDIT);
+            {                                    /* (taking turns, room for the strip: EDIT, the knobs, ALGORITHM and SELECT) */
+                uint32_t turn = (tm / 3000u) % 3u;
+                fy = gfoot(fy - 2, TR(turn == 1u ? T_FX_HINT : turn == 2u ? T_SND_HINT : T_TAKE_DUB), turn ? th->mute : th->caps[2], th->bg, hint);
+                TCH_AT(0, fy - 2, AC_W, gblock_h(232, TR(T_TAKE_DUB), hint) + 2, TCH_BTN, turn ? BTN_HOME : BTN_EDIT);
+            }
             dish_bars_at(fy, tm);
         }
         if (ds.stage != DS_STIR && ds.msg_t > 0) gfoot(DB_Y - 14, TR(ds.msg), th->caps[0], th->bg, hint);

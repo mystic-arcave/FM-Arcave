@@ -1,4 +1,5 @@
-# the jukebox's take in another SOUND (ALGORITHM at the dish, one click: BELL), then kept: dishrec's notes
+# the jukebox's take in another SOUND (ALGORITHM at the dish, one click: BELL) and with an EFFECT (SELECT, three clicks:
+# PHASER), then kept: dishrec's notes
 500 keys 1
 540 keys 2
 580 keys 4
@@ -35,6 +36,7 @@
 2640 keys 67108864
 2680 keys 0
 14600 enc 1 1
+14700 enc 0 3
 14900 shot
 15000 btn 13
 21000 keys 256
@@ -47,5 +49,7 @@
 24700 keys 8
 24740 keys 0
 29500 shot
+26500 shot
+32300 shot
 33000 btn 12
 36000 end

@@ -428,17 +428,18 @@ static int32_t pr_song_take(uint8_t *g, uint32_t max)
     for (sn = 0; sn < TAKE_SND_N; sn++) {        /* (how much room: each part's head, and its notes) */
         uint32_t n = 0;
         for (k = 0; k < take_n; k++) if (take_es[k] % TAKE_SND_N == sn) n++;
-        if (n) { parts++; need += 12u + (sn ? 5u : 4u) + eb * n; }
+        if (n) { parts++; need += 12u + (take_efx ? 6u : sn ? 5u : 4u) + eb * n; }
     }
     if (!take_n || need > max) return 0;
     pr_put_head(g, parts, take_bpm, 32u * TICKS_STEP, 0, 0, MPM_JUKEBOX);
     for (sn = 0; sn < TAKE_SND_N; sn++) {
-        uint32_t n = 0, nset = sn ? 5u : 4u;
+        uint32_t n = 0, nset = take_efx ? 6u : sn ? 5u : 4u;   /* (an EFFECT: a sixth setting, in each part) */
         for (k = 0; k < take_n; k++) if (take_es[k] % TAKE_SND_N == sn) n++;
         if (!n) continue;
         pr_put_part(g, at, MPR_MELODY, MPI_JUKEBOX, n, eb, held ? MPX_LENGTH : MPX_NONE, 12, 8, nset);
         for (k = 0; k < 4u; k++) g[at + 12 + k] = take_fx[k];
-        if (sn) g[at + 16] = (uint8_t)sn;
+        if (nset >= 5u) g[at + 16] = (uint8_t)sn;
+        if (nset >= 6u) g[at + 17] = take_efx;
         at += 12u + nset;
         for (s = 0; s < 32u; s++)                /* (in time order) */
             for (k = 0; k < take_n; k++) {
@@ -777,6 +778,7 @@ static int pr_take_from(const uint8_t *g, int apply)
     at = g[0];
     if (g[at + 10] >= 4u) for (k = 0; k < 4u; k++) take_fx[k] = (uint8_t)imin(g[at + 12 + k], TAKE_FX_MAX);
     take_snd = kss[n - 1u];                      /* (the keys: in the last part's SOUND) */
+    take_efx = (uint8_t)(g[at + 10] >= 6u && g[at + 17] < EF_N ? g[at + 17] : 0u);
     return 1;
 }
 /* is the take YOUR SONG (the same notes, tempo and effects; the name aside)? */
@@ -802,6 +804,7 @@ static void pr_juke_boot(void)                   /* (pr_boot) YOUR SONG kept wit
         if (k < take_n) { printf(", held"); for (k = 0; k < take_n; k++) printf(" %u", (unsigned)tk_len(take_ev[k])); }
         for (k = 0; k < take_n; k++) if (take_es[k]) break;
         if (k < take_n) { printf(", sounds"); for (k = 0; k < take_n; k++) printf(" %s", TK_SND_NAME[take_es[k] % TAKE_SND_N]); }
+        if (take_efx) printf(", effect %s", TK_EFX_NAME[take_efx % EF_N]);
         printf("\n");
 #endif
     }

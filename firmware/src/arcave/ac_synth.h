@@ -53,6 +53,7 @@ typedef struct {
     uint32_t tdec, oph, ns;
     uint16_t nz;
     uint8_t ratio;                               /* the second sine's pitch to the note's, 16ths (16: the same) */
+    uint8_t bus;                                 /* 1: through the song's EFFECT (sy_efx), not straight to the mix */
 } sy_voice_t;
 /* a TONE (sfx_tone): where it starts and settles, 0..255; the time it takes, ms; the ratio, 16ths (0: 16) */
 typedef struct { uint8_t t0, t1, ratio; uint16_t tms; } sy_tm_t;
@@ -78,10 +79,23 @@ typedef struct {
     uint16_t hid, rel_ms;                        /* a held note's handle (0: not held), its release time */
     sy_mv_t mv;                                  /* how it moves (all 0: it does not) */
     sy_tm_t tm;                                  /* its TONE (the waves from W_FM on) */
+    uint8_t bus;                                 /* through the song's EFFECT */
 } sy_ev_t;
 /* the filter and glide of the next note asked for with sfx_fx (the music room sets it, sfx_fx takes it and clears it);
    sfx_hold sets hid, sus, rel the same way */
-static struct { uint8_t fmode, cut, res, fenv, fms8, glms8; int8_t gl; uint8_t sus; uint16_t hid, rel; sy_mv_t mv; sy_tm_t tm; } sy_x;
+static struct { uint8_t fmode, cut, res, fenv, fms8, glms8; int8_t gl; uint8_t sus; uint16_t hid, rel; sy_mv_t mv; sy_tm_t tm; uint8_t bus; } sy_x;
+static uint8_t sy_bus_irq;                       /* the interrupt's next note through the EFFECT (a tune sets it) */
+/* ---- the song's EFFECT (2026-11-29): one bus the notes asked for with sfx_bus / sy_bus go through, then on to the mix
+   (the game's other sounds never do). sy_efx picks it; 0: nothing, the bus straight on (byte for byte as without it) */
+enum { EF_NONE, EF_FLANGE, EF_CHORUS, EF_PHASER, EF_PINGPONG, EF_TAPE, EF_CRUSH, EF_SWEEP, EF_PUMP, EF_VAST, EF_N };
+static volatile uint8_t sy_efx;
+#define SY_EDN 1024u                             /* the EFFECT's delay, each side: 23 ms (FLANGE, CHORUS, TAPE) */
+static int16_t sy_ed[2][SY_EDN] AC_POOL;
+static uint32_t sy_edw, sy_eph, sy_eph2;         /* its write place; the EFFECT's slow wave and a second one (TAPE's flutter) */
+static int32_t sy_est[2][10];                    /* each side's state: PHASER's stages, SWEEP's filter, CRUSH's held sample, TAPE's tone */
+static uint8_t sy_efx_was;
+static void sfx_bus(void) { sy_x.bus = 1; }      /* the next note asked for (sfx_fx, sfx_hold) through the EFFECT */
+static void sy_bus(void) { sy_bus_irq = 1; }     /* the interrupt's next (sy_now_fx, sy_now_hold) */
 static sy_tm_t sy_tm_irq;                        /* the interrupt's next note's TONE (a tune sets it with sy_tone) */
 static void sy_tm_to(sy_tm_t *d, int32_t t0, int32_t t1, int32_t ms, int32_t ratio16)
 {
@@ -124,7 +138,7 @@ static volatile uint32_t sy_t;                   /* samples since power-on */
 #define SY_DLN 16384u                            /* the echo: 0.74 s at half the sample rate */
 static int16_t sy_dl[SY_DLN] AC_POOL;
 static uint32_t sy_dlw;
-static int32_t sy_dllp;
+static int32_t sy_dllp, sy_dllp2;
 static volatile int32_t sy_echo_fb = 115;        /* Q8 */
 static volatile uint32_t sy_echo_len = SY_DLN;   /* the echo's time, in half-rate samples (the music room sets it to the tempo) */
 /* the reverb (the player's song may ask for it): three damped combs and an allpass, at half the sample rate */
@@ -219,6 +233,7 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
         v->tdec = 65536u - 328499u / (uint32_t)imax((int32_t)e->tm.tms, 20);
         v->ratio = e->tm.ratio ? e->tm.ratio : 16u; v->oph = 0; v->ns = 0; v->nz = 0x5A5Au;
     }
+    v->bus = e->bus;
     v->hid = e->hid;
     if (e->hid) {
         v->sus = (int32_t)(((int64_t)v->vol * e->sus) / 255);
@@ -256,8 +271,8 @@ static void sfx_fx(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wa
     e->rsend = (uint8_t)rsend; e->drv = (uint8_t)drv;
     e->fmode = sy_x.fmode; e->cut = sy_x.cut; e->res = sy_x.res; e->fenv = sy_x.fenv; e->fms8 = sy_x.fms8; e->gl = sy_x.gl; e->glms8 = sy_x.glms8;
     e->kind = 0; e->hid = sy_x.hid; e->sus = sy_x.sus; e->rel_ms = sy_x.rel;
-    sy_mv_set(&e->mv, &sy_x.mv); sy_tm_set(&e->tm, &sy_x.tm);
-    sy_x.fmode = 0; sy_x.gl = 0; sy_x.hid = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm);
+    sy_mv_set(&e->mv, &sy_x.mv); sy_tm_set(&e->tm, &sy_x.tm); e->bus = sy_x.bus;
+    sy_x.fmode = 0; sy_x.gl = 0; sy_x.hid = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm); sy_x.bus = 0;
     sy_qw = w + 1u;
 }
 /* a HELD note: it rises over att_ms, falls over dec_ms to sus (0..255 of vol) and stays there until sfx_release(the
@@ -267,7 +282,7 @@ static uint32_t sfx_hold(int32_t note, uint32_t wave, uint32_t vol, uint32_t att
                          uint32_t rel_ms, uint32_t send, int32_t det, int32_t pan, uint32_t rsend, uint32_t drv)
 {
     uint32_t w = sy_qw;
-    if (w - sy_qr >= SY_QN) { sy_x.fmode = 0; sy_x.gl = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm); return 0; }
+    if (w - sy_qr >= SY_QN) { sy_x.fmode = 0; sy_x.gl = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm); sy_x.bus = 0; return 0; }
     if (++sy_hid_next >= 0x8000u) sy_hid_next = 1;   /* (0x8000 and up: the interrupt's own, sy_now_hold) */
     sy_x.hid = sy_hid_next; sy_x.sus = (uint8_t)(sus > 255u ? 255u : sus); sy_x.rel = (uint16_t)(rel_ms > 60000u ? 60000u : rel_ms);
     sfx_fx(note, 0, att_ms + dec_ms, wave, vol, att_ms, send, det, pan, 0, rsend, drv);
@@ -303,6 +318,7 @@ static void sy_now_fx(int32_t note, uint32_t dur_ms, uint32_t wave, uint32_t vol
     e.wave = (uint8_t)wave; e.send = (uint8_t)send; e.sweep = (uint16_t)sweep; e.rsend = (uint8_t)rsend; e.drv = (uint8_t)drv;
     e.fmode = 0; e.gl = 0; e.glms8 = 0; e.kind = 0; e.hid = 0;
     sy_mv_set(&e.mv, &sy_mv_irq); sy_mv_clear(&sy_mv_irq); sy_tm_set(&e.tm, &sy_tm_irq); sy_tm_clear(&sy_tm_irq);
+    e.bus = sy_bus_irq; sy_bus_irq = 0;
     if (e.vol) sy_start(&e);
 }
 static void sy_now(int32_t note, uint32_t dur_ms, uint32_t wave, uint32_t vol, uint32_t att_ms, uint32_t send, int32_t det, int32_t pan, uint32_t sweep)
@@ -320,6 +336,7 @@ static uint32_t sy_now_hold(int32_t note, uint32_t wave, uint32_t vol, uint32_t 
     e.wave = (uint8_t)wave; e.send = (uint8_t)send; e.sweep = 0; e.rsend = (uint8_t)rsend; e.drv = (uint8_t)drv;
     e.fmode = 0; e.gl = 0; e.glms8 = 0; e.kind = 0;
     sy_mv_set(&e.mv, &sy_mv_irq); sy_mv_clear(&sy_mv_irq); sy_tm_set(&e.tm, &sy_tm_irq); sy_tm_clear(&sy_tm_irq);
+    e.bus = sy_bus_irq; sy_bus_irq = 0;
     if (!e.vol) return 0;
     if (++sy_irq_hid < 0x8000u) sy_irq_hid = 0x8000u;
     e.hid = sy_irq_hid; e.sus = (uint8_t)(sus > 255u ? 255u : sus); e.rel_ms = (uint16_t)(rel_ms > 60000u ? 60000u : rel_ms);
@@ -334,6 +351,116 @@ static inline int32_t sy_sine(uint32_t ph)
     ay = y < 0 ? -y : y;
     y += ((((y * ay) >> 15) - y) * 7373) >> 15;
     return y;
+}
+
+/* the song's EFFECT on its bus, a block (32 frames, left and right): its notes as the EFFECT has them, into the mix;
+   VAST sends them on into the reverb too (rvb, mono) */
+static int32_t sy_ed_read(const int16_t *d, int32_t back_q8)   /* the delay, back_q8 / 256 samples ago, between two */
+{
+    int32_t bi = back_q8 >> 8, fr = back_q8 & 255;
+    int32_t a = d[(sy_edw - (uint32_t)bi) & (SY_EDN - 1u)], b = d[(sy_edw - (uint32_t)bi - 1u) & (SY_EDN - 1u)];
+    return a + (((b - a) * fr) >> 8);
+}
+static void sy_efx_block(int32_t *fxm, int32_t *mix, int32_t *rvb)
+{
+    uint32_t kind = sy_efx, i, c;
+    if (kind != sy_efx_was) {                    /* (another EFFECT: what the last one held let go of) */
+        for (c = 0; c < 2u; c++) { for (i = 0; i < SY_EDN; i++) sy_ed[c][i] = 0; for (i = 0; i < 10u; i++) sy_est[c][i] = 0; }
+        sy_efx_was = (uint8_t)kind;
+#ifdef DINGHY_HOST
+        printf("%6u ms  sound: the song's effect now %u\n", fm1_ms, (unsigned)kind);
+#endif
+    }
+    switch (kind) {
+    case EF_FLANGE: case EF_CHORUS: case EF_TAPE: {
+        int32_t dq[2], fb = kind == EF_FLANGE ? 140 : 0;
+        if (kind == EF_FLANGE) {                 /* 0.2 Hz, 0.5 to 4.7 ms, the two sides opposite */
+            sy_eph += 623322u;
+            dq[0] = (115 << 8) + sy_sine(sy_eph) * 92 / 128; dq[1] = (115 << 8) + sy_sine(sy_eph + 0x80000000u) * 92 / 128;
+        } else if (kind == EF_CHORUS) {          /* 0.9 Hz, 9 to 17 ms, a quarter turn apart */
+            sy_eph += 2804949u;
+            dq[0] = (573 << 8) + sy_sine(sy_eph) * 176 / 128; dq[1] = (573 << 8) + sy_sine(sy_eph + 0x40000000u) * 176 / 128;
+        } else {                                 /* TAPE: wow 0.6 Hz and flutter 7 Hz round 6 ms, the same both sides */
+            sy_eph += 1869966u; sy_eph2 += 21816270u;
+            dq[0] = dq[1] = (265 << 8) + sy_sine(sy_eph) * 55 / 128 + sy_sine(sy_eph2) * 6 / 128;
+        }
+        for (i = 0; i < 32u; i++) {
+            for (c = 0; c < 2u; c++) {
+                int32_t x = fxm[2u * i + c], wet = sy_ed_read(sy_ed[c], dq[c]), y;
+                sy_ed[c][sy_edw] = (int16_t)iclamp(x + ((wet * fb) >> 8), -32000, 32000);
+                if (kind == EF_TAPE) {           /* all wet, the highs a little worn */
+                    sy_est[c][0] += ((wet - sy_est[c][0]) * 22000) >> 15;
+                    y = sy_est[c][0];
+                } else y = ((x + wet) * 3) >> 2;
+                mix[2u * i + c] += y;
+            }
+            sy_edw = (sy_edw + 1u) & (SY_EDN - 1u);
+        }
+        return;
+    }
+    case EF_PHASER: {                            /* four all-pass stages each side, swept 0.35 Hz, fed back a little */
+        int32_t am[2];
+        sy_eph += 1090813u;
+        /* (each stage y = a (x - y') + x', a = -c: its turn of phase at about 300 Hz for c 0.96, 3 kHz for c 0.64) */
+        am[0] = -(21000 + (((sy_sine(sy_eph) + 32768) * 10400) >> 16));
+        am[1] = -(21000 + (((sy_sine(sy_eph + 0x40000000u) + 32768) * 10400) >> 16));
+        for (i = 0; i < 32u; i++)
+            for (c = 0; c < 2u; c++) {
+                int32_t *s_ = sy_est[c], x = fxm[2u * i + c], y = x + ((s_[8] * 115) >> 8), j;
+                for (j = 0; j < 4; j++) {        /* y = a (x - y') + x' */
+                    int32_t o = ((am[c] * (y - s_[2 * j + 1])) >> 15) + s_[2 * j];
+                    s_[2 * j] = y; s_[2 * j + 1] = o = iclamp(o, -60000, 60000); y = o;
+                }
+                s_[8] = y;
+                mix[2u * i + c] += ((x + y) * 5) >> 3;   /* (back to about the note's own level) */
+            }
+        return;
+    }
+    case EF_CRUSH:                               /* every fourth sample held, in steps of 256 (a song's notes are a few
+                                                    thousand: a handful of steps each, rough but there) */
+        for (i = 0; i < 32u; i++)
+            for (c = 0; c < 2u; c++) {
+                if (!(i & 3u)) sy_est[c][0] = (fxm[2u * i + c] + 128) & ~0xFF;
+                mix[2u * i + c] += sy_est[c][0];
+            }
+        return;
+    case EF_SWEEP: {                             /* a resonant low-pass opening and closing once a bar, with the clock */
+        uint32_t bp = ((tr_tick % TICKS_BAR) << 24) / TICKS_BAR << 8;
+        int32_t cn = (50 << 8) + ((32768 - sy_sine(bp + 0x40000000u)) * 54 >> 8), ff;
+        ff = (int32_t)(((uint64_t)sy_inc(cn >> 8, ((cn & 255) * 100) >> 8) * 205887u) >> 32);
+        if (ff > 24000) ff = 24000;
+        for (i = 0; i < 32u; i++)
+            for (c = 0; c < 2u; c++) {
+                int32_t *s_ = sy_est[c], x = fxm[2u * i + c];
+                s_[0] += (ff * s_[1]) >> 15; s_[0] = iclamp(s_[0], -60000, 60000);
+                s_[1] += (int32_t)(((int64_t)ff * (x - s_[0] - ((20500 * s_[1]) >> 15))) >> 15); s_[1] = iclamp(s_[1], -60000, 60000);
+                mix[2u * i + c] += s_[0];
+            }
+        return;
+    }
+    case EF_PUMP: {                              /* down to a quarter on each beat, back up over its first 40 ticks */
+        uint32_t bt = tr_tick % TICKS_BEAT;
+        int32_t want = 8192 + 24576 * (int32_t)imin((int32_t)bt, 40) / 40, g;
+        if (bt < 2u) sy_est[0][0] = want;        /* (the beat: down at once) */
+        sy_est[0][0] += (want - sy_est[0][0]) >> 2;
+        g = sy_est[0][0];
+        for (i = 0; i < 64u; i++) mix[i] += (int32_t)(((int64_t)fxm[i] * g) >> 15);
+        return;
+    }
+    case EF_VAST: {                              /* the notes as they are, and into a reverb that barely dies (take_bus) */
+        int32_t any = 0;
+        for (i = 0; i < 32u; i++) {
+            int32_t m = (fxm[2u * i] + fxm[2u * i + 1u]) >> 3;
+            rvb[i] += m; any |= m;
+            mix[2u * i] += fxm[2u * i]; mix[2u * i + 1u] += fxm[2u * i + 1u];
+        }
+        if (any) sy_rv_live = sy_rv_hold;
+        return;
+    }
+    default:                                     /* none (and PING-PONG, the echo's own): straight on */
+        for (i = 0; i < 64u; i++) mix[i] += fxm[i];
+        return;
+    }
 }
 
 static void mus_tick(uint32_t tick);             /* ac_music.h: the tunes */
@@ -354,9 +481,9 @@ static void arcave_audio(int32_t *out, uint32_t n)
     uint32_t b, i, v;
     while (sy_qr != sy_qw && sy_npend < SY_PN) sy_pend[sy_npend++] = sy_q[sy_qr++ % SY_QN];
     for (b = 0; b < n; b += 32u) {
-        int32_t mix[64], snd[32], rvb[32];
+        int32_t mix[64], snd[32], rvb[32], fxm[64];
         uint32_t t = sy_t, k, f0, f1;
-        for (i = 0; i < 64u; i++) mix[i] = 0;
+        for (i = 0; i < 64u; i++) mix[i] = fxm[i] = 0;
         for (i = 0; i < 32u; i++) snd[i] = rvb[i] = 0;
         /* the clock: at most one tick a block (tempos to 300) */
         {
@@ -388,6 +515,7 @@ static void arcave_audio(int32_t *out, uint32_t n)
         for (v = 0; v < SY_NV; v++) {
             sy_voice_t *o = &sy_v[v];
             uint32_t ph, inc, pw = 0x80000000u, tk0 = 0, tk1 = 0, tk2 = 0, mi[6];
+            int32_t *mx = o->bus ? fxm : mix;
             int32_t a, gl, gr, sd, rs, dr, ff = 0, fq = 0, flp = 0, fbp = 0, mvl = 0, sqdc = 0, mv = 0;
             if (!o->on) continue;
             if (o->stage == 0u) { o->amp += o->att; if (o->amp >= o->vol) { o->amp = o->vol; o->stage = o->hid ? 3u : 1u; } }
@@ -521,14 +649,15 @@ static void arcave_audio(int32_t *out, uint32_t n)
                 }
                 if (dr) { s = (s * dr) >> 8; if (s > 30000) s = 30000; else if (s < -30000) s = -30000; }   /* driven into a clip */
                 s = (s * a) >> 15;
-                mix[2u * i] += (s * gl) >> 8;
-                mix[2u * i + 1u] += (s * gr) >> 8;
+                mx[2u * i] += (s * gl) >> 8;
+                mx[2u * i + 1u] += (s * gr) >> 8;
                 snd[i] += (s * sd) >> 8;
                 rvb[i] += (s * rs) >> 8;
             }
             o->ph = ph;
             if (o->fmode) { o->lp = flp; o->bp = fbp; }
         }
+        sy_efx_block(fxm, mix, rvb);             /* the song's EFFECT on its notes */
         /* the cave's hum: two low sines a hair apart and a fifth that comes and goes */
         sy_drone += iclamp(sy_drone_want - sy_drone, -1, 1);
         sy_lfo += 2600u * 32u;                   /* about 0.06 Hz */
@@ -568,8 +697,15 @@ static void arcave_audio(int32_t *out, uint32_t n)
             sy_dllp += ((o - sy_dllp) * 13000) >> 15;
             sy_dl[sy_dlw] = (int16_t)iclamp(in_ + ((sy_dllp * sy_echo_fb) >> 8), -32000, 32000);
             if (++sy_dlw >= sy_echo_len) sy_dlw = 0;
-            mix[2u * i] += sy_dllp; mix[2u * i + 1u] += sy_dllp;
-            mix[2u * i + 2u] += sy_dllp; mix[2u * i + 3u] += sy_dllp;
+            if (sy_efx == EF_PINGPONG) {         /* PING-PONG: the echo left, and at half its time right: side to side */
+                int32_t h = sy_dl[(sy_dlw + sy_echo_len - sy_echo_len / 2u) % sy_echo_len];
+                sy_dllp2 += ((h - sy_dllp2) * 13000) >> 15;
+                mix[2u * i] += sy_dllp; mix[2u * i + 1u] += sy_dllp2;
+                mix[2u * i + 2u] += sy_dllp; mix[2u * i + 3u] += sy_dllp2;
+            } else {
+                mix[2u * i] += sy_dllp; mix[2u * i + 1u] += sy_dllp;
+                mix[2u * i + 2u] += sy_dllp; mix[2u * i + 3u] += sy_dllp;
+            }
         }
         if (sy_rv_live > 0) {                    /* the reverb */
             static const uint16_t LEN[4] = {RV_L0, RV_L1, RV_L2, RV_LA}, OFF[4] = {0, RV_L0, RV_L0 + RV_L1, RV_L0 + RV_L1 + RV_L2};
