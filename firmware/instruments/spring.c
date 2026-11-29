@@ -240,6 +240,9 @@ static void spg_voice(void *wv, mi_ctx_t *c, const mi_api_t *a, int voice, int32
 {
     int32_t n = a->note(deg);
     (void)wv; (void)c;
+#ifdef AC_TEST_API2                              /* (tests: MI_API 2's calls, an FM bell swaying with every voice) */
+    a->tone(190, 30, 500, 56); a->move(55, 0, 25, 0, 0, 0); a->vo(n + 24, 0, 400, MIW_FM, 2400, 2, 0, 0);
+#endif
     switch (voice) {
     case SPV_PEBBLE:                             /* a plip: a high sine that falls into its note, and a tick */
         a->glide(12 + qual, 30); a->vo(n + 36, 0, 50 + size * 10, MM_SINE, 2600, 0, 0, 0);
@@ -485,8 +488,14 @@ static const mi_step_t SPG_STEPS[6] = {
 };
 static const mi_topic_t SPG_TOPICS[6] = {{"VENTS AND HEAT", 0, 1}, {"DEPTH", 1, 1}, {"CURRENT AND FIZZ", 2, 1}, {"LILY PADS", 3, 1}, {"SEQ: THE FROG", 4, 1}, {"THE KEYS", 5, 1}};
 
+/* the MI_API it needs: 1 (none of 2's calls; the same bytes as before there was a 2). (tests: AC_TEST_API2 says which) */
+#ifdef AC_TEST_API2
+#define SPG_API AC_TEST_API2
+#else
+#define SPG_API 1u
+#endif
 MI_INSTRUMENT(spring) = {
-    MI_MAGIC, MI_API, sizeof(spg_t), 16, 1, 0, 0,   /* its number (16 is THE SPRING), its version */
+    MI_MAGIC, SPG_API, sizeof(spg_t), 16, 1, 0, 0,   /* its number (16 is THE SPRING), its version */
     "THE SPRING", "SPRING", "SP",
     {"HEAT", "DEPTH", "CURRENT", "FIZZ"}, {8, 8, 8, 8}, {4, 3, 4, 0}, {0, 0, 1, 0},
     "LILY PADS", 4, 0, SPK_N, 4,

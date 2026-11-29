@@ -34,7 +34,8 @@
 #define MI_H
 #include "mm.h"                                  /* (colours, waves, the file's first twenty bytes) */
 
-#define MI_API 1u
+#define MI_API 2u                                /* 2 (2026-11-29): a->tone, a->move and the waves MIW_FM on (an
+                                                    instrument that needs none of them says 1 and runs on more firmwares) */
 #define MI_MAGIC 0x534E494Du                     /* "MINS", the first word of an instrument */
 #define MI_NSLOT 4u                              /* a slot a place of the room */
 #define MI_STATE_MAX 2048u                       /* the most RAM an instrument may ask for */
@@ -60,6 +61,22 @@ enum { MIC_OWN = MMC_N, MIC_STEM, MIC_ROCK, MIC_N };   /* c->col[]: mm.h's, then
 enum { MIS_CLICK, MIS_CRYSTAL, MIS_CRACK, MIS_ACID, MIS_SLIDE, MIS_MOSS, MIS_OOZE, MIS_POD, MIS_NUT, MIS_BELL, MIS_GOURD,
        MIS_HUSK, MIS_SALT, MIS_OPAL, MIS_SHARD, MIS_N };
 enum { MI_HAT = 5, MI_NOISE = 4 };               /* waves besides mm.h's four: a hiss with a ring to it, plain noise */
+/* (MI_API 2) more waves for a->vo, each with a TONE (a->tone): an instrument whose header says MI_API 1 hears a sine */
+enum { MIW_FM = 6, MIW_PD, MIW_SYNC, MIW_RING, MIW_FOLD, MIW_SUB, MIW_NES, MIW_METAL, MIW_CRACK, MIW_STRING, MIW_PIPE,
+       MIW_VOICE, MIW_SWARM };
+/*   MIW_FM     a sine whose phase a second sine sways: TONE how far (bells, keys); tone's ratio16 the second's pitch
+     MIW_PD     a sine whose cycle is bent: TONE 0 a sine .. 255 nearly a saw (plucks, reeds)
+     MIW_SYNC   a saw restarted each cycle of the note: TONE how much faster it runs (the sync's tearing edge)
+     MIW_RING   a sine times a second sine at the ratio: TONE how much of the product (clangs)
+     MIW_FOLD   a sine driven up and folded back at the top: TONE how far (hollow, buzzy)
+     MIW_SUB    a saw with a square an octave under it: TONE how loud the square
+     MIW_NES    noise from a short loop of bits, clocked by the note (the old consoles' metallic noise)
+     MIW_METAL  six squares at clashing ratios (a cymbal's or a cowbell's ring; best through a->flt's band-pass)
+     MIW_CRACK  crackle: clicks at random, TONE how many
+     MIW_STRING a plucked string: TONE how bright. MIW_PIPE a reed pipe: TONE how much breath (six of these two sound at
+                once in the whole FM-1: a seventh takes the oldest's place)
+     MIW_VOICE  a voice's buzz: TONE the vowel, A E I O U at 0, 64, 128, 192, 255
+     MIW_SWARM  five saws a little apart: TONE how far */
 #define MI_SILENT 255                            /* h->ksnd[kind]: a part of that kind makes no sound when struck */
 /* a->icon: what the lesson's hand points at */
 enum { MII_NONE, MII_K1, MII_K2, MII_K3, MII_K4, MII_SELECT, MII_PRESETS, MII_ALGO, MII_LOW, MII_TOP, MII_BTN = 16 };   /* MII_BTN + MMB_... */
@@ -113,6 +130,14 @@ typedef struct mi_api {
     void (*scatter)(void);
     void (*layout)(int n);                       /* a ready-made layout, as ALGORITHM picks it (0: the player's own) */
     void (*changed)(void);                       /* c->r->p was written by hand: the world is set up again (init) */
+    /* (MI_API 2) in h->voice only, on the next vo, as flt and glide are */
+    void (*tone)(int32_t t0, int32_t t1, int32_t ms, int32_t ratio16);   /* a MIW_ wave's TONE, 0..255: t0 at the start,
+                                                    settling on t1 over about ms (0: it stays at t0); ratio16 MIW_FM's or
+                                                    MIW_RING's second pitch, sixteenths of the note's (0: the same) */
+    void (*move)(int32_t rate, int32_t del_ms, int32_t vib, int32_t trem, int32_t filt, int32_t pwm);   /* it sways, at
+                                                    rate tenths of a hertz (55: 5.5 Hz), coming in after del_ms: its pitch
+                                                    vib cents (up to 100), its level trem 0..255, flt's cutoff filt
+                                                    semitones (up to 48), a square's width pwm 0..255 */
 } mi_api_t;
 
 typedef struct { uint16_t ms; const char *tx[7]; void *rsv; } mi_step_t;   /* a step of the lesson: how long, its caption in each language (0: the English) */

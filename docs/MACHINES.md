@@ -175,6 +175,13 @@ instrument the same controls and keeps, saves and shares its layout and its laws
 - **its sounds**: `voice`, up to sixteen of its own, each built from `a->vo` (an oscillator), `a->flt` and `a->glide`,
   or one of the firmware's with `a->std`. `ksnd[kind]` says which voice a part of each kind makes when it is struck
   (`a->strike(part, vel)`: its flash, its sound, onto the loop when REC is on); `a->hit` plays a voice that is no part's
+  - **MI_API 2** (2026-11-29) adds the firmware's newer sound engine to a voice: the waves `MIW_FM` to `MIW_SWARM`
+    for `a->vo` (FM, phase distortion, sync, ring, fold, sub, console noise, metal, crackle, a plucked string, a reed
+    pipe, a voice's vowels, five saws), `a->tone(t0, t1, ms, ratio16)` for their TONE on the next `vo`, and
+    `a->move(rate, del_ms, vib, trem, filt, pwm)` for vibrato, tremolo, a swaying filter or a square's width on the next
+    `vo`. An instrument that uses any of them says `MI_API` (2) in its header and runs only on firmware with MI_API 2 or
+    more; one that uses none says 1 and runs everywhere (THE SPRING says 1). A file that says 1 and asks for an `MIW_`
+    wave hears a sine, as it would on an older firmware
 - **its lesson**: steps (a caption in seven languages each, 0 for the English), one function that plays the instrument
   while a step is up, and the topics HOME held lists
 

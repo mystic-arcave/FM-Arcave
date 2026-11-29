@@ -9,6 +9,7 @@
  * not run anything loaded again until it has been switched off and on. */
 _Static_assert(SK_N == MIS_N && SK_NONE == MI_SILENT && W_HAT == MI_HAT && W_NOISE == MI_NOISE, "mi.h: the sounds");
 _Static_assert(RTI_TOP == MII_TOP && RTI_BTN == MII_BTN && TICKS_STEP == MI_TICKS_STEP && L_N == 7, "mi.h: the lesson's hand, the clock, the languages");
+_Static_assert(W_FM == MIW_FM && W_SWARM == MIW_SWARM && MI_API >= 2u, "mi.h: the waves of MI_API 2");
 _Static_assert(sizeof(rt_step_t) == sizeof(mi_step_t) && __builtin_offsetof(rt_step_t, tx) == __builtin_offsetof(mi_step_t, tx), "mi.h: a step of a lesson");
 
 static uint8_t mi_state[MI_NSLOT][MI_STATE_MAX];
@@ -27,8 +28,11 @@ static int mih_cross(uint32_t per, uint32_t off, uint32_t *idx) { return per ? r
 static int32_t mih_note(int32_t deg) { return rm_note(mi_cur, deg); }
 static void mih_vo(int32_t note, uint32_t delay, int32_t dur, int wave, int32_t vol, int32_t att, int32_t det, int32_t pan)
 {
-    if (mi_voicing) rvo(iclamp(note, 0, 127), delay > 2000u ? 2000u : delay, iclamp(dur, 1, 8000), wave >= 0 && wave <= W_HAT ? wave : W_SINE, iclamp(vol, 0, 8000), iclamp(att, 0, 2000), det, pan);
+    int top = mb.ih[mi_cur] && mb.ih[mi_cur]->api >= 2u ? W_SWARM : W_HAT;   /* (one built for MI_API 1: as ever) */
+    if (mi_voicing) rvo(iclamp(note, 0, 127), delay > 2000u ? 2000u : delay, iclamp(dur, 1, 8000), wave >= 0 && wave <= top ? wave : W_SINE, iclamp(vol, 0, 8000), iclamp(att, 0, 2000), det, pan);
 }
+static void mih_tone(int32_t t0, int32_t t1, int32_t ms, int32_t ratio16) { if (mi_voicing) sfx_tone(t0, t1, ms, ratio16); }
+static void mih_move(int32_t rate, int32_t del, int32_t vib, int32_t trem, int32_t filt, int32_t pwm) { if (mi_voicing) sfx_move(rate, del, vib, trem, filt, pwm); }
 static void mih_flt(int mode, int32_t cut, int32_t res, int32_t fenv, int32_t ms) { if (mi_voicing) rflt(mode == 2 ? 2 : 1, cut, res, fenv, ms); }
 static void mih_glide(int32_t semis, int32_t ms) { if (mi_voicing) sfx_glide(semis, ms); }
 static void mih_std(int32_t kind, int32_t deg, int32_t vel, int32_t size, int32_t qual) { if (mi_voicing && kind >= 0 && kind < SK_N) rm_std(mi_cur, (int)kind, deg, vel, iclamp(size, 0, 7), iclamp(qual, 0, 7)); }
@@ -50,6 +54,7 @@ static const mi_api_t MI_HOST = {
     mih_strike, mih_hit, mih_cross, mih_note, rm_note_name, snd_ui,
     mih_vo, mih_flt, mih_glide, mih_std,
     mih_icon, mih_label, mih_open, mih_scatter, mih_layout, mih_changed,
+    mih_tone, mih_move,                          /* (MI_API 2) */
 };
 
 /* this moment, for place j's instrument */
@@ -109,6 +114,8 @@ static void mi_voice(int inst, int voice, int32_t deg, int32_t vel, int32_t size
     mi_voicing++;
     h->voice(w, c, &MI_HOST, voice, deg, vel, size, qual);
     mi_voicing--;
+    sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm);   /* (a tone or move no vo took, or one a quiet vo dropped: not on to the
+                                                    next sound of anyone's) */
     MI_OUT();
 }
 /* as it stands in the room, at (x, fy) on the floor (ac_hall.h) */

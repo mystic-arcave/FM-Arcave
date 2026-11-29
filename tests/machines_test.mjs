@@ -253,7 +253,7 @@ const gk = rk(F, 1).k;
 if (rk(F, 1).nkind !== 5 || gk === g0) fail("THE GEODE in its place, KNOB 1 turned: " + JSON.stringify(rk(F, 1)));
 F.ex.web_save_now();
 info = await open(F);
-if (info.nplace !== 4 || info.iapi !== 1 || info.places.map((s) => s.title).join() !== "ROOTS,THE GEODE,MUSHROOM RACK,CRYSTAL SEAM" || info.places.some((s) => s.loaded || s.st !== ST.EMPTY))
+if (info.nplace !== 4 || info.iapi !== 2 || info.places.map((s) => s.title).join() !== "ROOTS,THE GEODE,MUSHROOM RACK,CRYSTAL SEAM" || info.places.some((s) => s.loaded || s.st !== ST.EMPTY))
   fail("a new FM-1's music room: " + JSON.stringify(info.places));
 if (fits(spring, info, false) || !/no code/.test(fits(spring, info, true))) fail("fits(): the browser game's copy of an instrument");
 r = await settle(link.loadPlace(1, spring), "loading THE SPRING");
@@ -321,7 +321,7 @@ r = await settle(link.choosePlace(1, true), "the loaded instrument again");
 if (r !== 0 || link.info.places[1].title !== "THE SPRING") fail("THE SPRING was not put back");
 r = await settle(link.loadPlace(2, caps), "a machine sent to a place of the room");
 if (r !== 2 || link.info.places[2].title !== "MUSHROOM RACK" || link.info.places[2].loaded) fail("a machine was taken for an instrument: answer " + r);
-const newerI = parseFile(file(inst(16, 2)));
+const newerI = parseFile(file(inst(16, 3)));   // (MI_API 2 since 2026-11-29: 3 is newer)
 if (!/newer FM-ARCAVE/.test(fits(newerI, link.info, false))) fail("fits(): an instrument for a newer firmware");
 r = await settle(link.loadPlace(2, newerI), "an instrument for a newer firmware");
 if (r !== 4 || link.info.places[2].st !== ST.OTHER || link.info.places[2].title !== "MUSHROOM RACK") fail("an instrument for a newer firmware: answer " + r);

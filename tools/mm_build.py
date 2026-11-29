@@ -108,9 +108,9 @@ def build_one(kind, name, mid, title, ver):
     if len(m) != len(b) or len(b) % 4:
         raise SystemExit(f"{kind} {name}: linked elsewhere it is {len(m)} B, not {len(b)}")
     api, state, hid, hver = struct.unpack_from("<HHHH", b, 4)
-    if api != API or hid != mid or hver != ver or not 0 < state <= STATE_MAX:
+    if not 0 < api <= API or hid != mid or hver != ver or not 0 < state <= STATE_MAX:
         raise SystemExit(f"{kind} {name}: its header says API {api}, number {hid}, version {hver}, {state} B of RAM; "
-                         f"the catalogue (tools/mm_build.py) says number {mid}, version {ver}; API {API}, RAM up to {STATE_MAX}")
+                         f"the catalogue (tools/mm_build.py) says number {mid}, version {ver}; API 1 to {API}, RAM up to {STATE_MAX}")
     rel, at = [], 0
     for i in range(len(b)):
         if i < at or b[i] == m[i]:
