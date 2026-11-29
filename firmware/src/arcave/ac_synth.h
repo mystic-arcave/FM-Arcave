@@ -12,7 +12,18 @@
  * place from it, so two FM-1s whose clocks agree (ac_sync.h) play in step whatever tune or scene each is in. */
 
 #define SY_NV 22
-enum { W_SINE, W_TRI, W_SQUARE, W_SAW, W_NOISE, W_HAT };
+enum { W_SINE, W_TRI, W_SQUARE, W_SAW, W_NOISE, W_HAT,
+       /* (2026-11-28) waves with a TONE (sfx_tone: 0..255, from where it starts to where it settles):
+          W_FM    a sine whose phase a second sine sways: TONE how far (bright bells, keys), the ratio its pitch to the note's
+          W_PD    phase distortion: a sine whose cycle is bent, 0 a sine, 255 nearly a saw (plucks, reeds)
+          W_SYNC  a saw restarted each cycle of the note: TONE how much faster it runs (1 to 5 times), the sync's tearing edge
+          W_RING  a sine times a second sine at the ratio: TONE how much of the product (clangs, bells out of tune)
+          W_FOLD  a sine driven up to 9 times over and folded back at the top (rich, hollow, buzzy)
+          W_SUB   a saw with a square an octave under it: TONE how loud the square
+          W_NES   noise from a short loop of bits, clocked by the note (the old consoles' metallic noise)
+          W_METAL six squares at clashing ratios (a cymbal's or a cowbell's ring; best through a band-pass)
+          W_CRACK crackle: clicks at random, TONE how many */
+       W_FM, W_PD, W_SYNC, W_RING, W_FOLD, W_SUB, W_NES, W_METAL, W_CRACK };
 typedef struct {
     uint32_t ph, inc;
     int32_t amp, vol, att;                       /* Q23: the level now, its peak, the attack's step a block */
@@ -35,7 +46,16 @@ typedef struct {
     int32_t mg;
     uint16_t mdel;
     uint8_t vib, trem, filt, pwm;                /* (all 0: no movement, and nothing done) */
+    /* the waves with a TONE (W_FM and on): it goes from where it starts to tmt, amp-like (tm = tmt + (tm - tmt) * tdec);
+       a second phase (the FM's, the ring's, the sync's, the sub's; the crackle's smear), a count of samples (METAL), the
+       bits of W_NES */
+    int32_t tm, tmt;                             /* Q8 of 0..255 */
+    uint32_t tdec, oph, ns;
+    uint16_t nz;
+    uint8_t ratio;                               /* the second sine's pitch to the note's, 16ths (16: the same) */
 } sy_voice_t;
+/* a TONE (sfx_tone): where it starts and settles, 0..255; the time it takes, ms; the ratio, 16ths (0: 16) */
+typedef struct { uint8_t t0, t1, ratio; uint16_t tms; } sy_tm_t;
 /* how a note moves (sfx_move): the wave's rate in 0.1 Hz; the wait before it starts, 10 ms units; vibrato, cents either
    way; tremolo 0..255 (255: down to nothing at its trough); the filter's cutoff, semitones either way; a square's width,
    0..255 (255: from about 5% to 95%) */
@@ -57,10 +77,23 @@ typedef struct {
     uint8_t sus;                                 /* a held note: its sustain level, 0..255 of vol */
     uint16_t hid, rel_ms;                        /* a held note's handle (0: not held), its release time */
     sy_mv_t mv;                                  /* how it moves (all 0: it does not) */
+    sy_tm_t tm;                                  /* its TONE (the waves from W_FM on) */
 } sy_ev_t;
 /* the filter and glide of the next note asked for with sfx_fx (the music room sets it, sfx_fx takes it and clears it);
    sfx_hold sets hid, sus, rel the same way */
-static struct { uint8_t fmode, cut, res, fenv, fms8, glms8; int8_t gl; uint8_t sus; uint16_t hid, rel; sy_mv_t mv; } sy_x;
+static struct { uint8_t fmode, cut, res, fenv, fms8, glms8; int8_t gl; uint8_t sus; uint16_t hid, rel; sy_mv_t mv; sy_tm_t tm; } sy_x;
+static sy_tm_t sy_tm_irq;                        /* the interrupt's next note's TONE (a tune sets it with sy_tone) */
+static void sy_tm_to(sy_tm_t *d, int32_t t0, int32_t t1, int32_t ms, int32_t ratio16)
+{
+    d->t0 = (uint8_t)iclamp(t0, 0, 255); d->t1 = (uint8_t)iclamp(t1, 0, 255); d->tms = (uint16_t)iclamp(ms, 0, 20000);
+    d->ratio = (uint8_t)iclamp(ratio16, 0, 255);
+}
+static void sy_tm_set(sy_tm_t *d, const sy_tm_t *s) { d->t0 = s->t0; d->t1 = s->t1; d->ratio = s->ratio; d->tms = s->tms; }
+static void sy_tm_clear(sy_tm_t *d) { d->t0 = d->t1 = d->ratio = 0; d->tms = 0; }
+/* the TONE of the next note asked for with sfx_fx or sfx_hold (a wave from W_FM on): it starts at t0 and settles on t1
+   over about ms (0: stays at t0); ratio16, the FM's or the ring's second pitch, 16ths of the note's (0: the same) */
+static void sfx_tone(int32_t t0, int32_t t1, int32_t ms, int32_t ratio16) { sy_tm_to(&sy_x.tm, t0, t1, ms, ratio16); }
+static void sy_tone(int32_t t0, int32_t t1, int32_t ms, int32_t ratio16) { sy_tm_to(&sy_tm_irq, t0, t1, ms, ratio16); }
 static sy_mv_t sy_mv_irq;                        /* the same for the interrupt's next sy_now_fx or sy_now_hold (a tune sets it) */
 /* how the next note asked for with sfx_fx or sfx_hold moves: rate in 0.1 Hz (55: 5.5 Hz), del_ms before it starts,
    vibrato in cents, tremolo 0..255, the filter's cutoff in semitones (a note with sfx_filter), a square's width 0..255 */
@@ -148,7 +181,8 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
     }
     v = &sy_v[pick];
     v->inc = sy_inc(e->note, e->det);
-    v->ph = e->wave == W_SINE ? 0u : 0x40000000u;
+    v->ph = e->wave == W_SINE || (e->wave >= W_FM && e->wave <= W_FOLD) ? 0u : 0x40000000u;   /* (FM: both phases from 0, so
+                                                    a ratio that puts a sideband at 0 Hz leaves nothing there) */
     v->vol = (int32_t)e->vol << 8;
     blocks = ((int32_t)e->att_ms * 441) / 320;   /* 32-sample blocks in the attack */
     v->att = blocks > 0 ? imax(v->vol / blocks, 1) : v->vol;
@@ -179,6 +213,11 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
         v->mph = (uint32_t)pick * 0x2F000000u;   /* (voices side by side, a chorus's copies, sway out of step) */
         v->mdel = (uint16_t)((uint32_t)e->mv.del * 441u / 32u);
         v->mg = v->mdel ? 0 : 65536;
+    }
+    if (e->wave >= W_FM) {
+        v->tm = (int32_t)e->tm.t0 << 8; v->tmt = e->tm.tms ? (int32_t)e->tm.t1 << 8 : v->tm;
+        v->tdec = 65536u - 328499u / (uint32_t)imax((int32_t)e->tm.tms, 20);
+        v->ratio = e->tm.ratio ? e->tm.ratio : 16u; v->oph = 0; v->ns = 0; v->nz = 0x5A5Au;
     }
     v->hid = e->hid;
     if (e->hid) {
@@ -217,8 +256,8 @@ static void sfx_fx(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wa
     e->rsend = (uint8_t)rsend; e->drv = (uint8_t)drv;
     e->fmode = sy_x.fmode; e->cut = sy_x.cut; e->res = sy_x.res; e->fenv = sy_x.fenv; e->fms8 = sy_x.fms8; e->gl = sy_x.gl; e->glms8 = sy_x.glms8;
     e->kind = 0; e->hid = sy_x.hid; e->sus = sy_x.sus; e->rel_ms = sy_x.rel;
-    sy_mv_set(&e->mv, &sy_x.mv);
-    sy_x.fmode = 0; sy_x.gl = 0; sy_x.hid = 0; sy_mv_clear(&sy_x.mv);
+    sy_mv_set(&e->mv, &sy_x.mv); sy_tm_set(&e->tm, &sy_x.tm);
+    sy_x.fmode = 0; sy_x.gl = 0; sy_x.hid = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm);
     sy_qw = w + 1u;
 }
 /* a HELD note: it rises over att_ms, falls over dec_ms to sus (0..255 of vol) and stays there until sfx_release(the
@@ -228,7 +267,7 @@ static uint32_t sfx_hold(int32_t note, uint32_t wave, uint32_t vol, uint32_t att
                          uint32_t rel_ms, uint32_t send, int32_t det, int32_t pan, uint32_t rsend, uint32_t drv)
 {
     uint32_t w = sy_qw;
-    if (w - sy_qr >= SY_QN) { sy_x.fmode = 0; sy_x.gl = 0; sy_mv_clear(&sy_x.mv); return 0; }
+    if (w - sy_qr >= SY_QN) { sy_x.fmode = 0; sy_x.gl = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm); return 0; }
     if (++sy_hid_next >= 0x8000u) sy_hid_next = 1;   /* (0x8000 and up: the interrupt's own, sy_now_hold) */
     sy_x.hid = sy_hid_next; sy_x.sus = (uint8_t)(sus > 255u ? 255u : sus); sy_x.rel = (uint16_t)(rel_ms > 60000u ? 60000u : rel_ms);
     sfx_fx(note, 0, att_ms + dec_ms, wave, vol, att_ms, send, det, pan, 0, rsend, drv);
@@ -263,7 +302,7 @@ static void sy_now_fx(int32_t note, uint32_t dur_ms, uint32_t wave, uint32_t vol
     e.vol = (uint16_t)((vol * (uint32_t)sy_music) >> 8); e.att_ms = (uint16_t)att_ms; e.dur_ms = (uint16_t)dur_ms;
     e.wave = (uint8_t)wave; e.send = (uint8_t)send; e.sweep = (uint16_t)sweep; e.rsend = (uint8_t)rsend; e.drv = (uint8_t)drv;
     e.fmode = 0; e.gl = 0; e.glms8 = 0; e.kind = 0; e.hid = 0;
-    sy_mv_set(&e.mv, &sy_mv_irq); sy_mv_clear(&sy_mv_irq);
+    sy_mv_set(&e.mv, &sy_mv_irq); sy_mv_clear(&sy_mv_irq); sy_tm_set(&e.tm, &sy_tm_irq); sy_tm_clear(&sy_tm_irq);
     if (e.vol) sy_start(&e);
 }
 static void sy_now(int32_t note, uint32_t dur_ms, uint32_t wave, uint32_t vol, uint32_t att_ms, uint32_t send, int32_t det, int32_t pan, uint32_t sweep)
@@ -280,7 +319,7 @@ static uint32_t sy_now_hold(int32_t note, uint32_t wave, uint32_t vol, uint32_t 
     e.vol = (uint16_t)((vol * (uint32_t)sy_music) >> 8); e.att_ms = (uint16_t)att_ms; e.dur_ms = (uint16_t)(att_ms + dec_ms);
     e.wave = (uint8_t)wave; e.send = (uint8_t)send; e.sweep = 0; e.rsend = (uint8_t)rsend; e.drv = (uint8_t)drv;
     e.fmode = 0; e.gl = 0; e.glms8 = 0; e.kind = 0;
-    sy_mv_set(&e.mv, &sy_mv_irq); sy_mv_clear(&sy_mv_irq);
+    sy_mv_set(&e.mv, &sy_mv_irq); sy_mv_clear(&sy_mv_irq); sy_tm_set(&e.tm, &sy_tm_irq); sy_tm_clear(&sy_tm_irq);
     if (!e.vol) return 0;
     if (++sy_irq_hid < 0x8000u) sy_irq_hid = 0x8000u;
     e.hid = sy_irq_hid; e.sus = (uint8_t)(sus > 255u ? 255u : sus); e.rel_ms = (uint16_t)(rel_ms > 60000u ? 60000u : rel_ms);
@@ -348,7 +387,7 @@ static void arcave_audio(int32_t *out, uint32_t n)
         sy_music += (sy_music_want - sy_music) > 0 ? imin(4, sy_music_want - sy_music) : imax(-4, sy_music_want - sy_music);
         for (v = 0; v < SY_NV; v++) {
             sy_voice_t *o = &sy_v[v];
-            uint32_t ph, inc, pw = 0x80000000u;
+            uint32_t ph, inc, pw = 0x80000000u, tk0 = 0, tk1 = 0, tk2 = 0, mi[6];
             int32_t a, gl, gr, sd, rs, dr, ff = 0, fq = 0, flp = 0, fbp = 0, mvl = 0, sqdc = 0, mv = 0;
             if (!o->on) continue;
             if (o->stage == 0u) { o->amp += o->att; if (o->amp >= o->vol) { o->amp = o->vol; o->stage = o->hid ? 3u : 1u; } }
@@ -386,6 +425,27 @@ static void arcave_audio(int32_t *out, uint32_t n)
                 }
             }
             if (rs) sy_rv_live = sy_rv_hold;     /* (three seconds after its last note, longer for a long reverb) */
+            if (o->wave >= W_FM) {               /* the TONE now (movement's filter depth sways it, with no filter on) */
+                int32_t te;
+                o->tm = o->tmt + (int32_t)(((int64_t)(o->tm - o->tmt) * o->tdec) >> 16);
+                te = (o->tm >> 8) + (o->fmode ? 0 : ((o->filt * mvl) >> 13));
+                te = iclamp(te, 0, 255);
+                switch (o->wave) {
+                case W_FM: case W_RING: tk1 = (uint32_t)(((uint64_t)inc * o->ratio) >> 4); tk2 = (uint32_t)te * 654u; break;
+                case W_PD:
+                    tk0 = (uint32_t)(32768 - te * 126);
+                    tk1 = (uint32_t)((32768ull << 16) / tk0); tk2 = (uint32_t)((32768ull << 16) / (65536u - tk0)); break;
+                case W_SYNC: tk1 = (uint32_t)(((uint64_t)inc * (uint32_t)(256 + te * 4)) >> 8); break;
+                case W_METAL: {                  /* (the classic drum machine's six ratios, a block at a time) */
+                    static const uint16_t MR[6] = {256, 370, 414, 493, 641, 682};
+                    uint32_t j;
+                    for (j = 0; j < 6u; j++) mi[j] = (uint32_t)(((uint64_t)inc * MR[j]) >> 8);
+                    break;
+                }
+                default: break;
+                }
+                tk0 = o->wave == W_PD ? tk0 : (uint32_t)te;
+            }
             for (i = 0; i < 32u; i++) {
                 int32_t s;
                 ph += inc;
@@ -396,6 +456,53 @@ static void arcave_audio(int32_t *out, uint32_t n)
                     s = (int32_t)(ph >> 15) & 0xFFFF; s = (ph & 0x80000000u) ? 49151 - s : s - 16384; if (s > 32767) s = 32767;
                     s -= 14336; break;
                 case W_SQUARE: s = (ph < pw ? 14000 : -14000) - sqdc; break;
+                case W_FM:                       /* tk1 the second sine's step, tk2 how far it sways the phase */
+                    o->oph += tk1;
+                    s = sy_sine(ph + (uint32_t)((int64_t)sy_sine(o->oph) * tk2)); break;
+                case W_PD: {                     /* the cycle bent at tk0 (of 65536): the first half squeezed, the rest stretched */
+                    uint32_t q = ph >> 16;
+                    q = q < tk0 ? (uint32_t)(((uint64_t)q * tk1) >> 16) : 32768u + (uint32_t)(((uint64_t)(q - tk0) * tk2) >> 16);
+                    s = sy_sine((q << 16) + 0x40000000u); break;   /* (a cosine: each half sums to nothing, so no offset) */
+                }
+                case W_SYNC: {                   /* (ph just wrapped: the faster saw starts over. Cut short, its last cycle
+                                                    leaves an offset that moves with the TONE: ns follows it, Q8, and it is
+                                                    taken out, about 7 Hz and under) */
+                    int32_t dc = (int32_t)o->ns;
+                    o->oph = ph < inc ? 0u : o->oph + tk1;
+                    s = (int32_t)o->oph >> 17;
+                    dc += ((s << 8) - dc) >> 10; o->ns = (uint32_t)dc;
+                    s -= dc >> 8; break;
+                }
+                case W_RING: {
+                    int32_t c = sy_sine(ph);
+                    o->oph += tk1;
+                    s = c + (((((c * sy_sine(o->oph)) >> 15) - c) * (int32_t)tk0) >> 8); break;
+                }
+                case W_FOLD: {                   /* driven, then folded: a triangle of the drive, 131072 round */
+                    int32_t x = (sy_sine(ph) * (256 + (int32_t)tk0 * 8)) >> 8;
+                    uint32_t u = (uint32_t)(x + 32768) & 0x1FFFFu;
+                    s = (u < 65536u ? (int32_t)u - 32768 : 98303 - (int32_t)u) * 3 / 4; break;
+                }
+                case W_SUB:
+                    o->oph += inc >> 1;
+                    s = ((int32_t)ph >> 17) + (((o->oph & 0x80000000u) ? -12000 : 12000) * (int32_t)tk0 >> 8); break;
+                case W_NES:                      /* a 15-bit shift register, bit 6 fed back: 93 steps round, clocked 8 to a cycle */
+                    o->oph += inc << 3;
+                    if (o->oph < (inc << 3)) { uint32_t fb = (o->nz ^ (o->nz >> 6)) & 1u; o->nz = (uint16_t)((o->nz >> 1) | (fb << 14)); if (!o->nz) o->nz = 1; }
+                    s = (o->nz & 1u) ? 14000 : -14000; break;
+                case W_METAL: {                  /* six squares from one count of samples (so each is exact, whatever its ratio) */
+                    uint32_t n = ++o->ns, j;
+                    s = 0;
+                    for (j = 0; j < 6u; j++) s += ((n * mi[j]) & 0x80000000u) ? -4600 : 4600;
+                    break;
+                }
+                case W_CRACK: {                  /* a click now and then, smeared a little (oph: what is left of the last) */
+                    int32_t z = (int32_t)o->oph;
+                    sy_noise ^= sy_noise << 13; sy_noise ^= sy_noise >> 17; sy_noise ^= sy_noise << 5;
+                    if ((sy_noise & 0xFFFFu) < (tk0 * tk0) >> 6) z = (int32_t)((sy_noise >> 16) & 0xFFFFu) - 32768;   /* (255: 1.5%) */
+                    else z -= z >> 3;
+                    o->oph = (uint32_t)z; s = z; break;
+                }
                 case W_SAW: s = ((int32_t)ph >> 17); break;
                 case W_NOISE:
                     if (ph < inc) { sy_noise ^= sy_noise << 13; sy_noise ^= sy_noise >> 17; sy_noise ^= sy_noise << 5; }

@@ -766,10 +766,10 @@ distortion, chorus, 0-8). Example: 20 notes at 90 BPM.
 | length | 768 | the take's 32 steps (`tk_step`, 0-31) × 24 ticks: two bars, if a step is a sixteenth (the builder checks this against the jukebox's clock) |
 | beats in a bar, key, scale | 4, 0 (C), 0 (MAJOR PENTA) | the keys play C major pentatonic (`key_note`) |
 | made in, flags | 1 (jukebox), 1 (loops) | |
-| part: role, instrument | 0 (melody), 1 (the jukebox's voice) | |
+| part: role, instrument | 0 (melody), 1 (the jukebox's voice) | one part for each SOUND the take's notes are in (2026-11-29: a part added at the dish in another SOUND keeps it); a take all in one SOUND is one part, as before. The effects are the same in each |
 | events, bytes each, extras, layout | 20, 4, 0, 0 | |
 | level, pan | 12, 8 | |
-| settings (4 bytes) | echo 4, reverb 0, distortion 0, chorus 0 | `take_fx` |
+| settings (4 bytes, or 5) | echo 4, reverb 0, distortion 0, chorus 0; a fifth only when the song's SOUND is not GLASS: 1 BELL, 2 KEYS, 3 PLUCK, 4 TEAR, 5 HOLLOW, 6 CLANG, 7 BUZZ (2026-11-28; none, or one past 7: GLASS) | `take_fx`, `take_snd` |
 | each event: tick | step × 24 | `tk_step` |
 | note | `key_note(key) + 12 + 12 × octave` | as the jukebox plays it (`ac_music.h` line 240) |
 | velocity | 100 | the jukebox has none |

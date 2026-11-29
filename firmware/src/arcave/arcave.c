@@ -74,7 +74,8 @@ typedef struct {                                 /* the save of 0.15 to 0.18: st
 typedef struct {                                 /* (the same as save3_t as far as it goes, then UNDERSONG's) */
     save1_t v1;
     uint32_t play_s;                             /* the time played, seconds */
-    uint8_t ear, secrets, rsv[2];                /* rsv[0]: (0.30) the keys' octave, -1..2 (0 in every save before) */
+    uint8_t ear, secrets, rsv[2];                /* rsv[0]: (0.30) the keys' octave, -1..2 (0 in every save before); rsv[1]:
+                                                    (2026-11-28) the song's SOUND + 1 (0: GLASS, as every song before) */
     uint32_t race_cs;                            /* the best race back, hundredths of a second (0: never run) */
     uint8_t fx1[4];                              /* the song's effects, each + 1 (0: a save from before them) */
     uint16_t gh_best[JUKE_N][3];                 /* CRYSTAL ROAD: the best of each song in each mode */
@@ -88,7 +89,8 @@ typedef struct {                                 /* (the same as save3_t as far 
 #define SAVE4_SIZE 192                           /* (the save of 0.19: up to duo_road) */
 #define SAVE5_SIZE 200                           /* (a save of an early 0.20: up to trio_best) */
 #define SAVE_MAGIC 0x41434156u                   /* "ACAV" */
-static struct { save_t g; room_save_t room; prof_save_t prof; mach_save_t mach; inst_save_t ins; fx_save_t fx; arr_save_t arr; } svr;   /* the game's save, then the music room's, the profile's (0.21), the ledges' slots, the room's places', FX's (0.30) */
+static struct { save_t g; room_save_t room; prof_save_t prof; mach_save_t mach; inst_save_t ins; fx_save_t fx; arr_save_t arr; jk_save_t jk; } svr;   /* the game's save, then the music room's, the profile's (0.21), the ledges' slots, the room's places', FX's (0.30), the take's SOUNDs */
+_Static_assert(sizeof svr.jk.es == TAKE_MAX, "a SOUND for each of the take's notes");
 #define sv svr.g
 _Static_assert(sizeof svr <= FMR_BUF, "the save no longer fits the remote's buffer (ac_remote.h)");
 #include "ac_profrec.h"                         /* the rock in a place of its own, and the two songs (after the save: it keeps the mirror there) */
@@ -103,7 +105,9 @@ static void save_now(void)
     v->take_n = take_n; v->take_bpm = take_bpm; v->tsize1 = (uint8_t)(tsize + 1u);
     for (i = 0; i < TAKE_MAX; i++) { v->take[i][0] = take_ev[i][0]; v->take[i][1] = take_ev[i][1]; }
     for (i = 0; i < 3u; i++) v->best[i] = best[i];
-    sv.rsv[0] = (uint8_t)kb_oct;
+    sv.rsv[0] = (uint8_t)kb_oct; sv.rsv[1] = (uint8_t)(take_snd + 1u);
+    svr.jk.ver = 1; svr.jk.rsv[0] = svr.jk.rsv[1] = svr.jk.rsv[2] = 0;
+    for (i = 0; i < TAKE_MAX; i++) svr.jk.es[i] = take_es[i];
     svr.fx = fxk;                                /* FX's settings (ac_sheet.h) */
     {   /* THE STEPPING STONES (ac_room.h): the path, its length, whether it is what plays */
         uint32_t l, s;
@@ -222,7 +226,8 @@ static void story_reset(void)
     uint8_t keep = cv.secrets;                   /* (starting the story over keeps what was found; wiping the save does not) */
     for (i = 0; i < sizeof cv; i++) ((uint8_t *)&cv)[i] = 0;
     cv.secrets = keep;
-    take_fx[0] = 4; take_fx[1] = take_fx[2] = take_fx[3] = 0;
+    take_fx[0] = 4; take_fx[1] = take_fx[2] = take_fx[3] = 0; take_snd = 0;
+    for (i = 0; i < TAKE_MAX; i++) take_es[i] = 0;
     story = 0; take_n = 0; juke_track = 0; replay = 0; thanks_due = 0; dlg.on = 0;
     scene = SC_INTRO; intro_reset(); mus_set(MUS_INTRO, 0);
     sy_drone_want = 0; sy_music_want = 256;
@@ -277,6 +282,10 @@ static void arcave_init(void)
     int have = settings_load(&svr, sizeof svr) == 0;
     save_spared = 0;
     if (have) spare_keep();
+    if (!have) {                                 /* a save from before the take's notes had SOUNDs (shorter): each in the SOUND kept */
+        for (i = 0; i < sizeof svr; i++) ((uint8_t *)&svr)[i] = 0;
+        have = settings_load(&svr, __builtin_offsetof(__typeof__(svr), jk)) == 0;
+    }
     if (!have) {                                 /* a save from before THE STEPPING STONES (shorter): all of it, no path */
         for (i = 0; i < sizeof svr; i++) ((uint8_t *)&svr)[i] = 0;
         have = settings_load(&svr, __builtin_offsetof(__typeof__(svr), arr)) == 0;
@@ -344,6 +353,8 @@ static void arcave_init(void)
         }
         play_s = play_saved_s = sv.play_s; sy_ear = sv.ear ? 1u : 0u; cv.secrets = sv.secrets & 14u; race_best_cs = sv.race_cs;
         for (i = 0; i < 4u; i++) if (sv.fx1[i]) take_fx[i] = (uint8_t)imin(sv.fx1[i] - 1, TAKE_FX_MAX);
+        take_snd = (uint8_t)(sv.rsv[1] && sv.rsv[1] <= TAKE_SND_N ? sv.rsv[1] - 1u : 0u);
+        for (i = 0; i < TAKE_MAX; i++) take_es[i] = svr.jk.ver ? (uint8_t)(svr.jk.es[i] % TAKE_SND_N) : take_snd;
         for (i = 0; i < JUKE_N * 3u; i++) gh_best[i / 3u][i % 3u] = sv.gh_best[i / 3u][i % 3u];
         for (i = 0; i < JUKE_N; i++) gh_gem[i] = sv.gh_gem[i] & 63u;
         gh_flags = sv.gh_flags & 1u; gh_mode = (uint8_t)(sv.gh_mode % 3u);
@@ -402,7 +413,7 @@ static void arcave_init(void)
 #endif
 #ifdef AC_TEST_STORY                             /* (tests) start further on in the story */
     story = AC_TEST_STORY;
-    if (story >= 4u) { take_n = 3; take_ev[0][0] = 0; take_ev[0][1] = 5; take_ev[1][0] = 8; take_ev[1][1] = 12; take_ev[2][0] = 20; take_ev[2][1] = 9; }
+    if (story >= 4u) { take_n = 3; take_ev[0][0] = 0; take_ev[0][1] = 5; take_ev[1][0] = 8; take_ev[1][1] = 12; take_ev[2][0] = 20; take_ev[2][1] = 9; take_es[0] = take_es[1] = take_es[2] = take_snd; }
 #endif
 #ifdef AC_TEST_JUKESONG                          /* (tests) that song kept as YOUR SONG already, as after an earlier keep */
     pr_juke_keep();
@@ -614,11 +625,29 @@ static void arcave_poll(void) { if (ac_started) { link_poll(); duo_poll(); rn_po
    without them). 1: a chord held 1-4 s through a burst of 30 notes at 2 s (more than there are voices: the chord must
    stay), and a note let go before it could start (it rings out as an ordinary note). 2: 22 loud saws held 1-3 s (the
    limiter must keep them under the clip). 3: movement (sfx_move), one held note at a time, each 1.5 s from 1, 3, 5, 7
-   and 9 s: vibrato, tremolo, a square's width, a filter's cutoff, and a vibrato that waits 0.6 s */
+   and 9 s: vibrato, tremolo, a square's width, a filter's cutoff, and a vibrato that waits 0.6 s. 4: the waves with a
+   TONE (tests/wave_test.sh). 5: the song's eight SOUNDs, a note each (the same) */
 static void ac_test_hold(uint32_t now)
 {
     static uint32_t step, h[SY_NV];
     uint32_t i;
+    if (AC_TEST_HOLD == 5) {                     /* the song's eight SOUNDs, a note each (ringing, the default effects), one a second */
+        if (step < TAKE_SND_N && now >= 1000u + step * 1000u) { take_snd = (uint8_t)step; take_voice(72, 0); step++; }
+        return;
+    }
+    if (AC_TEST_HOLD == 4) {                     /* the waves with a TONE: each A3 held 0.8 s, one a second from 1 s */
+        static const uint8_t W[11] = {W_FM, W_FM, W_PD, W_PD, W_SYNC, W_RING, W_FOLD, W_SUB, W_NES, W_METAL, W_CRACK};
+        static const uint8_t T0[11] = {200, 255, 255, 0, 100, 255, 255, 255, 0, 0, 200}, T1[11] = {200, 0, 255, 0, 100, 255, 255, 255, 0, 0, 200};
+        static const uint16_t TMS[11] = {0, 300, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+        static const uint8_t RT[11] = {16, 16, 0, 0, 0, 32, 0, 0, 0, 0, 0};
+        static uint32_t hw;
+        if (step < 22u && now >= 1000u + step / 2u * 1000u + (step & 1u) * 800u) {
+            if (step & 1u) { sfx_release(hw); hw = 0; }
+            else { uint32_t k = step / 2u; sfx_tone(T0[k], T1[k], TMS[k], RT[k]); hw = sfx_hold(57, W[k], 9000, 5, 50, 255, 60, 0, 0, 0, 0, 0); }
+            step++;
+        }
+        return;
+    }
     if (AC_TEST_HOLD == 3) {
         static uint32_t hm;
         if (step < 10u && now >= 1000u + step / 2u * 2000u + (step & 1u) * 1500u) {

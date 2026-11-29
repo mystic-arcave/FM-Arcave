@@ -401,12 +401,12 @@ static struct {
     int32_t tip_a;                               /* the words under the heading: how much they show (0..256) */
     int16_t kage[AC_NKEY];                       /* ms since the drawn hand last went over each key */
     uint8_t stage, msg, n, few, fx_k, intro;     /* intro: the welcome is on (the first time, after the lamp) */
-    uint8_t ev[TAKE_MAX][2];
+    uint8_t ev[TAKE_MAX][2], es[TAKE_MAX];       /* (es: each note's SOUND) */
     int32_t oct, oct_t;                          /* the keys' octave (OCT- OCT+), -2..+2; it was just changed: it shows */
     int32_t pop_t;                               /* the words that pop up as a take ends ("RECORDED!") */
     uint8_t dub, base, pop, full;                /* adding a part (EDIT): the song plays on, the notes it had are ev[0..base) */
 } ds;
-static struct { uint8_t again, n, bpm, fx[4], ev[TAKE_MAX][2]; } ds_old;   /* the song there was, should this one not be kept */
+static struct { uint8_t again, n, bpm, fx[4], snd, ev[TAKE_MAX][2], es[TAKE_MAX]; } ds_old;   /* the song there was, should this one not be kept */
 #define DS_SLIDE 8                               /* keys a hand must cross before its speed is believed */
 
 static void dish_reset(int again)
@@ -414,7 +414,8 @@ static void dish_reset(int again)
     uint32_t i;
     ds_old.again = (uint8_t)again; ds_old.n = take_n; ds_old.bpm = take_bpm;
     for (i = 0; i < 4u; i++) ds_old.fx[i] = take_fx[i];
-    for (i = 0; i < TAKE_MAX; i++) { ds_old.ev[i][0] = take_ev[i][0]; ds_old.ev[i][1] = take_ev[i][1]; }
+    ds_old.snd = take_snd;
+    for (i = 0; i < TAKE_MAX; i++) { ds_old.ev[i][0] = take_ev[i][0]; ds_old.ev[i][1] = take_ev[i][1]; ds_old.es[i] = take_es[i]; }
     for (i = 0; i < sizeof ds; i++) ((uint8_t *)&ds)[i] = 0;
     ds.lastk = -1; ds.last16 = 0; ds.last4 = 0;  /* (at rest on its first beat: no "faster" before a hand has touched it) */
     ds.intro = (uint8_t)!again; ds.off = 5000;   /* (no hand on the keys yet: the drawn one shows at once) */
@@ -431,7 +432,8 @@ static void dish_abort(void)                     /* left without keeping a song:
     if (!ds_old.again) return;
     take_bpm = ds_old.bpm;
     for (i = 0; i < 4u; i++) take_fx[i] = ds_old.fx[i];
-    for (i = 0; i < TAKE_MAX; i++) { take_ev[i][0] = ds_old.ev[i][0]; take_ev[i][1] = ds_old.ev[i][1]; }
+    take_snd = ds_old.snd;
+    for (i = 0; i < TAKE_MAX; i++) { take_ev[i][0] = ds_old.ev[i][0]; take_ev[i][1] = ds_old.ev[i][1]; take_es[i] = ds_old.es[i]; }
     take_n = ds_old.n;
 }
 static void dish_msg(int id) { ds.msg = (uint8_t)id; ds.msg_t = 1800; }
@@ -835,12 +837,12 @@ static int dish_tick(int32_t dt)
         }
         if (BDOWN(BTN_EDIT) && (ds.stage == DS_REVIEW || (ds.stage == DS_WAIT && dish_can_dub()))) {   /* add a part */
             if (ds.stage == DS_WAIT) {           /* (the dish again: the song there was, at the new tempo) */
-                for (k = 0; k < TAKE_MAX; k++) { take_ev[k][0] = ds_old.ev[k][0]; take_ev[k][1] = ds_old.ev[k][1]; }
+                for (k = 0; k < TAKE_MAX; k++) { take_ev[k][0] = ds_old.ev[k][0]; take_ev[k][1] = ds_old.ev[k][1]; take_es[k] = ds_old.es[k]; }
                 take_n = ds_old.n;
             }
             if (take_n >= TAKE_MAX) { dish_msg(T_TAKE_FULL); sfx(43, 0, 160, W_SQUARE, 900, 1, 90); }
             else {
-                for (k = 0; k < take_n; k++) { ds.ev[k][0] = take_ev[k][0]; ds.ev[k][1] = take_ev[k][1]; }
+                for (k = 0; k < take_n; k++) { ds.ev[k][0] = take_ev[k][0]; ds.ev[k][1] = take_ev[k][1]; ds.es[k] = take_es[k]; }
                 ds.n = take_n; ds.base = take_n; ds.dub = 1; ds.few = 0; ds.full = 0; ds.pop = 0;
                 ds.start_step = ((step + 16u + 31u) / 32u) * 32u;
                 ds.stage = DS_COUNT; ds.stage_t = 0; ds_hk_reset();
@@ -852,7 +854,12 @@ static int dish_tick(int32_t dt)
             ds.stage = DS_COUNT; ds.stage_t = 0; ds_hk_reset();
             snd_ui(84);
         } else if (ds.stage == DS_COUNT) {
-            if (step >= ds.start_step) { ds.stage = DS_REC; ds.stage_t = 0; }
+            if (step >= ds.start_step) {
+                ds.stage = DS_REC; ds.stage_t = 0;
+#ifdef DINGHY_HOST
+                printf("%6u ms  dish: recording%s in %s\n", fm1_ms, ds.dub ? " a part" : "", TK_SND_NAME[take_snd % TAKE_SND_N]);
+#endif
+            }
             else {
                 static uint32_t last_beat;
                 uint32_t beat = (now >> 8) / TICKS_BEAT;
@@ -865,8 +872,13 @@ static int dish_tick(int32_t dt)
                 ds_hk_close_all((ds.start_step + 32u) * TICKS_STEP << 8);   /* (still held at the end: held to the end) */
                 if (!ds.dub && ds.n < 3u) { ds.stage = DS_WAIT; ds.few = 1; }
                 else {
-                    for (k = 0; k < ds.n; k++) { take_ev[k][0] = ds.ev[k][0]; take_ev[k][1] = ds.ev[k][1]; }
+                    for (k = 0; k < ds.n; k++) { take_ev[k][0] = ds.ev[k][0]; take_ev[k][1] = ds.ev[k][1]; take_es[k] = ds.es[k]; }
                     take_n = ds.n; ds.stage = DS_REVIEW;
+#ifdef DINGHY_HOST
+                    printf("%6u ms  dish: the take is %u notes:", fm1_ms, (unsigned)take_n);
+                    for (k = 0; k < take_n; k++) printf(" %s", TK_SND_NAME[take_es[k] % TAKE_SND_N]);
+                    printf("\n");
+#endif
                     if (!ds.dub || ds.n > ds.base) { /* the words pop up, and a little run up */
                         static const uint8_t RUN[5] = {72, 76, 79, 84, 88};
                         ds.pop = (uint8_t)(ds.dub ? T_TAKE_ADDED : T_TAKE_DONE); ds.pop_t = 0;
@@ -880,7 +892,7 @@ static int dish_tick(int32_t dt)
                     if (in.kdown >> k & 1u) {
                         if (ds.n < TAKE_MAX) {
                             uint32_t s = (((now >> 8) + TICKS_STEP / 2u) / TICKS_STEP - ds.start_step) % 32u;
-                            ds.ev[ds.n][0] = tk_pack(s, ds.oct); ds.ev[ds.n][1] = (uint8_t)k; ds.n++;
+                            ds.ev[ds.n][0] = tk_pack(s, ds.oct); ds.ev[ds.n][1] = (uint8_t)k; ds.es[ds.n] = take_snd; ds.n++;   /* (in the SOUND now) */
                             if (in.keys >> k & 1u) { ds_hk_ev[k] = (uint8_t)ds.n; ds_hk_t[k] = now; }
                         } else if (!ds.full) { ds.full = 1; dish_msg(T_TAKE_FULL); }
                     }
@@ -892,6 +904,14 @@ static int dish_tick(int32_t dt)
             if (!d) continue;
             ds.fx_k = (uint8_t)k; ds.fx_t = 1600; ds.oct_t = 0;
             if (v != take_fx[k]) { take_fx[k] = (uint8_t)v; take_voice(72 + SC_PEN[v % 5] + 12 * (v / 5), 0); }   /* and how it sounds now */
+        }
+        if (in.enc[ENC_ALGORITHM]) {             /* ALGORITHM: the song's SOUND, round the eight (and how it sounds) */
+            take_snd = (uint8_t)(((int32_t)take_snd + in.enc[ENC_ALGORITHM] % TAKE_SND_N + TAKE_SND_N) % TAKE_SND_N);
+            ds.fx_k = 4; ds.fx_t = 1600; ds.oct_t = 0;
+            take_voice(72, 0);
+#ifdef DINGHY_HOST
+            printf("%6u ms  dish: the song's sound is %s\n", fm1_ms, TK_SND_NAME[take_snd]);
+#endif
         }
         jk_keys_held(1);                         /* the keys: each note held while its key is */
         if (ds.stage == DS_WAIT && ipulse((uint32_t)ds.t, 900) > 128) led_btn_want |= 1u << BTN_REC;
@@ -1046,9 +1066,10 @@ static void dish_draw(void)
             galpha(256);
         }
         if (ds.fx_t > 0 && !ds.pop) {            /* the one just turned: its name, and how much */
-            char b[40]; const char *p = TR(T_FX_NAME1 + ds.fx_k); int32_t n = 0;
-            while (*p && n < 34) b[n++] = *p++;
-            b[n++] = ' '; b[n++] = (char)('0' + take_fx[ds.fx_k]); b[n] = 0;
+            char b[40]; const char *p = ds.fx_k < 4u ? TR(T_FX_NAME1 + ds.fx_k) : TK_SND_NAME[take_snd % TAKE_SND_N]; int32_t n = 0;
+            while (*p && n < 34) b[n++] = *p++;    /* (the SOUND, ALGORITHM's: its name alone) */
+            if (ds.fx_k < 4u) { b[n++] = ' '; b[n++] = (char)('0' + take_fx[ds.fx_k]); }
+            b[n] = 0;
             galpha(imin(256, ds.fx_t));
             grect(30, cy - 6 - 3 * ts(2, 3), 180, 5 * ts(2, 3) + 12, th->bg);
             gfit(120, cy - 3 * ts(2, 3), 176, b, th->caps[(ds.fx_k + 1) % 5], ts(2, 3));

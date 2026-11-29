@@ -315,7 +315,7 @@ static void gh_note_sound(int32_t s, int sour, int32_t early)
     uint32_t delay = early > 0 ? (uint32_t)early * 60000u / ((tr_bpm_q8 >> 8) * 96u) : 0u;
     if (mus_note_at(gh.track, (uint32_t)s, &p, &part) == MUS_NONE) return;
     if (sour) { sfx(p + 1, 0, 260, W_SAW, 2400, 2, 20); sfx(p - 6, 0, 260, W_SQUARE, 1300, 2, 20); return; }
-    if (part == 2) take_voice_at(p, 0, delay); else mus_mel_voice(p, 0, 256, delay);
+    if (part == 2) take_voice_s(p, 0, delay, take_es[mus_note_k % TAKE_MAX]); else mus_mel_voice(p, 0, 256, delay);
 }
 static void gh_end(int cleared)
 {

@@ -1,0 +1,3 @@
+# the waves with a TONE (tests/wave_test.sh): the title left alone; HOLD=4 holds each new wave in turn over it, the
+# same run without HOLD gives the difference
+12500 end

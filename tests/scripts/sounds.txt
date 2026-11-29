@@ -1,0 +1,2 @@
+# the song's eight SOUNDs (tests/wave_test.sh): HOLD=5 plays a note in each over the title, one a second
+9500 end

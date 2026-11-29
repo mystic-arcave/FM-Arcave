@@ -397,7 +397,7 @@ the page's `web/emu/remote.js`:
 | 79 | from it | what became of the page's save: 1 kept, 2 not this FM-1's size (it needs the page's version), 3 damaged |
 | 80-92 | to the FM-1 | the lights, 7 bits each: lit buttons (bit 14 PLAY lit, 15 PLAY breathing) in 3, lit keys in 4, glowing keys in 4, breathing buttons in 2 |
 
-The save is 3480 bytes (with the music room, the slots of its places and, since 0.30, FX's settings and THE STEPPING STONES), about 3900 messages. The FM-1 sends four a millisecond at most (its USB
+The save is 3532 bytes (with the music room, the slots of its places and, since 0.30, FX's settings, THE STEPPING STONES and the jukebox take's SOUNDs), about 3900 messages. The FM-1 sends four a millisecond at most (its USB
 ring holds 64 and is emptied at 2 kHz); the page sends two a millisecond by Web MIDI's own timestamps, and the FM-1
 draws nothing while one comes in, so its ring of 64 coming in is read often enough. A save of another length is
 refused (the FM-1 asks to be updated, on its screen; the page says the same), and a damaged one is never written.

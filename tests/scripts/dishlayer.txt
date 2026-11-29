@@ -1,0 +1,63 @@
+# a take in GLASS (dishrec's notes), then ALGORITHM one click (BELL) and EDIT: a part added in BELL, the GLASS notes
+# kept as they were; kept as YOUR SONG (tests: the take's SOUNDs, and the song read back from the rock)
+500 keys 1
+540 keys 2
+580 keys 4
+620 keys 8
+660 keys 16
+700 keys 0
+1000 shot
+1600 keys 1
+1640 keys 2
+1680 keys 4
+1720 keys 8
+1760 keys 16
+1800 keys 32
+1840 keys 64
+1880 keys 128
+1920 keys 256
+1960 keys 512
+2000 keys 1024
+2040 keys 2048
+2080 keys 4096
+2120 keys 8192
+2160 keys 16384
+2200 keys 32768
+2240 keys 65536
+2280 keys 131072
+2320 keys 262144
+2360 keys 524288
+2400 keys 1048576
+2440 keys 2097152
+2480 keys 4194304
+2520 keys 8388608
+2560 keys 16777216
+2600 keys 33554432
+2640 keys 67108864
+2680 keys 0
+15000 btn 13
+21000 keys 256
+22200 keys 0
+22600 keys 8192
+22640 keys 0
+23200 keys 2048
+23800 shot
+24400 keys 0
+24700 keys 8
+24740 keys 0
+29600 enc 1 1
+30000 btn 6
+30100 shot
+39000 keys 16
+39040 keys 0
+39600 keys 64
+39640 keys 0
+40200 keys 1024
+41400 keys 0
+42000 keys 4
+42040 keys 0
+43000 keys 32
+43040 keys 0
+45500 shot
+46000 btn 12
+49000 end

@@ -41,7 +41,7 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$FM1LANG" ] && D="$D -DAC_TEST_FM1LANG=1"   # FM1LANG=1: as an FM-1, without the built-in language packs (English, and what is in its place)
 [ -n "$PACK" ] && D="$D -DAC_TEST_PACK=$PACK"   # PACK=1..6: with FM1LANG, that language's pack in the place as if sent before
 [ -n "$TVER" ] && D="$D -DAC_TEST_VER=$TVER"   # TVER=n: with MOD or INS, the loaded file says version n (0: one from before versions)
-[ -n "$HOLD" ] && D="$D -DAC_TEST_HOLD=$HOLD"   # HOLD=1|2|3: held notes (3: their movement) played over the game (tests/hold_test.sh)
+[ -n "$HOLD" ] && D="$D -DAC_TEST_HOLD=$HOLD"   # HOLD=1..5: held notes (3: their movement, 4: the waves with a TONE, 5: the song's SOUNDs) played over the game (tests/hold_test.sh)
 [ -n "$PACKFW" ] && D="$D -DAC_TEST_PACKFW=$PACKFW"   # PACKFW=n: with PACK, that pack as made for firmware n (2 GLOW THREAD): another firmware's
 mk() {   # mk BIN DEFINES: the build for those settings, made once (runs side by side with the same settings wait for it)
 B="$1"; D="$2"

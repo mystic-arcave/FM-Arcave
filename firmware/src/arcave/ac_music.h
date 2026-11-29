@@ -80,24 +80,50 @@ static const uint16_t TV_DVOL[9] = {3000, 2600, 2300, 2050, 1850, 1700, 1580, 14
 #define DET TV_DET
 #define PAN TV_PAN
 #define DVOL TV_DVOL
-static void take_voice_at(int32_t note, int irq, uint32_t delay)
+/* the song's SOUND (ALGORITHM at the dish; 2026-11-28): GLASS, the triangle every song had before, then the waves with a
+   TONE: a bell and keys (FM), a pluck (phase distortion: bright for its first 75 ms, short, so it is no KEYS), a sync's tear, a hollow fold, a clang (ring), a buzz (a saw with
+   its octave under it). Each: its wave, its TONE from and to and how long (ms), the FM's or the ring's ratio (16ths), its
+   level against GLASS (%), how long a note rings (ms) */
+#define TAKE_SND_N 8
+static volatile uint8_t take_snd;                /* the SOUND now: the keys', and every note recorded from now on */
+static uint8_t take_es[TAKE_MAX];                /* each note's own SOUND, as it was recorded (a part added in another SOUND
+                                                    plays in that one; the notes there were keep theirs) */
+static const char *const TK_SND_NAME[TAKE_SND_N] = {"GLASS", "BELL", "KEYS", "PLUCK", "TEAR", "HOLLOW", "CLANG", "BUZZ"};
+static const struct { uint8_t wave, t0, t1, ratio; uint16_t tms; uint8_t pct; uint16_t dur; } TK_SND[TAKE_SND_N] = {
+    {W_TRI, 0, 0, 0, 0, 100, 700},     {W_FM, 170, 25, 56, 900, 59, 1400},  {W_FM, 140, 10, 16, 260, 85, 900},
+    {W_PD, 255, 15, 0, 75, 115, 420},  {W_SYNC, 20, 150, 0, 600, 143, 700}, {W_FOLD, 210, 40, 0, 500, 105, 800},
+    {W_RING, 255, 255, 37, 0, 100, 900}, {W_SUB, 200, 200, 0, 0, 115, 600},
+};
+static void take_tone(int irq, uint32_t s)       /* SOUND s's TONE, for the next note (sfx_tone / sy_tone) */
+{
+    s %= TAKE_SND_N;
+    if (TK_SND[s].wave < W_FM) return;
+    if (irq) sy_tone(TK_SND[s].t0, TK_SND[s].t1, TK_SND[s].tms, TK_SND[s].ratio);
+    else sfx_tone(TK_SND[s].t0, TK_SND[s].t1, TK_SND[s].tms, TK_SND[s].ratio);
+}
+static void take_voice_s(int32_t note, int irq, uint32_t delay, uint32_t sn)   /* a note in SOUND sn */
 {
     uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, c = take_fx[3] % 9u, k, vol = DVOL[d];
+    sn %= TAKE_SND_N;
+    vol = vol * TK_SND[sn].pct / 100u;
     if (r) vol = vol * (24u - r) / 24u;
     if (c) vol = vol * 4u / 5u;
     for (k = 0; k < (c ? 3u : 1u); k++) {        /* chorus: two more of it, off pitch, one each side */
         int32_t det = k == 1u ? DET[c] : k == 2u ? -(int32_t)DET[c] : 0, pan = k == 1u ? PAN[c] : k == 2u ? -(int32_t)PAN[c] : 0;
         uint32_t v = k ? vol * (10u + c) / 20u : vol;
-        if (irq) sy_now_fx(note, 700, W_TRI, v, 5, SEND[e], det, pan, 0, RSND[r], DRV[d]);
-        else sfx_fx(note, delay, 700, W_TRI, v, 5, SEND[e], det, pan, 0, RSND[r], DRV[d]);
+        take_tone(irq, sn);
+        if (irq) sy_now_fx(note, TK_SND[sn].dur, TK_SND[sn].wave, v, 5, SEND[e], det, pan, 0, RSND[r], DRV[d]);
+        else sfx_fx(note, delay, TK_SND[sn].dur, TK_SND[sn].wave, v, 5, SEND[e], det, pan, 0, RSND[r], DRV[d]);
     }
 }
 /* the same note HELD (a key held down at the dish): it falls to a little over half and stays until take_let_go; the
    chorus's copies held with it. Held past a third of a second it starts to sing: a vibrato of 14 cents at 5.2 Hz, coming
    in gently (each copy sways out of step with the others). h: its handles, up to three */
-static void take_hold(int32_t note, uint16_t *h, int irq)
+static void take_hold_s(int32_t note, uint16_t *h, int irq, uint32_t sn)
 {
-    uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, c = take_fx[3] % 9u, k, vol = DVOL[d];
+    uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, c = take_fx[3] % 9u, k, vol = DVOL[d], w;
+    sn %= TAKE_SND_N; w = TK_SND[sn].wave;
+    vol = vol * TK_SND[sn].pct / 100u;
     if (r) vol = vol * (24u - r) / 24u;
     if (c) vol = vol * 4u / 5u;
     for (k = 0; k < 3u; k++) h[k] = 0;
@@ -105,10 +131,13 @@ static void take_hold(int32_t note, uint16_t *h, int irq)
         int32_t det = k == 1u ? DET[c] : k == 2u ? -(int32_t)DET[c] : 0, pan = k == 1u ? PAN[c] : k == 2u ? -(int32_t)PAN[c] : 0;
         uint32_t v = k ? vol * (10u + c) / 20u : vol;
         if (irq) sy_move(52, 350, 14, 0, 0, 0); else sfx_move(52, 350, 14, 0, 0, 0);
-        h[k] = (uint16_t)(irq ? sy_now_hold(note, W_TRI, v, 5, 700, 140, 300, SEND[e], det, pan, RSND[r], DRV[d])
-                              : sfx_hold(note, W_TRI, v, 5, 700, 140, 300, SEND[e], det, pan, RSND[r], DRV[d]));
+        take_tone(irq, sn);
+        h[k] = (uint16_t)(irq ? sy_now_hold(note, w, v, 5, 700, 140, 300, SEND[e], det, pan, RSND[r], DRV[d])
+                              : sfx_hold(note, w, v, 5, 700, 140, 300, SEND[e], det, pan, RSND[r], DRV[d]));
     }
 }
+static void take_voice_at(int32_t note, int irq, uint32_t delay) { take_voice_s(note, irq, delay, take_snd); }   /* (in the SOUND now) */
+static void take_hold(int32_t note, uint16_t *h, int irq) { take_hold_s(note, h, irq, take_snd); }
 static void take_let_go(uint16_t *h) { uint32_t k; for (k = 0; k < 3u; k++) { sfx_release(h[k]); h[k] = 0; } }
 static int32_t key_note(int32_t key);
 static void take_voice(int32_t note, int irq);
@@ -119,9 +148,12 @@ static void take_play_note(uint32_t k, uint32_t tick)
 {
     int32_t note = key_note((int32_t)tk_key(take_ev[k])) + 12 + 12 * tk_oct(take_ev[k]);
     uint32_t j, len = tk_len(take_ev[k]);
-    if (!len) { take_voice(note, 1); return; }
+#ifdef DINGHY_HOST
+    if (take_es[k]) printf("%6u ms  song: note %u in %s\n", fm1_ms, (unsigned)k, TK_SND_NAME[take_es[k] % TAKE_SND_N]);
+#endif
+    if (!len) { take_voice_s(note, 1, 0, take_es[k]); return; }   /* (each note in the SOUND it was recorded in) */
     for (j = 0; j < 3u; j++) if (take_ph[k][j]) sy_let_go(take_ph[k][j]);
-    take_hold(note, take_ph[k], 1);
+    take_hold_s(note, take_ph[k], 1, take_es[k]);
     take_poff[k] = tick + len * TICKS_STEP;
 #ifdef DINGHY_HOST
     printf("%6u ms  song: note %u held from tick %u\n", fm1_ms, (unsigned)k, (unsigned)tick);
@@ -298,6 +330,7 @@ static int32_t mus_ladder(const song_t *g, int32_t d)   /* a step of the ladder 
 }
 /* a song's note at step ss: its step on the ladder (0..15), or MUS_NONE. pitch: the note as it sounds (an octave over
  * the key); part: 1 a melody, 2 the player's own song */
+static int32_t mus_note_k;                       /* (the take's: which note mus_note_at found, for its SOUND) */
 static int32_t mus_note_at(uint32_t track, uint32_t ss, int32_t *pitch, int *part)
 {
     const song_t *g = &SONGS[track % JUKE_N];
@@ -307,6 +340,7 @@ static int32_t mus_note_at(uint32_t track, uint32_t ss, int32_t *pitch, int *par
     if (track % JUKE_N == 0u) {
         int32_t k = mus_take_first(ss % 32u), key;
         if (k < 0) return MUS_NONE;
+        mus_note_k = k;
         key = (int32_t)tk_key(take_ev[k]);
         *pitch = key_note(key) + 12 + 12 * tk_oct(take_ev[k]); *part = 2;
         return key * 15 / 26;

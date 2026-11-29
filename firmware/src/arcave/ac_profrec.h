@@ -416,26 +416,40 @@ static void pr_put_head(uint8_t *g, uint32_t parts, uint32_t bpm, uint32_t len, 
     g[0] = 24; g[1] = (uint8_t)parts; mp_w16(g + 14, bpm * 10u); mp_w16(g + 16, len); g[18] = 4;
     g[19] = (uint8_t)key; g[20] = (uint8_t)scale; g[21] = (uint8_t)made; g[22] = 1;
 }
-/* the jukebox's take as a song: one part in the jukebox's voice, its effects as the part's settings. A take with held
-   notes gives each event a length (MPX_LENGTH, ticks; 0: a note that rings out by itself); one without is as before */
+/* the jukebox's take as a song: a part in the jukebox's voice for each SOUND its notes are in (one, as before, for a
+   take all in one), each with the effects as its settings and, for a SOUND other than GLASS, the SOUND a fifth. A take
+   with held notes gives each event a length (MPX_LENGTH, ticks; 0: a note that rings out by itself); one without is as
+   before */
 static int32_t pr_song_take(uint8_t *g, uint32_t max)
 {
-    uint32_t at = 24u + 16u, k, s, held = 0, eb;
+    uint32_t at = 24u, k, s, held = 0, eb, sn, parts = 0, need = 24u;
     for (k = 0; k < take_n; k++) if (tk_len(take_ev[k])) held = 1;
     eb = held ? 6u : 4u;
-    if (!take_n || 40u + eb * take_n > max) return 0;
-    pr_put_head(g, 1, take_bpm, 32u * TICKS_STEP, 0, 0, MPM_JUKEBOX);
-    pr_put_part(g, 24, MPR_MELODY, MPI_JUKEBOX, take_n, eb, held ? MPX_LENGTH : MPX_NONE, 12, 8, 4);
-    for (k = 0; k < 4u; k++) g[24 + 12 + k] = take_fx[k];
-    for (s = 0; s < 32u; s++)                    /* (in time order) */
-        for (k = 0; k < take_n; k++) {
-            if (tk_step(take_ev[k]) != s) continue;
-            mp_w16(g + at, s * TICKS_STEP);
-            g[at + 2] = (uint8_t)iclamp(key_note((int32_t)tk_key(take_ev[k])) + 12 + 12 * tk_oct(take_ev[k]), 0, 127);
-            g[at + 3] = 100;
-            if (held) mp_w16(g + at + 4, tk_len(take_ev[k]) * TICKS_STEP);
-            at += eb;
-        }
+    for (sn = 0; sn < TAKE_SND_N; sn++) {        /* (how much room: each part's head, and its notes) */
+        uint32_t n = 0;
+        for (k = 0; k < take_n; k++) if (take_es[k] % TAKE_SND_N == sn) n++;
+        if (n) { parts++; need += 12u + (sn ? 5u : 4u) + eb * n; }
+    }
+    if (!take_n || need > max) return 0;
+    pr_put_head(g, parts, take_bpm, 32u * TICKS_STEP, 0, 0, MPM_JUKEBOX);
+    for (sn = 0; sn < TAKE_SND_N; sn++) {
+        uint32_t n = 0, nset = sn ? 5u : 4u;
+        for (k = 0; k < take_n; k++) if (take_es[k] % TAKE_SND_N == sn) n++;
+        if (!n) continue;
+        pr_put_part(g, at, MPR_MELODY, MPI_JUKEBOX, n, eb, held ? MPX_LENGTH : MPX_NONE, 12, 8, nset);
+        for (k = 0; k < 4u; k++) g[at + 12 + k] = take_fx[k];
+        if (sn) g[at + 16] = (uint8_t)sn;
+        at += 12u + nset;
+        for (s = 0; s < 32u; s++)                /* (in time order) */
+            for (k = 0; k < take_n; k++) {
+                if (tk_step(take_ev[k]) != s || take_es[k] % TAKE_SND_N != sn) continue;
+                mp_w16(g + at, s * TICKS_STEP);
+                g[at + 2] = (uint8_t)iclamp(key_note((int32_t)tk_key(take_ev[k])) + 12 + 12 * tk_oct(take_ev[k]), 0, 127);
+                g[at + 3] = 100;
+                if (held) mp_w16(g + at + 4, tk_len(take_ev[k]) * TICKS_STEP);
+                at += eb;
+            }
+    }
     return (int32_t)at;
 }
 /* the room's loop as a song (from the room as the save has it: s; room_pack first when in the room): a part for each place
@@ -553,7 +567,8 @@ static int ps_start(uint32_t s)
     return 1;
 }
 static const char *ps_name(uint32_t s) { return TR(s ? T_SONG_ROOM : T_SONG_JUKE); }   /* a song by its slot's role */
-static void ps_voice(uint32_t role, uint32_t inst, uint32_t note, uint32_t vel, uint32_t lvl)   /* (the interrupt) */
+static void ps_voice(uint32_t role, uint32_t inst, uint32_t note, uint32_t vel, uint32_t lvl, uint32_t snd)   /* (the interrupt; snd: the
+                                                    jukebox's SOUND, the part's fifth setting) */
 {
     uint32_t v = vel * (lvl + 1u) / 16u;         /* 0..127 */
     if (note >= 128u) {                          /* an unpitched sound: the jukebox's own little kit */
@@ -565,7 +580,7 @@ static void ps_voice(uint32_t role, uint32_t inst, uint32_t note, uint32_t vel, 
         }
         return;
     }
-    if (inst == MPI_JUKEBOX) { take_voice((int32_t)note, 1); return; }
+    if (inst == MPI_JUKEBOX) { take_voice_s((int32_t)note, 1, 0, snd); return; }
     switch (role) {
     case MPR_BASS: sy_now((int32_t)note, 320, W_SAW, 22u * v, 2, 30, 0, 0, 0); break;
     case MPR_CHORDS: sy_now((int32_t)note, 600, W_SINE, 14u * v, 20, 120, 0, 0, 0); break;
@@ -585,7 +600,7 @@ static void mus_song_tick(uint32_t tick)         /* every tick, MUS_SONG: the no
         if (!g[at + 11] && !(pz_on && g[at + 7] == MPX_ROOMHIT)) for (e = 0; e < ne; e++, ev += eb) {
             uint32_t t = mp_le16(ev);
             if (t > pos) break;
-            if (t == pos) ps_voice(g[at + 1], mp_le16(g + at + 2), ev[2], ev[3], g[at + 8]);
+            if (t == pos) ps_voice(g[at + 1], mp_le16(g + at + 2), ev[2], ev[3], g[at + 8], g[at + 10] >= 5u ? g[at + 16] : 0u);
         }
         at += hl + ne * eb;
     }
@@ -729,30 +744,39 @@ static int pr_note_key(int32_t note, uint8_t *key, int32_t *oct)   /* a note -> 
         if (key_note(k) + 12 + 12 * OCT[i] == note) { *key = (uint8_t)k; *oct = OCT[i]; return 1; }
     return 0;
 }
-/* song g as the take: 1 if it has the take's shape (and, apply, the take is it now) */
+/* song g as the take: 1 if it has the take's shape (and, apply, the take is it now). Each part is the jukebox's voice in
+   a SOUND (its fifth setting; none: GLASS), its notes in that SOUND; the effects are the first part's. A song of one part
+   with four settings is a take from before SOUNDs, all GLASS */
 static int pr_take_from(const uint8_t *g, int apply)
 {
-    uint32_t at = g[0], ne, eb, e, k;
+    uint32_t at = g[0], ne, eb, e, k, p, n = 0;
     const uint8_t *ev;
-    uint8_t ks_[TAKE_MAX][2];
-    if (g[1] != 1u || g[at + 11]) return 0;
-    ne = mp_le16(g + at + 4); eb = g[at + 6];
-    if (!ne || ne > TAKE_MAX || eb < 4u) return 0;
-    for (ev = g + at + g[at], e = 0; e < ne; e++, ev += eb) {
-        uint32_t t = mp_le16(ev);
-        int32_t oct;
-        if (t % TICKS_STEP || t >= 32u * TICKS_STEP || !pr_note_key(ev[2], &ks_[e][1], &oct)) return 0;
-        ks_[e][0] = tk_pack(t / TICKS_STEP, oct);
-        if (g[at + 7] == MPX_LENGTH && eb >= 6u) {   /* a length: held that long (to the nearest the take keeps); 0: rings out */
-            uint32_t l = mp_le16(ev + 4);
-            ks_[e][1] = (uint8_t)(ks_[e][1] | tk_lcode(l ? imax(1, (int32_t)(l + TICKS_STEP / 2u) / (int32_t)TICKS_STEP) : 0) << 5);
+    uint8_t ks_[TAKE_MAX][2], kss[TAKE_MAX];
+    if (!g[1] || g[1] > TAKE_SND_N) return 0;
+    for (p = 0; p < g[1]; p++) {
+        uint32_t sn = g[at + 10] >= 5u && g[at + 16] < TAKE_SND_N ? g[at + 16] : 0u;
+        if (g[at + 11] || mp_le16(g + at + 2) != MPI_JUKEBOX) return 0;
+        ne = mp_le16(g + at + 4); eb = g[at + 6];
+        if (!ne || n + ne > TAKE_MAX || eb < 4u) return 0;
+        for (ev = g + at + g[at], e = 0; e < ne; e++, ev += eb, n++) {
+            uint32_t t = mp_le16(ev);
+            int32_t oct;
+            if (t % TICKS_STEP || t >= 32u * TICKS_STEP || !pr_note_key(ev[2], &ks_[n][1], &oct)) return 0;
+            ks_[n][0] = tk_pack(t / TICKS_STEP, oct); kss[n] = (uint8_t)sn;
+            if (g[at + 7] == MPX_LENGTH && eb >= 6u) {   /* a length: held that long (to the nearest the take keeps); 0: rings out */
+                uint32_t l = mp_le16(ev + 4);
+                ks_[n][1] = (uint8_t)(ks_[n][1] | tk_lcode(l ? imax(1, (int32_t)(l + TICKS_STEP / 2u) / (int32_t)TICKS_STEP) : 0) << 5);
+            }
         }
+        at += g[at] + ne * eb;
     }
     if (!apply) return 1;
-    for (e = 0; e < ne; e++) { take_ev[e][0] = ks_[e][0]; take_ev[e][1] = ks_[e][1]; }
-    take_n = (uint8_t)ne;
+    for (e = 0; e < n; e++) { take_ev[e][0] = ks_[e][0]; take_ev[e][1] = ks_[e][1]; take_es[e] = kss[e]; }
+    take_n = (uint8_t)n;
     take_bpm = (uint8_t)iclamp((int32_t)mp_le16(g + 14) / 10, 56, 164);
+    at = g[0];
     if (g[at + 10] >= 4u) for (k = 0; k < 4u; k++) take_fx[k] = (uint8_t)imin(g[at + 12 + k], TAKE_FX_MAX);
+    take_snd = kss[n - 1u];                      /* (the keys: in the last part's SOUND) */
     return 1;
 }
 /* is the take YOUR SONG (the same notes, tempo and effects; the name aside)? */
@@ -776,6 +800,8 @@ static void pr_juke_boot(void)                   /* (pr_boot) YOUR SONG kept wit
         printf("%6u ms  profile: YOUR SONG is the jukebox's take again (%u notes)", fm1_ms, (unsigned)take_n);
         for (k = 0; k < take_n; k++) if (tk_len(take_ev[k])) break;
         if (k < take_n) { printf(", held"); for (k = 0; k < take_n; k++) printf(" %u", (unsigned)tk_len(take_ev[k])); }
+        for (k = 0; k < take_n; k++) if (take_es[k]) break;
+        if (k < take_n) { printf(", sounds"); for (k = 0; k < take_n; k++) printf(" %s", TK_SND_NAME[take_es[k] % TAKE_SND_N]); }
         printf("\n");
 #endif
     }

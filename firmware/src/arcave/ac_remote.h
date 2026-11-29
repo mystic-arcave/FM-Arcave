@@ -53,7 +53,7 @@
  *                             must understand)
  *                 CC 60 66, 67   the next is song 1, song 2 (empty: the song emptied), the other kept as it is */
 #define FMR_PROTO 5u
-#define FMR_BUF 4096u                             /* the largest save taken (the game's is 3480 bytes: the room's places' slots, FX's settings, THE STEPPING STONES) */
+#define FMR_BUF 4096u                             /* the largest save taken (the game's is 3532 bytes: the room's places' slots, FX's settings, THE STEPPING STONES, the take's SOUNDs) */
 #define FMR_LOST_MS 3000u
 
 static void fmr_game_enter(void);                 /* arcave.c: the game set aside, its save written */
