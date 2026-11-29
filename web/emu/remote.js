@@ -4,6 +4,8 @@
 // keeps. Plain control changes on MIDI channel 16, as firmware/src/arcave/ac_remote.h describes them.
 //   const r = new Fm1Remote(midiAccess, { onState, onSave, onInput, onKnob, onKept });  r.start(); ... r.stop();
 //   r.tick() about every 20 ms (hello, the save by Bluetooth, noticing the FM-1 gone); r.lights([lit, keys, dim, breath]);
+//   opts.page: a page with no game (install, LANGUAGES, MACHINES, SAVES): an FM-1 of protocol 6 is told so with every hello,
+//   and shows CONNECTED and LOADING in place of ON THE COMPUTER
 //   r.sendSave(bytes); r.progress(): how far a save between them has got (for a loading screen)
 // The machine bank (the MYSTIC MACHINES page, machines.js; an FM-1 of protocol 3): await r.bankInfo() (its state, bytes),
 //   await r.bank(v) (a command's answer), await r.sendPiece(1 + slot, bytes) (a piece of a machine: 1 kept, 3 not)
@@ -12,7 +14,7 @@
 // By Bluetooth (web/link/ble.js's BlePorts): new Fm1Remote(bleAccess(port), ...), and the port's messages to access.heard.
 // Everything that takes time comes from opts.now (performance.now in a browser), so a test can run it on its own clock.
 const CH16 = 0xbf, KIND = 60, BANK = 61, BANK_SAYS = 62, COMING = 63, TAKEN = 69, HELLO = 78, HERE = 70, BTN = 71, KEY = 72, KNOB = 73, LEN_HI = 74, LEN_LO = 75, DATA = 76, SUM = 77,
-  KEPT = 79, LIGHTS = 80;
+  KEPT = 79, LIGHTS = 80, PAGE = 121;
 const HELLO_MS = 500, ABSENT_MS = 4000, LOST_MS = 2500, GAP_MS = 0.5;   // the save: two messages a millisecond
 const CHUNK = 42;                                 // by Bluetooth: seven packets of the save at a time (six to a packet)
 const WINDOW = 40, PER_TAKEN = 16;                // ... and never more than 40 of its bytes' messages beyond what the
@@ -104,7 +106,7 @@ export class Fm1Remote {
     this.pump();
     if (this.leaving && t > this.leaving.until) { this.done("timeout"); this.stop(); return; }   // (no answer: let it go all the same)
     for (const w of ["bankWait", "blobWait", "pieceWait"]) if (this[w] && t > this[w].until) this.settle(w, 0, "timeout");
-    if (t - this.lastHello >= HELLO_MS) { this.lastHello = t; this.cc(HELLO, this.nonce); }
+    if (t - this.lastHello >= HELLO_MS) { this.lastHello = t; this.cc(HELLO, this.nonce); this.pageSays(); }
     if (this.state === "searching" && t - this.started > ABSENT_MS) { this.stop(); this.set("absent"); }
     else if (this.state !== "searching" && t - this.lastHere > LOST_MS) {
       for (const i of this.access.inputs.values()) if (i.onmidimessage === this.onMsg) i.onmidimessage = null;
@@ -113,6 +115,7 @@ export class Fm1Remote {
       this.set("lost"); this.state = "off";
     }
   }
+  pageSays() { if (this.o.page && this.proto >= 6) this.cc(BANK, PAGE); }   // (protocol 6: no game here; not answered)
   releaseAll() {
     if (this.btn || this.keys) { this.btn = 0; this.keys = 0; this.o.onInput?.(0, 0); }
   }
@@ -202,7 +205,7 @@ export class Fm1Remote {
     }
     if (c === HERE) {
       this.lastHere = this.now(); this.proto = v;
-      if (this.state === "searching") this.set("loading");
+      if (this.state === "searching") { this.pageSays(); this.set("loading"); }
       return;
     }
     if (this.state === "searching") return;

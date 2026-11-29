@@ -91,6 +91,7 @@ R.start();
 until("the FM-1 never sent its save", () => saveIn, 3000);
 const size = D.ex.web_save_size();
 if (!remoteOn(F)) fail("the FM-1 is not in remote mode");
+if (F.ex.web_fmr_shows() !== 1 << 16) fail("the FM-1's screen with the PLAY page: " + F.ex.web_fmr_shows().toString(16) + " (ON THE COMPUTER wanted: a page with a game never says otherwise)");
 if (saveIn.length !== size) fail(`the save is ${saveIn.length} bytes, the page's game has ${size}`);
 if (new DataView(saveIn.buffer).getUint32(0, true) !== 0x41434156) fail("the save does not start with ACAV");
 const fsave = storeOf(F);

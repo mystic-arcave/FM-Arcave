@@ -1373,6 +1373,46 @@ msgctxt "T_LAMP_ARROW"
 msgid "TURN 4 KNOBS ON RIGHT"
 msgstr "SAĞDAKİ 4 DÜĞMEYİ ÇEVİR"
 
+msgctxt "T_LD_TITLE"
+msgid "LOADING"
+msgstr "YÜKLENİYOR"
+
+msgctxt "T_LD_DONE"
+msgid "LOADED"
+msgstr "YÜKLENDİ"
+
+msgctxt "T_LD_LANG"
+msgid "A LANGUAGE IS LOADING. KEEP THE FM-1 CONNECTED."
+msgstr "BİR DİL YÜKLENİYOR. FM-1'İ BAĞLI TUT."
+
+msgctxt "T_LD_SAVE"
+msgid "A SAVE IS LOADING. KEEP THE FM-1 CONNECTED."
+msgstr "BİR KAYIT YÜKLENİYOR. FM-1'İ BAĞLI TUT."
+
+msgctxt "T_LD_MACH"
+msgid "A MACHINE IS LOADING. KEEP THE FM-1 CONNECTED."
+msgstr "BİR MAKİNE YÜKLENİYOR. FM-1'İ BAĞLI TUT."
+
+msgctxt "T_LD_INST"
+msgid "AN INSTRUMENT IS LOADING. KEEP THE FM-1 CONNECTED."
+msgstr "BİR ENSTRÜMAN YÜKLENİYOR. FM-1'İ BAĞLI TUT."
+
+msgctxt "T_LD_LANG_OK"
+msgid "THE LANGUAGE IS LOADED."
+msgstr "DİL YÜKLENDİ."
+
+msgctxt "T_LD_SAVE_OK"
+msgid "THE SAVE IS LOADED."
+msgstr "KAYIT YÜKLENDİ."
+
+msgctxt "T_PG_TITLE"
+msgid "CONNECTED"
+msgstr "BAĞLI"
+
+msgctxt "T_PG_BODY"
+msgid "THIS FM-1 IS CONNECTED TO A PAGE ON THE COMPUTER."
+msgstr "BU FM-1 BİLGİSAYARDAKİ BİR SAYFAYA BAĞLI."
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "DÜĞME 1 KABUĞU DÖNDÜRÜR VE KABUK DÖNMEYE DEVAM EDER. İÇİNDEKİ TAŞ SERBESTTİR."

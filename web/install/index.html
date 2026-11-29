@@ -117,6 +117,7 @@ async function sendLang(file) {
       await L.open(8000);
       log("language: the game answered; sending " + file + " (" + bytes.length + " B)");
       const r = await L.send(bytes, (n, of) => { say("Sending " + p.name + ": " + Math.floor(n * 100 / of) + "%. Leave the cable in."); });
+      if (!r) await new Promise((res) => setTimeout(res, 1500));   // (the FM-1 says THE LANGUAGE IS LOADED for a moment, then plays)
       L.close();
       return r ? WHY[r] || "refused" : "";
     } catch (e) {

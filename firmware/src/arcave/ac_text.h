@@ -61,6 +61,8 @@ enum {
     T_HAT_FL1, T_HAT_FL2, T_HAT_FL3, T_HAT_FL4,       /*  for Ben to change) and flavour lines */
     T_SND_HINT,                                  /* (2026-11-29) the dish: ALGORITHM the song's SOUND, SELECT its EFFECT */
     T_LAMP_ARROW,                                /* (2026-11-29) the rings: the little FM-1 up 6 s, no knob 1-4 turned: an arrow, and this */
+    T_LD_TITLE, T_LD_DONE, T_LD_LANG, T_LD_SAVE, T_LD_MACH, T_LD_INST, T_LD_LANG_OK, T_LD_SAVE_OK,   /* (2026-11-29) the FM-1's */
+    T_PG_TITLE, T_PG_BODY,                       /*  screen while a page with no game has it: loading, loaded, connected */
     T_N
 };
 
@@ -412,6 +414,16 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_HAT_FL4] = "I USED TO SIT ON A HEAD. NOW I SIT ON A HUNCH.",
     [T_SND_HINT] = "ALGORITHM: SOUND   SELECT: EFFECT",
     [T_LAMP_ARROW] = "TURN 4 KNOBS ON RIGHT",
+    [T_LD_TITLE] = "LOADING",
+    [T_LD_DONE] = "LOADED",
+    [T_LD_LANG] = "A LANGUAGE IS LOADING. KEEP THE FM-1 CONNECTED.",
+    [T_LD_SAVE] = "A SAVE IS LOADING. KEEP THE FM-1 CONNECTED.",
+    [T_LD_MACH] = "A MACHINE IS LOADING. KEEP THE FM-1 CONNECTED.",
+    [T_LD_INST] = "AN INSTRUMENT IS LOADING. KEEP THE FM-1 CONNECTED.",
+    [T_LD_LANG_OK] = "THE LANGUAGE IS LOADED.",
+    [T_LD_SAVE_OK] = "THE SAVE IS LOADED.",
+    [T_PG_TITLE] = "CONNECTED",
+    [T_PG_BODY] = "THIS FM-1 IS CONNECTED TO A PAGE ON THE COMPUTER.",
     [T_HAT_ARCAVE] = "YOU MIGHT BE WONDERING.|WHAT IS ARCAVE ANYWAYS?|WELL, IT'S AN ARCADE IN A CAVE. SIMPLE AS THAT.",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

@@ -97,7 +97,7 @@ function port(F) {
   } };
   return { F, toFm1, input, access: { inputs: new Map([["i", input]]), outputs: new Map([["o", output]]), onstatechange: null } };
 }
-let P = null, link = null;
+let P = null, link = null, shows = null;   // (shows: the FM-1's screens seen, web_fmr_shows, while watched)
 function run(ms) {                                 // a millisecond at a time: the FM-1, the port, the page's 20 ms tick
   for (let t = 0; t < ms; t++) {
     now++;
@@ -105,6 +105,7 @@ function run(ms) {                                 // a millisecond at a time: t
       while (P.toFm1.length && P.toFm1[0][0] <= now) { const [, st, d1, d2] = P.toFm1.shift(); P.F.ex.web_midi(st, d1, d2); }
       P.F.ex.web_render(44);
       if (now % 10 === 0) P.F.ex.web_render(1);
+      if (shows && now % 25 === 0) shows.add(P.F.ex.web_fmr_shows());
       for (let v; (v = P.F.ex.web_midi_out()) >= 0;) P.input.onmidimessage?.({ data: [v & 255, v >> 8 & 127, v >> 16 & 127], target: P.input });
     }
     if (link && now % 20 === 0) link.tick();
@@ -137,10 +138,14 @@ f = open(F);
 const cur = await settle(f.read(), "reading before a put-back");
 let r = await fit(S2, cur.length, game);
 if (r.why || !same(r.bytes, S2)) fail("fit(): a save of the FM-1's own size is sent as it is");
+shows = new Set([P.F.ex.web_fmr_shows()]);
 let how = await settle(f.write(r.bytes), "putting a save back");
+const seen = [...shows]; shows = null;
+if (seen[0] !== (1 | 1 << 16) || !seen.includes(3 | 1 << 16) || seen.some((v) => (v & 255) === 0 && v >> 16))
+  fail("the FM-1's screen while a save was put back: " + seen.map((v) => v.toString(16)) + " (CONNECTED, then LOADING A SAVE; never ON THE COMPUTER)");
 run(600);
 if (how !== "kept" || !same(storeOf(F), S2) || remoteOn(F) || lang(F) !== 1 || story(F) !== 2) fail(`a save put back: ${how}, language ${lang(F)}, story ${story(F)}`);
-ok("PUT BACK: another save kept by the FM-1, which starts again from it (its language and its story)");
+ok("PUT BACK: another save kept by the FM-1, which starts again from it (its language and its story); meanwhile its screen said CONNECTED, then A SAVE IS LOADING");
 
 f = open(F);
 await settle(f.read(), "reading before an older save");

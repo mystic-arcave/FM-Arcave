@@ -52,7 +52,14 @@
  *                             3 damaged, 4 not this firmware's to write: a newer format in the place, or a section it
  *                             must understand)
  *                 CC 60 66, 67   the next is song 1, song 2 (empty: the song emptied), the other kept as it is */
-#define FMR_PROTO 5u
+/* (protocol 6) A page that loads things and has no game (the install page, LANGUAGES, MYSTIC MACHINES, SAVES) says so:
+ *   to the FM-1   CC 61 121   with every hello: this page has no game. The FM-1 shows CONNECTED, and LOADING with what
+ *                             comes (a language, a save, a machine, an instrument), in place of ON THE COMPUTER. Not
+ *                             answered. A page sends it only to an FM-1 that says 6 or more (an older one would answer
+ *                             CC 62 1). A language coming shows LOADING whichever page sends it. */
+#define FMR_PROTO 6u
+#define FMR_ACT_MS 2500u                          /* LOADING stays this long after the last of it (the page's pauses between pieces) */
+#define FMR_DONE_MS 2500u                         /* ... and LOADED this long after it is all in */
 #define FMR_BUF 4096u                             /* the largest save taken (the game's is 3532 bytes: the room's places' slots, FX's settings, THE STEPPING STONES, the take's SOUNDs) */
 #define FMR_LOST_MS 3000u
 
@@ -75,14 +82,20 @@ static struct {
     uint8_t rx_on, rx_k, rx_hdr, rx_hi, rx_ckn;
     uint8_t kind, tx_kind;                       /* what comes in (CC 60), what goes out (CC 63) */
     const uint8_t *sv; uint16_t sv_len;          /* the save, to send again to a new page */
+    uint8_t page, act, done;                     /* (protocol 6) a page with no game; what is loading (FMS_LANG..), what
+                                                    has just loaded (FMS_LANG, FMS_SAVE) */
+    uint32_t act_ms, done_ms;
 } fmr;
+enum { FMS_GAME, FMS_PAGE, FMS_LANG, FMS_SAVE, FMS_MACH, FMS_INST };   /* the FM-1's screen meanwhile (fmr_shows) */
 static uint8_t fmr_rxb[FMR_BUF];
+static void fmr_doing(uint32_t what) { fmr.act = (uint8_t)what; fmr.act_ms = fm1_ms; fmr.done = 0; }
+static void fmr_did(uint32_t what) { fmr.act = 0; fmr.done = (uint8_t)what; fmr.done_ms = fm1_ms; }
 
 /* (arcave.c, from fmr_game_enter) the controller from now on; the save at p goes out at once */
 static void fmr_start(const void *p, uint32_t n)
 {
     uint32_t i;
-    fmr.on = 1; fmr.msg = 0; fmr.t0 = fm1_ms; fmr.rx_on = 0;
+    fmr.on = 1; fmr.msg = 0; fmr.t0 = fm1_ms; fmr.rx_on = 0; fmr.page = 0; fmr.act = 0; fmr.done = 0;
     fmr.prev_btn = fm1_in.buttons & 0x3FFFu; fmr.prev_keys = fm1_in.notes & ((1u << AC_NKEY) - 1u);
     for (i = 0; i < 13u; i++) fmr.lg[i] = 0;
     for (i = 0; i < 7u; i++) (void)fm1_enc_take(i);   /* (a turn from before is not sent) */
@@ -107,7 +120,13 @@ static int fmr_rx(uint32_t d1, uint32_t d2)
         else if (!d2) { if (!fmr.tx_st) { fmr.tx_len = (uint16_t)mb_info(); fmr.tx = mb_infob; fmr.tx_kind = 1; fmr.tx_st = 1; } }
         else if (d2 == 114u) { if (!fmr.tx_st) { fmr.tx_len = (uint16_t)lp_info(); fmr.tx = lp_infob; fmr.tx_kind = 2; fmr.tx_st = 1; } }
         else if (d2 >= 116u && d2 <= 120u) { if (!fmr.tx_st) { fmr.tx_len = (uint16_t)pr_rec(d2 - 116u, &fmr.tx); fmr.tx_kind = 3; fmr.tx_st = 1; } }
-        else { int r = d2 >= 112u ? lp_cmd(d2) : mb_cmd(d2); if (r >= 0) midi_send(0xBFu, 62u, (uint32_t)r); }
+        else if (d2 == 121u) fmr.page = 1;      /* (protocol 6: a page with no game; not answered) */
+        else {
+            int r = d2 >= 112u ? lp_cmd(d2) : mb_cmd(d2);
+            if (r >= 0) midi_send(0xBFu, 62u, (uint32_t)r);
+            if (d2 == 112u) fmr_doing(FMS_LANG);   /* (the place emptied for a pack to come) */
+            else if (d2 == 113u) { if (r == 0) fmr_did(FMS_LANG); else fmr.act = 0; }
+        }
         return 1;
     }
     if (d1 < 74u || d1 > 92u || d1 == 78u || d1 == 79u) return 0;
@@ -118,6 +137,9 @@ static int fmr_rx(uint32_t d1, uint32_t d2)
         fmr.rx_len = (uint16_t)((uint32_t)fmr.rx_hi << 7 | d2);
         fmr.rx_n = 0; fmr.rx_k = 0; fmr.rx_sum = 0; fmr.rx_ckn = 0; fmr.rx_on = 1; fmr.rx_m = 0;
         midi_send(0xBFu, 69u, 0u);
+        if (fmr.kind == 64u) fmr_doing(FMS_LANG);   /* what this is, on the screen (a game's own saves: none) */
+        else if (fmr.page && fmr.kind >= 1u && fmr.kind <= MM_NSLOT + MI_NSLOT) fmr_doing(fmr.kind - 1u < MM_NSLOT ? FMS_MACH : FMS_INST);
+        else if (fmr.page && (!fmr.kind || (fmr.kind >= 65u && fmr.kind <= 67u))) fmr_doing(FMS_SAVE);
     } else if (d1 == 76u && fmr.rx_on) {
         if (!(++fmr.rx_m & 15u)) midi_send(0xBFu, 69u, (uint32_t)(fmr.rx_m >> 4) & 127u);
         if (fmr.rx_k == 0u) fmr.rx_hdr = (uint8_t)d2;
@@ -139,6 +161,8 @@ static int fmr_rx(uint32_t d1, uint32_t d2)
             else if (fmr.kind) r = mb_chunk(fmr.kind - 1u, fmr_rxb, fmr.rx_len);
             else r = fmr_game_keep(fmr_rxb, fmr.rx_len);
             midi_send(0xBFu, 79u, (uint32_t)r);
+            if (fmr.act == FMS_SAVE && r == 1) fmr_did(FMS_SAVE);   /* (a page's save or rock put back: LOADED) */
+            else if (fmr.act == FMS_MACH || fmr.act == FMS_INST) fmr.act_ms = fm1_ms;
             if (fmr.kind) ;                      /* (a piece of a machine: nothing to say on the screen) */
             else if (r == 1) { if (fmr.msg != 2u) fmr.msg = 1; fmr.msg_ms = fm1_ms; }
             else if (r == 2) fmr.msg = 2;
@@ -219,27 +243,54 @@ static int32_t fmr_word_w(const char *s, int32_t a)
         if (!*s) return best;
     }
 }
-/* the FM-1's own screen meanwhile: the computer up above with the game's name on it, signals rising to it from Rock */
+/* what the FM-1's screen shows now: FMS_GAME (the game is on the computer), FMS_PAGE (a page with no game, nothing coming),
+ * or what is loading (FMS_LANG..FMS_INST); *done: FMS_LANG or FMS_SAVE when LOADED is up for it */
+static uint32_t fmr_shows(uint32_t *done)
+{
+    uint32_t d = fmr.done && fm1_ms - fmr.done_ms < FMR_DONE_MS ? fmr.done : 0u;
+    if (done) *done = d;
+    if (fmr.act && (fm1_ms - fmr.act_ms < FMR_ACT_MS || fmr.rx_on || lpw.ask)) return fmr.act;
+    if (d) return d;
+    return fmr.page ? FMS_PAGE : FMS_GAME;
+}
+/* the FM-1's own screen meanwhile: the computer up above with the game's name on it, signals rising to it from Rock.
+ * For a page with no game: CONNECTED on it; while something loads, LOADING, the signals coming down to Rock, and what it
+ * is at the foot (a language: how much of it is in, under the computer); then LOADED */
 static void fmr_draw(void)
 {
-    uint32_t tm = fm1_ms - fmr.t0, i;
+    uint32_t tm = fm1_ms - fmr.t0, i, done, s = fmr_shows(&done);
     int32_t ry = 152 + ((tsin(tm, 9, 0) * 3) >> 14), a = ts(3, 3), h;
-    const char *title = TR(T_RM_TITLE);
+    int load = s >= FMS_LANG && !done, still = s == FMS_PAGE || done;
+    const char *title = TR(s == FMS_GAME ? T_RM_TITLE : done ? T_LD_DONE : load ? T_LD_TITLE : T_PG_TITLE);
+#ifdef DINGHY_HOST
+    static uint32_t was = 99;
+    if (s * 8u + done != was) { was = s * 8u + done; printf("%6u ms  remote: the screen shows %s\n", fm1_ms, title); }
+#endif
     grect(0, 0, AC_W, AC_H, th->bg);
     gbox(40, 8, 160, 76, th->caps[0]); gbox(41, 9, 158, 74, th->caps[0]);   /* the computer's screen */
     grect(112, 84, 16, 8, th->caps[0]); grect(92, 92, 56, 3, th->caps[0]);   /* its stand */
     while (a > 1 && (gblock_h(146, title, a) > 62 || fmr_word_w(title, a) > 146)) a--;                    /* (the name, as large as fits, on its screen) */
     h = gblock_h(146, title, a);
     gblock(47, 46 - h / 2, 146, title, th->text, a, 1);
-    for (i = 0; i < 3u; i++) {                   /* what the keys and knobs say, on its way up */
-        int32_t p = (int32_t)((tm / 3u + i * 85u) % 256u), y = 122 - 24 * p / 256;
+    for (i = 0; i < 3u && !still; i++) {         /* what the keys and knobs say, on its way up (what loads: down) */
+        int32_t p = (int32_t)((tm / 3u + i * 85u) % 256u), y = load ? 98 + 24 * p / 256 : 122 - 24 * p / 256;
         galpha(256 - p); gdisc(120, y, 3, th->caps[1 + i]);
     }
     galpha(256);
+    if (s == FMS_LANG && !done && lpw.off >= LP_HDR) {   /* how much of the language is in */
+        uint32_t n = lp_rd32(lpw.head + 8);
+        int32_t m = (int32_t)(n / 64u), w = m ? imin((int32_t)(lpw.off / 64u), m) * 150 / m : 0;   /* (32-bit: no 64-bit divide on the FM-1) */
+        grect(45, 100, 150, 4, th->mute); grect(45, 100, w, 4, th->caps[2]);
+    }
     rock_draw(120, ry, 600, (int32_t)((tsin(tm, 7, 0) * 3) >> 4),
               (tm % 3900u) < 160u ? iabs((int32_t)(tm % 3900u) - 80) * 256 / 80 : 256,
               th->rock, th->rock_rim, 1, th->moss, th->eye, th->pupil);
-    if (fmr.msg == 2u) gfoot(236, TR(T_RM_UPDATE), th->caps[0], th->bg, ts(1, 2));
+    if (s != FMS_GAME) {
+        static const uint16_t FOOT[] = {T_PG_BODY, T_PG_BODY, T_LD_LANG, T_LD_SAVE, T_LD_MACH, T_LD_INST};
+        if (done) gfoot(236, TR(done == FMS_LANG ? T_LD_LANG_OK : T_LD_SAVE_OK), th->caps[2], th->bg, ts(1, 2));
+        else gfoot(236, TR(FOOT[s]), load ? th->caps[0] : th->mute, th->bg, ts(1, 2));
+    }
+    else if (fmr.msg == 2u) gfoot(236, TR(T_RM_UPDATE), th->caps[0], th->bg, ts(1, 2));
     else if (fmr.msg == 1u && fm1_ms - fmr.msg_ms < 1800u) gfoot(236, TR(T_RM_SAVED), th->caps[2], th->bg, ts(1, 2));
     else gfoot(236, TR(T_RM_BODY), th->mute, th->bg, ts(1, 2));
 }

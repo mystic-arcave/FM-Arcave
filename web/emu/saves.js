@@ -169,7 +169,7 @@ export class Fm1Save {
     this.now = opts.now || (() => performance.now());
     this.want = null; this.len = 0; this.until = 0; this.damaged = 0;
     this.r = new Fm1Remote(access, {
-      now: this.now,
+      now: this.now, page: true,   // (no game here: the FM-1 shows CONNECTED / LOADING)
       onState: (s, detail) => {
         if (detail === "damaged") this.damaged++;
         opts.onState?.(s, detail);

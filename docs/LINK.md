@@ -365,7 +365,12 @@ version of FM-ARCAVE, the page runs the game and shows it; the FM-1 becomes its 
 - every save the game makes goes back to the FM-1 and is kept in its flash, so the FM-1 carries on from there.
 
 Meanwhile the FM-1 shows a screen of its own (ON THE COMPUTER, Rock under the computer, in its language) and makes no
-sound: the sound is the computer's. Press the button again (FM-1: ON) and the page first saves the game as it is
+sound: the sound is the computer's. The pages with no game (the install page, LANGUAGES, MYSTIC MACHINES, SAVES) tell an FM-1 of protocol 6 so with every
+hello (CC 61 121, not answered), and it shows CONNECTED instead; while something comes, LOADING, the signals coming
+down from the computer to Rock, and what it is at the foot (A LANGUAGE / A SAVE / A MACHINE / AN INSTRUMENT IS
+LOADING. KEEP THE FM-1 CONNECTED.; a language with a bar of how much is in), then LOADED for a moment. A language
+coming shows LOADING whichever page sends it. The FM-1 draws nothing while a piece is coming in, so the language page
+leaves 60 ms between pieces for the screen; the install page waits 1.5 s on THE LANGUAGE IS LOADED before it lets go. Press the button again (FM-1: ON) and the page first saves the game as it is
 that moment (not waiting for the game's own next save, which can be a second and a half away, or a quarter of an hour
 for the time played), sends that save and waits until the FM-1 says it is kept (SAVING ON YOUR FM-1..., a few seconds
 by Bluetooth); only then does it say goodbye, and the FM-1 is itself again, as after a power-on, with that save. A

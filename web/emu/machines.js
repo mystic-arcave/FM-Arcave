@@ -94,7 +94,7 @@ export class Fm1Bank {
     this.now = opts.now || (() => performance.now());
     this.want = null; this.until = 0; this.info = null; this.save = null;
     this.r = new Fm1Remote(access, {
-      now: this.now,
+      now: this.now, page: true,   // (no game here: the FM-1 shows CONNECTED / LOADING)
       onState: (s, d) => { opts.onState?.(s, d); if ((s === "absent" || s === "lost") && this.want) this.fail(s); },
       onSave: (bytes) => { this.save = bytes; const w = this.want; if (w) { this.want = null; w.res(bytes); } },
     });

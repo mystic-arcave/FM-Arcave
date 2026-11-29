@@ -48,10 +48,11 @@ function port(F) {
   } };
   return { F, toFm1, input, access: { inputs: new Map([["i", input]]), outputs: new Map([["o", output]]), onstatechange: null } };
 }
-let data76 = 0;
+let data76 = 0, shows = null;   // (shows: a Set of the FM-1's screens seen, web_fmr_shows, while it is watched)
 function run(ms) {
   for (let t = 0; t < ms; t++) {
     now++;
+    if (shows && now % 50 === 0) shows.add(P.F.ex.web_fmr_shows());
     while (P.toFm1.length && P.toFm1[0][0] <= now) {
       const [, st, d1, d2] = P.toFm1.shift();
       if (d1 === 76) data76++;
@@ -122,8 +123,18 @@ for (const id of [0, 1, last]) ENGLISH[id] = tr(F, id);
 if (info.pack || info.format !== 1 || info.firmware !== 1 || info.placeBytes !== 6 * 4096 || T < 290) fail("an empty place: " + JSON.stringify(info));
 ok(`the place read by the page: empty, 24 KiB, format 1, the firmware's ${T} numbered texts`);
 
+// the FM-1's own screen: CONNECTED (a page with no game), never ON THE COMPUTER; LOADING while the pack comes, then LOADED
+// (FMS_PAGE 1, FMS_LANG 2; | done << 8; | linked << 16)
+run(1200);
+if (F.ex.web_fmr_shows() !== (1 | 1 << 16)) fail("the FM-1's screen with the LANGUAGES page: " + F.ex.web_fmr_shows().toString(16) + " (CONNECTED wanted)");
+shows = new Set();
 let t0 = now, seenN = 0;
 let r = await settle(link.send(FR, (n) => { seenN = n; }), "sending FRANÇAIS");
+run(100); const after = F.ex.web_fmr_shows(); shows.add(after); run(3000); const later = F.ex.web_fmr_shows();
+const seenShows = [...shows]; shows = null;
+if (!seenShows.includes(2 | 1 << 16) || seenShows.some((v) => (v & 255) === 0) || after !== (2 | 2 << 8 | 1 << 16) || later !== (1 | 1 << 16))
+  fail("the FM-1's screen while FRANÇAIS came: " + seenShows.map((v) => v.toString(16)) + ", after " + after.toString(16) + ", later " + later.toString(16));
+ok("the FM-1's screen with the page: CONNECTED, LOADING while the pack comes (never ON THE COMPUTER), LOADED once kept, CONNECTED again");
 info = link.info;
 if (r !== 0 || seenN !== FR.length || !info.pack || info.pack.num !== 3 || info.shown !== 3 || info.want !== 3 || fitNote(info.pack, info.texts) !== "made for this firmware")
   fail(`FRANÇAIS sent: answer ${r}, ` + JSON.stringify(info));

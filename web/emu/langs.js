@@ -65,12 +65,13 @@ export function packChoice(index, langs) {
   return null;
 }
 
+const GAP = 60;                                  // ms between two pieces of a pack: the FM-1's screen drawn again
 export class Fm1Langs {
   constructor(access, opts = {}) {
     this.now = opts.now || (() => performance.now());
-    this.want = null; this.until = 0; this.info = null; this.save = null;
+    this.want = null; this.until = 0; this.info = null; this.save = null; this.rest = null;
     this.r = new Fm1Remote(access, {
-      now: this.now,
+      now: this.now, page: true,   // (no game here: the FM-1 shows CONNECTED / LOADING)
       onState: (s, d) => { opts.onState?.(s, d); if ((s === "absent" || s === "lost") && this.want) this.fail(s); },
       onSave: (bytes) => { this.save = bytes; const w = this.want; if (w) { this.want = null; w.res(bytes); } },
     });
@@ -94,6 +95,7 @@ export class Fm1Langs {
       for (let tries = 0; tries < 3 && kept !== 1; tries++) kept = await this.r.sendPiece(KIND, piece);
       if (kept !== 1) return 2;
       onProgress?.(off + piece.length, u.length);
+      await this.pause(GAP);                     // (the FM-1 draws nothing while a piece comes in: a moment for its LOADING screen)
     }
     r = await this.r.bank(113, 15000);
     await this.refresh();
@@ -101,6 +103,11 @@ export class Fm1Langs {
   }
   async empty() { const r = await this.r.bank(115, 15000); await this.refresh(); return r; }
   close() { this.fail("lost"); this.r.stop(); }
-  tick() { this.r.tick(); if (this.want && this.now() > this.until) { this.r.stop(); this.fail("timeout"); } }
+  pause(ms) { return new Promise((res) => { this.rest = { res, until: this.now() + ms }; }); }   // (on the page's own clock, through tick)
+  tick() {
+    this.r.tick();
+    if (this.rest && this.now() >= this.rest.until) { const w = this.rest; this.rest = null; w.res(); }
+    if (this.want && this.now() > this.until) { this.r.stop(); this.fail("timeout"); }
+  }
   get state() { return this.r.state; }
 }

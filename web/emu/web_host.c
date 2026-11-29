@@ -411,6 +411,8 @@ EXPORT uint32_t web_lang_now(void) { uint8_t l[16]; return lang | (uint32_t)lang
 EXPORT const char *web_tr(uint32_t id) { return id < T_N ? TR(id) : ""; }
 EXPORT int32_t web_lang_step(int32_t d) { int k = lang_step(d); if (k >= 0) save_soon(); return k; }
 EXPORT uint32_t web_lang_card(void) { return lp_card_on | (uint32_t)lp_card_want << 8; }
+/* (tests) the FM-1's screen while a page has it (ac_remote.h fmr_shows): FMS_* | LOADED's FMS_* << 8 | linked << 16 */
+EXPORT uint32_t web_fmr_shows(void) { uint32_t d; uint32_t s = fmr_shows(&d); return s | d << 8 | (uint32_t)fmr.on << 16; }
 EXPORT uint8_t *web_spare(void) { return w_spare; }
 EXPORT uint32_t web_spare_len(void) { return w_spare_n; }
 EXPORT void web_spare_set(uint32_t n) { w_spare_n = n <= sizeof w_spare ? n : 0; }
