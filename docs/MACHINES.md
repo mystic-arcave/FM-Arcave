@@ -182,6 +182,16 @@ instrument the same controls and keeps, saves and shares its layout and its laws
     `vo`. An instrument that uses any of them says `MI_API` (2) in its header and runs only on firmware with MI_API 2 or
     more; one that uses none says 1 and runs everywhere (THE SPRING says 1). A file that says 1 and asks for an `MIW_`
     wave hears a sine, as it would on an older firmware
+  - **MI_API 3** (2026-11-29) adds held notes. `a->hold(voice, deg, vel, size, qual)` is `a->hit` whose sound stays:
+    the voice is called with `c->held` 1, and each `a->vo` in it rises, falls over its `dur_ms` to its sustain and
+    stays there until `a->let(voice, deg)` lets it go, then fades. `a->sus(level, rel_ms)` before a `vo` sets that
+    sustain (0..255 of its volume; 0: it dies away as a hit does) and the fade (not called: 160 and 300 ms). An
+    instrument whose header says 3 is told when a key of the bottom row is let go: `key(i, 0)`, velocity 0, so the
+    usual way is `hold` when a key goes down and `let` when it comes up (a lesson that presses its own keys calls `key(i, 0)` after, as the room's lessons do). Held with REC on, the sound goes onto the loop
+    as it is let go, with how long it was held (to the nearest of 1, 2, 3, 4, 6, 8 or 16 sixteenths), and the loop
+    holds it as long each time round; friends playing along hear it held, and a MUSIC ROOM LOOP song keeps the lengths.
+    A sound still held when the player leaves the room is let go then, and nothing stays held past 20 s. None of the
+    four built-in instruments holds notes, and THE SPRING still says 1
 - **its lesson**: steps (a caption in seven languages each, 0 for the English), one function that plays the instrument
   while a step is up, and the topics HOME held lists
 

@@ -333,27 +333,34 @@ static void sfx_fx(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wa
 /* a HELD note: it rises over att_ms, falls over dec_ms to sus (0..255 of vol) and stays there until sfx_release(the
    handle returned), then fades over rel_ms. The rest as sfx_fx (sfx_filter and sfx_glide before it apply to it too).
    0: the queue was full and nothing will sound (sfx_release(0) would let every held note go: do not pass it on) */
-static uint32_t sfx_hold(int32_t note, uint32_t wave, uint32_t vol, uint32_t att_ms, uint32_t dec_ms, uint32_t sus,
-                         uint32_t rel_ms, uint32_t send, int32_t det, int32_t pan, uint32_t rsend, uint32_t drv)
+/* (2026-11-29) the same, delay_ms from now and with a sweep, as sfx_fx has them (the music room's held notes) */
+static uint32_t sfx_hold_fx(int32_t note, uint32_t delay_ms, uint32_t wave, uint32_t vol, uint32_t att_ms, uint32_t dec_ms,
+                            uint32_t sus, uint32_t rel_ms, uint32_t send, int32_t det, int32_t pan, uint32_t sweep, uint32_t rsend, uint32_t drv)
 {
     uint32_t w = sy_qw;
     if (w - sy_qr >= SY_QN) { sy_x.fmode = 0; sy_x.gl = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm); sy_x.bus = 0; return 0; }
     if (++sy_hid_next >= 0x8000u) sy_hid_next = 1;   /* (0x8000 and up: the interrupt's own, sy_now_hold) */
     sy_x.hid = sy_hid_next; sy_x.sus = (uint8_t)(sus > 255u ? 255u : sus); sy_x.rel = (uint16_t)(rel_ms > 60000u ? 60000u : rel_ms);
-    sfx_fx(note, 0, att_ms + dec_ms, wave, vol, att_ms, send, det, pan, 0, rsend, drv);
+    sfx_fx(note, delay_ms, att_ms + dec_ms, wave, vol, att_ms, send, det, pan, sweep, rsend, drv);
     return sy_hid_next;
 }
-static void sy_q_let_go(uint32_t h)
+static uint32_t sfx_hold(int32_t note, uint32_t wave, uint32_t vol, uint32_t att_ms, uint32_t dec_ms, uint32_t sus,
+                         uint32_t rel_ms, uint32_t send, int32_t det, int32_t pan, uint32_t rsend, uint32_t drv)
+{
+    return sfx_hold_fx(note, 0, wave, vol, att_ms, dec_ms, sus, rel_ms, send, det, pan, 0, rsend, drv);
+}
+static void sy_q_let_go(uint32_t h, uint32_t delay_ms)
 {
     uint32_t w = sy_qw;
     sy_ev_t *e;
     if (w - sy_qr >= SY_QN) return;              /* (full: the held notes' own end, sfx_release_all at a scene's change) */
     e = &sy_q[w % SY_QN];
-    e->at = sy_t; e->kind = 1; e->hid = (uint16_t)h;
+    e->at = sy_t + delay_ms * 441u / 10u; e->kind = 1; e->hid = (uint16_t)h;
     sy_qw = w + 1u;
 }
-static void sfx_release(uint32_t h) { if (h) sy_q_let_go(h); }   /* let held note h go */
-static void sfx_release_all(void) { sy_q_let_go(0); }            /* let every held note go */
+static void sfx_release(uint32_t h) { if (h) sy_q_let_go(h, 0); }   /* let held note h go */
+static void sfx_release_in(uint32_t h, uint32_t delay_ms) { if (h) sy_q_let_go(h, delay_ms); }   /* ... delay_ms from now */
+static void sfx_release_all(void) { sy_q_let_go(0, 0); }            /* let every held note go */
 static void sfx_ex(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wave, uint32_t vol, uint32_t att_ms,
                    uint32_t send, int32_t det, int32_t pan, uint32_t sweep)
 {

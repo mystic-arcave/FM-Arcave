@@ -206,6 +206,17 @@ static void spg_key(void *wv, mi_ctx_t *c, const mi_api_t *a, int i, int vel)   
     a->strike(i, vel);
     if (c->r->p[i].what) spg_emit(w, c, i, c->tq8); else w->puff[i] = 255;
 }
+#ifdef AC_TEST_HELD                              /* (tests: a pad on each key the player presses, held while it is (MI_API 3), or hit (2)) */
+static void spg_tkey(void *wv, mi_ctx_t *c, const mi_api_t *a, int i, int vel)
+{
+    if (!vel) { a->let(15, i); return; }
+    if (AC_TEST_HELD >= 3) a->hold(15, i, vel, 3, 3); else a->hit(15, i, vel, 3, 3);
+    spg_key(wv, c, a, i, vel);
+}
+#define SPG_KEY spg_tkey
+#else
+#define SPG_KEY spg_key
+#endif
 static void spg_top(void *wv, mi_ctx_t *c, const mi_api_t *a, int i)   /* a pebble thrown in */
 {
     spg_t *w = (spg_t *)wv;
@@ -242,6 +253,9 @@ static void spg_voice(void *wv, mi_ctx_t *c, const mi_api_t *a, int voice, int32
     (void)wv; (void)c;
 #ifdef AC_TEST_API2                              /* (tests: MI_API 2's calls, an FM bell swaying with every voice) */
     a->tone(190, 30, 500, 56); a->move(55, 0, 25, 0, 0, 0); a->vo(n + 24, 0, 400, MIW_FM, 2400, 2, 0, 0);
+#endif
+#ifdef AC_TEST_HELD                              /* (tests: the pad, two saws; held, it stays at 200 until let go) */
+    if (voice == 15) { a->sus(200, 250); a->vo(n + 12, 0, 300, MM_SAW, 3000, 15, 0, -20); a->sus(200, 250); a->vo(n + 19, 0, 300, MM_SAW, 2000, 15, 6, 20); return; }
 #endif
     switch (voice) {
     case SPV_PEBBLE:                             /* a plip: a high sine that falls into its note, and a tick */
@@ -491,6 +505,8 @@ static const mi_topic_t SPG_TOPICS[6] = {{"VENTS AND HEAT", 0, 1}, {"DEPTH", 1, 
 /* the MI_API it needs: 1 (none of 2's calls; the same bytes as before there was a 2). (tests: AC_TEST_API2 says which) */
 #ifdef AC_TEST_API2
 #define SPG_API AC_TEST_API2
+#elif defined AC_TEST_HELD
+#define SPG_API AC_TEST_HELD
 #else
 #define SPG_API 1u
 #endif
@@ -501,5 +517,5 @@ MI_INSTRUMENT(spring) = {
     "LILY PADS", 4, 0, SPK_N, 4,
     "SEQ: THE FROG", {"PLACE", "EVERY", "SPLASH", "CROAK"}, {15, 3, 8, 8}, {4, 2, 4, 5},
     SPG_KINDS, SPG_SND, SPG_WATERS, SPG_ALGOS, 7, 6, 6, 0, SPG_STEPS, SPG_TOPICS,
-    spg_init, spg_step, spg_draw, spg_small, spg_key, spg_top, spg_layout, spg_play, spg_voice, spg_lesson,
+    spg_init, spg_step, spg_draw, spg_small, SPG_KEY, spg_top, spg_layout, spg_play, spg_voice, spg_lesson,
 };

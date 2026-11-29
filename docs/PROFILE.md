@@ -799,13 +799,20 @@ Example: 4 bars at 110 BPM, minor pentatonic on A, 90 hits over ROOTS, GEODE, RA
 | made in, flags | 2 (music room), 1 (loops) | |
 | each part: role | ROOTS 2 hits, GEODE 0 melody, RACK 1 bass, SEAM 0 melody (its lead), a loaded instrument 4 other (built: checked against each instrument) | |
 | instrument | 2 / 3 / 4 / 5, or a loaded one's number | `place_loaded` |
-| bytes each, extras, layout | 6, 1 (room hit), 0 | |
+| bytes each, extras, layout | 6, 1 (room hit), 0; 8 for a part with a held sound (below) | |
 | level, pan | `rmx[i].lvl`, `rmx[i].pan` | |
 | settings (14 bytes) | the four knob laws `k[4]`, the hit's shape `env[4]`, `oct` + 2, echo, reverb, drive, tone, and the place it stood in (0-3: a missing loaded instrument is played by that place's own) | `ri[i]`, `rmx[i]` |
 | each event: tick | `e->t` | already 96 a beat |
 | note | the note the room plays for that step (as `rm_note(inst, deg)`: the scale, root and octave); ROOTS' hits are unpitched, 128 + the sound | |
 | velocity | `(e->vel + 1) / 2` | 1-255 → 1-127; FM-ARCAVE doubles it back (the lowest bit is lost; not audible) |
-| extras | sound, step, size, quality | `ik & 15`, `deg`, `sq >> 4`, `sq & 15` |
+| extras | sound, step, size, quality | `ik & 15`, `deg & 63`, `sq >> 4 & 7`, `sq & 7` |
+| (8 bytes) length | ticks it is held, 0 for a hit | `TK_LEN[` the hit's length code `] × 24` |
+
+**Held sounds (2026-11-29, MI_API 3).** A loaded instrument can hold a sound while its key is down; the loop keeps
+how long, as a `TK_LEN` code (0 a hit, as every hit before; 1-7: 1, 2, 3, 4, 6, 8, 16 sixteenths) in three bits of
+`rev_t` no one used (`sq`'s bits 3 and 7, `deg`'s bit 6: `RV_LEN` in ac_room.h), so saves and loops from before read as
+hits. In the song, a part with any held hit has 8 bytes an event: the six above, then the length in ticks (0: a hit).
+A reader that knows only 6 steps over the other two and hears every hit as a hit; FM-ARCAVE holds each that long.
 
 Song: 24 + 4 × (12 + 13) + 90 × 6 = 664 bytes. A full loop (256 hits): 1,660, so the songs record at the move is at
 most 4 + 232 + 4 + 1,660 = 1,900 bytes of 3,816.

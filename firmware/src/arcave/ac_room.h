@@ -95,6 +95,8 @@ typedef struct {
     void (*layout)(int n);                       /* a ready-made layout into p[], n >= 1 */
     void (*play)(int on);                        /* PLAY pressed */
     const rt_step_t *lesson; uint8_t nlesson;
+    void (*up)(int i);                           /* a bottom key whose press went to key() let go (0: it does not care:
+                                                    the firmware's own, a loaded one built for MI_API 2 or less) */
 } rdesc_t;
 static const rdesc_t *RD[RI_N];
 
@@ -105,6 +107,12 @@ static const uint8_t RSC[RSC_N][8] = {{5, 0, 2, 4, 7, 9}, {5, 0, 3, 5, 7, 10}, {
 static const char *const NOTE_NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 #define RL_N 256
 typedef struct { uint16_t t; uint8_t ik, deg, vel, sq; } rev_t;
+/* a hit of the loop: its step, size and quality, and (2026-11-29) how long it is held, a TK_LEN code (0: it rings out by
+   itself, as every hit before held notes) in three bits that were never used: sq's 3 and 7, deg's 6 (a step is 0..40) */
+#define RV_DEG(e) ((e)->deg & 63u)
+#define RV_SIZE(e) ((e)->sq >> 4 & 7u)
+#define RV_QUAL(e) ((e)->sq & 7u)
+#define RV_LEN(e) (((e)->sq >> 3 & 1u) | ((e)->sq >> 6 & 2u) | ((e)->deg >> 4 & 4u))
 /* (O25) THE STEPPING STONES (docs/ARRANGE.md): the loop arranged. A stone is a section, one bar of one instrument's
    part of the loop: st[inst][slot] = 1 + that bar, or 0 (open water: a rest). on: the room plays the path (len bars)
    instead of going round the loop. len 0: never laid (it is laid as the loop repeated when first opened) */
@@ -182,7 +190,14 @@ static void rm_say_n(const char *a, int32_t v)
 
 /* ---------------------------------------------------------------- the sounds
  * One voice of the room's: the instrument's strip of the mixer and its ENV go onto every note of it. */
-static struct { int32_t vol, pan, send, rs, drv, att, len, bend, bright, flt; uint32_t delay; } rc;
+static struct { int32_t vol, pan, send, rs, drv, att, len, bend, bright, flt, sus, rel; uint32_t delay; } rc;
+/* held sounds (2026-11-29, MI_API 3): a loaded instrument's a->hold, and the loop's held hits. Each is up to RHO_HN notes
+   of the synth's (its a->vo), let go together: by a->let (end 0: a key's), or at end (fm1_ms: the loop's) */
+#define RHO_N 16
+#define RHO_HN 4
+typedef struct { uint16_t h[RHO_HN]; uint16_t t; uint8_t on, n, inst, kind, deg, vel, sq, rec; uint32_t t0, end, since; } rhold_t;
+static rhold_t rhold[RHO_N];
+static rhold_t *rhold_cur;                       /* the held sound rvo is filling (0: a hit) */
 static void rn_loop_tx(const rev_t *e);          /* (ac_roomnet.h: a hit recorded here, told to the others) */
 static void rn_key_tx(int inst, int top, int i); /* (a key of an instrument, played by hand) */
 static void rn_wipe_tx(int who);                 /* (a part of the loop wiped; RI_N: all of it) */
@@ -196,9 +211,15 @@ static void rvo(int32_t note, uint32_t delay, int32_t dur, int wave, int32_t vol
     if (!rc.flt && rc.bright < 0) sfx_filter(1, 112 + rc.bright * 2, 0, 0, 100);   /* darker than it is: a low-pass */
     rc.flt = 0;
     vol = (vol * rc.vol) >> 8;
-    if (vol < 30) { sy_x.fmode = 0; sy_x.gl = 0; return; }
-    sfx_fx(note, rc.delay + delay, (uint32_t)imax(20, dur * rc.len >> 8), (uint32_t)wave, (uint32_t)imin(vol, 30000), (uint32_t)(att + rc.att),
-           (uint32_t)rc.send, det, iclamp(pan + rc.pan, -84, 84), BEND[rc.bend], (uint32_t)rc.rs, (uint32_t)rc.drv);
+    if (vol < 30) { sy_x.fmode = 0; sy_x.gl = 0; rc.sus = 160; rc.rel = 300; return; }
+    if (rhold_cur && rc.sus > 0 && rhold_cur->n < RHO_HN) {   /* a held sound: it stays at its sustain until let go */
+        uint32_t h = sfx_hold_fx(note, rc.delay + delay, (uint32_t)wave, (uint32_t)imin(vol, 30000), (uint32_t)(att + rc.att), (uint32_t)imax(20, dur * rc.len >> 8),
+                                 (uint32_t)rc.sus, (uint32_t)imax(20, rc.rel * rc.len >> 8), (uint32_t)rc.send, det, iclamp(pan + rc.pan, -84, 84), BEND[rc.bend], (uint32_t)rc.rs, (uint32_t)rc.drv);
+        if (h) rhold_cur->h[rhold_cur->n++] = (uint16_t)h;
+    } else
+        sfx_fx(note, rc.delay + delay, (uint32_t)imax(20, dur * rc.len >> 8), (uint32_t)wave, (uint32_t)imin(vol, 30000), (uint32_t)(att + rc.att),
+               (uint32_t)rc.send, det, iclamp(pan + rc.pan, -84, 84), BEND[rc.bend], (uint32_t)rc.rs, (uint32_t)rc.drv);
+    rc.sus = 160; rc.rel = 300;
 }
 static void rm_std(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual);
 static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual, uint32_t delay)
@@ -213,7 +234,7 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
     rc.vol = (96 + vel * 160 / 255) * rm_lvl_eff(inst) / 12 * rset.vol / 8 * rm_gain / 256;
     rc.pan = rm_pan_eff(inst); rc.send = imin(255, rmx[inst].echo * 30); rc.rs = imin(255, rmx[inst].rev * 30); rc.drv = rmx[inst].drv;
     rc.att = ATT[r->env[0]]; rc.len = LEN[r->env[1]]; rc.bend = r->env[2]; rc.bright = (r->env[3] - 4) * 6 + (rmx[inst].tone - 8) * 5;
-    rc.delay = delay; rc.flt = 0;
+    rc.delay = delay; rc.flt = 0; rc.sus = 160; rc.rel = 300;
     rm.pulse[inst] = imax(rm.pulse[inst], vel);
 #ifdef DINGHY_HOST
     rm_heard++;
@@ -298,22 +319,101 @@ static void rm_std(int inst, int kind, int32_t deg, int32_t vel, int32_t size, i
         break;
     }
 }
+/* onto the loop: a hit at t, held for TK_LEN[lc] sixteenths (0: it rings out by itself) */
+static int rm_rec_ok(int inst) { return rm.rec && !rm.tut && rm.loop_n < RL_N && rn_auth(inst) && rn_loop_room(inst); }   /* (together: whoever tends it records it, and tells the rest) */
+static uint32_t rm_rec_t(void)
+{
+    uint32_t len = (uint32_t)rm.bars * TICKS_BAR, t = (rm.tq8 >> 8) % len;
+    if (rm.quant) { uint32_t q = rm.quant == 1 ? TICKS_STEP : TICKS_STEP * 2u; t = ((t + q / 2u) / q * q) % len; }
+    return t;
+}
+static void rm_rec(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual, uint32_t t, uint32_t lc)
+{
+    rev_t *e;
+    int k;
+    if (rm.loop_n >= RL_N) return;
+    e = &rm.loop[rm.loop_n++];
+    e->t = (uint16_t)t; e->ik = (uint8_t)(inst << 4 | kind); e->deg = (uint8_t)(iclamp(deg, 0, 40) | (lc & 4u) << 4); e->vel = (uint8_t)iclamp(vel, 1, 255);
+    e->sq = (uint8_t)(iclamp(size, 0, 7) << 4 | iclamp(qual, 0, 7) | (lc & 1u) << 3 | (lc & 2u) << 6);
+    /* the same sound at the same place twice is one hit of the loop (and so it is on every FM-1 playing together) */
+    for (k = 0; k + 1 < rm.loop_n; k++) if (rm.loop[k].t == e->t && rm.loop[k].ik == e->ik && RV_DEG(&rm.loop[k]) == RV_DEG(e)) { rm.loop_n--; return; }
+#ifdef DINGHY_HOST
+    if (lc) printf("%6u ms  onto the loop: a held sound, %u sixteenths\n", fm1_ms, (unsigned)TK_LEN[lc & 7u]);
+#endif
+    rn_loop_tx(e);
+}
 /* a hit in an instrument's world: heard now (at this step of the frame), and recorded if REC is on */
 static void rm_hit(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
     rm_voice(inst, kind, deg, vel, size, qual, (uint32_t)rm.sub);
-    if (rm.rec && !rm.tut && rm.loop_n < RL_N && rn_auth(inst) && rn_loop_room(inst)) {   /* (together: whoever tends it records it, and tells the rest) */
-        uint32_t len = (uint32_t)rm.bars * TICKS_BAR, t = (rm.tq8 >> 8) % len;
-        rev_t *e = &rm.loop[rm.loop_n++];
-        if (rm.quant) { uint32_t q = rm.quant == 1 ? TICKS_STEP : TICKS_STEP * 2u; t = ((t + q / 2u) / q * q) % len; }
-        e->t = (uint16_t)t; e->ik = (uint8_t)(inst << 4 | kind); e->deg = (uint8_t)iclamp(deg, 0, 40); e->vel = (uint8_t)iclamp(vel, 1, 255);
-        e->sq = (uint8_t)(iclamp(size, 0, 7) << 4 | iclamp(qual, 0, 7));
-        {   /* the same sound at the same place twice is one hit of the loop (and so it is on every FM-1 playing together) */
-            int k;
-            for (k = 0; k + 1 < rm.loop_n; k++) if (rm.loop[k].t == e->t && rm.loop[k].ik == e->ik && rm.loop[k].deg == e->deg) { rm.loop_n--; return; }
-        }
-        rn_loop_tx(e);
+    if (rm_rec_ok(inst)) rm_rec(inst, kind, deg, vel, size, qual, rm_rec_t(), 0);
+}
+/* a held sound let go, delay_ms from now (one held by a key goes onto the loop now, if REC was on when it began) */
+static void rhold_let(rhold_t *s, uint32_t delay)
+{
+    uint32_t k;
+    if (!s->on) return;
+    s->on = 0;
+    if (s->rec) {
+        uint32_t st = ((rm.tq8 >> 8) - s->t0 + TICKS_STEP / 2u) / TICKS_STEP;
+        rm_rec(s->inst, s->kind, s->deg, s->vel, s->sq >> 4, s->sq & 7u, s->t, tk_lcode(st ? st : 1u));
     }
+    for (k = 0; k < s->n; k++) sfx_release_in(s->h[k], delay);
+}
+/* a held sound: as rm_voice, its notes kept until let go (len_ms 0: by rm_let; else that long). The firmware's own
+   instruments hold nothing: theirs is a hit. 0: not held */
+static rhold_t *rm_hold(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual, uint32_t delay, uint32_t len_ms)
+{
+    rhold_t *s = 0;
+    int i;
+    if (!mi_on(inst)) { rm_voice(inst, kind, deg, vel, size, qual, delay); return 0; }
+    for (i = 0; i < RHO_N; i++) if (!rhold[i].on) { s = &rhold[i]; break; }
+    if (!s) {                                    /* (all sixteen held: the one held longest is let go for it) */
+        for (s = &rhold[0], i = 1; i < RHO_N; i++) if ((int32_t)(rhold[i].since - s->since) < 0) s = &rhold[i];
+        rhold_let(s, 0);
+    }
+    s->n = 0; s->inst = (uint8_t)inst; s->kind = (uint8_t)kind; s->deg = (uint8_t)iclamp(deg, 0, 40); s->vel = (uint8_t)iclamp(vel, 1, 255);
+    s->sq = (uint8_t)(iclamp(size, 0, 7) << 4 | iclamp(qual, 0, 7)); s->rec = 0; s->since = fm1_ms;
+    s->end = len_ms ? (fm1_ms + delay + len_ms) | 1u : 0u;
+    rhold_cur = s; rm_voice(inst, kind, deg, vel, size, qual, delay); rhold_cur = 0;
+    s->on = 1;
+    return s;
+}
+/* by a key (a->hold, a->let): onto the loop when it is let go */
+static void rm_hold_key(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual)
+{
+    int rec = rm_rec_ok(inst);
+    rhold_t *s = rm_hold(inst, kind, deg, vel, size, qual, (uint32_t)rm.sub, 0);
+    if (!s) { if (rec) rm_rec(inst, kind, deg, vel, size, qual, rm_rec_t(), 0); return; }
+    if (rec) { s->rec = 1; s->t = (uint16_t)rm_rec_t(); s->t0 = rm.tq8 >> 8; }
+}
+static void rm_let(int inst, int kind, int32_t deg)
+{
+    int i;
+    deg = iclamp(deg, 0, 40);
+    for (i = 0; i < RHO_N; i++) { rhold_t *s = &rhold[i]; if (s->on && !s->end && s->inst == inst && s->kind == kind && s->deg == deg) rhold_let(s, (uint32_t)rm.sub); }
+}
+static void rm_let_keys(void) { int i; for (i = 0; i < RHO_N; i++) if (rhold[i].on && !rhold[i].end) rhold_let(&rhold[i], 0); }   /* (out of the room) */
+/* every frame (40-60 ms apart), wherever the player is: the loop's held sounds let go on time, and nothing held for ever */
+static void rhold_service(void)
+{
+    int i;
+    for (i = 0; i < RHO_N; i++) {
+        rhold_t *s = &rhold[i];
+        if (!s->on) continue;
+        if (s->end) { int32_t d = (int32_t)(s->end - fm1_ms); if (d < 90) rhold_let(s, (uint32_t)imax(d, 0)); }
+        else if (fm1_ms - s->since > 20000u) rhold_let(s, 0);
+    }
+}
+/* a hit of the loop (or of a song of the loop) heard, delay ms on: one kept as held, held as long. step: ticks Q8 in 10 ms */
+static void rm_play_ev(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual, uint32_t lticks, uint32_t delay, uint32_t step)
+{
+    if (lticks && step) {
+#ifdef DINGHY_HOST
+        printf("%6u ms  the loop holds a sound for %u ticks\n", fm1_ms, (unsigned)lticks);
+#endif
+        rm_hold(inst, kind, deg, vel, size, qual, delay, lticks * 2560u / step);
+    } else rm_voice(inst, kind, deg, vel, size, qual, delay);
 }
 /* REC tapped: onto the loop, or off it. With COUNT-IN on it starts on a bar line, at least two beats on, clicked in */
 static void rm_rec_tap(void)
@@ -604,6 +704,21 @@ static void ri_menu_draw(int inst)
     TCH_AT(x + 3, y + h - 15, w - 6, 13, TCH_BTN, BTN_PLAY);
 }
 
+/* (MI_API 3) the bottom keys whose press went to an instrument that hears them let go (its rdesc_t's up): let go
+   whenever they are, wherever the room is (EDIT, the mixer, a menu); lowh the keys held now (0: all let go) */
+static uint16_t rm_kto;
+static uint8_t rm_kto_i;
+static void rn_kup_tx(int inst, int i);          /* (ac_roomnet.h) */
+static void rm_keys_up(uint32_t lowh)
+{
+    uint32_t up = rm_kto & ~lowh;
+    int s;
+    if (!up) return;
+    rm_kto &= (uint16_t)~up;
+    for (s = 0; s < 16; s++) if (up >> s & 1u) { if (RD[rm_kto_i]->up) RD[rm_kto_i]->up(s); rn_kup_tx(rm_kto_i, s); }
+}
+static uint32_t rm_keys_held(void) { uint32_t lowh = 0; int i; for (i = 0; i < 16; i++) if (in.keys >> R_LOW[i] & 1u) lowh |= 1u << i; return lowh; }
+
 /* ---------------------------------------------------------------- the controls every instrument shares.
  * Returns 1 when HOME asks for the room again. */
 static void room_save_now(void);
@@ -711,7 +826,10 @@ static int ri_tick(int inst, int32_t dt)
     if ((in.bup >> BTN_SEQ & 1u) && !rm.held_used) { r->seq = !r->seq; rm_say(d->seqn, r->seq ? "ON" : "OFF"); snd_ui(r->seq ? 84 : 72); }
     if ((in.bup >> BTN_ARP & 1u) && !rm.held_used) { r->arp = !r->arp; r->arp_n = 0; rm_say("TENDS ITSELF", r->arp ? ARP_NAME[r->ar[0] & 3u] : "OFF"); snd_ui(r->arp ? 84 : 72); }
     if (BDOWN(BTN_PLAY)) { r->run = !r->run; d->play(r->run); }
-    for (s = 0; s < 16; s++) if (low >> s & 1u) { d->key(s, 200); rn_key_tx(inst, 0, s); }
+    for (s = 0; s < 16; s++) if (low >> s & 1u) {
+        d->key(s, 200); rn_key_tx(inst, 0, s);
+        if (d->up) { if (rm_kto && rm_kto_i != inst) rm_keys_up(0); rm_kto |= (uint16_t)(1u << s); rm_kto_i = (uint8_t)inst; }   /* (it hears it let go) */
+    }
     for (s = 0; s < 11; s++) if (top >> s & 1u) { d->top(s); rn_key_tx(inst, 1, s); }
     return 0;
 }
@@ -765,13 +883,13 @@ static void rm_frame(int32_t dt)
             if (a != b && !rm.loop_off && !rm.tut) for (i = 0; i < rm.loop_n; i++) {   /* the loop: what was recorded where the clock now is */
                 const rev_t *e = &rm.loop[i];
                 if (!stones) {
-                    if (a < b ? (e->t > a && e->t <= b) : (e->t > a || e->t <= b)) rm_voice(e->ik >> 4, e->ik & 15, e->deg, e->vel, e->sq >> 4, e->sq & 15, (uint32_t)rm.sub);
+                    if (a < b ? (e->t > a && e->t <= b) : (e->t > a || e->t <= b)) rm_play_ev(e->ik >> 4, e->ik & 15, RV_DEG(e), e->vel, RV_SIZE(e), RV_QUAL(e), TK_LEN[RV_LEN(e)] * TICKS_STEP, (uint32_t)rm.sub, step);
                 } else {                         /* the stones: this hit wherever a stone of its channel carries its bar */
                     uint32_t eb = e->t / TICKS_BAR + 1u, o = e->t % TICKS_BAR, sl, T;
                     const uint8_t *row = ar.st[(e->ik >> 4) % RI_N];
                     for (sl = 0; sl < ar.len; sl++) if (row[sl] == eb) {
                         T = sl * TICKS_BAR + o;
-                        if (a < b ? (T > a && T <= b) : (T > a || T <= b)) rm_voice(e->ik >> 4, e->ik & 15, e->deg, e->vel, e->sq >> 4, e->sq & 15, (uint32_t)rm.sub);
+                        if (a < b ? (T > a && T <= b) : (T > a || T <= b)) rm_play_ev(e->ik >> 4, e->ik & 15, RV_DEG(e), e->vel, RV_SIZE(e), RV_QUAL(e), TK_LEN[RV_LEN(e)] * TICKS_STEP, (uint32_t)rm.sub, step);
                     }
                 }
             }

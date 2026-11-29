@@ -1,0 +1,37 @@
+# held notes in the music room (MI_API 3): THE SPRING in THE GEODE's place (INS=2) with a test pad on every key the player
+# presses (HELD=3: held while the key is, its header saying 3; HELD=2: hit, saying 2). Its lesson as spring.txt, then the
+# lowest key held 2 s (REC off), then REC on, the second key held 1.2 s, REC off; the loop (4 bars, 8.7 s) plays it back
+# held as long. tests/held_level.py compares the two runs
+300 shot
+2000 btn 3
+2600 shot
+5000 shot
+8800 enc 0 1
+10500 shot
+15320 enc 0 1
+17500 shot
+22320 enc 0 1
+24500 shot
+28320 enc 0 1
+30000 shot
+35840 enc 0 1
+37000 shot
+43040 enc 0 1
+43500 shot
+45000 enc 2 2
+45500 enc 3 2
+47000 shot
+47500 enc 4 3
+49000 shot
+49500 enc 0 1
+49600 enc 0 1
+51000 shot
+52000 keys 0x1
+54000 keys 0
+55000 btn 13
+55500 keys 0x4
+56700 keys 0
+57500 btn 13
+58000 shot
+65000 shot
+68000 end

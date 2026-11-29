@@ -193,7 +193,10 @@ static void rtx_rec(int32_t t, int32_t dt)
     rt.icon = t < 1400 ? RTI_BTN + BTN_REC : t < 4700 ? RTI_LOW : RTI_BTN + BTN_REC;
     rm.rec = t > 900 && t < 4900;                /* (only its light: in a lesson nothing is recorded) */
     if (RT_AT(900)) rtx_say("REC");
-    for (k = 0; k < 5; k++) if (RT_AT(1500 + k * 600)) RD[rt.who]->key(K[k], 200);
+    for (k = 0; k < 5; k++) {
+        if (RT_AT(1500 + k * 600)) RD[rt.who]->key(K[k], 200);
+        if (RT_AT(1800 + k * 600) && RD[rt.who]->up) RD[rt.who]->up(K[k]);   /* (MI_API 3: and let go, as a hand would) */
+    }
     if (RT_AT(4900)) rtx_say("ON THE LOOP");
     if (RT_AT(6400)) rtx_say("HELD: WIPED");
 }

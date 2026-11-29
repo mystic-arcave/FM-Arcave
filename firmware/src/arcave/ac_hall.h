@@ -816,7 +816,7 @@ static void room_enter(void)
     rn_enter();
     sfx(57, 0, 900, W_SINE, 2400, 60, 200); sfx(64, 120, 900, W_SINE, 2000, 60, 200); sfx(72, 260, 1400, W_SINE, 2000, 60, 220);
 }
-static void room_leave(void) { rn_leave(); sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_x.fmode = 0; sy_x.gl = 0; }
+static void room_leave(void) { rm_keys_up(0); rm_let_keys(); rn_leave(); sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_x.fmode = 0; sy_x.gl = 0; }
 static void room_back(void) { rm.focus = RI_WALK; rm.edit = 0; rm.menu = 0; mx.menu = 0; rh.zoom = 260; rh.closing = 1; }   /* out of an instrument, to the room */
 /* what stands in a place of the room was changed (the site's MACHINES page: ac_slots.h mb_cmd). The room as it is
    goes into the save under the names of what stood there, and comes out again for what stands there now */
@@ -865,6 +865,7 @@ static int room_tick(int32_t dt)
     int32_t i, knob, hx;
     if (!tr_follow) tr_bpm_q8 = (uint32_t)rm.bpm << 8;
     rn_frame(dt);
+    rm_keys_up(rm_keys_held());                  /* (MI_API 3: keys let go, told to the instrument that had them) */
     if (rt.on) { rtutor_tick(dt); rm_frame(dt); return 0; }
     rm_frame(dt);
     if (rsm.on) { rsm_tick(); return 0; }        /* its settings: the room plays on under them */

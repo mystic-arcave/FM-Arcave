@@ -41,6 +41,7 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$FM1LANG" ] && D="$D -DAC_TEST_FM1LANG=1"   # FM1LANG=1: as an FM-1, without the built-in language packs (English, and what is in its place)
 [ -n "$PACK" ] && D="$D -DAC_TEST_PACK=$PACK"   # PACK=1..6: with FM1LANG, that language's pack in the place as if sent before
 [ -n "$API2" ] && D="$D -DAC_TEST_API2=$API2"   # API2=2|1: with INS, THE SPRING sounds an FM bell with every voice, its header saying MI_API 2 (or 1: a sine)
+[ -n "$HELD" ] && D="$D -DAC_TEST_HELD=$HELD"   # HELD=3|2: with INS, THE SPRING sounds a pad on each key, held while the key is (its header saying MI_API 3), or hit (saying 2)
 [ -n "$TVER" ] && D="$D -DAC_TEST_VER=$TVER"   # TVER=n: with MOD or INS, the loaded file says version n (0: one from before versions)
 [ -n "$HOLD" ] && D="$D -DAC_TEST_HOLD=$HOLD"   # HOLD=1..7: held notes (3: their movement, 4: the waves with a TONE, 5: the song's SOUNDs, 6: its EFFECTs, 7: step 5's waves) played over the game (tests/hold_test.sh)
 [ -n "$PACKFW" ] && D="$D -DAC_TEST_PACKFW=$PACKFW"   # PACKFW=n: with PACK, that pack as made for firmware n (2 GLOW THREAD): another firmware's

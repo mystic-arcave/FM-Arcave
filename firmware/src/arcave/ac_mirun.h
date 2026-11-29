@@ -9,7 +9,7 @@
  * not run anything loaded again until it has been switched off and on. */
 _Static_assert(SK_N == MIS_N && SK_NONE == MI_SILENT && W_HAT == MI_HAT && W_NOISE == MI_NOISE, "mi.h: the sounds");
 _Static_assert(RTI_TOP == MII_TOP && RTI_BTN == MII_BTN && TICKS_STEP == MI_TICKS_STEP && L_N == 7, "mi.h: the lesson's hand, the clock, the languages");
-_Static_assert(W_FM == MIW_FM && W_SWARM == MIW_SWARM && MI_API >= 2u, "mi.h: the waves of MI_API 2");
+_Static_assert(W_FM == MIW_FM && W_SWARM == MIW_SWARM && MI_API >= 3u, "mi.h: the waves of MI_API 2, held notes of 3");
 _Static_assert(sizeof(rt_step_t) == sizeof(mi_step_t) && __builtin_offsetof(rt_step_t, tx) == __builtin_offsetof(mi_step_t, tx), "mi.h: a step of a lesson");
 
 static uint8_t mi_state[MI_NSLOT][MI_STATE_MAX];
@@ -33,6 +33,9 @@ static void mih_vo(int32_t note, uint32_t delay, int32_t dur, int wave, int32_t 
 }
 static void mih_tone(int32_t t0, int32_t t1, int32_t ms, int32_t ratio16) { if (mi_voicing) sfx_tone(t0, t1, ms, ratio16); }
 static void mih_move(int32_t rate, int32_t del, int32_t vib, int32_t trem, int32_t filt, int32_t pwm) { if (mi_voicing) sfx_move(rate, del, vib, trem, filt, pwm); }
+static void mih_hold(int32_t voice, int32_t deg, int32_t vel, int32_t size, int32_t qual) { if (!mi_voicing) rm_hold_key(mi_cur, (int)(voice & 15), deg, iclamp(vel, 1, 255), size, qual); }
+static void mih_let(int32_t voice, int32_t deg) { if (!mi_voicing) rm_let(mi_cur, (int)(voice & 15), deg); }
+static void mih_sus(int32_t level, int32_t rel) { if (mi_voicing && rhold_cur) { rc.sus = iclamp(level, 0, 255); rc.rel = iclamp(rel, 20, 8000); } }
 static void mih_flt(int mode, int32_t cut, int32_t res, int32_t fenv, int32_t ms) { if (mi_voicing) rflt(mode == 2 ? 2 : 1, cut, res, fenv, ms); }
 static void mih_glide(int32_t semis, int32_t ms) { if (mi_voicing) sfx_glide(semis, ms); }
 static void mih_std(int32_t kind, int32_t deg, int32_t vel, int32_t size, int32_t qual) { if (mi_voicing && kind >= 0 && kind < SK_N) rm_std(mi_cur, (int)kind, deg, vel, iclamp(size, 0, 7), iclamp(qual, 0, 7)); }
@@ -55,6 +58,7 @@ static const mi_api_t MI_HOST = {
     mih_vo, mih_flt, mih_glide, mih_std,
     mih_icon, mih_label, mih_open, mih_scatter, mih_layout, mih_changed,
     mih_tone, mih_move,                          /* (MI_API 2) */
+    mih_hold, mih_let, mih_sus,                  /* (MI_API 3) */
 };
 
 /* this moment, for place j's instrument */
@@ -66,7 +70,7 @@ static mi_ctx_t *mi_fill(int j)
     c->ms = rm.t; c->tq8 = rm.tq8; c->ptq8 = rm.ptq8; c->r = &ri[j];
     for (i = 0; i < 4; i++) c->k[i] = ri_k(j, i);
     c->edit = (uint8_t)(rm.edit && rm.focus == j); c->place = (uint8_t)j; c->lang = lang < LG_KNOWN ? lang : 0u; c->tsize = (uint8_t)tsz();
-    c->col = mi_colv;
+    c->col = mi_colv; c->held = 0;
     return c;
 }
 static void mi_cols(int j)
@@ -98,6 +102,7 @@ static void mi_draw_(int j) { MI_IN(j); mi_cols(j);
        its top, the bottom row under it, left to right) */
     TCH_AT(0, 14, AC_W, 30, TCH_KEYS, TCHKS(1, 0, 0)); TCH_AT(0, 44, AC_W, RSTRIP_Y - 44, TCH_KEYS, TCHKS(0, 0, 0)); }
 static void mi_key_(int j, int i, int vel) { MI_IN(j); if (i >= 0 && i < RP_N) h->key(w, c, &MI_HOST, i, vel); MI_OUT(); }
+static void mi_up_(int j, int i) { MI_IN(j); if (i >= 0 && i < RP_N) h->key(w, c, &MI_HOST, i, 0); MI_OUT(); }   /* (MI_API 3: let go) */
 static void mi_top_(int j, int i) { MI_IN(j); if (i >= 0 && i < 11) h->top(w, c, &MI_HOST, i); MI_OUT(); }
 static void mi_layout_(int j, int n)
 {
@@ -112,7 +117,9 @@ static void mi_voice(int inst, int voice, int32_t deg, int32_t vel, int32_t size
 {
     MI_IN(inst);
     mi_voicing++;
+    c->held = rhold_cur != 0;                    /* (MI_API 3: a held sound) */
     h->voice(w, c, &MI_HOST, voice, deg, vel, size, qual);
+    c->held = 0;
     mi_voicing--;
     sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm);   /* (a tone or move no vo took, or one a quiet vo dropped: not on to the
                                                     next sound of anyone's) */
@@ -139,7 +146,7 @@ static void mi_lesson(int j, int i, int32_t t, int32_t dt)
     static void mi_init##j(void) { mi_init_(j); } static void mi_step##j(void) { mi_step_(j); } \
     static void mi_draw##j(int e) { (void)e; mi_draw_(j); } static void mi_key##j(int i, int v) { mi_key_(j, i, v); } \
     static void mi_top##j(int i) { mi_top_(j, i); } static void mi_layout##j(int n) { mi_layout_(j, n); } \
-    static void mi_play##j(int on) { mi_play_(j, on); }
+    static void mi_play##j(int on) { mi_play_(j, on); } static void mi_up##j(int i) { mi_up_(j, i); }
 MI_PLACE(0) MI_PLACE(1) MI_PLACE(2) MI_PLACE(3)
 #undef MI_PLACE
 
@@ -151,6 +158,7 @@ static const rdesc_t *mi_set(int j, int on)
     static void (*const F_DRAW[4])(int) = {mi_draw0, mi_draw1, mi_draw2, mi_draw3}, (*const F_TOP[4])(int) = {mi_top0, mi_top1, mi_top2, mi_top3};
     static void (*const F_LAY[4])(int) = {mi_layout0, mi_layout1, mi_layout2, mi_layout3}, (*const F_PLAY[4])(int) = {mi_play0, mi_play1, mi_play2, mi_play3};
     static void (*const F_KEY[4])(int, int) = {mi_key0, mi_key1, mi_key2, mi_key3};
+    static void (*const F_UP[4])(int) = {mi_up0, mi_up1, mi_up2, mi_up3};
     const mi_head_t *h = mb.ih[j];
     rdesc_t *d = &mi_desc[j];
     uint32_t i;
@@ -165,6 +173,7 @@ static const rdesc_t *mi_set(int j, int on)
     d->kinds = h->kinds; d->nkind = h->nkind; d->ksnd = h->ksnd; d->presets = h->presets; d->npreset = h->npreset; d->algos = h->algos; d->nalgo = h->nalgo;
     d->init = F_INIT[j]; d->step = F_STEP[j]; d->draw = F_DRAW[j]; d->key = F_KEY[j]; d->top = F_TOP[j]; d->layout = F_LAY[j]; d->play = F_PLAY[j];
     d->lesson = (const rt_step_t *)(const void *)h->steps; d->nlesson = h->nstep;
+    d->up = h->api >= 3u ? F_UP[j] : 0;          /* (one built for MI_API 2 or less never hears a key let go) */
     mi_up |= (uint8_t)(1u << j);
     return d;
 }

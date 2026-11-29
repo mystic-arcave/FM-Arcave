@@ -36,7 +36,7 @@
 
 #define RN_CC 20u
 enum { RO_HELLO = 1, RO_EPOCH, RO_SIT, RO_POS, RO_LOOK, RO_NAME, RO_POKE, RO_SCRUB, RO_KEY, RO_LA, RO_LB, RO_WIPE,
-       RO_NEED, RO_SNAP0, RO_SPOKE, RO_SLA, RO_SLB, RO_DONE, RO_BYE, RO_SWAP };
+       RO_NEED, RO_SNAP0, RO_SPOKE, RO_SLA, RO_SLB, RO_DONE, RO_BYE, RO_SWAP, RO_KUP };   /* (RO_KUP 2026-11-29: a key let go, MI_API 3) */
 #define RN_BOTH 1500u                            /* ms: OCT- and OCT+ by both at once, near enough */
 /* what is the same on every FM-1, as one row of bytes: each instrument up to its lights, the four strips, the pool's
    seven after its cursor, nine of the room's own */
@@ -219,19 +219,20 @@ static void rn_loop_add(uint32_t a, uint32_t b, uint32_t c, uint32_t a2, uint32_
     rev_t e;
     int k;
     e.t = (uint16_t)(a << 5 | (b & 31u)); e.ik = (uint8_t)((b >> 5 & 3u) << 4 | (c & 15u));
-    e.deg = (uint8_t)imin((int32_t)a2, 40); e.vel = (uint8_t)imax(1, (int32_t)(b2 << 1 | (c2 >> 3 & 1u)));
-    e.sq = (uint8_t)((c >> 4 & 7u) << 4 | (c2 & 7u));
+    e.deg = (uint8_t)(imin((int32_t)a2, 40) | (c2 >> 4 & 4u) << 4); e.vel = (uint8_t)imax(1, (int32_t)(b2 << 1 | (c2 >> 3 & 1u)));
+    e.sq = (uint8_t)((c >> 4 & 7u) << 4 | (c2 & 7u) | (c2 >> 4 & 1u) << 3 | (c2 >> 4 & 2u) << 6);   /* (c2's top three bits: how long it is held) */
     if ((int)(e.ik & 15u) >= ri_nsnd(e.ik >> 4) || e.t >= 8u * TICKS_BAR || rm.loop_n >= RL_N) return;
-    for (k = 0; k < rm.loop_n; k++) if (rm.loop[k].t == e.t && rm.loop[k].ik == e.ik && rm.loop[k].deg == e.deg) return;   /* (heard twice) */
+    for (k = 0; k < rm.loop_n; k++) if (rm.loop[k].t == e.t && rm.loop[k].ik == e.ik && RV_DEG(&rm.loop[k]) == RV_DEG(&e)) return;   /* (heard twice) */
     rm.loop[rm.loop_n++] = e;
 }
 static void rn_loop_send(const rev_t *e, int snap)
 {
-    rn_tx(snap ? RO_SLA : RO_LA, e->t >> 5, (e->t & 31u) | (uint32_t)(e->ik >> 4) << 5, (e->ik & 15u) | (uint32_t)(e->sq >> 4) << 4);
-    rn_tx(snap ? RO_SLB : RO_LB, e->deg, e->vel >> 1, (e->sq & 7u) | (e->vel & 1u) << 3);
+    rn_tx(snap ? RO_SLA : RO_LA, e->t >> 5, (e->t & 31u) | (uint32_t)(e->ik >> 4) << 5, (e->ik & 15u) | RV_SIZE(e) << 4);
+    rn_tx(snap ? RO_SLB : RO_LB, RV_DEG(e), e->vel >> 1, RV_QUAL(e) | (e->vel & 1u) << 3 | RV_LEN(e) << 4);
 }
 static void rn_loop_tx(const rev_t *e) { if (rn_act() && rn.tag && !rn.tuning) rn_loop_send(e, 0); }
 static void rn_key_tx(int inst, int top, int i) { if (rn_act() && rn.tag && !rn.tuning) rn_tx(RO_KEY, (uint32_t)inst | (uint32_t)top << 2, (uint32_t)i, 100); }
+static void rn_kup_tx(int inst, int i) { if (rn_act() && rn.tag && !rn.tuning && RD[inst & 3]->up) rn_tx(RO_KUP, (uint32_t)inst, (uint32_t)i, 0); }   /* (MI_API 3: a key let go) */
 static void rn_wipe_tx(int who) { if (rn_act() && rn.tag && !rn.tuning) rn_tx(RO_WIPE, (uint32_t)who, 0, 0); }
 static void rn_shadow(void) { int i; for (i = 0; i < RN_N; i++) rn.sh[i] = *rn_byte(i); }
 static void rn_give(int s)                       /* this player's station is seat s's now, who watched it: this one watches */
@@ -349,6 +350,7 @@ static void rn_op(int s, uint32_t op, uint32_t a, uint32_t b, uint32_t c)   /* s
         if (rn_lesson() || rn.tuning) break;
         if (a & 4u) { if (b < 11u) RD[a & 3u]->top((int)b); } else if (b < 16u) RD[a & 3u]->key((int)b, 200);
         break;
+    case RO_KUP: if (!rn_lesson() && !rn.tuning && b < 16u && RD[a & 3u]->up) RD[a & 3u]->up((int)b); break;
     case RO_LA: case RO_SLA: rn.la[s][0] = (uint16_t)a; rn.la[s][1] = (uint16_t)b; rn.la[s][2] = (uint16_t)c; rn.la_ok[s] = (uint8_t)op; break;
     case RO_LB: case RO_SLB:
         if (rn.la_ok[s] != (op == RO_LB ? RO_LA : RO_SLA)) break;

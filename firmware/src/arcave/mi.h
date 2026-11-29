@@ -34,8 +34,10 @@
 #define MI_H
 #include "mm.h"                                  /* (colours, waves, the file's first twenty bytes) */
 
-#define MI_API 2u                                /* 2 (2026-11-29): a->tone, a->move and the waves MIW_FM on (an
-                                                    instrument that needs none of them says 1 and runs on more firmwares) */
+#define MI_API 3u                                /* 2 (2026-11-29): a->tone, a->move and the waves MIW_FM on (an
+                                                    instrument that needs none of them says 1 and runs on more firmwares);
+                                                    3 (2026-11-29): held notes (a->hold, a->let, a->sus, c->held, and
+                                                    key() told when a key is let go) */
 #define MI_MAGIC 0x534E494Du                     /* "MINS", the first word of an instrument */
 #define MI_NSLOT 4u                              /* a slot a place of the room */
 #define MI_STATE_MAX 2048u                       /* the most RAM an instrument may ask for */
@@ -91,6 +93,9 @@ typedef struct mi_ctx {
     int32_t t, dt;                               /* lesson: milliseconds into the step, and since the last frame */
     int32_t step;                                /* lesson: which step */
     const mm_col_t *col;                         /* MMC_... and MIC_... */
+    uint8_t held;                                /* (MI_API 3) in h->voice: 1 when the sound is a held one (a->hold, or
+                                                    one the loop holds as it was held): every a->vo of it stays until it
+                                                    is let go; 0 a hit, as ever */
 } mi_ctx_t;
 
 typedef struct mi_api {
@@ -138,6 +143,19 @@ typedef struct mi_api {
                                                     rate tenths of a hertz (55: 5.5 Hz), coming in after del_ms: its pitch
                                                     vib cents (up to 100), its level trem 0..255, flt's cutoff filt
                                                     semitones (up to 48), a square's width pwm 0..255 */
+    /* (MI_API 3) held notes. a->hold is a->hit whose sound stays: h->voice is called with c->held 1, and each a->vo in
+       it rises over att_ms, falls over dur_ms to its sustain (a->sus) and stays there until a->let lets it go, then
+       fades. One held sound is known by its voice and its step (as a key and its note): a->let(voice, deg) lets go
+       every one of the instrument's that is held so. Held with REC on, it goes onto the loop when it is let go, with
+       how long it was held (to the nearest of 1, 2, 3, 4, 6, 8 or 16 sixteenths), and the loop holds it as long each
+       time round; friends playing along hear it held as well. Whatever is still held when the player leaves the room
+       is let go then; a held sound is let go after 20 s whatever happens. Called in h->voice, hold does nothing */
+    void (*hold)(int32_t voice, int32_t deg, int32_t vel, int32_t size, int32_t qual);
+    void (*let)(int32_t voice, int32_t deg);
+    void (*sus)(int32_t level, int32_t rel_ms);  /* in a held h->voice, on the next vo: the level it falls to and stays
+                                                    at, 0..255 of its vol (0: it dies away as a hit does), and how long it
+                                                    fades once let go; not called: 160 and 300 ms (the ENV's length
+                                                    stretches both, as it does dur_ms) */
 } mi_api_t;
 
 typedef struct { uint16_t ms; const char *tx[7]; void *rsv; } mi_step_t;   /* a step of the lesson: how long, its caption in each language (0: the English) */
@@ -162,7 +180,11 @@ typedef struct mi_head {
     void (*step)(void *st, mi_ctx_t *c, const mi_api_t *a);    /* 10 ms of it */
     void (*draw)(void *st, mi_ctx_t *c, const mi_api_t *a);    /* its picture, the whole screen's */
     void (*small)(void *st, mi_ctx_t *c, const mi_api_t *a);   /* as it stands in the room: about 60 wide, up from (c->x, c->y) */
-    void (*key)(void *st, mi_ctx_t *c, const mi_api_t *a, int i, int vel);   /* a key of the bottom row, 0..15 */
+    void (*key)(void *st, mi_ctx_t *c, const mi_api_t *a, int i, int vel);   /* a key of the bottom row, 0..15; (MI_API 3:
+                                                    an instrument whose header says 3 or more is told when it is let go
+                                                    too, with vel 0: one built for less is never called with 0; the
+                                                    room's own lessons let go what they press; an instrument's lesson
+                                                    that presses its keys itself lets them go itself) */
     void (*top)(void *st, mi_ctx_t *c, const mi_api_t *a, int i);            /* a key of the top row, 0..10 */
     void (*layout)(void *st, mi_ctx_t *c, const mi_api_t *a, int n);         /* ready-made layout n >= 1 into c->r->p */
     void (*play)(void *st, mi_ctx_t *c, const mi_api_t *a, int on);          /* PLAY pressed */

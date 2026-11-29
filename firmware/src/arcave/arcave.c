@@ -734,6 +734,7 @@ static void arcave_frame(void)
     ac_last_ms = now;
     if (!jk_hk_live) jk_keys_held(0);            /* (the dish's held keys let go when its record screen did not run) */
     jk_hk_live = 0;
+    rhold_service();                             /* (the music room's held sounds: the loop's let go on time) */
 #ifdef AC_TEST_HOLD
     ac_test_hold(now);
 #endif

@@ -485,10 +485,16 @@ static int32_t pr_song_loop(uint8_t *g, uint32_t max, const room_save_t *s)
     static const uint8_t ROLE[RI_N] = {MPR_HITS, MPR_MELODY, MPR_BASS, MPR_MELODY};   /* ROOTS the drums, GEODE, the RACK's acid
                                                                                        bass, the SEAM's lead */
     uint8_t idx[RL_N];
-    uint32_t i, j, k, np = 0, at = 24u, n = 0;
+    uint32_t i, j, k, np = 0, at = 24u, n = 0, need = 24u, held[RI_N];
     if (!s || (s->ver != ROOM_VER && s->ver != 1u) || !s->loop_n || s->loop_n > RL_N) return 0;
-    for (i = 0; i < RI_N; i++) { for (k = 0; k < s->loop_n; k++) if ((s->loop[k].ik >> 4) == i) break; np += k < s->loop_n; }
-    if (24u + np * 26u + 6u * s->loop_n > max) return -1;
+    for (i = 0; i < RI_N; i++) held[i] = 0;
+    for (k = 0; k < s->loop_n; k++) if ((s->loop[k].ik >> 4) < RI_N && RV_LEN(&s->loop[k])) held[s->loop[k].ik >> 4] = 1;
+    for (i = 0; i < RI_N; i++) {
+        uint32_t c = 0;
+        for (k = 0; k < s->loop_n; k++) c += (s->loop[k].ik >> 4) == i;
+        if (c) { np++; need += 26u + c * (held[i] ? 8u : 6u); }
+    }
+    if (need > max) return -1;
     pr_put_head(g, np, s->bpm, (uint32_t)(s->bars >= 1 && s->bars <= 16 ? s->bars : 4) * TICKS_BAR,   /* (16: THE STEPPING STONES' longest path) */ s->root % 12u, s->scale % RSC_N, MPM_ROOM);
     for (i = 0; i < RI_N; i++) {
         const uint8_t *st = s->strip[i];         /* lvl, pan, echo, rev, drv, tone, mute, solo */
@@ -497,7 +503,7 @@ static int32_t pr_song_loop(uint8_t *g, uint32_t max, const room_save_t *s)
         for (n = 0, k = 0; k < s->loop_n; k++) if ((s->loop[k].ik >> 4) == i) idx[n++] = (uint8_t)k;
         if (!n) continue;
         for (k = 1; k < n; k++) for (j = k; j > 0 && s->loop[idx[j - 1]].t > s->loop[idx[j]].t; j--) { uint8_t x = idx[j]; idx[j] = idx[j - 1]; idx[j - 1] = x; }
-        pr_put_part(g, at, (act & IK_LOADED) ? MPR_OTHER : ROLE[i], inst, n, 6, MPX_ROOMHIT, st[0], st[1], 14);
+        pr_put_part(g, at, (act & IK_LOADED) ? MPR_OTHER : ROLE[i], inst, n, held[i] ? 8u : 6u, MPX_ROOMHIT, st[0], st[1], 14);   /* (8: a held sound's length after) */
         for (k = 0; k < 4u; k++) { g[at + 12 + k] = r->k[k]; g[at + 16 + k] = r->env[k]; }
         g[at + 20] = (uint8_t)(r->oct + 2); g[at + 21] = st[2]; g[at + 22] = st[3]; g[at + 23] = st[4]; g[at + 24] = st[5];
         g[at + 25] = (uint8_t)i;                 /* (the place it stood in: a missing loaded instrument is played by that place's own) */
@@ -505,10 +511,11 @@ static int32_t pr_song_loop(uint8_t *g, uint32_t max, const room_save_t *s)
         for (k = 0; k < n; k++) {
             const rev_t *e = &s->loop[idx[k]];
             const uint8_t *sc = RSC[s->scale % RSC_N];
-            uint32_t deg = (uint32_t)iclamp(e->deg, 0, 40), note = i == RI_ROOTS && !(act & IK_LOADED) ? 128u + (e->ik & 15u)
+            uint32_t deg = (uint32_t)iclamp((int32_t)RV_DEG(e), 0, 40), note = i == RI_ROOTS && !(act & IK_LOADED) ? 128u + (e->ik & 15u)
                 : (uint32_t)iclamp(36 + (int32_t)(s->root % 12u) + 12 * r->oct + 12 * (int32_t)(deg / sc[0]) + sc[1 + deg % sc[0]], 0, 127);
             mp_w16(g + at, e->t); g[at + 2] = (uint8_t)note; g[at + 3] = (uint8_t)iclamp((e->vel + 1) / 2, 1, 127);
-            mp_w16(g + at + 4, (uint32_t)(e->ik & 15u) | deg << 4 | (uint32_t)(e->sq >> 4 & 7u) << 10 | (uint32_t)(e->sq & 7u) << 13);
+            mp_w16(g + at + 4, (uint32_t)(e->ik & 15u) | deg << 4 | RV_SIZE(e) << 10 | RV_QUAL(e) << 13);
+            if (held[i]) { mp_w16(g + at + 6, (uint32_t)TK_LEN[RV_LEN(e)] * TICKS_STEP); at += 2u; }   /* (ticks held; 0: a hit) */
             at += 6u;
         }
     }
@@ -673,7 +680,8 @@ static void pz_frame(void)                       /* every frame while the song p
                 int32_t d = (int32_t)(((T - len + ps_t0) << 8) - now) * 10 / (int32_t)s10;
                 uint8_t keep = mi_up;
                 if (pz_own[k]) { mi_up &= (uint8_t)~(1u << p); if (mp_le16(g + at + 2) >= MPI_LOADED) kind = RD_OWN[p]->ksnd[1 % RD_OWN[p]->nkind]; }
-                rm_voice(p, kind, (int32_t)(x >> 4 & 63u), imin(ev[3] * 2, 255), (int32_t)(x >> 10 & 7u), (int32_t)(x >> 13 & 7u), (uint32_t)imax(d, 0));
+                rm_play_ev(p, kind, (int32_t)(x >> 4 & 63u), imin(ev[3] * 2, 255), (int32_t)(x >> 10 & 7u), (int32_t)(x >> 13 & 7u),
+                           eb >= 8u ? imin(mp_le16(ev + 6), TICKS_BAR * 4u) : 0u, (uint32_t)imax(d, 0), s10);   /* (8 bytes: a held sound's ticks after) */
                 mi_up = keep; pz_hits++;
             }
         }
