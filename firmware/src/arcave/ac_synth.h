@@ -224,12 +224,15 @@ static uint32_t sy_inc(int32_t note, int32_t det)
     return inc;
 }
 
+/* (the sound load, 2026-11-30) at most this many voices are taken for new notes (SY_NV: all, as always); a voice past it
+   that still sounds rings out. Tests' LOADTEST weighs it for an ADVANCED song */
+static volatile uint8_t sy_nv_lim = SY_NV;
 static void sy_start(const sy_ev_t *e)           /* in the interrupt */
 {
-    uint32_t i, pick = 0;
+    uint32_t i, pick = 0, lim = sy_nv_lim && sy_nv_lim < SY_NV ? sy_nv_lim : SY_NV;
     int32_t low = 0x7FFFFFFF, blocks;
     sy_voice_t *v;
-    for (i = 0; i < SY_NV; i++) {
+    for (i = 0; i < lim; i++) {
         if (!sy_v[i].on) { pick = i; break; }
         {                                        /* (the quietest gives way; one still swelling counts as what it swells to,
                                                     or a slow chord would be the first to go) */

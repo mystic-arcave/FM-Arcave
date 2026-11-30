@@ -264,6 +264,8 @@ static void av_from_take(void)
  * keys played). held: a note held until let go (else it rings out over its SOUND's length). tn: the note's own TONE
  * 0-14 (where the SOUND's TONE sweep ends; the KIT: the hit's TONE), 15 the track's. Returns its handle */
 static const uint16_t AV_ATT[9] = {1, 5, 10, 20, 40, 80, 160, 320, 640}, AV_REL[9] = {20, 60, 120, 200, 300, 450, 700, 1000, 1500};   /* ms */
+/* (the sound load, 2026-11-30: weighed by the tests' LOADTEST) a KIT hit's BREATH layer left out. As it is, it changes nothing */
+static uint8_t av_nobreath;
 static int av_cham_on(void) { return (av.head[4] && av.head[4] < EF_N && av.head[5]) || (av.head[6] && av.head[6] < EF_N && av.head[7]); }   /* (a chamber has an EFFECT) */
 static uint32_t av_voice(uint32_t t, int32_t note, uint32_t vel, int irq, int held, uint32_t tn)
 {
@@ -305,7 +307,7 @@ static uint32_t av_voice(uint32_t t, int32_t note, uint32_t vel, int irq, int he
         if (av.set[0][6] && av_cham_on()) { if (irq) sy_bus_n(av.set[0][6]); else sfx_bus_n(av.set[0][6]); }
         if (irq) { sy_sweep_irq = (uint16_t)sweep; h = sy_now_hold(p, AV_MAT_WAVE[mat], vol, 1, len, 0, 40, TV_SEND[e], (int32_t)(int8_t)k[2], pn, TV_RSND[r], TV_DRV[dk]); }
         else h = sfx_hold_fx(p, 0, AV_MAT_WAVE[mat], vol, 1, len, 0, 40, TV_SEND[e], (int32_t)(int8_t)k[2], pn, sweep, TV_RSND[r], TV_DRV[dk]);
-        if (br) {                                /* (breath: a layer of noise under it) */
+        if (br && !av_nobreath) {                /* (breath: a layer of noise under it) */
             if (irq) sy_now(p, len, W_NOISE, vol * br / 24u, 1, TV_SEND[e], 0, pn, 0);
             else sfx_ex(p, 0, len, W_NOISE, vol * br / 24u, 1, TV_SEND[e], 0, pn, 0);
         }
@@ -847,6 +849,7 @@ static void av_set_bar(int32_t steps, int32_t unit);
 #ifdef DINGHY_HOST
 static void rh_test(void);
 static void av_pairs_test(void);
+static void av_load_test(void);
 #endif
 static uint32_t eu_rnd(void) { eu.seed ^= eu.seed << 13; eu.seed ^= eu.seed >> 17; eu.seed ^= eu.seed << 5; return eu.seed; }
 /* the even spreading: k hits in n steps, turned; LOOSE moves some a step off their places, never more or fewer */
@@ -1166,6 +1169,7 @@ __attribute__((noinline)) static void adv_open(int from)
     printf("%6u ms  adv: the KIT: %s%s\n", fm1_ms, AV_KIT_NAME[av.set[0][15] % AV_KITS], av_kit_changed() ? ", changed" : "");
     if (getenv("RHYTEST")) rh_test();
     if (getenv("EFXPAIRS")) av_pairs_test();
+    if (getenv("LOADTEST")) av_load_test();
     if (getenv("EUTEST")) {                      /* (tests/adv_euclid.py) every HITS in STEPS 2 to 32, and LOOSE's count */
         uint32_t n, k, l, b;
         for (n = 2; n <= 32u; n++) for (k = 0; k <= n; k++) {
@@ -1639,6 +1643,89 @@ static void av_pairs_test(void)
     }
     sy_efx = EF_NONE; sy_efx2 = EF_NONE; sy_efx_lvl = sy_efx2_lvl = 8; sy_mix_drive = 0;
     printf("efx pairs: %u pairs sounded in order (%u ruled out), peak %d\n", (unsigned)n, (unsigned)ruled, (int)pk);
+}
+#include <time.h>
+/* (tests: LOADTEST, the sound load, 2026-11-30) Ben's FM-1 read the stress build's ADVANCED WORST CASE at 82-88 % average
+   (the dearest, RESONATE > GRAINS, 87 %), over the 70 / 80 % budget. Here the same song (made as ac_stress.h's
+   sz_adv_apply makes it: 240 BPM, a chord on every step of the KIT and four tracks of the dearest SOUNDs until the slot is
+   full, half the notes REPEATS 4 times and half held a bar, every send and drive at the top, both chambers at 8) is played
+   by the jukebox's own player under each limit being weighed, and the sound engine's time for 20 s of it measured on this
+   computer, with the voices sounding on average. What the FM-1 would read is that time scaled by its 87 % for the first
+   line (an estimate: the FM-1's own numbers decide) */
+static void av_load_song(uint32_t pair, uint32_t bpm)
+{
+    static const uint8_t SND[4] = {10, 1, 11, 9};   /* CHOIR, BELL, SWARM, PIPE */
+    static const uint8_t MAT[8] = {2, 7, 1, 3, 2, 7, 6, 1};
+    static const uint8_t PAIR[2][2] = {{EF_RESON, EF_GRAINS}, {EF_SHIMMER, EF_PHASER}};
+    uint32_t t, b, r, st, full = 0;
+    av_halt(); mus_set(MUS_OFF, 0);
+    av_new(bpm);
+    av_busy = 1;
+    av.nb = 16; av.head[1] = 16;
+    av.head[4] = PAIR[pair][0]; av.head[5] = 8; av.head[6] = PAIR[pair][1]; av.head[7] = 8;
+    av.head[8] = 8; av.head[9] = 8; av.head[10] = 3; av.head[11] = 8; av.head[13] = 16; av.head[14] = 0;
+    for (t = 0; t < AV_NT; t++) {
+        av.set[t][0] = 8; av.set[t][1] = 8; av.set[t][2] = 8; av.set[t][6] = 8;
+        for (b = 0; b < 16u; b++) av.set[t][16 + b] = 0;
+        av.lvl[t] = 12;
+        if (!t) continue;
+        av.set[t][4] = SND[t - 1u]; av.set[t][7] = 15; av.set[t][9] = 3; av.set[t][10] = 8; av.set[t][11] = 0; av.set[t][12] = 8;
+    }
+    for (b = 0; b < 8u; b++) {
+        uint8_t *h = av.kit + 8u * b;
+        h[0] = MAT[b]; h[1] = (uint8_t)(48 + b * 5u); h[2] = 0; h[3] = 4 | 4 << 4; h[4] = 255; h[5] = 12 | 8 << 4; h[6] = 8 | 8 << 4; h[7] = 0;
+    }
+    av.kitset = 1;
+    av_busy = 0;
+    for (r = 0; !full && r < 8u; r++)
+        for (st = 0; !full && st < 16u; st++)
+            for (t = 0; t < AV_NT; t++) {
+                uint32_t held = (st + r) & 1u, note = t ? 48u + (st * 5u + r * 7u + t * 3u) % 36u : (st + r * 3u) % 8u;
+                if (av_insert(t, st * TICKS_STEP, note, 127, held ? 64u : 0u, held ? 0x0Fu : 15u | 3u << 4) < 0) { full = 1; break; }
+            }
+}
+static void av_load_test(void)
+{
+    static const struct { const char *name; uint8_t lim, pair, nobr; uint16_t bpm; } C[] = {
+        {"as now: 22 voices, RESONATE>GRAINS, 240 BPM", 22, 0, 0, 240},
+        {"the pair SHIMMER>PHASER instead (Ben's FM-1: 82 %)", 22, 1, 0, 240},
+        {"no BREATH layer", 22, 0, 1, 240},
+        {"tempo at most 180", 22, 0, 0, 180},
+        {"at most 18 voices", 18, 0, 0, 240},
+        {"at most 16 voices", 16, 0, 0, 240},
+        {"at most 14 voices", 14, 0, 0, 240},
+        {"at most 12 voices", 12, 0, 0, 240},
+        {"at most 10 voices", 10, 0, 0, 240},
+    };
+    enum { NC = sizeof C / sizeof C[0], ROUNDS = 3 };
+    static int32_t buf[2 * 256];
+    static double best[NC], vox[NC];
+    uint32_t c, k, i, rd;
+    for (c = 0; c < NC; c++) best[c] = 1e9;
+    for (rd = 0; rd < ROUNDS; rd++)              /* (each three times, in turn: the fastest of the three, the host's noise left out) */
+        for (c = 0; c < NC; c++) {
+            double secs = 0, vsum = 0;
+            uint32_t nblk = 0;
+            sy_nv_lim = C[c].lim; av_nobreath = C[c].nobr;
+            av_load_song(C[c].pair, C[c].bpm);
+            av_bus(1); mus_set(MUS_SONG, 0); av_go(tr_tick + 1u);
+            for (k = 0; k < 2u * 44100u / 256u; k++) { for (i = 0; i < 512u; i++) buf[i] = 0; arcave_audio(buf, 256); }   /* (2 s in: the echo and reverb filling) */
+            for (k = 0; k < 20u * 44100u / 256u; k++) {
+                clock_t a;
+                uint32_t on = 0;
+                for (i = 0; i < 512u; i++) buf[i] = 0;
+                a = clock(); arcave_audio(buf, 256); secs += (double)(clock() - a) / CLOCKS_PER_SEC;
+                for (i = 0; i < SY_NV; i++) on += sy_v[i].on ? 1u : 0u;
+                vsum += on; nblk++;
+            }
+            if (secs < best[c]) best[c] = secs;
+            vox[c] = vsum / nblk;
+            av_halt(); mus_set(MUS_OFF, 0); av_bus(0);
+        }
+    for (c = 0; c < NC; c++)
+        printf("load %u: %-52s %6.1f ms for 20 s, %4.1f voices sounding: about %3.0f %% on the FM-1\n", (unsigned)c, C[c].name, best[c] * 1000.0, vox[c], 87.0 * best[c] / best[0]);
+    sy_nv_lim = SY_NV; av_nobreath = 0;
+    av_new(take_bpm);
 }
 static void rh_test(void)                        /* (tests/adv_rhythms.py) every rhythm laid in its own bar, on the KIT and on track 1 */
 {

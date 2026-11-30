@@ -721,6 +721,38 @@ What that means for the advanced recording, as an estimate to be measured in sta
 - The stress-test firmware gets one more scenario, ADVANCED WORST CASE, so the number is read the same way as the
   others. It lives on the `stress-test` branch and never in `main`.
 
+**Measured (2026-11-30).** Ben's FM-1 ran ADVANCED WORST CASE (the stress build on stage 7): **82-88 % average, 90-95 %
+peak** over every order of the four dearest EFFECTs, the dearest RESONATE > GRAINS 87 / 93; 22 of 22 voices all the time,
+41,413 of 41,526 notes taking another's voice, the red crystal stepping in 11,958 times; no late block, nothing dropped,
+the limiter never acting; the picture down to 16 frames a second. Over the 70 / 80 budget on every step. The chamber pairs
+differ by about 6 points: the load is the voices.
+
+**What would bring it under, weighed on the host** (`LOADTEST`, `ac_adv.h` av_load_test: the same song made the way the
+stress build makes it, played by the jukebox's own player, the sound engine's time measured, the fastest of three runs,
+scaled to the FM-1's 87 % for the first line; the second line, a pair Ben's FM-1 read at 82 %, comes out at 83 %):
+
+| | sounding | the FM-1, estimated |
+|---|---|---|
+| as now (22 voices) | 22 | 87 % |
+| the pair SHIMMER > PHASER instead | 22 | 83 % |
+| no BREATH layer on the KIT | 22 | 86 % |
+| tempo at most 180 | 22 | 86 % |
+| at most 18 voices for new notes | 18 | 75 % |
+| at most 16 | 16 | 70 % |
+| at most 14 | 14 | 65 % |
+| at most 12 | 12 | 57 % |
+
+Fewer voices a track, fewer REPEATS, a lower tempo or no BREATH change nearly nothing: a note let go still rings its
+release in the engine, so the voices stay full; only a limit on the voices sounding (`sy_nv_lim` in `ac_synth.h`, built,
+22 as always until it is set) brings the load down. **A choice for Ben, not made:** the advanced song (the dish, and an
+ADVANCED YOUR SONG at the jukebox) plays with at most 16 voices (the average at the budget's edge, the peak about 75 %
+if it keeps the FM-1's 6-point gap) or 14 (about 65 % and 70 %: room for what is not yet measured, the platform's own
+share and Bluetooth). What it costs a player: in a dense song the quietest voice gives way sooner, so long releases and
+the tails of held chords are cut where everything sounds at once; a song with 14 or 16 voices sounding at most (the
+spec's realistic song has 16) loses nothing. The keys played over the song share the same voices. Either would want
+the stress build's ADVANCED WORST CASE run again with the limit set (a step each for 16 and 14: `sy_nv_lim`) before it
+is called done.
+
 ## 6. Stages for O29
 
 **Stage 0 is built** (2026-11-30, by the O29a session, uncommitted): the three reserved numbers, the banner line, the
