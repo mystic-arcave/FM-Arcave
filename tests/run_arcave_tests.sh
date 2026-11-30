@@ -54,7 +54,7 @@ touches() {
         firmware/src/arcave/ac_remote.h|firmware/bt/*|tests/*bt*|tests/*ble*|tests/ota_test.c|tests/ldr_test.c) echo link ;;
         tests/scripts/*.txt) x=${1##*/}; echo "${x%.txt}" ;;
         tests/*.mjs) x=${1##*/}; echo "${x%.mjs}" ;;
-        web/*) echo account_test duo_test duo_wide_test online_test room_test remote_test remote_ble_test machines_test save_test ble_web_test emu_test panel_test langs_test touch_test touch_page_test oct_test ;;
+        web/*) echo account_test duo_test duo_wide_test online_test room_test remote_test remote_ble_test ctrl_only_test machines_test save_test ble_web_test emu_test panel_test langs_test touch_test touch_page_test oct_test ;;
         *) echo ALL ;;
     esac
 }
@@ -244,6 +244,7 @@ tests() {
     if [ -f build/emu/fm-arcave.wasm ]; then run link "PLAY WITH MY FM-1: a browser build as the FM-1, the page's remote.js, a made-up MIDI port: the save over and back, buttons, keys, knobs, lights, goodbye, silence, a save of another size, a damaged one" node tests/remote_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ]; then run link "PLAY WITH MY FM-1 (BLUETOOTH): the same over a made-up Bluetooth link, 15 ms a connection event, 20-octet packets: both saves whole, nothing dropped, no hello missed; a language pack the same way" node tests/remote_ble_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ]; then run link "PLAY WITH MY FM-1 (BLUETOOTH) as a Mac: writes taken at once, six packets an event, the FM-1's ring of 64 coming in now and then not read for 40 ms: the page's save paced by what the FM-1 says it has read" node tests/remote_ble_test.mjs mac; fi
+    if [ -f build/emu/fm-arcave.wasm ]; then run link "PLAY WITH MY FM-1 (BLUETOOTH), THIS BROWSER'S SAVE (the FM-1 only the controller): nothing played in the browser reaches the FM-1's save or its rock's place, byte for byte; the FM-1 writes its own save once as the link starts (its time played the only difference)" node tests/ctrl_only_test.mjs; fi
     run machines "a loaded machine's version on its start card: GLOW CAPS, VERSION 2" env MOD=1 sh -c 'tests/run_arcave.sh machver 4 3 > build/host/machver.log 2>&1 && grep -q "slot 0 version 2" build/host/machver.log'
     run machines "a loaded machine in the wide picture (O17): GLOW CAPS draws its own sides (MMF_SIDES), the spores and the ground on to the edges; built before that (version 1, no MMF_SIDES) it is kept to the 240 columns and its sides are plain; the middle the same both ways" sh tests/wide_mm.sh
     run machines "a loaded machine from before versions (its header says 0): it loads and runs as ever, NO VERSION on its start card" env MOD=1 TVER=0 AS=machver0 sh -c 'tests/run_arcave.sh machver 4 3 > build/host/machver0.log 2>&1 && grep -q "slot 0 shows: NO VERSION" build/host/machver0.log && grep -q "^sound" build/host/machver0.log'
