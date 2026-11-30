@@ -619,7 +619,7 @@ static void mus_song_tick(uint32_t tick)         /* every tick, MUS_SONG: the no
 {
     const uint8_t *g = ps_g;
     uint32_t pos, at, k, e;
-    if (av_on) { av_tick(tick); return; }        /* (the ADVANCED recording's song: the dish's, or YOUR SONG at the jukebox) */
+    if (av_on || av_prev) { av_tick(tick); return; }   /* (the ADVANCED recording's song: the dish's, or YOUR SONG at the jukebox) */
     if (!g || ps_len == 0u) return;
     pos = (tick - ps_t0) % ps_len;
     for (at = g[0], k = 0; k < g[1]; k++) {

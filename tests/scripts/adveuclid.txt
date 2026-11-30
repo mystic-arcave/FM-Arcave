@@ -1,9 +1,10 @@
-# (F8 stage 4) EUCLID and MORE on advstep's song (track 1's bar 1 has notes; the KIT's too). SEQ: EUCLID; REC: a knob
+# (F8 stage 4) EUCLID and MORE on advstep's song (track 1's bar 1 has notes; the KIT's too). SEQ: RHYTHMS, SELECT: EUCLID; REC: a knob
 # says STOP RECORDING TO USE EUCLID; stopped: HITS 5 (YOUR NOTES), STEPS 8, TURN 1, LOOSE 4, OCT+ another variation,
 # OCT- back; MORE: LET IT RUN ON, OCTAVE 2, LENGTH 4, then all back to 0 and STRETCH; HITS 0: YOUR PATTERN IS BACK. The
 # KIT: PRESETS past the eighth hit, ALL HITS: HOW FULL 3, TURN 2; MORE: ACCENT 4, GHOST 3, back to 0; HOW FULL 0: back.
 # SEQ: THE STEPS; HOME asks, PLAY keeps: the song as it was, byte for byte
 400 btn 11
+450 enc 0 1
 500 btn 13
 700 enc 2 1
 800 btn 13

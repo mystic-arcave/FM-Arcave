@@ -115,4 +115,19 @@ ADVROUND=1 PROFIN=$H/advstep.prof AS=eu_a tests/run_arcave.sh advlook 4 14 > $H/
 ADVROUND=1 PROFIN=$H/adveuclid.prof AS=eu_b tests/run_arcave.sh advlook 4 14 > $H/eu_b.log 2>&1
 a=$(grep "YOUR SONG's bytes" $H/eu_a.log); b=$(grep "YOUR SONG's bytes" $H/eu_b.log)
 [ -n "$a" ] && [ "$a" = "$b" ] || f "adveuclid: the pattern given back is not advstep's song byte for byte"
+RHYTEST=1 AS=rhytest tests/run_arcave.sh advlook 4 13 > $H/rhytest.log 2>&1 || f "RHYTEST did not run"
+python3 tests/adv_rhythms.py $H/rhytest.log || f "a rhythm is not laid as ADVANCED.md's table says"
+rm -f $H/advrhythm.prof
+PROFIN=$H/advstep.prof PROFOUT=$H/advrhythm.prof tests/run_arcave.sh advrhythm 4 14 > $H/advrhythm.log 2>&1 || f "advrhythm did not run"
+[ "$(grep -c 'adv: the bar: .* (7 notes, sum 1585be25)' $H/advrhythm.log)" = 12 ] || f "advrhythm: a bar changed and changed back lost or moved a note"
+for w in 'SONG' 'the bar: 10 EIGHTHS (7 notes' 'hears RUCHENITSA' 'hears track 1 note 60, step 4' 'asks: this rhythm is in 7, set the song'"'"'s bar to 7 EIGHTHS?' \
+         'the bar: 7 EIGHTHS (7 notes' 'rhythm RUCHENITSA laid on track 1, bar 1: 3 notes, in time; euclid hits 3 steps 7 turn 4' \
+         'asks: this rhythm suits the WOOD AND SKIN, load it?' 'rhythm SON CLAVE 3-2 laid on track 0, bar 1: 5 notes, stretched' 'undone (2 notes back)' \
+         'the bar: 16 SIXTEENTHS (5 notes' 'rhythm SON CLAVE 3-2 laid on track 0, bar 1: 5 notes, in time' 'KEEP: kept as YOUR SONG (238 B, 10 notes, 2 bars)'; do
+    grep -qF "adv: $w" $H/advrhythm.log || f "advrhythm: no \"$w\""
+done
+[ "$(grep -c 'adv: the KIT is now' $H/advrhythm.log)" = 0 ] || f "advrhythm: HOME at the kit's question loaded the kit"
+[ "$(grep -c 'asks: this rhythm suits' $H/advrhythm.log)" = 1 ] || f "advrhythm: the kit offered more than once"
+ADVROUND=1 PROFIN=$H/advrhythm.prof AS=advround5 tests/run_arcave.sh advlook 4 14 > $H/advround5.log 2>&1
+grep -q 'adv: round trip: 238 B read and written again, the same' $H/advround5.log || f "advrhythm's song read and written again: $(grep 'round trip' $H/advround5.log)"
 echo "adv_test: passed"

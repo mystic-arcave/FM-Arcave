@@ -774,9 +774,30 @@ with no rhythm yet is not drawn except the one in hand. Tested: every HITS in ST
 (558 lanes), LOOSE 1-8 never changing the count, the three named rhythms; HITS 0 gives advstep's song back byte for
 byte after a track and the KIT were written over. Not yet on an FM-1.
 
-**Room for the stages after 3**: 19,896 B of image are left for EUCLID, RHYTHMS, THE BARS, CHAMBERS and the SONG tab
-with its sharing, help, touch and the wide screen. That is likely short; Ben agreed (2026-11-30) that the built-in
-languages may be cut to English, German and French when a stage needs the room, as a commit of its own.
+**Stage 5 is built** (2026-11-30; `tests/adv_test.sh` RHYTEST and advrhythm, `tests/adv_rhythms.py`): image 550,836 B
+(+7,696, 30,728 free), RAM 92,948 B (+64). SEQ goes from THE STEPS to the rhythm pages, RHYTHMS first (SELECT: RHYTHMS,
+EUCLID, MORE); SEL on letting go opens the SONG tab with its first three rows (the bar's steps, what a step is, what
+recording snaps to; swing, the keys and fill come in stage 8). The 26 confirmed rhythms, each tested against its line in
+the table above. The builder's own choices, open to change: **a rhythm in 11 or 12 is in triplet eighths**, and the
+SONG tab offers 5 to 10 EIGHTHS, 5 to 15 TRIPLETS, 5 to 16 SIXTEENTHS, because eleven or twelve eighths are past the
+480 ticks the format allows a bar ("The song head", byte 38; "The bar" above lists them as eighths); laid on a track a
+rhythm's lanes go together (D and T, claps and waves), not only its first; on the KIT the lanes go to the low hit (the
+lowest SKIN or CLAY), the high hit (the highest other one), the bell (the METAL nearest C5), the wood (the WOOD nearest
+E5), the clap (the SNAP nearest D5) and the soft hit (the first HISS), a kind the kit lacks to the high hit; an accent
+is velocity 124, a tala's wave 60, the rest 100; the question about the bar comes whenever whole cycles of the rhythm do
+not land on the bar's steps (so the 12-triplet bells ask in a bar of sixteenths too), and refused, whole cycles are laid
+in time where they fit, else one cycle stretched over the bar; the kit is offered before laying, once per rhythm while
+the dish is open; hearing is the rhythm alone at the song's tempo, at least two bars of it, PLAY again stops it; on
+RHYTHMS a REC tap lays (it does not record) and REC held half a second gives the bar back; the kits suggested: the bells
+BELLS AND SEEDS, Cuba and Brazil WOOD AND SKIN, the Balkans, the Arab rhythms and North India SKIN AND CLAY; the 26 lines
+and their German and French are mine. A bar made shorter keeps the notes past its end (not drawn, not played); the test
+changes the bar eleven times on advstep's song and every note is the same after each. **Not done in stage 5**: the
+sound load of an advanced song, measured on the FM-1 (section 5 asks it of stage 5; the stage table puts the limits with
+CHAMBERS, stage 7, and it needs Ben's FM-1 with the stress-test firmware). Not yet on an FM-1.
+
+**Room for the later stages**: the language cut frees nothing in the FM-1's image (the other languages are never in it:
+`ac_lang.h`), so it was not made. Ben chose instead (2026-11-30) "Smooth the course": the opening roll's and the race's
+land between every sixteenth pixel is worked out from a curve (commit 2382aa2), 24,080 B back.
 
 **Decided (Ben, 2026-11-30): stage 1 now, then the later stages in this order, for v0.30.** Each stage is a commit-sized step: the whole suite and the FM-1 build after it, image, RAM and (from stage 1) the
 crystal's reading on the FM-1 reported, and a stop for Ben after stage 1. With NORMAL picked the dish's existing tests

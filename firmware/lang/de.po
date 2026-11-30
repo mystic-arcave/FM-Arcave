@@ -1895,6 +1895,207 @@ msgctxt "T_AV_MFOOT4"
 msgid "SELECT: EUCLID  SEQ: STEPS"
 msgstr "SELECT: EUCLID  SEQ: SCHRITTE"
 
+msgctxt "T_AV_RHYTHMS"
+msgid "RHYTHMS"
+msgstr "RHYTHMEN"
+
+msgctxt "T_AV_FROM0"
+msgid "WEST AFRICA"
+msgstr "WESTAFRIKA"
+
+msgctxt "T_AV_FROM1"
+msgid "CUBA"
+msgstr "KUBA"
+
+msgctxt "T_AV_FROM2"
+msgid "BRAZIL"
+msgstr "BRASILIEN"
+
+msgctxt "T_AV_FROM3"
+msgid "THE BALKANS"
+msgstr "DER BALKAN"
+
+msgctxt "T_AV_FROM4"
+msgid "ARAB RHYTHMS"
+msgstr "ARABISCHE RHYTHMEN"
+
+msgctxt "T_AV_FROM5"
+msgid "NORTH INDIA"
+msgstr "NORDINDIEN"
+
+msgctxt "T_AV_RD0"
+msgid "A BELL LINE OF SEVEN STROKES IN TWELVE"
+msgstr "EINE GLOCKENFIGUR: SIEBEN SCHLÄGE IN ZWÖLF"
+
+msgctxt "T_AV_RD1"
+msgid "THE BELL OF A GA DANCE FROM GHANA: THE SAME STROKES AS SON CLAVE"
+msgstr "DIE GLOCKE EINES GA-TANZES AUS GHANA: DIESELBEN SCHLÄGE WIE SON CLAVE"
+
+msgctxt "T_AV_RD2"
+msgid "TWO STICKS: THREE STROKES, THEN TWO"
+msgstr "ZWEI HÖLZER: DREI SCHLÄGE, DANN ZWEI"
+
+msgctxt "T_AV_RD3"
+msgid "THE SAME CLAVE FROM ITS OTHER HALF: TWO, THEN THREE"
+msgstr "DIESELBE CLAVE VON IHRER ANDEREN HÄLFTE: ZWEI, DANN DREI"
+
+msgctxt "T_AV_RD4"
+msgid "LIKE SON CLAVE, ITS THIRD STROKE A STEP LATER"
+msgstr "WIE SON CLAVE, DER DRITTE SCHLAG EINEN SCHRITT SPÄTER"
+
+msgctxt "T_AV_RD5"
+msgid "THREE STROKES IN EIGHT: 3 + 3 + 2"
+msgstr "DREI SCHLÄGE IN ACHT: 3 + 3 + 2"
+
+msgctxt "T_AV_RD6"
+msgid "FIVE STROKES IN EIGHT"
+msgstr "FÜNF SCHLÄGE IN ACHT"
+
+msgctxt "T_AV_RD7"
+msgid "THE STANDARD BELL UNDER ITS CUBAN NAME"
+msgstr "DIE STANDARDGLOCKE UNTER IHREM KUBANISCHEN NAMEN"
+
+msgctxt "T_AV_RD8"
+msgid "THE RIM'S FIVE STROKES IN SIXTEEN"
+msgstr "DIE FÜNF RANDSCHLÄGE IN SECHZEHN"
+
+msgctxt "T_AV_RD9"
+msgid "A LIMPING DANCE IN FIVE: 2 + 3"
+msgstr "EIN HINKENDER TANZ IN FÜNF: 2 + 3"
+
+msgctxt "T_AV_RD10"
+msgid "A QUICK DANCE IN SEVEN: 2 + 2 + 3"
+msgstr "EIN SCHNELLER TANZ IN SIEBEN: 2 + 2 + 3"
+
+msgctxt "T_AV_RD11"
+msgid "AN EASY DANCE IN SEVEN: 3 + 2 + 2"
+msgstr "EIN RUHIGER TANZ IN SIEBEN: 3 + 2 + 2"
+
+msgctxt "T_AV_RD12"
+msgid "A DANCE IN NINE: 2 + 2 + 2 + 3"
+msgstr "EIN TANZ IN NEUN: 2 + 2 + 2 + 3"
+
+msgctxt "T_AV_RD13"
+msgid "A DANCE IN ELEVEN: 2 + 2 + 3 + 2 + 2"
+msgstr "EIN TANZ IN ELF: 2 + 2 + 3 + 2 + 2"
+
+msgctxt "T_AV_RD14"
+msgid "FOUR STROKES IN NINE, THE LAST ONE LONG"
+msgstr "VIER SCHLÄGE IN NEUN, DER LETZTE LANG"
+
+msgctxt "T_AV_RD15"
+msgid "THE EVERYDAY ONE: DUM, TEK, TEK, DUM, TEK"
+msgstr "DER ALLTÄGLICHE: DUM, TEK, TEK, DUM, TEK"
+
+msgctxt "T_AV_RD16"
+msgid "LIKE MAQSUM, OPENING WITH TWO DUMS"
+msgstr "WIE MAQSUM, ABER MIT ZWEI DUMS ZU BEGINN"
+
+msgctxt "T_AV_RD17"
+msgid "FROM UPPER EGYPT: TWO DUMS IN THE MIDDLE"
+msgstr "AUS OBERÄGYPTEN: ZWEI DUMS IN DER MITTE"
+
+msgctxt "T_AV_RD18"
+msgid "QUICK AND LIGHT: ONE DUM, TWO TEKS"
+msgstr "SCHNELL UND LEICHT: EIN DUM, ZWEI TEKS"
+
+msgctxt "T_AV_RD19"
+msgid "A SLOW CYCLE OF TEN (SAMAI THAQIL)"
+msgstr "EIN LANGSAMER ZYKLUS AUS ZEHN (SAMAI THAQIL)"
+
+msgctxt "T_AV_RD20"
+msgid "SIXTEEN BEATS: CLAP, CLAP, WAVE, CLAP"
+msgstr "SECHZEHN SCHLÄGE: KLATSCHEN, KLATSCHEN, WINKEN, KLATSCHEN"
+
+msgctxt "T_AV_RD21"
+msgid "EIGHT BEATS: CLAP, WAVE"
+msgstr "ACHT SCHLÄGE: KLATSCHEN, WINKEN"
+
+msgctxt "T_AV_RD22"
+msgid "SIX BEATS: CLAP, WAVE"
+msgstr "SECHS SCHLÄGE: KLATSCHEN, WINKEN"
+
+msgctxt "T_AV_RD23"
+msgid "SEVEN BEATS THAT BEGIN ON THE WAVE"
+msgstr "SIEBEN SCHLÄGE, DIE MIT DEM WINKEN BEGINNEN"
+
+msgctxt "T_AV_RD24"
+msgid "TEN BEATS: 2 + 3 + 2 + 3"
+msgstr "ZEHN SCHLÄGE: 2 + 3 + 2 + 3"
+
+msgctxt "T_AV_RD25"
+msgid "TWELVE BEATS IN SIX PAIRS"
+msgstr "ZWÖLF SCHLÄGE IN SECHS PAAREN"
+
+msgctxt "T_AV_UNIT0"
+msgid "SIXTEENTHS"
+msgstr "SECHZEHNTELN"
+
+msgctxt "T_AV_UNIT1"
+msgid "TRIPLETS"
+msgstr "TRIOLEN"
+
+msgctxt "T_AV_UNIT2"
+msgid "EIGHTHS"
+msgstr "ACHTELN"
+
+#. @ is the HOME button, drawn as a button. Keep it.
+msgctxt "T_AV_RIN"
+msgid "IN # @"
+msgstr "IN # @"
+
+#. @ is the HOME button, drawn as a button. Keep it.
+msgctxt "T_AV_BARQ"
+msgid "THIS RHYTHM IS IN #. SET THE SONG'S BAR TO # @?"
+msgstr "DIESER RHYTHMUS IST IN #. DEN TAKT DES SONGS AUF # @ STELLEN?"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_BARYN"
+msgid "[PLAY]: SET IT  REC: STRETCH IT  HOME: LEAVE IT"
+msgstr "[PLAY]: STELLEN  REC: DEHNEN  HOME: LASSEN"
+
+msgctxt "T_AV_SUITQ"
+msgid "THIS RHYTHM SUITS ANOTHER KIT. LOAD IT?"
+msgstr "DIESER RHYTHMUS PASST ZU EINEM ANDEREN KIT. LADEN?"
+
+#. @ is the HOME button, drawn as a button. Keep it.
+msgctxt "T_AV_SUITS"
+msgid "IT SUITS THE @"
+msgstr "ER PASST ZU: @"
+
+msgctxt "T_AV_LAID"
+msgid "LAID INTO THE BAR"
+msgstr "IN DEN TAKT GELEGT"
+
+msgctxt "T_AV_RFOOT"
+msgid "ALGO: WHERE FROM  PRESETS: WHICH"
+msgstr "ALGO: WOHER  PRESETS: WELCHER"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_RFOOT2"
+msgid "[PLAY]: HEAR  REC: LAY IT  SELECT: EUCLID"
+msgstr "[PLAY]: HÖREN  REC: LEGEN  SELECT: EUCLID"
+
+msgctxt "T_AV_SONG"
+msgid "SONG"
+msgstr "SONG"
+
+msgctxt "T_AV_BARSTEPS"
+msgid "STEPS IN A BAR"
+msgstr "SCHRITTE IM TAKT"
+
+msgctxt "T_AV_STEPIS"
+msgid "A STEP IS"
+msgstr "EIN SCHRITT IST"
+
+msgctxt "T_AV_BARNOTE"
+msgid "NOTES PAST THE BAR'S END ARE KEPT, SILENT"
+msgstr "NOTEN HINTER DEM TAKTENDE BLEIBEN, STUMM"
+
+msgctxt "T_AV_SFOOT2"
+msgid "SEL OR HOME: BACK"
+msgstr "SEL ODER HOME: ZURÜCK"
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "KNOPF 1 SETZT DIE SCHALE IN DREHUNG, UND SIE DREHT WEITER. DER STEIN DARIN LIEGT LOSE."
