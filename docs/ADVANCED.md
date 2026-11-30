@@ -39,8 +39,11 @@ words, not the game's pixels.
 6. Budgets, measured: the image has 48,268 B free and RAM 9,820 B. The build is estimated at 32 to 36 KB of image and
    3.7 KB of RAM. After the music room's rework (O28) that is between 2 KB to spare and 6 KB short; the stages are
    ordered so the question is met with measured numbers ([budgets](#5-budgets)).
-7. Recommendation: do stage 0 before the release, the rest after it as an update, in eight stages. Stage 1 alone already
-   gives four tracks and a kit over 16 bars recorded by playing.
+7. ~~Recommendation: do stage 0 before the release, the rest after it as an update.~~ **Decided (Ben, 2026-11-30):
+   stage 1 and as many of the later stages as can be built go into v0.30**, with everything else being built for it
+   ("Start stage 1 after the commit and if possible get through all the stages so this advanced jukebox feature can
+   go live in the v0.30 version"). The eight stages stay in their order; stage 1 alone already gives four tracks and
+   a kit over 16 bars recorded by playing.
 
 ## What "comparable to JIANT" means
 
@@ -613,7 +616,8 @@ Even if the build comes later. Everything else on this page can change after the
 4. **KNOB 4 (F6).** **Decided: Ben, 2026-11-29, "Yes, before release".** The change should land before the release, so that no shared song ever carries
    the voice-copy chorus and the seventh setting exists from the start. If he does not, nothing here depends on it.
 
-Not needed before the release: the chambers, the tabs, the choice cards, the share file, `mp_song_walk`.
+Not needed before the release: the chambers, the tabs, the choice cards, the share file, `mp_song_walk`. (Since
+Ben's decision of 2026-11-30 the stages after 0 are wanted in v0.30 as well, as far as they get built; section 6.)
 
 One alternative for point 3, not recommended: ship the bar walk in the first release so it **plays** advanced songs
 made later. It would freeze layout 1 before anyone has played a note with it, for about 1.5 KB of image.
@@ -712,7 +716,15 @@ session reports the suite at 309 of 309, the FM-1 build passing, and the image a
 with RAM at 88,532 of 98,304. Those figures are its report, not measured for this page; nothing ran on an FM-1 and
 nobody has heard KNOB 4's levels.
 
-Each stage is a commit-sized step: the whole suite and the FM-1 build after it, image, RAM and (from stage 1) the
+**Stage 1 is built** (2026-11-30, `firmware/src/arcave/ac_adv.h`, `tests/adv_test.sh`): suite 312 of 312, image
+549,344 of 581,564 B (+12,688), RAM 92,612 of 98,304 B (+4,080). The builder's own choices, open to change: a key
+on the cards with NORMAL in hand picks NORMAL and starts the stirring (so the normal dish's tests are unchanged); REC
+acts when let go (a tap: recording on or off; held 0.35 to 1 s: undo; held a second: the bar cleared); SELECT is the
+bar in hand until stage 2 gives it the step; a new song's keys are C MAJOR PENTA and its tempo the jukebox's; the CAVE
+KIT's eight hits as `AV_CAVE_KIT`; LENGTH of a hit 4 ms a step; while the crystal is red only track 4 waits. Not yet
+on an FM-1, the crystal not read there, nobody has played it.
+
+**Decided (Ben, 2026-11-30): stage 1 now, then the later stages in this order, for v0.30.** Each stage is a commit-sized step: the whole suite and the FM-1 build after it, image, RAM and (from stage 1) the
 crystal's reading on the FM-1 reported, and a stop for Ben after stage 1. With NORMAL picked the dish's existing tests
 must pass unchanged at every stage.
 
@@ -757,8 +769,8 @@ length is set with OCT on THE STEPS.
     ([budgets](#5-budgets)). Which of the four things that can give way Ben would rather lose, if it comes to that.
 11. **The bar in other lengths** (7, 9, 10, 11, 12): it is what the Balkan and Indian rhythms need, and it reaches
     into the dish's drawing and the format. Without it those two groups would be stretched into 16 and lose their point.
-7. ~~Stage 0 before the release~~ **Decided (Ben, 2026-11-29): yes, all of stage 0 before the release.** The rest
-   after, as an update.
+7. ~~Stage 0 before the release~~ **Decided (Ben, 2026-11-29): yes, all of stage 0 before the release.** ~~The rest
+   after, as an update.~~ **Changed (Ben, 2026-11-30): stage 1 and then the later stages, one at a time, for v0.30.**
 
 ## What is unmeasured or untested
 

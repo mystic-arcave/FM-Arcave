@@ -1417,6 +1417,99 @@ msgctxt "T_JK_NEWER"
 msgid "MADE WITH A NEWER FM-ARCAVE"
 msgstr "FAIT AVEC UN FM-ARCAVE PLUS RÉCENT"
 
+msgctxt "T_AV_TITLE"
+msgid "RE-RECORD SONG"
+msgstr "RÉENREGISTRER LA CHANSON"
+
+msgctxt "T_AV_HOW"
+msgid "HOW DO YOU WANT TO RECORD?"
+msgstr "COMMENT VEUX-TU ENREGISTRER ?"
+
+msgctxt "T_AV_NORMAL"
+msgid "NORMAL"
+msgstr "NORMAL"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_AV_NORMAL2"
+msgid "PLAY IT, KEEP IT\nTWO BARS"
+msgstr "JOUE-LA, GARDE-LA\nDEUX MESURES"
+
+msgctxt "T_AV_ADV"
+msgid "ADVANCED"
+msgstr "AVANCÉ"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_AV_ADV2"
+msgid "4 TRACKS AND A KIT\nUP TO 16 BARS"
+msgstr "4 PISTES ET UN KIT\nJUSQU'À 16 MESURES"
+
+msgctxt "T_AV_FIRST"
+msgid "FOR PLAYERS WHO KNOW THEIR WAY ROUND A SEQUENCER. YOUR SONG STAYS UNTIL YOU KEEP A NEW ONE."
+msgstr "POUR CEUX QUI CONNAISSENT LES SÉQUENCEURS. TA CHANSON RESTE JUSQU'À CE QUE TU EN GARDES UNE NOUVELLE."
+
+msgctxt "T_AV_STAYS"
+msgid "YOUR SONG STAYS UNTIL YOU KEEP A NEW ONE."
+msgstr "TA CHANSON RESTE JUSQU'À CE QUE TU EN GARDES UNE NOUVELLE."
+
+msgctxt "T_AV_EMPTY"
+msgid "PRESETS: START EMPTY"
+msgstr "PRESETS : COMMENCER VIDE"
+
+msgctxt "T_AV_FROM"
+msgid "PRESETS: START FROM YOUR SONG"
+msgstr "PRESETS : COMMENCER AVEC TA CHANSON"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_CARDS_FOOT"
+msgid "SELECT: CHOOSE   [PLAY]: GO   HOME: BACK"
+msgstr "SELECT : CHOISIR   [PLAY] : ALLER   HOME : RETOUR"
+
+msgctxt "T_AV_REC"
+msgid "REC"
+msgstr "REC"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_FOOT"
+msgid "[PLAY]: PLAY   REC: RECORD   OCT: BARS"
+msgstr "[PLAY] : JOUER   REC : ENREGISTRER   OCT : MESURES"
+
+msgctxt "T_AV_FOOT_REC"
+msgid "REC: STOP   REC HELD: CLEAR THE BAR"
+msgstr "REC : STOP   REC MAINTENU : VIDER LA MESURE"
+
+msgctxt "T_AV_FOOT2"
+msgid "ALGORITHM: TRACK   PRESETS: SOUND"
+msgstr "ALGORITHM : PISTE   PRESETS : SON"
+
+msgctxt "T_AV_CLEARED"
+msgid "BAR CLEARED. REC HELD A MOMENT: UNDO"
+msgstr "MESURE VIDÉE. REC MAINTENU UN INSTANT : ANNULER"
+
+msgctxt "T_AV_UNDONE"
+msgid "UNDONE"
+msgstr "ANNULÉ"
+
+msgctxt "T_AV_NOUNDO"
+msgid "NOTHING TO UNDO"
+msgstr "RIEN À ANNULER"
+
+msgctxt "T_AV_MUTED"
+msgid "MUTED"
+msgstr "MUET"
+
+msgctxt "T_AV_PLAYS"
+msgid "PLAYS"
+msgstr "JOUE"
+
+msgctxt "T_AV_KEEPQ"
+msgid "KEEP YOUR SONG?"
+msgstr "GARDER TA CHANSON ?"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_KEEPYN"
+msgid "[PLAY]: KEEP   REC: LEAVE IT   HOME: STAY"
+msgstr "[PLAY] : GARDER   REC : LAISSER   HOME : RESTER"
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "LE BOUTON 1 FAIT TOURNER LA COQUE, ET ELLE CONTINUE DE TOURNER. LA PIERRE À L'INTÉRIEUR EST LIBRE."

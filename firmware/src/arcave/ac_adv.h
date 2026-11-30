@@ -1,0 +1,752 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* The ADVANCED recording at the jukebox (docs/ADVANCED.md), stage 1: the choice of NORMAL or ADVANCED when a song is
+ * recorded anew, and the advanced dish with THE STEPS drawn, notes made by playing. Four tracks, each a SOUND, and the
+ * KIT (the CAVE KIT) as five rings on the dish; REC with a bar of count-in and a click, snapped to sixteenths; 1 to 16
+ * bars (OCT- OCT+), each bar its own pattern; SEL held with one of the five lowest white keys mutes or plays a track;
+ * REC held clears the bar in hand, or undoes; KEEP into YOUR SONG in event layout 1, read back, played by the jukebox;
+ * START: FROM YOUR SONG turns the normal take into tracks; a track sounds at most four notes at once (20 in all); the
+ * crystal shows the sound's load (the FM-1's own measure).
+ *
+ * The song lives in av (RAM) while the dish is open and while the jukebox plays an advanced YOUR SONG: one model, one
+ * player (av_tick, in the interrupt), one reader and one writer of the format. Notes are kept sorted by track, then
+ * pattern, then tick, which is the format's own order. */
+
+#define AV_NT 5                                  /* the KIT (0) and tracks 1-4 */
+#define AV_MAX 400                               /* notes in a song (the slot holds about 260 to 400) */
+#define AV_NV 4                                  /* a track's notes sounding at once (5 x 4 = the song's 20 voices) */
+#define AV_UNDO 64                               /* notes a clear can give back */
+#define AV_KEY(tr, at) ((uint32_t)(tr) << 13 | ((at) & 0x1FFFu))   /* (the order: track, pattern, tick) */
+static const uint8_t AV_SND0[AV_NT] = {12, 5, 3, 10, 0};   /* a new song: the KIT, HOLLOW, PLUCK, CHOIR, GLASS */
+/* the CAVE KIT, as the format keeps a hit (ADVANCED.md, "The KIT's 64 bytes more"): MADE OF, TUNE's note, its cents,
+   FALL (how far | how fast << 4), LENGTH (4 ms a step), TONE | BREATH << 4, LEVEL | PAN << 4, STOPS | STAYS DRY << 4.
+   THUD, CRACK, CLAP, TICK, HISS, DRUM, KNOCK, BELL (the sounds and their numbers are mine) */
+static const uint8_t AV_CAVE_KIT[64] = {
+    0, 36, 0, 8 | 3 << 4, 70, 4, 8 | 8 << 4, 1 << 4,      4, 62, 0, 0, 40, 9 | 2 << 4, 7 | 8 << 4, 0,
+    4, 74, 0, 0, 55, 6 | 5 << 4, 6 | 6 << 4, 0,           5, 96, 0, 0, 10, 12, 5 | 10 << 4, 0,
+    5, 96, 0, 0, 70, 9, 4 | 6 << 4, 0,                    0, 48, 0, 4 | 4 << 4, 60, 5, 7 | 9 << 4, 0,
+    1, 67, 0, 1 | 6 << 4, 25, 8, 6 | 7 << 4, 0,           2, 84, 0, 0, 120, 6, 5 | 11 << 4, 1 << 4,
+};
+static const char *const AV_HIT_NAME[8] = {"THUD", "CRACK", "CLAP", "TICK", "HISS", "DRUM", "KNOCK", "BELL"};
+/* a hit's material: its wave, and how loud it is at LEVEL 8 */
+static const uint8_t AV_MAT_WAVE[8] = {W_SINE, W_FM, W_METAL, W_RING, W_NOISE, W_HAT, W_NES, W_CRACK};
+static const uint16_t AV_MAT_VOL[8] = {9000, 4200, 2600, 4000, 2600, 1100, 2000, 2600};
+
+static struct {
+    uint8_t head[16];                            /* the song head's bytes 24-39 (layout revision, bars, swing, ...) as kept */
+    uint8_t set[AV_NT][32];                      /* each part's 32 settings: [0-2] ECHO, REVERB, DRIVE, [4] SOUND (12 the KIT),
+                                                    [5] chamber 1's EFFECT, [6] TO THE CHAMBERS, [14] which track, [16+b] the
+                                                    pattern bar b names (255 a rest) */
+    uint8_t kit[64];                             /* the KIT's eight hits */
+    uint8_t lvl[AV_NT], pan[AV_NT], role[AV_NT], eb[AV_NT];   /* a part's head: level 0-15, pan 0-15 (8 the middle), role, bytes an event as read */
+    uint8_t key, scale, nb, mute, kitset;        /* the keys' root and scale; bars 1-16; bit t: muted; the KIT written though empty */
+    uint16_t bpm10, n;                           /* tempo x 10; notes */
+    uint16_t at[AV_MAX];                         /* an event's first two bytes: tick in the bar | pattern << 9 | chance << 13 */
+    uint8_t tr[AV_MAX], nt[AV_MAX], vl[AV_MAX], ln[AV_MAX], ex[AV_MAX];   /* track, note (the KIT: the hit), velocity,
+                                                    length in 6 ticks (0 rings out), byte 5 (TONE | repeats << 4) */
+} av;
+static volatile uint8_t av_busy;                 /* the notes being changed: the interrupt leaves them be this tick */
+
+static uint32_t av_find(uint32_t k)              /* the first note whose key is k or more */
+{
+    uint32_t lo = 0, hi = av.n;
+    while (lo < hi) { uint32_t m = (lo + hi) / 2u; if (AV_KEY(av.tr[m], av.at[m]) < k) lo = m + 1u; else hi = m; }
+    return lo;
+}
+static uint32_t av_size(void)                    /* the bytes the song takes in the format */
+{
+    uint32_t s = 40, t, i, c[AV_NT] = {0}, need[AV_NT] = {0};
+    for (i = 0; i < av.n; i++) {
+        uint32_t e = av.ex[i] != 0x0Fu ? 6u : av.ln[i] ? 5u : 4u;
+        c[av.tr[i]]++; if (e > need[av.tr[i]]) need[av.tr[i]] = e;
+    }
+    for (t = 0; t < AV_NT; t++) {
+        uint32_t eb = (uint32_t)imax((int32_t)need[t], imax(4, av.eb[t]));
+        if (c[t] || (!t && av.kitset)) s += (t ? 44u : 108u) + c[t] * eb;
+    }
+    return s;
+}
+static int av_insert(uint32_t tr, uint32_t at, uint32_t note, uint32_t vel, uint32_t len, uint32_t ex)   /* -1: full */
+{
+    uint32_t i, j;
+    if (av.n >= AV_MAX || av_size() + 6u > MP_SONG_MAX) return -1;
+    av_busy = 1;
+    i = av_find(AV_KEY(tr, at) + 1u);            /* (after any already at that place: played in the order made) */
+    for (j = av.n; j > i; j--) { av.at[j] = av.at[j - 1]; av.tr[j] = av.tr[j - 1]; av.nt[j] = av.nt[j - 1]; av.vl[j] = av.vl[j - 1]; av.ln[j] = av.ln[j - 1]; av.ex[j] = av.ex[j - 1]; }
+    av.at[i] = (uint16_t)at; av.tr[i] = (uint8_t)tr; av.nt[i] = (uint8_t)note; av.vl[i] = (uint8_t)vel; av.ln[i] = (uint8_t)len; av.ex[i] = (uint8_t)ex;
+    av.n++;
+    av_busy = 0;
+    return (int)i;
+}
+static void av_remove(uint32_t i)
+{
+    uint32_t j;
+    av_busy = 1;
+    for (j = i; j + 1u < av.n; j++) { av.at[j] = av.at[j + 1]; av.tr[j] = av.tr[j + 1]; av.nt[j] = av.nt[j + 1]; av.vl[j] = av.vl[j + 1]; av.ln[j] = av.ln[j + 1]; av.ex[j] = av.ex[j + 1]; }
+    av.n--;
+    av_busy = 0;
+}
+static void av_track_defaults(uint32_t t)
+{
+    uint32_t b;
+    for (b = 0; b < 32u; b++) av.set[t][b] = 0;
+    av.set[t][0] = t ? 2 : 1; av.set[t][1] = 2;  /* ECHO, REVERB sends (the KIT a little drier) */
+    av.set[t][4] = AV_SND0[t]; av.set[t][6] = 8; /* SOUND; all of it to the chambers */
+    av.set[t][7] = 8; av.set[t][8] = 2;          /* TONE, OCTAVE + 2 (stage 3 sets them; kept as they are until then) */
+    av.set[t][11] = 1; av.set[t][12] = 4;        /* ATTACK, RELEASE */
+    av.set[t][14] = (uint8_t)t;
+    for (b = 0; b < 16u; b++) av.set[t][16 + b] = (uint8_t)b;   /* each bar its own pattern */
+    av.lvl[t] = 12; av.pan[t] = 8; av.role[t] = t ? 0 : MPR_HITS; av.eb[t] = 0;
+}
+static void av_new(uint32_t bpm)                 /* an empty song: two bars, the CAVE KIT and the four SOUNDs */
+{
+    uint32_t t;
+    av_busy = 1;
+    for (t = 0; t < 16u; t++) av.head[t] = 0;
+    av.head[0] = 1; av.head[1] = 2; av.head[3] = 1;   /* layout revision 1, 2 bars, the sound engine's revision 1 */
+    av.head[8] = 3; av.head[9] = 4; av.head[10] = 1; av.head[13] = 16;   /* the echo 3 sixteenths, 4 back; reverb size 1; a bar of 16 sixteenths */
+    for (t = 0; t < AV_NT; t++) av_track_defaults(t);
+    for (t = 0; t < 64u; t++) av.kit[t] = AV_CAVE_KIT[t];
+    av.key = 0; av.scale = 0; av.nb = 2; av.mute = 0; av.kitset = 0; av.n = 0;   /* (the keys: C MAJOR PENTA, as the normal dish) */
+    av.bpm10 = (uint16_t)(bpm * 10u);
+    av_busy = 0;
+}
+
+/* ---- the format (ADVANCED.md, "The format"; docs/PROFILE.md section 8): head 40 bytes, a part per track that has notes
+ * (the KIT also once it was changed), event layout 1 */
+static int32_t av_write(uint8_t *g, uint32_t max)
+{
+    uint32_t at = 40, t, i, parts = 0;
+    if (av_size() > max) return 0;
+    for (t = 0; t < AV_NT; t++) { for (i = 0; i < av.n && av.tr[i] != t; i++) { } if (i < av.n || (!t && av.kitset)) parts++; }
+    pr_put_head(g, parts, 0, (uint32_t)av.nb * TICKS_BAR, av.key, av.scale, MPM_JUKEBOX_ADV);
+    mp_w16(g + 14, av.bpm10);
+    g[0] = 40;
+    for (i = 0; i < 16u; i++) g[24 + i] = av.head[i];
+    g[25] = av.nb;
+    for (t = 0; t < AV_NT; t++) {
+        uint32_t i0 = av_find(AV_KEY(t, 0)), i1 = av_find(AV_KEY(t + 1u, 0)), eb = (uint32_t)imax(4, av.eb[t]), nset = t ? 32u : 96u;
+        if (i1 == i0 && !(!t && av.kitset)) continue;
+        for (i = i0; i < i1; i++) eb = (uint32_t)imax((int32_t)eb, av.ex[i] != 0x0Fu ? 6 : av.ln[i] ? 5 : 4);
+        pr_put_part(g, at, t ? (av.set[t][8] < 2u ? MPR_BASS : av.role[t] == MPR_BASS ? MPR_MELODY : av.role[t]) : MPR_HITS,
+                    MPI_JUKEBOX, i1 - i0, eb, MPX_NONE, av.lvl[t], av.pan[t], nset);
+        g[at + 11] = MPL_BARS;
+        for (i = 0; i < 32u; i++) g[at + 12 + i] = av.set[t][i];
+        g[at + 12 + 3] = 0; g[at + 12 + 14] = (uint8_t)t;
+        if (!t) for (i = 0; i < 64u; i++) g[at + 44 + i] = av.kit[i];
+        at += 12u + nset;
+        for (i = i0; i < i1; i++) {
+            mp_w16(g + at, av.at[i]); g[at + 2] = (uint8_t)(av.vl[i] & 127u); g[at + 3] = av.nt[i];
+            if (eb >= 5u) g[at + 4] = av.ln[i];
+            if (eb >= 6u) g[at + 5] = av.ex[i];
+            at += eb;
+        }
+    }
+    return (int32_t)at;
+}
+static int av_is(const uint8_t *g)               /* an ADVANCED song: made in 3, every part in layout 1 */
+{
+    uint32_t at = g[0], k;
+    if (g[21] != MPM_JUKEBOX_ADV || g[0] < 40u || !g[1]) return 0;
+    for (k = 0; k < g[1]; k++) { if (g[at + 11] != MPL_BARS) return 0; at += g[at] + mp_le16(g + at + 4) * g[at + 6]; }
+    return 1;
+}
+static int av_read(const uint8_t *g, uint32_t n)   /* song g into av: 1 done (0: not one; av as it was) */
+{
+    uint32_t at = g[0], k, e, i;
+    if (!n || !av_is(g)) return 0;
+    av_new(mp_le16(g + 14) / 10u);
+    av_busy = 1;
+    for (i = 0; i < 16u; i++) av.head[i] = g[24 + i];
+    av.nb = (uint8_t)iclamp(g[25], 1, 16); av.bpm10 = (uint16_t)mp_le16(g + 14); av.key = g[19]; av.scale = g[20];
+    for (k = 0; k < g[1]; k++) {
+        uint32_t hl = g[at], ne = mp_le16(g + at + 4), eb = g[at + 6], ns = g[at + 10], t = ns > 14u ? g[at + 12 + 14] : AV_NT;
+        const uint8_t *ev = g + at + hl;
+        if (t < AV_NT && eb >= 4u) {
+            for (i = 0; i < 32u && i < ns; i++) av.set[t][i] = g[at + 12 + i];
+            if (!t) { if (ns >= 96u) for (i = 0; i < 64u; i++) av.kit[i] = g[at + 44 + i]; av.kitset = 1; }
+            av.lvl[t] = g[at + 8]; av.pan[t] = g[at + 9]; av.role[t] = g[at + 1]; av.eb[t] = (uint8_t)imin((int32_t)eb, 6);
+            for (e = 0; e < ne; e++, ev += eb) {
+                if (av.n >= AV_MAX) break;
+                i = av.n;                        /* (in the format's order already: at the end) */
+                av.at[i] = (uint16_t)mp_le16(ev); av.tr[i] = (uint8_t)t; av.vl[i] = (uint8_t)(ev[2] & 127u); av.nt[i] = ev[3];
+                av.ln[i] = eb >= 5u ? ev[4] : 0u; av.ex[i] = eb >= 6u ? ev[5] : 0x0Fu;
+                av.n++;
+            }
+        }
+        at += hl + ne * eb;
+    }
+    for (i = 1; i < av.n; i++)                   /* (parts out of track order: put right) */
+        if (AV_KEY(av.tr[i], av.at[i]) < AV_KEY(av.tr[i - 1u], av.at[i - 1u])) {
+            uint32_t j = i;
+            while (j > 0u && AV_KEY(av.tr[j], av.at[j]) < AV_KEY(av.tr[j - 1u], av.at[j - 1u])) {
+                uint16_t a = av.at[j]; uint8_t b = av.tr[j], c = av.nt[j], d = av.vl[j], f = av.ln[j], x = av.ex[j];
+                av.at[j] = av.at[j - 1]; av.tr[j] = av.tr[j - 1]; av.nt[j] = av.nt[j - 1]; av.vl[j] = av.vl[j - 1]; av.ln[j] = av.ln[j - 1]; av.ex[j] = av.ex[j - 1];
+                av.at[j - 1] = a; av.tr[j - 1] = b; av.nt[j - 1] = c; av.vl[j - 1] = d; av.ln[j - 1] = f; av.ex[j - 1] = x;
+                j--;
+            }
+        }
+    av_busy = 0;
+    return 1;
+}
+/* START: FROM YOUR SONG: the normal take as tracks. Its two bars are bars 1 and 2; one track for each SOUND its notes are in
+   (in the order they first come; a fifth SOUND and more join track 4); its tempo; its ECHO, REVERB and DISTORTION as
+   every track's sends and drive; its EFFECT in chamber 1 at its level; the keys C MAJOR PENTA. Nothing is lost */
+static void av_from_take(void)
+{
+    uint32_t k, t, nt = 0;
+    uint8_t snd[4];
+    av_new(take_bpm);
+    av_busy = 1;
+    for (k = 0; k < take_n; k++) {
+        uint32_t s = take_es[k] % TAKE_SND_N;
+        for (t = 0; t < nt && snd[t] != s; t++) { }
+        if (t == nt && nt < 4u) snd[nt++] = (uint8_t)s;
+    }
+    for (t = 0; t < nt; t++) av.set[t + 1u][4] = snd[t];
+    for (t = 1; t < AV_NT; t++) {
+        av.set[t][0] = (uint8_t)imin(take_fx[0], 8); av.set[t][1] = (uint8_t)imin(take_fx[1], 8); av.set[t][2] = (uint8_t)imin(take_fx[2], 8);
+        av.set[t][5] = take_efx;
+    }
+    av.set[0][5] = take_efx;
+    av.head[4] = take_efx; av.head[5] = take_efx ? take_fx[TAKE_EL] : 0;   /* chamber 1 */
+    av_busy = 0;
+    for (k = 0; k < take_n; k++) {
+        uint32_t s = take_es[k] % TAKE_SND_N, st = tk_step(take_ev[k]), tick = st * TICKS_STEP, len = tk_len(take_ev[k]);
+        for (t = 0; t < nt && snd[t] != s; t++) { }
+        if (t >= nt) t = nt - 1u;
+        av_insert(t + 1u, (tick % TICKS_BAR) | (tick / TICKS_BAR) << 9,
+                  (uint32_t)iclamp(key_note((int32_t)tk_key(take_ev[k])) + 12 + 12 * tk_oct(take_ev[k]), 0, 127), 100,
+                  (uint32_t)imin((int32_t)(len * TICKS_STEP / 6u), 255), 0x0Fu);
+    }
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: from YOUR SONG: %u notes on %u tracks, %u BPM\n", fm1_ms, (unsigned)av.n, (unsigned)nt, (unsigned)(av.bpm10 / 10u));
+#endif
+}
+
+/* ---- the sound: a note of a track, a hit of the KIT. irq: from the player (the interrupt), else from the main loop (the
+ * keys played). held: a note held until let go (else it rings out over its SOUND's length). Returns its handle */
+static uint32_t av_voice(uint32_t t, int32_t note, uint32_t vel, int irq, int held)
+{
+    uint32_t vol, h, plvl = (uint32_t)imin(av.lvl[t], 15), pan = av.pan[t];
+    int32_t pn;
+    if (t) {
+        uint32_t sn = av.set[t][4] % TAKE_SND_N, e = imin(av.set[t][0], 8), r = imin(av.set[t][1], 8), d = imin(av.set[t][2], 8), w = TK_SND[sn].wave;
+        vol = (uint32_t)TV_DVOL[d] * TK_SND[sn].pct / 100u;
+        if (r) vol = vol * (24u - r) / 24u;
+        vol = vol * plvl / 12u * vel / 100u;
+        pn = ((int32_t)pan - 8) * 10;
+        take_tone(irq, sn);
+        if (av.set[t][6] && av.head[4]) { if (irq) sy_bus(); else sfx_bus(); }   /* (to chamber 1) */
+        if (irq) h = sy_now_hold(note, w, vol, 5, held ? 700 : TK_SND[sn].dur, held ? 140 : 0, held ? 300 : 120, TV_SEND[e], 0, pn, TV_RSND[r], TV_DRV[d]);
+        else h = sfx_hold(note, w, vol, 5, held ? 700 : TK_SND[sn].dur, held ? 140 : 0, held ? 300 : 120, TV_SEND[e], 0, pn, TV_RSND[r], TV_DRV[d]);
+        return h;
+    } else {                                     /* a hit: its material, tuned, falling, its length, its tone, its breath */
+        const uint8_t *k = av.kit + 8u * ((uint32_t)note & 7u);
+        uint32_t mat = k[0] & 7u, len = 4u * k[4] + 20u, tone = k[5] & 15u, br = k[5] >> 4, hl = k[6] & 15u, dry = k[7] >> 4 & 1u;
+        uint32_t e = dry ? 0u : imin(av.set[0][0], 8), r = dry ? 0u : imin(av.set[0][1], 8), far = k[3] & 15u, fast = k[3] >> 4;
+        uint32_t sweep = far ? 65536u - far * (fast + 1u) * 16u : 0u;
+        int32_t p = k[1];
+        vol = (uint32_t)AV_MAT_VOL[mat] * imin(hl, 8) / 8u * plvl / 12u * vel / 100u;
+        pn = ((int32_t)(k[6] >> 4) - 8) * 10 + ((int32_t)pan - 8) * 6;
+        if (AV_MAT_WAVE[mat] >= W_FM) { if (irq) sy_tone(tone * 17, tone * 17, 0, mat == 1u ? 37 : 23); else sfx_tone(tone * 17, tone * 17, 0, mat == 1u ? 37 : 23); }
+        if (av.set[0][6] && av.head[4]) { if (irq) sy_bus(); else sfx_bus(); }
+        if (irq) { sy_sweep_irq = (uint16_t)sweep; h = sy_now_hold(p, AV_MAT_WAVE[mat], vol, 1, len, 0, 40, TV_SEND[e], (int32_t)k[2] * 2, pn, TV_RSND[r], 0); }
+        else h = sfx_hold_fx(p, 0, AV_MAT_WAVE[mat], vol, 1, len, 0, 40, TV_SEND[e], (int32_t)k[2] * 2, pn, sweep, TV_RSND[r], 0);
+        if (br) {                                /* (breath: a layer of noise under it) */
+            if (irq) sy_now(p, len, W_NOISE, vol * br / 24u, 1, TV_SEND[e], 0, pn, 0);
+            else sfx_ex(p, 0, len, W_NOISE, vol * br / 24u, 1, TV_SEND[e], 0, pn, 0);
+        }
+        return h;
+    }
+}
+
+/* ---- the player (the interrupt, MUS_SONG with av_on): the song's bars round and round from av_t0; before av_from, a bar
+ * of count-in clicks. Each track keeps four voices: a fifth note lets that track's oldest go */
+static volatile uint8_t av_click;                /* av_on (ac_music.h): playing; the click on every beat (recording); av_dead: the jukebox's copy, not the dish's */
+static volatile uint32_t av_t0, av_from;         /* the tick bar 1 starts at; notes from this tick (before it: the count-in) */
+static uint16_t av_vh[AV_NT][AV_NV];             /* each track's voices: handle, and the tick it is let go at */
+static uint32_t av_voff[AV_NT][AV_NV];
+static uint8_t av_vnext[AV_NT];
+static struct { uint8_t tr; uint16_t key; uint32_t tick; } av_sup[8];   /* notes just recorded ahead of the beat: not played twice */
+static uint8_t av_supi;
+static uint32_t av_heard;                        /* (tests) notes the player has started */
+static uint32_t av_ticks(uint32_t ms) { return ms * (tr_bpm_q8 >> 8) * TICKS_BEAT / 60000u; }
+static void av_halt(void)                        /* (the main loop) stop playing: every voice of it let go */
+{
+    uint32_t t, v;
+    av_on = 0; av_click = 0;
+    for (t = 0; t < AV_NT; t++) for (v = 0; v < AV_NV; v++) if (av_vh[t][v]) { sfx_release(av_vh[t][v]); av_vh[t][v] = 0; }
+}
+static void av_tick(uint32_t tick)
+{
+    uint32_t t, v, len, pos, bar, tk;
+    int32_t d;
+    for (t = 0; t < AV_NT; t++) for (v = 0; v < AV_NV; v++)
+        if (av_vh[t][v] && (int32_t)(tick - av_voff[t][v]) >= 0) { sy_let_go(av_vh[t][v]); av_vh[t][v] = 0; }
+    if (!av_on || !av.nb) return;
+    d = (int32_t)(tick - av_from);
+    if (av_click && !((tick - av_t0) % TICKS_BEAT)) sy_now(((tick - av_t0) % TICKS_BAR) ? 79 : 84, 60, W_SQUARE, d < 0 ? 1500 : 900, 1, 0, 0, 0, 0);
+    if (d < 0 || av_busy) return;
+    len = (uint32_t)av.nb * TICKS_BAR; pos = (tick - av_t0) % len; bar = pos / TICKS_BAR; tk = pos % TICKS_BAR;
+    for (t = 0; t < AV_NT; t++) {
+        uint32_t p = av.set[t][16 + bar], i, key;
+        if (p > 15u || (av.mute >> t & 1u)) continue;
+        if (t == 4u && sy_load_pk >= 850u && sy_load >= 850u) continue;   /* (the crystal red: the last track's notes wait) */
+        key = AV_KEY(t, tk | p << 9);
+        for (i = av_find(key); i < av.n && AV_KEY(av.tr[i], av.at[i]) == key; i++) {
+            uint32_t s, h, len6 = av.ln[i];
+            for (s = 0; s < 8u; s++) if (av_sup[s].tr == t && av_sup[s].key == (key & 0x1FFFu) && av_sup[s].tick == tick) break;
+            if (s < 8u) { av_sup[s].tick = 0; continue; }
+            v = av_vnext[t]; av_vnext[t] = (uint8_t)((v + 1u) % AV_NV);
+            if (av_vh[t][v]) sy_let_go(av_vh[t][v]);   /* (a fifth note: the track's oldest goes) */
+            h = av_voice(t, av.nt[i], av.vl[i] ? av.vl[i] : 100u, 1, len6 != 0u);
+            av_vh[t][v] = (uint16_t)h;
+            av_voff[t][v] = tick + (len6 ? len6 * 6u : t ? av_ticks(TK_SND[av.set[t][4] % TAKE_SND_N].dur) + 1u : av_ticks(4u * av.kit[8u * (av.nt[i] & 7u) + 4u] + 20u) + 1u);
+            av_heard++;
+#ifdef DINGHY_HOST
+            printf("%6u ms  adv: plays track %u note %u%s\n", fm1_ms, (unsigned)t, (unsigned)av.nt[i], len6 ? " held" : "");
+#endif
+        }
+    }
+}
+/* the song's echo, reverb and chamber 1 while it plays (as take_bus does for the normal song) */
+static uint8_t av_bus_on;
+__attribute__((noinline)) static void av_bus(int on)
+{
+    static const uint8_t FB[9] = {115, 120, 130, 145, 160, 175, 190, 205, 220};
+    if (on) {
+        uint32_t s16 = 22050u * 15u / (uint32_t)imax(av.bpm10 / 10, 40), n = s16 * (uint32_t)iclamp(av.head[8] ? av.head[8] : 3, 1, 8), r = imin(av.head[10], 3);
+        while (n > SY_DLN) n /= 2u;
+        sy_echo_len = n; sy_echo_fb = FB[imin(av.head[9], 8)];
+        sy_rv_fb = 214 + (int32_t)r * 10; sy_rv_hold = 4200 + (int32_t)r * 3000;
+        sy_efx_lvl = (uint8_t)(av.head[5] ? imin(av.head[5], 8) : 8); sy_efx = (uint8_t)(av.head[4] < EF_N && av.head[5] ? av.head[4] : EF_NONE);
+        av_bus_on = 1;
+    } else if (av_bus_on) {
+        sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_rv_fb = 214; sy_rv_hold = 4200; sy_efx = EF_NONE; sy_efx_lvl = 8;
+        av_bus_on = 0;
+    }
+}
+/* the jukebox: YOUR SONG, an ADVANCED one, played (ps_start). Not while the dish has the song open */
+static void av_go(uint32_t from)                 /* (the main loop) play from bar 1 at tick from */
+{
+    av_halt();
+    tr_bpm_q8 = (uint32_t)iclamp(av.bpm10, 400, 2400) * 256u / 10u;
+    av_t0 = from; av_from = from;
+    av_on = 1;
+}
+static int av_play_song(const uint8_t *g, uint32_t n)
+{
+    if (!av_read(g, n)) return 0;
+    av_dead = 1;
+    av_go(tr_tick + 1u);
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: the jukebox plays YOUR SONG (%u notes, %u bars, %u BPM)\n", fm1_ms, (unsigned)av.n, (unsigned)av.nb, (unsigned)(av.bpm10 / 10u));
+#endif
+    return 1;
+}
+#ifdef DINGHY_HOST
+static void av_round_test(void)                  /* (tests) YOUR SONG read into av and written again: the same bytes? */
+{
+    uint32_t n = 0, i;
+    const uint8_t *g = pr_song_get(0, &n);
+    int32_t m;
+    if (!g || !av_read(g, n)) { printf("%6u ms  adv: round trip: no ADVANCED YOUR SONG\n", fm1_ms); return; }
+    m = av_write(pr_song, MP_SONG_MAX);
+    for (i = 0; i < n && (int32_t)i < m && pr_song[i] == g[i]; i++) { }
+    if ((int32_t)n == m && i == n) printf("%6u ms  adv: round trip: %u B read and written again, the same\n", fm1_ms, (unsigned)n);
+    else printf("%6u ms  adv: round trip: %u B read, %d written, first differs at %u\n", fm1_ms, (unsigned)n, (int)m, (unsigned)i);
+}
+#endif
+__attribute__((noinline)) static int av_your_song(void)                    /* YOUR SONG is an ADVANCED one */
+{
+    uint32_t n = 0;
+    const uint8_t *g = pr_song_get(0, &n);
+    return g && av_is(g);
+}
+
+/* ---------------------------------------------------------------- the cards: NORMAL or ADVANCED */
+static struct { uint8_t on, adv, from, can_from; int32_t t; } ac;
+#define PF_ONCE_ADV 0x80u                        /* (pf.once) the ADVANCED card's first line has been shown */
+__attribute__((noinline)) static void cards_open(void)
+{
+    uint32_t n = 0;
+    const uint8_t *g = pr_song_get(0, &n);
+    ac.on = 1; ac.t = 0;
+    ac.adv = (uint8_t)(g && av_is(g));           /* NORMAL in hand, until an advanced song is the one kept */
+    ac.can_from = (uint8_t)(g ? 1u : take_n >= 1u);
+    ac.from = ac.adv;                            /* (an advanced song kept: it is opened again) */
+}
+/* 0: still there; 1 NORMAL; 2 ADVANCED; -1 HOME. A key: NORMAL, and the key goes on to the dish (the stirring) */
+__attribute__((noinline)) static int cards_tick(int32_t dt)
+{
+    int32_t d = in.enc[ENC_SELECT] + in.enc[ENC_KNOB1];
+    ac.t += dt;
+    if (BDOWN(BTN_HOME)) { ac.on = 0; return -1; }
+    if (d) { uint8_t was = ac.adv; ac.adv = (uint8_t)(d > 0); if (ac.adv != was) snd_ui(ac.adv ? 84 : 79); ac.t = 0; }
+    if (in.enc[ENC_PRESETS] && ac.adv) {
+        if (ac.can_from) { ac.from ^= 1u; snd_ui(ac.from ? 84 : 76); }
+        else snd_ui(60);
+    }
+    if ((in.kdown && !ac.adv) || BDOWN(BTN_PLAY)) {
+        int r = ac.adv && !in.kdown ? 2 : !ac.adv ? 1 : 0;
+        if (!r) return 0;
+        ac.on = 0; snd_ui(88);
+        if (r == 2 && !(pf.once & PF_ONCE_ADV)) { pf.once |= PF_ONCE_ADV; pf_dirty = 1; }
+#ifdef DINGHY_HOST
+        printf("%6u ms  adv: the cards: %s%s\n", fm1_ms, r == 2 ? "ADVANCED, " : "NORMAL", r == 2 ? (ac.from ? "FROM YOUR SONG" : "EMPTY") : "");
+#endif
+        return r;
+    }
+    led_play_breathe = 1;
+    return 0;
+}
+static void avc_card(int32_t x, int32_t y, int32_t w, int32_t h, int on, int rings, int title, int lines, uint32_t tm)
+{
+    int32_t cx = x + w / 2, cy = y + 50, i, a = ts(1, 2);
+    galpha(on ? 256 : 150); grect(x, y, w, h, th->panel); galpha(256);
+    gbox(x, y, w, h, on ? th->text : th->mute);
+    if (on) gbox(x - 1, y - 1, w + 2, h + 2, th->text);
+    for (i = 0; i < rings; i++) {
+        int32_t rx = 40 - i * 7;
+        garc(cx, cy, rx, rx * 55 / 100, 0, 65536, th->caps[i % 5], 0);
+        gdisc(cx + ((rx * icos((int32_t)(tm * 20u) + i * 13000)) >> 14), cy + ((rx * 55 / 100 * isin((int32_t)(tm * 20u) + i * 13000)) >> 14), 2, th->caps[i % 5]);
+    }
+    if (rings == 1) for (i = 0; i < 6; i++) gdisc(cx + ((40 * icos(i * 10923)) >> 14), cy + ((22 * isin(i * 10923)) >> 14), 2, th->caps[i % 5]);
+    gfit(cx, y + 92, w - 8, TR(title), on ? th->text : th->mute, ts(2, 3));
+    gblock(x + 4, y + 104 + 2 * ts(2, 3), w - 8, TR(lines), th->mute, a, 1);
+}
+__attribute__((noinline)) static void cards_draw(void)
+{
+    uint32_t tm = (uint32_t)ac.t;
+    int32_t st = ts(2, 4), a = ts(1, 3), fy;
+    AC_SIDES();
+    gclear(th->bg);
+    gfit(120, 6 + 2 * st, 232, TR(T_AV_TITLE), th->text, st);
+    gfit(120, 14 + 5 * st + 2 * a, 232, TR(T_AV_HOW), th->mute, a);
+    avc_card(10, 40 + 5 * st, 106, 150, !ac.adv, 1, T_AV_NORMAL, T_AV_NORMAL2, tm);
+    avc_card(124, 40 + 5 * st, 106, 150, ac.adv, 5, T_AV_ADV, T_AV_ADV2, tm);
+    fy = gfoot(238, TR(T_AV_CARDS_FOOT), th->pad, th->bg, imax(1, ts(1, 2) - 1));
+    if (ac.adv) {
+        fy = gfoot(fy - 2, TR(ac.from ? T_AV_FROM : T_AV_EMPTY), ac.can_from ? th->caps[2] : th->mute, th->bg, a);
+        gfoot(fy - 2, TR(pf.once & PF_ONCE_ADV ? T_AV_STAYS : T_AV_FIRST), th->mute, th->bg, imax(1, ts(1, 2) - 1));
+    }
+}
+
+/* ---------------------------------------------------------------- the advanced dish: THE STEPS */
+static struct {
+    int32_t t, msg_t, rec_hold, count;
+    uint8_t trk, bar, rec, msg, ask, opened, sel_used, dirty, play_up;   /* (play_up: the PLAY that opened it, let go here: not a start) */   /* the track in hand; the bar in hand; recording; the message;
+                                                    asking on the way out; opened from YOUR SONG (it is what KEEP replaces) */
+} adv;
+static uint32_t av_hk_h[AC_NKEY], av_hk_t[AC_NKEY];   /* a key held: its sounding note's handle; when it was pressed (ticks) */
+static uint16_t av_hk_key[AC_NKEY];              /* ... the note it made while recording (pattern | tick) + 1, 0 none */
+static uint8_t av_hk_tr[AC_NKEY];
+static struct { uint16_t at[AV_UNDO]; uint8_t tr[AV_UNDO], nt[AV_UNDO], vl[AV_UNDO], ln[AV_UNDO], ex[AV_UNDO], n, ok; } av_undo;
+static void adv_msg(int id) { adv.msg = (uint8_t)id; adv.msg_t = 1800; }
+static int32_t av_key_note(uint32_t t, uint32_t k)   /* a key -> the note it makes on track t (the KIT: the hit, -1 none) */
+{
+    static const uint8_t WHITE[8] = {0, 2, 4, 6, 7, 9, 11, 12};
+    uint32_t h;
+    if (!t) { for (h = 0; h < 8u && WHITE[h] != k; h++) { } return h < 8u ? (int32_t)h : -1; }
+    return key_note((int32_t)k) + 12 + 12 * ((int32_t)av.set[t][8] - 2);
+}
+__attribute__((noinline)) static void adv_open(int from)
+{
+    uint32_t n = 0, i;
+    const uint8_t *g = pr_song_get(0, &n);
+    ps_stop(); av_halt(); mus_set(MUS_OFF, 0);
+    for (i = 0; i < sizeof adv; i++) ((uint8_t *)&adv)[i] = 0;
+    adv.trk = 1; av_undo.ok = 0; adv.play_up = (uint8_t)(BHELD(BTN_PLAY) || BDOWN(BTN_PLAY));
+    if (from && g && av_is(g)) { av_read(g, n); adv.opened = 1; }
+    else if (from && take_n) { av_from_take(); adv.opened = (uint8_t)(g && !av_is(g)); }
+    else av_new(take_bpm);
+    av_dead = 0;
+    for (i = 0; i < AC_NKEY; i++) { av_hk_h[i] = 0; av_hk_key[i] = 0; }
+    sy_drone_want = 0;
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: the advanced dish, %s: %u notes, %u bars\n", fm1_ms, from && g && av_is(g) ? "YOUR SONG opened" : from ? "from the take" : "empty",
+           (unsigned)av.n, (unsigned)av.nb);
+#endif
+}
+static int adv_keep(void)                        /* KEEP: YOUR SONG is this song now. 0 done */
+{
+    int32_t n = av_write(pr_song, MP_SONG_MAX);
+    int r = n > 0 ? pr_song_put(0, pr_song, (uint32_t)n) : -2;
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: KEEP: %s (%d B, %u notes, %u bars)\n", fm1_ms, r == 0 ? "kept as YOUR SONG" : "NOT kept", (int)n, (unsigned)av.n, (unsigned)av.nb);
+#endif
+    return r;
+}
+static void adv_rec_note(uint32_t k, uint32_t now)   /* key k pressed while recording: its note into the bar that plays */
+{
+    uint32_t len = (uint32_t)av.nb * TICKS_BAR, pos, s, tick, bar, p, i;
+    int32_t note = av_key_note(adv.trk, k), off;
+    if (note < 0 || (int32_t)(now - av_from) < -(int32_t)(TICKS_STEP / 2u)) return;
+    pos = (now - av_t0) % len;
+    s = (pos + TICKS_STEP / 2u) / TICKS_STEP;
+    tick = (s * TICKS_STEP) % len; off = (int32_t)(s * TICKS_STEP) - (int32_t)pos;
+    bar = tick / TICKS_BAR;
+    p = av.set[adv.trk][16 + bar];
+    if (p > 15u) { p = bar; av.set[adv.trk][16 + bar] = (uint8_t)bar; }
+    i = (uint32_t)av_insert(adv.trk, (tick % TICKS_BAR) | p << 9, (uint32_t)note, 100, 0, 0x0Fu);
+    if ((int32_t)i < 0) { adv_msg(T_TAKE_FULL); return; }
+    adv.dirty = 1;
+    av_hk_key[k] = (uint16_t)(((tick % TICKS_BAR) | p << 9) + 1u); av_hk_tr[k] = adv.trk; av_hk_t[k] = now;
+    if (off > 0) { av_sup[av_supi].tr = adv.trk; av_sup[av_supi].key = (uint16_t)((tick % TICKS_BAR) | p << 9); av_sup[av_supi].tick = now + (uint32_t)off; av_supi = (uint8_t)((av_supi + 1u) % 8u); }
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: recorded on track %u, bar %u, step %u: %s %d\n", fm1_ms, (unsigned)adv.trk, (unsigned)bar + 1u, (unsigned)((tick % TICKS_BAR) / TICKS_STEP),
+           adv.trk ? "note" : AV_HIT_NAME[note & 7], (int)note);
+#endif
+}
+static void adv_rec_let_go(uint32_t k, uint32_t now)   /* ... let go: how long it was held (a sixteenth or less: it rings out) */
+{
+    uint32_t held = now - av_hk_t[k], i, key;
+    if (!av_hk_key[k]) return;
+    key = AV_KEY(av_hk_tr[k], av_hk_key[k] - 1u);
+    if (held >= TICKS_STEP && av_hk_tr[k])
+        for (i = av_find(key); i < av.n && AV_KEY(av.tr[i], av.at[i]) == key; i++)
+            if (!av.ln[i] && av.nt[i] == (uint8_t)av_key_note(av_hk_tr[k], k)) { av.ln[i] = (uint8_t)imin((int32_t)(held / 6u), 255); break; }
+    av_hk_key[k] = 0;
+}
+static void adv_clear(void)                      /* REC held: the bar in hand of the track in hand emptied (undo keeps it) */
+{
+    uint32_t p = av.set[adv.trk][16 + adv.bar], k0, i, n = 0;
+    if (p > 15u) return;
+    k0 = AV_KEY(adv.trk, p << 9);
+    for (i = av_find(k0); i < av.n && AV_KEY(av.tr[i], av.at[i]) < AV_KEY(adv.trk, (p + 1u) << 9); i++) n++;
+    av_undo.ok = (uint8_t)(n <= AV_UNDO); av_undo.n = 0;
+    while ((i = av_find(k0)) < av.n && AV_KEY(av.tr[i], av.at[i]) < AV_KEY(adv.trk, (p + 1u) << 9)) {
+        if (av_undo.ok) { uint32_t j = av_undo.n++; av_undo.at[j] = av.at[i]; av_undo.tr[j] = av.tr[i]; av_undo.nt[j] = av.nt[i]; av_undo.vl[j] = av.vl[i]; av_undo.ln[j] = av.ln[i]; av_undo.ex[j] = av.ex[i]; }
+        av_remove(i);
+    }
+    adv.dirty = 1;
+    adv_msg(T_AV_CLEARED);
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: track %u bar %u cleared (%u notes)\n", fm1_ms, (unsigned)adv.trk, (unsigned)adv.bar + 1u, (unsigned)n);
+#endif
+}
+static void adv_undo(void)
+{
+    uint32_t j;
+    if (!av_undo.ok || !av_undo.n) { adv_msg(T_AV_NOUNDO); return; }
+    for (j = 0; j < av_undo.n; j++) av_insert(av_undo.tr[j], av_undo.at[j], av_undo.nt[j], av_undo.vl[j], av_undo.ln[j], av_undo.ex[j]);
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: undone (%u notes back)\n", fm1_ms, (unsigned)av_undo.n);
+#endif
+    av_undo.ok = 0; adv.dirty = 1;
+    adv_msg(T_AV_UNDONE);
+}
+static void adv_bars(int32_t d)                  /* OCT- OCT+: the song's length, 1 to 16 bars */
+{
+    int32_t nb = iclamp(av.nb + d, 1, 16);
+    if (nb == av.nb) { sfx(43, 0, 120, W_SQUARE, 900, 1, 90); return; }
+    av_busy = 1; av.nb = (uint8_t)nb; av_busy = 0;
+    if (adv.bar >= av.nb) adv.bar = (uint8_t)(av.nb - 1u);
+    adv.dirty = 1; snd_ui(d > 0 ? 84 : 76);
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: the song is %d bars\n", fm1_ms, (int)nb);
+#endif
+}
+/* 0: still at it; -1: left (kept or not: the cave); 1: kept */
+__attribute__((noinline)) static int adv_tick(int32_t dt)
+{
+    uint32_t now = tr_now_q8() >> 8, k;
+    int32_t d;
+    adv.t += dt;
+    if (adv.msg_t > 0) adv.msg_t -= dt;
+    if (adv.ask) {                               /* on the way out: KEEP YOUR SONG?  PLAY: KEEP  REC: LEAVE IT  HOME: stay */
+        if (BDOWN(BTN_PLAY)) {
+            av_halt(); mus_set(MUS_OFF, 0);
+            if (adv_keep() == 0) { snd_chime(1); return 1; }
+            adv.ask = 0; adv_msg(T_KS_FAIL); return 0;
+        }
+        if (BDOWN(BTN_REC)) { av_halt(); mus_set(MUS_OFF, 0); return -1; }
+        if (BDOWN(BTN_HOME)) { adv.ask = 0; snd_ui(76); }
+        led_play_breathe = 1;
+        return 0;
+    }
+    if (BDOWN(BTN_HOME)) {
+        if (adv.dirty || (av.n && !adv.opened)) { adv.ask = 1; snd_ui(79); return 0; }
+        av_halt(); mus_set(MUS_OFF, 0); return -1;
+    }
+    /* SEL held with one of the five lowest white keys: the KIT or that track muted or playing */
+    if (BHELD(BTN_SEL)) {
+        static const uint8_t W5[AV_NT] = {0, 2, 4, 6, 7};
+        for (k = 0; k < AV_NT; k++) if (in.kdown >> W5[k] & 1u) {
+            av.mute ^= (uint8_t)(1u << k); adv.sel_used = 1;
+            adv_msg(av.mute >> k & 1u ? T_AV_MUTED : T_AV_PLAYS); adv.count = (int32_t)k;
+#ifdef DINGHY_HOST
+            printf("%6u ms  adv: track %u %s\n", fm1_ms, (unsigned)k, av.mute >> k & 1u ? "muted" : "plays");
+#endif
+        }
+        in.kdown = 0;                            /* (the keys are SEL's while it is held) */
+    }
+    if (in.enc[ENC_ALGORITHM]) {                 /* the track in hand, ring to ring */
+        adv.trk = (uint8_t)iclamp(adv.trk + in.enc[ENC_ALGORITHM], 0, AV_NT - 1);
+        snd_ui(72 + adv.trk * 2);
+    }
+    if (in.enc[ENC_PRESETS]) {                   /* its SOUND (the KIT: the CAVE KIT, for now) */
+        if (adv.trk) {
+            av.set[adv.trk][4] = (uint8_t)(((int32_t)av.set[adv.trk][4] % TAKE_SND_N + in.enc[ENC_PRESETS] % TAKE_SND_N + TAKE_SND_N) % TAKE_SND_N);
+            sfx_release_in(av_voice(adv.trk, key_note(13) + 12, 100, 0, 0), TK_SND[av.set[adv.trk][4] % TAKE_SND_N].dur);
+            adv.dirty = 1;
+#ifdef DINGHY_HOST
+            printf("%6u ms  adv: track %u is %s\n", fm1_ms, (unsigned)adv.trk, TK_SND_NAME[av.set[adv.trk][4] % TAKE_SND_N]);
+#endif
+        } else snd_ui(60);
+    }
+    if (in.enc[ENC_SELECT]) adv.bar = (uint8_t)iclamp(adv.bar + in.enc[ENC_SELECT], 0, av.nb - 1);   /* the bar in hand */
+    if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP)) adv_bars(BDOWN(BTN_OCT_UP) ? 1 : -1);
+    if (adv.t > 600) adv.play_up = 0;
+    if ((in.bup >> BTN_PLAY & 1u) && adv.play_up) adv.play_up = 0;
+    else if (in.bup >> BTN_PLAY & 1u) {          /* PLAY: start and stop (on letting go) */
+        if (av_on) { av_halt(); mus_set(MUS_OFF, 0); adv.rec = 0; }
+        else { av_go(tr_tick + 1u - (uint32_t)adv.bar * TICKS_BAR); av_from = tr_tick + 1u; mus_set(MUS_SONG, 0); }
+#ifdef DINGHY_HOST
+        printf("%6u ms  adv: %s\n", fm1_ms, av_on ? "plays" : "stopped");
+#endif
+    }
+    if (BHELD(BTN_REC)) {                        /* REC held: a second, the bar cleared; let go before it, undo */
+        adv.rec_hold += dt;
+        if (adv.rec_hold >= 1000 && adv.rec_hold - dt < 1000) adv_clear();
+    }
+    if (in.bup >> BTN_REC & 1u) {
+        int32_t h = adv.rec_hold;
+        adv.rec_hold = 0;
+        if (h >= 350 && h < 1000) adv_undo();
+        else if (h < 350) {                      /* a tap: recording on (from a stop: a bar counted in) or off */
+            if (adv.rec) { adv.rec = 0; av_click = 0; }
+            else {
+                adv.rec = 1; av_click = 1;
+                if (!av_on) {
+                    uint32_t at = tr_tick + 1u + TICKS_BAR;
+                    av_go(at - (uint32_t)adv.bar * TICKS_BAR); av_from = at; av_click = 1; mus_set(MUS_SONG, 0);
+                }
+            }
+#ifdef DINGHY_HOST
+            printf("%6u ms  adv: recording %s on track %u\n", fm1_ms, adv.rec ? "on" : "off", (unsigned)adv.trk);
+#endif
+        }
+    }
+    for (k = 0; k < AC_NKEY; k++) {              /* the keys: the track in hand, always; recording, into it */
+        if ((in.kup >> k & 1u) && av_hk_h[k]) { sfx_release(av_hk_h[k]); av_hk_h[k] = 0; }
+        if ((in.kup >> k & 1u) && av_hk_key[k]) adv_rec_let_go(k, now);
+        if (in.kdown >> k & 1u) {
+            int32_t note = av_key_note(adv.trk, k);
+            if (note < 0) continue;
+            if (adv.trk) av_hk_h[k] = av_voice(adv.trk, note, 100, 0, 1);
+            else sfx_release_in(av_voice(0, note, 100, 0, 0), 4u * av.kit[8u * ((uint32_t)note & 7u) + 4u] + 30u);   /* (a hit rings its length) */
+            if (adv.rec && av_on) adv_rec_note(k, now);
+        }
+    }
+    if (av_on) {                                 /* the bar in hand follows the bar that plays */
+        d = (int32_t)(now - av_from);
+        if (d >= 0) adv.bar = (uint8_t)(((now - av_t0) % ((uint32_t)av.nb * TICKS_BAR)) / TICKS_BAR);
+    }
+    if (adv.rec) led_btn_want |= 1u << BTN_REC;
+    if (av_on) led_btn_want |= 1u << BTN_PLAY; else led_play_breathe = 1;
+    led_key_want |= in.keys;
+    (void)d;
+    return 0;
+}
+
+/* the dish: five rings (the KIT outermost, then tracks 1 to 4), one turn a bar; each note a bead at its step, a held
+   note an arc; the needle going round, red while recording; Rock at the hub; the strip under it, the track in hand's
+   bar; top left the track and its SOUND, top right the bar and the crystal */
+#define AV_CX 120
+#define AV_CY 110
+static int32_t av_ring_rx(uint32_t t) { return 92 - (int32_t)t * 14; }
+static void av_crystal(int32_t x, int32_t y)
+{
+    uint32_t pk = sy_load_pk;
+    col_t c = pk >= 850u ? HEXC(0xff453a) : pk >= 700u ? HEXC(0xffb020) : HEXC(0x2ad4c4);
+    gline(x, y - 7, x + 5, y, c); gline(x + 5, y, x, y + 7, c); gline(x, y + 7, x - 5, y, c); gline(x - 5, y, x, y - 7, c);
+    galpha(140); gline(x, y - 7, x, y + 7, c); galpha(256);
+}
+__attribute__((noinline)) static void adv_draw(void)
+{
+    uint32_t tm = (uint32_t)adv.t, now = tr_now_q8() >> 8, t, i, len = (uint32_t)av.nb * TICKS_BAR, pos = 0, bar = adv.bar;
+    int32_t st = ts(1, 3), a = imax(1, ts(1, 2) - 1), fy, playing = av_on && (int32_t)(now - av_from) >= 0;
+    char b[24];
+    AC_SIDES();
+    gclear(th->bg);
+    if (playing) { pos = (now - av_t0) % len; bar = pos / TICKS_BAR; }
+    for (i = 0; i < 5u; i++) { galpha(28 + (int32_t)i * 10); gellf(AV_CX, AV_CY, 34 + (int32_t)i * 13, (34 + (int32_t)i * 13) * 55 / 100, th->bands[(i + tm / 900u) % 5u], 0); }
+    galpha(256);
+    for (i = 0; i < 16u; i++) {                  /* the bar's sixteen steps round the rim, a bright one every beat */
+        int32_t an = (int32_t)i * 4096 - 16384, x = AV_CX + ((100 * icos(an)) >> 14), y = AV_CY + ((56 * isin(an)) >> 14);
+        if (i & 3u) gp(x, y, th->mute); else grect(x - 1, y - 1, 3, 3, th->text);
+    }
+    for (t = 0; t < AV_NT; t++) {                /* the rings */
+        int32_t rx = av_ring_rx(t), ry = rx * 55 / 100, on = t == adv.trk, m = av.mute >> t & 1u;
+        uint32_t p = av.set[t][16 + bar], k0, k1;
+        galpha(m ? 60 : on ? 256 : 120);
+        garc(AV_CX, AV_CY, rx, ry, 0, 65536, on ? th->text : th->caps[t % 5u], on);
+        galpha(256);
+        if (p > 15u) continue;
+        k0 = AV_KEY(t, p << 9); k1 = AV_KEY(t, (p + 1u) << 9);
+        for (i = av_find(k0); i < av.n && AV_KEY(av.tr[i], av.at[i]) < k1; i++) {   /* its notes in the bar shown */
+            uint32_t tk = av.at[i] & 0x1FFu;
+            int32_t an = (int32_t)(tk * 65536u / TICKS_BAR) - 16384, x = AV_CX + ((rx * icos(an)) >> 14), y = AV_CY + ((ry * isin(an)) >> 14);
+            int hit = playing && (pos % TICKS_BAR) >= tk && (pos % TICKS_BAR) < tk + (av.ln[i] ? av.ln[i] * 6u : TICKS_STEP);
+            if (av.ln[i]) { galpha(m ? 50 : 150); garc(AV_CX, AV_CY, rx, ry, an + 16384, an + 16384 + (int32_t)((uint32_t)av.ln[i] * 6u * 65536u / TICKS_BAR), th->caps[t % 5u], 1); }
+            galpha(m ? 60 : 256);
+            gdisc(x, y, hit ? 4 : 2, hit ? th->text : th->caps[t % 5u]);
+            galpha(256);
+        }
+    }
+    gellf(AV_CX, AV_CY, 16, 9, th->bg, 0);       /* Rock at the hub */
+    prock_draw(AV_CX, AV_CY + 2, 100, (int32_t)(playing ? pos * 170u : 0u), (tm % 3100u) < 150u ? 30 : 256);
+    if (av_on) {                                 /* the needle */
+        uint32_t pp = playing ? pos % TICKS_BAR : 0u;
+        int32_t an = (int32_t)(pp * 65536u / TICKS_BAR) - 16384;
+        col_t c = adv.rec ? HEXC(0xff453a) : th->caps[2];
+        gline(AV_CX + ((18 * icos(an)) >> 14), AV_CY + ((10 * isin(an)) >> 14), AV_CX + ((98 * icos(an)) >> 14), AV_CY + ((54 * isin(an)) >> 14), c);
+        if (!playing && av_click) {              /* the count-in: the beats left */
+            char num[2] = {(char)('0' + imin(4, (int32_t)((av_from - now + TICKS_BEAT - 1u) / TICKS_BEAT))), 0};
+            gtextc(AV_CX, AV_CY - 12, num, th->pad, 4);
+        }
+    }
+    {   /* top left: the track in hand and its SOUND; top right: the bar, the song's bars and the crystal */
+        const char *nm = adv.trk ? TK_SND_NAME[av.set[adv.trk][4] % TAKE_SND_N] : "CAVE KIT";
+        int32_t n = 0;
+        if (adv.trk) { b[n++] = (char)('0' + adv.trk); b[n++] = ' '; }
+        while (*nm && n < 20) b[n++] = *nm++;
+        b[n] = 0;
+        gtext(4, 4, b, th->caps[adv.trk % 5u], st);
+        n = 0;
+        if (bar + 1u >= 10u) b[n++] = (char)('0' + (bar + 1u) / 10u);
+        b[n++] = (char)('0' + (bar + 1u) % 10u); b[n++] = '/';
+        if (av.nb >= 10u) b[n++] = (char)('0' + av.nb / 10u);
+        b[n++] = (char)('0' + av.nb % 10u); b[n] = 0;
+        gtextr(222, 4, b, th->text, st);
+        av_crystal(232, 10);
+        if (adv.rec) { gdisc(8, 12 + 5 * st, 3, HEXC(0xff453a)); gtext(14, 9 + 5 * st, TR(T_AV_REC), HEXC(0xff453a), 1); }
+    }
+    {   /* the strip: the track in hand's bar shown, its steps across, pitch (the KIT: the hit) up the side */
+        int32_t x0 = 22, w = 196, y0 = 176, h = 30;
+        uint32_t p = av.set[adv.trk][16 + bar];
+        galpha(200); grect(x0 - 6, y0 - 4, w + 12, h + 8, th->bg); galpha(256);
+        for (i = 0; i <= 16u; i += 4u) { galpha(i % 16u ? 90 : 200); gline(x0 + (int32_t)i * w / 16, y0, x0 + (int32_t)i * w / 16, y0 + h, th->mute); }
+        galpha(256);
+        gline(x0, y0 + h, x0 + w, y0 + h, th->rim);
+        if (p <= 15u)
+            for (i = av_find(AV_KEY(adv.trk, p << 9)); i < av.n && AV_KEY(av.tr[i], av.at[i]) < AV_KEY(adv.trk, (p + 1u) << 9); i++) {
+                uint32_t tk = av.at[i] & 0x1FFu;
+                int32_t x = x0 + (int32_t)(tk * (uint32_t)w / TICKS_BAR), y = adv.trk ? y0 + h - 3 - ((int32_t)av.nt[i] - 36) * (h - 6) / 60 : y0 + h - 3 - (int32_t)(av.nt[i] & 7u) * (h - 6) / 7;
+                int32_t ww = imax(2, (int32_t)((av.ln[i] ? av.ln[i] * 6u : TICKS_STEP) * (uint32_t)w / TICKS_BAR) - 1);
+                grect(x, iclamp(y, y0 + 1, y0 + h - 3), ww, 3, th->caps[adv.trk % 5u]);
+            }
+        if (playing) { int32_t px = x0 + (int32_t)((pos % TICKS_BAR) * (uint32_t)w / TICKS_BAR); gline(px, y0 - 2, px, y0 + h + 1, adv.rec ? HEXC(0xff453a) : th->text); }
+    }
+    fy = gfoot(238, TR(adv.rec ? T_AV_FOOT_REC : T_AV_FOOT), adv.rec ? HEXC(0xff453a) : th->pad, th->bg, a);
+    fy = gfoot(fy - 2, TR(T_AV_FOOT2), th->mute, th->bg, a);
+    if (adv.msg_t > 0) gfoot(170, TR(adv.msg), th->caps[0], th->bg, ts(1, 3));
+    if (adv.ask) {                               /* on the way out */
+        int32_t w = 220, sc = ts(1, 2), q = adv.opened || !pr_song_get(0, 0) ? T_AV_KEEPQ : T_KS_REPLACE, bh = gblock_h(w - 16, TR(q), sc) + gblock_h(w - 16, TR(T_AV_KEEPYN), sc) + 20;
+        int32_t y = 120 - bh / 2;
+        grect(120 - w / 2, y, w, bh, th->panel); gbox(120 - w / 2, y, w, bh, th->caps[0]);
+        gblock(120 - w / 2 + 8, y + 6, w - 16, TR(q), th->text, sc, 1);
+        gblock(120 - w / 2 + 8, y + 12 + gblock_h(w - 16, TR(q), sc), w - 16, TR(T_AV_KEEPYN), th->pad, sc, 1);
+    }
+}

@@ -1,0 +1,10 @@
+# NORMAL or ADVANCED (F8 stage 1), with a YOUR SONG kept: NORMAL in hand; KNOB 1: ADVANCED (its first line, once);
+# PRESETS: START FROM YOUR SONG; PLAY: the advanced dish holding the take
+500 shot
+800 enc 2 1
+1200 shot
+1500 enc 6 1
+1900 shot
+2200 btn 12
+3000 shot
+3500 end

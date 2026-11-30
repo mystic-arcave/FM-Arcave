@@ -1423,6 +1423,99 @@ msgctxt "T_JK_NEWER"
 msgid "MADE WITH A NEWER FM-ARCAVE"
 msgstr ""
 
+msgctxt "T_AV_TITLE"
+msgid "RE-RECORD SONG"
+msgstr ""
+
+msgctxt "T_AV_HOW"
+msgid "HOW DO YOU WANT TO RECORD?"
+msgstr ""
+
+msgctxt "T_AV_NORMAL"
+msgid "NORMAL"
+msgstr ""
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_AV_NORMAL2"
+msgid "PLAY IT, KEEP IT\nTWO BARS"
+msgstr ""
+
+msgctxt "T_AV_ADV"
+msgid "ADVANCED"
+msgstr ""
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_AV_ADV2"
+msgid "4 TRACKS AND A KIT\nUP TO 16 BARS"
+msgstr ""
+
+msgctxt "T_AV_FIRST"
+msgid "FOR PLAYERS WHO KNOW THEIR WAY ROUND A SEQUENCER. YOUR SONG STAYS UNTIL YOU KEEP A NEW ONE."
+msgstr ""
+
+msgctxt "T_AV_STAYS"
+msgid "YOUR SONG STAYS UNTIL YOU KEEP A NEW ONE."
+msgstr ""
+
+msgctxt "T_AV_EMPTY"
+msgid "PRESETS: START EMPTY"
+msgstr ""
+
+msgctxt "T_AV_FROM"
+msgid "PRESETS: START FROM YOUR SONG"
+msgstr ""
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_CARDS_FOOT"
+msgid "SELECT: CHOOSE   [PLAY]: GO   HOME: BACK"
+msgstr ""
+
+msgctxt "T_AV_REC"
+msgid "REC"
+msgstr ""
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_FOOT"
+msgid "[PLAY]: PLAY   REC: RECORD   OCT: BARS"
+msgstr ""
+
+msgctxt "T_AV_FOOT_REC"
+msgid "REC: STOP   REC HELD: CLEAR THE BAR"
+msgstr ""
+
+msgctxt "T_AV_FOOT2"
+msgid "ALGORITHM: TRACK   PRESETS: SOUND"
+msgstr ""
+
+msgctxt "T_AV_CLEARED"
+msgid "BAR CLEARED. REC HELD A MOMENT: UNDO"
+msgstr ""
+
+msgctxt "T_AV_UNDONE"
+msgid "UNDONE"
+msgstr ""
+
+msgctxt "T_AV_NOUNDO"
+msgid "NOTHING TO UNDO"
+msgstr ""
+
+msgctxt "T_AV_MUTED"
+msgid "MUTED"
+msgstr ""
+
+msgctxt "T_AV_PLAYS"
+msgid "PLAYS"
+msgstr ""
+
+msgctxt "T_AV_KEEPQ"
+msgid "KEEP YOUR SONG?"
+msgstr ""
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_KEEPYN"
+msgid "[PLAY]: KEEP   REC: LEAVE IT   HOME: STAY"
+msgstr ""
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "DÜĞME 1 KABUĞU DÖNDÜRÜR VE KABUK DÖNMEYE DEVAM EDER. İÇİNDEKİ TAŞ SERBESTTİR."

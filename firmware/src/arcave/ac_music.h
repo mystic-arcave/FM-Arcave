@@ -7,6 +7,8 @@
 
 enum { MUS_OFF, MUS_INTRO, MUS_JUKE, MUS_LESSON, MUS_ROLL, MUS_SONG };   /* MUS_ROLL: the course's own piece (ac_rollmus.h); MUS_SONG: MY SONG 1 or 2 (ac_profrec.h) */
 static void mus_song_tick(uint32_t tick);
+static void av_halt(void);                       /* (ac_adv.h: the ADVANCED recording's song, its own player) */
+static volatile uint8_t av_on, av_dead;
 static volatile uint8_t mus_mode = MUS_OFF, mus_track;
 
 static const uint8_t SC_PEN[5] = {0, 2, 4, 7, 9}, SC_MPEN[5] = {0, 3, 5, 7, 10};
@@ -506,6 +508,7 @@ static void mus_tick(uint32_t tick)
 static uint8_t tr_follow;                        /* another FM-1 (or the Link page) leads the tempo: leave it alone */
 static void mus_set(uint32_t mode, uint32_t track)
 {
+    if (mode != MUS_SONG && av_on) av_halt();     /* (another tune: the ADVANCED song's held voices let go) */
     mus_track = (uint8_t)track;
     mus_mode = (uint8_t)mode;
     if (!tr_follow) {

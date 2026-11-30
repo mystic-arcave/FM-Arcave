@@ -1,0 +1,5 @@
+# NORMAL or ADVANCED: a key with NORMAL in hand goes to the normal dish (the key starts the stirring)
+500 keys 1
+540 keys 0
+1200 shot
+1500 end

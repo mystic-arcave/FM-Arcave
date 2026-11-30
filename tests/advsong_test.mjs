@@ -111,16 +111,26 @@ ok("an ADVANCED YOUR SONG through a start, a save and the start after it: byte f
   const f = await fm(BASE.store, BASE.place); play(f, 2500);
   f.ex.web_to_cave(); play(f, 300); f.ex.web_enc(1, -1); play(f, 200); f.ex.web_enc(1, 1); play(f, 100);
   if (about(f, 4) !== 1) fail(`the jukebox: YOUR SONG not played as it is (MY SONG ${about(f, 4)})`);
-  if (about(f, 15) !== 1) fail("the jukebox: NOW PLAYING does not say MADE WITH A NEWER FM-ARCAVE");
+  if (about(f, 15) !== 0) fail("the jukebox: NOW PLAYING says MADE WITH A NEWER FM-ARCAVE for a song this firmware plays (stage 1)");
   if (about(f, 12) !== 4) fail("the jukebox: the take changed");
-  play(f, 3000); f.ex.web_save_now(); play(f, 300);
+  const h0 = about(f, 16);
+  play(f, 3000);
+  if (!(about(f, 17) & 1) || about(f, 16) - h0 < 10) fail(`the jukebox: the ADVANCED song is not heard (${about(f, 16) - h0} notes in 3 s)`);
+  f.ex.web_save_now(); play(f, 300);
   if (!same(song0(placeOf(f)), ADV)) fail("the jukebox: YOUR SONG changed after playing it");
+  // a song in a layout newer still (2): kept, silence, and the second line says so
+  const nw = ADV.slice(); for (let at = nw[0], k = 0; k < nw[1]; k++) { nw[at + 11] = 2; at += nw[at] + le16(nw, at + 4) * nw[at + 6]; }
+  const z = await fm(BASE.store, placeFrom(readPlace(BASE.place).prof.bytes, record(2, songsBody(nw, song1(BASE.place)), 8))); play(z, 2500);
+  z.ex.web_to_cave(); play(z, 300); z.ex.web_enc(1, -1); play(z, 200); z.ex.web_enc(1, 1); play(z, 100);
+  if (about(z, 4) !== 1 || about(z, 15) !== 1) fail(`a song in layout 2: played as it is ${about(z, 4)}, the second line ${about(z, 15)}`);
+  z.ex.web_save_now(); play(z, 300);
+  if (!same(song0(placeOf(z)), nw)) fail("a song in layout 2 changed");
   // the same rock with its own normal YOUR SONG: the take, no second line
   const n = await fm(BASE.store, BASE.normal); play(n, 2500);
   n.ex.web_to_cave(); play(n, 300); n.ex.web_enc(1, -1); play(n, 200); n.ex.web_enc(1, 1); play(n, 100);
   if (about(n, 4) !== 0 || about(n, 15) !== 0) fail(`a normal YOUR SONG: played as it is ${about(n, 4)}, the second line ${about(n, 15)}`);
 }
-ok("the jukebox's list: the ADVANCED YOUR SONG played as it is (silence, today), NOW PLAYING's second line MADE WITH A NEWER FM-ARCAVE; kept after; a normal YOUR SONG: the take, no second line");
+ok("the jukebox's list: the ADVANCED YOUR SONG played (stage 1: heard, no second line), kept after; a song in a layout newer still: silence and MADE WITH A NEWER FM-ARCAVE, kept; a normal YOUR SONG: the take, no second line");
 
 // ---------------------------------------------------------------- 3. KEEP AS A SONG of the MUSIC ROOM LOOP at the pool
 {

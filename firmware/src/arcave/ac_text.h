@@ -65,6 +65,9 @@ enum {
     T_PG_TITLE, T_PG_BODY,                       /*  screen while a page with no game has it: loading, loaded, connected */
     T_FX_PICK,                                   /* (F8 stage 0) the dish: KNOB 4, the EFFECT's level, with no EFFECT picked */
     T_JK_NEWER,                                  /* (F8 stage 0) NOW PLAYING's second line: YOUR SONG has no part this firmware plays */
+    T_AV_TITLE, T_AV_HOW, T_AV_NORMAL, T_AV_NORMAL2, T_AV_ADV, T_AV_ADV2, T_AV_FIRST, T_AV_STAYS, T_AV_EMPTY, T_AV_FROM,   /* (F8 stage 1) the */
+    T_AV_CARDS_FOOT, T_AV_REC, T_AV_FOOT, T_AV_FOOT_REC, T_AV_FOOT2, T_AV_CLEARED, T_AV_UNDONE, T_AV_NOUNDO,   /*  cards, the advanced */
+    T_AV_MUTED, T_AV_PLAYS, T_AV_KEEPQ, T_AV_KEEPYN,                                                  /*  dish (ac_adv.h) */
     T_N
 };
 
@@ -428,6 +431,28 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_PG_BODY] = "THIS FM-1 IS CONNECTED TO A PAGE ON THE COMPUTER.",
     [T_FX_PICK] = "SELECT: PICK AN EFFECT",
     [T_JK_NEWER] = "MADE WITH A NEWER FM-ARCAVE",
+    [T_AV_TITLE] = "RE-RECORD SONG",
+    [T_AV_HOW] = "HOW DO YOU WANT TO RECORD?",
+    [T_AV_NORMAL] = "NORMAL",
+    [T_AV_NORMAL2] = "PLAY IT, KEEP IT\nTWO BARS",
+    [T_AV_ADV] = "ADVANCED",
+    [T_AV_ADV2] = "4 TRACKS AND A KIT\nUP TO 16 BARS",
+    [T_AV_FIRST] = "FOR PLAYERS WHO KNOW THEIR WAY ROUND A SEQUENCER. YOUR SONG STAYS UNTIL YOU KEEP A NEW ONE.",
+    [T_AV_STAYS] = "YOUR SONG STAYS UNTIL YOU KEEP A NEW ONE.",
+    [T_AV_EMPTY] = "PRESETS: START EMPTY",
+    [T_AV_FROM] = "PRESETS: START FROM YOUR SONG",
+    [T_AV_CARDS_FOOT] = "SELECT: CHOOSE   " PB ": GO   HOME: BACK",
+    [T_AV_REC] = "REC",
+    [T_AV_FOOT] = "" PB ": PLAY   REC: RECORD   OCT: BARS",
+    [T_AV_FOOT_REC] = "REC: STOP   REC HELD: CLEAR THE BAR",
+    [T_AV_FOOT2] = "ALGORITHM: TRACK   PRESETS: SOUND",
+    [T_AV_CLEARED] = "BAR CLEARED. REC HELD A MOMENT: UNDO",
+    [T_AV_UNDONE] = "UNDONE",
+    [T_AV_NOUNDO] = "NOTHING TO UNDO",
+    [T_AV_MUTED] = "MUTED",
+    [T_AV_PLAYS] = "PLAYS",
+    [T_AV_KEEPQ] = "KEEP YOUR SONG?",
+    [T_AV_KEEPYN] = "" PB ": KEEP   REC: LEAVE IT   HOME: STAY",
     [T_HAT_ARCAVE] = "YOU MIGHT BE WONDERING.|WHAT IS ARCAVE ANYWAYS?|WELL, IT'S AN ARCADE IN A CAVE. SIMPLE AS THAT.",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

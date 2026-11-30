@@ -1417,6 +1417,99 @@ msgctxt "T_JK_NEWER"
 msgid "MADE WITH A NEWER FM-ARCAVE"
 msgstr "MIT EINEM NEUEREN FM-ARCAVE GEMACHT"
 
+msgctxt "T_AV_TITLE"
+msgid "RE-RECORD SONG"
+msgstr "SONG NEU AUFNEHMEN"
+
+msgctxt "T_AV_HOW"
+msgid "HOW DO YOU WANT TO RECORD?"
+msgstr "WIE WILLST DU AUFNEHMEN?"
+
+msgctxt "T_AV_NORMAL"
+msgid "NORMAL"
+msgstr "NORMAL"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_AV_NORMAL2"
+msgid "PLAY IT, KEEP IT\nTWO BARS"
+msgstr "SPIELEN, BEHALTEN\nZWEI TAKTE"
+
+msgctxt "T_AV_ADV"
+msgid "ADVANCED"
+msgstr "ERWEITERT"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_AV_ADV2"
+msgid "4 TRACKS AND A KIT\nUP TO 16 BARS"
+msgstr "4 SPUREN UND EIN KIT\nBIS ZU 16 TAKTE"
+
+msgctxt "T_AV_FIRST"
+msgid "FOR PLAYERS WHO KNOW THEIR WAY ROUND A SEQUENCER. YOUR SONG STAYS UNTIL YOU KEEP A NEW ONE."
+msgstr "FÜR LEUTE, DIE SICH MIT SEQUENCERN AUSKENNEN. DEIN SONG BLEIBT, BIS DU EINEN NEUEN BEHÄLTST."
+
+msgctxt "T_AV_STAYS"
+msgid "YOUR SONG STAYS UNTIL YOU KEEP A NEW ONE."
+msgstr "DEIN SONG BLEIBT, BIS DU EINEN NEUEN BEHÄLTST."
+
+msgctxt "T_AV_EMPTY"
+msgid "PRESETS: START EMPTY"
+msgstr "PRESETS: LEER ANFANGEN"
+
+msgctxt "T_AV_FROM"
+msgid "PRESETS: START FROM YOUR SONG"
+msgstr "PRESETS: MIT DEINEM SONG ANFANGEN"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_CARDS_FOOT"
+msgid "SELECT: CHOOSE   [PLAY]: GO   HOME: BACK"
+msgstr "SELECT: WÄHLEN   [PLAY]: LOS   HOME: ZURÜCK"
+
+msgctxt "T_AV_REC"
+msgid "REC"
+msgstr "REC"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_FOOT"
+msgid "[PLAY]: PLAY   REC: RECORD   OCT: BARS"
+msgstr "[PLAY]: SPIELEN   REC: AUFNEHMEN   OCT: TAKTE"
+
+msgctxt "T_AV_FOOT_REC"
+msgid "REC: STOP   REC HELD: CLEAR THE BAR"
+msgstr "REC: STOPP   REC HALTEN: TAKT LEEREN"
+
+msgctxt "T_AV_FOOT2"
+msgid "ALGORITHM: TRACK   PRESETS: SOUND"
+msgstr "ALGORITHM: SPUR   PRESETS: KLANG"
+
+msgctxt "T_AV_CLEARED"
+msgid "BAR CLEARED. REC HELD A MOMENT: UNDO"
+msgstr "TAKT GELEERT. REC KURZ HALTEN: ZURÜCK"
+
+msgctxt "T_AV_UNDONE"
+msgid "UNDONE"
+msgstr "ZURÜCKGENOMMEN"
+
+msgctxt "T_AV_NOUNDO"
+msgid "NOTHING TO UNDO"
+msgstr "NICHTS ZUM ZURÜCKNEHMEN"
+
+msgctxt "T_AV_MUTED"
+msgid "MUTED"
+msgstr "STUMM"
+
+msgctxt "T_AV_PLAYS"
+msgid "PLAYS"
+msgstr "SPIELT"
+
+msgctxt "T_AV_KEEPQ"
+msgid "KEEP YOUR SONG?"
+msgstr "DEINEN SONG BEHALTEN?"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_KEEPYN"
+msgid "[PLAY]: KEEP   REC: LEAVE IT   HOME: STAY"
+msgstr "[PLAY]: BEHALTEN   REC: LASSEN   HOME: BLEIBEN"
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "KNOPF 1 SETZT DIE SCHALE IN DREHUNG, UND SIE DREHT WEITER. DER STEIN DARIN LIEGT LOSE."

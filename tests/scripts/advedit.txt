@@ -1,0 +1,17 @@
+# the advanced dish holding YOUR SONG (advrec's): SEL held with the third white key mutes track 2, again: plays; REC
+# held a second clears track 1's bar 1; REC held half a second gives it back; HOME asks (changed), REC leaves it
+500 btndown 3
+600 keys 16
+640 keys 0
+800 keys 16
+840 keys 0
+1000 btnup 3
+1500 btndown 13
+2700 btnup 13
+3000 shot
+3500 btndown 13
+4100 btnup 13
+4500 shot
+5000 btn 8
+5400 btn 13
+6000 end

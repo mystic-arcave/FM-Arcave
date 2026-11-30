@@ -1,0 +1,44 @@
+# the advanced dish (F8 stage 1): 16 bars (OCT+ fourteen times), notes on all four tracks and the KIT, kept
+500 btn 1
+600 btn 1
+700 btn 1
+800 btn 1
+900 btn 1
+1000 btn 1
+1100 btn 1
+1200 btn 1
+1300 btn 1
+1400 btn 1
+1500 btn 1
+1600 btn 1
+1700 btn 1
+1800 btn 1
+2000 btn 13
+5000 keys 8192
+5140 keys 0
+9000 keys 16384
+9140 keys 0
+12000 enc 1 1
+13000 keys 4096
+13140 keys 0
+20000 keys 65536
+20140 keys 0
+22000 enc 1 1
+24000 keys 1048576
+24140 keys 0
+26000 enc 1 1
+30000 keys 512
+30140 keys 0
+40000 keys 2048
+40140 keys 0
+42000 enc 1 -4
+43000 keys 1
+43140 keys 0
+45000 keys 4
+45140 keys 0
+46000 shot
+47000 btn 13
+47500 btn 12
+48000 btn 8
+48500 btn 12
+50000 end

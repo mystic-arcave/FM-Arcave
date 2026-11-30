@@ -43,7 +43,8 @@
 #include "ac_sync.h"
 #include "ac_menu.h"
 
-enum { SC_INTRO, SC_CAVE, SC_LAMP, SC_DISH, SC_MACH, SC_DUO, SC_ROOM };
+enum { SC_INTRO, SC_CAVE, SC_LAMP, SC_DISH, SC_MACH, SC_DUO, SC_ROOM, SC_CARDS, SC_ADV };   /* (SC_CARDS: NORMAL or ADVANCED; SC_ADV:
+                                                    the advanced dish, ac_adv.h) */
 static uint8_t scene, replay, thanks_due;
 static int dish_rec_screen(void) { return scene == SC_DISH && ds.stage != DS_STIR && !ds.intro; }   /* (OCT and EDIT are the dish's there) */
 static uint32_t ac_last_ms, save_at;
@@ -94,6 +95,7 @@ _Static_assert(sizeof svr.jk.es == TAKE_MAX, "a SOUND for each of the take's not
 #define sv svr.g
 _Static_assert(sizeof svr <= FMR_BUF, "the save no longer fits the remote's buffer (ac_remote.h)");
 #include "ac_profrec.h"                         /* the rock in a place of its own, and the two songs (after the save: it keeps the mirror there) */
+#include "ac_adv.h"                             /* the ADVANCED recording at the jukebox (docs/ADVANCED.md) */
 static int pr_said = -1;                         /* what the profile has to say at the start (a text), once */
 
 static void save_now(void)
@@ -219,7 +221,11 @@ static void to_cave(int fresh)
     cave_enter(fresh);
     mus_solo = 0; mus_demo = 0; gh.playing = 0;  /* (CRYSTAL ROAD's song or its demo, if one was under way, is over) */
     if (live_on) live_start();                   /* (MUSIC ROOM LIVE on: out of the room it goes on being heard) */
-    else if (story >= 4) mus_set(MUS_JUKE, juke_track); else mus_set(MUS_OFF, 0);
+    else if (story >= 4) {
+        if (juke_track == 0u && av_your_song()) { if (!(ps_adv && av_on)) { ps_stop(); if (ps_start(0)) mus_set(MUS_SONG, 0); } }   /* (YOUR SONG an
+                                                    ADVANCED one: it, not the take; already playing: on) */
+        else mus_set(MUS_JUKE, juke_track);
+    } else mus_set(MUS_OFF, 0);
 }
 static void story_reset(void)
 {
@@ -435,6 +441,9 @@ static void arcave_init(void)
 #ifdef AC_TEST_SCENE                             /* (tests) straight to a scene: 1 the rings, 2 the dish, 3-5 a machine */
     if (AC_TEST_SCENE == 1) { scene = SC_LAMP; lamp_reset(); }
     else if (AC_TEST_SCENE == 2) { scene = SC_DISH; dish_reset(story >= 4u); }
+    else if (AC_TEST_SCENE == 12) { scene = SC_CARDS; cards_open(); }   /* (12: NORMAL or ADVANCED; 13: the advanced dish, empty;
+                                                    14: the advanced dish from YOUR SONG) */
+    else if (AC_TEST_SCENE == 13 || AC_TEST_SCENE == 14) { scene = SC_ADV; adv_open(AC_TEST_SCENE == 14); }
     else if (AC_TEST_SCENE == 6) intro_race_start();                 /* (6: out of the upper door, the race back) */
     else if (AC_TEST_SCENE == 8) {               /* (8: on the course, up on the ledge behind the start) */
         G.phase = IP_PLAY; G.t = 0; G.eyes = 256; G.turned = 1;
@@ -448,6 +457,9 @@ static void arcave_init(void)
     else if (AC_TEST_SCENE == 10) { scene = SC_DUO; mus_set(MUS_JUKE, 1); duo_enter(); }
     else if (AC_TEST_SCENE == 11) { scene = SC_ROOM; cave_enter(1); room_enter(); }   /* (11: in the music room) */   /* (10: down the well, UNDERSONG) */
     else { scene = SC_MACH; mus_set(MUS_JUKE, 2); ledge_go(AC_TEST_SCENE - 3); }
+#ifdef DINGHY_HOST
+    if (getenv("ADVROUND")) av_round_test();     /* (tests: YOUR SONG, an ADVANCED one, read and written again) */
+#endif
 #endif
 }
 
@@ -790,8 +802,10 @@ static void arcave_frame(void)
     if (algo_quiet > 0) algo_quiet -= dt;
 
     rollmus_frame(dt, scene == SC_INTRO && (G.phase == IP_PLAY || G.phase == IP_OUT));   /* the roll's own piece, its echo (ac_rollmus.h) */
-    if (scene != SC_ROOM)                        /* the player's song's echo and reverb, while it is what plays (ac_music.h) */
-        take_bus((scene == SC_DISH && ds.stage != DS_STIR) || (mus_mode == MUS_JUKE && mus_track % JUKE_N == 0u));
+    if (scene != SC_ROOM) {                      /* the player's song's echo and reverb, while it is what plays (ac_music.h) */
+        if (scene == SC_ADV || (ps_adv && av_on && mus_mode == MUS_SONG)) { take_bus(0); av_bus(1); }   /* (an ADVANCED song's own, ac_adv.h) */
+        else { av_bus(0); take_bus((scene == SC_DISH && ds.stage != DS_STIR) || (mus_mode == MUS_JUKE && mus_track % JUKE_N == 0u)); }
+    }
     /* OCT- and OCT+ step through the languages on the title, where its tip shows them (and while the tip fades out past
        it); everywhere else the language is the settings' LANGUAGE line, and the two buttons are the keys' octave (below) */
     if ((BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) && !mn.on && !lp_card_on && ((scene == SC_INTRO && G.phase == IP_TITLE) || lang_tip_up())) {
@@ -810,7 +824,7 @@ static void arcave_frame(void)
     /* in the music room GLO held is the quick mix (ac_hall.h): only a tap opens the settings */
     if (scene == SC_ROOM && !mn.on && !pu.on && !sh.on && !tele_t && rq_tick(dt)) glo_used = 1;
     if (BDOWN(BTN_GLO)) { gt_armed = (uint8_t)!glo_used; gt_t = 0; }
-    if (gt_armed && BHELD(BTN_GLO) && story >= 4u && scene != SC_ROOM && !tele_t && !mn.on && !pu.on && !sh.on && !lp_card_on
+    if (gt_armed && BHELD(BTN_GLO) && story >= 4u && scene != SC_ROOM && scene != SC_ADV && scene != SC_CARDS && !tele_t && !mn.on && !pu.on && !sh.on && !lp_card_on
         && !(scene == SC_MACH && mc.which == MACH_MM)) {
         int32_t was = gt_t;
         gt_t += dt;
@@ -918,7 +932,7 @@ static void arcave_frame(void)
         if (scene == SC_ROOM) room_rock_a = tele_t < TELE_OUT + TELE_IN / 3 ? 0 : imin(256, (tele_t - TELE_OUT - TELE_IN / 3) * 384 / TELE_IN);
         if (tele_t >= TELE_OUT + TELE_IN) { tele_t = 0; room_rock_a = 256; }
     } else {
-        if (scene != SC_ROOM) fx_input(dt);      /* FX: a tap, the latch, the knobs while it is held (first: held, the knobs are its) */
+        if (scene != SC_ROOM && scene != SC_ADV && scene != SC_CARDS) fx_input(dt);   /* FX: a tap, the latch, the knobs while it is held (first: held, the knobs are its) */
         else fx_unlatch();                       /* (the music room's buttons are its own) */
         /* (in NIGHT BLOOM the ALGORITHM knob turns a ring, and CRYSTAL ROAD's song plays on: the jukebox waits) */
         if (scene == SC_MACH && mc.which == 0) { /* CRYSTAL ROAD's cards: SELECT, PRESETS and ALGORITHM all turn the song */
@@ -927,9 +941,9 @@ static void arcave_frame(void)
                 juke_track = (uint8_t)gh_song_step(juke_track, d);
                 mus_set(MUS_JUKE, juke_track); snd_ui(84); save_soon();
             }
-        } else if (in.enc[ENC_ALGORITHM] && scene != SC_INTRO && scene != SC_LAMP && scene != SC_DISH && scene != SC_DUO && scene != SC_ROOM
+        } else if (in.enc[ENC_ALGORITHM] && scene != SC_INTRO && scene != SC_LAMP && scene != SC_DISH && scene != SC_DUO && scene != SC_ROOM && scene < SC_CARDS
             && !(scene == SC_MACH && mc.which == 2 && mc.state == MS_PLAY)) juke_change(in.enc[ENC_ALGORITHM]);
-        if (BDOWN(BTN_EDIT) && !(scene == SC_INTRO && G.phase == IP_TITLE) && scene != SC_DUO && scene != SC_ROOM && !dish_rec_screen()) {
+        if (BDOWN(BTN_EDIT) && !(scene == SC_INTRO && G.phase == IP_TITLE) && scene != SC_DUO && scene != SC_ROOM && scene < SC_CARDS && !dish_rec_screen()) {
             pu_open(PU_SHOP, 0); in.bdown &= ~(1u << BTN_EDIT);   /* (the scores: the board in the cave, or the profile) */
         }
         else if (scene == SC_INTRO && G.phase == IP_PLAY && BDOWN(BTN_HOME)) sheet_open(SH_INTRO);
@@ -949,7 +963,7 @@ static void arcave_frame(void)
             if (thanks_due && !dlg.on) { thanks_t -= dt; if (thanks_t <= 0) { thanks_due = 0; dlg_open(T_HAT, T_HAT_THANKS); } }
             if (r == CVA_LAMP) { scene = SC_LAMP; lamp_reset(); sy_rumble_want = 0; }
             else if (r == CVA_SCORES) sheet_open(SH_SCORES);
-            else if (r == CVA_DISH) { scene = SC_DISH; dish_reset(1); sy_rumble_want = 0; snd_ui(79); }
+            else if (r == CVA_DISH) { scene = SC_CARDS; cards_open(); sy_rumble_want = 0; snd_ui(79); }   /* (NORMAL or ADVANCED first) */
             else if (r == CVA_EXIT) {            /* out of the upper door: the course again, to be raced back */
                 scene = SC_INTRO; replay = 1; intro_race_start(); mus_set(MUS_INTRO, 0); sy_drone_want = 0; sy_music_want = 256; sy_rumble_want = 0;
                 snd_ui(79);
@@ -981,6 +995,21 @@ static void arcave_frame(void)
                 save_soon();
             }
             break;
+        case SC_CARDS:                           /* NORMAL or ADVANCED (ac_adv.h) */
+            r = cards_tick(dt);
+            if (r < 0) to_cave(0);
+            else if (r == 1) { scene = SC_DISH; dish_reset(1); }
+            else if (r == 2) { scene = SC_ADV; adv_open(ac.from); }
+            break;
+        case SC_ADV:                             /* the advanced dish: kept, YOUR SONG is it and the jukebox plays it */
+            r = adv_tick(dt);
+            if (r < 0) to_cave(0);
+            else if (r > 0) {
+                juke_track = 0; to_cave(0);
+                banner_show(TR(T_NOWPLAYING), TR(T_SONG_JUKE), 1);
+                save_soon();
+            }
+            break;
         case SC_MACH:
             r = mach_tick(dt);
             if (r < 0) to_cave(0); else if (r > 0) sheet_open(SH_MACH);
@@ -1002,6 +1031,8 @@ static void arcave_frame(void)
     case SC_CAVE: cave_draw(); break;
     case SC_LAMP: lamp_draw(); break;
     case SC_DISH: dish_draw(); break;
+    case SC_CARDS: cards_draw(); break;
+    case SC_ADV: adv_draw(); break;
     case SC_MACH: mach_draw(); break;
     case SC_DUO: duo_draw(); break;
     case SC_ROOM: room_draw(); break;

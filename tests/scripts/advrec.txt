@@ -1,0 +1,32 @@
+# the advanced dish (F8 stage 1), empty: REC from a stop counts a bar in, then the keys go into track 1 (HOLLOW), one
+# held; REC off, ALGORITHM back to the KIT, REC on (playing: no count-in), three hits; REC off, OCT+ (3 bars), PLAY
+# stops, HOME asks, PLAY keeps it as YOUR SONG
+500 btn 13
+1200 shot
+3500 keys 8192
+3640 keys 0
+4100 keys 32768
+4240 keys 0
+4700 keys 65536
+5400 keys 0
+5200 shot
+6000 keys 524288
+6140 keys 0
+9000 btn 13
+9200 enc 1 -1
+9400 btn 13
+9700 keys 1
+9840 keys 0
+10400 keys 4
+10540 keys 0
+11000 keys 16
+11140 keys 0
+12000 shot
+15000 btn 13
+15200 btn 1
+15500 btn 12
+16000 btn 8
+16300 shot
+16500 btn 12
+17500 shot
+19000 end

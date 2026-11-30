@@ -556,12 +556,16 @@ static volatile uint8_t pz_on;                   /* its room parts are played by
 static void pz_setup(const uint8_t *g);
 static volatile uint32_t ps_t0, ps_len;
 static uint8_t ps_which;                         /* 1 + the song playing */
-static void ps_stop(void) { ps_g = 0; ps_which = 0; pz_on = 0; }
+static int av_play_song(const uint8_t *g, uint32_t n);   /* (ac_adv.h) */
+static void av_tick(uint32_t tick);
+static uint8_t ps_adv;                           /* the song playing is an ADVANCED one: av plays it */
+static void ps_stop(void) { ps_g = 0; ps_which = 0; pz_on = 0; if (ps_adv) { ps_adv = 0; av_halt(); } }
 static int ps_start(uint32_t s)
 {
     uint32_t n = 0, len, at, k;
     const uint8_t *g = pr_song_get(s, &n);
     if (!g) return 0;
+    if (g[21] == MPM_JUKEBOX_ADV && av_play_song(g, n)) { ps_adv = 1; ps_which = (uint8_t)(s + 1u); ps_g = 0; return 1; }   /* (layout 1) */
     len = mp_le16(g + 16);
     if (!len) {                                  /* (no length: until its last note, to the next beat) */
         for (at = g[0], k = 0; k < g[1]; k++) {
@@ -579,13 +583,13 @@ static int ps_start(uint32_t s)
 }
 static const char *ps_name(uint32_t s) { return TR(s ? T_SONG_ROOM : T_SONG_JUKE); }   /* a song by its slot's role */
 static int ps_newer(uint32_t s)                  /* (F8 stage 0) song s has parts, none in a layout this firmware plays (every one's
-                                                    byte 11 not 0, as the ADVANCED recording's layout 1): played, it is silence */
+                                                    byte 11 neither 0 nor, from stage 1, the ADVANCED recording's 1): played, it is silence */
 {
     uint32_t n = 0, at, k;
     const uint8_t *g = pr_song_get(s, &n);
     if (!g || !g[1]) return 0;
     for (at = g[0], k = 0; k < g[1] && at + 12u <= n; k++) {
-        if (g[at + 11] == MPL_EVENTS) return 0;
+        if (g[at + 11] == MPL_EVENTS || (g[at + 11] == MPL_BARS && g[21] == MPM_JUKEBOX_ADV)) return 0;
         at += g[at] + mp_le16(g + at + 4) * g[at + 6];
     }
     return 1;
@@ -615,6 +619,7 @@ static void mus_song_tick(uint32_t tick)         /* every tick, MUS_SONG: the no
 {
     const uint8_t *g = ps_g;
     uint32_t pos, at, k, e;
+    if (av_on) { av_tick(tick); return; }        /* (the ADVANCED recording's song: the dish's, or YOUR SONG at the jukebox) */
     if (!g || ps_len == 0u) return;
     pos = (tick - ps_t0) % ps_len;
     for (at = g[0], k = 0; k < g[1]; k++) {

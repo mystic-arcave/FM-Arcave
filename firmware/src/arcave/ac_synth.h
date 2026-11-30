@@ -414,15 +414,16 @@ static void sy_now(int32_t note, uint32_t dur_ms, uint32_t wave, uint32_t vol, u
 {
     sy_now_fx(note, dur_ms, wave, vol, att_ms, send, det, pan, sweep, 0, 0);
 }
-/* in the interrupt (a tune): a held note now, as sfx_hold; sy_let_go(the handle) lets it go. 0: nothing sounds */
-static uint16_t sy_irq_hid = 0x7FFFu;
+/* in the interrupt (a tune): a held note now, as sfx_hold; sy_let_go(the handle) lets it go. 0: nothing sounds.
+   sy_sweep_irq: the next one's sweep, as sfx_hold_fx has it (the ADVANCED recording's KIT; then 0 again) */
+static uint16_t sy_irq_hid = 0x7FFFu, sy_sweep_irq;
 static uint32_t sy_now_hold(int32_t note, uint32_t wave, uint32_t vol, uint32_t att_ms, uint32_t dec_ms, uint32_t sus, uint32_t rel_ms,
                             uint32_t send, int32_t det, int32_t pan, uint32_t rsend, uint32_t drv)
 {
     sy_ev_t e;
     e.at = 0; e.note = (int8_t)iclamp(note, 0, 127); e.det = (int8_t)det; e.pan = (int8_t)pan;
     e.vol = (uint16_t)((vol * (uint32_t)sy_music) >> 8); e.att_ms = (uint16_t)att_ms; e.dur_ms = (uint16_t)(att_ms + dec_ms);
-    e.wave = (uint8_t)wave; e.send = (uint8_t)send; e.sweep = 0; e.rsend = (uint8_t)rsend; e.drv = (uint8_t)drv;
+    e.wave = (uint8_t)wave; e.send = (uint8_t)send; e.sweep = sy_sweep_irq; sy_sweep_irq = 0; e.rsend = (uint8_t)rsend; e.drv = (uint8_t)drv;
     e.fmode = 0; e.gl = 0; e.glms8 = 0; e.kind = 0;
     sy_mv_set(&e.mv, &sy_mv_irq); sy_mv_clear(&sy_mv_irq); sy_tm_set(&e.tm, &sy_tm_irq); sy_tm_clear(&sy_tm_irq);
     e.bus = sy_bus_irq; sy_bus_irq = 0;
