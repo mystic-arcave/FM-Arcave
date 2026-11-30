@@ -184,7 +184,7 @@ static void tp_end_card(int32_t n, col_t c, uint32_t tm)
     gfit(120, 112, 228, TR(T_TU_ALL), c, sc);
     for (k = 0; k < n; k++) tp_check(120 - n * 8 + k * 16 + 7, 120 + 5 * sc + 10, 9, th->pad);
 }
-#define TU_WX RI_WX
+#define TU_WX 2000
 static struct {
     rock_t r;
     int32_t drag, acc, camx, camy;               /* camx, camy: the scene's corner (Q8 scene px) */

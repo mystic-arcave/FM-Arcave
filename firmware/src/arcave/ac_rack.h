@@ -45,16 +45,10 @@ static struct {
     struct { int32_t t; uint8_t deg, vel, size, qual; } echo[4];   /* TWINS: the notes still to come */
     uint8_t n, hits, next, inited;
     int8_t tr;                                   /* the top row: the line moved by so many steps of the scale */
-    /* (O28 stage 4) Rock rolled in: the caps rise to 4 px a step of the scale (rise of 256); a cap that has just sounded
-       for him, 10 ms each; his hit waiting for the sixteenth; the cap he is on, the STICKY one that has him, the one that
-       holds him for the sixteenth, the note held (each + 1); when STICKY took him */
-    int16_t rise;
-    uint8_t rcool[RP_N], rpend[RP_N], ron, rstuck, rwait, rheld;
-    uint32_t rstuck_tq;
 } rak;
 
 static int32_t rak_cx(int s) { return RAK_X0 + s * RAK_SP; }
-static int32_t rak_top(int s) { return RAK_TOP - imin(ri[RI_RACK].p[s].note, 20) * (256 + rak.rise * 3) / 256; }   /* (Rock in: 4 px a step) */
+static int32_t rak_top(int s) { return RAK_TOP - imin(ri[RI_RACK].p[s].note, 20); }
 static int32_t rak_hw(int s) { return 4 + (ri[RI_RACK].p[s].size & 7) * 3 / 8; }   /* half a cap's width */
 static int rak_count(void) { return iclamp((ri_k(RI_RACK, 3) + 8) / 16, 0, RAK_NP); }
 static int rak_kind(int s) { return imin(ri[RI_RACK].p[s].what, RAK_NK - 1); }
@@ -217,111 +211,6 @@ static void rak_lets(void)                       /* (O28 stage 3) a pod off its 
         rak.pod[i].hd = 0;
     }
 }
-/* ---- (O28 stage 4) Rock rolled in: the rack is his ground (as docs/music-room-proposals/sound/proto/caproll.c has it).
-   Each cap's top is flat 6 px wide, a ramp of 8 px to the next; a gap is the net */
-static int32_t rak_gtop(int s) { return ri[RI_RACK].p[s].what ? rak_top(s) : RAK_NET - 2; }
-static int32_t rak_ground(int32_t x)
-{
-    int32_t px = x - Q8(RI_WX) - Q8(RAK_X0 - RAK_SP / 2), s, f, y0, ym;
-    if (px < 0) px = 0;
-    s = imin(px / Q8(RAK_SP), RP_N - 1);
-    f = px - s * Q8(RAK_SP) - Q8(RAK_SP / 2);    /* (from the cap's middle) */
-    y0 = Q8(rak_gtop(s));
-    if (f > Q8(3) && s < RP_N - 1) return y0 + (Q8(rak_gtop(s + 1)) - y0) * (f - Q8(3)) / Q8(8);
-    if (f < -Q8(3) && s > 0) { ym = Q8(rak_gtop(s - 1)); return ym + (y0 - ym) * (f + Q8(11)) / Q8(8); }
-    return y0;
-}
-/* cap s sounds for him: STICKY takes him and holds its note; SPRING throws him the way he was going */
-static void rak_rfire(int s, int32_t vel)
-{
-    rin_t *w = &rin[0];
-    int kind = rak_kind(s);
-    rak.rcool[s] = 12;                           /* (120 ms: a bounce on it is no new note) */
-    if (kind == RAK_STICKY && rak.ron == s + 1) {
-        rak_hold_now = 1; rak_sound(s, vel, 0); rak_hold_now = 0;
-        rak.rstuck = (uint8_t)(s + 1); rak.rheld = (uint8_t)(rak_held_deg + 1u); w->r.vx = w->r.vy = 0; rak.rstuck_tq = rm.tq8;
-#ifdef DINGHY_HOST
-        printf("%6u ms  rack: Rock held on the sticky cap %d for %d sixteenths, vel %d, tick %u\n", fm1_ms, s, (ri[RI_RACK].p[s].size & 7) + 1, (int)vel, (unsigned)(rm.tq8 >> 8));
-#endif
-        return;
-    }
-    rak_sound(s, vel, 0);
-#ifdef DINGHY_HOST
-    printf("%6u ms  rack: Rock sounds cap %d (%s), vel %d, tick %u\n", fm1_ms, s, RAK_KINDS[kind], (int)iclamp(vel, 30, 255), (unsigned)(rm.tq8 >> 8));
-#endif
-    if (kind == RAK_SPRINGY && rak.ron == s + 1) {
-        w->r.vy = -Q8(150) - Q8(16) * (ri_k(RI_RACK, 0) / 16); w->r.vx = w->dir * Q8(52); w->r.g = 0; w->r.coy = 0; rak.ron = 0;
-#ifdef DINGHY_HOST
-        printf("%6u ms  rack: Rock thrown by the spring %d, going %s\n", fm1_ms, s, w->dir > 0 ? "right" : "left");
-#endif
-    }
-}
-/* he comes onto cap s that hard (a roll: 36 + 3/4 of his speed in px/s; a landing: 50 + 2/3 of his fall) */
-static void rak_ronto(int s, int32_t vel, int land)
-{
-    rin_t *w = &rin[0];
-#ifdef DINGHY_HOST
-    printf("%6u ms  rack: Rock %s cap %d at %d px/s%s\n", fm1_ms, land ? "lands on" : "rolls onto", s, (int)((land ? w->r.t_vn : iabs(w->r.vx)) >> 8),
-           rak.rcool[s] ? ", just sounded: no new note" : "");
-#endif
-    vel = iclamp(vel, 30, 255);
-    rak.ron = (uint8_t)(s + 1);
-    if (rak.rcool[s] || rak.rpend[s]) return;
-    if (!ri[RI_RACK].p[s].what) {                /* a gap: the net, which throws him back up */
-        rm_hit(RI_RACK, SK_CLICK, 0, vel, 3, 3); rak.rcool[s] = 12;
-        w->r.vy = -Q8(250); w->r.g = 0; w->r.coy = 0; rak.ron = 0;
-#ifdef DINGHY_HOST
-        printf("%6u ms  rack: Rock into the net under %d, thrown back up\n", fm1_ms, s);
-#endif
-        return;
-    }
-    if (ri_k(RI_RACK, 2) >= 64) {                /* SIEVE over half: his note, and a SPRING's or STICKY's hold of him, on the next sixteenth */
-        int k = rak_kind(s);
-        rak.rpend[s] = (uint8_t)vel;
-        if (k == RAK_SPRINGY || k == RAK_STICKY) { rak.rwait = (uint8_t)(s + 1); w->r.vx = w->r.vy = 0; }
-#ifdef DINGHY_HOST
-        printf("%6u ms  rack: Rock on cap %d waits for the sixteenth, tick %u\n", fm1_ms, s, (unsigned)(rm.tq8 >> 8));
-#endif
-        return;
-    }
-    rak_rfire(s, vel);
-}
-static int rak_rock(int i, int ev)
-{
-    rin_t *w = &rin[i];
-    rock_t *r = &w->r;
-    int s, h = (ri_k(RI_RACK, 1) + 8) / 16 - 4;
-    int32_t sx, d;
-    switch (ev) {
-    case RIN_IN: case RIN_OUT:
-        if (rak.rheld) ri_let(RI_RACK, SK_SLIDE, rak.rheld - 1);
-        rak.ron = rak.rstuck = rak.rwait = rak.rheld = 0;
-        for (s = 0; s < RP_N; s++) rak.rpend[s] = 0;
-        if (ev == RIN_IN) w->dir = h < 0 ? -1 : 1;
-        return 0;
-    case RIN_STEP:
-        w->push = iabs(h) * 30 * w->dir;         /* TILT: a steady push, turned round at the rack's ends (rin_step) */
-        if (rak.rwait) return 1;                 /* (the sieve has him until the sixteenth) */
-        if (rak.rstuck) {
-            int out = rm.tq8 - rak.rstuck_tq >= (uint32_t)(1 + (ri[RI_RACK].p[rak.rstuck - 1].size & 7)) * TICKS_STEP * 256u;
-            if (w->jump < 0 && !out) return 1;
-            if (w->jump < 0) { r->vx = w->dir * Q8(50); w->jump = 40; }   /* its time is up: it lets him go */
-            if (rak.rheld) ri_let(RI_RACK, SK_SLIDE, rak.rheld - 1);
-#ifdef DINGHY_HOST
-            printf("%6u ms  rack: Rock off the sticky cap %d (%s), tick %u\n", fm1_ms, rak.rstuck - 1, out ? "its time" : "a hop", (unsigned)(rm.tq8 >> 8));
-#endif
-            rak.rstuck = rak.rheld = 0; r->g = 1; r->coy = 13;
-        }
-        return 0;
-    case RIN_MOVED:
-        sx = (r->x >> 8) - RI_WX; s = iclamp((sx - RAK_X0 + RAK_SP / 2) / RAK_SP, 0, RP_N - 1); d = sx - rak_cx(s);
-        if (r->touch && (rak.ron != s + 1 || r->t_vn > Q8(110))) rak_ronto(s, 50 + (r->t_vn >> 8) * 2 / 3, 1);
-        else if (r->g && d >= -4 && d <= 4 && rak.ron != s + 1) rak_ronto(s, 36 + (iabs(r->vx) >> 8) * 3 / 4, 0);
-        if (!r->g && !rak.rwait && !rak.rstuck) rak.ron = 0;
-        return 0;
-    }
-    return 0;
-}
 static void rak_step(void)                       /* 10 ms */
 {
     rinst_t *r = &ri[RI_RACK];
@@ -331,10 +220,6 @@ static void rak_step(void)                       /* 10 ms */
     if (!rak.inited) rak_init();
     for (s = 0; s < RP_N; s++) rak.sq[s] = (uint8_t)(rak.sq[s] > 10 ? rak.sq[s] - 10 : 0);
     for (i = 0; i < RAK_NP; i++) if (rak.pod[i].glow > 0) rak.pod[i].glow -= 10;
-    rak.rise = (int16_t)(rin_in(RI_RACK) ? imin(256, rak.rise + 16) : imax(0, rak.rise - 16));   /* (O28 stage 4) */
-    for (s = 0; s < RP_N; s++) if (rak.rcool[s]) rak.rcool[s]--;
-    if (rin_in(RI_RACK) && rm_cross(TICKS_STEP, 0, 0))   /* SIEVE: what waited for the sixteenth */
-        for (s = 0; s < RP_N; s++) if (rak.rpend[s]) { int v = rak.rpend[s]; rak.rpend[s] = 0; if (rak.rwait == s + 1) rak.rwait = 0; rak_rfire(s, v); }
     rak_lets();
     if (edit && !r->run) return;                 /* open for planting: the world holds still */
     n = rak_count();
@@ -652,5 +537,4 @@ static const rdesc_t RACK_DESC = {
     "SEQ: THE RESET", {"LENGTH", "START", "SPREAD", "ACCENT"}, {7, 15, 8, 8}, {3, 0, 4, 3},
     RAK_KINDS, RAK_NK, RAK_SND, RAK_PODS, 4, RAK_ALGOS, 8,
     rak_init, rak_step, rak_draw, rak_key, rak_top_key, rak_layout, rak_play, RAK_LESSON, 8,
-    0, rak_ground, rak_rock, 1,                  /* (O28 stage 4: Rock rolls in) */
 };
