@@ -418,3 +418,73 @@ export function rockCanvas(canvas, r, scale = 2) {
   ctx.putImageData(img, 0, 0);
   return canvas;
 }
+
+// ---------------------------------------------------------------- a song shared (docs/ADVANCED.md, "Sharing a piece"; F8 stage 8)
+// The file <rock's name>-song.arcsong, and the same bytes as a link (…/song/#<base64url>): "MASG", the format's version (1),
+// the firmware that wrote it (1: FM-ARCAVE) and its version (major, minor), the rock's name (16 bytes), the song's length
+// (2, little end first), the song's bytes as the FM-1 keeps them, a CRC-32 of all that. At most 1,934 bytes. No server keeps
+// anything: the link is the song.
+export const ASONG = { MAGIC: [0x4d, 0x41, 0x53, 0x47], VER: 1, FW: 1, MAX: 4 + 1 + 1 + 2 + 16 + 2 + MP.SONG_MAX + 4 };
+export function songFile(song, name, version = "") {
+  const [ma, mi] = String(version).split(".").map((x) => parseInt(x, 10) || 0), n = String(name || "").toUpperCase().slice(0, 16);
+  const out = new Uint8Array(26 + song.length + 4);
+  out.set(ASONG.MAGIC, 0); out[4] = ASONG.VER; out[5] = ASONG.FW; out[6] = ma & 255; out[7] = mi & 255;
+  for (let i = 0; i < n.length; i++) out[8 + i] = n.charCodeAt(i) & 255;
+  out[24] = song.length & 255; out[25] = song.length >> 8; out.set(song, 26);
+  const c = crc32(out.subarray(0, 26 + song.length));
+  out[26 + song.length] = c & 255; out[27 + song.length] = c >>> 8 & 255; out[28 + song.length] = c >>> 16 & 255; out[29 + song.length] = c >>> 24;
+  return out;
+}
+// what a shared song's bytes hold: { ok, song, name, fw, version ("0.30"), newer (a format this page cannot read), why }
+export function songFrom(bytes) {
+  if (!bytes || bytes.length < 30 || !ASONG.MAGIC.every((v, i) => bytes[i] === v)) return { ok: false, why: "not" };
+  if (bytes[4] > ASONG.VER) return { ok: false, newer: true, why: "newer" };
+  const len = bytes[24] | bytes[25] << 8;
+  if (len > MP.SONG_MAX || 30 + len !== bytes.length) return { ok: false, why: "damaged" };
+  const c = crc32(bytes.subarray(0, 26 + len)), got = (bytes[26 + len] | bytes[27 + len] << 8 | bytes[28 + len] << 16 | bytes[29 + len] << 24) >>> 0;
+  if (c !== got) return { ok: false, why: "damaged" };
+  let name = "";
+  for (let i = 0; i < 16 && bytes[8 + i]; i++) name += String.fromCharCode(bytes[8 + i]);
+  return { ok: true, song: bytes.slice(26, 26 + len), name, fw: bytes[5], version: bytes[6] + "." + String(bytes[7]).padStart(2, "0") };
+}
+export const b64url = (bytes) => b64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export const unb64url = (s) => unb64(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4));
+export const songLink = (bytes, base) => base + "#" + b64url(bytes);
+export function songFromLink(text) {   // a link (or what is after its #) -> the shared song's bytes, or null
+  const t = String(text || "").trim(), h = t.includes("#") ? t.slice(t.indexOf("#") + 1) : t;
+  const s = h.replace(/^putsong=/, "");
+  if (!/^[A-Za-z0-9_-]{40,}$/.test(s)) return null;
+  try { return unb64url(s); } catch (e) { return null; }
+}
+export const songFileName = (name) => (String(name || "ROCK").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "rock") + "-song.arcsong";
+// a rock backup holding only this song as song 1 (YOUR SONG): its pieces put it on a rock and change nothing else there
+export function songAsPieces(song) { return [[66, song]]; }
+// a shared song heard: the game started bare, the song put in as YOUR SONG and played alone, `secs` seconds (at most) of it
+// made into left and right; { ms (one time round), l, r } or null (the song is not one this game plays)
+Game.prototype.songSound = async function (song, secs = 30) {
+  this.mod = this.mod || await WebAssembly.compile(this.wasm);
+  const ex = (await WebAssembly.instantiate(this.mod, {})).exports;
+  if (ex._initialize) ex._initialize();
+  if (!ex.web_song_play) return null;
+  ex.web_boot();
+  new Uint8Array(ex.memory.buffer, ex.web_piece(), song.length).set(song);
+  if (ex.web_prof_piece(66, song.length) !== 1) return null;
+  const ms = ex.web_song_play();
+  if (!ms) return null;
+  const n = Math.min(Math.round(44100 * secs), Math.round(44.1 * Math.max(ms * 2, 4000))), l = new Float32Array(n), r = new Float32Array(n);
+  for (let at = 0; at < n; at += 1024) {
+    const k = Math.min(1024, n - at);
+    ex.web_song_render(k);
+    l.set(new Float32Array(ex.memory.buffer, ex.web_out_l(), k), at); r.set(new Float32Array(ex.memory.buffer, ex.web_out_r(), k), at);
+  }
+  return { ms, l, r };
+};
+// PUT A SONG ON MY ROCK, the browser's: the rock there now kept in the list first (marked automatic), then the song put in as
+// its YOUR SONG, nothing else changed. { place (the new one), r (1 done, 2 too long, 3 damaged, 4 not this game's to write),
+// was (the list's answer for the rock kept first, or null: there was none) }
+export async function putSongInPlace(game, store, save, place, song) {
+  const cur = place && readPlace(place).prof ? packRock(readPlace(place).prof.bytes, readPlace(place).songs && readPlace(place).songs.bytes) : null;
+  const was = cur && store ? store.add(cur, { from: "browser", kind: "rock", auto: "before a song was put on it", about: rockAbout(cur) }) : null;
+  const r = await game.rockPut(save, place || new Uint8Array(MP.LEN).fill(255), songAsPieces(song));
+  return { place: r.place, r: r.r, was };
+}

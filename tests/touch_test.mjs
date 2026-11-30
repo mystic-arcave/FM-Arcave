@@ -742,4 +742,50 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   if ((g.ex.web_peek(5) >> 8 & 255) <= w0) fail(`two fingers on one knob: the first's turn was lost (WEIGHT ${w0} -> ${g.ex.web_peek(5) >> 8 & 255})`);
   ok("two fingers on one knob: the first turns it, the second is left out");
 }
+// ---- (F8 stage 8) the advanced dish by touch: the four cards tapped through (the first time, as in the browser); the dish
+// dragged down (the track), the strip along (the step), the foot swiped right (EDIT: the tabs); a tab tapped (SONG); a row
+// tapped (SWING) and dragged up (its value); the rhythm pages: a tab tapped, the beads tapped (heard)
+{
+  const g = await game(true);
+  g.run(500); g.ex.web_touch_goto(13); g.run(600);
+  const A = () => g.ex.web_peek(24) >>> 0;
+  if (!(A() & 1)) fail("(the advanced dish did not open)");
+  if (!(A() >>> 28 & 1)) fail("the advanced dish, the first time in the browser: no cards");
+  for (let i = 0; i < 6 && (A() >>> 28 & 1); i++) { g.tap(120, 120); g.run(300); }
+  if (A() >>> 28 & 1) fail("the advanced dish's four cards tapped six times: still there");
+  ok("the advanced dish: the four cards the first time, a tap each to the end");
+  const trk0 = A() >> 8 & 15;
+  g.drag(1, 120, 50, 120, 150, 300); g.run(300);
+  if ((A() >> 8 & 15) === trk0) fail("the dish dragged down: the track in hand did not change");
+  const st0 = A() >> 24 & 15;
+  g.drag(2, 30, 190, 120, 190, 300); g.run(300);
+  if ((A() >> 24 & 15) <= st0) fail(`the strip dragged along: the step in hand did not move on (${st0} -> ${A() >> 24 & 15})`);
+  g.shot("adv-steps");
+  ok(`the dish dragged down: the track in hand (${trk0} -> ${A() >> 8 & 15}); the strip along: the step (${st0} -> ${A() >> 24 & 15})`);
+  g.drag(3, 40, 232, 200, 232, 200); g.run(300);
+  if ((A() >> 4 & 15) !== 1) fail("the foot swiped right: the tabs did not open (tab " + (A() >> 4 & 15) + ")");
+  const song = g.find(K.LINE, (p) => (p.arg & 255) === 3 && p.y < 20);
+  if (!song) fail("the tabs: SONG is not a place");
+  g.tap(...g.mid(song)); g.run(400);
+  if ((A() >> 4 & 15) !== 6) fail("SONG's tab tapped: not on SONG (tab " + (A() >> 4 & 15) + ")");
+  const sw = g.find(K.LINE, (p) => (p.arg & 255) === 1 && p.y > 20);
+  g.tap(...g.mid(sw)); g.run(300);
+  if ((A() >> 12 & 15) !== 1) fail("SWING's row tapped: not the row in hand");
+  const sw0 = g.ex.web_peek(25) >>> 16 & 255;
+  g.drag(4, sw.x + 100, sw.y + 6, sw.x + 100, sw.y - 50, 400); g.run(300);
+  if ((g.ex.web_peek(25) >>> 16 & 255) <= sw0) fail("SWING's row dragged up: the swing did not go up");
+  g.shot("adv-song");
+  ok(`the foot swiped right: the tabs; SONG tapped; SWING's row tapped and dragged up (${50 + sw0} -> ${50 + (g.ex.web_peek(25) >>> 16 & 255)} %)`);
+  g.press(8); g.run(300);
+  g.press(11); g.run(200); g.press(11); g.run(300);
+  if ((A() >> 4 & 15) !== 5) fail("SEQ twice: not the RHYTHMS page (tab " + (A() >> 4 & 15) + ")");
+  const eu = g.find(K.LINE, (p) => (p.arg & 255) === 1 && p.y < 20);
+  g.tap(...g.mid(eu)); g.run(300);
+  if ((A() >> 4 & 15) !== 3) fail("EUCLID's tab tapped: not on EUCLID");
+  const hits = g.find(K.ENC, (p) => (p.arg & 15) === 2 && p.y > 160);
+  if (!hits) fail("EUCLID: HITS is not a place");
+  g.drag(5, ...g.mid(hits), hits.x + hits.w / 2, hits.y - 40, 300); g.run(300);
+  g.shot("adv-euclid");
+  ok("SEQ twice: RHYTHMS; EUCLID's tab tapped; its HITS a place to drag");
+}
 console.log("touch: all passed");

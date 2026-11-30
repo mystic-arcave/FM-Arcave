@@ -108,7 +108,7 @@ static void save_now(void)
     for (i = 0; i < TAKE_MAX; i++) { v->take[i][0] = take_ev[i][0]; v->take[i][1] = take_ev[i][1]; }
     for (i = 0; i < 3u; i++) v->best[i] = best[i];
     sv.rsv[0] = (uint8_t)kb_oct; sv.rsv[1] = (uint8_t)(take_snd + 1u);
-    svr.jk.ver = 2; svr.jk.rsv[0] = (uint8_t)(take_efx + 1u); svr.jk.rsv[1] = svr.jk.rsv[2] = 0;   /* (ver 2: sv.fx1[3] is the
+    svr.jk.ver = 2; svr.jk.rsv[0] = (uint8_t)(take_efx + 1u); svr.jk.rsv[1] = av_help_seen; svr.jk.rsv[2] = 0;   /* (ver 2: sv.fx1[3] is the
                                                     EFFECT's level, F8 stage 0; before, the chorus) */
     for (i = 0; i < TAKE_MAX; i++) svr.jk.es[i] = take_es[i];
     svr.fx = fxk;                                /* FX's settings (ac_sheet.h) */
@@ -363,6 +363,7 @@ static void arcave_init(void)
         take_snd = (uint8_t)(sv.rsv[1] && sv.rsv[1] <= TAKE_SND_N ? sv.rsv[1] - 1u : 0u);
         for (i = 0; i < TAKE_MAX; i++) take_es[i] = svr.jk.ver ? (uint8_t)(svr.jk.es[i] % TAKE_SND_N) : take_snd;
         take_efx = (uint8_t)(svr.jk.rsv[0] && svr.jk.rsv[0] <= EF_N ? svr.jk.rsv[0] - 1u : 0u);
+        av_help_seen = (uint8_t)(svr.jk.rsv[1] & 1u);   /* (F8 stage 8: the advanced dish's cards seen; 0 in older saves) */
         if (svr.jk.ver < 2u) take_old_chorus(sv.fx1[3] ? (uint32_t)imin(sv.fx1[3] - 1, TAKE_FX_MAX) : 0u);   /* (a save from
                                                     before the EFFECT's level: its fourth knob was the chorus) */
         for (i = 0; i < JUKE_N * 3u; i++) gh_best[i / 3u][i % 3u] = sv.gh_best[i / 3u][i % 3u];

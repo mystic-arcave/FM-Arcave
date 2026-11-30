@@ -1,9 +1,10 @@
-# the advanced dish with advstep's song (F8 stage 5): SEL: the SONG tab; the bar 15, then eighths (10), back to sixteenths
+# the advanced dish with advstep's song (F8 stage 5): SEL: the SONG tab, ALGORITHM down to its bar (stage 8); the bar 15, then eighths (10), back to sixteenths
 # and 16: every change keeps every note. SEL: back. SEQ twice (THE BARS, then RHYTHMS); ALGORITHM to THE BALKANS, PRESETS RUCHENITSA; PLAY hears
 # it; REC: IN 7, PLAY sets the bar to 7 eighths and lays it on track 1 with its notes (EUCLID shows 3 in 7). THE KIT: CUBA,
 # SON CLAVE 3-2: REC asks for its kit (HOME keeps the CAVE KIT), then for the bar (REC: stretched over the 7); REC held:
 # undone; REC again: the bar to 16 sixteenths, laid in time. HOME, HOME: PLAY keeps it
 500 btn 3
+700 enc 1 3
 800 enc 6 -1
 1000 enc 1 1
 1200 enc 6 1

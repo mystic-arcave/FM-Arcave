@@ -431,6 +431,35 @@ EXPORT uint32_t web_prof_gen(void) { return w_prof_gen; }
 EXPORT void web_prof_cut(int32_t n) { w_prof_cut = n; }
 EXPORT uint8_t *web_piece(void) { return fmr_rxb; }
 EXPORT int32_t web_prof_piece(uint32_t kind, uint32_t n) { return n <= FMR_BUF ? pr_piece(kind, fmr_rxb, n) : 2; }
+/* (F8 stage 8) a shared song heard on its own page (web/site/song/): YOUR SONG, put in with web_prof_piece(66, n), played
+ * alone, without the game around it: web_song_play starts it (and says how long one time round is, in ms; 0: no song it
+ * plays), web_song_render(n) makes n frames of its sound into web_out_l / web_out_r, the song's ticks going on in them */
+EXPORT uint32_t web_song_play(void)
+{
+    uint32_t ticks;
+    if (!ps_start(0)) return 0;
+    mus_set(MUS_SONG, 0);
+    if (ps_adv) { take_bus(0); av_bus(1); ticks = (uint32_t)av.nb * av_bt(); }
+    else { av_bus(0); take_bus(1); ticks = ps_len; }
+    return ticks * 60000u / (uint32_t)imax(1, (int32_t)((tr_bpm_q8 * TICKS_BEAT) >> 8));
+}
+EXPORT void web_song_render(uint32_t n)
+{
+    uint32_t i;
+    for (i = 0; i < n && i < 1024u; i++) {
+        if (w_pos >= w_have) {
+            uint32_t k;
+            for (k = 0; k < 512u; k++) w_blk[k] = 0;
+            arcave_audio(w_blk, 256);
+            w_have = 256; w_pos = 0;
+        }
+        w_l[i] = (float)(w_blk[2u * w_pos] > 32767 ? 32767 : w_blk[2u * w_pos] < -32767 ? -32767 : w_blk[2u * w_pos]) / 32768.0f;
+        w_r[i] = (float)(w_blk[2u * w_pos + 1u] > 32767 ? 32767 : w_blk[2u * w_pos + 1u] < -32767 ? -32767 : w_blk[2u * w_pos + 1u]) / 32768.0f;
+        w_pos++;
+        w_owed += 10u;
+        if (w_owed >= 441u) { w_owed -= 441u; fm1_ms++; }
+    }
+}
 EXPORT uint32_t web_prof_rec_len(uint32_t what) { const uint8_t *p; return pr_rec(what, &p); }
 EXPORT const uint8_t *web_prof_rec_at(uint32_t what) { const uint8_t *p; (void)pr_rec(what, &p); return p; }
 EXPORT uint32_t web_prof_about(uint32_t i)

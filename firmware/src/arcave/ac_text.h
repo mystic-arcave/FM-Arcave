@@ -93,6 +93,9 @@ enum {
     /* (F8 stage 7) CHAMBERS */
     T_AV_CHAMBERS, T_AV_TOCH, T_AV_CH1, T_AV_CH2, T_AV_CHLV, T_AV_ECHOT, T_AV_ECHOB, T_AV_RVSIZE,
     T_AV_SDRIVE, T_AV_OUT0, T_AV_OUT1, T_AV_OUT2, T_AV_NEEDECHO, T_AV_CFOOT, T_AV_CFOOT2,
+    /* (F8 stage 8) the SONG tab's rows, the four cards */
+    T_AV_TEMPO, T_AV_SWING, T_AV_KEYSPLAY, T_AV_ALLKEYS, T_AV_LENGTHB, T_AV_BARSN, T_AV_SONGIS, T_AV_FULLP, T_AV_SHAREIT, T_AV_ONSAVES, T_AV_HELPROW, T_AV_AGAIN,
+    T_AV_HC1T, T_AV_HC1, T_AV_HC2T, T_AV_HC2, T_AV_HC3T, T_AV_HC3, T_AV_HC4T, T_AV_HC4, T_AV_HCFOOT,
     T_N
 };
 
@@ -651,6 +654,27 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_AV_NEEDECHO] = "@ NEEDS A TRACK'S ECHO SEND",
     [T_AV_CFOOT] = "ALGO: ROWS  PRESETS: VALUE  KNOB 1: LEVEL",
     [T_AV_CFOOT2] = "SELECT: TABS  OCT: TRACK  FX: BACK",
+    [T_AV_TEMPO] = "TEMPO",
+    [T_AV_SWING] = "SWING",
+    [T_AV_KEYSPLAY] = "KEYS PLAY",
+    [T_AV_ALLKEYS] = "ALL KEYS",
+    [T_AV_LENGTHB] = "LENGTH",
+    [T_AV_BARSN] = "# BARS",
+    [T_AV_SONGIS] = "SONG IS",
+    [T_AV_FULLP] = "# % FULL",
+    [T_AV_SHAREIT] = "SHARE IT",
+    [T_AV_ONSAVES] = "ON THE SAVES PAGE",
+    [T_AV_HELPROW] = "THE FOUR CARDS",
+    [T_AV_AGAIN] = "PRESETS: AGAIN",
+    [T_AV_HC1T] = "THE RINGS",
+    [T_AV_HC1] = "ONE TURN IS A BAR, EACH RING A TRACK. SELECT: THE STEP. ALGO: THE TRACK. A KEY PUTS A NOTE.",
+    [T_AV_HC2T] = "THE STRIP",
+    [T_AV_HC2] = "UNDER THE DISH: THE TRACK'S BAR. KNOB 1-4: LENGTH, LEVEL, TONE, CHANCE.",
+    [T_AV_HC3T] = "BARS AND RHYTHMS",
+    [T_AV_HC3] = "SEQ: THE BARS, RHYTHMS, EUCLID, MORE. REC RECORDS WHAT YOU PLAY.",
+    [T_AV_HC4T] = "THE TABS",
+    [T_AV_HC4] = "EDIT: THE VOICE. FX: THE CHAMBERS. SEL: THE SONG. HOME: BACK.",
+    [T_AV_HCFOOT] = "" PB ": NEXT  HOME: CLOSE",
     [T_HAT_ARCAVE] = "YOU MIGHT BE WONDERING.|WHAT IS ARCAVE ANYWAYS?|WELL, IT'S AN ARCADE IN A CAVE. SIMPLE AS THAT.",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

@@ -2219,6 +2219,91 @@ msgctxt "T_AV_CFOOT2"
 msgid "SELECT: TABS  OCT: TRACK  FX: BACK"
 msgstr ""
 
+msgctxt "T_AV_TEMPO"
+msgid "TEMPO"
+msgstr ""
+
+msgctxt "T_AV_SWING"
+msgid "SWING"
+msgstr ""
+
+msgctxt "T_AV_KEYSPLAY"
+msgid "KEYS PLAY"
+msgstr ""
+
+msgctxt "T_AV_ALLKEYS"
+msgid "ALL KEYS"
+msgstr ""
+
+msgctxt "T_AV_LENGTHB"
+msgid "LENGTH"
+msgstr ""
+
+msgctxt "T_AV_BARSN"
+msgid "# BARS"
+msgstr ""
+
+msgctxt "T_AV_SONGIS"
+msgid "SONG IS"
+msgstr ""
+
+msgctxt "T_AV_FULLP"
+msgid "# % FULL"
+msgstr ""
+
+msgctxt "T_AV_SHAREIT"
+msgid "SHARE IT"
+msgstr ""
+
+msgctxt "T_AV_ONSAVES"
+msgid "ON THE SAVES PAGE"
+msgstr ""
+
+msgctxt "T_AV_HELPROW"
+msgid "THE FOUR CARDS"
+msgstr ""
+
+msgctxt "T_AV_AGAIN"
+msgid "PRESETS: AGAIN"
+msgstr ""
+
+msgctxt "T_AV_HC1T"
+msgid "THE RINGS"
+msgstr ""
+
+msgctxt "T_AV_HC1"
+msgid "ONE TURN IS A BAR, EACH RING A TRACK. SELECT: THE STEP. ALGO: THE TRACK. A KEY PUTS A NOTE."
+msgstr ""
+
+msgctxt "T_AV_HC2T"
+msgid "THE STRIP"
+msgstr ""
+
+msgctxt "T_AV_HC2"
+msgid "UNDER THE DISH: THE TRACK'S BAR. KNOB 1-4: LENGTH, LEVEL, TONE, CHANCE."
+msgstr ""
+
+msgctxt "T_AV_HC3T"
+msgid "BARS AND RHYTHMS"
+msgstr ""
+
+msgctxt "T_AV_HC3"
+msgid "SEQ: THE BARS, RHYTHMS, EUCLID, MORE. REC RECORDS WHAT YOU PLAY."
+msgstr ""
+
+msgctxt "T_AV_HC4T"
+msgid "THE TABS"
+msgstr ""
+
+msgctxt "T_AV_HC4"
+msgid "EDIT: THE VOICE. FX: THE CHAMBERS. SEL: THE SONG. HOME: BACK."
+msgstr ""
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_HCFOOT"
+msgid "[PLAY]: NEXT  HOME: CLOSE"
+msgstr ""
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "EL MANDO 1 HACE GIRAR LA CÁSCARA, Y SIGUE GIRANDO. LA PIEDRA DE DENTRO ESTÁ SUELTA."

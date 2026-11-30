@@ -839,6 +839,28 @@ stage 7**: the sound load measured on the FM-1 and the limits set from it. It ne
 firmware with an ADVANCED WORST CASE scenario added on the `stress-test` branch, which lives outside `main`; until then
 the song keeps 20 voices and no pair is barred for load. Not yet on an FM-1.
 
+**Stage 8 is built** (2026-11-30; `tests/adv_test.sh` advsong and the wide check, `tests/song_share_test.mjs`,
+`tests/touch_test.mjs`): image 556,964 B (+1,728, 24,600 free), RAM 93,028 B. **The SONG tab** has all its rows: TEMPO
+(40-240; PRESETS a beat a minute, KNOB 1 ten), SWING (50-75 %), KEYS PLAY (the music room's eight scales from a root,
+KNOB 1 the root, or ALL KEYS: the 27 as a piano from F3), STEPS IN A BAR, A STEP IS, LENGTH, RECORDING SNAPS TO, SONG IS n
+% FULL (how much of the slot it fills: what this page's stage row calls "fill"), SHARE IT (ON THE SAVES PAGE), THE FOUR
+CARDS (PRESETS: shown again). **The four cards** (THE RINGS, THE STRIP, BARS AND RHYTHMS, THE TABS) come the first time
+the advanced dish opens; seen, they are kept in the save's spare byte `jk.rsv[1]` (0 in every older save, so an FM-1 shows
+them once after the update). **Sharing**: on the SAVES page SHARE YOUR SONG (a rock backup's, or the browser's rock's)
+gives the `.arcsong` file and its link `…/song/#…` (the format above; 394 B and 556 characters for the test's song); the
+song page `web/site/song/` shows who made it and its kind, tempo and FM-ARCAVE version, plays it with the browser game's
+own engine alone (`web_song_play`, `web_song_render`: the song's ticks run in the sound, not the game), and offers PUT IT
+ON MY ROCK, which goes to the SAVES page with the song; PUT A SONG ON MY ROCK there takes a link or a file, keeps the rock
+there now in the list first (AUTOMATIC) and replaces its YOUR SONG only. **Touch**: every screen of it (`docs/TOUCH.md`,
+its row); the FM-1's image is the same with and without the touch places, byte for byte. **The wide BIG SCREEN**: the
+pages stay in the middle 240 columns (the wide check passes; the sides are the room's plain sides, nothing drawn in them).
+German and French for everything. The builder's own choices, open to change: KEYS PLAY's three octaves start at C4 (C
+MAJOR PENTA, a new song's, is exactly the keys as before); SWING delays the second sixteenth of each eighth by up to 12
+ticks and only in a bar of sixteenths; the card texts were cut short so the French pack still fits its 24,576 B place
+(it is at 24,288 B, German 24,097 B: about 300 B left for French, worth knowing before more texts go in); the song page
+plays at most a minute; a song made with a newer FM-ARCAVE than the page is put on and said so. Not yet on an FM-1; the
+link page and the SAVES page tested in Node and once by hand in a browser.
+
 **Room for the later stages**: the language cut frees nothing in the FM-1's image (the other languages are never in it:
 `ac_lang.h`), so it was not made. Ben chose instead (2026-11-30) "Smooth the course": the opening roll's and the race's
 land between every sixteenth pixel is worked out from a curve (commit 2382aa2), 24,080 B back.

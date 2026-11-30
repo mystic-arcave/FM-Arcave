@@ -434,6 +434,7 @@ EXPORT void web_touch_goto(uint32_t n)
     else if (n == 8u) { to_cave(0); story = 4; scene = SC_DUO; duo_enter(); }
     else if (n == 9u && scene == SC_ROOM) rsm_open();
     else if (n == 10u && scene == SC_ROOM) rtopics_open(RI_MIX, RI_MIX);
+    else if (n == 13u) { to_cave(0); story = 4; scene = SC_ADV; adv_open(0); }   /* (F8 stage 8) the advanced dish, empty */
     else if (n == 12u) { to_cave(0); story = 4; scene = SC_CAVE; cv.x = Q8(CV_WELL_X + 8); cv.y = cave_floor_q8(cv.x) - rock_rad(cv.th); cv.vx = cv.vy = 0; }
 }
 /* (tests) the game as a finger sees it: 0 the settings (on | the selected line << 8), 1 the profile's screen (which |
@@ -442,7 +443,8 @@ EXPORT void web_touch_goto(uint32_t n)
  * fingers hold, 7 CRYSTAL ROAD's notes caught, 8 the name's first four letters, 9 the room (which is open | EDIT << 8 |
  * the shell's speed << 16), 10 the keys fingers hold, 11 how far the geode's shell has turned (65536 a turn), 12 the pool's mutes (a bit each), 13 NIGHT BLOOM's first petal (its angle, 65536 a turn) | its rings << 24, 14 a lesson (its step | phase << 4 |
  * how much is done << 8 | the sheet << 20 | the steps done << 24), 15 the lamp's four rings (a byte each), 16 the dish
- * (stage | BPM << 4 | effect 1 << 16 | effect 4 << 20 | the lamp's hint page << 24 | the scene << 28), 17 a sheet (which |
+ * (stage | BPM << 4 | effect 1 << 16 | effect 4 << 20 | the lamp's hint page << 24 | the scene << 28), 24 the advanced dish (on | tab << 4 | track << 8 |
+ * SONG's row << 12 | VOICE's row << 16 | bar << 20 | step << 24 | the cards << 28), 25 its tempo x 10 | swing << 16 | the track's TONE << 24, 17 a sheet (which |
  * its page << 8) and the profile's screens (which << 16 | the card's line << 20 | the shelf << 24), 18 JUICE WORKS (the first
  * two taps | the glasses down << 8 | the tickets << 16), 21 the well (its state | how far the bucket is down << 8), 20 UNDERSONG (this one's dial | state << 8 | game << 12 | the
  * list's line << 16 | the card's page << 20 | who is ready << 24 | the seat << 28), 19 the room (what is open | its settings << 8 | their line << 9 |
@@ -478,6 +480,9 @@ EXPORT uint32_t web_peek(uint32_t i)
     case 7: return (uint32_t)gh.hits | (uint32_t)gh_mode << 16 | (uint32_t)(mus_track % JUKE_N) << 20;
     case 8: return (uint32_t)(uint8_t)pu.buf[0] | (uint32_t)(uint8_t)pu.buf[1] << 8 | (uint32_t)(uint8_t)pu.buf[2] << 16 | (uint32_t)(uint8_t)pu.buf[3] << 24;
     case 9: return (uint32_t)rm.focus | (uint32_t)(rm.edit ? 1 : 0) << 8 | (uint32_t)ge.omega << 16;
+    case 24: return (uint32_t)(scene == SC_ADV) | (uint32_t)adv.tab << 4 | (uint32_t)adv.trk << 8 | (uint32_t)adv.srow << 12 | (uint32_t)adv.row << 16
+                    | (uint32_t)adv.bar << 20 | (uint32_t)(adv.step & 15u) << 24 | (uint32_t)(adv.help ? 1 : 0) << 28;   /* (F8 stage 8) the advanced dish */
+    case 25: return (uint32_t)av.bpm10 | (uint32_t)av.head[2] << 16 | (uint32_t)av.set[adv.trk][7] << 24;   /* ... its tempo, swing, the track's TONE */
     }
     return 0;
 }

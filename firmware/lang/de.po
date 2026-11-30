@@ -2213,6 +2213,91 @@ msgctxt "T_AV_CFOOT2"
 msgid "SELECT: TABS  OCT: TRACK  FX: BACK"
 msgstr "SELECT: TABS  OCT: SPUR  FX: ZURÜCK"
 
+msgctxt "T_AV_TEMPO"
+msgid "TEMPO"
+msgstr "TEMPO"
+
+msgctxt "T_AV_SWING"
+msgid "SWING"
+msgstr "SWING"
+
+msgctxt "T_AV_KEYSPLAY"
+msgid "KEYS PLAY"
+msgstr "TASTEN SPIELEN"
+
+msgctxt "T_AV_ALLKEYS"
+msgid "ALL KEYS"
+msgstr "ALLE TÖNE"
+
+msgctxt "T_AV_LENGTHB"
+msgid "LENGTH"
+msgstr "LÄNGE"
+
+msgctxt "T_AV_BARSN"
+msgid "# BARS"
+msgstr "# TAKTE"
+
+msgctxt "T_AV_SONGIS"
+msgid "SONG IS"
+msgstr "SONG IST"
+
+msgctxt "T_AV_FULLP"
+msgid "# % FULL"
+msgstr "ZU # % VOLL"
+
+msgctxt "T_AV_SHAREIT"
+msgid "SHARE IT"
+msgstr "TEILEN"
+
+msgctxt "T_AV_ONSAVES"
+msgid "ON THE SAVES PAGE"
+msgstr "AUF DER SAVES-SEITE"
+
+msgctxt "T_AV_HELPROW"
+msgid "THE FOUR CARDS"
+msgstr "DIE VIER KARTEN"
+
+msgctxt "T_AV_AGAIN"
+msgid "PRESETS: AGAIN"
+msgstr "PRESETS: NOCHMAL"
+
+msgctxt "T_AV_HC1T"
+msgid "THE RINGS"
+msgstr "DIE RINGE"
+
+msgctxt "T_AV_HC1"
+msgid "ONE TURN IS A BAR, EACH RING A TRACK. SELECT: THE STEP. ALGO: THE TRACK. A KEY PUTS A NOTE."
+msgstr "EINE RUNDE IST EIN TAKT, EIN RING EINE SPUR. SELECT: SCHRITT. ALGO: SPUR. TASTE: NOTE."
+
+msgctxt "T_AV_HC2T"
+msgid "THE STRIP"
+msgstr "DER STREIFEN"
+
+msgctxt "T_AV_HC2"
+msgid "UNDER THE DISH: THE TRACK'S BAR. KNOB 1-4: LENGTH, LEVEL, TONE, CHANCE."
+msgstr "UNTEN: DER TAKT DER SPUR. KNOB 1-4: LÄNGE, LAUTSTÄRKE, KLANG, CHANCE."
+
+msgctxt "T_AV_HC3T"
+msgid "BARS AND RHYTHMS"
+msgstr "TAKTE UND RHYTHMEN"
+
+msgctxt "T_AV_HC3"
+msgid "SEQ: THE BARS, RHYTHMS, EUCLID, MORE. REC RECORDS WHAT YOU PLAY."
+msgstr "SEQ: TAKTE, RHYTHMEN, EUCLID, MORE. REC NIMMT DEIN SPIEL AUF."
+
+msgctxt "T_AV_HC4T"
+msgid "THE TABS"
+msgstr "DIE REITER"
+
+msgctxt "T_AV_HC4"
+msgid "EDIT: THE VOICE. FX: THE CHAMBERS. SEL: THE SONG. HOME: BACK."
+msgstr "EDIT: STIMME. FX: KAMMERN. SEL: SONG. HOME: ZURÜCK."
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_HCFOOT"
+msgid "[PLAY]: NEXT  HOME: CLOSE"
+msgstr "[PLAY]: WEITER  HOME: SCHLIESSEN"
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "KNOPF 1 SETZT DIE SCHALE IN DREHUNG, UND SIE DREHT WEITER. DER STEIN DARIN LIEGT LOSE."

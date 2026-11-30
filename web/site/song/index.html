@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FM-ARCAVE: a song</title>
+<meta name="description" content="A song made on an FM-1 with FM-ARCAVE, shared by a link: hear it, and put it on your rock.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Silkscreen&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../site.css">
+<style>
+main{padding:clamp(36px,6vw,72px) 0 0}
+.lead h1{font-size:clamp(28px,4.6vw,48px);margin:14px 0 16px}
+.lead p{color:var(--mute)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+#status{margin-top:22px;min-height:38px;color:var(--text);max-width:72ch}
+#status.bad{color:var(--amber)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin-top:20px;max-width:560px}
+.facts dt{color:var(--mute)}
+.facts dd{margin:0;color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="name" href="../">FM-ARCAVE</a>
+  <nav><a href="../emu/">PLAY</a><a href="../install/">INSTALL</a><a href="../link/">LINK</a><a href="../machines/">MACHINES</a><a href="../languages/">LANGUAGES</a><a href="../save/">SAVES</a><a href="https://github.com/mystic-arcave/FM-Arcave">SOURCE</a></nav>
+</header>
+<main>
+<div class="lead">
+  <p class="kicker">A song</p>
+  <h1 id="title">A song from an FM-1</h1>
+  <p id="intro">Someone made this song on their FM-1, at the jukebox in the Mystic Arcave, and shared it as this link. The link is the song itself: nothing about it is kept anywhere else.</p>
+  <dl class="facts" id="facts" hidden></dl>
+  <div class="cta">
+    <button class="btn on" id="play" disabled>HEAR IT</button>
+    <a class="btn" id="put" href="../save/">PUT IT ON MY ROCK</a>
+    <a class="btn" id="file">DOWNLOAD THE FILE</a>
+  </div>
+  <p id="status" class="status" role="status"></p>
+</div>
+<footer class="foot"><p>FM-ARCAVE is free software, GPL-3.0-only. The song is played here by the browser game's own sound engine, the same code as on the FM-1.</p></footer>
+</main>
+</div>
+<script type="module">
+// (F8 stage 8) a shared song's page: …/song/#<the .arcsong file in base64url> (docs/ADVANCED.md, "Sharing a piece")
+import { Game, songFrom, songFromLink, songFileName, b64url, songName } from "../emu/saves.js";
+const $ = (id) => document.getElementById(id);
+const say = (t, bad) => { $("status").textContent = t; $("status").classList.toggle("bad", !!bad); };
+const bytes = songFromLink(location.hash), s = bytes ? songFrom(bytes) : { ok: false };
+if (!s.ok) {
+  $("title").textContent = "No song here";
+  say(s.newer ? "This link was made by a newer FM-ARCAVE than this page knows. Reload the page and try again." : "This link holds no song, or it came through damaged: ask for it again.", true);
+  $("put").hidden = true; $("file").hidden = true; $("play").hidden = true;
+} else {
+  const who = s.name || "A ROCK", adv = s.song.length > 21 && s.song[21] === 3, bpm = (s.song[14] | s.song[15] << 8) / 10;
+  $("title").textContent = who + "'S SONG";
+  const facts = [["MADE BY", who], ["KIND", adv ? "ADVANCED RECORDING" : "THE JUKEBOX'S RECORDING"], ["TEMPO", bpm + " BPM"], ["MADE WITH", "FM-ARCAVE " + s.version], ["SIZE", s.song.length + " BYTES"]];
+  const nm = songName(s.song); if (nm) facts.splice(1, 0, ["NAME", nm]);
+  for (const [k, v] of facts) { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; $("facts").append(dt, dd); }
+  $("facts").hidden = false;
+  $("put").href = "../save/#putsong=" + b64url(bytes);
+  $("file").href = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" })); $("file").download = songFileName(s.name);
+  $("play").disabled = false;
+  let ctx = null, src = null, sound = null;
+  $("play").addEventListener("click", async () => {
+    if (src) { src.stop(); src = null; $("play").textContent = "HEAR IT"; return; }
+    try {
+      if (!sound) {
+        say("Starting the sound engine...");
+        const game = new Game(await (await fetch("../emu/fm-arcave.wasm")).arrayBuffer());
+        sound = await game.songSound(s.song, 60);
+        if (!sound) { say("This song is not one this page's FM-ARCAVE can play: it may need a newer one.", true); return; }
+      }
+      ctx = ctx || new AudioContext({ sampleRate: 44100 });
+      const buf = ctx.createBuffer(2, sound.l.length, 44100);
+      buf.copyToChannel(sound.l, 0); buf.copyToChannel(sound.r, 1);
+      src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination);
+      src.onended = () => { src = null; $("play").textContent = "HEAR IT"; };
+      src.start(); $("play").textContent = "STOP";
+      say("Playing " + Math.round(sound.l.length / 44100) + " seconds of it, as an FM-1 plays it.");
+    } catch (e) { say("The sound could not start: " + e.message, true); }
+  });
+}
+</script>
+</body>
+</html>

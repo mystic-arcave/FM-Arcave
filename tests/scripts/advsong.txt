@@ -1,0 +1,44 @@
+# the advanced dish, empty, the first time (F8 stage 8, ADVHELP=1): the four cards, PLAY through them (closed after the
+# fourth). A key: C4 on step 0 of track 1. SEL: SONG; TEMPO up to 91; SWING to 60 %; KEYS PLAY from C MAJOR PENTA up two
+# (C MAJOR), KNOB 1 up two (D MAJOR). SEL: back; the same key on step 1 is D4. PLAY: step 1 comes 4 ticks late. SEL:
+# KEYS PLAY down to ALL KEYS; back, the key on step 2 is F3. HOME, PLAY keeps it
+500 btn 12
+800 btn 12
+1100 btn 12
+1400 btn 12
+1800 keys 1
+1940 keys 0
+2200 btn 3
+2400 enc 6 1
+2600 enc 1 1
+2700 enc 6 1
+2750 enc 6 1
+2800 enc 6 1
+2850 enc 6 1
+2900 enc 6 1
+2950 enc 6 1
+3000 enc 6 1
+3050 enc 6 1
+3100 enc 6 1
+3150 enc 6 1
+3300 enc 1 1
+3400 enc 6 1
+3500 enc 6 1
+3600 enc 2 1
+3700 enc 2 1
+3900 shot
+4100 btn 3
+4300 keys 1
+4440 keys 0
+4700 btn 12
+7500 btn 12
+7800 btn 3
+8000 enc 6 -1
+8100 enc 6 -1
+8200 enc 6 -1
+8400 btn 3
+8600 keys 1
+8740 keys 0
+9000 btn 8
+9400 btn 12
+10000 end

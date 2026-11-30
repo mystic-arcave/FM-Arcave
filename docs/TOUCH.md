@@ -366,6 +366,7 @@ emulator page in headless Chrome: with the mouse alone in BIG SCREEN, then with 
 | ONE VOICE | `ac_onevoice.h` `hm_world` | the height: the tunnel is four heights low to high, each its colour's key, held; the shape: the Hum twisted round (a ring, a twelfth of a turn a shape) | node |
 | The result, the finale, someone gone | `duo_draw` | a tap is PLAY | (by reading) |
 | Teleport's beam, the banner, PLAY WITH MY FM-1's screens | | none (nothing asked, or on the FM-1) | |
+| The jukebox's NORMAL / ADVANCED cards and the advanced dish (F8 stage 8, 2026-11-30) | `ac_adv.h` | A card tapped: picked and on. THE STEPS: the dish dragged up or down, the track; the strip along, the step; the foot tapped, PLAY, swiped left SEQ (the pages), right EDIT (the tabs). The tabs (VOICE or THE KIT, MIX, CHAMBERS, SONG) and the rhythm pages' tabs tapped; a row tapped is in hand, dragged up or down turns its value (PRESETS); THE KIT's hits tapped are their keys. RHYTHMS: where from and which by a swipe, the beads tapped heard, the line under them tapped laid. EUCLID: a value dragged up or down, its knob; a hit's name tapped, in hand. MORE: an amount dragged along. THE BARS: a bar's column tapped, in hand, dragged, its pattern; a track's name tapped. The four cards: a tap the next; every question: a tap PLAY, a swipe left REC, right HOME | `touch_test.mjs` (the cards, the dish, the strip, the foot, SONG's tab, SWING dragged, EUCLID's tab) |
 
 **Changes from F4's table while building** (all mine):
 

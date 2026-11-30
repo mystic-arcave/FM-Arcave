@@ -153,4 +153,16 @@ for w in 'adv: CHAMBERS' 'adv: chamber 1: FLANGE' 'adv: says @ IS OUT: IT NEEDS 
 done
 ADVROUND=1 PROFIN=$H/advcham.prof AS=advround7 tests/run_arcave.sh advlook 4 14 > $H/advround7.log 2>&1
 grep -q 'adv: round trip: 230 B read and written again, the same' $H/advround7.log || f "advcham's song read and written again: $(grep 'round trip' $H/advround7.log)"
+rm -f $H/advsong.prof
+ADVHELP=1 PROFOUT=$H/advsong.prof tests/run_arcave.sh advsong 4 13 > $H/advsong.log 2>&1 || f "advsong did not run"
+for w in 'card 2' 'card 4' 'the cards closed' 'song: tempo 91, swing 60 %, keys C MAJOR PENTA' 'song: tempo 91, swing 60 %, keys D MAJOR' \
+         'put on track 1, bar 1, step 1: note 62' 'plays track 1 note 62 swung 4 ticks' 'song: tempo 91, swing 60 %, keys  ALL KEYS' \
+         'put on track 1, bar 1, step 2: note 53' 'KEEP: kept as YOUR SONG (96 B, 3 notes, 2 bars)'; do
+    grep -qF "adv: $w" $H/advsong.log || f "advsong: no \"$w\""
+done
+grep -q 'settings 0 saved' $H/advsong.log || f "advsong: the cards seen were not saved"
+! grep -q 'plays track 1 note 60 swung' $H/advsong.log || f "advsong: a note on the beat was swung"
+ADVROUND=1 PROFIN=$H/advsong.prof AS=advround8 tests/run_arcave.sh advlook 4 14 > $H/advround8.log 2>&1
+grep -q 'adv: round trip: 96 B read and written again, the same' $H/advround8.log || f "advsong's song read and written again: $(grep 'round trip' $H/advround8.log)"
+WIDE=160 AS=advbarswide tests/run_arcave.sh advbars 4 13 > $H/advbarswide.log 2>&1 || f "the advanced dish's pages in the wide build (docs/WIDE.md): $(tail -3 $H/advbarswide.log)"
 echo "adv_test: passed"

@@ -107,6 +107,18 @@ h2+p{margin-top:16px;color:var(--mute)}
 </section>
 
 <section>
+  <p class="kicker">Your song</p>
+  <h2>Share YOUR SONG, or put one on your rock</h2>
+  <p>A rock's YOUR SONG, normal or ADVANCED, goes out as a small file or as a link: the link is the song itself, no server keeps anything, and its page plays it and says who made it. Share the browser's rock's song here, or SHARE YOUR SONG on a rock in the list below (back up your FM-1's rock first). A song put on a rock replaces its YOUR SONG only; the rock as it was is copied into the list first.</p>
+  <div class="cta">
+    <button class="btn" id="s-share">SHARE THE BROWSER'S SONG</button>
+    <button class="btn" id="s-put">PUT A SONG ON MY ROCK</button>
+    <input type="file" id="sfile" accept=".arcsong" hidden>
+  </div>
+  <div class="ask" id="song-ask" hidden></div>
+</section>
+
+<section>
   <p class="kicker">In this browser</p>
   <h2>Your backups</h2>
   <p>Kept in this browser only. Clearing the browser's site data removes them, so DOWNLOAD the ones that matter.</p>
@@ -133,7 +145,8 @@ h2+p{margin-top:16px;color:var(--mute)}
 </div>
 <script type="module">
 import { Backups, Game, Fm1Save, fit, toFile, fromFile, fileName, b64, unb64, looksLikeSave, SAVE_KEY, STORY, played,
-  PROF_KEY, MP, readPlace, packRock, rockAbout, rockPieces, SONG_ROLE, SHELF, rockCanvas } from "../emu/saves.js";
+  PROF_KEY, MP, readPlace, packRock, rockAbout, rockPieces, SONG_ROLE, SHELF, rockCanvas,
+  unpackRock, songsOf, songFile, songFrom, songLink, songFromLink, songFileName, songAsPieces} from "../emu/saves.js";
 import { bleAccess } from "../emu/remote.js";
 import { BlePorts, bleSay } from "../emu/ble.js";
 const $ = (id) => document.getElementById(id);
@@ -247,6 +260,7 @@ function row(b) {
     ["ON MY FM-1", "", () => putBack(b.id, "usb")], ["ON MY FM-1 (BLUETOOTH)", "", () => putBack(b.id, "bt")],
     ["INTO THE BROWSER'S GAME", "", () => putBack(b.id, "browser")], ["CANCEL", "", null]])));
   const ticks = () => [0, 1].map((i) => { const c = ask.querySelector(`input[data-song="${i}"]`); return !!(c && c.checked); });
+  if (b.kind === "rock" && a && a.ok && a.songs && a.songs[0]) acts.appendChild(btn("SHARE YOUR SONG", "", () => shareFrom(store.bytes(b.id), a.name)));
   acts.appendChild(btn("DOWNLOAD", "", () => download(b)));
   acts.appendChild(btn("DELETE", "warn", () => panel("Delete this backup from this browser? It cannot be brought back, unless you downloaded it.", [
     ["KEEP IT", "", null], ["DELETE IT", "warn", () => { try { store.remove(b.id); } catch (e) {} draw(); say("Deleted."); }]])));
@@ -437,15 +451,20 @@ async function putRock(id, where, ticked) {
   if (!bytes) return;
   const pieces = rockPieces(bytes, ticked);
   if (!pieces.length) { say("This backup holds no rock this page can read. Nothing was changed.", true); return; }
+  return putPieces(pieces, who(b.about), where, "before a rock was put back");
+}
+// pieces of a rock (its profile, a song) put on the FM-1's rock or the browser's, the rock there now kept in the list first
+async function putPieces(pieces, what, where, auto) {
+  const b = { about: { name: what } }, songOnly = pieces.every(([k]) => k !== 65);
   lock(true);
   try {
     if (where === "browser") {
       const place = browserProf(), cur = place && rockOf(place);
-      const was = cur ? await keep(cur, { from: "browser", kind: "rock", auto: "before a rock was put back" }) : null;
+      const was = cur ? await keep(cur, { from: "browser", kind: "rock", auto }) : null;
       const g = await theGame(), r = await g.rockPut(browserSave(), place || new Uint8Array(MP.LEN).fill(255), pieces);
       if (r.r !== 1) { say(r.r === 4 ? "The browser's rock was saved by a newer Mystic Arcave game than this page: it cannot be replaced from here. Nothing was changed." : "This rock could not be put back: it is damaged. Nothing was changed.", true); return; }
       localStorage.setItem(PROF_KEY, b64(r.place));
-      say("Done: " + who(b.about) + " is the browser's rock now. Open PLAY to carry on with it." + (was ? " " + before(was) : ""));
+      say((songOnly ? "Done: " + what + " is the browser's rock's YOUR SONG now." : "Done: " + who(b.about) + " is the browser's rock now. Open PLAY to carry on with it.") + (was ? " " + before(was) : ""));
       return;
     }
     const o = await fm1Open(where);
@@ -454,7 +473,7 @@ async function putRock(id, where, ticked) {
     if (!cur) return;
     let was = null;
     if (cur.length) {
-      try { was = await keep(cur, { from: "fm1", kind: "rock", auto: "before a rock was put back" }); }
+      try { was = await keep(cur, { from: "fm1", kind: "rock", auto }); }
       catch (e) { o.f.close(); fm1Shut(where); say("The rock on your FM-1 now could not be copied into this list first, so nothing was changed. " + sorry(e), true); return; }
     }
     xfer("out");
@@ -462,12 +481,62 @@ async function putRock(id, where, ticked) {
     let r = 1;
     for (const [kind, x] of pieces) { r = await o.f.r.sendPiece(kind, x); if (r !== 1) break; }
     o.f.close(); fm1Shut(where);
-    if (r === 1) say("Done: " + who(b.about) + " is your FM-1's rock, and it is starting with it." + (was ? " " + before(was) : ""));
+    if (r === 1) say((songOnly ? "Done: " + what + " is your FM-1's YOUR SONG now; the jukebox plays it." : "Done: " + who(b.about) + " is your FM-1's rock, and it is starting with it.") + (was ? " " + before(was) : ""));
     else say(r === 4 ? "Your FM-1's rock was saved by a newer Mystic Arcave game than it runs: update FM-ARCAVE on the INSTALL page first. Nothing was changed."
       : r === 2 ? "A song in this backup is too long for a song's place on your FM-1. Untick it and try again." : "Your FM-1 did not keep it (it came through damaged). Try again.", true);
   } catch (e) { fm1Shut(where); say(sorry(e), true); }
   finally { lock(false); }
 }
+// ---------------------------------------------------------------- YOUR SONG shared, and a shared one put on a rock (F8 stage 8)
+const songAsk = (nodes) => { $("song-ask").replaceChildren(...nodes); $("song-ask").hidden = !nodes.length; if (nodes.length) $("song-ask").scrollIntoView({ block: "nearest" }); };
+const songPage = () => new URL("../song/", location.href).href;
+function shareFrom(rock, name) {                    // a rock backup's YOUR SONG: its file and its link
+  const recs = unpackRock(rock) || [], g = recs.find((r) => r.kind === MP.SONGS && r.st === "valid"), song = g && songsOf(g.body)[0];
+  if (!song) { say("This rock has no YOUR SONG to share.", true); return; }
+  const f = songFile(song, name || "ROCK", VERSION), link = songLink(f, songPage());
+  const field = el("input", "note"); field.type = "text"; field.readOnly = true; field.value = link; field.setAttribute("aria-label", "The song's link");
+  const b1 = el("button", "btn sm", "COPY THE LINK"), b2 = el("button", "btn sm", "DOWNLOAD THE FILE"), b3 = el("a", "btn sm", "OPEN ITS PAGE"), b4 = el("button", "btn sm", "CLOSE");
+  b3.href = link; b3.target = "_blank"; b3.rel = "noopener";
+  b1.addEventListener("click", async () => { try { await navigator.clipboard.writeText(link); say("The link is copied: send it to anyone. It is the song itself (" + f.length + " bytes)."); } catch (e) { field.select(); say("Select the link and copy it."); } });
+  b2.addEventListener("click", () => { const a = el("a"); a.href = URL.createObjectURL(new Blob([f], { type: "application/octet-stream" })); a.download = songFileName(name); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); say("Downloaded " + a.download + "."); });
+  b4.addEventListener("click", () => songAsk([]));
+  const d = el("div"); d.append(b1, b2, b3, b4);
+  songAsk([el("p", "", (name ? name.toUpperCase() + "'S" : "THE") + " YOUR SONG, shared: " + f.length + " bytes."), field, d]);
+}
+function putAsk(bytes) {                            // a shared song read: whose, and where it goes
+  const s = songFrom(bytes);
+  if (!s.ok) { say(s.newer ? "This song was shared by a newer FM-ARCAVE than this page knows: update the page (reload) and try again." : "This is not a shared song, or it came through damaged.", true); return; }
+  const newer = VERSION && s.fw === 1 && s.version.localeCompare(VERSION, undefined, { numeric: true }) > 0;
+  const go = (where) => { songAsk([]); putPieces(songAsPieces(s.song), "A song by " + (s.name || "ROCK"), where, "before a song was put on it"); };
+  const d = el("div");
+  for (const [label, where] of [["ON MY FM-1", "usb"], ["ON MY FM-1 (BLUETOOTH)", "bt"], ["INTO THE BROWSER'S GAME", "browser"]]) {
+    const x = el("button", "btn sm", label); x.addEventListener("click", () => go(where)); d.appendChild(x);
+  }
+  const c = el("button", "btn sm", "CANCEL"); c.addEventListener("click", () => songAsk([])); d.appendChild(c);
+  songAsk([el("p", "", "A song by " + (s.name || "ROCK") + ", made with FM-ARCAVE " + s.version + ". Put it on which rock, as its YOUR SONG? The rock there now is copied into the list first." +
+    (newer ? " It was made with a newer FM-ARCAVE than this page knows: it is kept safely and plays after an update." : "")), d]);
+}
+$("s-share").addEventListener("click", () => {
+  const r0 = rockOf(browserProf());
+  if (!r0) { say("The browser's game has no rock of its own yet: play a little on the PLAY page first.", true); return; }
+  shareFrom(r0, rockAbout(r0).name);
+});
+$("s-put").addEventListener("click", () => {
+  const field = el("input", "note"); field.type = "text"; field.placeholder = "Paste a song's link"; field.setAttribute("aria-label", "A song's link");
+  const b1 = el("button", "btn sm", "USE THE LINK"), b2 = el("button", "btn sm", "OPEN A SONG FILE"), b3 = el("button", "btn sm", "CANCEL");
+  b1.addEventListener("click", () => { const x = songFromLink(field.value); if (!x) { say("That is not a song's link.", true); return; } putAsk(x); });
+  b2.addEventListener("click", () => $("sfile").click());
+  b3.addEventListener("click", () => songAsk([]));
+  const d = el("div"); d.append(b1, b2, b3);
+  songAsk([el("p", "", "A song's link, or the .arcsong file someone sent you:"), field, d]);
+});
+$("sfile").addEventListener("change", async () => {
+  const file = $("sfile").files[0]; $("sfile").value = "";
+  if (!file) return;
+  if (file.size > 4096) { say("This is not a shared song.", true); return; }
+  putAsk(new Uint8Array(await file.arrayBuffer()));
+});
+if (location.hash.startsWith("#putsong=")) { const x = songFromLink(location.hash); history.replaceState(null, "", location.pathname); if (x) putAsk(x); }   // (from a song's page: PUT IT ON MY ROCK)
 $("r-usb").addEventListener("click", () => backupRock("usb"));
 $("r-bt").addEventListener("click", () => backupRock("bt"));
 $("r-browser").addEventListener("click", () => backupRock("browser"));

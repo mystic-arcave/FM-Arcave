@@ -357,7 +357,7 @@ static void av_start(uint32_t t, uint32_t note, uint32_t vel, uint32_t len6, uin
 }
 static void av_tick(uint32_t tick)
 {
-    uint32_t t, v, len, pos, bar, tk;
+    uint32_t t, v, len, pos, bar, tk, pass, sw = av_stept() == TICKS_STEP ? imin(av.head[2], 25) * 48u / 100u : 0u;
     int32_t d;
     for (t = 0; t < AV_NT; t++) for (v = 0; v < AV_NV; v++)
         if (av_vh[t][v] && (int32_t)(tick - av_voff[t][v]) >= 0) { sy_let_go(av_vh[t][v]); av_vh[t][v] = 0; }
@@ -394,7 +394,10 @@ static void av_tick(uint32_t tick)
         uint32_t p = av.set[t][16 + bar], i, key;
         if (p > 15u || (av.mute >> t & 1u) || (av.solo && av.solo != t + 1u)) continue;
         if (t == 4u && sy_load_pk >= 850u && sy_load >= 850u) continue;   /* (the crystal red: the last track's notes wait) */
-        key = AV_KEY(t, tk | p << 9);
+        for (pass = 0; pass < 2u; pass++) {      /* (stage 8) SWING: in a bar of sixteenths each second sixteenth of an eighth comes later, by up to 12 ticks at 75 % */
+        uint32_t at = pass ? tk - sw : tk;
+        if (pass ? !sw || tk < sw || at % 48u != 24u : sw && at % 48u == 24u) continue;
+        key = AV_KEY(t, at | p << 9);
         for (i = av_find(key); i < av.n && AV_KEY(av.tr[i], av.at[i]) == key; i++) {
             uint32_t s, len6 = av.ln[i], ch = av.at[i] >> 13 & 3u, rp = av.ex[i] >> 4 & 3u;
             for (s = 0; s < 8u; s++) if (av_sup[s].tr == t && av_sup[s].key == (key & 0x1FFFu) && av_sup[s].tick == tick) break;
@@ -417,8 +420,10 @@ static void av_tick(uint32_t tick)
 #ifdef DINGHY_HOST
             printf("%6u ms  adv: plays track %u note %u%s", fm1_ms, (unsigned)t, (unsigned)av.nt[i], len6 && !rp ? " held" : "");
             if (av.vl[i] != 100u || (av.ex[i] & 15u) != 15u || rp) printf(" (level %u, tone %u, %u times)", (unsigned)av.vl[i], (unsigned)(av.ex[i] & 15u), (unsigned)rp + 1u);
+            if (pass) printf(" swung %u ticks", (unsigned)sw);
             printf("\n");
 #endif
+        }
         }
     }
 }
@@ -545,6 +550,8 @@ __attribute__((noinline)) static void cards_draw(void)
     gfit(120, 14 + 5 * st + 2 * a, 232, TR(T_AV_HOW), th->mute, a);
     avc_card(10, 40 + 5 * st, 106, 150, !ac.adv, 1, T_AV_NORMAL, T_AV_NORMAL2, tm);
     avc_card(124, 40 + 5 * st, 106, 150, ac.adv, 5, T_AV_ADV, T_AV_ADV2, tm);
+    TCH_AT(10, 40 + 5 * st, 106, 150, TCH_LINE, TCHL(0, !ac.adv, ENC_SELECT, TCH_NOENC, BTN_PLAY, 0));   /* (touch, stage 8: a card tapped: picked, and on) */
+    TCH_AT(124, 40 + 5 * st, 106, 150, TCH_LINE, TCHL(1, ac.adv, ENC_SELECT, TCH_NOENC, BTN_PLAY, 0));
     fy = gfoot(238, TR(T_AV_CARDS_FOOT), th->pad, th->bg, imax(1, ts(1, 2) - 1));
     if (ac.adv) {
         fy = gfoot(fy - 2, TR(ac.from ? T_AV_FROM : T_AV_EMPTY), ac.can_from ? th->caps[2] : th->mute, th->bg, a);
@@ -556,7 +563,7 @@ __attribute__((noinline)) static void cards_draw(void)
 static struct {
     int32_t t, msg_t, rec_hold, count, chord_t, say_t;
     uint8_t step, hit, cbar, cstep, edit_used;
-    uint8_t tab, row, krow, kask, kq, srow, crow, cout;                /* (stage 3) 0 THE STEPS, 1 VOICE (the KIT: THE KIT), 2 MIX; the row in hand on VOICE, on THE
+    uint8_t tab, row, krow, kask, kq, srow, crow, cout, help;                /* (stage 3) 0 THE STEPS, 1 VOICE (the KIT: THE KIT), 2 MIX; the row in hand on VOICE, on THE
                                                     KIT; asking before another ready kit is loaded (1 + which), and why (1: a rhythm suits it); (stage 5) 5 RHYTHMS, 6 SONG and its row; (stage 6) 7 THE BARS; (stage 7) 8 CHAMBERS, its row, the EFFECT a message names */   /* (stage 2) the step in hand; the KIT's hit in hand; a chord's step; EDIT held turned something */
     char say[40];                                /* what a knob just set, over the strip */
     uint16_t msg;                                /* (a text's number: they are past 255) */
@@ -580,7 +587,12 @@ static int32_t av_key_note(uint32_t t, uint32_t k)   /* a key -> the note it mak
     static const uint8_t WHITE[8] = {0, 2, 4, 6, 7, 9, 11, 12};
     uint32_t h;
     if (!t) { for (h = 0; h < 8u && WHITE[h] != k; h++) { } return h < 8u ? (int32_t)h : -1; }
-    return key_note((int32_t)k) + 12;            /* (stage 3: the track's OCTAVE is how it sounds, av_voice) */
+    if (av.scale == 255u) return 53 + (int32_t)k;   /* (stage 8) KEYS PLAY ALL KEYS: the 27 as a piano from F3 */
+    {   /* KEYS PLAY a scale of the music room's from its root: three octaves over the 27 keys, from C4 (C MAJOR PENTA: as the normal dish) */
+        const uint8_t *sc = RSC[av.scale % RSC_N];
+        int32_t n = sc[0], d = (int32_t)k * 3 * n / 26;
+        return 60 + (int32_t)(av.key % 12u) + sc[1 + d % n] + 12 * (d / n);
+    }
 }
 /* ---- (stage 2) step editing on THE STEPS. A note belongs to the step nearest it, so a note recorded off the grid or moved
  * a few ticks is still the step's. With the KIT in hand the note in hand is one hit (the hit in hand if the step has it,
@@ -779,6 +791,9 @@ static struct {
 /* (stage 5) RHYTHMS' state: the tradition and the rhythm in hand in each; asking for the bar; a lay waiting on the kit's
    question; undo gives back the bar a rhythm was laid into; the rhythms whose kit was offered already */
 static struct { uint8_t from, which[6], ask, pend, undo; uint32_t offered; } avr;
+static uint8_t av_help_seen;
+static void save_soon(void);
+static void adv_bars(int32_t d);                     /* (stage 8) the advanced dish's four cards seen (the save's jk.rsv[1] bit 0) */
 static void eu_clear_bars(int32_t hit);
 static void av_set_bar(int32_t steps, int32_t unit);
 #ifdef DINGHY_HOST
@@ -964,6 +979,7 @@ static void adv_mix_knob(uint32_t kn, int32_t d) /* MIX, KNOB 1-4: the track in 
  * level; the echo's time and how much comes back; the reverb's size; the whole song's drive. An EFFECT the other chamber
  * rules out (the same memory) is stepped over, and the line says why */
 #define AV_CROWS 9
+#define AV_SROWS 10
 static const uint8_t AV_ECHO_T[6] = {1, 2, 3, 4, 6, 8};
 static void adv_cham_pick(uint32_t ch, int32_t d)   /* chamber ch (0, 1): the next EFFECT the other one leaves room for */
 {
@@ -1028,13 +1044,31 @@ __attribute__((noinline)) static void adv_tab_tick(void)   /* the encoders and k
         if (in.enc[ENC_ALGORITHM]) adv.crow = (uint8_t)iclamp(adv.crow + in.enc[ENC_ALGORITHM], 0, AV_CROWS - 1);
         if (in.enc[ENC_PRESETS]) adv_cham_set(adv.crow, in.enc[ENC_PRESETS]);
         if (in.enc[ENC_KNOB1]) adv_cham_set(adv.crow == 1u || adv.crow == 2u ? 2u : adv.crow == 3u || adv.crow == 4u ? 4u : adv.crow, in.enc[ENC_KNOB1]);
-    } else if (adv.tab == 6u) {                         /* (stage 5) SONG: the bar's steps, what a step is, what recording snaps to */
-        int32_t d = in.enc[ENC_PRESETS] > 0 ? 1 : in.enc[ENC_PRESETS] < 0 ? -1 : 0;
-        if (in.enc[ENC_ALGORITHM]) adv.srow = (uint8_t)iclamp(adv.srow + in.enc[ENC_ALGORITHM], 0, 2);
-        if (d && adv.srow == 0u) av_set_bar((int32_t)av_nsteps() + d, av.head[14]);
-        else if (d && adv.srow == 1u) av_set_bar((int32_t)av_nsteps(), (int32_t)av.head[14] + d);
-        else if (d) { av.head[12] = (uint8_t)iclamp((int32_t)(av.head[12] & 3u) + d, 0, 3); adv.dirty = 1; }
-        if (d) snd_ui(72 + adv.srow * 3 + (d > 0 ? 4 : 0));
+    } else if (adv.tab == 6u) {                  /* SONG (stage 5, the rest stage 8): TEMPO, SWING, KEYS PLAY, the bar, LENGTH, the snap,
+                                                    how full, where to share it, the four cards again */
+        int32_t d = in.enc[ENC_PRESETS] > 0 ? 1 : in.enc[ENC_PRESETS] < 0 ? -1 : 0, k1 = in.enc[ENC_KNOB1] > 0 ? 1 : in.enc[ENC_KNOB1] < 0 ? -1 : 0, r = adv.srow;
+        if (in.enc[ENC_ALGORITHM]) adv.srow = (uint8_t)iclamp(adv.srow + in.enc[ENC_ALGORITHM], 0, AV_SROWS - 1);
+        if ((d || k1) && r == 0) {               /* TEMPO 40-240: PRESETS a beat a minute, KNOB 1 ten */
+            av.bpm10 = (uint16_t)iclamp(av.bpm10 + d * 10 + k1 * 100, 400, 2400);
+            if (av_on) tr_bpm_q8 = (uint32_t)av.bpm10 * 256u / 10u;
+            adv.dirty = 1;
+        } else if (d && r == 1) { av.head[2] = (uint8_t)iclamp(av.head[2] + d, 0, 25); adv.dirty = 1; }   /* SWING 50-75 % */
+        else if ((d || k1) && r == 2) {          /* KEYS PLAY: PRESETS the scale (or ALL KEYS), KNOB 1 the root */
+            int32_t ix = av.scale == 255u ? 0 : (int32_t)(av.scale % RSC_N) + 1;
+            if (d) { ix = iclamp(ix + d, 0, RSC_N); av.scale = (uint8_t)(ix ? ix - 1 : 255); av.key = (uint8_t)(ix ? av.key % 12u : 255u); }
+            if (k1 && av.scale != 255u) av.key = (uint8_t)((av.key % 12u + 12u + (uint32_t)(k1 > 0 ? 1 : 11)) % 12u);
+            adv.dirty = 1;
+        }
+        else if (d && r == 3) av_set_bar((int32_t)av_nsteps() + d, av.head[14]);
+        else if (d && r == 4) av_set_bar((int32_t)av_nsteps(), (int32_t)av.head[14] + d);
+        else if (d && r == 5) adv_bars(d);
+        else if (d && r == 6) { av.head[12] = (uint8_t)iclamp((int32_t)(av.head[12] & 3u) + d, 0, 3); adv.dirty = 1; }
+        else if (d && r == 9) adv.help = 1;
+        if (d || k1) snd_ui(72 + r * 2 + (d + k1 > 0 ? 4 : 0));
+#ifdef DINGHY_HOST
+        if ((d || k1) && r <= 2) printf("%6u ms  adv: song: tempo %u, swing %u %%, keys %s %s\n", fm1_ms, (unsigned)(av.bpm10 / 10u), 50u + av.head[2] * 1u,
+                                         av.scale == 255u ? "" : NOTE_NAME[av.key % 12u], av.scale == 255u ? "ALL KEYS" : RSC_NAME[av.scale % RSC_N]);
+#endif
     } else if (adv.tab == 2u) {                  /* MIX */
         if (in.enc[ENC_ALGORITHM]) { adv.trk = (uint8_t)iclamp(adv.trk + in.enc[ENC_ALGORITHM], 0, AV_NT - 1); snd_ui(72 + adv.trk * 2); }
         if (in.enc[ENC_PRESETS]) adv_mix_state(adv.trk, in.enc[ENC_PRESETS] > 0 ? 1 : -1);
@@ -1069,6 +1103,10 @@ __attribute__((noinline)) static void adv_open(int from)
     else av_new(take_bpm);
     av_dead = 0;
     for (i = 0; i < AC_NKEY; i++) { av_hk_h[i] = 0; av_hk_key[i] = 0; }
+#ifdef DINGHY_HOST
+    if (!getenv("ADVHELP")) av_help_seen = 1;    /* (the tests' scripts start on the dish; ADVHELP=1: as the first time) */
+#endif
+    if (!av_help_seen) adv.help = 1;             /* (stage 8) the first time: the four cards */
     sy_drone_want = 0;
 #ifdef DINGHY_HOST
     printf("%6u ms  adv: the advanced dish, %s: %u notes, %u bars\n", fm1_ms, from && g && av_is(g) ? "YOUR SONG opened" : from ? "from the take" : "empty",
@@ -1622,6 +1660,20 @@ __attribute__((noinline)) static int adv_tick(int32_t dt)
         led_play_breathe = 1;
         return 0;
     }
+    if (adv.help) {                              /* (stage 8) the four cards: PLAY the next, HOME (or past the fourth) closes */
+        if ((in.bup >> BTN_PLAY & 1u) && adv.play_up) adv.play_up = 0;
+        else if (in.bup >> BTN_PLAY & 1u) { adv.help++; snd_ui(79 + adv.help * 2); }
+        if (BDOWN(BTN_HOME) || adv.help > 4u) {
+            adv.help = 0; snd_ui(76);
+            if (!av_help_seen) { av_help_seen = 1; save_soon(); }
+        }
+#ifdef DINGHY_HOST
+        if (adv.help && ((in.bup >> BTN_PLAY & 1u))) printf("%6u ms  adv: card %u\n", fm1_ms, (unsigned)adv.help);
+        if (!adv.help) printf("%6u ms  adv: the cards closed\n", fm1_ms);
+#endif
+        led_play_breathe = 1;
+        return 0;
+    }
     if (avr.ask) {                                /* (stage 5) THIS RHYTHM IS IN 7. SET THE SONG'S BAR TO 7 EIGHTHS?  PLAY: SET IT  REC: STRETCH IT  HOME: LEAVE IT */
         const av_rh_t *r = &AV_RH[rh_g()];
         if (in.bup >> BTN_PLAY & 1u) { avr.ask = 0; av_set_bar(r->n, r->unit); rh_lay(rh_g()); }
@@ -1769,6 +1821,8 @@ static void avt_bar(int32_t x, int32_t y, int32_t w, uint32_t v, uint32_t mx, co
 static void adv_box3(const char *q, const char *m, const char *yn)
 {
     int32_t w = 220, sc = ts(1, 2), bh = gblock_h(w - 16, q, sc) + (m ? gblock_h(w - 16, m, sc) + 6 : 0) + gblock_h(w - 16, yn, sc) + 18, y = 120 - bh / 2;
+    TCH_COVER();                                 /* (touch, stage 8: a tap is PLAY, a swipe left REC, right HOME) */
+    TCH_AT(120 - w / 2, y, w, bh, TCH_SWIPE, TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_REC), TCHB1(BTN_HOME)));
     grect(120 - w / 2, y, w, bh, th->panel); gbox(120 - w / 2, y, w, bh, th->caps[0]);
     y += 6; gblock(120 - w / 2 + 8, y, w - 16, q, th->text, sc, 1); y += gblock_h(w - 16, q, sc) + 6;
     if (m) { gblock(120 - w / 2 + 8, y, w - 16, m, th->caps[0], sc, 1); y += gblock_h(w - 16, m, sc) + 6; }
@@ -1810,6 +1864,7 @@ __attribute__((noinline)) static void adv_tab_draw(void)
         for (i = 0; i < 4; i++) {
             const char *n = TR(i == 0 && !t ? T_AV_THEKIT : TB[i]);
             int32_t w = 8 + gtextw(n, 1), on = adv.tab == TN[i];
+            TCH_AT(x, 3, w, 13, TCH_LINE, TCHL(i, on, ENC_SELECT, TCH_NOENC, TCH_NOBTN, 0));   /* (touch: a tab tapped: SELECT to it) */
             if (on) grect(x, 3, w, 13, th->panel);
             gbox(x, 3, w, 13, on ? th->text : th->rim);
             gtext(x + 4, 6, n, on ? th->text : th->mute, 1);
@@ -1823,6 +1878,7 @@ __attribute__((noinline)) static void adv_tab_draw(void)
             uint32_t r = (uint32_t)i, on = r == adv.crow;
             char v[24];
             y = 22 + i * 15 + (i >= 1 ? 4 : 0) + (i >= 5 ? 4 : 0);
+            TCH_AT(4, y - 3, 232, 14, TCH_LINE, TCHL(r, on, ENC_ALGORITHM, ENC_PRESETS, TCH_NOBTN, 0));   /* (touch: a row tapped, dragged up or down: its value) */
             if (on) { grect(4, y - 3, 232, 14, th->panel); gbox(4, y - 3, 232, 14, th->rim); }
             gtext(r == 2u || r == 4u ? 22 : 10, y, TR(CR[r]), on ? th->text : th->mute, 1);
             av_cval(r, v);
@@ -1834,22 +1890,31 @@ __attribute__((noinline)) static void adv_tab_draw(void)
         if (adv.msg_t > 0) { char m[64]; av_fill(m, sizeof m, TR(adv.msg), 0, TK_EFX_NAME[adv.cout % EF_N]); gfoot(186, m, th->caps[0], th->bg, 1); }
         fy = gfoot(238, TR(T_AV_CFOOT2), th->mute, th->bg, a);
         gfoot(fy - 2, TR(T_AV_CFOOT), th->pad, th->bg, a);
-    } else if (adv.tab == 6u) {                  /* (stage 5) SONG: the bar (its steps round a little ring), what recording snaps to */
-        static const uint16_t SR[3] = {T_AV_BARSTEPS, T_AV_STEPIS, T_AV_SNAP};
-        uint32_t ns = av_nsteps();
-        for (i = 0; i < 3; i++) {
-            uint32_t r = (uint32_t)i, on = r == adv.srow;
-            y = 30 + i * 18;
-            if (on) { grect(4, y - 4, 232, 15, th->panel); gbox(4, y - 4, 232, 15, th->rim); }
+    } else if (adv.tab == 6u) {                  /* SONG: its rows (a bar made shorter keeps the notes past its end, silent) */
+        static const uint16_t SR[AV_SROWS] = {T_AV_TEMPO, T_AV_SWING, T_AV_KEYSPLAY, T_AV_BARSTEPS, T_AV_STEPIS, T_AV_LENGTHB, T_AV_SNAP, T_AV_SONGIS, T_AV_SHAREIT, T_AV_HELPROW};
+        uint32_t full = (uint32_t)imin(100, (int32_t)(av_size() * 100u / MP_SONG_MAX));
+        char v[40];
+        for (i = 0; i < AV_SROWS; i++) {
+            uint32_t r = (uint32_t)i, on = r == adv.srow, bar = 0, bmax = 0, q = 0;
+            const char *x = 0;
+            y = 24 + i * 15;
+            TCH_AT(4, y - 3, 232, 14, TCH_LINE, TCHL(r, on, ENC_ALGORITHM, ENC_PRESETS, TCH_NOBTN, 0));
+            if (on) { grect(4, y - 3, 232, 14, th->panel); gbox(4, y - 3, 232, 14, th->rim); }
             gtext(10, y, TR(SR[r]), on ? th->text : th->mute, 1);
-            if (r == 0u) av_num(b, (int32_t)ns, 0);
-            gtextr(230, y, r == 0u ? b : r == 1u ? TR(T_AV_UNIT0 + imin(av.head[14], 2)) : TR(T_AV_SNAP0 + (av.head[12] & 3u)), on ? c : th->text, 1);
+            v[0] = 0;
+            if (r == 0u) av_num(v, av.bpm10 / 10, 0);
+            else if (r == 1u) { av_num(v, 50 + av.head[2], 0); bar = av.head[2]; bmax = 25; while (v[q]) q++; v[q++] = ' '; v[q++] = '%'; v[q] = 0; }
+            else if (r == 2u) { if (av.scale != 255u) { const char *nn = NOTE_NAME[av.key % 12u]; while (*nn) v[q++] = *nn++; v[q++] = ' '; } x = av.scale == 255u ? TR(T_AV_ALLKEYS) : RSC_NAME[av.scale % RSC_N]; }
+            else if (r == 3u) av_num(v, (int32_t)av_nsteps(), 0);
+            else if (r == 4u) x = TR(T_AV_UNIT0 + imin(av.head[14], 2));
+            else if (r == 5u) { av_fill(v, sizeof v, TR(T_AV_BARSN), av.nb, 0); bar = av.nb; bmax = 16; }
+            else if (r == 6u) x = TR(T_AV_SNAP0 + (av.head[12] & 3u));
+            else if (r == 7u) { av_fill(v, sizeof v, TR(T_AV_FULLP), (int32_t)full, 0); bar = full; bmax = 100; }
+            else x = TR(r == 8u ? T_AV_ONSAVES : T_AV_AGAIN);
+            if (x) { while (*x && q < 38u) v[q++] = *x++; v[q] = 0; }
+            gtextr(bmax ? 150 : 230, y, v, on ? c : th->text, 1);
+            if (bmax) avt_bar(158, y, 72, bar, bmax, c);
         }
-        for (i = 0; i < (int32_t)ns; i++) {      /* the bar: its steps, a beat's first brighter */
-            int32_t an = (int32_t)((uint32_t)i * 65536u / ns) - 16384, px = 120 + ((70 * icos(an)) >> 14), py = 130 + ((36 * isin(an)) >> 14);
-            if (((uint32_t)i * av_stept()) % (av_bt() % TICKS_BEAT ? av_stept() : TICKS_BEAT)) gdisc(px, py, 2, th->mute); else gdisc(px, py, 4, th->caps[1]);
-        }
-        gfoot(186, TR(T_AV_BARNOTE), th->mute, th->bg, 1);
         fy = gfoot(238, TR(T_AV_SFOOT2), th->mute, th->bg, a);
         gfoot(fy - 2, TR(T_AV_VFOOT), th->pad, th->bg, a);
     } else if (adv.tab == 2u) {                  /* MIX: the KIT and four tracks, LEVEL PAN ECHO REVERB, PLAYS MUTED ALONE */
@@ -1859,6 +1924,7 @@ __attribute__((noinline)) static void adv_tab_draw(void)
             uint32_t u = (uint32_t)i, m = av.mute >> u & 1u, al = av.solo == u + 1u;
             col_t cc = th->caps[u % 5u];
             y = 40 + i * 30;
+            TCH_AT(2, y - 4, 236, 24, TCH_LINE, TCHL(u, u == t, ENC_ALGORITHM, ENC_PRESETS, TCH_NOBTN, 0));
             if (u == t) { grect(2, y - 4, 236, 24, th->panel); gbox(2, y - 4, 236, 24, th->rim); }
             gtext(6, y, u ? TK_SND_NAME[av.set[u][4] % TAKE_SND_N] : "KIT", cc, 1);
             if (m || al) gtext(6, y + 9, TR(al ? T_AV_ALONE : T_AV_MUTED), al ? th->text : HEXC(0xff453a), 1);
@@ -1876,6 +1942,7 @@ __attribute__((noinline)) static void adv_tab_draw(void)
             uint32_t r = (uint32_t)i, on = r == adv.row;
             char v[12];
             y = 26 + i * 15;
+            TCH_AT(4, y - 3, 232, 14, TCH_LINE, TCHL(r, on, ENC_ALGORITHM, ENC_PRESETS, TCH_NOBTN, 0));
             if (on) { grect(4, y - 3, 232, 14, th->panel); gbox(4, y - 3, 232, 14, th->rim); }
             gtext(10, y, TR(AV_VROW[r]), on ? th->text : th->mute, 1);
             gtextr(r == 0u || r == 2u || r == 3u ? 230 : 150, y, av_vval(t, r, v), on ? c : th->text, 1);
@@ -1894,6 +1961,7 @@ __attribute__((noinline)) static void adv_tab_draw(void)
         for (i = 0; i < 8; i++) {
             int32_t on = (uint32_t)i == adv.hit;
             y = 22 + i * 19;
+            TCH_AT(2, y, 62, 16, TCH_KEY, (uint32_t)(i < 4 ? i * 2 : i == 4 ? 7 : i == 5 ? 9 : i == 6 ? 11 : 12) | TCHK_ONLY);   /* (touch: a hit picked, as its key) */
             if (on) grect(2, y, 62, 16, th->panel);
             gbox(2, y, 62, 16, on ? th->caps[(uint32_t)i % 5u] : th->rim);
             gdisc(9, y + 8, 3, th->caps[(uint32_t)i % 5u]);
@@ -1903,6 +1971,7 @@ __attribute__((noinline)) static void adv_tab_draw(void)
             uint32_t r = (uint32_t)i, on = r == adv.krow;
             char v[24];
             y = 32 + i * 12;
+            TCH_AT(68, y - 2, 170, 11, TCH_LINE, TCHL(r, on, ENC_ALGORITHM, ENC_PRESETS, TCH_NOBTN, 0));
             if (on) { grect(68, y - 2, 170, 11, th->panel); gbox(68, y - 2, 170, 11, th->rim); }
             gfit(118, y, 96, TR(AV_KROW[r]), on ? th->text : th->mute, 1);
             gtextr(236, y, av_kval(adv.hit, r, v), on ? th->caps[adv.hit % 5u] : th->text, 1);
@@ -1921,6 +1990,7 @@ static void rh_tabs(int32_t x)                   /* the rhythm pages' tabs: RHYT
     for (i = 0; i < 3u; i++) {
         const char *n = TR(TB[i]);
         int32_t w = 8 + gtextw(n, 1), on = adv.tab == PG[i];
+        TCH_AT(x, 3, w, 13, TCH_LINE, TCHL(i, on, ENC_SELECT, TCH_NOENC, TCH_NOBTN, 0));
         if (on) grect(x, 3, w, 13, th->panel);
         gbox(x, 3, w, 13, on ? th->text : th->rim); gtext(x + 4, 6, n, on ? th->text : th->mute, 1); x += w + 4;
     }
@@ -1938,6 +2008,10 @@ __attribute__((noinline)) static void rh_draw(void)   /* RHYTHMS: where from, wh
     gtextr(236, 6, adv.trk ? TK_SND_NAME[av.set[adv.trk][4] % TAKE_SND_N] : AV_KIT_NAME[av.set[0][15] % AV_KITS], c, 1);
     gtextc(120, 24, TR(T_AV_FROM0 + avr.from % 6u), th->mute, 1);
     gfit(120, 38, 228, r->name, th->text, 2);
+    TCH_AT(4, 20, 232, 14, TCH_ENC, TCHE(ENC_ALGORITHM, 40, TCHE_ONE));   /* (touch: where from, a swipe; which, a swipe on the name; the beads tapped: heard; under them: laid) */
+    TCH_AT(4, 34, 232, 22, TCH_ENC, TCHE(ENC_PRESETS, 30, TCHE_ONE));
+    TCH_AT(4, 70, 232, 56, TCH_BTN, BTN_PLAY);
+    TCH_AT(4, 128, 232, 50, TCH_BTN, BTN_REC);
     av_fill(b, sizeof b, TR(T_AV_RIN), r->n, TR(T_AV_UNIT0 + r->unit));
     gtextc(120, 60, b, th->mute, 1);
     for (li = 0; li < 2u; li++) {                /* the lanes (on a track: together, as they are laid) */
@@ -1999,6 +2073,7 @@ __attribute__((noinline)) static void eu_draw(void)   /* EUCLID: a ring for each
         }
         if (!adv.trk) for (h = 0; h < 8u; h++) {     /* which ring is which: the eight hits' names, outermost first */
             int32_t x = 30 + (int32_t)(h % 4u) * 52, y = 20 + (int32_t)(h / 4u) * 10;
+            TCH_AT(x - 26, y - 2, 52, 10, TCH_LINE, TCHL(h, h == adv.hit && !eu.all, ENC_PRESETS, TCH_NOENC, TCH_NOBTN, 0));   /* (touch: a hit's name: it is in hand) */
             if (h == adv.hit && !eu.all) gbox(x - 26, y - 2, 52, 10, th->text);
             gfit(x, y, 48, AV_HIT_NAME[h], th->caps[h % 5u], 1);
         }
@@ -2010,6 +2085,7 @@ __attribute__((noinline)) static void eu_draw(void)   /* EUCLID: a ring for each
             const av_eu_t *l = &eu.l[li];
             uint32_t v = i == 0u ? (eu.all && !adv.trk ? eu.full : l->hits) : i == 1u ? (l->steps ? l->steps : 16u) : i == 2u ? l->turn : l->loose;
             gfit(30 + (int32_t)i * 60, 176, 56, TR(i == 0u && eu.all && !adv.trk ? T_AV_FULL : KN[i]), th->mute, 1);
+            TCH_AT(2 + (int32_t)i * 60, 170, 56, 34, TCH_ENC, TCHE(ENC_KNOB1 + i, 10, TCHE_V));   /* (touch: a value dragged up or down: its knob) */
             av_num(b, (int32_t)v, 0); gtextc(30 + (int32_t)i * 60, 186, b, th->text, 2);
         }
         fy = gfoot(238, TR(T_AV_EFOOT2), th->mute, th->bg, a);
@@ -2018,12 +2094,14 @@ __attribute__((noinline)) static void eu_draw(void)   /* EUCLID: a ring for each
         static const uint16_t KM[2][4] = {{T_AV_ACCENT, T_AV_GHOST, T_AV_REPEATS, T_AV_CHANCE}, {T_AV_MOTION, T_AV_CHORDS, T_AV_OCTAVE, T_AV_LENGTH}};
         for (i = 0; i < 4u; i++) {
             int32_t y = 30 + (int32_t)i * 26;
+            TCH_AT(4, y - 4, 232, 20, TCH_ENC, TCHE(ENC_KNOB1 + i, 12, 0));   /* (touch: an amount dragged along: its knob) */
             gtext(10, y, TR(KM[adv.trk ? 1 : 0][i]), th->text, 1);
             av_num(b, eu.more[i], 0); gtextr(150, y, b, c, 1);
             avt_bar(158, y, 72, eu.more[i], 8, c);
         }
         gtext(10, 140, TR(T_AV_CYCLE), th->mute, 1);
         grect(6, 152, 228, 14, th->panel); gbox(6, 152, 228, 14, th->rim);
+        TCH_AT(6, 150, 228, 18, TCH_ENC, TCHE(ENC_PRESETS, 40, TCHE_ONE));
         gtextc(120, 155, TR(T_AV_CY0 + eu.mode), th->text, 1);
         fy = gfoot(238, TR(T_AV_MFOOT4), th->mute, th->bg, a);
         gfoot(fy - 2, TR(T_AV_MFOOT3), th->pad, th->bg, a);
@@ -2112,6 +2190,7 @@ __attribute__((noinline)) static void bars_draw(void)
     if (av_on && (int32_t)(now - av_from) >= 0) pb = ((now - av_t0) % ((uint32_t)av.nb * av_bt())) / av_bt();
     for (c = 0; c < 8u && v0 + c < av.nb; c++) {
         int32_t x = 54 + (int32_t)c * 23;
+        TCH_AT(x, 24, 23, 156, TCH_LINE, TCHL(v0 + c, v0 + c == adv.bar, ENC_SELECT, ENC_PRESETS, TCH_NOBTN, 0));   /* (touch: a bar tapped: in hand; dragged up or down: its pattern) */
         av_num(w, (int32_t)(v0 + c + 1u), 0);
         gtextc(x + 10, 30, w, v0 + c == adv.bar ? th->text : th->mute, 1);
         if (v0 + c == pb) {                      /* Rock hopping over the bar that plays */
@@ -2123,6 +2202,7 @@ __attribute__((noinline)) static void bars_draw(void)
         int32_t y = 44 + (int32_t)t * 26;
         col_t cc = th->caps[t % 5u];
         gfit(26, y + 7, 46, t ? TK_SND_NAME[av.set[t][4] % TAKE_SND_N] : "KIT", t == adv.trk ? th->text : cc, 1);
+        TCH_AT(2, y, 48, 24, TCH_LINE, TCHL(t, t == adv.trk, ENC_ALGORITHM, TCH_NOENC, TCH_NOBTN, 0));   /* (touch: a track's name: in hand) */
         for (c = 0; c < 8u && v0 + c < av.nb; c++) {
             uint32_t p = av.set[t][16 + v0 + c], n, k, on = t == adv.trk && v0 + c == adv.bar;
             int32_t x = 54 + (int32_t)c * 23;
@@ -2161,11 +2241,27 @@ __attribute__((noinline)) static void bars_draw(void)
     gfoot(fy - 2, TR(T_AV_BFOOT), th->pad, th->bg, a);
     av_crystal(232, 220 - 8 * a);
 }
+__attribute__((noinline)) static void adv_help_draw(void)   /* (stage 8) a card: what the rings, the strip, the pages, the tabs are */
+{
+    int32_t a = imax(1, ts(1, 2) - 1), sc = ts(1, 2), fy, k = (int32_t)adv.help - 1;
+    char b[16];
+    AC_SIDES();
+    gclear(th->bg);
+    grect(10, 14, 220, 176, th->panel); gbox(10, 14, 220, 176, th->caps[k % 5]);
+    gfit(120, 26, 200, TR(T_AV_HC1T + 2 * k), th->caps[k % 5], 2);
+    gblock(22, 52, 196, TR(T_AV_HC1 + 2 * k), th->text, sc, 1);
+    av_num(b, k + 1, 0); { int32_t q = 0; while (b[q]) q++; b[q++] = '/'; b[q++] = '4'; b[q] = 0; }
+    gtextc(120, 176, b, th->mute, 1);
+    fy = gfoot(238, TR(T_AV_HCFOOT), th->pad, th->bg, a);
+    TCH_AT(0, 0, AC_W, AC_H, TCH_SWIPE, TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_PLAY), TCHB1(BTN_HOME)));   /* (touch: a tap or a swipe left the next, right closes) */
+    (void)fy;
+}
 __attribute__((noinline)) static void adv_draw(void)
 {
     uint32_t tm = (uint32_t)adv.t, now = tr_now_q8() >> 8, t, i, BT = av_bt(), NS = av_nsteps(), len = (uint32_t)av.nb * BT, pos = 0, bar = adv.bar;
     int32_t st = ts(1, 3), a = imax(1, ts(1, 2) - 1), fy, playing = av_on && (int32_t)(now - av_from) >= 0;
     char b[24];
+    if (adv.help) { adv_help_draw(); return; }
     if (adv.tab == 5u) { rh_draw(); return; }
     if (adv.tab == 7u) { bars_draw(); return; }
     if (adv.tab == 3u || adv.tab == 4u) { eu_draw(); return; }
@@ -2261,6 +2357,10 @@ __attribute__((noinline)) static void adv_draw(void)
     }
     fy = gfoot(238, TR(adv.rec ? T_AV_FOOT_REC : T_AV_FOOT), adv.rec ? HEXC(0xff453a) : th->pad, th->bg, a);
     fy = gfoot(fy - 2, TR(T_AV_FOOT2), th->mute, th->bg, a);
+    TCH_AT(0, 20, AC_W, 146, TCH_ENC, TCHE(ENC_ALGORITHM, 18, TCHE_V | TCHE_ONE));   /* (touch, stage 8: the dish dragged up or down: the track; the strip along: the step;
+                                                    the foot: a tap PLAY, a swipe left SEQ (the pages), right EDIT (the tabs)) */
+    TCH_AT(14, 170, 212, 40, TCH_ENC, TCHE(ENC_SELECT, 212 / av_nsteps(), 0));
+    TCH_AT(0, fy, AC_W, AC_H - fy, TCH_SWIPE, TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_SEQ), TCHB1(BTN_EDIT)));
     if (adv.msg_t > 0) gfoot(170, TR(adv.msg), th->caps[0], th->bg, ts(1, 3));
     else if (adv.say_t > 0) gfoot(170, adv.say, th->text, th->bg, ts(1, 2));
     else if (!adv.rec) {                         /* (stage 2) the note in hand, or NO NOTE HERE */
@@ -2285,4 +2385,6 @@ __attribute__((noinline)) static void adv_draw(void)
         gblock(120 - w / 2 + 8, y + 6, w - 16, TR(q), th->text, sc, 1);
         gblock(120 - w / 2 + 8, y + 12 + gblock_h(w - 16, TR(q), sc), w - 16, TR(T_AV_KEEPYN), th->pad, sc, 1);
     }
+    TCH_COVER_IF(adv.ask);                       /* (touch, stage 8: the question: a tap keeps, a swipe left leaves it, right stays) */
+    TCH_AT(10, 60, 220, 120, TCH_IF(adv.ask, TCH_SWIPE), TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_REC), TCHB1(BTN_HOME)));
 }
