@@ -1809,6 +1809,98 @@ msgctxt "T_AV_TN11"
 msgid "TONE: HOW WIDE THE SWARM SPREADS"
 msgstr ""
 
+msgctxt "T_AV_EUCLID"
+msgid "EUCLID"
+msgstr ""
+
+msgctxt "T_AV_MORE"
+msgid "MORE"
+msgstr ""
+
+msgctxt "T_AV_HITS"
+msgid "HITS"
+msgstr ""
+
+msgctxt "T_AV_STEPS"
+msgid "STEPS"
+msgstr ""
+
+msgctxt "T_AV_TURN"
+msgid "TURN"
+msgstr ""
+
+msgctxt "T_AV_LOOSE"
+msgid "LOOSE"
+msgstr ""
+
+msgctxt "T_AV_FULL"
+msgid "HOW FULL"
+msgstr ""
+
+msgctxt "T_AV_ALLHITS"
+msgid "ALL HITS"
+msgstr ""
+
+msgctxt "T_AV_ACCENT"
+msgid "ACCENT"
+msgstr ""
+
+msgctxt "T_AV_GHOST"
+msgid "GHOST"
+msgstr ""
+
+msgctxt "T_AV_MOTION"
+msgid "MOTION"
+msgstr ""
+
+msgctxt "T_AV_CHORDS"
+msgid "CHORDS"
+msgstr ""
+
+msgctxt "T_AV_CYCLE"
+msgid "WHEN THE CYCLE IS NOT A BAR"
+msgstr ""
+
+msgctxt "T_AV_CY0"
+msgid "STRETCH IT TO THE BAR"
+msgstr ""
+
+msgctxt "T_AV_CY1"
+msgid "START AGAIN EACH BAR"
+msgstr ""
+
+msgctxt "T_AV_CY2"
+msgid "LET IT RUN ON"
+msgstr ""
+
+msgctxt "T_AV_BACK"
+msgid "YOUR PATTERN IS BACK"
+msgstr ""
+
+msgctxt "T_AV_STOPREC"
+msgid "STOP RECORDING TO USE EUCLID"
+msgstr ""
+
+msgctxt "T_AV_EUFULL"
+msgid "TOO MANY NOTES HERE TO SET THEM ASIDE"
+msgstr ""
+
+msgctxt "T_AV_EFOOT"
+msgid "KNOB 1-4: HITS  STEPS  TURN  LOOSE"
+msgstr ""
+
+msgctxt "T_AV_EFOOT2"
+msgid "PRESETS: HIT  OCT: ANOTHER  SEQ: STEPS"
+msgstr ""
+
+msgctxt "T_AV_MFOOT3"
+msgid "KNOB 1-4: THE FOUR  PRESETS: THE CYCLE"
+msgstr ""
+
+msgctxt "T_AV_MFOOT4"
+msgid "SELECT: EUCLID  SEQ: STEPS"
+msgstr ""
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "KNAP 1 SÆTTER SKALLEN I GANG, OG DEN BLIVER VED MED AT DREJE. STENEN INDENI LIGGER LØST."

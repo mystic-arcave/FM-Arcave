@@ -1803,6 +1803,98 @@ msgctxt "T_AV_TN11"
 msgid "TONE: HOW WIDE THE SWARM SPREADS"
 msgstr "TIMBRE : L'ÉTENDUE DE L'ESSAIM"
 
+msgctxt "T_AV_EUCLID"
+msgid "EUCLID"
+msgstr "EUCLIDE"
+
+msgctxt "T_AV_MORE"
+msgid "MORE"
+msgstr "PLUS"
+
+msgctxt "T_AV_HITS"
+msgid "HITS"
+msgstr "FRAPPES"
+
+msgctxt "T_AV_STEPS"
+msgid "STEPS"
+msgstr "PAS"
+
+msgctxt "T_AV_TURN"
+msgid "TURN"
+msgstr "ROTATION"
+
+msgctxt "T_AV_LOOSE"
+msgid "LOOSE"
+msgstr "SOUPLESSE"
+
+msgctxt "T_AV_FULL"
+msgid "HOW FULL"
+msgstr "DENSITÉ"
+
+msgctxt "T_AV_ALLHITS"
+msgid "ALL HITS"
+msgstr "TOUTES LES FRAPPES"
+
+msgctxt "T_AV_ACCENT"
+msgid "ACCENT"
+msgstr "ACCENT"
+
+msgctxt "T_AV_GHOST"
+msgid "GHOST"
+msgstr "NOTES FANTÔMES"
+
+msgctxt "T_AV_MOTION"
+msgid "MOTION"
+msgstr "MOUVEMENT"
+
+msgctxt "T_AV_CHORDS"
+msgid "CHORDS"
+msgstr "ACCORDS"
+
+msgctxt "T_AV_CYCLE"
+msgid "WHEN THE CYCLE IS NOT A BAR"
+msgstr "QUAND LE CYCLE N'EST PAS UNE MESURE"
+
+msgctxt "T_AV_CY0"
+msgid "STRETCH IT TO THE BAR"
+msgstr "L'ÉTIRER SUR LA MESURE"
+
+msgctxt "T_AV_CY1"
+msgid "START AGAIN EACH BAR"
+msgstr "RECOMMENCER À CHAQUE MESURE"
+
+msgctxt "T_AV_CY2"
+msgid "LET IT RUN ON"
+msgstr "LE LAISSER CONTINUER"
+
+msgctxt "T_AV_BACK"
+msgid "YOUR PATTERN IS BACK"
+msgstr "TON MOTIF EST REVENU"
+
+msgctxt "T_AV_STOPREC"
+msgid "STOP RECORDING TO USE EUCLID"
+msgstr "ARRÊTE L'ENREGISTREMENT POUR UTILISER EUCLIDE"
+
+msgctxt "T_AV_EUFULL"
+msgid "TOO MANY NOTES HERE TO SET THEM ASIDE"
+msgstr "TROP DE NOTES ICI POUR LES METTRE DE CÔTÉ"
+
+msgctxt "T_AV_EFOOT"
+msgid "KNOB 1-4: HITS  STEPS  TURN  LOOSE"
+msgstr "KNOB 1-4 : FRAPPES  PAS  ROTATION  SOUPLESSE"
+
+msgctxt "T_AV_EFOOT2"
+msgid "PRESETS: HIT  OCT: ANOTHER  SEQ: STEPS"
+msgstr "PRESETS : FRAPPE  OCT : UNE AUTRE  SEQ : PAS"
+
+msgctxt "T_AV_MFOOT3"
+msgid "KNOB 1-4: THE FOUR  PRESETS: THE CYCLE"
+msgstr "KNOB 1-4 : LES QUATRE  PRESETS : LE CYCLE"
+
+msgctxt "T_AV_MFOOT4"
+msgid "SELECT: EUCLID  SEQ: STEPS"
+msgstr "SELECT : EUCLIDE  SEQ : PAS"
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "LE BOUTON 1 FAIT TOURNER LA COQUE, ET ELLE CONTINUE DE TOURNER. LA PIERRE À L'INTÉRIEUR EST LIBRE."

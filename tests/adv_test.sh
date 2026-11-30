@@ -21,6 +21,12 @@
 #              at once, CLOSED stops OPEN, a changed kit asks before another is loaded (HOME keeps it, PLAY loads);
 #              kept: a track's settings and its mute, the changed kit, read back the same and written again byte for byte
 #   advv1-5, advk0-4   a track's TONE, OCTAVE, TREMOLO, ATTACK, DRIVE and a hit's LEVEL and TUNE measured (tests/adv_voice_level.py)
+# stage 4 (EUCLID and MORE):
+#   EUTEST     every HITS in STEPS 2 to 32 against Bjorklund's, up to turning; LOOSE never changes the count; tresillo,
+#              cinquillo, the 7-in-12 bell (tests/adv_euclid.py)
+#   adveuclid  advstep's song: REC says STOP RECORDING TO USE EUCLID; a track's bar (YOUR NOTES) by HITS, STEPS, TURN,
+#              LOOSE, OCT+ and OCT-, MORE and the three ways a cycle meets the bar; the KIT's ALL HITS, HOW FULL and MORE;
+#              HITS 0 (and HOW FULL 0) give the pattern back: the song kept is advstep's, byte for byte
 #   sh tests/adv_test.sh
 cd "$(dirname "$0")/.." && mkdir -p build/host || exit 1
 H=build/host
@@ -95,4 +101,18 @@ grep -q 'adv: round trip: 204 B read and written again, the same' $H/advround4.l
 grep -q 'adv: track 2: PLUCK, tone 1, octave 0, move 2/0, .*, muted$' $H/advround4.log && grep -q 'adv: the KIT: MACHINE, changed' $H/advround4.log || f "advtabs: track 2's settings or the changed kit not read back"
 for n in advv1 advv2 advv3 advv4 advv5 advk0 advk1 advk2 advk3 advk4; do tests/run_arcave.sh $n 4 13 > $H/$n.log 2>&1 || f "$n did not run"; done
 python3 tests/adv_voice_level.py $H || f "a track's or a hit's settings not as measured"
+EUTEST=1 AS=eutest tests/run_arcave.sh advlook 4 13 > $H/eutest.log 2>&1 || f "EUTEST did not run"
+python3 tests/adv_euclid.py $H/eutest.log || f "EUCLID's even spreading"
+rm -f $H/adveuclid.prof
+PROFIN=$H/advstep.prof PROFOUT=$H/adveuclid.prof tests/run_arcave.sh adveuclid 4 14 > $H/adveuclid.log 2>&1 || f "adveuclid did not run"
+for w in 'says STOP RECORDING TO USE EUCLID' 'euclid: track 1 (your notes), hits 5 steps 8 turn 1 loose 4, more 0 0 0 0, stretched, variation 1: 5 notes' \
+         'euclid: track 1 (your notes), hits 5 steps 8 turn 1 loose 4, more 0 0 2 4, run on, variation 0: 10 notes' \
+         'euclid: your pattern is back (5 notes)' 'euclid: track 0 ALL HITS, hits 4 steps 16 turn 2 loose 0, more 4 3 0 0' \
+         'euclid: your pattern is back (2 notes)' 'KEEP: kept as YOUR SONG (230 B, 7 notes, 2 bars)'; do
+    grep -qF "adv: $w" $H/adveuclid.log || f "adveuclid: no \"$w\""
+done
+ADVROUND=1 PROFIN=$H/advstep.prof AS=eu_a tests/run_arcave.sh advlook 4 14 > $H/eu_a.log 2>&1
+ADVROUND=1 PROFIN=$H/adveuclid.prof AS=eu_b tests/run_arcave.sh advlook 4 14 > $H/eu_b.log 2>&1
+a=$(grep "YOUR SONG's bytes" $H/eu_a.log); b=$(grep "YOUR SONG's bytes" $H/eu_b.log)
+[ -n "$a" ] && [ "$a" = "$b" ] || f "adveuclid: the pattern given back is not advstep's song byte for byte"
 echo "adv_test: passed"

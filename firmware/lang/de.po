@@ -1803,6 +1803,98 @@ msgctxt "T_AV_TN11"
 msgid "TONE: HOW WIDE THE SWARM SPREADS"
 msgstr "KLANGFARBE: WIE BREIT SICH DER SCHWARM VERTEILT"
 
+msgctxt "T_AV_EUCLID"
+msgid "EUCLID"
+msgstr "EUCLID"
+
+msgctxt "T_AV_MORE"
+msgid "MORE"
+msgstr "MEHR"
+
+msgctxt "T_AV_HITS"
+msgid "HITS"
+msgstr "SCHLÄGE"
+
+msgctxt "T_AV_STEPS"
+msgid "STEPS"
+msgstr "SCHRITTE"
+
+msgctxt "T_AV_TURN"
+msgid "TURN"
+msgstr "DREHUNG"
+
+msgctxt "T_AV_LOOSE"
+msgid "LOOSE"
+msgstr "LOCKER"
+
+msgctxt "T_AV_FULL"
+msgid "HOW FULL"
+msgstr "WIE VOLL"
+
+msgctxt "T_AV_ALLHITS"
+msgid "ALL HITS"
+msgstr "ALLE SCHLÄGE"
+
+msgctxt "T_AV_ACCENT"
+msgid "ACCENT"
+msgstr "AKZENT"
+
+msgctxt "T_AV_GHOST"
+msgid "GHOST"
+msgstr "GEISTERNOTEN"
+
+msgctxt "T_AV_MOTION"
+msgid "MOTION"
+msgstr "BEWEGUNG"
+
+msgctxt "T_AV_CHORDS"
+msgid "CHORDS"
+msgstr "AKKORDE"
+
+msgctxt "T_AV_CYCLE"
+msgid "WHEN THE CYCLE IS NOT A BAR"
+msgstr "WENN DER ZYKLUS KEIN TAKT IST"
+
+msgctxt "T_AV_CY0"
+msgid "STRETCH IT TO THE BAR"
+msgstr "AUF DEN TAKT DEHNEN"
+
+msgctxt "T_AV_CY1"
+msgid "START AGAIN EACH BAR"
+msgstr "JEDEN TAKT NEU BEGINNEN"
+
+msgctxt "T_AV_CY2"
+msgid "LET IT RUN ON"
+msgstr "WEITERLAUFEN LASSEN"
+
+msgctxt "T_AV_BACK"
+msgid "YOUR PATTERN IS BACK"
+msgstr "DEIN MUSTER IST ZURÜCK"
+
+msgctxt "T_AV_STOPREC"
+msgid "STOP RECORDING TO USE EUCLID"
+msgstr "HALTE DIE AUFNAHME AN, UM EUCLID ZU NUTZEN"
+
+msgctxt "T_AV_EUFULL"
+msgid "TOO MANY NOTES HERE TO SET THEM ASIDE"
+msgstr "ZU VIELE NOTEN HIER, UM SIE BEISEITEZULEGEN"
+
+msgctxt "T_AV_EFOOT"
+msgid "KNOB 1-4: HITS  STEPS  TURN  LOOSE"
+msgstr "KNOB 1-4: SCHLÄGE  SCHRITTE  DREHUNG  LOCKER"
+
+msgctxt "T_AV_EFOOT2"
+msgid "PRESETS: HIT  OCT: ANOTHER  SEQ: STEPS"
+msgstr "PRESETS: SCHLAG  OCT: EIN ANDERES  SEQ: SCHRITTE"
+
+msgctxt "T_AV_MFOOT3"
+msgid "KNOB 1-4: THE FOUR  PRESETS: THE CYCLE"
+msgstr "KNOB 1-4: DIE VIER  PRESETS: DER ZYKLUS"
+
+msgctxt "T_AV_MFOOT4"
+msgid "SELECT: EUCLID  SEQ: STEPS"
+msgstr "SELECT: EUCLID  SEQ: SCHRITTE"
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "KNOPF 1 SETZT DIE SCHALE IN DREHUNG, UND SIE DREHT WEITER. DER STEIN DARIN LIEGT LOSE."

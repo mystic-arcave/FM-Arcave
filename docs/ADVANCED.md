@@ -756,6 +756,24 @@ one-line TONE descriptions under VOICE. Measured: a track's TONE 12, OCTAVE +1 (
 ATTACK and DRIVE (within 6 dB); a hit's LEVEL 4 −6.0 dB; a SKIN hit with FALL 0 tuned to A4 at 440.0 Hz, +50 cents
 at 452.7 Hz. A changed kit kept and read back is the same bytes. Not yet on an FM-1.
 
+**Stage 4 is built** (2026-11-30; `tests/adv_test.sh` EUTEST and adveuclid, `tests/adv_euclid.py`): image 567,220 B
+(+5,552, 14,344 free), RAM 92,884 B (+48). SEQ goes from THE STEPS to EUCLID and back (THE BARS and RHYTHMS join the
+round in their stages); SELECT turns EUCLID and MORE. Also fixed: the message over the strip showed another text
+(its number was kept in a byte, and the texts are past 255), on every page since stage 1. The builder's own choices,
+open to change: the even spreading is `(i × HITS) mod STEPS < HITS`, the same necklaces as Bjorklund's, starting on
+a hit; LOOSE n moves n/16 of the hits (half at 8) a step either way onto an empty step; a variation (OCT+, OCT-, 0 to
+99) is the dice for LOOSE and MORE; HOW FULL's eight levels are `EU_DEN` (each hit's HITS in 16 steps: the low hit
+from 2, the TICK up to 16) with each hit's own turn (`EU_TURN`, the second and third hits on the backbeat), and with
+ALL HITS STEPS, TURN and LOOSE move every lane; the set-aside is the bar in hand and up to three after it (LET IT RUN
+ON's 4 bars), in undo's place (64 notes; more says `TOO MANY NOTES HERE TO SET THEM ASIDE`); MORE waits until a lane
+has HITS; for the KIT ACCENT is a second even spreading among the hits (124 against 78), GHOST soft hits (34) on
+n/16 of the empty steps, REPEATS and CHANCE on n/8 of the hits; for a track MOTION is leaps of up to n notes of the
+scale from C4 (only when the bar had no notes: else YOUR NOTES), CHORDS adds the scale's third and fifth on n/8 of
+the beats, OCTAVE moves n/8 of the notes an octave (up and down in turn), LENGTH holds each note n/2 steps; a lane
+with no rhythm yet is not drawn except the one in hand. Tested: every HITS in STEPS 2 to 32 against Bjorklund's
+(558 lanes), LOOSE 1-8 never changing the count, the three named rhythms; HITS 0 gives advstep's song back byte for
+byte after a track and the KIT were written over. Not yet on an FM-1.
+
 **Room for the stages after 3**: 19,896 B of image are left for EUCLID, RHYTHMS, THE BARS, CHAMBERS and the SONG tab
 with its sharing, help, touch and the wide screen. That is likely short; Ben agreed (2026-11-30) that the built-in
 languages may be cut to English, German and French when a stage needs the room, as a commit of its own.
