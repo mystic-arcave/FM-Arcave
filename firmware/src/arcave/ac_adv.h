@@ -15,6 +15,7 @@
 #define AV_MAX 400                               /* notes in a song (the slot holds about 260 to 400) */
 #define AV_NV 4                                  /* a track's notes sounding at once (5 x 4 = the song's 20 voices) */
 #define AV_UNDO 64                               /* notes a clear can give back */
+#define AV_VOICES 14                             /* the voices that sound at most while an advanced song plays (Ben, 2026-11-30) */
 #define AV_KEY(tr, at) ((uint32_t)(tr) << 13 | ((at) & 0x1FFFu))   /* (the order: track, pattern, tick) */
 static const uint8_t AV_SND0[AV_NT] = {12, 5, 3, 10, 0};   /* a new song: the KIT, HOLLOW, PLUCK, CHOIR, GLASS */
 /* the CAVE KIT, as the format keeps a hit (ADVANCED.md, "The KIT's 64 bytes more"): MADE OF, TUNE's note, its cents,
@@ -455,10 +456,11 @@ __attribute__((noinline)) static void av_bus(int on)
         sy_efx2_lvl = (uint8_t)(av.head[7] ? imin(av.head[7], 8) : 8);   /* (stage 7) chamber 2, after chamber 1; the song's drive */
         sy_efx2 = (uint8_t)(av.head[6] < EF_N && av.head[7] && !(sy_efx_room(av.head[6]) & sy_efx_room(sy_efx)) ? av.head[6] : EF_NONE);
         sy_mix_drive = (uint8_t)imin(av.head[11], 8);
+        sy_nv_lim = AV_VOICES;                   /* (Ben, 2026-11-30: at most 14 voices sound for an advanced song: ADVANCED.md section 5) */
         av_bus_on = 1;
     } else if (av_bus_on) {
         sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_rv_fb = 214; sy_rv_hold = 4200; sy_efx = EF_NONE; sy_efx_lvl = 8;
-        sy_efx2 = EF_NONE; sy_efx2_lvl = 8; sy_mix_drive = 0;
+        sy_efx2 = EF_NONE; sy_efx2_lvl = 8; sy_mix_drive = 0; sy_nv_lim = SY_NV;
         av_bus_on = 0;
     }
 }
@@ -1706,9 +1708,9 @@ static void av_load_test(void)
         for (c = 0; c < NC; c++) {
             double secs = 0, vsum = 0;
             uint32_t nblk = 0;
-            sy_nv_lim = C[c].lim; av_nobreath = C[c].nobr;
+            av_nobreath = C[c].nobr;
             av_load_song(C[c].pair, C[c].bpm);
-            av_bus(1); mus_set(MUS_SONG, 0); av_go(tr_tick + 1u);
+            av_bus(1); sy_nv_lim = C[c].lim; mus_set(MUS_SONG, 0); av_go(tr_tick + 1u);   /* (after av_bus: it sets its own) */
             for (k = 0; k < 2u * 44100u / 256u; k++) { for (i = 0; i < 512u; i++) buf[i] = 0; arcave_audio(buf, 256); }   /* (2 s in: the echo and reverb filling) */
             for (k = 0; k < 20u * 44100u / 256u; k++) {
                 clock_t a;

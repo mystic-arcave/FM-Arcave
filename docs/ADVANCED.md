@@ -753,6 +753,17 @@ spec's realistic song has 16) loses nothing. The keys played over the song share
 the stress build's ADVANCED WORST CASE run again with the limit set (a step each for 16 and 14: `sy_nv_lim`) before it
 is called done.
 
+**Decided (Ben, 2026-11-30): 14 voices.** His words: "I'm ok with setting a 14 voice limit." His FM-1, the stress build
+on `main` ceaf912 with two more steps: DEAREST at 16 voices **70 % average, 77 % peak**; DEAREST at 14 voices **64 %
+average, 72 % peak** (the host's estimates were 70 and 65); during the 14-voice step no late block, nothing dropped, the
+limiter never acting, the picture back to 25 frames a second (40 ms). Steps 1-16 as before. Built: `av_bus` sets
+`sy_nv_lim` to `AV_VOICES` (14) while an advanced song plays (the dish, and an ADVANCED YOUR SONG at the jukebox) and
+back to all 22 when it stops; everything else in the game keeps all 22. **The red crystal at 14 voices**: the last track's
+notes wait only while the load's running average (`sy_load`, the last few blocks) is at 85 % or more, and at 14 voices
+no block went past 72 %, so it does not step in. Its colour, though, follows the highest load since the FM-1 was switched
+on (`sy_load_pk`, never reset): after a heavy moment anywhere (the stress test, a busy music room) it stays amber or red
+until the next power-on, while nothing waits. Not changed here.
+
 ## 6. Stages for O29
 
 **Stage 0 is built** (2026-11-30, by the O29a session, uncommitted): the three reserved numbers, the banner line, the
