@@ -812,7 +812,7 @@ Example: 4 bars at 110 BPM, minor pentatonic on A, 90 hits over ROOTS, GEODE, RA
 `MIS_...` in mi.h); fifteen of the sixteen numbers are taken, too few for O28's five new sounds. Since O28 the firmware's own instruments give some numbers that are
 not theirs a meaning of their own, in their own part only: in MUSHROOM RACK's part 7 is a FLAT cap, 8 a SPRING cap,
 10 a TWIN cap (3 is still ROUND, 4 STICKY); in THE GEODE's, 12 is a crystal's last hit before it breaks; in CRYSTAL
-SEAM's, 7 is the crackle under a break. Since THE GROUNDS' stage 3 (2026-11-30): in CRYSTAL SEAM's part 3 is a strained
+SEAM's, 7 is the breath under a break (a crackle until 2026-11-30, then made gentler; the number is the same). Since THE GROUNDS' stage 3 (2026-11-30): in CRYSTAL SEAM's part 3 is a strained
 crystal singing (held) and 4 a ringing crystal's kin answering on a string; in ROOTS', 5 is a long root humming (held).
 A reader that plays the kinds by number should read them by part. Songs kept
 before O28 have none of these, and play on with the new voices.

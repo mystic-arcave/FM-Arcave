@@ -23,9 +23,9 @@ NEW = {
 # a voice that adds a sound where there was none: measured beside another (velocity 200: a pod knocked hard rings its
 # root's string, a pitched note where the pod was only noise, so it stands beside the roots' BELL)
 BESIDE = {("ROOTS POD", 200): "ROOTS BELL"}
-# a layer under another sound, not in its place: between LO and HI dB beside that sound (the crackle under a crystal
+# a layer under another sound, not in its place: between LO and HI dB beside that sound (the breath under a crystal
 # of CRYSTAL SEAM breaking, a hit of its own: its voice is what a QUARTZ's break has under it)
-LAYER = {"SEAM CRACKLE": ("SEAM BREAK", -14.0, -4.0),
+LAYER = {"SEAM CRACKLE": ("SEAM BREAK", -24.0, -14.0),   # (2026-11-30, docs/seam-softer: now a soft breath, well under the break)
          # (O28 stage 3) held sounds that are a warning or a murmur, not a note in their own right: quiet beside a voice
          "SEAM SING": ("SEAM QUARTZ", -16.0, -4.0), "ROOTS HUM": ("ROOTS BELL", -16.0, -4.0)}
 # (O28 stage 3) held sounds that hold what was a hit: within 2 dB of the hit they hold, held 1.2 s; the kin's string in

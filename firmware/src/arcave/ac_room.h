@@ -167,7 +167,7 @@ enum { SK_CLICK, SK_CRYSTAL, SK_CRACK, SK_ACID, SK_SLIDE, SK_MOSS, SK_OOZE, SK_P
 #define SK_RK_TWIN SK_GOURD                      /* ... a TWIN cap */
 #define SK_GE_LAST SK_SALT                       /* THE GEODE: a crystal's last hit before it breaks */
 #define SK_ROO_HUM SK_MOSS                       /* ROOTS (stage 3): a long root humming in a steady wind (held) */
-#define SK_SEA_BRK SK_POD                        /* CRYSTAL SEAM: the crackle under a break (a QUARTZ's is in its SK_CRACK) */
+#define SK_SEA_BRK SK_POD                        /* CRYSTAL SEAM: the breath under a break (a QUARTZ's is in its SK_CRACK) */
 #define SK_SEA_SING SK_ACID                      /* ... (stage 3) a full-grown crystal under stress, singing until it breaks (held) */
 #define SK_SEA_KIN SK_SLIDE                      /* ... (stage 3) a ringing crystal's kin answering, on a string */
 /* a place whose instrument is a loaded one (ac_mirun.h): its sounds are its own, numbered by itself */
@@ -404,37 +404,47 @@ static int rm_rack(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, 
     return 0;
 }
 static int32_t rsea_ms = 2000;                   /* (O28 stage 3) how long a singing crystal has until it breaks, as far as is known */
+/* (2026-11-30, made gentler: Ben found the seam "a bit too harsh", above all the noise as crystals break under stress)
+   a crystal's ring never higher than G7 (3.1 kHz): a partial over it sounds an octave down */
+static int32_t rsea_cap(int32_t x) { while (x > 103) x -= 12; return x; }
+/* a crystal giving way: a soft, dark, brief breath of noise under it (low-passed near 1 kHz, 120 ms, some 19 dB under
+   the break; until 2026-11-30 a bare crackle at 10000 for 420 ms, whose clicks were the loudest thing in the seam) */
+static void rsea_breath(int32_t n, int32_t vol)
+{
+    rflt(1, 84, 20, 0, 60); rvo(n + 48, 0, 120, W_NOISE, vol, 4, 0, 0);
+}
 static int rm_seam(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
     int32_t d = n + 36 - 12 * (size / 3);
     switch (kind) {
-    case SK_CRYSTAL:                             /* QUARTZ: FM glass, as bright as it was met hard */
-        rtone(24 + vel * 2 / 3, 14, 260 + size * 70, 32); rvo(d, 0, 500 + size * 220, W_FM, 3000, 1, 0, 0);
-        rvo(d + 12, 0, 260 + size * 90, W_SINE, 900, 1, 0, 20);
-        if (qual >= 3) rvo(d + 19, 0, 200 + size * 60, qual >= 6 ? W_TRI : W_SINE, 300 + qual * 110, 1, 7, -20);
+    case SK_CRYSTAL:                             /* QUARTZ: FM glass, as bright as it was met hard (gentler: less bright at the top) */
+        rtone(20 + vel / 2, 14, 260 + size * 70, 32); rvo(rsea_cap(d), 0, 500 + size * 220, W_FM, 3000, 1, 0, 0);
+        rvo(rsea_cap(d + 12), 0, 260 + size * 90, W_SINE, 900, 1, 0, 20);
+        if (qual >= 3) rvo(rsea_cap(d + 19), 0, 200 + size * 60, qual >= 6 ? W_TRI : W_SINE, 300 + qual * 110, 1, 7, -20);
         return 1;
-    case SK_BELL: {                              /* AMETHYST: a longer FM bell, at 3.5 */
+    case SK_BELL: {                              /* AMETHYST: a longer FM bell, at 3.5 (gentler: met hard, less bright) */
         static const uint8_t PT[8] = {12, 14, 16, 17, 19, 21, 23, 26};
-        rtone(40 + vel * 3 / 4, 8, 1200 + size * 300, 56); rvo(n + 24, 0, 1200 + size * 300, W_FM, 2200, 0, 0, 0);
-        rvo(n + 24 + PT[qual], 0, 400 + size * 120, W_SINE, 1000, 0, 9, 25);
-        rvo(n + 55, 0, 90, W_SINE, 600, 0, 0, -25);
+        rtone(32 + vel / 2, 8, 1200 + size * 300, 56); rvo(n + 24, 0, 1200 + size * 300, W_FM, 2200, 0, 0, 0);
+        rvo(rsea_cap(n + 24 + PT[qual]), 0, 400 + size * 120, W_SINE, 1000, 0, 9, 25);
+        rvo(rsea_cap(n + 55), 0, 90, W_SINE, 600, 2, 0, -25);
         return 1; }
-    case SK_SALT:                                /* the old consoles' noise, tuned by the note */
+    case SK_SALT:                                /* the old consoles' noise, tuned by the note (its tick darker: was a band at 8 kHz) */
         rvo(n + 36, 0, 40 + size * 12, W_NES, 1300, 0, 0, 0);
-        rflt(2, 108, 80, 0, 30); rvo(60, 0, 18, W_HAT, 1300, 0, 0, 0);
+        rflt(2, 98, 80, 0, 30); rvo(60, 0, 18, W_HAT, 1000, 0, 0, 0);
         return 1;
     case SK_OPAL:                                /* five saws with a slow sway: QUALITY how far apart */
         rflt(1, n + 40, 30, 0, 100);
         sfx_move(45, 150, 12, 0, 0, 0); rtone(30 + qual * 20, 30 + qual * 20, 0, 0); rvo(n + 24, 0, 700 + size * 200, W_SWARM, 7400, 12, 0, 0);
         if (qual >= 4) rvo(n + 31, 20, 500 + size * 150, W_SINE, 800, 12, 0, 0);
         return 1;
-    case SK_CRACK:                               /* a QUARTZ breaks: today's, with crackle under it */
-        rflt(2, 104, 60, 0, 60); rvo(60, 0, 90, W_HAT, 2600, 0, 0, 0);
+    case SK_CRACK:                               /* a QUARTZ breaks: a chime that climbs, a dark tick and a breath under it */
+        rflt(2, 90, 40, 0, 40); rvo(60, 0, 45, W_HAT, 1100, 1, 0, 0);
+        d -= d + 24 - rsea_cap(d + 24);          /* (the chime down an octave together while its top is over G7: it still climbs) */
         rvo(d + 12, 0, 300, W_SINE, 1800, 0, 0, -30); rvo(d + 19, 35, 300, W_SINE, 1600, 0, 0, 30); rvo(d + 24, 70, 420, W_SINE, 1500, 0, 0, 0);
-        rtone(200, 60, 400, 0); rvo(n + 24, 0, 420, W_CRACK, 10000, 0, 0, 0);
+        rsea_breath(n, 450);
         return 1;
-    case SK_SEA_SING:                            /* (stage 3) a thin FM tone, quiet, climbing to the break */
-        rtone(40, 230, rsea_ms, 32); rvo(n + 36, 0, 700, W_FM, 400, 240, 0, 0);
+    case SK_SEA_SING:                            /* (stage 3) a thin FM tone, quiet, climbing to the break (gentler: it climbs less far) */
+        rtone(30, 150, rsea_ms, 32); rvo(n + 36, 0, 700, W_FM, 400, 240, 0, 0);
         return 1;
     case SK_SEA_KIN: {                           /* (stage 3) a kin answers out loud, quietly, on a string (over the seam's
                                                     share of two: on the shard's voice, as before) */
@@ -442,8 +452,8 @@ static int rm_seam(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, 
         if (!rks_take(RI_SEAM, ms)) { rm_std(RI_SEAM, SK_SHARD, deg, vel, size, qual); return 1; }
         rtone(90 + qual * 12, 0, 0, 0); rvo(n + 24, 0, ms, W_STRING, 2300 - vel * 6, 0, 0, 0);
         return 1; }
-    case SK_SEA_BRK:                             /* another kind breaks: the crackle under its own sound */
-        rtone(200, 60, 400, 0); rvo(n + 24, 0, 420, W_CRACK, 10000, 0, 0, 0);
+    case SK_SEA_BRK:                             /* another kind breaks: the breath under its own sound */
+        rsea_breath(n, 750);
         return 1;
     }
     return 0;
