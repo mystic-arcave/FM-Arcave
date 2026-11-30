@@ -77,13 +77,27 @@ static uint8_t race_new, race_save_due;
 static uint32_t in_time;                         /* ms since the intro began: what its little animations run on */
 
 /* the land's height at pixel i of the course's list, in 1/16 px: every sixteenth is kept whole, the fifteen after it
- * as a byte's step each from the one before (tools/gen_course.py: half the room of a list of whole heights) */
+ * on a smooth curve through them (Catmull-Rom, in whole numbers), but for the few sixteens listed in co->hc (the wall,
+ * the kickers' lips), whose fifteen are kept as a byte's step each from the one before (tools/gen_course.py's co_curve
+ * works it out the same way, to the bit: elsewhere the curve is at most a quarter pixel off the land as tuned) */
 static int32_t land_h(int32_t i)
 {
-    int32_t j = i + co->hoff, n = j & 15, v = co->ha[j >> 4];
-    const int8_t *d = co->hd + (j >> 4) * 15;
-    while (n--) v += *d++;
-    return v;
+    int32_t j = i + co->hoff, k = j >> 4, n = j & 15, lo = 0, hi = co->nhc - 1, last = co->nha - 1;
+    int32_t p0, p1, p2, p3, num;
+    while (lo <= hi) {                           /* is sixteen k one of those kept? */
+        int32_t m = (lo + hi) >> 1, c = co->hc[m];
+        if (c == k) {
+            int32_t v = co->ha[k];
+            const int8_t *d = co->hd + m * 15;
+            while (n--) v += *d++;
+            return v;
+        }
+        if (c < k) lo = m + 1; else hi = m - 1;
+    }
+    p0 = co->ha[iclamp(k - 1, 0, last)]; p1 = co->ha[iclamp(k, 0, last)];
+    p2 = co->ha[iclamp(k + 1, 0, last)]; p3 = co->ha[iclamp(k + 2, 0, last)];
+    num = n * 256 * (p2 - p0) + n * n * 16 * (2 * p0 - 5 * p1 + 4 * p2 - p3) + n * n * n * (3 * (p1 - p2) + p3 - p0);
+    return p1 + ((num + 4096) >> 13);
 }
 static int32_t (*land_alt)(int32_t x);           /* a ground of another's (the controls lesson's), read in the land's place while set */
 static int32_t land_y(int32_t x)

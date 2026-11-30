@@ -130,6 +130,22 @@ def dY(x):
     return max(-3, min(3, Y(x + .5) - Y(x - .5)))
 
 
+TOL_Q4 = 4      # (how far, in 1/16 px, the curve may be from the land as tuned before the fifteen are kept: a quarter pixel)
+# and on the opening roll the two kickers, run-in to the end of the landing, are kept as tuned whatever the curve: their
+# landings were fitted to Rock's flight so that he comes down without a thud, and a quarter pixel brought the thud back
+# (the roll's music at place 6 lost its melody on 4 of 10 runs, the keys shifted a few ms; none on the land as tuned)
+KEEP_X = {"S": [(1240, 2124), (3690, 4361)], "R": []}
+
+
+def co_curve(ha, k, n):
+    """The land between two sixteens: Catmull-Rom through the sixteens either side, n/16 of the way from sixteen k, in
+    whole numbers exactly as land_h works it out (the ends: the end sixteen again)."""
+    g = lambda i: ha[max(0, min(len(ha) - 1, i))]
+    p0, p1, p2, p3 = g(k - 1), g(k), g(k + 1), g(k + 2)
+    num = n * 256 * (p2 - p0) + n * n * 16 * (2 * p0 - 5 * p1 + 4 * p2 - p3) + n * n * n * (3 * (p1 - p2) + p3 - p0)
+    return p1 + ((num + 4096) >> 13)
+
+
 def build(length):
     """One course of that length: the same land to the left of the start, the same four steps, in proportion."""
     global L, XE, XSTOP
@@ -352,10 +368,12 @@ w("typedef struct { int16_t x, vx, vy; } co_step_t;   /* a booster at the foot o
 w("typedef struct { int16_t x; uint8_t t, c; uint16_t n; } co_prop_t;   /* t: 0 pal (n: size*256), 1 crystal (n), 2 gate, 3 lamp, 4 sign (n: which) */")
 w("typedef struct { int16_t a, b, lv; uint8_t c; } co_pool_t;   /* lv in 1/16 px */")
 for sfx, c in (("S", SHORT), ("R", RACE)):
-    # the land's height at every pixel, in 1/16 px, kept in half the room: every sixteenth height whole (CO_HA), the
-    # fifteen after it as steps of a byte each from the one before (CO_HD); ac_intro.h's land_h adds them up. The land
-    # has one wall (a step of many pixels): the sixteens are counted from CO hoff pixels before the land's start, so
-    # that the wall falls between two of them. Not a value changes: checked here against the plain list
+    # the land's height at every pixel, in 1/16 px, in a sixth of the room: every sixteenth height whole (CO_HA), the
+    # fifteen after it on a smooth curve through them (Catmull-Rom, worked out in whole numbers as ac_intro.h's land_h
+    # does: co_curve, below), so that only where the curve is more than TOL_Q4 off the land it was tuned as (the wall,
+    # the kickers' lips) are those fifteen kept as before: as steps of a byte each from the pixel before (CO_HD), for the
+    # sixteens listed in CO_HC. The land has one wall (a step of many pixels): the sixteens are counted from CO hoff
+    # pixels before the land's start, so that the wall falls between two of them. Ben, 2026-11-30: "Smooth the course"
     ht = c["ht"]
     walls = [i for i in range(1, len(ht)) if not -128 <= ht[i] - ht[i - 1] <= 127]
     off = (16 - walls[0] % 16) % 16 if walls else 0
@@ -363,19 +381,42 @@ for sfx, c in (("S", SHORT), ("R", RACE)):
     hp = [ht[0]] * off + ht
     hp += [hp[-1]] * (-len(hp) % 16)
     ha = [hp[k] for k in range(0, len(hp), 16)]
-    hd = [hp[k + n] - hp[k + n - 1] for k in range(0, len(hp), 16) for n in range(1, 16)]
-    assert all(-128 <= d <= 127 for d in hd)
+    kept, hd, worst = [], [], (0, 0)
+    for k in range(len(ha)):
+        e = max(abs(co_curve(ha, k, n) - hp[k * 16 + n]) for n in range(16))
+        x0 = k * 16 - off + HX0
+        if e > TOL_Q4 or any(a - 16 < x0 < b for a, b in KEEP_X[sfx]):
+            kept.append(k)
+            hd += [hp[k * 16 + n] - hp[k * 16 + n - 1] for n in range(1, 16)]
+        elif e > worst[0]:
+            worst = (e, k * 16 - off + HX0)
+    assert all(-128 <= d <= 127 for d in hd) and len(kept) < 65536
+    land = []
     for i in range(len(ht)):                     # (as land_h reads it)
         k, n = divmod(i + off, 16)
-        assert ha[k] + sum(hd[k * 15:k * 15 + n]) == ht[i], i
-    c["hoff"] = off
+        if k in kept:
+            j = kept.index(k)
+            land.append(ha[k] + sum(hd[j * 15:j * 15 + n]))
+            assert land[-1] == ht[i], i
+        else:
+            land.append(co_curve(ha, k, n))
+            assert abs(land[-1] - ht[i]) <= TOL_Q4, i
+    c["hoff"], c["nha"], c["nkept"], c["land"], c["worst"] = off, len(ha), len(kept), land, worst
     w(f"static const int16_t CO_HA_{sfx}[{len(ha)}] = {{   /* the land's height at every sixteenth pixel, in 1/16 px */")
     for k in range(0, len(ha), 16):
         w("    " + ",".join(str(v) for v in ha[k:k + 16]) + ",")
     w("};")
-    w(f"static const int8_t CO_HD_{sfx}[{len(hd)}] = {{   /* ... and the fifteen pixels after each: its step from the pixel before */")
+    w(f"static const uint16_t CO_HC_{sfx}[{max(1, len(kept))}] = {{   /* the sixteens whose fifteen pixels after are kept, not curved */")
+    for k in range(0, len(kept), 16):
+        w("    " + ",".join(str(v) for v in kept[k:k + 16]) + ",")
+    if not kept:
+        w("    65535,")
+    w("};")
+    w(f"static const int8_t CO_HD_{sfx}[{max(1, len(hd))}] = {{   /* ... their fifteen pixels: each one's step from the pixel before */")
     for k in range(0, len(hd), 30):
         w("    " + ",".join(str(v) for v in hd[k:k + 30]) + ",")
+    if not hd:
+        w("    0,")
     w("};")
     w(f"static const co_shroom_t CO_SHROOM_{sfx}[{len(c['shrooms'])}] = {{")
     for m in c["shrooms"]:
@@ -401,14 +442,14 @@ w(f"#define CO_MAXPAD {max(len(SHORT['pads']), len(RACE['pads']))}")
 w(f"#define CO_MAXSKY {max(len(SHORT['sky']), len(RACE['sky']))}")
 w("typedef struct {")
 w("    int32_t l, xe, xstop, hn, yend_q4;")
-w("    const int16_t *ha; const int8_t *hd; int32_t hoff;   /* the land's heights: every sixteenth, the steps between, where the sixteens start */")
+w("    const int16_t *ha; const uint16_t *hc; const int8_t *hd; int32_t hoff, nha, nhc;   /* the land's heights: every sixteenth, the sixteens kept, their steps, where the sixteens start, how many */")
 w("    const co_shroom_t *shroom; const co_pad_t *pad; const co_sky_t *sky; const co_prop_t *prop; const co_pool_t *pool;")
 w("    int32_t nshroom, npad, nsky, nprop, npool;")
 w("} course_t;")
 assert len(PLACE_X) == 29 and PLACE_X[0] == XS and PLACE_X[-1] == SHORT["L"] - 64 and PLACE_X == sorted(PLACE_X)
 w(f"static const int16_t CO_PLACEX[{len(PLACE_X)}] = {{ {', '.join(str(v) for v in PLACE_X)} }};   /* the opening roll: where each place of its piece begins (ac_rollmus.h) */")
 for sfx, name, c in (("S", "CO_SHORT", SHORT), ("R", "CO_RACE", RACE)):
-    w(f"static const course_t {name} = {{ {c['L']}, {c['XE']}, {c['XSTOP']}, {len(c['ht'])}, {c['yend']}, CO_HA_{sfx}, CO_HD_{sfx}, {c['hoff']},")
+    w(f"static const course_t {name} = {{ {c['L']}, {c['XE']}, {c['XSTOP']}, {len(c['ht'])}, {c['yend']}, CO_HA_{sfx}, CO_HC_{sfx}, CO_HD_{sfx}, {c['hoff']}, {c['nha']}, {c['nkept']},")
     w(f"    CO_SHROOM_{sfx}, CO_PAD_{sfx}, CO_SKY_{sfx}, CO_PROP_{sfx}, CO_POOL_{sfx},")
     w(f"    {len(c['shrooms'])}, {len(c['pads'])}, {len(c['sky'])}, {len(c['props'])}, {len(c['pools'])} }};")
 
@@ -417,4 +458,5 @@ dst.write_text("\n".join(out) + "\n")
 for name, c in (("short", SHORT), ("race", RACE)):
     print(f"{name}: land {len(c['ht'])} px, {len(c['shrooms'])} mushrooms, {len(c['pads'])} pads, {len(c['sky'])} sky, {len(c['props'])} props, "
           f"{len(c['pools'])} pools")
+    print(f"{name}: {c['nkept']} of {c['nha']} sixteens kept; elsewhere the curve is at most {c['worst'][0]}/16 px off the land (at x {c['worst'][1]})")
 print(f"race: the opening area {RACE['d']:.0f} px lower; land {min(RACE['ht']) / 16:.0f}..{max(RACE['ht']) / 16:.0f}")

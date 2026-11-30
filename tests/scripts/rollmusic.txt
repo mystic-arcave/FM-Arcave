@@ -1,4 +1,5 @@
 # the roll's music: title, wake, a run to the cave with hops all the way (knob held, a key every 750 ms)
+# (since the course was smoothed, 2026-11-30, Rock is in place 23 a few seconds sooner: the key there at 42.7 s is key 12)
 1000 btn 12
 3600 btn 12
 7300 enc 2 5
@@ -395,7 +396,7 @@
 42460 enc 2 5
 42580 enc 2 5
 42700 enc 2 5
-42700 keys 0x100000
+42700 keys 0x1000
 42790 keys 0
 42820 enc 2 5
 42940 enc 2 5
