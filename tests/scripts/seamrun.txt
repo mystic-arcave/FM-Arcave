@@ -1,0 +1,2 @@
+# CRYSTAL SEAM alone for a minute (docs/seam-softer/make.sh; the run itself is SEAMRUN in ac_hall.h)
+70000 end

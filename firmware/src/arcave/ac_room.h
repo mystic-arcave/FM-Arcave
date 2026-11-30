@@ -309,6 +309,7 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
     rm.pulse[inst] = imax(rm.pulse[inst], vel);
 #ifdef DINGHY_HOST
     rm_heard++;
+    if (inst == RI_SEAM && getenv("SEAMRUN")) printf("%6u ms  seam sound: kind %d, deg %d, vel %d, size %d, qual %d\n", fm1_ms, kind, (int)deg, (int)vel, (int)size, (int)qual);   /* (docs/seam-softer) */
 #endif
     if (mi_on(inst)) mi_voice(inst, kind, deg, vel, size, qual); else rm_std(inst, kind, deg, vel, size, qual);
     sy_x.fmode = 0; sy_x.gl = 0; rc.wet = 0;

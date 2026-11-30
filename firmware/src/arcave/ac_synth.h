@@ -167,6 +167,8 @@ static void sfx_glide(int32_t semis, int32_t ms) { sy_x.gl = (int8_t)(semis < -3
 #ifdef DINGHY_HOST                               /* (2026-11-29, O28) the notes dropped because the queue was full: counted on the
                                                     computer only (tests/host.c says how many at the end of a run) */
 #define SY_DROP() (host_sy_drops++)
+static uint32_t host_sy_mute;                    /* (tests/seam-softer, docs/seam-softer) waves heard at no level: bit w silences wave w, the
+                                                    note still taken (so voices are stolen as before) */
 #else
 #define SY_DROP() ((void)0)
 #endif
@@ -368,6 +370,7 @@ static void sfx_fx(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wa
         uint32_t i;
         for (i = 0; i < sizeof f / sizeof f[0]; i++) host_sy_dig = (host_sy_dig ^ (uint32_t)f[i]) * 16777619u;
     }
+    if (host_sy_mute >> e->wave & 1u) e->vol = 0;
 #endif
     sy_x.fmode = 0; sy_x.gl = 0; sy_x.hid = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm); sy_x.bus = 0;
     sy_qw = w + 1u;

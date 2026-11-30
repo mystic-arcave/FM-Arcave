@@ -1,0 +1,10 @@
+CRYSTAL SEAM alone, before: FIRST at its default knobs, STRESS as named, a shake every 10 s; measured 6-66 s
+STRESS   noise/tone  at a break  above 4kHz      peak loudest10ms  breaks  pile-ups  after pile noise peak tone peak  sounds
+1           -8.6 dB     -8.3 dB     -4.9 dB  -12.1 dB    -27.8 dB     338        66    -27.8 dB   -14.0 dB  -17.2 dB    1157
+4           -8.0 dB     -7.7 dB     -4.9 dB  -12.1 dB    -27.0 dB     346        64    -28.4 dB   -13.5 dB  -17.1 dB    1016
+8           -8.2 dB     -7.9 dB     -4.8 dB  -11.1 dB    -26.8 dB     346        64    -28.3 dB   -13.6 dB  -17.1 dB    1016
+
+noise/tone: the noise waves alone against the tonal ones alone; above 4 kHz: that share of the energy; peak: the
+loudest sample; loudest10ms: the loudest 10 ms; at a break: noise/tone over the 200 ms after each break; pile-ups:
+breaks within 100 ms of the next; after pile: the
+loudest 10 ms within 150 ms of one; noise peak, tone peak: the loudest sample of each alone (dBFS but the first three)
