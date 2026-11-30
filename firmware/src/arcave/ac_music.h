@@ -509,6 +509,7 @@ static uint8_t tr_follow;                        /* another FM-1 (or the Link pa
 static void mus_set(uint32_t mode, uint32_t track)
 {
     if (mode != MUS_SONG && av_on) av_halt();     /* (another tune: the ADVANCED song's held voices let go) */
+    if (mode == MUS_JUKE || mode == MUS_SONG) sy_load_reset();   /* (a song starts: the crystal's recent most emptied) */
     mus_track = (uint8_t)track;
     mus_mode = (uint8_t)mode;
     if (!tr_follow) {

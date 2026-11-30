@@ -407,7 +407,7 @@ static void av_tick(uint32_t tick)
     for (t = 0; t < AV_NT; t++) {
         uint32_t p = av.set[t][16 + bar], i, key;
         if (p > 15u || (av.mute >> t & 1u) || (av.solo && av.solo != t + 1u)) continue;
-        if (t == 4u && sy_load_pk >= 850u && sy_load >= 850u) continue;   /* (the crystal red: the last track's notes wait) */
+        if (t == 4u && sy_load_recent() >= 850u && sy_load >= 850u) continue;   /* (the crystal red: the last track's notes wait) */
         for (pass = 0; pass < 2u; pass++) {      /* (stage 8) SWING: in a bar of sixteenths each second sixteenth of an eighth comes later, by up to 12 ticks at 75 % */
         uint32_t at = pass ? tk - sw : tk;
         if (pass ? !sw || tk < sw || at % 48u != 24u : sw && at % 48u == 24u) continue;
@@ -470,6 +470,7 @@ static void av_go(uint32_t from)                 /* (the main loop) play from ba
     av_halt();
     tr_bpm_q8 = (uint32_t)iclamp(av.bpm10, 400, 2400) * 256u / 10u;
     av_t0 = from; av_from = from;
+    sy_load_reset();                             /* (the crystal starts the song blue-green) */
     av_on = 1;
 }
 static int av_play_song(const uint8_t *g, uint32_t n)
@@ -852,6 +853,7 @@ static void av_set_bar(int32_t steps, int32_t unit);
 static void rh_test(void);
 static void av_pairs_test(void);
 static void av_load_test(void);
+static void av_crystal_test(void);
 #endif
 static uint32_t eu_rnd(void) { eu.seed ^= eu.seed << 13; eu.seed ^= eu.seed >> 17; eu.seed ^= eu.seed << 5; return eu.seed; }
 /* the even spreading: k hits in n steps, turned; LOOSE moves some a step off their places, never more or fewer */
@@ -1172,6 +1174,7 @@ __attribute__((noinline)) static void adv_open(int from)
     if (getenv("RHYTEST")) rh_test();
     if (getenv("EFXPAIRS")) av_pairs_test();
     if (getenv("LOADTEST")) av_load_test();
+    if (getenv("CRYSTALTEST")) av_crystal_test();
     if (getenv("EUTEST")) {                      /* (tests/adv_euclid.py) every HITS in STEPS 2 to 32, and LOOSE's count */
         uint32_t n, k, l, b;
         for (n = 2; n <= 32u; n++) for (k = 0; k <= n; k++) {
@@ -1945,13 +1948,49 @@ __attribute__((noinline)) static int adv_tick(int32_t dt)
 #define AV_CX 120
 #define AV_CY 110
 static int32_t av_ring_rx(uint32_t t) { return 92 - (int32_t)t * 14; }
+static uint32_t av_crystal_lvl(void)            /* 0 blue-green, 1 amber, 2 red: the most of the last seconds (sy_load_recent) */
+{
+    uint32_t pk = sy_load_recent();
+    return pk >= 850u ? 2u : pk >= 700u ? 1u : 0u;
+}
 static void av_crystal(int32_t x, int32_t y)
 {
-    uint32_t pk = sy_load_pk;
-    col_t c = pk >= 850u ? HEXC(0xff453a) : pk >= 700u ? HEXC(0xffb020) : HEXC(0x2ad4c4);
+    uint32_t lv = av_crystal_lvl();
+    col_t c = lv == 2u ? HEXC(0xff453a) : lv ? HEXC(0xffb020) : HEXC(0x2ad4c4);
     gline(x, y - 7, x + 5, y, c); gline(x + 5, y, x, y + 7, c); gline(x, y + 7, x - 5, y, c); gline(x - 5, y, x, y - 7, c);
     galpha(140); gline(x, y - 7, x, y + 7, c); galpha(256);
 }
+#ifdef DINGHY_HOST
+/* (tests: CRYSTALTEST, 2026-11-30, Ben: "Yes, reset it") the crystal's colour after a spike: the FM-1's measure fed made-up
+   blocks (one each 6 ms, as 256 frames last): calm at 40 %, one block at 95 %, calm again; and a spike, then a song started */
+static void av_crystal_test(void)
+{
+    static const char *NM[3] = {"blue-green", "amber", "red"};
+    uint32_t ms = 10000u, t, lv, back = 0;
+    sy_load = 0; sy_load_pk = 0; sy_load_reset(); sy_rc_ms = 0;
+    for (t = 0; t < 3000u; t += 6u, ms += 6u) sy_load_note(400u, ms);
+    printf("crystal: calm 3 s: %s\n", NM[av_crystal_lvl()]);
+    sy_load_note(950u, ms); ms += 6u;
+    printf("crystal: a spike of 95 %%: %s\n", NM[av_crystal_lvl()]);
+    for (t = 0; t < 4000u; t += 6u, ms += 6u) {
+        sy_load_note(400u, ms);
+        lv = av_crystal_lvl();
+        if (lv == 2u) back = t + 6u;
+    }
+    printf("crystal: calm again: red for %u ms after the spike, then %s; average %u.%u %%, the most since power-on %u %%\n",
+           (unsigned)back, NM[av_crystal_lvl()], (unsigned)(sy_load / 10u), (unsigned)(sy_load % 10u), (unsigned)(sy_load_pk / 10u));
+    sy_load_note(950u, ms); ms += 6u;
+    lv = av_crystal_lvl();
+    mus_set(MUS_JUKE, 1);
+    printf("crystal: a spike (%s), then the jukebox starts a song: %s\n", NM[lv], NM[av_crystal_lvl()]);
+    sy_load_note(950u, ms); ms += 6u;
+    lv = av_crystal_lvl();
+    av_go(tr_tick + 1u);
+    printf("crystal: a spike (%s), then the dish's PLAY: %s\n", NM[lv], NM[av_crystal_lvl()]);
+    av_halt(); mus_set(MUS_OFF, 0);
+    sy_load = 0; sy_load_pk = 0; sy_load_reset(); sy_rc_ms = 0;
+}
+#endif
 static void avt_bar(int32_t x, int32_t y, int32_t w, uint32_t v, uint32_t mx, col_t c)   /* a value as a filled bar */
 {
     gbox(x, y, w, 7, th->rim);

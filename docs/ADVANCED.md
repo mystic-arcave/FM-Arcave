@@ -715,8 +715,8 @@ What that means for the advanced recording, as an estimate to be measured in sta
   The headroom is kept because of the two unknowns above.
 - If stage 5 measures more: first the song's voices go from 20 to 18, then the two dearest effects (RESONATE, GRAINS)
   may not be chambers together.
-- **The crystal.** The FM-1's own measure (`sy_load_pk`, the "S now/peak%" of ABOUT) is drawn on the advanced dish:
-  teal, amber from 70 %, red from 85 %. While it is red, notes of the tracks furthest down the list do not start.
+- **The crystal.** The FM-1's own measure is drawn on the advanced dish, the most of the last moments
+  (`sy_load_recent`, below): teal, amber from 70 %, red from 85 %. While it is red, notes of the tracks furthest down the list do not start.
   The host and the browser have no such measure and show the crystal teal.
 - The stress-test firmware gets one more scenario, ADVANCED WORST CASE, so the number is read the same way as the
   others. It lives on the `stress-test` branch and never in `main`.
@@ -762,7 +762,12 @@ back to all 22 when it stops; everything else in the game keeps all 22. **The re
 notes wait only while the load's running average (`sy_load`, the last few blocks) is at 85 % or more, and at 14 voices
 no block went past 72 %, so it does not step in. Its colour, though, follows the highest load since the FM-1 was switched
 on (`sy_load_pk`, never reset): after a heavy moment anywhere (the stress test, a busy music room) it stays amber or red
-until the next power-on, while nothing waits. Not changed here.
+until the next power-on, while nothing waits. **Ben's decision, 2026-11-30**, asked whether it should reset: "Yes, reset
+it". Built: the colour follows `sy_load_recent`, the most of two windows of 1.5 s (this one and the one before), so a
+spike leaves it 1.5 to 3 s later; both windows are emptied when a song starts (the dish's PLAY, the jukebox starting a
+song: `av_go`, `mus_set`). `sy_load_pk` stays the most since power-on, for the ABOUT page. The rule for the last track's
+notes is as it was (the running average at 85 % or more, the crystal red). Tests' CRYSTALTEST: calm, a spike of 95 %,
+calm again: red for 3 s, then teal; a spike then a song started: teal at once.
 
 ## 6. Stages for O29
 

@@ -757,6 +757,24 @@ static volatile int32_t sy_lim_min = 32768;      /* the lowest it has been (the 
 /* the sound's share of the FM-1's time, in tenths of a percent of the time a block has (fm_arcave.c measures it on
    the FM-1; 0 where nothing measures it: the host, the browser) */
 static volatile uint32_t sy_load, sy_load_pk;
+/* (2026-11-30, Ben: "Yes, reset it") the crystal's colour follows the most of the last moments, not of all time since
+   power-on: two windows of SY_RC_MS (this one and the one before), so a spike is gone 1.5 to 3 s after it; both emptied
+   as a song starts (sy_load_reset). sy_load_pk stays the most since power-on (the ABOUT page) */
+#define SY_RC_MS 1500u
+static volatile uint32_t sy_rc[2], sy_rc_ms;
+static void sy_load_note(uint32_t pm, uint32_t ms)    /* (the interrupt: one block's share, at fm1_ms) */
+{
+    sy_load = sy_load ? (sy_load * 7u + pm) / 8u : pm;
+    if (ms <= 2000u) return;                     /* (not the start-up's first blocks) */
+    if (pm > sy_load_pk) sy_load_pk = pm;
+    if (ms - sy_rc_ms >= SY_RC_MS) {
+        sy_rc[1] = ms - sy_rc_ms >= 2u * SY_RC_MS ? 0u : sy_rc[0];
+        sy_rc[0] = 0; sy_rc_ms = ms;
+    }
+    if (pm > sy_rc[0]) sy_rc[0] = pm;
+}
+static uint32_t sy_load_recent(void) { uint32_t a = sy_rc[0], b = sy_rc[1]; return a > b ? a : b; }
+static void sy_load_reset(void) { sy_rc[0] = 0; sy_rc[1] = 0; }   /* (the main loop: a song starts) */
 
 static uint32_t sy_noise = 0xACE1ACE1u;
 static uint32_t sy_dph[3], sy_lfo;

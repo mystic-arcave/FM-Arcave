@@ -26,15 +26,14 @@ _Static_assert(FM1_CODE_BANK_END <= PROF_AT, "the machine bank runs into the pro
 #ifndef DINGHY_HOST
 /* the sound's share of the time: how long arcave_audio took, against the time the block lasts (n frames at 44.1 kHz,
    FM1_TICKS_PER_US ticks a microsecond), in tenths of a percent: the last few blocks' average, and the most since
-   power-on (the ABOUT page's last page shows both) */
+   power-on (the ABOUT page's last page shows both), and the most of the last seconds (the crystal) */
 static void app_audio(int32_t *out, uint32_t n)
 {
     uint32_t t0 = fm1_ticks(), d, pm;
     arcave_audio(out, n);
     d = fm1_ticks() - t0;
     pm = (uint32_t)(((uint64_t)d * 44100u) / ((uint64_t)n * 1000u * FM1_TICKS_PER_US));
-    sy_load = sy_load ? (sy_load * 7u + pm) / 8u : pm;
-    if (pm > sy_load_pk && fm1_ms > 2000u) sy_load_pk = pm;   /* (not the start-up's first blocks) */
+    sy_load_note(pm, fm1_ms);                     /* (ac_synth.h: the average, the most since power-on, the recent most) */
 }
 #else
 static void app_audio(int32_t *out, uint32_t n) { arcave_audio(out, n); }

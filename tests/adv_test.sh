@@ -130,6 +130,14 @@ done
 [ "$(grep -c 'asks: this rhythm suits' $H/advrhythm.log)" = 1 ] || f "advrhythm: the kit offered more than once"
 ADVROUND=1 PROFIN=$H/advrhythm.prof AS=advround5 tests/run_arcave.sh advlook 4 14 > $H/advround5.log 2>&1
 grep -q 'adv: round trip: 238 B read and written again, the same' $H/advround5.log || f "advrhythm's song read and written again: $(grep 'round trip' $H/advround5.log)"
+CRYSTALTEST=1 AS=crystal tests/run_arcave.sh advlook 4 13 > $H/crystal.log 2>&1 || f "CRYSTALTEST did not run"
+for w in 'crystal: calm 3 s: blue-green' 'crystal: a spike of 95 %: red' 'red for' 'then blue-green' \
+         'a spike (red), then the jukebox starts a song: blue-green' 'a spike (red), then the dish'"'"'s PLAY: blue-green'; do
+    grep -qF "$w" $H/crystal.log || f "the crystal after a spike: no \"$w\" ($(grep 'crystal:' $H/crystal.log | head -4))"
+done
+ms=$(sed -n 's/.*red for \([0-9]*\) ms.*/\1/p' $H/crystal.log)
+[ -n "$ms" ] && [ "$ms" -ge 1500 ] && [ "$ms" -le 3000 ] || f "the crystal stayed red ${ms:-?} ms after a spike, not 1.5 to 3 s"
+grep -q 'the most since power-on 95 %' $H/crystal.log || f "the ABOUT page's most since power-on lost the spike"
 rm -f $H/advbars.prof
 PROFOUT=$H/advbars.prof tests/run_arcave.sh advbars 4 13 > $H/advbars.log 2>&1 || f "advbars did not run"
 for w in 'THE BARS' 'track 1 bar 2 names pattern A' 'the song is 3 bars' 'track 1 bar 3 names pattern A' 'put on track 1, bar 3, step 1: note 64' \
