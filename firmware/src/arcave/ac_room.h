@@ -161,6 +161,7 @@ enum { SK_CLICK, SK_CRYSTAL, SK_CRACK, SK_ACID, SK_SLIDE, SK_MOSS, SK_OOZE, SK_P
 #define SK_RK_SPRING SK_NUT                      /* ... a SPRING cap */
 #define SK_RK_TWIN SK_GOURD                      /* ... a TWIN cap */
 #define SK_GE_LAST SK_SALT                       /* THE GEODE: a crystal's last hit before it breaks */
+#define SK_ROO_HUM SK_MOSS                       /* ROOTS (stage 3): a long root humming in a steady wind (held) */
 #define SK_SEA_BRK SK_POD                        /* CRYSTAL SEAM: the crackle under a break (a QUARTZ's is in its SK_CRACK) */
 #define SK_SEA_SING SK_ACID                      /* ... (stage 3) a full-grown crystal under stress, singing until it breaks (held) */
 #define SK_SEA_KIN SK_SLIDE                      /* ... (stage 3) a ringing crystal's kin answering, on a string */
@@ -254,6 +255,18 @@ static int rks_take(int inst, int32_t ms)
     rks_end[fr] = fm1_ms + rc.delay + (uint32_t)imax(ms, 1); rks_who[fr] = (uint8_t)inst;
     return 1;
 }
+static int rks_room(int inst)                    /* (O28 stage 3) lines inst may still take */
+{
+    int i, n = 0, f = 0, share = inst == RI_ROOTS ? 3 : inst == RI_SEAM ? 2 : 0;
+    for (i = 0; i < RKS_N; i++) { if ((int32_t)(rks_end[i] - fm1_ms) > 0) n += rks_who[i] == inst; else f++; }
+    return imin(share - n, f);
+}
+static void rks_give(int inst)                   /* (O28 stage 3) a held one let go: the line inst holds longest is free again */
+{
+    int i, b = -1;
+    for (i = 0; i < RKS_N; i++) if (rks_who[i] == inst && (int32_t)(rks_end[i] - fm1_ms) > 0 && (b < 0 || (int32_t)(rks_end[i] - rks_end[b]) > 0)) b = i;
+    if (b >= 0) rks_end[b] = fm1_ms;
+}
 static void rvo(int32_t note, uint32_t delay, int32_t dur, int wave, int32_t vol, int32_t att, int32_t det, int32_t pan)
 {
     static const uint16_t BEND[9] = {64700, 65050, 65300, 65450, 0, 0, 0, 0, 0};   /* BEND under the middle: it falls; over: it rises into its note */
@@ -297,6 +310,7 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
 }
 /* (2026-11-29, O28 stage 1) the firmware's own instruments' voices remade with the new waves, one instrument at a
    time: TONE is what happened (how hard the thing was met). 1: done; 0: the kind sounds as before (rm_std) */
+static uint8_t rroo_tone;                        /* (O28 stage 3) the wind's strength as a root began to hum */
 static int rm_roots(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
     static const uint8_t PT[8] = {12, 14, 16, 17, 19, 21, 23, 26};
@@ -308,6 +322,12 @@ static int rm_roots(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size,
         rtone(vel, vel / 3, 60 + size * 20, 0); rvo(n + 24, 0, 50 + size * 16, W_CRACK, 4000, 0, 0, 0);
         ms = 500 + len * 10;                     /* knocked hard: its root rings, as bright as it is STIFF, as long as it is LONG */
         if (vel >= 140 && rks_take(RI_ROOTS, ms)) { rtone(70 + stiff * 3 / 2, 30 + stiff, ms, 0); rvo(n, 0, ms, W_STRING, 5400, 0, 0, 0); }
+        return 1; }
+    case SK_ROO_HUM: {                           /* (stage 3) a long root humming: a reed, quiet, its breath the wind (a share of
+                                                    ROOTS' three strings: none free, no hum) */
+        int32_t ms = rhold_cur && rhold_cur->end ? (int32_t)(rhold_cur->end - fm1_ms) : 20000;
+        if (!rks_take(RI_ROOTS, ms)) return 1;
+        rtone(rroo_tone, rroo_tone, 0, 0); rvo(n + 12, 0, 600, W_PIPE, 1300, 160, 0, 0);
         return 1; }
     case SK_NUT:                                 /* a wooden knock: the cycle bent as far as it was met hard */
         rtone(vel, vel / 4, 40 + size * 14, 0); rvo(n + 24, 0, 60 + size * 22, W_PD, 3400, 0, 0, 0);
@@ -353,7 +373,7 @@ static int rm_geode(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size,
         for (k = 0; k < 3; k++) {
             if (RM_OZCH[qual][k] < 0) continue;
             rtone(rge_tone, rge_tone + 96, 1000, 0);
-            rvo(rm_note(RI_GEODE, deg + RM_OZCH[qual][k]) + 12, (uint32_t)k * 9u, 900 + size * 250, W_VOICE, 1500, 24 + size * 10, k * 3 - 4, (k - 1) * 36);
+            rvo(rm_note(RI_GEODE, deg + RM_OZCH[qual][k]) + 12, (uint32_t)k * 9u, 900 + size * 250, W_VOICE, 7500, 24 + size * 10, k * 3 - 4, (k - 1) * 36);
         }
         return 1; }
     }
@@ -408,13 +428,13 @@ static int rm_seam(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, 
         rtone(200, 60, 400, 0); rvo(n + 24, 0, 420, W_CRACK, 10000, 0, 0, 0);
         return 1;
     case SK_SEA_SING:                            /* (stage 3) a thin FM tone, quiet, climbing to the break */
-        rtone(40, 230, rsea_ms, 32); rvo(n + 36, 0, 700, W_FM, 900, 240, 0, 0);
+        rtone(40, 230, rsea_ms, 32); rvo(n + 36, 0, 700, W_FM, 400, 240, 0, 0);
         return 1;
     case SK_SEA_KIN: {                           /* (stage 3) a kin answers out loud, quietly, on a string (over the seam's
                                                     share of two: on the shard's voice, as before) */
         int32_t ms = 700 + size * 120;
         if (!rks_take(RI_SEAM, ms)) { rm_std(RI_SEAM, SK_SHARD, deg, vel, size, qual); return 1; }
-        rtone(90 + qual * 12, 0, 0, 0); rvo(n + 24, 0, ms, W_STRING, 1500, 0, 0, 0);
+        rtone(90 + qual * 12, 0, 0, 0); rvo(n + 24, 0, ms, W_STRING, 2300 - vel * 6, 0, 0, 0);
         return 1; }
     case SK_SEA_BRK:                             /* another kind breaks: the crackle under its own sound */
         rtone(200, 60, 400, 0); rvo(n + 24, 0, 420, W_CRACK, 10000, 0, 0, 0);
@@ -449,7 +469,7 @@ static void rm_std(int inst, int kind, int32_t deg, int32_t vel, int32_t size, i
         d = n - (size >= 5 ? 12 : 0);
         rflt(1, 46 + vel / 9, 110 + qual * 17, 12 + vel / 8 + qual * 3, kind == SK_SLIDE ? 300 : 120 + size * 28);
         if (kind == SK_SLIDE && rm.last_acid[inst]) sfx_glide(rm.last_acid[inst] - d, 70);
-        if (kind == SK_SLIDE && rhold_cur && inst == RI_RACK && !mi_on(inst)) sfx_move(22, 0, 0, 0, 7, 0);   /* (O28 stage 3: a STICKY cap held, its filter swaying) */
+        if (kind == SK_SLIDE && rhold_cur && inst == RI_RACK && !mi_on(inst)) { sfx_move(22, 0, 0, 0, 7, 0); rc.sus = 88; rc.vol = rc.vol * 3 / 4; }   /* (O28 stage 3: a STICKY cap held, its filter swaying, as loud as its hit) */
         rvo(d, 0, kind == SK_SLIDE ? 360 + size * 60 : 200 + size * 55, qual & 1 ? W_SQUARE : W_SAW, qual & 1 ? 5200 : 3800, 1, 0, 0);
         rm.last_acid[inst] = (uint8_t)d;
         break;
@@ -537,6 +557,7 @@ static void rhold_let(rhold_t *s, uint32_t delay)
     uint32_t k;
     if (!s->on) return;
     s->on = 0;
+    if (s->inst == RI_ROOTS && s->kind == SK_ROO_HUM && !s->end && !mi_on(RI_ROOTS)) rks_give(RI_ROOTS);   /* (O28 stage 3: a hum's string free again) */
     if (s->rec) {
         uint32_t st = ((rm.tq8 >> 8) - s->t0 + TICKS_STEP / 2u) / TICKS_STEP;
         rm_rec(s->inst, s->kind, s->deg, s->vel, s->sq >> 4, s->sq & 7u, s->t, tk_lcode(st ? st : 1u));

@@ -61,4 +61,26 @@ if inst == "seamkin":
     say(len(kin) >= 5, "a ringing crystal's kin answer on a string (%d)" % len(kin))
     share = lines(r"strings: (\d+) of (\d+) sounding")
     say(share and all(re.search(r"strings: 2 of 2 sounding", l) for l in share), "never more than the seam's share of two strings: past it, the old voice (%d times)" % len(share))
+if inst == "roots":
+    on, most, refused_full, gusted_early, gust_stops, hums = set(), 0, 0, 0, 0, 0
+    gust_on = False
+    for l in log:
+        if "stopped with" in l: break
+        if "hold test: GUST every bar" in l: gust_on = True
+        m = re.search(r"roots: root (\d+) hums", l)
+        if m: on.add(m.group(1)); hums += 1; most = max(most, len(on)); continue
+        m = re.search(r"roots: root (\d+) stops humming \((.*?)\)", l)
+        if m:
+            on.discard(m.group(1))
+            if m.group(2) == "a gust": gust_stops += 1; gusted_early += not gust_on
+            continue
+        if re.search(r"roots: root \d+ would hum: ROOTS' strings are all sounding, refused", l) and len(on) == 3: refused_full += 1
+    say(hums >= 3, "long roots leaning past a third of their reach in a steady wind for half a beat hum (%d)" % hums)
+    say(most == 3 and refused_full >= 1, "never more than ROOTS' share of three: a fourth that would hum is refused (%d refused with three humming)" % refused_full)
+    say(gust_stops >= 3 and not gusted_early, "with GUST every bar each hum stops at a gust (%d), and none before" % gust_stops)
+    ontoloop = lines(r"onto the loop: a held sound, \d+ sixteenths, ROOTS")
+    say(len(ontoloop) >= 3, "with REC on each hum went onto the loop with its length (%d)" % len(ontoloop))
+    say(len(lines(r"the loop holds a sound for \d+ ticks, ROOTS")) >= 3, "the loop plays them back held as long")
+    say(num(r"with (\d+) held", stop[0]) >= 1, "stopped while roots hummed")
+    say(num(r"test: (\d+) of", left[0]) == 0, "stopping let every hum go (none of the roots' own still held)")
 sys.exit(1 if bad else 0)

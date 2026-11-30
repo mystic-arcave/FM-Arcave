@@ -42,6 +42,8 @@ static struct {
     int32_t bt, puff_x, puff_t;                  /* ms since the beetle tapped; a puff from the top row */
     uint16_t side;                               /* which way each root was last plucked */
     uint8_t wpos, bat, bon, inited;              /* WAVE: the root the front is at; the beetle's root; it has landed once */
+    uint16_t hum, gusted, lt[RP_N];              /* (O28 stage 3) the roots humming, a bit each; those a gust reached this step; ticks
+                                                    each has leaned past a third of its reach (Q8) */
 } roo;
 static uint32_t roo_rnd(void) { roo.rnd ^= roo.rnd << 13; roo.rnd ^= roo.rnd >> 17; roo.rnd ^= roo.rnd << 5; return roo.rnd; }
 static col_t roo_col(int k) { return k == ROO_POD ? th->caps[2] : k == ROO_NUT ? th->caps[4] : k == ROO_BELL ? th->caps[3] : k == ROO_GOURD ? th->caps[1] : k == ROO_HUSK ? th->caps[0] : th->mute; }
@@ -95,7 +97,7 @@ static void roo_layout(int n)
     }
 #undef RP
 }
-static void roo_gust(int s, int32_t v) { roo.g[s] = (int16_t)iclamp(roo.g[s] + v, -180, 180); }
+static void roo_gust(int s, int32_t v) { roo.g[s] = (int16_t)iclamp(roo.g[s] + v, -180, 180); roo.gusted |= (uint16_t)(1u << s); }
 static void roo_shove(int s, int32_t vx, int32_t vy)   /* the pod of root s thrown: Q8 px a step, for a pod of middling weight */
 {
     int32_t m = imax(roo_mass(s), 4);
@@ -217,6 +219,40 @@ static void roo_step(void)                       /* 10 ms */
         roo_shove(at, (at < from ? -1 : 1) * (55 + r->sq[2] * 28), 60 + r->sq[2] * 12);
     }
     if (!r->seq) roo.bon = 0;
+    {   /* (O28 stage 3) a long root that a steady wind keeps leaning past a third of its reach for half a beat hums, held, until a
+           gust reaches it or the wind drops; its reed takes one of ROOTS' three strings (none free: it is refused) */
+        int32_t dtk = iclamp((int32_t)(rm.tq8 - rm.ptq8), 0, 2048);
+        for (s = 0; s < RP_N; s++) {
+            const rpart_t *p = &r->p[s];
+            int32_t reach = roo_len(s), lean = iabs(roo.x[s][ROO_TIP] - Q8(ROO_X(s))) >> 8, gust = roo.gusted >> s & 1u;
+            int on = roo.hum >> s & 1u, lean3 = lean * 3 > reach;
+            if (on) {
+                if (blow && roo.w >= 16 && !gust) continue;
+                roo.hum &= (uint16_t)~(1u << s); roo.lt[s] = 0;
+                for (j = 0; j < RP_N; j++) if (roo.hum >> j & 1u && r->p[j].note == p->note) break;
+                if (j == RP_N) ri_let(RI_ROOTS, SK_ROO_HUM, p->note);
+#ifdef DINGHY_HOST
+                printf("%6u ms  roots: root %d stops humming (%s), tick %u\n", fm1_ms, s, gust ? "a gust" : "the wind dropped", (unsigned)(rm.tq8 >> 8));
+#endif
+            } else if (reach >= 64 && blow && roo.w >= 16 && lean3 && !gust) {
+                roo.lt[s] = (uint16_t)imin(roo.lt[s] + dtk, 60000);
+                if (roo.lt[s] < (TICKS_BEAT / 2u) << 8) continue;
+                roo.lt[s] = 0;
+                if (rks_room(RI_ROOTS) <= 0) {
+#ifdef DINGHY_HOST
+                    printf("%6u ms  roots: root %d would hum: ROOTS' strings are all sounding, refused\n", fm1_ms, s);
+#endif
+                    continue;
+                }
+                roo.hum |= (uint16_t)(1u << s); rroo_tone = (uint8_t)iclamp(roo.w * 2, 0, 255);
+                ri_hold(RI_ROOTS, SK_ROO_HUM, p->note, 90, p->size, p->qual);
+#ifdef DINGHY_HOST
+                printf("%6u ms  roots: root %d hums (leaning %d of %d px, wind %d), tick %u\n", fm1_ms, s, (int)lean, (int)reach, (int)roo.w, (unsigned)(rm.tq8 >> 8));
+#endif
+            } else if (!lean3) roo.lt[s] = 0;
+        }
+        roo.gusted = 0;
+    }
 }
 static void roo_key(int i, int vel)              /* a pluck: the pod pulled aside and let go */
 {

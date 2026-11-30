@@ -25,7 +25,12 @@ NEW = {
 BESIDE = {("ROOTS POD", 200): "ROOTS BELL"}
 # a layer under another sound, not in its place: between LO and HI dB beside that sound (the crackle under a crystal
 # of CRYSTAL SEAM breaking, a hit of its own: its voice is what a QUARTZ's break has under it)
-LAYER = {"SEAM CRACKLE": ("SEAM BREAK", -14.0, -4.0)}
+LAYER = {"SEAM CRACKLE": ("SEAM BREAK", -14.0, -4.0),
+         # (O28 stage 3) held sounds that are a warning or a murmur, not a note in their own right: quiet beside a voice
+         "SEAM SING": ("SEAM QUARTZ", -16.0, -4.0), "ROOTS HUM": ("ROOTS BELL", -16.0, -4.0)}
+# (O28 stage 3) held sounds that hold what was a hit: within 2 dB of the hit they hold, held 1.2 s; the kin's string in
+# place of the shard's tick it answered with before
+NEW.update({"RACK STICKY HELD": "RACK STICKY", "GEODE OOZE HELD": "GEODE OOZE", "SEAM KIN": "SEAM SHARD"})
 
 base = sys.argv[1]
 w = wave.open(base + ".wav", "rb")
@@ -40,17 +45,21 @@ if len(rows) < 54:
     sys.exit(1)
 
 
-def measure(t):
-    i0, i1 = int(t * rate), int((t + 2.0) * rate)
+def measure(t, span=2.0):
+    i0, i1 = int(t * rate), int((t + span) * rate)
     s = [(L[i] + R[i]) / 2.0 for i in range(i0, min(i1, len(L)))]
     m = sum(s) / len(s)
     return math.sqrt(sum(v * v for v in s) / len(s)), m
 
 
-got = {}
+got, start = {}, {}
 for ms, k, name, vel, dig in rows:
     r, m = measure(int(ms) / 1000.0)
     got[(name, int(vel))] = (int(k), dig, r, m)
+    start[(name, int(vel))] = int(ms) / 1000.0
+# (O28 stage 3) a held sound against the hit it holds: their first 300 ms, both from this run (over 2 s a held one is
+# always louder than a hit that dies away)
+HELD = {"RACK STICKY HELD": "RACK STICKY", "GEODE OOZE HELD": "GEODE OOZE"}
 
 if "--write-ref" in sys.argv:
     with open("tests/rvoice_ref.txt", "w") as f:
@@ -90,6 +99,12 @@ for (name, vel), (k, dig, r, m) in sorted(got.items(), key=lambda x: x[1][0]):
         db = 20 * math.log10(max(r, 1) / max(wr, 1))
         check(dig != rdig and lo <= db <= hi and abs(m) < max(r * 0.05, 8),
               "%-14s vel %3d  a layer: %+.1f dB beside %s (%.0f to %.0f), mean %d" % (name, vel, db, was, lo, hi, m))
+    elif name in HELD:
+        hr, hm = measure(start[(name, vel)], 0.3)
+        wr = measure(start[(HELD[name], vel)], 0.3)[0]
+        db = 20 * math.log10(max(hr, 1) / max(wr, 1))
+        check(dig != rdig and abs(db) <= 2.0 and abs(m) < max(r * 0.05, 8),
+              "%-14s vel %3d  held: %+.1f dB beside %s's first 300 ms (level %d, was %d), mean %d" % (name, vel, db, HELD[name], hr, wr, m))
     elif name in NEW:
         was = BESIDE.get((name, vel), NEW[name])
         wr = ref[(was, vel)][1]

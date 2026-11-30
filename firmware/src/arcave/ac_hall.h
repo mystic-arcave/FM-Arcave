@@ -938,16 +938,25 @@ static const struct { uint8_t inst, kind, vel; const char *name; } RVT[] = {
     {RI_N, 0, 0, "ROOM CHIME"}, {RI_N, 1, 0, "ROOM TILE"},
 };
 #define RVT_N ((int)(sizeof RVT / sizeof RVT[0]))
+/* (O28 stage 3) the held sounds, after them: each held 1.2 s (ri_hold, ri_let), as the instrument holds it */
+static const struct { uint8_t inst, kind, vel; const char *name; } RVH[] = {
+    {RI_RACK, SK_SLIDE, 90, "RACK STICKY HELD"}, {RI_RACK, SK_SLIDE, 200, "RACK STICKY HELD"}, {RI_GEODE, SK_OOZE, 90, "GEODE OOZE HELD"}, {RI_GEODE, SK_OOZE, 200, "GEODE OOZE HELD"},
+    {RI_SEAM, SK_SEA_SING, 90, "SEAM SING"}, {RI_SEAM, SK_SEA_SING, 200, "SEAM SING"}, {RI_ROOTS, SK_ROO_HUM, 90, "ROOTS HUM"}, {RI_ROOTS, SK_ROO_HUM, 200, "ROOTS HUM"},
+    {RI_SEAM, SK_SEA_KIN, 90, "SEAM KIN"}, {RI_SEAM, SK_SEA_KIN, 200, "SEAM KIN"},   /* (a hit: the kin's string) */
+};
+#define RVA_N (RVT_N + (int)(sizeof RVH / sizeof RVH[0]))
 static void rv_test(void)
 {
     static int k = -1;
-    static uint32_t t0;
+    static uint32_t t0, let_at;
+    static int let_k;
     int i;
+    if (let_at && fm1_ms >= let_at) { ri_let(RVH[let_k].inst, RVH[let_k].kind, 7); let_at = 0; }
     if (k < 0) {                                 /* the room silent: nothing runs, nothing loops, no echo, no reverb, the pool still */
         k = 0; t0 = fm1_ms;
         mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rm.loop_n = 0; rset.rock = 2; rset.metro = 0;
         for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); rmx[i].echo = 0; rmx[i].rev = 0; rmx[i].mute = 0; rmx[i].solo = 0; }
-        printf("%6u ms  rvoice: the room silent, %d voices %u ms apart from 10 s\n", fm1_ms, RVT_N, RVT_MS);
+        printf("%6u ms  rvoice: the room silent, %d voices %u ms apart from 10 s\n", fm1_ms, RVA_N, RVT_MS);
     }
     if (k < RVT_N && fm1_ms >= t0 + 10000u + (uint32_t)k * RVT_MS) {
         host_sy_dig = 2166136261u;
@@ -955,7 +964,14 @@ static void rv_test(void)
         else { rset.rock = 0; if (RVT[k].kind) rh_tile_snd(3); else rh_chime_snd(3); rset.rock = 2; }
         printf("%6u ms  rvoice %d: %s, vel %d: asked %08x\n", fm1_ms, k, RVT[k].name, RVT[k].vel, host_sy_dig);
         k++;
-    } else if (k == RVT_N && fm1_ms >= t0 + 10000u + (uint32_t)k * RVT_MS) {
+    } else if (k >= RVT_N && k < RVA_N && fm1_ms >= t0 + 10000u + (uint32_t)k * RVT_MS) {
+        int h = k - RVT_N;
+        host_sy_dig = 2166136261u; rroo_tone = 60; rsea_ms = 1200; rge_tone = 40;
+        if (RVH[h].kind == SK_SEA_KIN && RVH[h].inst == RI_SEAM) rm_voice(RI_SEAM, SK_SEA_KIN, 7, RVH[h].vel, 3, 3, 0);
+        else { ri_hold(RVH[h].inst, RVH[h].kind, 7, RVH[h].vel, 3, 3); let_at = fm1_ms + 1200u; let_k = h; }
+        printf("%6u ms  rvoice %d: %s, vel %d: asked %08x\n", fm1_ms, k, RVH[h].name, RVH[h].vel, host_sy_dig);
+        k++;
+    } else if (k == RVA_N && fm1_ms >= t0 + 10000u + (uint32_t)k * RVT_MS) {
         for (i = 0; i < 3; i++) ri_hold(RI_GEODE, SK_OOZE, 2 * i, 160, 3, 3);
         printf("%6u ms  rvoice: three oozes held, %d oscillators held (the room's most: %d)\n", fm1_ms, rhold_osc(), RHO_OSC);
         for (i = 0; i < 3; i++) ri_let(RI_GEODE, SK_OOZE, 2 * i);
@@ -1003,12 +1019,16 @@ static int room_tick(int32_t dt)
             hs = 2; mx.all_stop = 0;
             if (in == RI_RACK) for (i = 0; i < RP_N; i++) if (ri[in].p[i].what) { ri[in].p[i].what = RAK_STICKY; ri[in].p[i].size = 2; }
             if (in == RI_GEODE) RD[in]->layout(5);   /* (four oozes, moss beside them) */
+            if (in == RI_ROOTS) { ri[in].k[0] = RD[in]->kmax[0]; ri[in].k[1] = 0; ri[in].k[2] = RD[in]->kmax[2]; ri[in].sel = 0; ri[in].preset = 0; for (i = 0; i < RP_N; i++) ri[in].p[i].what = 0; }   /* (a strong
+                                                    steady wind, hard left, long roots; at 10 s a gust every bar) */
             if (in == RI_SEAM) { RD[in]->layout(2); ri[in].k[1] = 1; ri[in].k[3] = RD[in]->kmax[3]; for (i = 0; i < RP_N; i++) ri[in].p[i].note = (uint8_t)(i % 4 * 2); if (kin) ri[in].k[1] = 0; }   /* (four notes: kin all along it;
                                                     seamkin: no stress, its keys strike it) */   /* (quartz, some stress, rings far) */
             RD[in]->init(); ri[in].run = 1; RD[in]->play(1); rm.rec = 1; rm.loop_n = 0;
             printf("%6u ms  hold test: %s running, REC on\n", fm1_ms, RD[in]->name);
         } else if (hs == 2 && kin && rm.t % 400u < (uint32_t)dt && rm.t > 5000u && rm.t < 12000u) {
             RD[in]->key((int)(rm.t / 400u) % 8, 110);
+        } else if (hs == 2 && in == RI_ROOTS && rm.t > 10000u && !ri[in].k[1]) {
+            ri[in].k[1] = 3; printf("%6u ms  hold test: GUST every bar\n", fm1_ms);
         } else if (hs == 2 && rm.t > 12000u) {
             hs = 3; rm.rec = 0; printf("%6u ms  hold test: REC off, %d on the loop\n", fm1_ms, rm.loop_n);
         } else if (hs == 3 && rm.t > 16000u && (rhold_mine(in) || rm.t > 19000u)) {   /* (stopped while it holds) */
