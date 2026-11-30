@@ -66,7 +66,8 @@ typedef struct {
     uint32_t tdec, oph, ns;
     uint16_t nz;
     uint8_t ratio;                               /* the second sine's pitch to the note's, 16ths (16: the same) */
-    uint8_t bus;                                 /* 1: through the song's EFFECT (sy_efx), not straight to the mix */
+    uint8_t bus;                                 /* how much goes through the song's EFFECT (sy_efx), not straight to the mix: 0 none,
+                                                    8 all (as sfx_bus always sent), 1-7 that many eighths (F8 stage 7: a track's send) */
     uint8_t ks;                                  /* W_STRING, W_PIPE: its delay, sy_ks[ks - 1] (0: none) */
     uint16_t kw;                                 /* where it writes in it */
     int32_t kz;                                  /* the pipe's loop filter */
@@ -114,13 +115,24 @@ static volatile uint8_t sy_efx;
    the notes without it (SY_EL_MK, of 256: measured, tests/efx_level.py). The level adds no write into any memory the
    EFFECTs share (sy_ed, sy_dl, sy_rv): the EFFECT runs as at 8 into a block of its own, then the mix is made */
 static volatile uint8_t sy_efx_lvl = 8;
+/* (F8 stage 7) the song's second chamber, after the first: its EFFECT (EF_NONE: none, byte for byte as before) and level.
+   Two EFFECTs that use the same memory (sy_ed, sy_dl, sy_rv: sy_efx_room) are never set together; their own small state
+   (sy_est, the slow waves) each chamber keeps a copy of. The whole song's drive on the mix, 0-8 (0: none, as before) */
+static volatile uint8_t sy_efx2 = EF_NONE, sy_efx2_lvl = 8, sy_mix_drive;
+static uint32_t sy_efx_room(uint32_t k)          /* the memory an EFFECT needs: bit 0 the short delay, 1 the echo's, 2 the reverb's */
+{
+    return (k == EF_FLANGE || k == EF_CHORUS || k == EF_TAPE || k == EF_SHIMMER ? 1u : 0u) | (k == EF_PINGPONG || k == EF_GRAINS || k == EF_REPEAT ? 2u : 0u)
+           | (k == EF_VAST || k == EF_SHIMMER ? 4u : 0u);
+}
 #define SY_EDN 1024u                             /* the EFFECT's delay, each side: 23 ms (FLANGE, CHORUS, TAPE) */
 static int16_t sy_ed[2][SY_EDN] AC_POOL;
 static uint32_t sy_edw, sy_eph, sy_eph2;         /* its write place; the EFFECT's slow wave and a second one (TAPE's flutter) */
 static int32_t sy_est[2][10];                    /* each side's state: PHASER's stages, SWEEP's filter, CRUSH's held sample, TAPE's tone */
 static uint8_t sy_efx_was;
-static void sfx_bus(void) { sy_x.bus = 1; }      /* the next note asked for (sfx_fx, sfx_hold) through the EFFECT */
-static void sy_bus(void) { sy_bus_irq = 1; }     /* the interrupt's next (sy_now_fx, sy_now_hold) */
+static void sfx_bus(void) { sy_x.bus = 8; }      /* the next note asked for (sfx_fx, sfx_hold) through the EFFECT */
+static void sy_bus(void) { sy_bus_irq = 8; }     /* the interrupt's next (sy_now_fx, sy_now_hold) */
+static void sfx_bus_n(uint32_t n) { sy_x.bus = (uint8_t)(n > 8u ? 8u : n); }   /* (F8 stage 7) n eighths of it through the EFFECT */
+static void sy_bus_n(uint32_t n) { sy_bus_irq = (uint8_t)(n > 8u ? 8u : n); }
 static sy_tm_t sy_tm_irq;                        /* the interrupt's next note's TONE (a tune sets it with sy_tone) */
 static void sy_tm_to(sy_tm_t *d, int32_t t0, int32_t t1, int32_t ms, int32_t ratio16)
 {
@@ -464,19 +476,42 @@ static const uint16_t SY_EL_MK[EF_N][9] = {   /* (measured with tests/efx_level.
     {256, 256, 255, 255, 255, 266, 283, 310, 256}, {256, 264, 264, 265, 265, 265, 264, 262, 256},   /* RESONATE, SHIMMER */
     {256, 257, 260, 262, 264, 262, 252, 235, 256}, {256, 259, 253, 262, 261, 260, 259, 267, 256},   /* GRAINS, REPEAT */
 };
+static void sy_cham(uint32_t kind, uint32_t lv, int32_t *fxm, int32_t *mix, int32_t *rvb, int32_t *snd);
+static int32_t sy_est2[2][10];                   /* (stage 7) the second chamber's own small state, swapped in while it runs */
+static uint32_t sy_eph_2, sy_eph2_2;
+static uint8_t sy_efx2_was = EF_NONE;
+static void sy_cham_swap(void)
+{
+    uint32_t i, t;
+    for (i = 0; i < 20u; i++) { int32_t x = (&sy_est[0][0])[i]; (&sy_est[0][0])[i] = (&sy_est2[0][0])[i]; (&sy_est2[0][0])[i] = x; }
+    t = sy_eph; sy_eph = sy_eph_2; sy_eph_2 = t; t = sy_eph2; sy_eph2 = sy_eph2_2; sy_eph2_2 = t;
+}
 static void sy_efx_block(int32_t *fxm, int32_t *mix, int32_t *rvb, int32_t *snd)
 {
-    uint32_t kind = sy_efx, lv = sy_efx_lvl, i, c;
-    if (kind != sy_efx_was) {                    /* (another EFFECT: what the last one held let go of) */
-        for (c = 0; c < 2u; c++) { for (i = 0; i < SY_EDN; i++) sy_ed[c][i] = 0; for (i = 0; i < 10u; i++) sy_est[c][i] = 0; }
+    uint32_t kind = sy_efx, k2 = sy_efx2, i, c;
+    if (sy_efx_room(kind) & sy_efx_room(k2)) k2 = EF_NONE;   /* (never two on one memory: the second waits) */
+    if (kind != sy_efx_was || k2 != sy_efx2_was) {   /* (another EFFECT in either chamber: what they held let go of, every place reset) */
+        for (c = 0; c < 2u; c++) { for (i = 0; i < SY_EDN; i++) sy_ed[c][i] = 0; for (i = 0; i < 10u; i++) sy_est[c][i] = sy_est2[c][i] = 0; }
         sy_edw = 0;                              /* (SHIMMER counts it on unmasked; FLANGE CHORUS TAPE write at it first) */
-        if (kind == EF_REPEAT || sy_efx_was == EF_REPEAT)   /* (REPEAT's catch, past the echo's half: gone) */
+        if (kind == EF_REPEAT || sy_efx_was == EF_REPEAT || k2 == EF_REPEAT || sy_efx2_was == EF_REPEAT)   /* (REPEAT's catch, past the echo's half: gone) */
             for (i = SY_DLN / 2u; i < SY_DLN; i++) sy_dl[i] = 0;
-        sy_efx_was = (uint8_t)kind;
 #ifdef DINGHY_HOST
-        printf("%6u ms  sound: the song's effect now %u\n", fm1_ms, (unsigned)kind);
+        if (k2 != sy_efx2_was) printf("%6u ms  sound: the song's second chamber now %u\n", fm1_ms, (unsigned)k2);
+        if (kind != sy_efx_was) printf("%6u ms  sound: the song's effect now %u\n", fm1_ms, (unsigned)kind);
 #endif
+        sy_efx_was = (uint8_t)kind; sy_efx2_was = (uint8_t)k2;
     }
+    if (k2 == EF_NONE) { sy_cham(kind, sy_efx_lvl, fxm, mix, rvb, snd); return; }   /* (one chamber: as it always was) */
+    {
+        int32_t mid[64];
+        for (i = 0; i < 64u; i++) mid[i] = 0;
+        sy_cham(kind, sy_efx_lvl, fxm, mid, rvb, snd);   /* chamber 1 into chamber 2 */
+        sy_cham_swap(); sy_cham(k2, sy_efx2_lvl, mid, mix, rvb, snd); sy_cham_swap();
+    }
+}
+static void sy_cham(uint32_t kind, uint32_t lv, int32_t *fxm, int32_t *mix, int32_t *rvb, int32_t *snd)
+{
+    uint32_t i, c;
     if (lv >= 8u || kind == EF_NONE || kind == EF_PINGPONG) { sy_efx_kind(kind, fxm, mix, rvb, snd); return; }   /* (as it was;
                                                     PING-PONG's level is the echo's, below) */
     if (!lv) { for (i = 0; i < 64u; i++) mix[i] += fxm[i]; return; }   /* (0: the notes straight on) */
@@ -764,7 +799,7 @@ static void arcave_audio(int32_t *out, uint32_t n)
             sy_voice_t *o = &sy_v[v];
             uint32_t ph, inc, pw = 0x80000000u, tk0 = 0, tk1 = 0, tk2 = 0, mi[6];
             int32_t *mx = o->bus ? fxm : mix;
-            int32_t a, gl, gr, sd, rs, dr, ff = 0, fq = 0, flp = 0, fbp = 0, mvl = 0, sqdc = 0, mv = 0;
+            int32_t a, gl, gr, sd, rs, dr, ff = 0, fq = 0, flp = 0, fbp = 0, mvl = 0, sqdc = 0, mv = 0, fgl = 0, fgr = 0;
             if (!o->on) continue;
             if (o->stage == 0u) { o->amp += o->att; if (o->amp >= o->vol) { o->amp = o->vol; o->stage = o->hid ? 3u : 1u; } }
             else if (o->stage == 1u) { o->amp = (int32_t)(((int64_t)o->amp * o->dec) >> 16); if (o->amp < 2048) { o->on = 0; continue; } }
@@ -791,6 +826,9 @@ static void arcave_audio(int32_t *out, uint32_t n)
                 fq = o->fq; flp = o->lp; fbp = o->bp;
             }
             ph = o->ph; inc = o->inc; a = o->amp >> 8; gl = o->gl; gr = o->gr; sd = o->send; rs = o->rs; dr = o->dr;
+            if (o->bus && o->bus < 8u) {         /* (stage 7) a send of some eighths: that much to the chambers, the rest straight on */
+                fgl = (gl * o->bus) >> 3; fgr = (gr * o->bus) >> 3; gl -= fgl; gr -= fgr; mx = mix;
+            }
             if (mv) {
                 if (o->vib) inc = (uint32_t)((int64_t)inc + (((int64_t)inc * (((int64_t)o->vib * mvl * 38789) >> 15)) >> 26));
                 if (o->trem) a -= (int32_t)(((int64_t)a * o->trem * (mvl + (o->mg >> 1))) >> 24);   /* (down by trem at the wave's crest) */
@@ -953,6 +991,7 @@ static void arcave_audio(int32_t *out, uint32_t n)
                 s = (s * a) >> 15;
                 mx[2u * i] += (s * gl) >> 8;
                 mx[2u * i + 1u] += (s * gr) >> 8;
+                if (fgl | fgr) { fxm[2u * i] += (s * fgl) >> 8; fxm[2u * i + 1u] += (s * fgr) >> 8; }
                 snd[i] += (s * sd) >> 8;
                 rvb[i] += (s * rs) >> 8;
             }
@@ -1001,10 +1040,11 @@ static void arcave_audio(int32_t *out, uint32_t n)
             sy_dllp += ((o - sy_dllp) * 13000) >> 15;
             sy_dl[sy_dlw] = (int16_t)iclamp(in_ + ((sy_dllp * sy_echo_fb) >> 8), -32000, 32000);
             if (++sy_dlw >= sy_echo_len) sy_dlw = 0;
-            if (sy_efx == EF_PINGPONG) {         /* PING-PONG: the echo left, and at half its time right: side to side */
+            if (sy_efx == EF_PINGPONG || (sy_efx2 == EF_PINGPONG && !(sy_efx_room(sy_efx) & 2u))) {         /* PING-PONG: the echo left, and at half its time right: side to side */
                 int32_t h = sy_dl[(sy_dlw + sy_echo_len - sy_echo_len / 2u) % sy_echo_len], r;
                 sy_dllp2 += ((h - sy_dllp2) * 13000) >> 15;
-                r = sy_efx_lvl >= 8u ? sy_dllp2 : sy_dllp + (((sy_dllp2 - sy_dllp) * (int32_t)SY_EL_W[sy_efx_lvl]) >> 8);   /* (its
+                uint32_t pl = sy_efx == EF_PINGPONG ? sy_efx_lvl : sy_efx2_lvl;
+                r = pl >= 8u ? sy_dllp2 : sy_dllp + (((sy_dllp2 - sy_dllp) * (int32_t)SY_EL_W[pl]) >> 8);   /* (its
                                                     level: the right side from the echo itself over to its half) */
                 mix[2u * i] += sy_dllp; mix[2u * i + 1u] += r;
                 mix[2u * i + 2u] += sy_dllp; mix[2u * i + 3u] += r;
@@ -1039,9 +1079,14 @@ static void arcave_audio(int32_t *out, uint32_t n)
         {   /* a soft knee before the platform's clip, then the limiter: when a block would still go past SY_LIM_AT (many
                notes held at once), the whole block is turned down to fit, and the level comes back slowly after (about
                a second from half). Below it nothing is touched, so what never reached it sounds exactly as before */
-            int32_t pk = 0, g;
+            int32_t pk = 0, g, dg = 256 + (int32_t)sy_mix_drive * 64;
             for (i = 0; i < 64u; i++) {
                 int32_t s = mix[i];
+                if (sy_mix_drive) {              /* (stage 7) the whole song's drive: louder into a soft round clip, then on as before */
+                    int32_t as;
+                    s = iclamp((s * dg) >> 8, -65000, 65000); as = s < 0 ? -s : s;
+                    s -= (int32_t)(((int64_t)s * as) >> 18);   /* (a quarter off at the top: rounder, never folding back) */
+                }
                 if (s > 20000) s = 20000 + ((s - 20000) >> 2);
                 else if (s < -20000) s = -20000 + ((s + 20000) >> 2);
                 mix[i] = s;

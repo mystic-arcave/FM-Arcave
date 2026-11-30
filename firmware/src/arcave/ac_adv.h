@@ -264,6 +264,7 @@ static void av_from_take(void)
  * keys played). held: a note held until let go (else it rings out over its SOUND's length). tn: the note's own TONE
  * 0-14 (where the SOUND's TONE sweep ends; the KIT: the hit's TONE), 15 the track's. Returns its handle */
 static const uint16_t AV_ATT[9] = {1, 5, 10, 20, 40, 80, 160, 320, 640}, AV_REL[9] = {20, 60, 120, 200, 300, 450, 700, 1000, 1500};   /* ms */
+static int av_cham_on(void) { return (av.head[4] && av.head[4] < EF_N && av.head[5]) || (av.head[6] && av.head[6] < EF_N && av.head[7]); }   /* (a chamber has an EFFECT) */
 static uint32_t av_voice(uint32_t t, int32_t note, uint32_t vel, int irq, int held, uint32_t tn)
 {
     uint32_t vol, h, plvl = (uint32_t)imin(av.lvl[t], 15), pan = av.pan[t];
@@ -287,7 +288,7 @@ static uint32_t av_voice(uint32_t t, int32_t note, uint32_t vel, int irq, int he
             int32_t vb = mv == 1u ? (int32_t)ma * 6 : 0, tr = mv == 2u ? (int32_t)ma * 28 : 0, fl = mv == 3u ? (int32_t)ma * 5 : 0, pw = mv == 4u ? (int32_t)ma * 28 : 0;
             if (irq) sy_move(mv == 3u ? 30 : 55, 0, vb, tr, fl, pw); else sfx_move(mv == 3u ? 30 : 55, 0, vb, tr, fl, pw);
         }
-        if (av.set[t][6] && av.head[4]) { if (irq) sy_bus(); else sfx_bus(); }   /* (to chamber 1) */
+        if (av.set[t][6] && av_cham_on()) { if (irq) sy_bus_n(av.set[t][6]); else sfx_bus_n(av.set[t][6]); }   /* (TO THE CHAMBERS: that many eighths) */
         if (irq) h = sy_now_hold(note, w, vol, att, held ? 700 : TK_SND[sn].dur, held ? 140 : 0, held ? AV_REL[imin(av.set[t][12], 8)] : 120, TV_SEND[e], 0, pn, TV_RSND[r], TV_DRV[d]);
         else h = sfx_hold(note, w, vol, att, held ? 700 : TK_SND[sn].dur, held ? 140 : 0, held ? AV_REL[imin(av.set[t][12], 8)] : 120, TV_SEND[e], 0, pn, TV_RSND[r], TV_DRV[d]);
         return h;
@@ -301,7 +302,7 @@ static uint32_t av_voice(uint32_t t, int32_t note, uint32_t vel, int irq, int he
         vol = (uint32_t)AV_MAT_VOL[mat] * imin(hl, 8) / 8u * plvl / 12u * vel / 100u * TV_DVOL[dk] / 3000u;
         pn = ((int32_t)(k[6] >> 4) - 8) * 10 + ((int32_t)pan - 8) * 6;
         if (AV_MAT_WAVE[mat] >= W_FM) { if (irq) sy_tone(tone * 17, tone * 17, 0, mat == 1u ? 37 : 23); else sfx_tone(tone * 17, tone * 17, 0, mat == 1u ? 37 : 23); }
-        if (av.set[0][6] && av.head[4]) { if (irq) sy_bus(); else sfx_bus(); }
+        if (av.set[0][6] && av_cham_on()) { if (irq) sy_bus_n(av.set[0][6]); else sfx_bus_n(av.set[0][6]); }
         if (irq) { sy_sweep_irq = (uint16_t)sweep; h = sy_now_hold(p, AV_MAT_WAVE[mat], vol, 1, len, 0, 40, TV_SEND[e], (int32_t)(int8_t)k[2], pn, TV_RSND[r], TV_DRV[dk]); }
         else h = sfx_hold_fx(p, 0, AV_MAT_WAVE[mat], vol, 1, len, 0, 40, TV_SEND[e], (int32_t)(int8_t)k[2], pn, sweep, TV_RSND[r], TV_DRV[dk]);
         if (br) {                                /* (breath: a layer of noise under it) */
@@ -432,9 +433,13 @@ __attribute__((noinline)) static void av_bus(int on)
         sy_echo_len = n; sy_echo_fb = FB[imin(av.head[9], 8)];
         sy_rv_fb = 214 + (int32_t)r * 10; sy_rv_hold = 4200 + (int32_t)r * 3000;
         sy_efx_lvl = (uint8_t)(av.head[5] ? imin(av.head[5], 8) : 8); sy_efx = (uint8_t)(av.head[4] < EF_N && av.head[5] ? av.head[4] : EF_NONE);
+        sy_efx2_lvl = (uint8_t)(av.head[7] ? imin(av.head[7], 8) : 8);   /* (stage 7) chamber 2, after chamber 1; the song's drive */
+        sy_efx2 = (uint8_t)(av.head[6] < EF_N && av.head[7] && !(sy_efx_room(av.head[6]) & sy_efx_room(sy_efx)) ? av.head[6] : EF_NONE);
+        sy_mix_drive = (uint8_t)imin(av.head[11], 8);
         av_bus_on = 1;
     } else if (av_bus_on) {
         sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_rv_fb = 214; sy_rv_hold = 4200; sy_efx = EF_NONE; sy_efx_lvl = 8;
+        sy_efx2 = EF_NONE; sy_efx2_lvl = 8; sy_mix_drive = 0;
         av_bus_on = 0;
     }
 }
@@ -551,8 +556,8 @@ __attribute__((noinline)) static void cards_draw(void)
 static struct {
     int32_t t, msg_t, rec_hold, count, chord_t, say_t;
     uint8_t step, hit, cbar, cstep, edit_used;
-    uint8_t tab, row, krow, kask, kq, srow;                /* (stage 3) 0 THE STEPS, 1 VOICE (the KIT: THE KIT), 2 MIX; the row in hand on VOICE, on THE
-                                                    KIT; asking before another ready kit is loaded (1 + which), and why (1: a rhythm suits it); (stage 5) 5 RHYTHMS, 6 SONG and its row; (stage 6) 7 THE BARS */   /* (stage 2) the step in hand; the KIT's hit in hand; a chord's step; EDIT held turned something */
+    uint8_t tab, row, krow, kask, kq, srow, crow, cout;                /* (stage 3) 0 THE STEPS, 1 VOICE (the KIT: THE KIT), 2 MIX; the row in hand on VOICE, on THE
+                                                    KIT; asking before another ready kit is loaded (1 + which), and why (1: a rhythm suits it); (stage 5) 5 RHYTHMS, 6 SONG and its row; (stage 6) 7 THE BARS; (stage 7) 8 CHAMBERS, its row, the EFFECT a message names */   /* (stage 2) the step in hand; the KIT's hit in hand; a chord's step; EDIT held turned something */
     char say[40];                                /* what a knob just set, over the strip */
     uint16_t msg;                                /* (a text's number: they are past 255) */
     uint8_t trk, bar, rec, ask, opened, sel_used, dirty, play_up;   /* (play_up: the PLAY that opened it, let go here: not a start) */   /* the track in hand; the bar in hand; recording; the message;
@@ -778,6 +783,7 @@ static void eu_clear_bars(int32_t hit);
 static void av_set_bar(int32_t steps, int32_t unit);
 #ifdef DINGHY_HOST
 static void rh_test(void);
+static void av_pairs_test(void);
 #endif
 static uint32_t eu_rnd(void) { eu.seed ^= eu.seed << 13; eu.seed ^= eu.seed >> 17; eu.seed ^= eu.seed << 5; return eu.seed; }
 /* the even spreading: k hits in n steps, turned; LOOSE moves some a step off their places, never more or fewer */
@@ -954,18 +960,75 @@ static void adv_mix_knob(uint32_t kn, int32_t d) /* MIX, KNOB 1-4: the track in 
     printf("%6u ms  adv: track %u level %d pan %u echo %u reverb %u\n", fm1_ms, (unsigned)t, (int)(((int32_t)av.lvl[t] * 2 + 2) / 3), (unsigned)av.pan[t], (unsigned)av.set[t][0], (unsigned)av.set[t][1]);
 #endif
 }
+/* ---- (stage 7) CHAMBERS: after the mix. The track in hand's send to them; two chambers in a row, each an EFFECT and its
+ * level; the echo's time and how much comes back; the reverb's size; the whole song's drive. An EFFECT the other chamber
+ * rules out (the same memory) is stepped over, and the line says why */
+#define AV_CROWS 9
+static const uint8_t AV_ECHO_T[6] = {1, 2, 3, 4, 6, 8};
+static void adv_cham_pick(uint32_t ch, int32_t d)   /* chamber ch (0, 1): the next EFFECT the other one leaves room for */
+{
+    uint32_t other = av.head[ch ? 4 : 6] < EF_N && av.head[ch ? 5 : 7] ? av.head[ch ? 4 : 6] : EF_NONE, oroom = sy_efx_room(other);
+    int32_t k = av.head[ch ? 6 : 4], out = -1;
+    do {
+        k += d > 0 ? 1 : -1;
+        if (k < 0 || k >= EF_N) return;
+        if (sy_efx_room((uint32_t)k) & oroom) out = k; else break;
+    } while (1);
+    av.head[ch ? 6 : 4] = (uint8_t)k;
+    if (k && !av.head[ch ? 7 : 5]) av.head[ch ? 7 : 5] = 8;   /* (picked: at its full level, as an EFFECT always was) */
+    adv.dirty = 1;
+    if (out >= 0) { uint32_t r = sy_efx_room((uint32_t)out) & oroom; adv.cout = (uint8_t)out; adv_msg(r & 1u ? T_AV_OUT0 : r & 2u ? T_AV_OUT1 : T_AV_OUT2); }
+    else if (k == EF_PINGPONG || k == EF_REPEAT) {   /* (they work through the echo: a track must send to it) */
+        uint32_t t, e = 0;
+        for (t = 0; t < AV_NT; t++) e |= av.set[t][0] && av.set[t][6];
+        if (!e) { adv.cout = (uint8_t)k; adv_msg(T_AV_NEEDECHO); }
+    }
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: chamber %u: %s%s\n", fm1_ms, (unsigned)ch + 1u, TK_EFX_NAME[k], out >= 0 ? " (stepped over one the other chamber rules out)" : "");
+#endif
+}
+static void adv_cham_set(uint32_t r, int32_t d)  /* CHAMBERS: row r moved d */
+{
+    uint8_t *h = av.head;
+    d = d > 0 ? 1 : d < 0 ? -1 : 0;
+    if (!d) return;
+    if (r == 0u) av.set[adv.trk][6] = (uint8_t)iclamp(av.set[adv.trk][6] + d, 0, 8);
+    else if (r == 1u || r == 3u) { adv_cham_pick(r == 3u, d); return; }
+    else if (r == 2u || r == 4u) h[r == 2u ? 5 : 7] = (uint8_t)iclamp(h[r == 2u ? 5 : 7] + d, 0, 8);
+    else if (r == 5u) { int32_t i = 0; while (i < 5 && AV_ECHO_T[i] < (h[8] ? h[8] : 3)) i++; h[8] = AV_ECHO_T[iclamp(i + d, 0, 5)]; }
+    else if (r == 6u) h[9] = (uint8_t)iclamp(h[9] + d, 0, 8);
+    else if (r == 7u) h[10] = (uint8_t)iclamp(h[10] + d, 0, 3);
+    else h[11] = (uint8_t)iclamp(h[11] + d, 0, 8);
+    adv.dirty = 1; snd_ui(72 + (int32_t)r * 2 + (d > 0 ? 3 : 0));
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: chambers: send %u (track %u), 1 %s %u, 2 %s %u, echo %u/16 back %u, reverb %u, drive %u\n", fm1_ms, av.set[adv.trk][6], (unsigned)adv.trk,
+           TK_EFX_NAME[h[4] % EF_N], h[5], TK_EFX_NAME[h[6] % EF_N], h[7], h[8], h[9], h[10], h[11]);
+#endif
+}
+static void av_cval(uint32_t r, char *v)         /* a CHAMBERS row's value as words */
+{
+    const uint8_t *h = av.head;
+    if (r == 1u || r == 3u) { const char *n = TK_EFX_NAME[h[r == 1u ? 4 : 6] % EF_N]; while ((*v++ = *n++) != 0) { } return; }
+    av_num(v, r == 0u ? av.set[adv.trk][6] : r == 2u ? h[5] : r == 4u ? h[7] : r == 5u ? (h[8] ? h[8] : 3) : r == 6u ? h[9] : r == 7u ? h[10] + 1u : h[11], 0);
+    if (r == 5u) { while (*v) v++; v[0] = '/'; v[1] = '1'; v[2] = '6'; v[3] = 0; }
+}
 __attribute__((noinline)) static void adv_tab_tick(void)   /* the encoders and keys on a tab (PLAY, REC, HOME are the dish's) */
 {
     uint32_t k;
     if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP) && adv.tab == 1u && adv.trk) {   /* OCT on VOICE: the track */
         adv.trk = (uint8_t)iclamp(adv.trk + (BDOWN(BTN_OCT_UP) ? 1 : -1), 1, AV_NT - 1); snd_ui(72 + adv.trk * 2);
     }
-    if (in.enc[ENC_SELECT]) {                    /* the tabs: VOICE, MIX, SONG (CHAMBERS: stage 7) */
-        static const uint8_t TO[3] = {1, 2, 6};
-        int32_t ix = adv.tab == 1u ? 0 : adv.tab == 2u ? 1 : 2;
-        ix = iclamp(ix + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, 2); adv.tab = TO[ix]; snd_ui(76 + ix * 3);
+    if (in.enc[ENC_SELECT]) {                    /* the tabs: VOICE, MIX, CHAMBERS, SONG */
+        static const uint8_t TO[4] = {1, 2, 8, 6};
+        int32_t ix = adv.tab == 1u ? 0 : adv.tab == 2u ? 1 : adv.tab == 8u ? 2 : 3;
+        ix = iclamp(ix + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, 3); adv.tab = TO[ix]; snd_ui(76 + ix * 3);
     }
-    if (adv.tab == 6u) {                         /* (stage 5) SONG: the bar's steps, what a step is, what recording snaps to */
+    if (adv.tab == 8u) {                         /* (stage 7) CHAMBERS: ALGORITHM rows, PRESETS the value, KNOB 1 the level of the chamber in hand, OCT the track */
+        if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP)) { adv.trk = (uint8_t)iclamp(adv.trk + (BDOWN(BTN_OCT_UP) ? 1 : -1), 0, AV_NT - 1); snd_ui(72 + adv.trk * 2); }
+        if (in.enc[ENC_ALGORITHM]) adv.crow = (uint8_t)iclamp(adv.crow + in.enc[ENC_ALGORITHM], 0, AV_CROWS - 1);
+        if (in.enc[ENC_PRESETS]) adv_cham_set(adv.crow, in.enc[ENC_PRESETS]);
+        if (in.enc[ENC_KNOB1]) adv_cham_set(adv.crow == 1u || adv.crow == 2u ? 2u : adv.crow == 3u || adv.crow == 4u ? 4u : adv.crow, in.enc[ENC_KNOB1]);
+    } else if (adv.tab == 6u) {                         /* (stage 5) SONG: the bar's steps, what a step is, what recording snaps to */
         int32_t d = in.enc[ENC_PRESETS] > 0 ? 1 : in.enc[ENC_PRESETS] < 0 ? -1 : 0;
         if (in.enc[ENC_ALGORITHM]) adv.srow = (uint8_t)iclamp(adv.srow + in.enc[ENC_ALGORITHM], 0, 2);
         if (d && adv.srow == 0u) av_set_bar((int32_t)av_nsteps() + d, av.head[14]);
@@ -1016,6 +1079,7 @@ __attribute__((noinline)) static void adv_open(int from)
                av.set[i][2], av.set[i][6], av.lvl[i], av.pan[i], av.set[i][0], av.set[i][1], av.mute >> i & 1u ? ", muted" : "");
     printf("%6u ms  adv: the KIT: %s%s\n", fm1_ms, AV_KIT_NAME[av.set[0][15] % AV_KITS], av_kit_changed() ? ", changed" : "");
     if (getenv("RHYTEST")) rh_test();
+    if (getenv("EFXPAIRS")) av_pairs_test();
     if (getenv("EUTEST")) {                      /* (tests/adv_euclid.py) every HITS in STEPS 2 to 32, and LOOSE's count */
         uint32_t n, k, l, b;
         for (n = 2; n <= 32u; n++) for (k = 0; k <= n; k++) {
@@ -1462,6 +1526,33 @@ static void rh_tick(void)                        /* RHYTHMS (adv.tab 5): ALGORIT
     }
 }
 #ifdef DINGHY_HOST
+/* (tests: EFXPAIRS, built with SAN=1) every pair of EFFECTs the two chambers allow, in either order and at two levels each,
+   sounding with notes sent whole and in part, one after another (so every change from one to the next is made too): the
+   host's address check stops the run at any write outside sy_ed, sy_dl, sy_rv or anything else */
+static void av_pairs_test(void)
+{
+    static int32_t buf[2 * 256];
+    uint32_t a, b, n = 0, ruled = 0, k, j;
+    int32_t pk = 0;
+    sy_echo_len = SY_DLN / 2u; sy_echo_fb = 160; sy_mix_drive = 4;
+    for (a = 0; a < EF_N; a++) for (b = 0; b < EF_N; b++) {
+        if (sy_efx_room(a) & sy_efx_room(b)) { ruled++; continue; }
+        for (k = 0; k < 2u; k++) {
+            sy_efx = (uint8_t)a; sy_efx_lvl = (uint8_t)(k ? 5 : 8); sy_efx2 = (uint8_t)b; sy_efx2_lvl = (uint8_t)(k ? 3 : 8);
+            sfx_bus_n(8); sfx(48 + (int32_t)(n % 24u), 0, 200, W_SAW, 6000, 2, 120);
+            sfx_bus_n(3); sfx(60 + (int32_t)(n % 12u), 0, 150, W_SQUARE, 4000, 2, 0);
+            for (j = 0; j < 12u; j++) {
+                uint32_t i;
+                for (i = 0; i < 2u * 256u; i++) buf[i] = 0;
+                arcave_audio(buf, 256);
+                for (i = 0; i < 2u * 256u; i++) if (iabs(buf[i]) > pk) pk = iabs(buf[i]);
+            }
+        }
+        n++;
+    }
+    sy_efx = EF_NONE; sy_efx2 = EF_NONE; sy_efx_lvl = sy_efx2_lvl = 8; sy_mix_drive = 0;
+    printf("efx pairs: %u pairs sounded in order (%u ruled out), peak %d\n", (unsigned)n, (unsigned)ruled, (int)pk);
+}
 static void rh_test(void)                        /* (tests/adv_rhythms.py) every rhythm laid in its own bar, on the KIT and on track 1 */
 {
     uint32_t g, i, t;
@@ -1567,6 +1658,12 @@ __attribute__((noinline)) static int adv_tick(int32_t dt)
         adv.tab = (uint8_t)(adv.tab >= 3u && adv.tab <= 5u ? 0u : adv.tab == 7u ? 5u : 7u); snd_ui(adv.tab ? 84 : 76);
 #ifdef DINGHY_HOST
         printf("%6u ms  adv: %s\n", fm1_ms, adv.tab == 7u ? "THE BARS" : adv.tab ? "RHYTHMS" : "THE STEPS");
+#endif
+    }
+    if (BDOWN(BTN_FX) && !adv.rec) {             /* (stage 7) FX: the tabs, at CHAMBERS (again: back to the dish) */
+        adv.tab = (uint8_t)(adv.tab == 8u ? 0u : 8u); snd_ui(adv.tab ? 84 : 76);
+#ifdef DINGHY_HOST
+        printf("%6u ms  adv: %s\n", fm1_ms, adv.tab ? "CHAMBERS" : "THE STEPS");
 #endif
     }
     if (BDOWN(BTN_SEL)) adv.sel_used = 0;
@@ -1708,17 +1805,36 @@ __attribute__((noinline)) static void adv_tab_draw(void)
     AC_SIDES();
     gclear(th->bg);
     {   /* the tabs along the top */
-        static const uint16_t TB[3] = {T_AV_VOICE, T_AV_MIX, T_AV_SONG};
-        for (i = 0; i < 3; i++) {
+        static const uint16_t TB[4] = {T_AV_VOICE, T_AV_MIX, T_AV_CHAMBERS, T_AV_SONG};
+        static const uint8_t TN[4] = {1, 2, 8, 6};
+        for (i = 0; i < 4; i++) {
             const char *n = TR(i == 0 && !t ? T_AV_THEKIT : TB[i]);
-            int32_t w = 8 + gtextw(n, 1), on = adv.tab == (i < 2 ? (uint32_t)i + 1u : 6u);
+            int32_t w = 8 + gtextw(n, 1), on = adv.tab == TN[i];
             if (on) grect(x, 3, w, 13, th->panel);
             gbox(x, 3, w, 13, on ? th->text : th->rim);
             gtext(x + 4, 6, n, on ? th->text : th->mute, 1);
             x += w + 4;
         }
     }
-    if (adv.tab == 6u) {                         /* (stage 5) SONG: the bar (its steps round a little ring), what recording snaps to */
+    if (adv.tab == 8u) {                         /* (stage 7) CHAMBERS: its rows, the chambers drawn in a row */
+        gtextr(236, 6, t ? TK_SND_NAME[av.set[t][4] % TAKE_SND_N] : "KIT", c, 1);
+        static const uint16_t CR[AV_CROWS] = {T_AV_TOCH, T_AV_CH1, T_AV_CHLV, T_AV_CH2, T_AV_CHLV, T_AV_ECHOT, T_AV_ECHOB, T_AV_RVSIZE, T_AV_SDRIVE};
+        for (i = 0; i < AV_CROWS; i++) {
+            uint32_t r = (uint32_t)i, on = r == adv.crow;
+            char v[24];
+            y = 22 + i * 15 + (i >= 1 ? 4 : 0) + (i >= 5 ? 4 : 0);
+            if (on) { grect(4, y - 3, 232, 14, th->panel); gbox(4, y - 3, 232, 14, th->rim); }
+            gtext(r == 2u || r == 4u ? 22 : 10, y, TR(CR[r]), on ? th->text : th->mute, 1);
+            av_cval(r, v);
+            gtextr(r == 1u || r == 3u ? 230 : 150, y, v, on ? c : th->text, 1);
+            if (r == 0u) avt_bar(158, y, 72, av.set[t][6], 8, c);
+            else if (r == 2u || r == 4u || r == 6u || r == 8u) avt_bar(158, y, 72, av.head[r == 2u ? 5 : r == 4u ? 7 : r == 6u ? 9 : 11], 8, c);
+            else if (r == 7u) avt_bar(158, y, 72, av.head[10] + 1u, 4, c);
+        }
+        if (adv.msg_t > 0) { char m[64]; av_fill(m, sizeof m, TR(adv.msg), 0, TK_EFX_NAME[adv.cout % EF_N]); gfoot(186, m, th->caps[0], th->bg, 1); }
+        fy = gfoot(238, TR(T_AV_CFOOT2), th->mute, th->bg, a);
+        gfoot(fy - 2, TR(T_AV_CFOOT), th->pad, th->bg, a);
+    } else if (adv.tab == 6u) {                  /* (stage 5) SONG: the bar (its steps round a little ring), what recording snaps to */
         static const uint16_t SR[3] = {T_AV_BARSTEPS, T_AV_STEPIS, T_AV_SNAP};
         uint32_t ns = av_nsteps();
         for (i = 0; i < 3; i++) {

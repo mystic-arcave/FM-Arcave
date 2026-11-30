@@ -667,32 +667,34 @@ static void ac_test_hold(uint32_t now)
         if (step == 9u && now >= 10500u) { uint32_t i; for (i = 0; i < 5u; i++) sfx_release(h5[i]); step = 10; }
         return;
     }
-    if (AC_TEST_HOLD == 8 || AC_TEST_HOLD == 9) {   /* (F8 stage 0) the EFFECT's level: each EFFECT at levels 0 to 8 in turn, the
+    if (AC_TEST_HOLD >= 8 && AC_TEST_HOLD <= 11) {   /* (F8 stage 0) the EFFECT's level: each EFFECT at levels 0 to 8 in turn, the
                                                     note as HOLD 6 plays it; 3.5 s apart, held 3 s (REPEAT 5 s apart, held
                                                     4.5 s; PING-PONG 2.5 s apart, a short note). Level 0 is the note without
                                                     it, in the same place. From 1 s: the eleven, 31.5 s each; REPEAT from
                                                     348.5 s; PING-PONG from 397.5 s (tests/efx_level.py). 9: the same, the
                                                     EFFECTs and echo set the same, no notes (what the difference is taken
-                                                    with: the title's own echo the same in both) */
+                                                    with: the title's own echo the same in both). (F8 stage 7) 10 and 11:
+                                                    the same with each EFFECT in the second chamber, the first empty */
         static const uint8_t ORD[13] = {EF_FLANGE, EF_CHORUS, EF_PHASER, EF_TAPE, EF_CRUSH, EF_SWEEP, EF_PUMP, EF_VAST,
                                         EF_RESON, EF_GRAINS, EF_SHIMMER, EF_REPEAT, EF_PINGPONG};
         static uint32_t he;
+        volatile uint8_t *ek = AC_TEST_HOLD >= 10 ? &sy_efx2 : &sy_efx, *el = AC_TEST_HOLD >= 10 ? &sy_efx2_lvl : &sy_efx_lvl;
         uint32_t e = step / 18u, l = step / 2u % 9u, k, sp, at;
         if (e >= 13u) return;
         k = ORD[e];
         sp = k == EF_REPEAT ? 5000u : k == EF_PINGPONG ? 2500u : 3500u;
         at = (e < 11u ? 1000u + e * 31500u : e == 11u ? 348500u : 397500u) + l * sp;
         if (step & 1u) at += k == EF_REPEAT ? 4500u : k == EF_PINGPONG ? 1000u : 3000u;
-        if (e == 12u && step == 216u && now >= 395000u && sy_efx != EF_PINGPONG) {   /* (PING-PONG's echo settled first) */
-            sy_efx = EF_PINGPONG; sy_efx_lvl = 0; sy_echo_len = SY_DLN;
+        if (e == 12u && step == 216u && now >= 395000u && *ek != EF_PINGPONG) {   /* (PING-PONG's echo settled first) */
+            *ek = EF_PINGPONG; *el = 0; sy_echo_len = SY_DLN;
         }
         if (now >= at) {
             if (step & 1u) { if (he) sfx_release(he); he = 0; }
             else {
-                sy_efx = (uint8_t)k; sy_efx_lvl = (uint8_t)l;
+                *ek = (uint8_t)k; *el = (uint8_t)l;
                 if (k == EF_REPEAT) sy_echo_len = SY_DLN / 2u;
-                if (k == EF_PINGPONG) { sy_echo_len = SY_DLN; if (AC_TEST_HOLD == 8) { sfx_bus(); sfx(60, 0, 120, W_SINE, 9000, 2, 255); } }
-                else if (AC_TEST_HOLD == 8) {
+                if (k == EF_PINGPONG) { sy_echo_len = SY_DLN; if (AC_TEST_HOLD == 8 || AC_TEST_HOLD == 10) { sfx_bus(); sfx(60, 0, 120, W_SINE, 9000, 2, 255); } }
+                else if (AC_TEST_HOLD == 8 || AC_TEST_HOLD == 10) {
                     int32_t nt = k == EF_TAPE || k == EF_SHIMMER ? 69 : k == EF_GRAINS ? 64 : k == EF_RESON ? 55 : 48;
                     uint32_t wv = k == EF_TAPE || k == EF_SHIMMER || k == EF_GRAINS ? W_SINE : k == EF_REPEAT ? W_NOISE : W_SAW;
                     sfx_bus(); he = sfx_hold(nt, wv, 9000, 5, 50, 255, 60, 0, 0, 0, 0, 0);

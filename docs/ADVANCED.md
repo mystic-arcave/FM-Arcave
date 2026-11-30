@@ -817,6 +817,28 @@ OF THIS TRACK ARE IN USE`); a pattern no bar names any more keeps its notes and 
 rest through A to P. Tested: a note added to pattern A from bar 3 is heard in bars 1, 2 and 3; the copies; kept and read
 back byte for byte. Not yet on an FM-1.
 
+**Stage 7 is built** (2026-11-30; `tests/adv_test.sh` EFXPAIRS and advcham, `tests/efx_test.sh` HOLD=10/11): image 555,236 B (+592, 26,328 free), RAM 93,028 B (+80).
+FX opens the tabs at CHAMBERS (VOICE, MIX, CHAMBERS, SONG): TO THE CHAMBERS (the track in hand's send, OCT the track),
+CHAMBER 1 and ITS LEVEL, CHAMBER 2 and ITS LEVEL, ECHO TIME (1, 2, 3, 4, 6 or 8 sixteenths), ECHO COMES BACK, REVERB SIZE
+(1-4), THE WHOLE SONG'S DRIVE; ALGORITHM the rows, PRESETS the value, KNOB 1 the level of the chamber in hand. The
+engine (`ac_synth.h`): chamber 1's sound goes into chamber 2 (`sy_efx2`, `sy_efx2_lvl`); with chamber 2 empty nothing
+differs from before, byte for byte. Each chamber keeps its own copy of the EFFECTs' small state (`sy_est`, the two slow
+waves), which the table above did not list: PHASER, SWEEP, CRUSH, TAPE and GRAINS keep theirs in it, so without the copy
+two of them would have fought over it. A change in either chamber empties the short delay and resets every place, as
+the stress test's fix did for one; a pair on one memory is never set (the engine also refuses it, chamber 2 waiting).
+Tested: all 168 ordered pairs the rule allows (the 13 EFFECTs and none, at levels 8/8 and 5/3, one after another so
+every change between them is made), sounding with notes sent whole and in part, in a host build with the address and
+undefined-behaviour checks: nothing out of bounds (an unmasked write place, put in on purpose, is caught at once); each
+EFFECT at every level in chamber 2 measures as in chamber 1 (`tests/efx_level.py`). The builder's own choices, open to
+change: **the send is in eighths**: that much of the track to the chambers and the rest straight on (8, as a new song
+has, is exactly the old all-or-nothing send); an EFFECT that uses no shared memory may be in both chambers; the picker
+steps over what the other chamber rules out and the line names the last one stepped over; picking PING-PONG or REPEAT
+with no track sending to the echo says `PING-PONG NEEDS A TRACK'S ECHO SEND`; the drive is a gain of 1 + n/4 into a
+soft round clip, before the knee and limiter that were there; level 0 is no EFFECT (as stage 0 has it). **Not done in
+stage 7**: the sound load measured on the FM-1 and the limits set from it. It needs Ben's FM-1 running the stress-test
+firmware with an ADVANCED WORST CASE scenario added on the `stress-test` branch, which lives outside `main`; until then
+the song keeps 20 voices and no pair is barred for load. Not yet on an FM-1.
+
 **Room for the later stages**: the language cut frees nothing in the FM-1's image (the other languages are never in it:
 `ac_lang.h`), so it was not made. Ben chose instead (2026-11-30) "Smooth the course": the opening roll's and the race's
 land between every sixteenth pixel is worked out from a curve (commit 2382aa2), 24,080 B back.

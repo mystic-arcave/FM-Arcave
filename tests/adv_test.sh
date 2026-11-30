@@ -141,4 +141,16 @@ done
 ! grep -q 'adv: VOICE' $H/advbars.log || f "advbars: EDIT on THE BARS opened the tabs"
 ADVROUND=1 PROFIN=$H/advbars.prof AS=advround6 tests/run_arcave.sh advlook 4 14 > $H/advround6.log 2>&1
 grep -q 'adv: round trip: 108 B read and written again, the same' $H/advround6.log || f "advbars' song read and written again: $(grep 'round trip' $H/advround6.log)"
+SAN=1 EFXPAIRS=1 AS=efxpairs tests/run_arcave.sh advlook 4 13 > $H/efxpairs.log 2>&1 || f "EFXPAIRS did not run"
+grep -q 'efx pairs: 168 pairs sounded in order (28 ruled out)' $H/efxpairs.log && ! grep -qE 'runtime error|AddressSanitizer' $H/efxpairs.log ||
+    f "the two chambers: a pair of EFFECTs wrote out of bounds or did not sound: $(grep -E 'efx pairs|runtime error|AddressSanitizer' $H/efxpairs.log | head -3)"
+rm -f $H/advcham.prof
+PROFIN=$H/advstep.prof PROFOUT=$H/advcham.prof tests/run_arcave.sh advcham 4 14 > $H/advcham.log 2>&1 || f "advcham did not run"
+for w in 'adv: CHAMBERS' 'adv: chamber 1: FLANGE' 'adv: says @ IS OUT: IT NEEDS THE SHORT DELAY'"'"'S ROOM' 'adv: chamber 2: PHASER (stepped over one the other chamber rules out)' \
+         'sound: the song'"'"'s second chamber now 3' 'adv: chambers: send 5 (track 1), 1 FLANGE 8, 2 PHASER 6, echo 4/16 back 5, reverb 3, drive 3' \
+         'adv: KEEP: kept as YOUR SONG (230 B, 7 notes, 2 bars)'; do
+    grep -qF "$w" $H/advcham.log || f "advcham: no \"$w\""
+done
+ADVROUND=1 PROFIN=$H/advcham.prof AS=advround7 tests/run_arcave.sh advlook 4 14 > $H/advround7.log 2>&1
+grep -q 'adv: round trip: 230 B read and written again, the same' $H/advround7.log || f "advcham's song read and written again: $(grep 'round trip' $H/advround7.log)"
 echo "adv_test: passed"

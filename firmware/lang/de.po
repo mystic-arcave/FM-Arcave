@@ -2149,6 +2149,70 @@ msgctxt "T_AV_BFOOT2"
 msgid "EDIT: OWN COPY  HELD: ONTO THE NEXT"
 msgstr "EDIT: EIGENE KOPIE  GEHALTEN: IN DEN NÄCHSTEN"
 
+msgctxt "T_AV_CHAMBERS"
+msgid "CHAMBERS"
+msgstr "KAMMERN"
+
+msgctxt "T_AV_TOCH"
+msgid "TO THE CHAMBERS"
+msgstr "IN DIE KAMMERN"
+
+msgctxt "T_AV_CH1"
+msgid "CHAMBER 1"
+msgstr "KAMMER 1"
+
+msgctxt "T_AV_CH2"
+msgid "CHAMBER 2"
+msgstr "KAMMER 2"
+
+msgctxt "T_AV_CHLV"
+msgid "ITS LEVEL"
+msgstr "IHR PEGEL"
+
+msgctxt "T_AV_ECHOT"
+msgid "ECHO TIME"
+msgstr "ECHOZEIT"
+
+msgctxt "T_AV_ECHOB"
+msgid "ECHO COMES BACK"
+msgstr "ECHO KOMMT ZURÜCK"
+
+msgctxt "T_AV_RVSIZE"
+msgid "REVERB SIZE"
+msgstr "HALLGRÖSSE"
+
+msgctxt "T_AV_SDRIVE"
+msgid "THE WHOLE SONG'S DRIVE"
+msgstr "ZERRE FÜR DEN GANZEN SONG"
+
+#. @ is the HOME button, drawn as a button. Keep it.
+msgctxt "T_AV_OUT0"
+msgid "@ IS OUT: IT NEEDS THE SHORT DELAY'S ROOM"
+msgstr "@ GEHT NICHT: ES BRAUCHT DEN PLATZ DES KURZEN DELAYS"
+
+#. @ is the HOME button, drawn as a button. Keep it.
+msgctxt "T_AV_OUT1"
+msgid "@ IS OUT: IT NEEDS THE ECHO'S ROOM"
+msgstr "@ GEHT NICHT: ES BRAUCHT DEN PLATZ DES ECHOS"
+
+#. @ is the HOME button, drawn as a button. Keep it.
+msgctxt "T_AV_OUT2"
+msgid "@ IS OUT: IT NEEDS THE REVERB'S ROOM"
+msgstr "@ GEHT NICHT: ES BRAUCHT DEN PLATZ DES HALLS"
+
+#. @ is the HOME button, drawn as a button. Keep it.
+msgctxt "T_AV_NEEDECHO"
+msgid "@ NEEDS A TRACK'S ECHO SEND"
+msgstr "@ BRAUCHT DEN ECHO-ANTEIL EINER SPUR"
+
+msgctxt "T_AV_CFOOT"
+msgid "ALGO: ROWS  PRESETS: VALUE  KNOB 1: LEVEL"
+msgstr "ALGO: ZEILEN  PRESETS: WERT  KNOB 1: PEGEL"
+
+msgctxt "T_AV_CFOOT2"
+msgid "SELECT: TABS  OCT: TRACK  FX: BACK"
+msgstr "SELECT: TABS  OCT: SPUR  FX: ZURÜCK"
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "KNOPF 1 SETZT DIE SCHALE IN DREHUNG, UND SIE DREHT WEITER. DER STEIN DARIN LIEGT LOSE."
