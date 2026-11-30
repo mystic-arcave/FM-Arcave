@@ -271,6 +271,7 @@ for (let t = 0; t < 6000; t += 50) { run(50); loud = Math.max(loud, rk(F, 1).pul
 if (!loud) fail("THE SPRING made no sound in six seconds");
 F.ex.web_enc(2, 2); run(200);
 if (rk(F, 1).k !== 6) fail("KNOB 1 did not turn THE SPRING's heat");
+if (F.ex.web_launcher_off) F.ex.web_launcher_off();   // (THE LAUNCHER test: REC onto the old loop only with it off)
 tap(F, 13); run(5000); tap(F, 13);
 const hits = F.ex.web_room_loop(1);
 if (!hits) fail("REC took none of THE SPRING's hits onto the loop");

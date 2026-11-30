@@ -522,7 +522,8 @@ static int mix_tick(int32_t dt)
     if (BDOWN(BTN_SAVE)) { room_keep(); rm_say("SAVED", "THE WHOLE ROOM"); snd_chime(0); }
     if (mx.arr) { arr_tick(dt, kn); return 0; }   /* THE STEPPING STONES have the buttons and knobs (O25) */
     if (BDOWN(BTN_EDIT)) { mx.menu = !mx.menu; snd_ui(mx.menu ? 79 : 67); }
-    {
+    if (lch_on()) { if (BDOWN(BTN_REC)) { rm_say("RECORDING IS IN", "ALL FOUR (HOME)"); snd_ui(64); } }   /* (THE LAUNCHER test) */
+    else {
         static int32_t rec_t;
         if (BDOWN(BTN_REC)) rec_t = 0;
         if (BHELD(BTN_REC)) { rec_t += dt; if (rec_t >= 900 && rec_t - dt < 900) { rm.loop_n = 0; rm.rec = 0; rm.arm = 0; rm_say("LOOP", "ALL OF IT WIPED"); snd_ui(55); rn_wipe_tx(RI_N); } }
@@ -1084,6 +1085,13 @@ static void fw_tick(int32_t dt)
     if (BDOWN(BTN_LFO) || BDOWN(BTN_ENV) || BDOWN(BTN_FX) || BDOWN(BTN_SEQ) || BDOWN(BTN_ARP) || BDOWN(BTN_SEL)) rm.held_used = 0;
     i = rm_home(dt);
     if (i == 2) { rtopics_open(who, RI_WALK); return; }   /* held: HOW IT WORKS for the one chosen (closed: back here) */
+    if (lch_on()) {                                /* THE LAUNCHER test: the bottom row is the sixteen slots, REC keeps */
+        uint32_t m = 0;
+        int k;
+        if (lch_fw(low, i == 1)) i = 0;
+        for (k = 0; k < 16; k++) m |= 1u << R_LOW[k];
+        in.kdown &= ~m; low = 0;
+    }
     if (i == 1) {                                 /* a tap: the room, Rock loose */
         fw.on = 0; snd_ui(67);
 #ifdef DINGHY_HOST
@@ -1108,6 +1116,7 @@ static void fw_tick(int32_t dt)
 #endif
     if (who == RI_MIX) { mix_tempo(); mix_playing(kn, any); mix_leds(); }   /* the dish: as at the pool */
     else if (rn_free(st + 1)) { ri_playing(who, kn, any, low, top); ri_leds(who); }   /* a box: as with it open */
+    lch_leds(who);
     /* (a friend plays it: as when watching, its knobs do nothing here) */
     led_breathe_want |= 1u << BTN_HOME;
 }
@@ -1142,7 +1151,8 @@ static void fw_draw(void)
         gh_on = 1; gh_x0 = x; gh_y0 = y; gh_x1 = x + 118; gh_y1 = y + FW_BH; gh_sx = FW_SX; gh_sy = FW_SY;
         RD[who]->draw(0);                         /* (more detailed, Ben 2026-11-30: its own picture as with it open, at half size) */
         gh_on = 0; galpha(256); gclip_y0 = 0; gclip_y1 = AC_H; gclip_xall();
-        fw_tone(x, y, 118, FW_BH, lv);
+        fw_tone(x, y, 118, FW_BH, lch_stone(who) ? 0 : lv);
+        lch_box_stone(who, x, y, FW_BH);           /* (THE LAUNCHER: playing a slab, it is stone) */
         gbox(x, y, 118, FW_BH, sel ? th->text : c);
         if (sel) { gbox(x + 1, y + 1, 116, FW_BH - 2, th->text); gbox(x - 1 + (x == 1), y - 1, 120 - (x == 1), FW_BH + 2, c); }
         {   /* its name in its outer corner (the one chosen: lit; a friend's: whose), stopped: a small square beside it */
@@ -1157,6 +1167,7 @@ static void fw_draw(void)
         galpha(110); ghl(x + 4, x + 114, bar + 1, th->mute); grect(cx, bar, 1, 3, th->mute); galpha(256);
         mk = cx + fw.pn[who] * 50 / 256;
         galpha(90 + lv * 166 / 256); grect(mk - 5, bar, 11, 3, lv > 24 ? c : th->mute); galpha(256);
+        lch_box_slots(who, x, y, FW_BH, bx & 1, bx & 2, RH_WHO[fw.sel]);   /* (THE LAUNCHER: its four slots) */
         TCH_AT(x, y, 118, FW_BH, TCH_LINE, TCHL(b, sel, ENC_SELECT, TCH_NOENC, TCH_NOBTN, 0));   /* (touch: a box chosen) */
     }
     {   /* the dish: THE POOL from above, in the middle over the four corners */
@@ -1197,11 +1208,12 @@ static void fw_draw(void)
             else gtext(4, RSTRIP_Y + 2, hint ? hint : TR(T_FW_ROOM), th->mute, 1);
         } else if (rn_free(fw.sel + 1)) { rm_in_fw = 1; ri_strip(who); rm_in_fw = 0; }
         ghl(0, AC_W, RSTRIP_Y - 1, th->mute);
-    } else if (fw.hint > 0) {                     /* opened: what SELECT and HOME do, for a few seconds */
+    } else if (fw.hint > 0 && !lch.keep) {         /* opened: what SELECT and HOME do, for a few seconds */
         int32_t w = gtextw(TR(T_FW_FOOT), 1) + 12;
         galpha(imin(256, fw.hint / 2)); grect(120 - w / 2, 214, w, 14, th->panel); gbox(120 - w / 2, 214, w, 14, th->pad);
         gtextc(120, 217, TR(T_FW_FOOT), th->text, 1); galpha(256);
     }
+    lch_keep_draw();                               /* (THE LAUNCHER: keeping) */
     (void)tm;
 }
 static int room_tick(int32_t dt)

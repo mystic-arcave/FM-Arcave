@@ -311,7 +311,8 @@ EXPORT uint32_t web_tick(void) { return tr_tick; }
  * same on every FM-1 (the shared bytes, and the loop whatever its order); one of those bytes */
 EXPORT uint32_t web_room(void) { return rn.seat | (uint32_t)rn.np << 3 | (uint32_t)rn.tuning << 6 | (uint32_t)rn.st << 8 | (uint32_t)rm.focus << 12 | (uint32_t)rn.guest << 20 | (uint32_t)rn.tag << 21 | (uint32_t)rn.vw << 28; }
 EXPORT void web_to_room(void) { if (scene != SC_ROOM) { to_cave(0); story = 4; scene = SC_ROOM; room_enter(); } }   /* (tests: straight into the music room) */
-EXPORT void web_room_rev(uint32_t r) { rn_rev = (uint8_t)r; }   /* (tests/room_test.mjs: an FM-1 with another room's revision) */
+EXPORT void web_room_rev(uint32_t r) { rn_rev = (uint8_t)r; }
+EXPORT void web_launcher_off(void) { lch.off = 1; }   /* (tests: THE LAUNCHER test off, the old shared loop as before: machines_test.mjs) */   /* (tests/room_test.mjs: an FM-1 with another room's revision) */
 EXPORT uint32_t web_room_sum(void)
 {
     uint32_t h = 2166136261u, l = 0;
