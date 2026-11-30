@@ -33,7 +33,7 @@
 enum { RAK_GAP, RAK_ROUND, RAK_FLAT, RAK_SPRINGY, RAK_STICKY, RAK_TWIN, RAK_NK };
 enum { RAK_FLY, RAK_WAIT, RAK_STICK, RAK_NETTED, RAK_REST };
 static const char *const RAK_KINDS[RAK_NK] = {"A GAP", "ROUND", "FLAT", "SPRING", "STICKY", "TWIN"};
-static const uint8_t RAK_SND[RAK_NK] = {SK_CLICK, SK_ACID, SK_ACID, SK_ACID, SK_SLIDE, SK_ACID};
+static const uint8_t RAK_SND[RAK_NK] = {SK_CLICK, SK_ACID, SK_RK_FLAT, SK_RK_SPRING, SK_SLIDE, SK_RK_TWIN};   /* (O28: FLAT, SPRING, TWIN their own) */
 static const char *const RAK_PODS[4] = {"SPORE", "ACORN", "DROP", "TWINS"};
 static const char *const RAK_ALGOS[8] = {"YOUR OWN", "FIRST LINE", "RUNNER", "PING PONG", "SLIDER", "HOLES", "HEAVY SPRINGS", "STAIRS"};
 static const char *const RAK_ENDS[3] = {"WRAP", "BOUNCE", "FALL"};

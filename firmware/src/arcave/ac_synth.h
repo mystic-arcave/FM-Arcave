@@ -108,6 +108,12 @@ static uint8_t sy_bus_irq;                       /* the interrupt's next note th
 enum { EF_NONE, EF_FLANGE, EF_CHORUS, EF_PHASER, EF_PINGPONG, EF_TAPE, EF_CRUSH, EF_SWEEP, EF_PUMP, EF_VAST,
        EF_RESON, EF_SHIMMER, EF_GRAINS, EF_REPEAT, EF_N };   /* (step 6: RESONATE, SHIMMER, GRAINS, REPEAT) */
 static volatile uint8_t sy_efx;
+/* the EFFECT's level, 0-8 (KNOB 4 at the dish; F8 stage 0, 2026-11-30): how much of what the EFFECT makes replaces the
+   notes as they went in. 8: the EFFECT as it always was, by the very same code (byte for byte); 0: as with no EFFECT. In
+   between, the two mixed on a curve gentle at first (SY_EL_W, of 256), each EFFECT's mix brought back to the loudness of
+   the notes without it (SY_EL_MK, of 256: measured, tests/efx_level.py). The level adds no write into any memory the
+   EFFECTs share (sy_ed, sy_dl, sy_rv): the EFFECT runs as at 8 into a block of its own, then the mix is made */
+static volatile uint8_t sy_efx_lvl = 8;
 #define SY_EDN 1024u                             /* the EFFECT's delay, each side: 23 ms (FLANGE, CHORUS, TAPE) */
 static int16_t sy_ed[2][SY_EDN] AC_POOL;
 static uint32_t sy_edw, sy_eph, sy_eph2;         /* its write place; the EFFECT's slow wave and a second one (TAPE's flutter) */
@@ -146,6 +152,12 @@ static void sfx_filter(int mode, int32_t cut, int32_t res, int32_t fenv, int32_t
 }
 static void sfx_glide(int32_t semis, int32_t ms) { sy_x.gl = (int8_t)(semis < -36 ? -36 : semis > 36 ? 36 : semis); sy_x.glms8 = (uint8_t)(ms < 8 ? 1 : ms > 2000 ? 250 : ms / 8); }
 #define SY_QN 64u
+#ifdef DINGHY_HOST                               /* (2026-11-29, O28) the notes dropped because the queue was full: counted on the
+                                                    computer only (tests/host.c says how many at the end of a run) */
+#define SY_DROP() (host_sy_drops++)
+#else
+#define SY_DROP() ((void)0)
+#endif
 static sy_ev_t sy_q[SY_QN];
 static volatile uint32_t sy_qw;                  /* main loop writes */
 static uint32_t sy_qr;                           /* the interrupt reads */
@@ -214,6 +226,9 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
             if (a < low) { low = a; pick = i; }
         }
     }
+#ifdef DINGHY_HOST
+    if (sy_v[pick].on) host_sy_steals++;         /* (tests: every voice busy, the quietest gave way) */
+#endif
     v = &sy_v[pick];
     v->inc = sy_inc(e->note, e->det);
     v->ph = e->wave == W_SINE || (e->wave >= W_FM && e->wave <= W_FOLD) ? 0u : 0x40000000u;   /* (FM: both phases from 0, so
@@ -318,7 +333,7 @@ static void sfx_fx(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wa
 {
     uint32_t w = sy_qw;
     sy_ev_t *e;
-    if (w - sy_qr >= SY_QN) return;              /* full: the sound is dropped, nothing breaks */
+    if (w - sy_qr >= SY_QN) { SY_DROP(); return; }   /* full: the sound is dropped, nothing breaks */
     e = &sy_q[w % SY_QN];
     e->at = sy_t + delay_ms * 441u / 10u;
     e->note = (int8_t)iclamp(note, 0, 127); e->det = (int8_t)det; e->pan = (int8_t)pan;
@@ -329,6 +344,16 @@ static void sfx_fx(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wa
     e->fmode = sy_x.fmode; e->cut = sy_x.cut; e->res = sy_x.res; e->fenv = sy_x.fenv; e->fms8 = sy_x.fms8; e->gl = sy_x.gl; e->glms8 = sy_x.glms8;
     e->kind = 0; e->hid = sy_x.hid; e->sus = sy_x.sus; e->rel_ms = sy_x.rel;
     sy_mv_set(&e->mv, &sy_x.mv); sy_tm_set(&e->tm, &sy_x.tm); e->bus = sy_x.bus;
+#ifdef DINGHY_HOST
+    {   /* (tests: what the synth was asked for, as one number; ac_hall.h AC_TEST_RVOICE prints it a voice) */
+        const int32_t f[] = {note, (int32_t)delay_ms, e->dur_ms, e->wave, e->vol, e->att_ms, e->send, e->det, e->pan, e->sweep, e->rsend, e->drv,
+                             e->fmode, e->fmode ? e->cut : 0, e->fmode ? e->res : 0, e->fmode ? e->fenv : 0, e->fmode ? e->fms8 : 0,
+                             e->gl, e->gl ? e->glms8 : 0, e->hid != 0,   /* (a filter's or a glide's numbers only when it is on) */ e->hid ? e->sus : 0, e->hid ? e->rel_ms : 0,
+                             e->mv.rate, e->mv.del, e->mv.vib, e->mv.trem, e->mv.filt, e->mv.pwm, e->tm.t0, e->tm.t1, e->tm.ratio, e->tm.tms, e->bus};
+        uint32_t i;
+        for (i = 0; i < sizeof f / sizeof f[0]; i++) host_sy_dig = (host_sy_dig ^ (uint32_t)f[i]) * 16777619u;
+    }
+#endif
     sy_x.fmode = 0; sy_x.gl = 0; sy_x.hid = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm); sy_x.bus = 0;
     sy_qw = w + 1u;
 }
@@ -340,7 +365,7 @@ static uint32_t sfx_hold_fx(int32_t note, uint32_t delay_ms, uint32_t wave, uint
                             uint32_t sus, uint32_t rel_ms, uint32_t send, int32_t det, int32_t pan, uint32_t sweep, uint32_t rsend, uint32_t drv)
 {
     uint32_t w = sy_qw;
-    if (w - sy_qr >= SY_QN) { sy_x.fmode = 0; sy_x.gl = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm); sy_x.bus = 0; return 0; }
+    if (w - sy_qr >= SY_QN) { SY_DROP(); sy_x.fmode = 0; sy_x.gl = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm); sy_x.bus = 0; return 0; }
     if (++sy_hid_next >= 0x8000u) sy_hid_next = 1;   /* (0x8000 and up: the interrupt's own, sy_now_hold) */
     sy_x.hid = sy_hid_next; sy_x.sus = (uint8_t)(sus > 255u ? 255u : sus); sy_x.rel = (uint16_t)(rel_ms > 60000u ? 60000u : rel_ms);
     sfx_fx(note, delay_ms, att_ms + dec_ms, wave, vol, att_ms, send, det, pan, sweep, rsend, drv);
@@ -355,7 +380,7 @@ static void sy_q_let_go(uint32_t h, uint32_t delay_ms)
 {
     uint32_t w = sy_qw;
     sy_ev_t *e;
-    if (w - sy_qr >= SY_QN) return;              /* (full: the held notes' own end, sfx_release_all at a scene's change) */
+    if (w - sy_qr >= SY_QN) { SY_DROP(); return; }   /* (full: the held notes' own end, sfx_release_all at a scene's change) */
     e = &sy_q[w % SY_QN];
     e->at = sy_t + delay_ms * 441u / 10u; e->kind = 1; e->hid = (uint16_t)h;
     sy_qw = w + 1u;
@@ -425,9 +450,22 @@ static int32_t sy_ed_read(const int16_t *d, int32_t back_q8)   /* the delay, bac
     int32_t a = d[(sy_edw - (uint32_t)bi) & (SY_EDN - 1u)], b = d[(sy_edw - (uint32_t)bi - 1u) & (SY_EDN - 1u)];
     return a + (((b - a) * fr) >> 8);
 }
+static void sy_efx_kind(uint32_t kind, int32_t *fxm, int32_t *mix, int32_t *rvb, int32_t *snd);
+static const uint16_t SY_EL_W[9] = {0, 10, 24, 42, 64, 92, 128, 180, 256};
+static const uint16_t SY_EL_MK[EF_N][9] = {   /* (measured with tests/efx_level.py, F8 stage 0: levels 1-7 within 1 dB of the
+                                                    notes without the EFFECT, leaning the way 8 does; 8 itself never scaled.
+                                                    NONE and PING-PONG never mix here) */
+    {256, 256, 256, 256, 256, 256, 256, 256, 256}, {256, 260, 264, 270, 275, 280, 284, 270, 256},   /* NONE, FLANGE */
+    {256, 259, 263, 267, 273, 277, 280, 272, 256}, {256, 259, 262, 267, 272, 275, 275, 269, 256},   /* CHORUS, PHASER */
+    {256, 256, 256, 256, 256, 256, 256, 256, 256}, {256, 264, 274, 289, 302, 316, 325, 316, 256},   /* PING-PONG, TAPE */
+    {256, 256, 257, 257, 257, 258, 258, 257, 256}, {256, 259, 263, 268, 270, 274, 276, 270, 256},   /* CRUSH, SWEEP */
+    {256, 256, 257, 257, 257, 257, 258, 257, 256}, {256, 256, 257, 257, 257, 258, 258, 258, 256},   /* PUMP, VAST */
+    {256, 256, 255, 255, 255, 266, 283, 310, 256}, {256, 264, 264, 265, 265, 265, 264, 262, 256},   /* RESONATE, SHIMMER */
+    {256, 257, 260, 262, 264, 262, 252, 235, 256}, {256, 259, 253, 262, 261, 260, 259, 267, 256},   /* GRAINS, REPEAT */
+};
 static void sy_efx_block(int32_t *fxm, int32_t *mix, int32_t *rvb, int32_t *snd)
 {
-    uint32_t kind = sy_efx, i, c;
+    uint32_t kind = sy_efx, lv = sy_efx_lvl, i, c;
     if (kind != sy_efx_was) {                    /* (another EFFECT: what the last one held let go of) */
         for (c = 0; c < 2u; c++) { for (i = 0; i < SY_EDN; i++) sy_ed[c][i] = 0; for (i = 0; i < 10u; i++) sy_est[c][i] = 0; }
         sy_edw = 0;                              /* (SHIMMER counts it on unmasked; FLANGE CHORUS TAPE write at it first) */
@@ -438,6 +476,22 @@ static void sy_efx_block(int32_t *fxm, int32_t *mix, int32_t *rvb, int32_t *snd)
         printf("%6u ms  sound: the song's effect now %u\n", fm1_ms, (unsigned)kind);
 #endif
     }
+    if (lv >= 8u || kind == EF_NONE || kind == EF_PINGPONG) { sy_efx_kind(kind, fxm, mix, rvb, snd); return; }   /* (as it was;
+                                                    PING-PONG's level is the echo's, below) */
+    if (!lv) { for (i = 0; i < 64u; i++) mix[i] += fxm[i]; return; }   /* (0: the notes straight on) */
+    {
+        int32_t wm[64], wr[32], ws[32], w = SY_EL_W[lv], dr = 256 - w, mk = SY_EL_MK[kind][lv];
+        for (i = 0; i < 64u; i++) wm[i] = 0;
+        for (i = 0; i < 32u; i++) wr[i] = ws[i] = 0;
+        sy_efx_kind(kind, fxm, wm, wr, ws);
+        w = w * mk >> 8; dr = dr * mk >> 8;
+        for (i = 0; i < 64u; i++) mix[i] += (fxm[i] * dr + wm[i] * w) >> 8;
+        for (c = 0; c < 32u; c++) { rvb[c] += (wr[c] * w) >> 8; snd[c] += (ws[c] * w) >> 8; }
+    }
+}
+static void sy_efx_kind(uint32_t kind, int32_t *fxm, int32_t *mix, int32_t *rvb, int32_t *snd)
+{
+    uint32_t i, c;
     switch (kind) {
     case EF_FLANGE: case EF_CHORUS: case EF_TAPE: {
         int32_t dq[2], fb = kind == EF_FLANGE ? 140 : 0;
@@ -920,7 +974,9 @@ static void arcave_audio(int32_t *out, uint32_t n)
                 s = (s * sy_drone) >> 8;
                 mix[2u * i] += s + ((s * l1) >> 10);
                 mix[2u * i + 1u] += s + ((s * l2) >> 10);
-                if (!(i & 7u)) snd[i] += s >> 2;
+                snd[i] += s >> 5;                /* into the echo on every sample: once in 8 (at 4x the level, the
+                                                    same low end) made a pulse train, a buzz at 5.5, 11 and 16.5 kHz
+                                                    under the hum until the jukebox was mended (O30) */
             }
         }
         /* the rock rolling: low noise, through two low-pass stages so no hiss is left on top (one stage sounded
@@ -945,10 +1001,12 @@ static void arcave_audio(int32_t *out, uint32_t n)
             sy_dl[sy_dlw] = (int16_t)iclamp(in_ + ((sy_dllp * sy_echo_fb) >> 8), -32000, 32000);
             if (++sy_dlw >= sy_echo_len) sy_dlw = 0;
             if (sy_efx == EF_PINGPONG) {         /* PING-PONG: the echo left, and at half its time right: side to side */
-                int32_t h = sy_dl[(sy_dlw + sy_echo_len - sy_echo_len / 2u) % sy_echo_len];
+                int32_t h = sy_dl[(sy_dlw + sy_echo_len - sy_echo_len / 2u) % sy_echo_len], r;
                 sy_dllp2 += ((h - sy_dllp2) * 13000) >> 15;
-                mix[2u * i] += sy_dllp; mix[2u * i + 1u] += sy_dllp2;
-                mix[2u * i + 2u] += sy_dllp; mix[2u * i + 3u] += sy_dllp2;
+                r = sy_efx_lvl >= 8u ? sy_dllp2 : sy_dllp + (((sy_dllp2 - sy_dllp) * (int32_t)SY_EL_W[sy_efx_lvl]) >> 8);   /* (its
+                                                    level: the right side from the echo itself over to its half) */
+                mix[2u * i] += sy_dllp; mix[2u * i + 1u] += r;
+                mix[2u * i + 2u] += sy_dllp; mix[2u * i + 3u] += r;
             } else {
                 mix[2u * i] += sy_dllp; mix[2u * i + 1u] += sy_dllp;
                 mix[2u * i + 2u] += sy_dllp; mix[2u * i + 3u] += sy_dllp;

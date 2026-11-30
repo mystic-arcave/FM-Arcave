@@ -171,6 +171,7 @@ static void sea_break(int s, int32_t vel)
     sea_geo(s, &bx, &by, &a);
     r->fl[s] = 255;
     rm_hit(RI_SEAM, w == SEA_QUARTZ ? SK_CRACK : SEA_SND[w], p->note, g >= 256 ? vel : vel * 2 / 3, p->size, p->qual);
+    if (w != SEA_QUARTZ) rm_hit(RI_SEAM, SK_SEA_BRK, p->note, g >= 256 ? vel : vel * 2 / 3, p->size, p->qual);   /* (O28: the break's crackle under it) */
     n = (int)(((ri_k(RI_SEAM, 2) + 15) / 24) * KN[w] / 16);
     if (ri_k(RI_SEAM, 2) > 0 && KN[w] && n < 1) n = 1;
     if (pre == 2) n = (n + 1) / 2; else if (pre == 3) n *= 2;

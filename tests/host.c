@@ -98,6 +98,7 @@ static void ac_wide(int32_t m);
 #define HOST_FBW 240u
 #endif
 static uint32_t host_mx;                        /* the margin in use: the PPMs are 240 + 2 * host_mx wide */
+static uint32_t host_sy_drops, host_sy_dig, host_sy_steals;   /* (host_sy_dig: every note asked of the synth folded in, ac_synth.h) */
 static uint16_t fb[HOST_FBW * 240];
 static void lcd_sync(void) {}
 static void lcd_fill(uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint16_t c)
@@ -491,6 +492,7 @@ static void platform_poll(void)                 /* one call = one millisecond */
     } else if (shot < sizeof SHOT / sizeof SHOT[0] && fm1_ms == SHOT[shot])
         write_ppm(SHOT[shot++]);
     if (fm1_ms >= end_ms) {
+        printf("%6u ms  synth: %u notes dropped (the queue full), %u voices taken over (all 22 busy)\n", fm1_ms, host_sy_drops, host_sy_steals);
         write_wav();
         perf_report();
         exit(0);

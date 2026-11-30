@@ -5,22 +5,23 @@
  * and the dialogue box, which every scene may use. */
 
 /* ---------------------------------------------------------------- the banner from the top edge */
-static struct { const char *a, *b; int32_t t; uint8_t on, note; } banner;
+static struct { const char *a, *b, *c; int32_t t; uint8_t on, note; } banner;   /* c: a second small line under b ("": none) */
 static void banner_show(const char *small, const char *big, int note)
 {
-    banner.a = small; banner.b = big; banner.t = 0; banner.on = 1; banner.note = (uint8_t)note;
+    banner.a = small; banner.b = big; banner.c = ""; banner.t = 0; banner.on = 1; banner.note = (uint8_t)note;
 }
 static void banner_draw(int32_t dt)
 {
-    int32_t y, w, t, k, sa = ts(1, 2), sb = ts(2, 4), tw = banner.note ? 196 : 220, ha, hb, h;
+    int32_t y, w, t, k, sa = ts(1, 2), sb = ts(2, 4), tw = banner.note ? 196 : 220, ha, hb, hc, h;
     if (!banner.on) return;
     banner.t += dt;
     t = banner.t;
     if (t > 2900) { banner.on = 0; return; }
     while (sb > 2 && gtextw(banner.b, sb) > tw) sb--;            /* a size down before it takes a second line */
-    ha = banner.a[0] ? TLH(sa) : 0; hb = gblock_h(tw, banner.b, sb); h = ha + hb + 8;
+    ha = banner.a[0] ? TLH(sa) : 0; hb = gblock_h(tw, banner.b, sb); hc = banner.c && banner.c[0] ? TLH(sa) + 2 : 0;
+    h = ha + hb + hc + 8;
     y = t < 260 ? -h + h * ease8(t * 256 / 260) / 256 : t > 2640 ? -h * ease8((t - 2640) * 256 / 260) / 256 : 0;
-    w = hb > TLH(sb) ? 236 : imin(236, imax(gtextw(banner.b, sb), gtextw(banner.a, sa)) + (banner.note ? 48 : 24));
+    w = hb > TLH(sb) ? 236 : imin(236, imax(imax(gtextw(banner.b, sb), gtextw(banner.a, sa)), hc ? gtextw(banner.c, sa) : 0) + (banner.note ? 48 : 24));
     grect(120 - w / 2, y, w, h, th->panel);
     for (k = 0; k < 5; k++)                      /* a seam of the five colours along its lower edge, running */
         grect(120 - w / 2 + ((k * w / 5 + t / 12) % w), y + h - 2, w / 5 - 2, 2, th->caps[k]);
@@ -28,6 +29,7 @@ static void banner_draw(int32_t dt)
     if (banner.note) gtext(120 - w / 2 + 8, y + h / 2 - 6 + (tsin((uint32_t)t, 80, 0) >> 13), "\xE2\x99\xAA", th->caps[(t / 300) % 5], 2);
     if (ha) gfit(120 + (banner.note ? 10 : 0), y + 2 + 2 * sa, tw, banner.a, th->mute, sa);
     gblock(120 - tw / 2 + (banner.note ? 10 : 0), y + 3 + ha, tw, banner.b, th->text, sb, 1);
+    if (hc) gfit(120 + (banner.note ? 10 : 0), y + 5 + ha + hb + 2 * sa, tw, banner.c, th->caps[0], sa);
 }
 
 /* ---------------------------------------------------------------- the dialogue box

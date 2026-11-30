@@ -73,7 +73,8 @@ static prof_save_t pf;
 typedef struct { uint8_t b[8]; } fx_save_t;     /* FX's settings (ac_sheet.h): a part of the save of its own (0.30) */
 typedef struct { uint8_t ver, on, len, rsv; uint8_t st[4][16]; } arr_save_t;
 typedef struct { uint8_t ver, rsv[3]; uint8_t es[48]; } jk_save_t;   /* the jukebox's take: each note's SOUND (2026-11-29; ver 1);
-                                                    rsv[0], the song's EFFECT + 1 (0: none) */   /* THE STEPPING STONES (O25, ac_room.h ar): a part of its own (0.30) */
+                                                    rsv[0], the song's EFFECT + 1 (0: none). ver 2 (F8 stage 0): the game
+                                                    save's fx1[3] is the EFFECT's level + 1; below 2 it was the chorus */   /* THE STEPPING STONES (O25, ac_room.h ar): a part of its own (0.30) */
 static fx_save_t fxk;                            /* (kept as svr.fx: arcave.c copies it in to save, out on loading) */
 static uint8_t pf_dirty;                         /* something here changed: arcave.c saves */
 /* KEEP AS A SONG (ac_profrec.h): the jukebox's record screen and the pool open it over themselves */

@@ -17,7 +17,8 @@
 #   REPEAT     where the log says it starts: three times the same sixteenth, each softer, the catch before it like it
 #   PING-PONG  echoes after the note, the two sides apart
 #   every one but PUMP within 3 dB of CRUSH (the note as it is, held in steps); none of them off centre
-#   python3 tests/efx_level.py build/host/efx build/host/efxq
+#   python3 tests/efx_level.py build/host/efx build/host/efxq [build/host/efxlvl build/host/efxlvlq]   (the second pair: the
+#   EFFECT's level, KNOB 4, F8 stage 0: every EFFECT at levels 1-7 within 1.5 dB of the note without it)
 import sys, wave, struct, math, re
 
 
@@ -153,4 +154,29 @@ t0 = T["PING-PONG"]
 lr = rms([a - b for a, b in zip(seg(L, t0 + 0.2, t0 + 1.9), seg(R, t0 + 0.2, t0 + 1.9))])
 e = rms(seg(L, t0 + 0.2, t0 + 1.9)) + rms(seg(R, t0 + 0.2, t0 + 1.9))
 check(e > 100 and lr > 0.4 * e / 2, "PING-PONG: echoes %d, the sides %d apart" % (e / 2, lr))
+# (F8 stage 0) the EFFECT's level, KNOB 4: tests/scripts/efxlvl.txt rendered with HOLD=8 (each EFFECT at levels 0-8, the
+# note as above, 3.5 s apart, held 3 s; REPEAT 5 s apart, held 4.5 s; PING-PONG 2.5 s apart, a short note into the echo)
+# and HOLD=9 (the same EFFECTs and echo, no notes). Level 0 is the note without the EFFECT: every level 1-7 within 1.5 dB
+# of it (both sides, over the held note; PING-PONG over its echoes). Level 8 is today's EFFECT, not scaled (the curve's
+# top: byte for byte as before); printed, and its own checks are the ones above
+if len(sys.argv) > 4:
+    r, L, R = rd(sys.argv[3])
+    _, qL, qR = rd(sys.argv[4])
+    L = [a - b for a, b in zip(L, qL)]
+    R = [a - b for a, b in zip(R, qR)]
+    NL = ["FLANGE", "CHORUS", "PHASER", "TAPE", "CRUSH", "SWEEP", "PUMP", "VAST", "RESONATE", "GRAINS", "SHIMMER", "REPEAT", "PING-PONG"]
+    for e, n in enumerate(NL):
+        lv = []
+        for l in range(9):
+            if e < 11:
+                t = 1 + e * 31.5 + l * 3.5; w = (t + 0.2, t + 2.95)
+            elif e == 11:
+                t = 348.5 + l * 5; w = (t + 0.2, t + 4.4)
+            else:
+                t = 397.5 + l * 2.5; w = (t + 0.2, t + 2.4)
+            lv.append(math.sqrt((rms(seg(L, *w)) ** 2 + rms(seg(R, *w)) ** 2) / 2))
+        db = [20 * math.log10(max(x, 1e-9) / max(lv[0], 1e-9)) for x in lv]
+
+        check(lv[0] > 300 and all(abs(x) <= 1.5 for x in db[1:8]),
+              "%-9s at levels 1-7 against none: %s dB; at 8 (as always) %+.1f" % (n, " ".join("%+.1f" % x for x in db[1:8]), db[8]))
 sys.exit(bad)

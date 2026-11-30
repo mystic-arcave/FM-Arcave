@@ -26,7 +26,7 @@ beside ALGORITHM: it has no pages to turn there.
 | The effects page (HOME at the dish) | any knob scrolls | unchanged (ALGORITHM among them) |
 | UNDERSONG's story and game cards | any knob moves the card; TWIN ROAD's songs any knob | unchanged (each is one list; every knob already moves it) |
 | CRYSTAL ROAD's song cards | SELECT, PRESETS or ALGORITHM turn the song | unchanged: play |
-| The jukebox (the dish) | any knob spins the dish; KNOB 1-4 the song's effects | unchanged: play |
+| The jukebox (the dish) | any knob spins the dish; KNOB 1-3 the song's echo, reverb, distortion; KNOB 4 the level of the EFFECT SELECT picked (F8 stage 0; with none picked it says `SELECT: PICK AN EFFECT`) | unchanged: play |
 | The site's MYSTIC MACHINES page | a web page, not a screen of the game | not touched |
 
 Kept as play, and why: ALGORITHM is the tempo at the pool, the layout in an instrument, the jukebox's tune in the

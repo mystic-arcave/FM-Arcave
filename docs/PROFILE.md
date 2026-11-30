@@ -719,7 +719,7 @@ that saving one song can never be refused because of the other.
 | 18 | 1 | beats in a bar (4) |
 | 19 | 1 | key: 0 C … 11 B; 255 none |
 | 20 | 1 | scale: the room's eight (0 MAJOR PENTA … 7 WHOLE TONE, `RSC_NAME` in `ac_room.h`), more added at the end; 255 none |
-| 21 | 1 | where it was made: 1 the jukebox, 2 the music room, then other firmwares' places, from the list |
+| 21 | 1 | where it was made: 1 the jukebox, 2 the music room, 3 the jukebox's ADVANCED recording (reserved 2026-11-30, `MPM_JUKEBOX_ADV`; docs/ADVANCED.md: its head is 40 bytes long), then other firmwares' places, from the list |
 | 22 | 1 | bit 0: it loops |
 | 23 | 1 | reserved, 0 |
 
@@ -736,7 +736,7 @@ that saving one song can never be refused because of the other.
 | 8 | 1 | level 0-15 |
 | 9 | 1 | pan 0-15 (8 centre) |
 | 10 | 1 | how many bytes of settings follow (byte 12 on) |
-| 11 | 1 | event layout: 0 the event below. Any other: a later layout; a firmware that does not know it keeps the part, skips it by its count and size, and plays the others |
+| 11 | 1 | event layout: 0 the event below; 1 bars and patterns, the ADVANCED recording's (reserved 2026-11-30, `MPL_BARS`: a **draft, not frozen** until an advanced song exists outside Ben's own FM-1, docs/ADVANCED.md "The format"; no firmware reads or writes it yet). Any other: a later layout; a firmware that does not know it keeps the part, skips it by its count and size, and plays the others |
 | 12 | n | the instrument's own settings, for a firmware that has it; any other keeps them and ignores them |
 
 **An event** (4 bytes + extras), in time order:
@@ -755,7 +755,7 @@ still has the notes.
 ### Song 1 at the move: the jukebox take
 
 Today: `take_ev[48][2]` (step 0-31 | octave << 5, key 0-26), `take_n`, `take_bpm`, `take_fx[4]` (echo, reverb,
-distortion, chorus, 0-8). Example: 20 notes at 90 BPM.
+distortion, and since 2026-11-30 the EFFECT's level; before, the chorus; 0-8). Example: 20 notes at 90 BPM.
 
 | field | value | from |
 |---|---|---|
@@ -769,7 +769,7 @@ distortion, chorus, 0-8). Example: 20 notes at 90 BPM.
 | part: role, instrument | 0 (melody), 1 (the jukebox's voice) | one part for each SOUND the take's notes are in (2026-11-29: a part added at the dish in another SOUND keeps it); a take all in one SOUND is one part, as before. The effects are the same in each |
 | events, bytes each, extras, layout | 20, 4, 0, 0 | |
 | level, pan | 12, 8 | |
-| settings (4 bytes, 5 or 6) | echo 4, reverb 0, distortion 0, chorus 0; a fifth, the part's SOUND, only when it is not GLASS or there is a sixth: 0 GLASS, 1 BELL, 2 KEYS, 3 PLUCK, 4 TEAR, 5 HOLLOW, 6 CLANG, 7 BUZZ, 8 STRING, 9 PIPE, 10 CHOIR, 11 SWARM (2026-11-28, 8-11 2026-11-29; none, or one past 11: GLASS); a sixth, the song's EFFECT, only when it has one, the same in every part: 1 FLANGE, 2 CHORUS, 3 PHASER, 4 PING-PONG, 5 TAPE, 6 CRUSH, 7 SWEEP, 8 PUMP, 9 VAST, 10 RESONATE, 11 SHIMMER, 12 GRAINS, 13 REPEAT (2026-11-29, 10-13 the same day; none, or one past 13: no EFFECT) | `take_fx`, `take_es`, `take_efx` |
+| settings (4 bytes, 5, 6 or 7) | echo 4, reverb 0, distortion 0, and a fourth that is written 0 (it was the chorus, two more copies of every note, until 2026-11-30, F8 stage 0; a reader that finds it above 0 has a song from before: FM-ARCAVE takes it as the EFFECT CHORUS at that level when the song has no EFFECT, and drops it when it has another); a fifth, the part's SOUND, only when it is not GLASS or there is a sixth: 0 GLASS, 1 BELL, 2 KEYS, 3 PLUCK, 4 TEAR, 5 HOLLOW, 6 CLANG, 7 BUZZ, 8 STRING, 9 PIPE, 10 CHOIR, 11 SWARM (2026-11-28, 8-11 2026-11-29; none, or one past 11: GLASS); a sixth, the song's EFFECT, only when it has one, the same in every part: 1 FLANGE, 2 CHORUS, 3 PHASER, 4 PING-PONG, 5 TAPE, 6 CRUSH, 7 SWEEP, 8 PUMP, 9 VAST, 10 RESONATE, 11 SHIMMER, 12 GRAINS, 13 REPEAT (2026-11-29, 10-13 the same day; none, or one past 13: no EFFECT); a seventh, the EFFECT's level 0-8 (KNOB 4 at the dish; 2026-11-30, F8 stage 0), only when there is an EFFECT and its level is below 8: absent, 8, the EFFECT at full as every song before it. 12 in the fifth is reserved for the ADVANCED recording's KIT (`MPJ_SOUND_KIT`); FM-ARCAVE's normal songs use 0-11 | `take_fx`, `take_es`, `take_efx` |
 | each event: tick | step × 24 | `tk_step` |
 | note | `key_note(key) + 12 + 12 × octave` | as the jukebox plays it (`ac_music.h` line 240) |
 | velocity | 100 | the jukebox has none |
@@ -807,6 +807,13 @@ Example: 4 bars at 110 BPM, minor pentatonic on A, 90 hits over ROOTS, GEODE, RA
 | velocity | `(e->vel + 1) / 2` | 1-255 → 1-127; FM-ARCAVE doubles it back (the lowest bit is lost; not audible) |
 | extras | sound, step, size, quality | `ik & 15`, `deg & 63`, `sq >> 4 & 7`, `sq & 7` |
 | (8 bytes) length | ticks it is held, 0 for a hit | `TK_LEN[` the hit's length code `] × 24` |
+
+**The sound numbers (2026-11-29, O28).** `ik & 15` is one of the room's sixteen sound kinds (`SK_...` in ac_room.h,
+`MIS_...` in mi.h); fifteen of the sixteen numbers are taken, too few for O28's five new sounds. Since O28 the firmware's own instruments give some numbers that are
+not theirs a meaning of their own, in their own part only: in MUSHROOM RACK's part 7 is a FLAT cap, 8 a SPRING cap,
+10 a TWIN cap (3 is still ROUND, 4 STICKY); in THE GEODE's, 12 is a crystal's last hit before it breaks; in CRYSTAL
+SEAM's, 7 is the crackle under a break. A reader that plays the kinds by number should read them by part. Songs kept
+before O28 have none of these, and play on with the new voices.
 
 **Held sounds (2026-11-29, MI_API 3).** A loaded instrument can hold a sound while its key is down; the loop keeps
 how long, as a `TK_LEN` code (0 a hit, as every hit before; 1-7: 1, 2, 3, 4, 6, 8, 16 sixteenths) in three bits of

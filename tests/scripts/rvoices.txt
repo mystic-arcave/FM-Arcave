@@ -1,0 +1,3 @@
+# every voice of the room's own instruments, one by one (tests/rvoice_test.sh, RVOICE=1): the room by the door,
+# left alone
+150000 end

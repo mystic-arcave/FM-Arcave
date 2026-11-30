@@ -106,7 +106,8 @@ static void save_now(void)
     for (i = 0; i < TAKE_MAX; i++) { v->take[i][0] = take_ev[i][0]; v->take[i][1] = take_ev[i][1]; }
     for (i = 0; i < 3u; i++) v->best[i] = best[i];
     sv.rsv[0] = (uint8_t)kb_oct; sv.rsv[1] = (uint8_t)(take_snd + 1u);
-    svr.jk.ver = 1; svr.jk.rsv[0] = (uint8_t)(take_efx + 1u); svr.jk.rsv[1] = svr.jk.rsv[2] = 0;
+    svr.jk.ver = 2; svr.jk.rsv[0] = (uint8_t)(take_efx + 1u); svr.jk.rsv[1] = svr.jk.rsv[2] = 0;   /* (ver 2: sv.fx1[3] is the
+                                                    EFFECT's level, F8 stage 0; before, the chorus) */
     for (i = 0; i < TAKE_MAX; i++) svr.jk.es[i] = take_es[i];
     svr.fx = fxk;                                /* FX's settings (ac_sheet.h) */
     {   /* THE STEPPING STONES (ac_room.h): the path, its length, whether it is what plays */
@@ -226,7 +227,7 @@ static void story_reset(void)
     uint8_t keep = cv.secrets;                   /* (starting the story over keeps what was found; wiping the save does not) */
     for (i = 0; i < sizeof cv; i++) ((uint8_t *)&cv)[i] = 0;
     cv.secrets = keep;
-    take_fx[0] = 4; take_fx[1] = take_fx[2] = take_fx[3] = 0; take_snd = 0; take_efx = 0;
+    take_fx[0] = 4; take_fx[1] = take_fx[2] = 0; take_fx[TAKE_EL] = 8; take_snd = 0; take_efx = 0;
     for (i = 0; i < TAKE_MAX; i++) take_es[i] = 0;
     story = 0; take_n = 0; juke_track = 0; replay = 0; thanks_due = 0; dlg.on = 0;
     scene = SC_INTRO; intro_reset(); mus_set(MUS_INTRO, 0);
@@ -356,6 +357,8 @@ static void arcave_init(void)
         take_snd = (uint8_t)(sv.rsv[1] && sv.rsv[1] <= TAKE_SND_N ? sv.rsv[1] - 1u : 0u);
         for (i = 0; i < TAKE_MAX; i++) take_es[i] = svr.jk.ver ? (uint8_t)(svr.jk.es[i] % TAKE_SND_N) : take_snd;
         take_efx = (uint8_t)(svr.jk.rsv[0] && svr.jk.rsv[0] <= EF_N ? svr.jk.rsv[0] - 1u : 0u);
+        if (svr.jk.ver < 2u) take_old_chorus(sv.fx1[3] ? (uint32_t)imin(sv.fx1[3] - 1, TAKE_FX_MAX) : 0u);   /* (a save from
+                                                    before the EFFECT's level: its fourth knob was the chorus) */
         for (i = 0; i < JUKE_N * 3u; i++) gh_best[i / 3u][i % 3u] = sv.gh_best[i / 3u][i % 3u];
         for (i = 0; i < JUKE_N; i++) gh_gem[i] = sv.gh_gem[i] & 63u;
         gh_flags = sv.gh_flags & 1u; gh_mode = (uint8_t)(sv.gh_mode % 3u);
@@ -582,8 +585,9 @@ static void juke_change(int32_t d)
             uint32_t s_ = v >= JUKE_N ? 1u : 0u;
             mus_set(MUS_SONG, s_);
             banner_show(TR(T_NOWPLAYING), ps_name(s_), 1);
+            if (ps_newer(s_)) banner.c = TR(T_JK_NEWER);   /* (F8 stage 0: a song it keeps but cannot play says so) */
 #ifdef DINGHY_HOST
-            printf("%6u ms  jukebox: %s (as it is)\n", fm1_ms, s_ ? "MUSIC ROOM LOOP" : "YOUR SONG");
+            printf("%6u ms  jukebox: %s (as it is)%s\n", fm1_ms, s_ ? "MUSIC ROOM LOOP" : "YOUR SONG", banner.c[0] ? ": MADE WITH A NEWER FM-ARCAVE" : "");
 #endif
             snd_ui(84);
             return;
@@ -627,7 +631,8 @@ static void arcave_poll(void) { if (ac_started) { link_poll(); duo_poll(); rn_po
    stay), and a note let go before it could start (it rings out as an ordinary note). 2: 22 loud saws held 1-3 s (the
    limiter must keep them under the clip). 3: movement (sfx_move), one held note at a time, each 1.5 s from 1, 3, 5, 7
    and 9 s: vibrato, tremolo, a square's width, a filter's cutoff, and a vibrato that waits 0.6 s. 4: the waves with a
-   TONE (tests/wave_test.sh). 5: the song's eight SOUNDs, a note each (the same). 6: the song's EFFECTs (tests/efx_test.sh; step 6's four too). 7: step 5's waves (tests/wave_test.sh) */
+   TONE (tests/wave_test.sh). 5: the song's eight SOUNDs, a note each (the same). 6: the song's EFFECTs (tests/efx_test.sh; step 6's four too). 7: step 5's waves (tests/wave_test.sh). 8: the EFFECT's
+   level (tests/efx_test.sh) */
 static void ac_test_hold(uint32_t now)
 {
     static uint32_t step, h[SY_NV];
@@ -648,6 +653,44 @@ static void ac_test_hold(uint32_t now)
             step = 9;
         }
         if (step == 9u && now >= 10500u) { uint32_t i; for (i = 0; i < 5u; i++) sfx_release(h5[i]); step = 10; }
+        return;
+    }
+    if (AC_TEST_HOLD == 8 || AC_TEST_HOLD == 9) {   /* (F8 stage 0) the EFFECT's level: each EFFECT at levels 0 to 8 in turn, the
+                                                    note as HOLD 6 plays it; 3.5 s apart, held 3 s (REPEAT 5 s apart, held
+                                                    4.5 s; PING-PONG 2.5 s apart, a short note). Level 0 is the note without
+                                                    it, in the same place. From 1 s: the eleven, 31.5 s each; REPEAT from
+                                                    348.5 s; PING-PONG from 397.5 s (tests/efx_level.py). 9: the same, the
+                                                    EFFECTs and echo set the same, no notes (what the difference is taken
+                                                    with: the title's own echo the same in both) */
+        static const uint8_t ORD[13] = {EF_FLANGE, EF_CHORUS, EF_PHASER, EF_TAPE, EF_CRUSH, EF_SWEEP, EF_PUMP, EF_VAST,
+                                        EF_RESON, EF_GRAINS, EF_SHIMMER, EF_REPEAT, EF_PINGPONG};
+        static uint32_t he;
+        uint32_t e = step / 18u, l = step / 2u % 9u, k, sp, at;
+        if (e >= 13u) return;
+        k = ORD[e];
+        sp = k == EF_REPEAT ? 5000u : k == EF_PINGPONG ? 2500u : 3500u;
+        at = (e < 11u ? 1000u + e * 31500u : e == 11u ? 348500u : 397500u) + l * sp;
+        if (step & 1u) at += k == EF_REPEAT ? 4500u : k == EF_PINGPONG ? 1000u : 3000u;
+        if (e == 12u && step == 216u && now >= 395000u && sy_efx != EF_PINGPONG) {   /* (PING-PONG's echo settled first) */
+            sy_efx = EF_PINGPONG; sy_efx_lvl = 0; sy_echo_len = SY_DLN;
+        }
+        if (now >= at) {
+            if (step & 1u) { if (he) sfx_release(he); he = 0; }
+            else {
+                sy_efx = (uint8_t)k; sy_efx_lvl = (uint8_t)l;
+                if (k == EF_REPEAT) sy_echo_len = SY_DLN / 2u;
+                if (k == EF_PINGPONG) { sy_echo_len = SY_DLN; if (AC_TEST_HOLD == 8) { sfx_bus(); sfx(60, 0, 120, W_SINE, 9000, 2, 255); } }
+                else if (AC_TEST_HOLD == 8) {
+                    int32_t nt = k == EF_TAPE || k == EF_SHIMMER ? 69 : k == EF_GRAINS ? 64 : k == EF_RESON ? 55 : 48;
+                    uint32_t wv = k == EF_TAPE || k == EF_SHIMMER || k == EF_GRAINS ? W_SINE : k == EF_REPEAT ? W_NOISE : W_SAW;
+                    sfx_bus(); he = sfx_hold(nt, wv, 9000, 5, 50, 255, 60, 0, 0, 0, 0, 0);
+                }
+#ifdef DINGHY_HOST
+                printf("%6u ms  test: effect %u at level %u\n", fm1_ms, (unsigned)k, (unsigned)l);
+#endif
+            }
+            step++;
+        }
         return;
     }
     if (AC_TEST_HOLD == 6) {                     /* the song's EFFECTs: each from 1 s, 2 s apart, a held note through it 1.2 s

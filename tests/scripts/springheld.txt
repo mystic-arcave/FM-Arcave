@@ -1,8 +1,14 @@
 # held notes in the music room (MI_API 3): THE SPRING in THE GEODE's place (INS=2) with a test pad on every key the player
 # presses (HELD=3: held while the key is, its header saying 3; HELD=2: hit, saying 2). Its lesson as spring.txt, then the
 # lowest key held 2 s (REC off), then REC on, the second key held 1.2 s, REC off; the loop (4 bars, 8.7 s) plays it back
-# held as long. tests/held_level.py compares the two runs
+# held as long. tests/held_level.py compares the two runs. First (2026-11-29, O28) THE GEODE's place soloed in the quick
+# mix (GLO held, its key 5: the sixth white key), so the two runs hear the pad alone: the room's other instruments run at the synth's 22
+# voices, and which of their notes give way differs between a held pad and a hit one
 300 shot
+1200 btndown 7
+1800 keys 0x200
+1900 keys 0
+1950 btnup 7
 2000 btn 3
 2600 shot
 5000 shot

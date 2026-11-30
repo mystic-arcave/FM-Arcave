@@ -56,7 +56,8 @@ function oldSave(len) {
   w32(s, P + 20, 345); w32(s, P + 24, 900);
   s[P + 28] = 1 << 2; s[P + 30] = 1 << 6; s[P + 28 + 8] = 1 << 1;   // (stone 2, hat 6, key colour 1 owned)
   s[P + 44] = 2; s[P + 45] = 6; s[P + 48] = 1;    // (worn: the stone, the hat; the yellow keys' light)
-  s[R] = 2; s[R + 1] = 1; s[R + 2] = 9; s[R + 3] = 4; s[R + 7] = 110;   // (the room: minor pentatonic on A, 4 bars, 110 BPM)
+  s[R] = len === SIZE ? 3 : 2; s[R + 1] = 1;   // (ROOM_VER: 3 since O28; older saves' rooms start as new, their loops still move)
+  s[R + 2] = 9; s[R + 3] = 4; s[R + 7] = 110;   // (the room: minor pentatonic on A, 4 bars, 110 BPM)
   const L = R + PART(5), hits = [[0, 0, 3, 200], [96, 2 << 4 | 4, 5, 120], [192, 0 << 4 | 1, 0, 90], [384, 2 << 4 | 4, 7, 255], [0, 2 << 4, 2, 60]];
   hits.forEach(([t, ik, deg, vel], i) => { w16(s, L + 6 * i, t); s[L + 6 * i + 2] = ik; s[L + 6 * i + 3] = deg; s[L + 6 * i + 4] = vel; s[L + 6 * i + 5] = 0x23; });
   w16(s, R + PART(4), hits.length);

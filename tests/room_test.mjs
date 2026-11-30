@@ -8,7 +8,8 @@
 // turning TOGETHER off: their own room again, the rest undisturbed. After every step every FM-1 must hold the same room.
 // Last, two FM-1s with an instrument LOADED into a place (THE SPRING in THE GEODE's: ac_slots.h): beside friends who
 // have the firmware's own four they step out and have their own rooms, the friends undisturbed; with those gone the
-// two find each other and share a room, the loaded instrument's knob and all.
+// two find each other and share a room, the loaded instrument's knob and all. Last, an FM-1 whose room has another
+// revision (O28: 0.29's voices) steps out the same way.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { Gather, passes } from "../web/link/undersong.js";
 import { crc32 } from "../web/emu/saves.js";
@@ -181,6 +182,15 @@ until("G, with other instruments, did not step out", () => st(G2).seat === 4 && 
 run(1500);
 if (sum(B) !== before || sum(C) !== before || st(B).np !== 2) fail("the room changed when a second FM-1 with other instruments came by");
 console.log("two FM-1s with THE SPRING loaded stepped out beside friends with the firmware's four: their own rooms, the friends' room as it was");
+// ---- another room's revision (O28: the firmware's own four with other voices). An FM-1 with 0.29's room (revision 1)
+// and the firmware's own four comes by B and C, who have this version's: it steps out as one with other instruments
+// does, their room undisturbed
+const H = await fm("H", 4000); H.ex.web_room_rev(1);
+until("H, with 0.29's room, did not step out", () => st(H).seat === 4 && !st(H).guest && !st(H).tuning, 8000);
+run(1500);
+if (sum(B) !== before || sum(C) !== before || st(B).np !== 2) fail("the room changed when an FM-1 with another room's revision came by");
+console.log("an FM-1 with the firmware's own four but 0.29's room revision stepped out beside two of this version's: their room as it was");
+H.on = false;
 B.on = false; C.on = false;                                 // the friends gone: the two with the same instruments find each other
 until("E and G did not find each other", () => st(E).np === 2 && st(G2).np === 2 && st(E).seat < 4 && st(G2).seat < 4 && !st(E).tuning && !st(G2).tuning && st(E).tag && st(E).tag === st(G2).tag, 15000);
 until("E and G do not hold the same room", () => sum(E) === sum(G2), 6000);

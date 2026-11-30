@@ -428,18 +428,21 @@ static int32_t pr_song_take(uint8_t *g, uint32_t max)
     for (sn = 0; sn < TAKE_SND_N; sn++) {        /* (how much room: each part's head, and its notes) */
         uint32_t n = 0;
         for (k = 0; k < take_n; k++) if (take_es[k] % TAKE_SND_N == sn) n++;
-        if (n) { parts++; need += 12u + (take_efx ? 6u : sn ? 5u : 4u) + eb * n; }
+        if (n) { parts++; need += 12u + (take_efx ? (take_fx[TAKE_EL] < TAKE_FX_MAX ? 7u : 6u) : sn ? 5u : 4u) + eb * n; }
     }
     if (!take_n || need > max) return 0;
     pr_put_head(g, parts, take_bpm, 32u * TICKS_STEP, 0, 0, MPM_JUKEBOX);
     for (sn = 0; sn < TAKE_SND_N; sn++) {
-        uint32_t n = 0, nset = take_efx ? 6u : sn ? 5u : 4u;   /* (an EFFECT: a sixth setting, in each part) */
+        uint32_t n = 0, nset = take_efx ? (take_fx[TAKE_EL] < TAKE_FX_MAX ? 7u : 6u) : sn ? 5u : 4u;   /* (an EFFECT: a sixth
+                                                    setting, in each part; below full, its level a seventh: absent, 8) */
         for (k = 0; k < take_n; k++) if (take_es[k] % TAKE_SND_N == sn) n++;
         if (!n) continue;
         pr_put_part(g, at, MPR_MELODY, MPI_JUKEBOX, n, eb, held ? MPX_LENGTH : MPX_NONE, 12, 8, nset);
-        for (k = 0; k < 4u; k++) g[at + 12 + k] = take_fx[k];
+        for (k = 0; k < 3u; k++) g[at + 12 + k] = take_fx[k];
+        g[at + 15] = 0;                          /* (the fourth, the chorus that was: 0 since F8 stage 0) */
         if (nset >= 5u) g[at + 16] = (uint8_t)sn;
         if (nset >= 6u) g[at + 17] = take_efx;
+        if (nset >= 7u) g[at + 18] = take_fx[TAKE_EL];
         at += 12u + nset;
         for (s = 0; s < 32u; s++)                /* (in time order) */
             for (k = 0; k < take_n; k++) {
@@ -486,7 +489,7 @@ static int32_t pr_song_loop(uint8_t *g, uint32_t max, const room_save_t *s)
                                                                                        bass, the SEAM's lead */
     uint8_t idx[RL_N];
     uint32_t i, j, k, np = 0, at = 24u, n = 0, need = 24u, held[RI_N];
-    if (!s || (s->ver != ROOM_VER && s->ver != 1u) || !s->loop_n || s->loop_n > RL_N) return 0;
+    if (!s || (s->ver != ROOM_VER && s->ver != 2u && s->ver != 1u) || !s->loop_n || s->loop_n > RL_N) return 0;   /* (a loop from before O28 still moves: its hits are kept as they were, heard in the new voices) */
     for (i = 0; i < RI_N; i++) held[i] = 0;
     for (k = 0; k < s->loop_n; k++) if ((s->loop[k].ik >> 4) < RI_N && RV_LEN(&s->loop[k])) held[s->loop[k].ik >> 4] = 1;
     for (i = 0; i < RI_N; i++) {
@@ -575,6 +578,18 @@ static int ps_start(uint32_t s)
     return 1;
 }
 static const char *ps_name(uint32_t s) { return TR(s ? T_SONG_ROOM : T_SONG_JUKE); }   /* a song by its slot's role */
+static int ps_newer(uint32_t s)                  /* (F8 stage 0) song s has parts, none in a layout this firmware plays (every one's
+                                                    byte 11 not 0, as the ADVANCED recording's layout 1): played, it is silence */
+{
+    uint32_t n = 0, at, k;
+    const uint8_t *g = pr_song_get(s, &n);
+    if (!g || !g[1]) return 0;
+    for (at = g[0], k = 0; k < g[1] && at + 12u <= n; k++) {
+        if (g[at + 11] == MPL_EVENTS) return 0;
+        at += g[at] + mp_le16(g + at + 4) * g[at + 6];
+    }
+    return 1;
+}
 static void ps_voice(uint32_t role, uint32_t inst, uint32_t note, uint32_t vel, uint32_t lvl, uint32_t snd)   /* (the interrupt; snd: the
                                                     jukebox's SOUND, the part's fifth setting) */
 {
@@ -784,9 +799,12 @@ static int pr_take_from(const uint8_t *g, int apply)
     take_n = (uint8_t)n;
     take_bpm = (uint8_t)iclamp((int32_t)mp_le16(g + 14) / 10, 56, 164);
     at = g[0];
-    if (g[at + 10] >= 4u) for (k = 0; k < 4u; k++) take_fx[k] = (uint8_t)imin(g[at + 12 + k], TAKE_FX_MAX);
+    if (g[at + 10] >= 4u) for (k = 0; k < 3u; k++) take_fx[k] = (uint8_t)imin(g[at + 12 + k], TAKE_FX_MAX);
     take_snd = kss[n - 1u];                      /* (the keys: in the last part's SOUND) */
     take_efx = (uint8_t)(g[at + 10] >= 6u && g[at + 17] < EF_N ? g[at + 17] : 0u);
+    take_fx[TAKE_EL] = (uint8_t)(take_efx && g[at + 10] >= 7u ? imin(g[at + 18], TAKE_FX_MAX) : TAKE_FX_MAX);   /* (the seventh:
+                                                    the EFFECT's level; absent, 8) */
+    if (g[at + 10] >= 4u && g[at + 15]) take_old_chorus(g[at + 15]);   /* (a song kept before it, with the chorus up) */
     return 1;
 }
 /* is the take YOUR SONG (the same notes, tempo and effects; the name aside)? */
@@ -826,6 +844,9 @@ static int pr_keep_asks(void)
     g = pr_song_get(0, &n);
     if (pr.guest || mp.none || mp.locked || !g || pr_take_is(g, n)) return 0;
     ks.src = KS_TAKE; ks.sel = 0; ks.on = 1; snd_ui(79);
+#ifdef DINGHY_HOST
+    printf("%6u ms  keep: asked before replacing YOUR SONG (made in %u)\n", fm1_ms, (unsigned)g[21]);
+#endif
     return 1;
 }
 /* (arcave.c, the song kept at the dish) the take is YOUR SONG from now: written if it is not already (asked first

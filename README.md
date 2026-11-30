@@ -75,7 +75,7 @@ rescue).
 | **Knobs** | roll Rock (any of the seven); in a machine or an instrument they are its controls |
 | **Knobs in menus** | SELECT goes left and right through pages or shelves, ALGORITHM up and down, PRESETS through the options of the row chosen (KNOB 1 and KNOB 2 as before; [docs/KNOBS.md](docs/KNOBS.md) has every screen) |
 | **Keys** | jump: the bottom row a hop, the top row a big one. In the cave and NIGHT BLOOM every key plays its note in the tune's key |
-| **GLO** | the settings, over the paused game: the player's profile, a teleport, language (the line with the globe, its name turning through all seven languages), text size, child ear protection, look, LINK, Bluetooth, about, replay the intro, skip to the Mystic Arcave, UNDERSONG's story again, the version, and last, erasing everything (PLAY held three seconds on that line, and nowhere else). In there PLAY or OCT+ confirms. The FM-1's battery level is in their corner; a low battery flashes there on any screen |
+| **GLO** | the settings, over the paused game: the player's profile, a teleport, language (the line with the globe, its name turning through all seven languages), text size, child ear protection, look, LINK, Bluetooth, about, replay the intro, skip to the Mystic Arcave, UNDERSONG's story again, FX HELPERS, the version, and last, erasing everything (PLAY held three seconds on that line, and nowhere else). In there PLAY or OCT+ confirms. The FM-1's battery level is in their corner; a low battery flashes there on any screen |
 | **OCT- / OCT+** | on the title, the language: English and the language pack the FM-1 holds (the browser game: English, German, Danish, French, Spanish, Turkish and Dutch; after the title, the settings' LANGUAGE line). With no pack, the languages card: each language by its own name and a QR code of the LANGUAGES page. On the course, in the cave and in the machines, the keys' octave: what the keys play (Rock's key voice, the note a machine sounds from a key) moves down one or up two octaves; a quarter of the keys glows a moment to show which, and OCT+ or OCT- stays lit while the keys are moved that way; kept in the save. In UNDERSONG, a sung "yay!" (OCT+) or "hey!" (OCT-) in your key voice, your Rock bouncing on every player's screen. Elsewhere they belong to the screen they are on: the music room's octave, the jukebox's keys, the settings' steps, NAME YOUR ROCK, a loaded machine's own buttons |
 | **HOME** | how it is played: the controls on the course, a lesson in each machine and instrument |
 | **EDIT** | the upgrades (outside the music room) |
@@ -120,7 +120,8 @@ hat with no body. The jukebox that powered the three arcade machines has gone ou
 Four rings of glass, each with a crack: KNOB 1, 2, 3, 4 turn them until the light gets out. Two neighbouring cracks
 in line lock together, and a locked ring stays put. Stuck a minute, and HOME gives a hint; stuck two, and holding HOME
 three seconds glides the rings into line. Then the dish: slide a hand along the keys to spin it at the hand's speed,
-hold a speed for eight beats, and that is your tempo. KNOB 1-4 set the song's echo, reverb, distortion and chorus.
+hold a speed for eight beats, and that is your tempo. KNOB 1-3 set the song's echo, reverb and distortion,
+SELECT picks its EFFECT and KNOB 4 how much of it.
 REC, and two bars of keys are your first song. The power comes back with it; PLAY at the jukebox records the song
 again the same way.
 

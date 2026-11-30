@@ -61,6 +61,10 @@ static int32_t rh_top_q8(int k, int32_t x)
     return Q8(p->y0) + (iclamp(x, Q8(p->x0), Q8(p->x1)) - Q8(p->x0)) / (p->x1 - p->x0) * (p->y1 - p->y0);
 }
 static int32_t rh_scale_note(int32_t deg) { const uint8_t *sc = RSC[rm.scale % RSC_N]; return 60 + rm.root + 12 * (deg / sc[0]) + sc[1 + deg % sc[0]]; }
+/* Rock in the room: a tile of the floor he rolls onto (a soft marimba), a chime under the roof he touches */
+/* (O28) the tiles a soft marimba (PD, barely bent); the chimes FM bells */
+static void rh_tile_snd(int t) { sfx_tone(70, 10, 120, 0); sfx(rh_scale_note(t % 10), 0, 220, W_PD, rkv(700), 2, 160); }
+static void rh_chime_snd(int i) { sfx_tone(150, 20, 1200, 56); sfx(rh_scale_note(7 + i), 0, 1500, W_FM, rkv(3000), 2, 230); sfx(rh_scale_note(7 + i) + 12, 0, 600, W_SINE, rkv(1000), 2, 230); }
 static struct {
     uint8_t sel, stir_on, stir, stir_rate, dive_on, dive_every, dive_max, dive_mask, rsv, menu, row, all_stop, arr;   /* arr: THE STEPPING STONES are up (O25) */
     int32_t ripple[RI_N];
@@ -128,7 +132,8 @@ typedef struct {
     uint16_t loop_n;
     rev_t loop[RL_N];
 } room_save_t;
-#define ROOM_VER 2                               /* (1: before the room's settings; still read) */
+#define ROOM_VER 3                               /* (2026-11-29, O28: the instruments' new voices. 1 and 2, before them:
+                                                    the room starts as new) */
 static room_save_t *room_sv;                     /* (arcave.c points it at its place in the save) */
 static int rn_guest(void);                       /* (ac_roomnet.h: the room on this FM-1 just now is a friend's) */
 static int rn_follows(void);
@@ -168,11 +173,11 @@ static void room_unpack(void)                    /* a saved room back into the r
     int i, k, wipe = 0;
     room_kit();
     room_defaults(); rset_defaults();
-    if (!s || (s->ver != ROOM_VER && s->ver != 1)) {   /* no room in the save: what stands there now, as new */
+    if (!s || s->ver != ROOM_VER) {              /* no room in the save (or one from before O28): what stands there now, as new */
         for (i = 0; i < RI_N; i++) is_.act[i] = (uint16_t)place_kind(i);
         return;
     }
-    if (s->ver == ROOM_VER) rset_unpack(s->mixer);
+    rset_unpack(s->mixer);
     room_seen = s->seen;
     rm.scale = s->scale % RSC_N; rm.root = s->root % 12u; rm.bars = s->bars == 1 || s->bars == 2 || s->bars == 8 ? s->bars : 4; rm.quant = s->quant % 3u;
     rm.etime = s->etime & 3u; rm.efb = (uint8_t)imin(s->efb, 8); rm.bpm = (uint8_t)iclamp(s->bpm, 50, 200); rm.sc_mask = s->sc_mask;
@@ -859,6 +864,59 @@ static void room_open(int st)                    /* a station opens (1..5): the 
     printf("%6u ms  station %d opens%s\n", fm1_ms, st, ui_quiet ? ", quietly" : "");
 #endif
 }
+#ifdef AC_TEST_RVOICE
+/* (tests/rvoice_test.sh, O28) every voice of the room's own instruments, one at a time: each (place, kind, velocity)
+   through rm_voice as a hit of that instrument's, from 10 s (the room's welcome gone), RVT_MS apart, the room otherwise silent (stopped, no loop,
+   no echo or reverb, the pool still); then a chime and a tile of the floor; then the held-oscillator cap (three oozes
+   held at once) and the strings' share (four roots rung at once). Each line says what the synth was asked, as one
+   number (host_sy_dig): a voice that did not change asks the same */
+#define RVT_MS 2500u
+static const struct { uint8_t inst, kind, vel; const char *name; } RVT[] = {
+    {RI_ROOTS, SK_POD, 90, "ROOTS POD"}, {RI_ROOTS, SK_POD, 200, "ROOTS POD"}, {RI_ROOTS, SK_NUT, 90, "ROOTS NUT"}, {RI_ROOTS, SK_NUT, 200, "ROOTS NUT"},
+    {RI_ROOTS, SK_BELL, 90, "ROOTS BELL"}, {RI_ROOTS, SK_BELL, 200, "ROOTS BELL"}, {RI_ROOTS, SK_GOURD, 90, "ROOTS GOURD"}, {RI_ROOTS, SK_GOURD, 200, "ROOTS GOURD"},
+    {RI_ROOTS, SK_HUSK, 90, "ROOTS HUSK"}, {RI_ROOTS, SK_HUSK, 200, "ROOTS HUSK"},
+    {RI_GEODE, SK_CLICK, 90, "GEODE BARE"}, {RI_GEODE, SK_CLICK, 200, "GEODE BARE"}, {RI_GEODE, SK_CRYSTAL, 90, "GEODE CRYSTAL"}, {RI_GEODE, SK_CRYSTAL, 200, "GEODE CRYSTAL"},
+    {RI_GEODE, SK_GE_LAST, 90, "GEODE LAST"}, {RI_GEODE, SK_GE_LAST, 200, "GEODE LAST"},
+    {RI_GEODE, SK_ACID, 90, "GEODE MUSHROOM"}, {RI_GEODE, SK_ACID, 200, "GEODE MUSHROOM"}, {RI_GEODE, SK_MOSS, 90, "GEODE MOSS"}, {RI_GEODE, SK_MOSS, 200, "GEODE MOSS"},
+    {RI_GEODE, SK_OOZE, 90, "GEODE OOZE"}, {RI_GEODE, SK_OOZE, 200, "GEODE OOZE"}, {RI_GEODE, SK_CRACK, 90, "GEODE BREAK"}, {RI_GEODE, SK_CRACK, 200, "GEODE BREAK"},
+    {RI_RACK, SK_ACID, 90, "RACK ROUND"}, {RI_RACK, SK_ACID, 200, "RACK ROUND"}, {RI_RACK, SK_RK_FLAT, 90, "RACK FLAT"}, {RI_RACK, SK_RK_FLAT, 200, "RACK FLAT"},
+    {RI_RACK, SK_RK_SPRING, 90, "RACK SPRING"}, {RI_RACK, SK_RK_SPRING, 200, "RACK SPRING"}, {RI_RACK, SK_RK_TWIN, 90, "RACK TWIN"}, {RI_RACK, SK_RK_TWIN, 200, "RACK TWIN"},
+    {RI_RACK, SK_SLIDE, 90, "RACK STICKY"}, {RI_RACK, SK_SLIDE, 200, "RACK STICKY"}, {RI_RACK, SK_CLICK, 90, "RACK GAP"}, {RI_RACK, SK_CLICK, 200, "RACK GAP"},
+    {RI_SEAM, SK_CRYSTAL, 90, "SEAM QUARTZ"}, {RI_SEAM, SK_CRYSTAL, 200, "SEAM QUARTZ"}, {RI_SEAM, SK_BELL, 90, "SEAM AMETHYST"}, {RI_SEAM, SK_BELL, 200, "SEAM AMETHYST"},
+    {RI_SEAM, SK_SALT, 90, "SEAM SALT"}, {RI_SEAM, SK_SALT, 200, "SEAM SALT"}, {RI_SEAM, SK_OPAL, 90, "SEAM OPAL"}, {RI_SEAM, SK_OPAL, 200, "SEAM OPAL"},
+    {RI_SEAM, SK_NUT, 90, "SEAM STONE"}, {RI_SEAM, SK_NUT, 200, "SEAM STONE"}, {RI_SEAM, SK_CRACK, 90, "SEAM BREAK"}, {RI_SEAM, SK_CRACK, 200, "SEAM BREAK"},
+    {RI_SEAM, SK_SEA_BRK, 90, "SEAM CRACKLE"}, {RI_SEAM, SK_SEA_BRK, 200, "SEAM CRACKLE"}, {RI_SEAM, SK_SHARD, 90, "SEAM SHARD"}, {RI_SEAM, SK_SHARD, 200, "SEAM SHARD"},
+    {RI_N, 0, 0, "ROOM CHIME"}, {RI_N, 1, 0, "ROOM TILE"},
+};
+#define RVT_N ((int)(sizeof RVT / sizeof RVT[0]))
+static void rv_test(void)
+{
+    static int k = -1;
+    static uint32_t t0;
+    int i;
+    if (k < 0) {                                 /* the room silent: nothing runs, nothing loops, no echo, no reverb, the pool still */
+        k = 0; t0 = fm1_ms;
+        mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rm.loop_n = 0; rset.rock = 2; rset.metro = 0;
+        for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); rmx[i].echo = 0; rmx[i].rev = 0; rmx[i].mute = 0; rmx[i].solo = 0; }
+        printf("%6u ms  rvoice: the room silent, %d voices %u ms apart from 10 s\n", fm1_ms, RVT_N, RVT_MS);
+    }
+    if (k < RVT_N && fm1_ms >= t0 + 10000u + (uint32_t)k * RVT_MS) {
+        host_sy_dig = 2166136261u;
+        if (RVT[k].inst < RI_N) rm_voice(RVT[k].inst, RVT[k].kind, 7, RVT[k].vel, 3, 3, 0);
+        else { rset.rock = 0; if (RVT[k].kind) rh_tile_snd(3); else rh_chime_snd(3); rset.rock = 2; }
+        printf("%6u ms  rvoice %d: %s, vel %d: asked %08x\n", fm1_ms, k, RVT[k].name, RVT[k].vel, host_sy_dig);
+        k++;
+    } else if (k == RVT_N && fm1_ms >= t0 + 10000u + (uint32_t)k * RVT_MS) {
+        for (i = 0; i < 3; i++) ri_hold(RI_GEODE, SK_OOZE, 2 * i, 160, 3, 3);
+        printf("%6u ms  rvoice: three oozes held, %d oscillators held (the room's most: %d)\n", fm1_ms, rhold_osc(), RHO_OSC);
+        for (i = 0; i < 3; i++) ri_let(RI_GEODE, SK_OOZE, 2 * i);
+        printf("%6u ms  rvoice: let go, %d held\n", fm1_ms, rhold_osc());
+        for (i = 0; i < 4; i++) rm_voice(RI_ROOTS, SK_POD, 2 * i, 200, 3, 3, 0);   /* four pods knocked hard at once: three roots ring */
+        printf("%6u ms  rvoice: four pods knocked hard at once\n", fm1_ms);
+        k++;
+    }
+}
+#endif
 /* returns -1 when Rock goes back out of the door */
 static int room_tick(int32_t dt)
 {
@@ -868,6 +926,9 @@ static int room_tick(int32_t dt)
     rm_keys_up(rm_keys_held());                  /* (MI_API 3: keys let go, told to the instrument that had them) */
     if (rt.on) { rtutor_tick(dt); rm_frame(dt); return 0; }
     rm_frame(dt);
+#ifdef AC_TEST_RVOICE
+    rv_test();
+#endif
     if (rsm.on) { rsm_tick(); return 0; }        /* its settings: the room plays on under them */
     if (rq.on) return 0;                         /* the quick mix has the keys and the knobs (rq_tick) */
     if (rn_tuning()) return 0;                   /* (a friend's room is on its way here) */
@@ -986,12 +1047,12 @@ static int room_tick(int32_t dt)
     hx = rh.x >> 8;
     if (rh.g && rh.y > Q8(RH_FLOOR - 30) && hx / 16 != rh.last_tile && hx / 16 < 36) {   /* the floor: a soft note where he rolls onto it */
         rh.last_tile = (uint8_t)(hx / 16); rh.tile[rh.last_tile] = 255;
-        if (rset.rock < 2) sfx(rh_scale_note(rh.last_tile % 10), 0, 220, W_SINE, rkv(700), 2, 160);
+        if (rset.rock < 2) rh_tile_snd(rh.last_tile);
     }
     for (i = 0; i < 7; i++)                      /* the chimes under the roof */
         if (rh.chime_t[i] <= 0 && iabs(hx - RH_CHIME_X(i)) < 12 && iabs((rh.y >> 8) - RH_CHIME_Y(i) - 6) < 16) {
             rh.chime_t[i] = 500; rh.chimes |= (uint8_t)(1u << i);
-            if (rset.rock < 2) { sfx(rh_scale_note(7 + i), 0, 1500, W_SINE, rkv(3000), 2, 230); sfx(rh_scale_note(7 + i) + 12, 0, 600, W_SINE, rkv(1000), 2, 230); }
+            if (rset.rock < 2) rh_chime_snd(i);
             if (rh.chimes == 127u) { rh.chimes = 0; rh.fete = 2600; if (rset.rock < 2) for (knob = 0; knob < 12; knob++) sfx(rh_scale_note(5 + knob), (uint32_t)knob * 90u, 500, W_TRI, rkv(1500), 2, 220); }
         }
     {

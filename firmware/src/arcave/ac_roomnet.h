@@ -71,11 +71,16 @@ static struct {
 } rn;
 
 static int rn_live(int i) { return rn.p[i].nonce && fm1_ms - rn.p[i].last < 2500u; }
-/* which instruments stand in this FM-1's four places, as ten bits: 0 the firmware's own four */
+/* which instruments stand in this FM-1's four places, as ten bits (0: the firmware's own four as 0.29 had them). The
+   room's revision goes in too (2026-11-29, O28): the firmware's own four with other voices are other instruments, so
+   two FM-1s whose rooms differ step apart as for a loaded one */
+#define RN_REV 2u                                /* the room's revision: 1 was 0.29's (its kit numbers are as they were) */
+static uint8_t rn_rev = RN_REV;                  /* (the browser's tests may set another: web_room_rev) */
 static uint32_t rn_kit(void)
 {
     uint32_t h = 0, j;
     for (j = 0; j < RI_N; j++) if (mi_on((int)j)) h = h * 31u + (j + 1u) * 7919u + mb.id[MM_NSLOT + j] * 131u + mb.ver[MM_NSLOT + j];
+    if (rn_rev > 1u) h = h * 31u + rn_rev * 104729u;
     return h ? 1u + h % 1023u : 0u;
 }
 static int rn_act(void) { return rn.on && rn.nonce && rn.np > 1u && rn.seat < 4u; }   /* with at least one friend, and a seat */

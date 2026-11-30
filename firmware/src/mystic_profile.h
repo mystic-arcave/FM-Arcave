@@ -56,7 +56,13 @@ enum { MPT_WHO = 1, MPT_PREFS, MPT_PURSE, MPT_OWNED, MPT_WORN, MPT_KEYS, MPT_ACC
 enum { MPC_TICKETS = 1, MPC_CRYSTALS = 2 };                                /* currencies */
 enum { MPF_FM_ARCAVE = 1, MPF_GLOW_THREAD = 2, MPF_LONG_ROLL = 3 };       /* firmwares */
 enum { MPSH_BODY, MPSH_HAT, MPSH_FACE, MPSH_TRAIL, MPSH_KCOL, MPSH_KFX, MPSH_KSND, MPSH_JUMP };   /* shelves */
-enum { MPM_JUKEBOX = 1, MPM_ROOM = 2 };                                    /* where a song was made */
+enum { MPM_JUKEBOX = 1, MPM_ROOM = 2, MPM_JUKEBOX_ADV = 3 };              /* where a song was made (3: the jukebox's
+                                                    ADVANCED recording, reserved 2026-11-29: docs/ADVANCED.md) */
+enum { MPL_EVENTS = 0, MPL_BARS = 1 };          /* a part's event layout (part head byte 11). 1: bars and patterns, the
+                                                    ADVANCED recording's (reserved; a draft, not frozen: docs/ADVANCED.md,
+                                                    "The format"). No firmware reads or writes it yet: kept, stepped over */
+#define MPJ_SOUND_KIT 12u                       /* a jukebox part's fifth setting (its SOUND): 12 the KIT (reserved, the
+                                                    ADVANCED recording's drum track); 0-11 the SOUNDs FM-ARCAVE plays */
 enum { MPR_MELODY, MPR_BASS, MPR_HITS, MPR_CHORDS, MPR_OTHER };            /* a part's role */
 enum { MPI_JUKEBOX = 1, MPI_ROOTS = 2, MPI_GEODE = 3, MPI_RACK = 4, MPI_SEAM = 5, MPI_LOADED = 16 };   /* instruments */
 enum { MPX_NONE, MPX_ROOMHIT, MPX_LENGTH };                                /* an event's extras */

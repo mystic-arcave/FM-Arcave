@@ -63,6 +63,8 @@ enum {
     T_LAMP_ARROW,                                /* (2026-11-29) the rings: the little FM-1 up 6 s, no knob 1-4 turned: an arrow, and this */
     T_LD_TITLE, T_LD_DONE, T_LD_LANG, T_LD_SAVE, T_LD_MACH, T_LD_INST, T_LD_LANG_OK, T_LD_SAVE_OK,   /* (2026-11-29) the FM-1's */
     T_PG_TITLE, T_PG_BODY,                       /*  screen while a page with no game has it: loading, loaded, connected */
+    T_FX_PICK,                                   /* (F8 stage 0) the dish: KNOB 4, the EFFECT's level, with no EFFECT picked */
+    T_JK_NEWER,                                  /* (F8 stage 0) NOW PLAYING's second line: YOUR SONG has no part this firmware plays */
     T_N
 };
 
@@ -232,7 +234,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_FX_1] = "KNOB 1: ECHO\nEACH NOTE COMES BACK AGAIN AND AGAIN, QUIETER EVERY TIME",
     [T_FX_2] = "KNOB 2: REVERB\nTHE NOTES RING ON, AS IN A GREAT CAVE",
     [T_FX_3] = "KNOB 3: DISTORTION\nTHE NOTES TURN ROUGH AND BUZZY",
-    [T_FX_4] = "KNOB 4: CHORUS\nEVERY NOTE BECOMES THREE, A LITTLE APART: WIDE AND SHIMMERING",
+    [T_FX_4] = "KNOB 4: THE EFFECT'S LEVEL\nHOW MUCH OF THE EFFECT SELECT PICKED, UP TO ITS FULL SOUND",
     [T_FX_5] = "TURN A KNOB UP FOR MORE, ALL THE WAY DOWN FOR NONE\nPLAY THE KEYS TO HEAR IT",
     [T_FX_6] = "OCT- OCT+: THE KEYS AN OCTAVE LOWER OR HIGHER\nEDIT: PLAY ALONG WITH YOUR SONG TO ADD A PART",
     [T_TAKE_DONE] = "RECORDED!",
@@ -424,6 +426,8 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_LD_SAVE_OK] = "THE SAVE IS LOADED.",
     [T_PG_TITLE] = "CONNECTED",
     [T_PG_BODY] = "THIS FM-1 IS CONNECTED TO A PAGE ON THE COMPUTER.",
+    [T_FX_PICK] = "SELECT: PICK AN EFFECT",
+    [T_JK_NEWER] = "MADE WITH A NEWER FM-ARCAVE",
     [T_HAT_ARCAVE] = "YOU MIGHT BE WONDERING.|WHAT IS ARCAVE ANYWAYS?|WELL, IT'S AN ARCADE IN A CAVE. SIMPLE AS THAT.",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

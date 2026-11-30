@@ -64,21 +64,21 @@ static uint8_t tk_sane(uint32_t b)               /* a step byte from a save: an 
     int32_t o = (int32_t)(int8_t)(b & 0xE0u) >> 5;
     return tk_pack(b & 31u, o >= -2 && o <= 2 ? o : 0);
 }
-/* the song's four effects, 0..8 each (KNOB 1-4 at the dish): echo, reverb, distortion, chorus */
+/* the song's four knobs, 0..8 each (KNOB 1-4 at the dish): echo, reverb, distortion, and (F8 stage 0, 2026-11-30) the
+   EFFECT's level (8: the EFFECT as it always was; it replaced a chorus of two more copies of every note) */
 #define TAKE_FX_MAX 8
-static volatile uint8_t take_fx[4] = {4, 0, 0, 0};
+#define TAKE_EL 3                                /* take_fx[TAKE_EL]: the EFFECT's level */
+static volatile uint8_t take_fx[4] = {4, 0, 0, 8};
 /* one of the player's notes, with the effects on it. irq: from the tune (the interrupt), else from the main loop, after
  * delay ms. Each knob's eight steps rise on a curve: gentle at first, far stronger at the top (echo: more of it, and it
  * comes back longer, take_bus; reverb: wetter, the dry note stepping back, and a longer ring; distortion: driven up to
- * 32 times into the clip; chorus: up to 60 cents apart, wider, and the two copies as loud as the note) */
+ * 32 times into the clip; the EFFECT's level: ac_synth.h sy_efx_lvl) */
 static const uint8_t TV_SEND[9] = {0, 40, 70, 100, 130, 160, 195, 225, 255}, TV_RSND[9] = {0, 36, 64, 96, 128, 160, 196, 228, 255};
-static const uint8_t TV_DRV[9] = {0, 2, 3, 5, 8, 12, 18, 27, 40}, TV_DET[9] = {0, 6, 9, 13, 18, 25, 34, 46, 60}, TV_PAN[9] = {0, 40, 50, 58, 64, 70, 75, 80, 84};
+static const uint8_t TV_DRV[9] = {0, 2, 3, 5, 8, 12, 18, 27, 40};
 static const uint16_t TV_DVOL[9] = {3000, 2600, 2300, 2050, 1850, 1700, 1580, 1480, 1400};   /* (a clipped note is louder) */
 #define SEND TV_SEND
 #define RSND TV_RSND
 #define DRV TV_DRV
-#define DET TV_DET
-#define PAN TV_PAN
 #define DVOL TV_DVOL
 /* the song's SOUND (ALGORITHM at the dish; 2026-11-28): GLASS, the triangle every song had before, then the waves with a
    TONE: a bell and keys (FM), a pluck (phase distortion: bright for its first 75 ms, short, so it is no KEYS), a sync's tear, a hollow fold, a clang (ring), a buzz (a saw with
@@ -102,7 +102,6 @@ static const struct { uint8_t wave, t0, t1, ratio; uint16_t tms; uint8_t pct; ui
     {W_STRING, 230, 70, 0, 900, 117, 1500}, {W_PIPE, 60, 60, 0, 0, 255, 900}, {W_VOICE, 0, 190, 0, 800, 146, 1000},
     {W_SWARM, 180, 180, 0, 0, 230, 800},
 };
-#define TK_KS(s) (TK_SND[(s) % TAKE_SND_N].wave == W_STRING || TK_SND[(s) % TAKE_SND_N].wave == W_PIPE)
 static void take_tone(int irq, uint32_t s)       /* SOUND s's TONE, for the next note (sfx_tone / sy_tone) */
 {
     s %= TAKE_SND_N;
@@ -112,41 +111,38 @@ static void take_tone(int irq, uint32_t s)       /* SOUND s's TONE, for the next
 }
 static void take_voice_s(int32_t note, int irq, uint32_t delay, uint32_t sn)   /* a note in SOUND sn */
 {
-    uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, c = take_fx[3] % 9u, k, vol = DVOL[d];
+    uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, vol = DVOL[d];
     sn %= TAKE_SND_N;
     vol = vol * TK_SND[sn].pct / 100u;
     if (r) vol = vol * (24u - r) / 24u;
-    if (c && !TK_KS(sn)) vol = vol * 4u / 5u;
-    for (k = 0; k < (c && !TK_KS(sn) ? 3u : 1u); k++) {   /* chorus: two more of it, off pitch, one each side (not a
-                                                    string or a pipe: their delays are few; SELECT's CHORUS is there) */
-        int32_t det = k == 1u ? DET[c] : k == 2u ? -(int32_t)DET[c] : 0, pan = k == 1u ? PAN[c] : k == 2u ? -(int32_t)PAN[c] : 0;
-        uint32_t v = k ? vol * (10u + c) / 20u : vol;
-        take_tone(irq, sn);
-        if (irq) sy_bus(); else sfx_bus();       /* (through the song's EFFECT) */
-        if (irq) sy_now_fx(note, TK_SND[sn].dur, TK_SND[sn].wave, v, 5, SEND[e], det, pan, 0, RSND[r], DRV[d]);
-        else sfx_fx(note, delay, TK_SND[sn].dur, TK_SND[sn].wave, v, 5, SEND[e], det, pan, 0, RSND[r], DRV[d]);
-    }
+    take_tone(irq, sn);                          /* (one voice a note: the chorus's two copies are gone, F8 stage 0) */
+    if (irq) sy_bus(); else sfx_bus();           /* (through the song's EFFECT) */
+    if (irq) sy_now_fx(note, TK_SND[sn].dur, TK_SND[sn].wave, vol, 5, SEND[e], 0, 0, 0, RSND[r], DRV[d]);
+    else sfx_fx(note, delay, TK_SND[sn].dur, TK_SND[sn].wave, vol, 5, SEND[e], 0, 0, 0, RSND[r], DRV[d]);
 }
-/* the same note HELD (a key held down at the dish): it falls to a little over half and stays until take_let_go; the
-   chorus's copies held with it. Held past a third of a second it starts to sing: a vibrato of 14 cents at 5.2 Hz, coming
-   in gently (each copy sways out of step with the others). h: its handles, up to three */
+/* the same note HELD (a key held down at the dish): it falls to a little over half and stays until take_let_go. Held past
+   a third of a second it starts to sing: a vibrato of 14 cents at 5.2 Hz, coming in gently. h: its handles, three (only
+   the first used since the chorus's copies went, F8 stage 0) */
 static void take_hold_s(int32_t note, uint16_t *h, int irq, uint32_t sn)
 {
-    uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, c = take_fx[3] % 9u, k, vol = DVOL[d], w;
+    uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, k, vol = DVOL[d], w;
     sn %= TAKE_SND_N; w = TK_SND[sn].wave;
     vol = vol * TK_SND[sn].pct / 100u;
     if (r) vol = vol * (24u - r) / 24u;
-    if (c && !TK_KS(sn)) vol = vol * 4u / 5u;
     for (k = 0; k < 3u; k++) h[k] = 0;
-    for (k = 0; k < (c && !TK_KS(sn) ? 3u : 1u); k++) {
-        int32_t det = k == 1u ? DET[c] : k == 2u ? -(int32_t)DET[c] : 0, pan = k == 1u ? PAN[c] : k == 2u ? -(int32_t)PAN[c] : 0;
-        uint32_t v = k ? vol * (10u + c) / 20u : vol;
-        if (irq) sy_move(52, 350, 14, 0, 0, 0); else sfx_move(52, 350, 14, 0, 0, 0);
-        take_tone(irq, sn);
-        if (irq) sy_bus(); else sfx_bus();
-        h[k] = (uint16_t)(irq ? sy_now_hold(note, w, v, 5, 700, 140, 300, SEND[e], det, pan, RSND[r], DRV[d])
-                              : sfx_hold(note, w, v, 5, 700, 140, 300, SEND[e], det, pan, RSND[r], DRV[d]));
-    }
+    if (irq) sy_move(52, 350, 14, 0, 0, 0); else sfx_move(52, 350, 14, 0, 0, 0);
+    take_tone(irq, sn);
+    if (irq) sy_bus(); else sfx_bus();
+    h[0] = (uint16_t)(irq ? sy_now_hold(note, w, vol, 5, 700, 140, 300, SEND[e], 0, 0, RSND[r], DRV[d])
+                          : sfx_hold(note, w, vol, 5, 700, 140, 300, SEND[e], 0, 0, RSND[r], DRV[d]));
+}
+/* a song or a save from before the EFFECT's level (F8 stage 0), whose fourth knob was the chorus (c, 0-8): none, the
+   EFFECT at full; with no EFFECT, SELECT's CHORUS at that level (close, thinner at the top); with another EFFECT, the
+   chorus dropped (Ben, 2026-11-29). take_efx first */
+static void take_old_chorus(uint32_t c)
+{
+    if (c && !take_efx) { take_efx = EF_CHORUS; take_fx[TAKE_EL] = (uint8_t)imin((int32_t)c, TAKE_FX_MAX); }
+    else take_fx[TAKE_EL] = TAKE_FX_MAX;
 }
 static void take_voice_at(int32_t note, int irq, uint32_t delay) { take_voice_s(note, irq, delay, take_snd); }   /* (in the SOUND now) */
 static void take_hold(int32_t note, uint16_t *h, int irq) { take_hold_s(note, h, irq, take_snd); }
@@ -185,8 +181,6 @@ static void take_play_off(uint32_t tick)         /* (every tick, whatever plays:
 #undef SEND
 #undef RSND
 #undef DRV
-#undef DET
-#undef PAN
 #undef DVOL
 /* the echo and reverb (shared by every sound) set for the player's song while it is what plays (the dish, or its tune
  * on the jukebox): the echo three sixteenths long at its tempo, coming back more often the higher KNOB 1; the reverb
@@ -196,7 +190,8 @@ static void take_bus(int on)
 {
     static const uint8_t FB[9] = {115, 120, 130, 145, 160, 175, 190, 205, 220};
     if (on) {
-        uint32_t r = take_fx[1] % 9u, n = 22050u * 45u / (uint32_t)imax(take_bpm, 40), ef = take_efx % EF_N;
+        uint32_t r = take_fx[1] % 9u, n = 22050u * 45u / (uint32_t)imax(take_bpm, 40), ef = take_fx[TAKE_EL] ? take_efx % EF_N : EF_NONE;   /* (level 0:
+                                                    as with no EFFECT, its echo and reverb too) */
         if (n > SY_DLN) n = n * 2u / 3u;         /* (slow: two sixteenths) */
         if (ef == EF_PINGPONG && 2u * n <= SY_DLN) n *= 2u;   /* (PING-PONG: right at the echo's time, left at twice it) */
         if (ef == EF_REPEAT) {                   /* (REPEAT: its catch in the echo's second half; the echo three sixteenths,
@@ -208,11 +203,12 @@ static void take_bus(int on)
         sy_rv_fb = 214 + (int32_t)r * 4; sy_rv_hold = 4200 + (int32_t)r * 1200;
         if (ef == EF_VAST) { sy_rv_fb = 242; sy_rv_hold = 20000; }   /* (VAST: a reverb that barely dies, 14 s awake) */
         if (ef == EF_SHIMMER) { sy_rv_fb = 236; sy_rv_hold = 16000; }   /* (SHIMMER: long, a little less) */
+        sy_efx_lvl = (uint8_t)imin(take_fx[TAKE_EL], 8);
         sy_efx = (uint8_t)ef;
         take_bus_on = 1;
     } else if (take_bus_on) {
         sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_rv_fb = 214; sy_rv_hold = 4200;
-        sy_efx = EF_NONE;
+        sy_efx = EF_NONE; sy_efx_lvl = 8;
         take_bus_on = 0;
     }
 }

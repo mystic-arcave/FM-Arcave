@@ -214,4 +214,16 @@ ok("the FM-1's spare copy: made from the save it starts from, started from when 
   if (await game.rock(newer, "rock") !== null || await game.rock(new Uint8Array(40), "save") !== null) fail("a rock the game cannot read was drawn");
 }
 ok("each backup's rock drawn by the game itself: a save's and its own rock backup the same picture and card (TOADSTOOL, TOP HAT, 345 tickets), a plain rock another; one a newer game saved is not drawn");
+// ---------------------------------------------------------------- a 0.29 save with a room in it (O28: the room's voices changed)
+// tests/fixtures/save-0.29-room.bin: 0.29's own browser build (tests/fixtures/make-save-0.29.mjs) went to the music room,
+// turned a knob on ROOTS and pressed SAVE; 0.29 reads that room back as other than a new one. This version takes the
+// save without a crash, and its room starts as new (ROOM_VER 3)
+{
+  const old = new Uint8Array(readFileSync("tests/fixtures/save-0.29-room.bin"));
+  const inRoom = async (st) => { const f = await fm(st); for (let i = 0; i < 1500 * 441 / 1280; i++) f.ex.web_render(128); f.ex.web_to_room(); for (let i = 0; i < 2000 * 441 / 1280; i++) f.ex.web_render(128); return f; };
+  const a = await inRoom(old), b = await inRoom(seed(0, 4));
+  if (story(a) !== 4) fail("the 0.29 save's story was not read: " + story(a));
+  if ((a.ex.web_room_sum() >>> 0) !== (b.ex.web_room_sum() >>> 0)) fail("the 0.29 save's room was read back, not started as new");
+}
+ok("a 0.29 save with a room in it: read (its story), and the music room starts as new (the room's voices are other than 0.29's)");
 console.log("save_test: passed");

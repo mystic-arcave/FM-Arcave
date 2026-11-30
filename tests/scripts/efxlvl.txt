@@ -1,0 +1,3 @@
+# the EFFECT's level (tests/efx_test.sh): the title left alone; HOLD=8 plays each EFFECT at levels 0-8 over it, the
+# same run without HOLD gives the difference
+421000 end

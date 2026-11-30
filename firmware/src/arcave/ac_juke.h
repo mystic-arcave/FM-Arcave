@@ -935,11 +935,19 @@ static int dish_tick(int32_t dt)
                 }
             led_btn_want |= 1u << (ds.dub ? BTN_EDIT : BTN_REC);
         }
-        for (k = 0; k < 4; k++) {                /* the four knobs: the song's effects */
+        for (k = 0; k < 4; k++) {                /* the four knobs: the song's effects (KNOB 4: the EFFECT's level) */
             int32_t d = in.enc[ENC_KNOB1 + k], v = iclamp((int32_t)take_fx[k] + d, 0, TAKE_FX_MAX);
             if (!d) continue;
             ds.fx_k = (uint8_t)k; ds.fx_t = 1600; ds.oct_t = 0;
-            if (v != take_fx[k]) { take_fx[k] = (uint8_t)v; take_voice(72 + SC_PEN[v % 5] + 12 * (v / 5), 0); }   /* and how it sounds now */
+            if (k == TAKE_EL && !take_efx) continue;   /* (no EFFECT picked: nothing to set; it says SELECT: PICK AN EFFECT) */
+            if (v != take_fx[k]) {
+                take_fx[k] = (uint8_t)v;
+                if (k == TAKE_EL) take_bus(1);   /* (at once, as SELECT does) */
+                take_voice(72 + SC_PEN[v % 5] + 12 * (v / 5), 0);   /* and how it sounds now */
+#ifdef DINGHY_HOST
+                if (k == TAKE_EL) printf("%6u ms  dish: the effect's level is %d\n", fm1_ms, (int)v);
+#endif
+            }
         }
         if (in.enc[ENC_ALGORITHM]) {             /* ALGORITHM: the song's SOUND, round the eight (and how it sounds) */
             take_snd = (uint8_t)(((int32_t)take_snd + in.enc[ENC_ALGORITHM] % TAKE_SND_N + TAKE_SND_N) % TAKE_SND_N);
@@ -1095,7 +1103,7 @@ static void dish_draw(void)
             gtext(x + 2, y0, nb, ds.fx_t > 0 && ds.fx_k == k ? th->text : c, 1);
             TCH_AT(x - 3, y0 - 3, 16, 14 + TAKE_FX_MAX * 5, TCH_ENC, TCHE(ENC_KNOB1 + k, 6, TCHE_V));   /* (touch: its column dragged up or down) */
             for (j = 0; j < TAKE_FX_MAX; j++) {
-                galpha(j < take_fx[k] ? 256 : 70);
+                galpha(j < take_fx[k] && (k != TAKE_EL || take_efx) ? 256 : 70);   /* (KNOB 4, no EFFECT: all dim) */
                 grect(x, y0 + 9 + (TAKE_FX_MAX - 1 - j) * 5, 10, 4, j < take_fx[k] ? c : th->mute);
             }
             galpha(256);
@@ -1111,10 +1119,11 @@ static void dish_draw(void)
             galpha(256);
         }
         if (ds.fx_t > 0 && !ds.pop) {            /* the one just turned: its name, and how much */
-            char b[40]; const char *p = ds.fx_k < 4u ? TR(T_FX_NAME1 + ds.fx_k) : ds.fx_k == 4u ? TK_SND_NAME[take_snd % TAKE_SND_N] : TK_EFX_NAME[take_efx % EF_N];
+            int el = ds.fx_k == TAKE_EL, none = el && !take_efx;   /* (KNOB 4: the EFFECT's name and its level; none picked: SELECT: PICK AN EFFECT) */
+            char b[40]; const char *p = none ? TR(T_FX_PICK) : el || ds.fx_k == 5u ? TK_EFX_NAME[take_efx % EF_N] : ds.fx_k < 4u ? TR(T_FX_NAME1 + ds.fx_k) : TK_SND_NAME[take_snd % TAKE_SND_N];
             int32_t n = 0;
             while (*p && n < 34) b[n++] = *p++;    /* (the SOUND, ALGORITHM's, and the EFFECT, SELECT's: a name alone) */
-            if (ds.fx_k < 4u) { b[n++] = ' '; b[n++] = (char)('0' + take_fx[ds.fx_k]); }
+            if (ds.fx_k < 4u && !none) { b[n++] = ' '; b[n++] = (char)('0' + take_fx[ds.fx_k]); }
             b[n] = 0;
             galpha(imin(256, ds.fx_t));
             grect(30, cy - 6 - 3 * ts(2, 3), 180, 5 * ts(2, 3) + 12, th->bg);

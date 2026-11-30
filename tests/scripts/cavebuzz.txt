@@ -1,0 +1,3 @@
+# The cave standing still by the jukebox, nothing pressed: what plays there (tests/cavebuzz_test.sh, O30)
+3000 shot
+8000 end

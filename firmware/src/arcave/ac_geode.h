@@ -79,6 +79,16 @@ static void ge_part_hit(int s, int32_t vel)      /* part s is struck, by a stone
         if (++ge.hits[s] >= 2 + p->qual) {       /* it breaks, and grows back */
             ge.hits[s] = 0; ge.grow[s] = 30; ge.brk[s] = 0; r->fl[s] = 255;
             rm_hit(RI_GEODE, SK_CRACK, p->note, vel, p->size, p->qual);
+#ifdef DINGHY_HOST
+            printf("%6u ms  geode: crystal %d breaks\n", fm1_ms, s);
+#endif
+            return;
+        }
+        if (ge.hits[s] + 1 >= 2 + p->qual) {     /* (O28) the next hit breaks it: this one is heard as its last */
+            r->fl[s] = 255; rm_hit(RI_GEODE, SK_GE_LAST, p->note, vel, p->size, p->qual);
+#ifdef DINGHY_HOST
+            printf("%6u ms  geode: crystal %d rings its last before it breaks\n", fm1_ms, s);
+#endif
             return;
         }
     }

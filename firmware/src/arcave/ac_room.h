@@ -151,6 +151,15 @@ static struct {
 /* the sound kinds */
 enum { SK_CLICK, SK_CRYSTAL, SK_CRACK, SK_ACID, SK_SLIDE, SK_MOSS, SK_OOZE, SK_POD, SK_NUT, SK_BELL, SK_GOURD, SK_HUSK, SK_SALT, SK_OPAL, SK_SHARD, SK_N };
 #define SK_NONE 255                              /* a kind that makes no sound at all */
+/* (2026-11-29, O28) a kind numbers a sound in the loop's 4 bits (rev_t ik): fifteen of sixteen are taken, too few
+   for five new sounds. So the firmware's own instruments give the numbers that are not theirs new meanings, in their
+   own place only (rm_std asks which instrument is playing; a loaded one calling a->std hears the kinds as mi.h names
+   them). docs/PROFILE.md says the same for readers of the rock's MUSIC ROOM LOOP */
+#define SK_RK_FLAT SK_POD                        /* MUSHROOM RACK: a FLAT cap (its ROUND is SK_ACID, its STICKY SK_SLIDE) */
+#define SK_RK_SPRING SK_NUT                      /* ... a SPRING cap */
+#define SK_RK_TWIN SK_GOURD                      /* ... a TWIN cap */
+#define SK_GE_LAST SK_SALT                       /* THE GEODE: a crystal's last hit before it breaks */
+#define SK_SEA_BRK SK_POD                        /* CRYSTAL SEAM: the crackle under a break (a QUARTZ's is in its SK_CRACK) */
 /* a place whose instrument is a loaded one (ac_mirun.h): its sounds are its own, numbered by itself */
 static int mi_on(int inst);
 static void mi_voice(int inst, int voice, int32_t deg, int32_t vel, int32_t size, int32_t qual);
@@ -204,6 +213,40 @@ static void rn_wipe_tx(int who);                 /* (a part of the loop wiped; R
 static int32_t rm_lvl_eff(int inst);             /* (ac_hall.h: the pool moves the levels and the pans) */
 static int32_t rm_pan_eff(int inst);
 static void rflt(int mode, int32_t cut, int32_t res, int32_t fenv, int32_t ms) { sfx_filter(mode, cut + rc.bright, res, fenv, ms); rc.flt = 1; }
+/* (2026-11-29, O28) the TONE of the next rvo (the waves from W_FM on): what happened, never a setting (a hit's velocity,
+   how fast, how much stress). t0 where it starts, t1 where it settles over ms; ratio16 the second pitch, 16ths */
+static void rtone(int32_t t0, int32_t t1, int32_t ms, int32_t ratio16) { sfx_tone(t0, t1, ms, ratio16); }
+/* held oscillators in the room at once, all instruments together: a hold over RHO_OSC is played as a hit, so the
+   synth's 22 voices always keep 14 for hits */
+#define RHO_OSC 8
+static int rhold_osc(void)
+{
+    int i, n = rhold_cur && !rhold_cur->on ? rhold_cur->n : 0;
+    for (i = 0; i < RHO_N; i++) if (rhold[i].on) n += rhold[i].n;
+    return n;
+}
+/* the plucked and blown waves (W_STRING, W_PIPE) have six delay lines for the whole game (ac_synth.h SY_KS): the room's
+   own instruments get shares, ROOTS 3 and CRYSTAL SEAM 2 (one line stays free). rks_take: may inst sound one, ms long
+   from rc.delay? 0: it is over its share, and the note is played on the voice the kind had before */
+#define RKS_N 5
+static uint32_t rks_end[RKS_N];
+static uint8_t rks_who[RKS_N];
+static int rks_take(int inst, int32_t ms)
+{
+    int i, n = 0, share = inst == RI_ROOTS ? 3 : inst == RI_SEAM ? 2 : 0, fr = -1;
+    for (i = 0; i < RKS_N; i++) {
+        if ((int32_t)(rks_end[i] - fm1_ms) > 0) { if (rks_who[i] == inst) n++; }
+        else if (fr < 0) fr = i;
+    }
+    if (n >= share || fr < 0) {
+#ifdef DINGHY_HOST
+        printf("%6u ms  strings: %d of %d sounding, its share: played on its old voice\n", fm1_ms, n, share);
+#endif
+        return 0;
+    }
+    rks_end[fr] = fm1_ms + rc.delay + (uint32_t)imax(ms, 1); rks_who[fr] = (uint8_t)inst;
+    return 1;
+}
 static void rvo(int32_t note, uint32_t delay, int32_t dur, int wave, int32_t vol, int32_t att, int32_t det, int32_t pan)
 {
     static const uint16_t BEND[9] = {64700, 65050, 65300, 65450, 0, 0, 0, 0, 0};   /* BEND under the middle: it falls; over: it rises into its note */
@@ -211,8 +254,8 @@ static void rvo(int32_t note, uint32_t delay, int32_t dur, int wave, int32_t vol
     if (!rc.flt && rc.bright < 0) sfx_filter(1, 112 + rc.bright * 2, 0, 0, 100);   /* darker than it is: a low-pass */
     rc.flt = 0;
     vol = (vol * rc.vol) >> 8;
-    if (vol < 30) { sy_x.fmode = 0; sy_x.gl = 0; rc.sus = 160; rc.rel = 300; return; }
-    if (rhold_cur && rc.sus > 0 && rhold_cur->n < RHO_HN) {   /* a held sound: it stays at its sustain until let go */
+    if (vol < 30) { sy_x.fmode = 0; sy_x.gl = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm); rc.sus = 160; rc.rel = 300; return; }
+    if (rhold_cur && rc.sus > 0 && rhold_cur->n < RHO_HN && rhold_osc() < RHO_OSC) {   /* a held sound: it stays at its sustain until let go */
         uint32_t h = sfx_hold_fx(note, rc.delay + delay, (uint32_t)wave, (uint32_t)imin(vol, 30000), (uint32_t)(att + rc.att), (uint32_t)imax(20, dur * rc.len >> 8),
                                  (uint32_t)rc.sus, (uint32_t)imax(20, rc.rel * rc.len >> 8), (uint32_t)rc.send, det, iclamp(pan + rc.pan, -84, 84), BEND[rc.bend], (uint32_t)rc.rs, (uint32_t)rc.drv);
         if (h) rhold_cur->h[rhold_cur->n++] = (uint16_t)h;
@@ -222,6 +265,7 @@ static void rvo(int32_t note, uint32_t delay, int32_t dur, int wave, int32_t vol
     rc.sus = 160; rc.rel = 300;
 }
 static void rm_std(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual);
+static int32_t ri_k(int inst, int i);
 static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual, uint32_t delay)
 {
     static const uint16_t ATT[9] = {0, 3, 8, 16, 30, 60, 110, 190, 320}, LEN[9] = {70, 110, 160, 210, 256, 360, 512, 760, 1100};
@@ -242,11 +286,117 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
     if (mi_on(inst)) mi_voice(inst, kind, deg, vel, size, qual); else rm_std(inst, kind, deg, vel, size, qual);
     sy_x.fmode = 0; sy_x.gl = 0;
 }
+/* (2026-11-29, O28 stage 1) the firmware's own instruments' voices remade with the new waves, one instrument at a
+   time: TONE is what happened (how hard the thing was met). 1: done; 0: the kind sounds as before (rm_std) */
+static int rm_roots(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, int32_t qual)
+{
+    static const uint8_t PT[8] = {12, 14, 16, 17, 19, 21, 23, 26};
+    switch (kind) {
+    case SK_POD: {                               /* a seed rattle: today's hiss, crackle under it (as many as it was met hard) */
+        int32_t stiff = ri_k(RI_ROOTS, 3), len = ri_k(RI_ROOTS, 2), ms;
+        rflt(2, 98 + qual * 3, 90, 0, 40); rvo(60, 0, 30 + size * 14, W_HAT, 2000, 0, 0, 0);
+        rflt(2, 101 + qual * 3, 90, 0, 40); rvo(60, 18, 24 + size * 10, W_HAT, 1100, 0, 0, 0);
+        rtone(vel, vel / 3, 60 + size * 20, 0); rvo(n + 24, 0, 50 + size * 16, W_CRACK, 4000, 0, 0, 0);
+        ms = 500 + len * 10;                     /* knocked hard: its root rings, as bright as it is STIFF, as long as it is LONG */
+        if (vel >= 140 && rks_take(RI_ROOTS, ms)) { rtone(70 + stiff * 3 / 2, 30 + stiff, ms, 0); rvo(n, 0, ms, W_STRING, 5400, 0, 0, 0); }
+        return 1; }
+    case SK_NUT:                                 /* a wooden knock: the cycle bent as far as it was met hard */
+        rtone(vel, vel / 4, 40 + size * 14, 0); rvo(n + 24, 0, 60 + size * 22, W_PD, 3400, 0, 0, 0);
+        rvo(n + 43, 0, 26, qual >= 3 ? W_SQUARE : W_TRI, 500 + qual * 120, 0, 0, 0);
+        return 1;
+    case SK_BELL:                                /* a real bell: FM at 3.5, bright as it was met, closing as it rings */
+        rtone(40 + vel * 3 / 4, 8, 800 + size * 220, 56); rvo(n + 24, 0, 800 + size * 220, W_FM, 2200, 0, 0, 0);
+        rvo(n + 24 + PT[qual], 0, 400 + size * 120, W_SINE, 1000, 0, 9, 25);
+        rvo(n + 55, 0, 90, W_SINE, 600, 0, 0, -25);
+        return 1;
+    case SK_GOURD:                               /* a hollow note that bends: folded as far as it was met hard */
+        sfx_glide(12 + qual * 2, 36 + size * 8);
+        rtone(vel * 2 / 3, vel / 4, 170 + size * 60, 0); rvo(n - 12, 0, 170 + size * 60, W_FOLD, 11000, 0, 0, 0);
+        rflt(1, 80, 0, 0, 30); rvo(60, 0, 16, W_HAT, 900, 0, 0, 0);
+        return 1;
+    case SK_HUSK:                                /* dry and thin: the old consoles' noise */
+        rflt(2, 84 + qual * 2, 30, 0, 60); rvo(n + 36, 0, 80 + size * 26, W_NES, 3000, 0, 0, 0);
+        sfx_glide(5, 40); rvo(n + 12, 0, 80, W_TRI, 1900, 0, 0, 0);
+        return 1;
+    }
+    return 0;
+}
+static int rm_geode(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, int32_t qual)
+{
+    int32_t d = n + 36 - 12 * (size / 3);
+    switch (kind) {
+    case SK_CRYSTAL:                             /* FM glass: as bright as it was met hard, closing as it rings */
+        rtone(24 + vel * 2 / 3, 14, 260 + size * 70, 56); rvo(d, 0, 500 + size * 220, W_FM, 3000, 1, 0, 0);
+        rvo(d + 12, 0, 260 + size * 90, W_SINE, 900, 1, 0, 20);
+        if (qual >= 3) rvo(d + 19, 0, 200 + size * 60, qual >= 6 ? W_TRI : W_SINE, 300 + qual * 110, 1, 7, -20);
+        return 1;
+    case SK_GE_LAST:                             /* its last hit before it breaks: the ring, a sour clang, so a break is heard coming */
+        rtone(60 + vel * 3 / 4, 40, 300 + size * 80, 23); rvo(d, 0, 500 + size * 220, W_RING, 4200, 1, 0, 0);
+        rvo(d + 12, 0, 260 + size * 90, W_SINE, 900, 1, 0, 20);
+        return 1;
+    }
+    return 0;
+}
+static int rm_rack(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, int32_t qual)
+{
+    int32_t d = n - (size >= 5 ? 12 : 0);
+    switch (kind) {
+    case SK_RK_FLAT:                             /* a square an octave under its saw, through the acid's own filter */
+        rflt(1, 46 + vel / 9, 110 + qual * 17, 12 + vel / 8 + qual * 3, 120 + size * 28);
+        rtone(170, 170, 0, 0); rvo(d, 0, 200 + size * 55, W_SUB, 6100, 1, 0, 0);
+        return 1;
+    case SK_RK_SPRING:                           /* sync: as bright as it landed hard, closing as it flies */
+        rtone(40 + vel * 3 / 4, 10, 200 + size * 30, 0); rvo(d, 0, 260 + size * 40, W_SYNC, 6600, 1, 0, 0);
+        return 1;
+    case SK_RK_TWIN:                             /* five saws a little apart: QUALITY how far */
+        rflt(1, n + 26 + vel / 10, 40, 10, 200); rtone(60 + qual * 14, 60 + qual * 14, 0, 0);
+        rvo(d, 0, 320 + size * 50, W_SWARM, 9400, 1, 0, 0);
+        return 1;
+    }
+    return 0;
+}
+static int rm_seam(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, int32_t qual)
+{
+    int32_t d = n + 36 - 12 * (size / 3);
+    switch (kind) {
+    case SK_CRYSTAL:                             /* QUARTZ: FM glass, as bright as it was met hard */
+        rtone(24 + vel * 2 / 3, 14, 260 + size * 70, 32); rvo(d, 0, 500 + size * 220, W_FM, 3000, 1, 0, 0);
+        rvo(d + 12, 0, 260 + size * 90, W_SINE, 900, 1, 0, 20);
+        if (qual >= 3) rvo(d + 19, 0, 200 + size * 60, qual >= 6 ? W_TRI : W_SINE, 300 + qual * 110, 1, 7, -20);
+        return 1;
+    case SK_BELL: {                              /* AMETHYST: a longer FM bell, at 3.5 */
+        static const uint8_t PT[8] = {12, 14, 16, 17, 19, 21, 23, 26};
+        rtone(40 + vel * 3 / 4, 8, 1200 + size * 300, 56); rvo(n + 24, 0, 1200 + size * 300, W_FM, 2200, 0, 0, 0);
+        rvo(n + 24 + PT[qual], 0, 400 + size * 120, W_SINE, 1000, 0, 9, 25);
+        rvo(n + 55, 0, 90, W_SINE, 600, 0, 0, -25);
+        return 1; }
+    case SK_SALT:                                /* the old consoles' noise, tuned by the note */
+        rvo(n + 36, 0, 40 + size * 12, W_NES, 1300, 0, 0, 0);
+        rflt(2, 108, 80, 0, 30); rvo(60, 0, 18, W_HAT, 1300, 0, 0, 0);
+        return 1;
+    case SK_OPAL:                                /* five saws with a slow sway: QUALITY how far apart */
+        rflt(1, n + 40, 30, 0, 100);
+        sfx_move(45, 150, 12, 0, 0, 0); rtone(30 + qual * 20, 30 + qual * 20, 0, 0); rvo(n + 24, 0, 700 + size * 200, W_SWARM, 7400, 12, 0, 0);
+        if (qual >= 4) rvo(n + 31, 20, 500 + size * 150, W_SINE, 800, 12, 0, 0);
+        return 1;
+    case SK_CRACK:                               /* a QUARTZ breaks: today's, with crackle under it */
+        rflt(2, 104, 60, 0, 60); rvo(60, 0, 90, W_HAT, 2600, 0, 0, 0);
+        rvo(d + 12, 0, 300, W_SINE, 1800, 0, 0, -30); rvo(d + 19, 35, 300, W_SINE, 1600, 0, 0, 30); rvo(d + 24, 70, 420, W_SINE, 1500, 0, 0, 0);
+        rtone(200, 60, 400, 0); rvo(n + 24, 0, 420, W_CRACK, 10000, 0, 0, 0);
+        return 1;
+    case SK_SEA_BRK:                             /* another kind breaks: the crackle under its own sound */
+        rtone(200, 60, 400, 0); rvo(n + 24, 0, 420, W_CRACK, 10000, 0, 0, 0);
+        return 1;
+    }
+    return 0;
+}
 /* one of the firmware's own sounds (SK_...), on the voice rm_voice has set up */
 static void rm_std(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
     static const int8_t CH[8][4] = {{0, 4, -1, -1}, {0, 2, 4, -1}, {0, 3, 4, -1}, {0, 2, 4, 6}, {0, 2, 4, 8}, {0, 4, 9, -1}, {0, 1, 4, -1}, {0, 3, 6, 9}};
     int32_t n = rm_note(inst, deg), k, d;
+    if (!mi_on(inst) && (inst == RI_ROOTS ? rm_roots(kind, n, deg, vel, size, qual) : inst == RI_GEODE ? rm_geode(kind, n, deg, vel, size, qual)
+                      : inst == RI_RACK ? rm_rack(kind, n, deg, vel, size, qual) : rm_seam(kind, n, deg, vel, size, qual))) return;
     switch (kind) {
     case SK_CLICK:
         rflt(2, 96 + qual * 3, 110, 0, 40); rvo(60, 0, 22 + size * 6, W_HAT, 1500, 0, 0, 0);
@@ -360,13 +510,13 @@ static void rhold_let(rhold_t *s, uint32_t delay)
     }
     for (k = 0; k < s->n; k++) sfx_release_in(s->h[k], delay);
 }
-/* a held sound: as rm_voice, its notes kept until let go (len_ms 0: by rm_let; else that long). The firmware's own
-   instruments hold nothing: theirs is a hit. 0: not held */
+/* a held sound: as rm_voice, its notes kept until let go (len_ms 0: by rm_let; else that long). Since O28 the
+   firmware's own instruments hold too (ri_hold, ri_let), through the same table; past RHO_OSC held oscillators in the
+   room a note of it is a hit */
 static rhold_t *rm_hold(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual, uint32_t delay, uint32_t len_ms)
 {
     rhold_t *s = 0;
     int i;
-    if (!mi_on(inst)) { rm_voice(inst, kind, deg, vel, size, qual, delay); return 0; }
     for (i = 0; i < RHO_N; i++) if (!rhold[i].on) { s = &rhold[i]; break; }
     if (!s) {                                    /* (all sixteen held: the one held longest is let go for it) */
         for (s = &rhold[0], i = 1; i < RHO_N; i++) if ((int32_t)(rhold[i].since - s->since) < 0) s = &rhold[i];
@@ -393,6 +543,10 @@ static void rm_let(int inst, int kind, int32_t deg)
     deg = iclamp(deg, 0, 40);
     for (i = 0; i < RHO_N; i++) { rhold_t *s = &rhold[i]; if (s->on && !s->end && s->inst == inst && s->kind == kind && s->deg == deg) rhold_let(s, (uint32_t)rm.sub); }
 }
+/* (O28) the firmware's own instruments: something rests (a pod on a sticky cap, a stone in the ooze), and lifts. As
+   a loaded instrument's a->hold and a->let: onto the loop with its length, over the link, into the MUSIC ROOM LOOP */
+static void ri_hold(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual) { rm_hold_key(inst, kind, deg, vel, size, qual); }
+static void ri_let(int inst, int kind, int32_t deg) { rm_let(inst, kind, deg); }
 static void rm_let_keys(void) { int i; for (i = 0; i < RHO_N; i++) if (rhold[i].on && !rhold[i].end) rhold_let(&rhold[i], 0); }   /* (out of the room) */
 /* every frame (40-60 ms apart), wherever the player is: the loop's held sounds let go on time, and nothing held for ever */
 static void rhold_service(void)
