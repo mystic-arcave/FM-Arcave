@@ -31,4 +31,19 @@ if inst == "rack":
     say(len(lines(r"the loop holds a sound for 72 ticks")) >= 4, "the loop plays them back held as long (72 ticks)")
     say(num(r"with (\d+) held", stop[0]) >= 1, "stopped while a pod sat on a STICKY cap")
     say(num(r"test: (\d+) of", left[0]) == 0, "stopping let its note go (none of the rack's own still held)")
+if inst == "geode":
+    held, pairs = {}, []
+    for l in log:
+        if "stopped with" in l: break
+        m = re.search(r"geode: stone (\d+) at rest in the ooze (\d+), its chord held, tick (\d+)", l)
+        if m: held[m.group(1)] = int(m.group(3)); continue
+        m = re.search(r"geode: stone (\d+) out of the ooze (\d+), tick (\d+)", l)
+        if m and m.group(1) in held: pairs.append(int(m.group(3)) - held.pop(m.group(1)))
+    say(len(pairs) >= 5, "a stone at rest in an ooze held its chord, and fell out: %d times" % len(pairs))
+    say(all(48 <= d <= 96 for d in pairs), "each held while the shell turned 3/16 on, at this speed 3 sixteenths (%s ticks)" % sorted(set(pairs)))
+    ontoloop = lines(r"onto the loop: a held sound, \d+ sixteenths, THE GEODE")
+    say(len(ontoloop) >= 5 and all(re.search(r"(2|3|4) sixteenths", l) for l in ontoloop), "with REC on each went onto the loop with its length (%d)" % len(ontoloop))
+    say(len(lines(r"the loop holds a sound for (48|72|96) ticks, THE GEODE")) >= 3, "the loop plays them back held as long")
+    say(num(r"with (\d+) held", stop[0]) >= 1, "stopped while a stone lay in an ooze")
+    say(num(r"test: (\d+) of", left[0]) == 0, "stopping let its chord go (none of the geode's own still held)")
 sys.exit(1 if bad else 0)

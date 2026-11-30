@@ -328,6 +328,9 @@ static int rm_roots(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size,
     }
     return 0;
 }
+/* ooze's chords, steps of the scale from the part's note, by its QUALITY (-1: none) */
+static const int8_t RM_OZCH[8][4] = {{0, 4, -1, -1}, {0, 2, 4, -1}, {0, 3, 4, -1}, {0, 2, 4, 6}, {0, 2, 4, 8}, {0, 4, 9, -1}, {0, 1, 4, -1}, {0, 3, 6, 9}};
+static uint8_t rge_tone;                         /* (O28 stage 3) where THE GEODE stood when a stone came to rest in its ooze: the choir's vowel */
 static int rm_geode(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
     int32_t d = n + 36 - 12 * (size / 3);
@@ -341,6 +344,16 @@ static int rm_geode(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size,
         rtone(60 + vel * 3 / 4, 40, 300 + size * 80, 23); rvo(d, 0, 500 + size * 220, W_RING, 4200, 1, 0, 0);
         rvo(d + 12, 0, 260 + size * 90, W_SINE, 900, 1, 0, 20);
         return 1;
+    case SK_OOZE: {                              /* (stage 3) a stone at rest in the ooze: its chord sung, three voices held, the
+                                                    vowel where the geode stood, moving on by 96 over a second (a hit: as before) */
+        int k;
+        if (!rhold_cur) return 0;
+        for (k = 0; k < 3; k++) {
+            if (RM_OZCH[qual][k] < 0) continue;
+            rtone(rge_tone, rge_tone + 96, 1000, 0);
+            rvo(rm_note(RI_GEODE, deg + RM_OZCH[qual][k]) + 12, (uint32_t)k * 9u, 900 + size * 250, W_VOICE, 1500, 24 + size * 10, k * 3 - 4, (k - 1) * 36);
+        }
+        return 1; }
     }
     return 0;
 }
@@ -400,7 +413,7 @@ static int rm_seam(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, 
 /* one of the firmware's own sounds (SK_...), on the voice rm_voice has set up */
 static void rm_std(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
-    static const int8_t CH[8][4] = {{0, 4, -1, -1}, {0, 2, 4, -1}, {0, 3, 4, -1}, {0, 2, 4, 6}, {0, 2, 4, 8}, {0, 4, 9, -1}, {0, 1, 4, -1}, {0, 3, 6, 9}};
+    const int8_t (*CH)[4] = RM_OZCH;
     int32_t n = rm_note(inst, deg), k, d;
     if (!mi_on(inst) && (inst == RI_ROOTS ? rm_roots(kind, n, deg, vel, size, qual) : inst == RI_GEODE ? rm_geode(kind, n, deg, vel, size, qual)
                       : inst == RI_RACK ? rm_rack(kind, n, deg, vel, size, qual) : rm_seam(kind, n, deg, vel, size, qual))) return;

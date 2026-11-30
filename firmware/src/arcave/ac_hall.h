@@ -1002,6 +1002,7 @@ static int room_tick(int32_t dt)
         } else if (hs == 1 && rm.t > 4000u) {
             hs = 2; mx.all_stop = 0;
             if (in == RI_RACK) for (i = 0; i < RP_N; i++) if (ri[in].p[i].what) { ri[in].p[i].what = RAK_STICKY; ri[in].p[i].size = 2; }
+            if (in == RI_GEODE) RD[in]->layout(5);   /* (four oozes, moss beside them) */
             RD[in]->init(); ri[in].run = 1; RD[in]->play(1); rm.rec = 1; rm.loop_n = 0;
             printf("%6u ms  hold test: %s running, REC on\n", fm1_ms, RD[in]->name);
         } else if (hs == 2 && rm.t > 12000u) {

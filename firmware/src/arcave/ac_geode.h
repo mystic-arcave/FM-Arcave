@@ -29,7 +29,8 @@ static struct {
     int32_t grow[RP_N];                          /* a crystal's length, of 256 (it regrows after breaking) */
     uint8_t hits[RP_N];
     int32_t brk[RP_N];                           /* ms since it broke (a ring going out) */
-    struct { int32_t x, y, vx, vy, cool; int8_t last; } st[GE_NS];   /* Q8 px from the middle */
+    struct { int32_t x, y, vx, vy, cool; int8_t last, oz, at; int16_t ozt; } st[GE_NS];   /* Q8 px from the middle; (O28 stage 3)
+                                                    the ooze it rests in + 1, the part it touches (-1: none), ms in ooze */
     int8_t pl_last[4];                           /* the part under each plectrum */
     int32_t pl_t[4];                             /* each one's twang, dying away */
     uint8_t inited;
@@ -133,19 +134,19 @@ static void ge_step(void)                        /* 10 ms */
     }
     for (i = 0; i < ns; i++) {
         int32_t d, best = -0x7FFFFFFF, rsq, nx, ny, vn, vt, k, rest, x, y, mat;
-        ge.st[i].cool += 10;
+        ge.st[i].cool += 10; ge.st[i].at = ge.st[i].last;
         ge.st[i].vx += (gx * grav) >> 14; ge.st[i].vy += (gy * grav) >> 14;
         ge.st[i].x += ge.st[i].vx; ge.st[i].y += ge.st[i].vy;
         x = ge.st[i].x; y = ge.st[i].y;
         d = (int32_t)isqrt((uint32_t)((x >> 2) * (x >> 2) + (y >> 2) * (y >> 2))) << 2;
-        if (d < 64) continue;
+        if (d < 64) { ge.st[i].at = -1; continue; }
         s = 0;
         for (j = 0; j < RP_N; j++) {
             int32_t a = ge_slot_a(j), dot = (x >> 3) * (icos(a) >> 3) + (y >> 3) * (isin(a) >> 3);
             if (dot > best) { best = dot; s = j; }
         }
         rsq = Q8(GE_R - sr - ge_h(s));
-        if (d < rsq - Q8(3)) { ge.st[i].last = -1; continue; }
+        if (d < rsq - Q8(3)) { ge.st[i].last = ge.st[i].at = -1; continue; }
         if (d < rsq) continue;
         mat = r->p[s].what;
         nx = x * 256 / d; ny = y * 256 / d;
@@ -160,11 +161,42 @@ static void ge_step(void)                        /* 10 ms */
             if (mat == MT_MUSH) vn = imax(vn, 380 + r->p[s].size * 50);
             if (mat == MT_OOZE) { ge.st[i].vx /= 3; ge.st[i].vy /= 3; }   /* it sinks in */
         }
-        ge.st[i].last = (int8_t)s;
+        ge.st[i].last = ge.st[i].at = (int8_t)s;
         if (vn > 0) { ge.st[i].vx -= nx * (vn * (256 + rest) >> 8) >> 8; ge.st[i].vy -= ny * (vn * (256 + rest) >> 8) >> 8; }
         vt = (ge.st[i].vx * -ny + ge.st[i].vy * nx) >> 8;
         k = imin(k, 200);
         ge.st[i].vx += -ny * ((vw - vt) * k >> 8) >> 8; ge.st[i].vy += nx * ((vw - vt) * k >> 8) >> 8;
+    }
+    for (i = 0; i < GE_NS; i++) {                /* (O28 stage 3) a stone at rest in ooze holds its chord until the ooze carries it off.
+                                                    The shell turns under the stones, so they only lie in it a moment: 100 ms in it
+                                                    (a lift forgiven, it counts down) is at rest; it falls out when the shell has
+                                                    turned 3/16 of a turn on from there (ozt: the turn then) */
+        int go = i < ns && !edit && r->run, at = go ? ge.st[i].at : -1, in = at >= 0 && r->p[at].what == MT_OOZE;
+        if (ge.st[i].oz) {
+            if (go && iabs((int16_t)(ge.theta - ge.st[i].ozt)) < 12288) continue;
+            {
+                const rpart_t *p = &r->p[ge.st[i].oz - 1];
+                for (j = 0; j < GE_NS; j++) if (j != i && ge.st[j].oz == ge.st[i].oz) break;
+                if (j == GE_NS) ri_let(RI_GEODE, SK_OOZE, p->note);   /* (the last stone out of it lets it go) */
+#ifdef DINGHY_HOST
+                printf("%6u ms  geode: stone %d out of the ooze %d, tick %u\n", fm1_ms, i, ge.st[i].oz - 1, (unsigned)(rm.tq8 >> 8));
+#endif
+                ge.st[i].oz = 0; ge.st[i].ozt = 0;
+            }
+            continue;
+        }
+        ge.st[i].ozt = (int16_t)(in ? ge.st[i].ozt + 10 : imax(ge.st[i].ozt - 20, 0));
+        if (in && ge.st[i].ozt >= 100) {
+            const rpart_t *p = &r->p[at];
+            for (j = 0; j < GE_NS; j++) if (ge.st[j].oz == at + 1) break;   /* (one chord a part: a second stone in it sings along in the first's) */
+            ge.st[i].oz = (int8_t)(at + 1); ge.st[i].ozt = (int16_t)ge.theta;
+            if (j < GE_NS) continue;
+            rge_tone = (uint8_t)((((uint32_t)ge.theta >> 8) & 255u) * 160u / 256u);
+            ri_hold(RI_GEODE, SK_OOZE, p->note, 140, p->size, p->qual);
+#ifdef DINGHY_HOST
+            printf("%6u ms  geode: stone %d at rest in the ooze %d, its chord held, tick %u\n", fm1_ms, i, at, (unsigned)(rm.tq8 >> 8));
+#endif
+        }
     }
     for (i = 0; i < ns; i++)
         for (j = i + 1; j < ns; j++) {
