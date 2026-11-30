@@ -2102,6 +2102,59 @@ msgctxt "T_AV_SFOOT2"
 msgid "SEL OR HOME: BACK"
 msgstr ""
 
+msgctxt "T_AV_BARS"
+msgid "THE BARS"
+msgstr ""
+
+msgctxt "T_AV_OFBARS"
+msgid "# OF 16 BARS"
+msgstr ""
+
+msgctxt "T_AV_WHICHPAT"
+msgid "PRESETS: WHICH PATTERN"
+msgstr ""
+
+msgctxt "T_AV_BTRACK"
+msgid "TRACK #"
+msgstr ""
+
+msgctxt "T_AV_BBAR"
+msgid "BAR #"
+msgstr ""
+
+#. @ is the HOME button, drawn as a button. Keep it.
+msgctxt "T_AV_BPAT"
+msgid "PATTERN @"
+msgstr ""
+
+msgctxt "T_AV_BAS"
+msgid "AS BARS"
+msgstr ""
+
+msgctxt "T_AV_BREST"
+msgid "A REST"
+msgstr ""
+
+msgctxt "T_AV_NOPAT"
+msgid "ALL 16 PATTERNS OF THIS TRACK ARE IN USE"
+msgstr ""
+
+msgctxt "T_AV_OWNCOPY"
+msgid "A COPY OF ITS OWN"
+msgstr ""
+
+msgctxt "T_AV_COPIED"
+msgid "COPIED ONTO THE NEXT BAR"
+msgstr ""
+
+msgctxt "T_AV_BFOOT"
+msgid "SELECT: BAR  ALGO: TRACK  OCT: LENGTH"
+msgstr ""
+
+msgctxt "T_AV_BFOOT2"
+msgid "EDIT: OWN COPY  HELD: ONTO THE NEXT"
+msgstr ""
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "EL MANDO 1 HACE GIRAR LA CÁSCARA, Y SIGUE GIRANDO. LA PIEDRA DE DENTRO ESTÁ SUELTA."

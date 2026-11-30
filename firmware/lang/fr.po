@@ -2096,6 +2096,59 @@ msgctxt "T_AV_SFOOT2"
 msgid "SEL OR HOME: BACK"
 msgstr "SEL OU HOME: RETOUR"
 
+msgctxt "T_AV_BARS"
+msgid "THE BARS"
+msgstr "LES MESURES"
+
+msgctxt "T_AV_OFBARS"
+msgid "# OF 16 BARS"
+msgstr "# MESURES SUR 16"
+
+msgctxt "T_AV_WHICHPAT"
+msgid "PRESETS: WHICH PATTERN"
+msgstr "PRESETS: QUEL MOTIF"
+
+msgctxt "T_AV_BTRACK"
+msgid "TRACK #"
+msgstr "PISTE #"
+
+msgctxt "T_AV_BBAR"
+msgid "BAR #"
+msgstr "MESURE #"
+
+#. @ is the HOME button, drawn as a button. Keep it.
+msgctxt "T_AV_BPAT"
+msgid "PATTERN @"
+msgstr "MOTIF @"
+
+msgctxt "T_AV_BAS"
+msgid "AS BARS"
+msgstr "COMME LES MESURES"
+
+msgctxt "T_AV_BREST"
+msgid "A REST"
+msgstr "UN SILENCE"
+
+msgctxt "T_AV_NOPAT"
+msgid "ALL 16 PATTERNS OF THIS TRACK ARE IN USE"
+msgstr "LES 16 MOTIFS DE CETTE PISTE SONT PRIS"
+
+msgctxt "T_AV_OWNCOPY"
+msgid "A COPY OF ITS OWN"
+msgstr "UNE COPIE BIEN À ELLE"
+
+msgctxt "T_AV_COPIED"
+msgid "COPIED ONTO THE NEXT BAR"
+msgstr "COPIÉE SUR LA MESURE SUIVANTE"
+
+msgctxt "T_AV_BFOOT"
+msgid "SELECT: BAR  ALGO: TRACK  OCT: LENGTH"
+msgstr "SELECT: MESURE  ALGO: PISTE  OCT: LONGUEUR"
+
+msgctxt "T_AV_BFOOT2"
+msgid "EDIT: OWN COPY  HELD: ONTO THE NEXT"
+msgstr "EDIT: SA COPIE  TENU: SUR LA SUIVANTE"
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "LE BOUTON 1 FAIT TOURNER LA COQUE, ET ELLE CONTINUE DE TOURNER. LA PIERRE À L'INTÉRIEUR EST LIBRE."

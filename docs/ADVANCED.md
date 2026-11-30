@@ -805,6 +805,18 @@ changes the bar eleven times on advstep's song and every note is the same after 
 sound load of an advanced song, measured on the FM-1 (section 5 asks it of stage 5; the stage table puts the limits with
 CHAMBERS, stage 7, and it needs Ben's FM-1 with the stress-test firmware). Not yet on an FM-1.
 
+**Stage 6 is built** (2026-11-30; `tests/adv_test.sh` advbars): image 554,644 B (+3,536, 26,920 free), RAM unchanged. SEQ now goes THE STEPS, THE BARS, the
+rhythm pages, in turn. THE BARS as drawn above: five rows, eight bars in view (the view follows the bar in hand), a cell's
+letter its pattern and a dot for each of its notes (up to six), a rest a dash, the bar in hand blinking, Rock hopping over
+the bar that plays; under the rows the track, the bar, its pattern and the other bars naming it. The builder's own
+choices, open to change: the spec gives EDIT on THE BARS two jobs ("the bar's own copy" in the panel, "copies a bar onto
+the next" under Recording), so **EDIT tapped gives the bar in hand a copy of its own** and **EDIT held half a second
+copies it onto the next bar** (a copy of its own there too, the song a bar longer if it must be, the next bar then in
+hand); a copy takes the first pattern of the track that no bar names and that has no notes (none left: `ALL 16 PATTERNS
+OF THIS TRACK ARE IN USE`); a pattern no bar names any more keeps its notes and is kept in the song; PRESETS goes from a
+rest through A to P. Tested: a note added to pattern A from bar 3 is heard in bars 1, 2 and 3; the copies; kept and read
+back byte for byte. Not yet on an FM-1.
+
 **Room for the later stages**: the language cut frees nothing in the FM-1's image (the other languages are never in it:
 `ac_lang.h`), so it was not made. Ben chose instead (2026-11-30) "Smooth the course": the opening roll's and the race's
 land between every sixteenth pixel is worked out from a curve (commit 2382aa2), 24,080 B back.

@@ -1,0 +1,35 @@
+# the advanced dish, empty (F8 stage 6): a key puts a note in bar 1 of track 1 (pattern A). SEQ: THE BARS; bar 2 names A;
+# OCT+: three bars; bar 3 names A too. On THE STEPS a second note in bar 3 changes A: PLAY from bar 1 hears it in all three
+# bars. THE BARS: EDIT on bar 2 gives it a copy of its own (B); EDIT held copies it onto bar 3 (C); PRESETS makes bar 3 a
+# rest. HOME, HOME, PLAY keeps it
+500 keys 1
+640 keys 0
+900 btn 11
+1100 enc 0 1
+1300 enc 6 -1
+1500 btn 1
+1700 enc 0 1
+1900 enc 6 -1
+2100 enc 6 -1
+2300 shot
+2500 btn 11
+2700 btn 11
+2900 keys 16
+3040 keys 0
+3300 btn 11
+3500 enc 0 -1
+3600 enc 0 -1
+3800 btn 12
+12000 btn 12
+12300 enc 0 1
+12500 btn 6
+12800 btndown 6
+13500 btnup 6
+13800 enc 6 -1
+14000 enc 6 -1
+14200 enc 6 -1
+14400 shot
+14800 btn 8
+15000 btn 8
+15400 btn 12
+16000 end

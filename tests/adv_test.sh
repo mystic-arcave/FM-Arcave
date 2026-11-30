@@ -130,4 +130,15 @@ done
 [ "$(grep -c 'asks: this rhythm suits' $H/advrhythm.log)" = 1 ] || f "advrhythm: the kit offered more than once"
 ADVROUND=1 PROFIN=$H/advrhythm.prof AS=advround5 tests/run_arcave.sh advlook 4 14 > $H/advround5.log 2>&1
 grep -q 'adv: round trip: 238 B read and written again, the same' $H/advround5.log || f "advrhythm's song read and written again: $(grep 'round trip' $H/advround5.log)"
+rm -f $H/advbars.prof
+PROFOUT=$H/advbars.prof tests/run_arcave.sh advbars 4 13 > $H/advbars.log 2>&1 || f "advbars did not run"
+for w in 'THE BARS' 'track 1 bar 2 names pattern A' 'the song is 3 bars' 'track 1 bar 3 names pattern A' 'put on track 1, bar 3, step 1: note 64' \
+         'track 1 bar 2 a copy of its own, bar 2: pattern B (2 notes)' 'track 1 bar 2 copied onto bar 3: pattern C (2 notes)' 'track 1 bar 3 is a rest' \
+         'KEEP: kept as YOUR SONG (108 B, 6 notes, 3 bars)'; do
+    grep -qF "adv: $w" $H/advbars.log || f "advbars: no \"$w\""
+done
+[ "$(sed -n '/adv: plays$/,/adv: stopped/p' $H/advbars.log | grep -c 'adv: plays track 1 note 64')" -ge 3 ] || f "advbars: pattern A changed is not heard in every bar that names it"
+! grep -q 'adv: VOICE' $H/advbars.log || f "advbars: EDIT on THE BARS opened the tabs"
+ADVROUND=1 PROFIN=$H/advbars.prof AS=advround6 tests/run_arcave.sh advlook 4 14 > $H/advround6.log 2>&1
+grep -q 'adv: round trip: 108 B read and written again, the same' $H/advround6.log || f "advbars' song read and written again: $(grep 'round trip' $H/advround6.log)"
 echo "adv_test: passed"

@@ -2096,6 +2096,59 @@ msgctxt "T_AV_SFOOT2"
 msgid "SEL OR HOME: BACK"
 msgstr "SEL ODER HOME: ZURÜCK"
 
+msgctxt "T_AV_BARS"
+msgid "THE BARS"
+msgstr "DIE TAKTE"
+
+msgctxt "T_AV_OFBARS"
+msgid "# OF 16 BARS"
+msgstr "# VON 16 TAKTEN"
+
+msgctxt "T_AV_WHICHPAT"
+msgid "PRESETS: WHICH PATTERN"
+msgstr "PRESETS: WELCHES MUSTER"
+
+msgctxt "T_AV_BTRACK"
+msgid "TRACK #"
+msgstr "SPUR #"
+
+msgctxt "T_AV_BBAR"
+msgid "BAR #"
+msgstr "TAKT #"
+
+#. @ is the HOME button, drawn as a button. Keep it.
+msgctxt "T_AV_BPAT"
+msgid "PATTERN @"
+msgstr "MUSTER @"
+
+msgctxt "T_AV_BAS"
+msgid "AS BARS"
+msgstr "WIE TAKT"
+
+msgctxt "T_AV_BREST"
+msgid "A REST"
+msgstr "EINE PAUSE"
+
+msgctxt "T_AV_NOPAT"
+msgid "ALL 16 PATTERNS OF THIS TRACK ARE IN USE"
+msgstr "ALLE 16 MUSTER DIESER SPUR SIND BELEGT"
+
+msgctxt "T_AV_OWNCOPY"
+msgid "A COPY OF ITS OWN"
+msgstr "EINE EIGENE KOPIE"
+
+msgctxt "T_AV_COPIED"
+msgid "COPIED ONTO THE NEXT BAR"
+msgstr "IN DEN NÄCHSTEN TAKT KOPIERT"
+
+msgctxt "T_AV_BFOOT"
+msgid "SELECT: BAR  ALGO: TRACK  OCT: LENGTH"
+msgstr "SELECT: TAKT  ALGO: SPUR  OCT: LÄNGE"
+
+msgctxt "T_AV_BFOOT2"
+msgid "EDIT: OWN COPY  HELD: ONTO THE NEXT"
+msgstr "EDIT: EIGENE KOPIE  GEHALTEN: IN DEN NÄCHSTEN"
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "KNOPF 1 SETZT DIE SCHALE IN DREHUNG, UND SIE DREHT WEITER. DER STEIN DARIN LIEGT LOSE."
