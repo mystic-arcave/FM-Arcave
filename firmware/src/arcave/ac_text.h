@@ -68,6 +68,8 @@ enum {
     T_AV_TITLE, T_AV_HOW, T_AV_NORMAL, T_AV_NORMAL2, T_AV_ADV, T_AV_ADV2, T_AV_FIRST, T_AV_STAYS, T_AV_EMPTY, T_AV_FROM,   /* (F8 stage 1) the */
     T_AV_CARDS_FOOT, T_AV_REC, T_AV_FOOT, T_AV_FOOT_REC, T_AV_FOOT2, T_AV_CLEARED, T_AV_UNDONE, T_AV_NOUNDO,   /*  cards, the advanced */
     T_AV_MUTED, T_AV_PLAYS, T_AV_KEEPQ, T_AV_KEEPYN,                                                  /*  dish (ac_adv.h) */
+    T_AV_NONOTE, T_AV_LENGTH, T_AV_LEVEL, T_AV_TONE, T_AV_CHANCE, T_AV_REPEATS, T_AV_TIMING, T_AV_SNAP,   /* (F8 stage 2) step */
+    T_AV_SNAP0, T_AV_SNAP1, T_AV_SNAP2, T_AV_SNAP3, T_AV_RINGS, T_AV_TRKTONE, T_AV_ALWAYS, T_AV_ONCE, T_AV_HITLEN,   /*  editing */
     T_N
 };
 
@@ -445,7 +447,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_AV_REC] = "REC",
     [T_AV_FOOT] = "" PB ": PLAY   REC: RECORD   OCT: BARS",
     [T_AV_FOOT_REC] = "REC: STOP   REC HELD: CLEAR THE BAR",
-    [T_AV_FOOT2] = "ALGORITHM: TRACK   PRESETS: SOUND",
+    [T_AV_FOOT2] = "SELECT: STEP  ALGO: TRACK  PRESETS: NOTE",
     [T_AV_CLEARED] = "BAR CLEARED. REC HELD A MOMENT: UNDO",
     [T_AV_UNDONE] = "UNDONE",
     [T_AV_NOUNDO] = "NOTHING TO UNDO",
@@ -453,6 +455,23 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_AV_PLAYS] = "PLAYS",
     [T_AV_KEEPQ] = "KEEP YOUR SONG?",
     [T_AV_KEEPYN] = "" PB ": KEEP   REC: LEAVE IT   HOME: STAY",
+    [T_AV_NONOTE] = "NO NOTE HERE",
+    [T_AV_LENGTH] = "LENGTH",
+    [T_AV_LEVEL] = "LEVEL",
+    [T_AV_TONE] = "TONE",
+    [T_AV_CHANCE] = "CHANCE",
+    [T_AV_REPEATS] = "REPEATS",
+    [T_AV_TIMING] = "TIMING",
+    [T_AV_SNAP] = "RECORDING SNAPS TO",
+    [T_AV_SNAP0] = "SIXTEENTHS",
+    [T_AV_SNAP1] = "THIRTY-SECONDS",
+    [T_AV_SNAP2] = "TRIPLETS",
+    [T_AV_SNAP3] = "NOTHING",
+    [T_AV_RINGS] = "RINGS OUT",
+    [T_AV_TRKTONE] = "THE TRACK'S",
+    [T_AV_ALWAYS] = "ALWAYS",
+    [T_AV_ONCE] = "ONCE",
+    [T_AV_HITLEN] = "A HIT HAS ITS OWN LENGTH",
     [T_HAT_ARCAVE] = "YOU MIGHT BE WONDERING.|WHAT IS ARCAVE ANYWAYS?|WELL, IT'S AN ARCADE IN A CAVE. SIMPLE AS THAT.",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

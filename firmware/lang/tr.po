@@ -1484,7 +1484,7 @@ msgid "REC: STOP   REC HELD: CLEAR THE BAR"
 msgstr ""
 
 msgctxt "T_AV_FOOT2"
-msgid "ALGORITHM: TRACK   PRESETS: SOUND"
+msgid "SELECT: STEP  ALGO: TRACK  PRESETS: NOTE"
 msgstr ""
 
 msgctxt "T_AV_CLEARED"
@@ -1514,6 +1514,74 @@ msgstr ""
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_KEEPYN"
 msgid "[PLAY]: KEEP   REC: LEAVE IT   HOME: STAY"
+msgstr ""
+
+msgctxt "T_AV_NONOTE"
+msgid "NO NOTE HERE"
+msgstr ""
+
+msgctxt "T_AV_LENGTH"
+msgid "LENGTH"
+msgstr ""
+
+msgctxt "T_AV_LEVEL"
+msgid "LEVEL"
+msgstr ""
+
+msgctxt "T_AV_TONE"
+msgid "TONE"
+msgstr ""
+
+msgctxt "T_AV_CHANCE"
+msgid "CHANCE"
+msgstr ""
+
+msgctxt "T_AV_REPEATS"
+msgid "REPEATS"
+msgstr ""
+
+msgctxt "T_AV_TIMING"
+msgid "TIMING"
+msgstr ""
+
+msgctxt "T_AV_SNAP"
+msgid "RECORDING SNAPS TO"
+msgstr ""
+
+msgctxt "T_AV_SNAP0"
+msgid "SIXTEENTHS"
+msgstr ""
+
+msgctxt "T_AV_SNAP1"
+msgid "THIRTY-SECONDS"
+msgstr ""
+
+msgctxt "T_AV_SNAP2"
+msgid "TRIPLETS"
+msgstr ""
+
+msgctxt "T_AV_SNAP3"
+msgid "NOTHING"
+msgstr ""
+
+msgctxt "T_AV_RINGS"
+msgid "RINGS OUT"
+msgstr ""
+
+msgctxt "T_AV_TRKTONE"
+msgid "THE TRACK'S"
+msgstr ""
+
+msgctxt "T_AV_ALWAYS"
+msgid "ALWAYS"
+msgstr ""
+
+msgctxt "T_AV_ONCE"
+msgid "ONCE"
+msgstr ""
+
+msgctxt "T_AV_HITLEN"
+msgid "A HIT HAS ITS OWN LENGTH"
 msgstr ""
 
 msgctxt "lesson: THE GEODE 1"

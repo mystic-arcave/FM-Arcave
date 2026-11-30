@@ -9,6 +9,13 @@
 #              as tracks (and the PLAY that opened it does not start it); a key with NORMAL in hand: the normal dish
 #   advbig     16 bars, notes on all four tracks and the KIT, kept; read and written again: the same bytes
 #   the fixture (tests/fixtures/advanced-song.bin) read and written again: the same bytes
+# stage 2 (step editing on THE STEPS):
+#   advstep    stopped: keys put notes and move on, two keys a chord, the same key again takes a note off (undo gives
+#              it back); PRESETS the chord's pitch, KNOB 1-4 LENGTH, LEVEL, TONE, CHANCE, SEL held with KNOB 4 REPEATS,
+#              EDIT held with SELECT three ticks late; PRESETS on an empty step; the KIT: a hit put and moved, KNOB 1 says
+#              a hit has its own length; SELECT on into bar 2; SEL held with SELECT: TRIPLETS, and a note recorded at
+#              about tick 40 lands on 32; played, kept, heard from the jukebox, read and written again: the same bytes
+#   advtone0-3 a note's LEVEL and TONE heard (tests/adv_heard.py)
 #   sh tests/adv_test.sh
 cd "$(dirname "$0")/.." && mkdir -p build/host || exit 1
 H=build/host
@@ -53,4 +60,21 @@ writeFileSync("build/host/advfix.prof", placeFrom(record(1, who, 1), record(2, s
 ' || f "the fixture's place"
 ADVROUND=1 PROFIN=$H/advfix.prof AS=advround2 tests/run_arcave.sh advlook 4 14 > $H/advround2.log 2>&1
 grep -q 'adv: round trip: 364 B read and written again, the same' $H/advround2.log || f "the fixture read and written again: $(grep 'round trip' $H/advround2.log)"
+rm -f $H/advstep.prof
+PROFOUT=$H/advstep.prof tests/run_arcave.sh advstep 4 13 > $H/advstep.log 2>&1 || f "advstep did not run"
+for w in 'put on track 1, bar 1, step 0: note 60' 'track 1 bar 1 step 0: note 60 taken off' 'undone (1 notes back)' 'track 1 bar 1 step 1: pitch 62' 'track 1 bar 1 step 1: LENGTH  3/64' \
+         'track 1 bar 1 step 1: LEVEL  84' 'track 1 bar 1 step 1: TONE  4' 'track 1 bar 1 step 1: REPEATS  3' 'track 1 bar 1 step 1: TIMING  +3' 'put on track 1, bar 1, step 2: note 62' \
+         'track 1 bar 1 step 3: CHANCE  50 %' 'put on track 0, bar 1, step 4: THUD 0' 'track 0 bar 1 step 4: hit 2' 'says A HIT HAS ITS OWN LENGTH' \
+         'the step in hand: bar 2 step 0' 'track 0 bar 1 step 4: RECORDING SNAPS TO  TRIPLETS' 'plays track 1 note 67 (level 84, tone 4, 3 times)' \
+         'plays track 1 note 67 again' 'track 1 note 62 left out (chance)' 'recorded on track 0, bar 1, step 1: THUD 0 (tick 32)' \
+         'KEEP: kept as YOUR SONG (230 B, 7 notes, 2 bars)'; do
+    grep -qF "adv: $w" $H/advstep.log || f "advstep: no \"$w\""
+done
+[ "$(grep -c 'adv: put on track 1, bar 1, step 1' $H/advstep.log)" = 2 ] || f "advstep: the chord is not two notes on step 1"
+[ "$(sed -n '/KEEP: kept/,$p' $H/advstep.log | grep -c 'adv: plays track 1 note 62 (level 84, tone 4, 3 times)')" -ge 2 ] || f "advstep: the jukebox does not play the edited notes"
+[ "$(grep -c 'adv: plays track 1 note 62 (level 84' $H/advstep.log)" -gt 3 ] || f "advstep: the 50 % note is never played"
+ADVROUND=1 PROFIN=$H/advstep.prof AS=advround3 tests/run_arcave.sh advlook 4 14 > $H/advround3.log 2>&1
+grep -q 'adv: round trip: 230 B read and written again, the same' $H/advround3.log || f "advstep's song read and written again: $(grep 'round trip' $H/advround3.log)"
+for v in 0 1 2 3; do tests/run_arcave.sh advtone$v 4 13 > $H/advtone$v.log 2>&1 || f "advtone$v did not run"; done
+python3 tests/adv_heard.py $H || f "a note's LEVEL or TONE is not heard"
 echo "adv_test: passed"

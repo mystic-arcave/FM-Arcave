@@ -320,7 +320,9 @@ its step: the ratchet). Not on a note: SOUND (another SOUND is another track) an
 
 - **By playing.** REC arms; from a stop it counts one bar in with a click. Notes go into the track in hand at the bar
   that plays, on top of what is there. They snap to SIXTEENTHS, THIRTY-SECONDS, TRIPLETS or NOTHING (to the tick). A
-  held key keeps its length. The song goes round; REC again ends recording, playing goes on.
+  held key keeps its length. The song goes round; REC again ends recording, playing goes on. **The snap is set on
+  THE STEPS with SEL held and SELECT turned** (Ben, 2026-11-30, as relayed by the lead session: "Yes, let's try
+  those snap controls"; to try, not final). It is kept in the song (head byte 36).
 - **By steps.** Stopped (or playing without REC): a key puts its note on the step in hand and moves on a step; keys
   pressed together make a chord. PRESETS on an empty step puts the last note there; on a note it moves its pitch.
 - **Clear, copy, undo.** REC held one second empties the track's bar in hand. On THE BARS, EDIT copies a bar onto the
@@ -373,6 +375,7 @@ its own. Top right, the sound-load crystal.
 | KNOB 3 | the note's TONE (turned fully down: the track's) |
 | KNOB 4 | the note's CHANCE; **SEL held with KNOB 4**: its REPEATS |
 | EDIT held with SELECT | the note moved by ticks off its step (micro timing) |
+| SEL held with SELECT | what recording snaps to: SIXTEENTHS, THIRTY-SECONDS, TRIPLETS, NOTHING (Ben, 2026-11-30; the SONG tab shows the same setting) |
 
 With no note on the step in hand the four knobs do nothing, and the line over the strip says `NO NOTE HERE`.
 
@@ -724,6 +727,19 @@ bar in hand until stage 2 gives it the step; a new song's keys are C MAJOR PENTA
 KIT's eight hits as `AV_CAVE_KIT`; LENGTH of a hit 4 ms a step; while the crystal is red only track 4 waits. Not yet
 on an FM-1, the crystal not read there, nobody has played it.
 
+**Stage 2 is built** (2026-11-30, the same files; `tests/adv_test.sh` advstep, `tests/adv_heard.py`): image 554,100 B
+(+4,756), RAM 92,836 B (+224). Ben chose (2026-11-30) that **SEL held with SELECT** sets what recording snaps to, on
+THE STEPS, now. The builder's own choices, open to change: a note belongs to the step nearest it, so one recorded off
+the grid or moved by EDIT and SELECT stays in hand on its step; on a track **every note on the step is the note in
+hand** (a chord takes PRESETS, the knobs and the timing as one), on the KIT **one hit** (the hit in hand, else the
+step's first); PRESETS moves a pitch by the song's scale (C MAJOR PENTA until the SONG tab); **the same key again on a
+step takes that note off** (undo gives it back), so a mistake can be mended without clearing the bar; keys pressed
+within 120 ms of each other are one chord; a key or PRESETS on an empty step puts the track's last note with its
+LEVEL, LENGTH, TONE, CHANCE and REPEATS; while playing without REC the bar in hand stays where it was put (recording,
+it still follows the bar that plays); a note with REPEATS rings out each time, whatever its LENGTH; KNOB 1 on a hit
+says `A HIT HAS ITS OWN LENGTH`. **Until the VOICE tab (stage 3) a track's SOUND is EDIT held with PRESETS.** Heard:
+LEVEL 36 measures −9.0 dB against 100, TONE 14 on HOLLOW 1.7 times as bright as its own. Not yet on an FM-1.
+
 **Decided (Ben, 2026-11-30): stage 1 now, then the later stages in this order, for v0.30.** Each stage is a commit-sized step: the whole suite and the FM-1 build after it, image, RAM and (from stage 1) the
 crystal's reading on the FM-1 reported, and a stop for Ben after stage 1. With NORMAL picked the dish's existing tests
 must pass unchanged at every stage.
@@ -732,7 +748,7 @@ must pass unchanged at every stage.
 |---|---|---|
 | **0, before the release** (can be a job of its own, half a day) | the three reserved numbers; the banner's `MADE WITH A NEWER FM-ARCAVE`; a fixture advanced song (written by a small script from this page's tables) and the keeping tests of decision 3; KNOB 4 as the EFFECT's level with the seventh setting (F6: Ben said yes, before the release) | the tests pass; the fixture's bytes are the same after every route |
 | **1, useful by itself** | the choice cards; the advanced dish with THE STEPS drawn (rings, needle, strip) but notes made **by playing only**: four tracks, a SOUND each, and the KIT as the CAVE KIT (ALGORITHM the track, PRESETS its SOUND for now), REC with count-in and click, snap to sixteenths, 1 to 16 bars (OCT), each bar its own pattern, SEL held with a key to mute, clear and undo; `KEEP` into YOUR SONG in layout 1 and read back; the jukebox plays it; START FROM YOUR SONG; the voice limits; the crystal | a 16-bar piece on four tracks and the kit can be recorded, kept, heard from the jukebox list in the cave, survives a restart and a rock backup. Ben plays it |
-| 2 | step editing: the step in hand, PRESETS the pitch (the KIT: the hit, on eight rows), notes put by keys while stopped, chords, KNOB 1-4 (LENGTH, LEVEL, TONE, CHANCE), REPEATS, micro timing, snap to thirty-seconds, triplets, nothing | every field of the event table is set from the panel and heard |
+| 2 | step editing: the step in hand, PRESETS the pitch (the KIT: the hit, on eight rows), notes put by keys while stopped, chords, KNOB 1-4 (LENGTH, LEVEL, TONE, CHANCE), REPEATS, micro timing, snap to thirty-seconds, triplets, nothing (SEL held + SELECT on THE STEPS) | every field of the event table is set from the panel and heard |
 | 3 | **THE KIT**: the eight hits' nine values, the six ready kits, STOPS and STAYS DRY; with it the tabs VOICE and MIX for the tracks (TONE, OCTAVE, MOVE, ATTACK, RELEASE, DRIVE, LEVEL, PAN, the ECHO and REVERB sends, plays, muted, alone) | `tests/sound_level.py` extended over a track's settings and a hit's; a kit changed, kept and read back is the same bytes; a tuned hit measures at its pitch |
 | 4 | **EUCLID and MORE**: the four knobs, a hit or ALL HITS, the three ways a cycle meets the bar, a track's notes (yours, or from the scale), the pattern given back, OCT+ and OCT- | a test writes out every HITS in STEPS from 2 to 32 and compares each with the even spreading worked out independently (tresillo, cinquillo and the 7-in-12 bell among them); LOOSE never changes the count; HITS 0 gives the bar back byte for byte |
 | 5 | **RHYTHMS and the bar**: the rhythms the table marks as confirmed by two sources (26 today; the other seven only once they are), the browser, hearing and laying one, the kit it offers, a bar of 5 to 16 steps in three step lengths | every rhythm's laid notes compared with its line in this page's table; a bar changed and changed back loses no note |

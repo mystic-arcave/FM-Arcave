@@ -1,0 +1,57 @@
+# the advanced dish, empty (F8 stage 2): step editing on THE STEPS, stopped. Track 1: a key puts a note on step 0 and
+# moves on; two keys together put a chord on step 1; the same key again on step 0 takes its note off, REC held half a
+# second gives it back. SELECT back to the chord: PRESETS up a note of the scale, KNOB 1 LENGTH, KNOB 2 LEVEL, KNOB 3
+# TONE, SEL held with KNOB 4 REPEATS, EDIT held with SELECT three ticks late. An empty step: PRESETS puts the last note.
+# Step 3: KNOB 4 CHANCE 50 %. The KIT: a key puts THUD on step 4, PRESETS moves it to CLAP, KNOB 1 says a hit has its
+# own length. SELECT past the bar's end: bar 2, and back. SEL held with SELECT: recording snaps to TRIPLETS. PLAY: two
+# bars heard; REC: a note at about tick 40 snapped to the triplet at 32 (a sixteenth would be 48); PLAY stops; HOME asks, PLAY keeps it
+500 keys 1
+640 keys 0
+900 keys 17
+1040 keys 0
+1300 enc 0 -2
+1400 keys 1
+1540 keys 0
+1800 btndown 13
+2300 btnup 13
+2800 enc 6 1
+3000 enc 2 3
+3200 enc 3 -2
+3400 enc 4 5
+3600 btndown 3
+3700 enc 5 2
+3900 btnup 3
+4100 btndown 6
+4200 enc 0 3
+4400 btnup 6
+4600 shot
+4800 enc 0 1
+5000 enc 6 1
+5200 enc 0 1
+5400 keys 4
+5540 keys 0
+5700 enc 0 -1
+5900 enc 5 -2
+6100 enc 1 -1
+6300 enc 0 1
+6500 keys 1
+6640 keys 0
+6800 enc 0 -1
+7000 enc 6 2
+7200 enc 2 1
+7400 btndown 3
+7500 enc 0 2
+7700 btnup 3
+7800 enc 0 12
+7850 enc 0 -12
+7900 shot
+8000 btn 12
+13500 btn 13
+13660 keys 1
+13800 keys 0
+15000 shot
+15500 btn 13
+16000 btn 12
+16500 btn 8
+17000 btn 12
+18000 end

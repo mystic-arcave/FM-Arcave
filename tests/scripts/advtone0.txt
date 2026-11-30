@@ -1,0 +1,7 @@
+# (F8 stage 2) one note put on step 0 of track 1 (HOLLOW), played from 6 s: advtone0 as put, advtone1 KNOB 3 its TONE 14, advtone2 KNOB 2 its LEVEL 36, advtone3 its LEVEL 1 (the cave without it)
+300 keys 1
+440 keys 0
+600 enc 0 -1
+6000 btn 12
+8000 btn 12
+8500 end

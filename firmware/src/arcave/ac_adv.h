@@ -224,8 +224,9 @@ static void av_from_take(void)
 }
 
 /* ---- the sound: a note of a track, a hit of the KIT. irq: from the player (the interrupt), else from the main loop (the
- * keys played). held: a note held until let go (else it rings out over its SOUND's length). Returns its handle */
-static uint32_t av_voice(uint32_t t, int32_t note, uint32_t vel, int irq, int held)
+ * keys played). held: a note held until let go (else it rings out over its SOUND's length). tn: the note's own TONE
+ * 0-14 (where the SOUND's TONE sweep ends; the KIT: the hit's TONE), 15 the track's. Returns its handle */
+static uint32_t av_voice(uint32_t t, int32_t note, uint32_t vel, int irq, int held, uint32_t tn)
 {
     uint32_t vol, h, plvl = (uint32_t)imin(av.lvl[t], 15), pan = av.pan[t];
     int32_t pn;
@@ -236,13 +237,18 @@ static uint32_t av_voice(uint32_t t, int32_t note, uint32_t vel, int irq, int he
         vol = vol * plvl / 12u * vel / 100u;
         pn = ((int32_t)pan - 8) * 10;
         take_tone(irq, sn);
+        if (tn < 15u && w >= W_FM) {             /* (its own TONE: the sweep ends there; a SOUND that holds its TONE holds this one) */
+            int32_t v = (int32_t)(tn * 255u / 14u);
+            if (irq) sy_tone(TK_SND[sn].tms ? TK_SND[sn].t0 : v, v, TK_SND[sn].tms, TK_SND[sn].ratio);
+            else sfx_tone(TK_SND[sn].tms ? TK_SND[sn].t0 : v, v, TK_SND[sn].tms, TK_SND[sn].ratio);
+        }
         if (av.set[t][6] && av.head[4]) { if (irq) sy_bus(); else sfx_bus(); }   /* (to chamber 1) */
         if (irq) h = sy_now_hold(note, w, vol, 5, held ? 700 : TK_SND[sn].dur, held ? 140 : 0, held ? 300 : 120, TV_SEND[e], 0, pn, TV_RSND[r], TV_DRV[d]);
         else h = sfx_hold(note, w, vol, 5, held ? 700 : TK_SND[sn].dur, held ? 140 : 0, held ? 300 : 120, TV_SEND[e], 0, pn, TV_RSND[r], TV_DRV[d]);
         return h;
     } else {                                     /* a hit: its material, tuned, falling, its length, its tone, its breath */
         const uint8_t *k = av.kit + 8u * ((uint32_t)note & 7u);
-        uint32_t mat = k[0] & 7u, len = 4u * k[4] + 20u, tone = k[5] & 15u, br = k[5] >> 4, hl = k[6] & 15u, dry = k[7] >> 4 & 1u;
+        uint32_t mat = k[0] & 7u, len = 4u * k[4] + 20u, tone = tn < 15u ? tn : k[5] & 15u, br = k[5] >> 4, hl = k[6] & 15u, dry = k[7] >> 4 & 1u;
         uint32_t e = dry ? 0u : imin(av.set[0][0], 8), r = dry ? 0u : imin(av.set[0][1], 8), far = k[3] & 15u, fast = k[3] >> 4;
         uint32_t sweep = far ? 65536u - far * (fast + 1u) * 16u : 0u;
         int32_t p = k[1];
@@ -270,12 +276,26 @@ static uint8_t av_vnext[AV_NT];
 static struct { uint8_t tr; uint16_t key; uint32_t tick; } av_sup[8];   /* notes just recorded ahead of the beat: not played twice */
 static uint8_t av_supi;
 static uint32_t av_heard;                        /* (tests) notes the player has started */
+static struct { uint32_t tick; uint8_t tr, nt, vl, ex; } av_rq[16];   /* REPEATS still to come in their step (tick 0: none) */
+static uint32_t av_rng = 0x2545F491u;            /* (CHANCE: the player's own dice, so the game's are not touched) */
+static uint32_t av_stept(void) { return av.head[14] == 1u ? 32u : av.head[14] == 2u ? 48u : TICKS_STEP; }   /* a step's ticks */
 static uint32_t av_ticks(uint32_t ms) { return ms * (tr_bpm_q8 >> 8) * TICKS_BEAT / 60000u; }
 static void av_halt(void)                        /* (the main loop) stop playing: every voice of it let go */
 {
     uint32_t t, v;
     av_on = 0; av_click = 0;
+    for (t = 0; t < 16u; t++) av_rq[t].tick = 0;
     for (t = 0; t < AV_NT; t++) for (v = 0; v < AV_NV; v++) if (av_vh[t][v]) { sfx_release(av_vh[t][v]); av_vh[t][v] = 0; }
+}
+static void av_start(uint32_t t, uint32_t note, uint32_t vel, uint32_t len6, uint32_t ex, uint32_t tick)   /* (the interrupt) */
+{
+    uint32_t v = av_vnext[t], h;
+    av_vnext[t] = (uint8_t)((v + 1u) % AV_NV);
+    if (av_vh[t][v]) sy_let_go(av_vh[t][v]);     /* (a fifth note: the track's oldest goes) */
+    h = av_voice(t, (int32_t)note, vel ? vel : 100u, 1, len6 != 0u, ex & 15u);
+    av_vh[t][v] = (uint16_t)h;
+    av_voff[t][v] = tick + (len6 ? len6 * 6u : t ? av_ticks(TK_SND[av.set[t][4] % TAKE_SND_N].dur) + 1u : av_ticks(4u * av.kit[8u * (note & 7u) + 4u] + 20u) + 1u);
+    av_heard++;
 }
 static void av_tick(uint32_t tick)
 {
@@ -283,6 +303,14 @@ static void av_tick(uint32_t tick)
     int32_t d;
     for (t = 0; t < AV_NT; t++) for (v = 0; v < AV_NV; v++)
         if (av_vh[t][v] && (int32_t)(tick - av_voff[t][v]) >= 0) { sy_let_go(av_vh[t][v]); av_vh[t][v] = 0; }
+    for (v = 0; v < 16u; v++)                    /* REPEATS due now */
+        if (av_rq[v].tick == tick && av_on) {
+            av_rq[v].tick = 0;
+            av_start(av_rq[v].tr, av_rq[v].nt, av_rq[v].vl, 0, av_rq[v].ex, tick);
+#ifdef DINGHY_HOST
+            printf("%6u ms  adv: plays track %u note %u again\n", fm1_ms, (unsigned)av_rq[v].tr, (unsigned)av_rq[v].nt);
+#endif
+        }
     if (!av_on || !av.nb) return;
     d = (int32_t)(tick - av_from);
     if (av_click && !((tick - av_t0) % TICKS_BEAT)) sy_now(((tick - av_t0) % TICKS_BAR) ? 79 : 84, 60, W_SQUARE, d < 0 ? 1500 : 900, 1, 0, 0, 0, 0);
@@ -294,17 +322,28 @@ static void av_tick(uint32_t tick)
         if (t == 4u && sy_load_pk >= 850u && sy_load >= 850u) continue;   /* (the crystal red: the last track's notes wait) */
         key = AV_KEY(t, tk | p << 9);
         for (i = av_find(key); i < av.n && AV_KEY(av.tr[i], av.at[i]) == key; i++) {
-            uint32_t s, h, len6 = av.ln[i];
+            uint32_t s, len6 = av.ln[i], ch = av.at[i] >> 13 & 3u, rp = av.ex[i] >> 4 & 3u;
             for (s = 0; s < 8u; s++) if (av_sup[s].tr == t && av_sup[s].key == (key & 0x1FFFu) && av_sup[s].tick == tick) break;
             if (s < 8u) { av_sup[s].tick = 0; continue; }
-            v = av_vnext[t]; av_vnext[t] = (uint8_t)((v + 1u) % AV_NV);
-            if (av_vh[t][v]) sy_let_go(av_vh[t][v]);   /* (a fifth note: the track's oldest goes) */
-            h = av_voice(t, av.nt[i], av.vl[i] ? av.vl[i] : 100u, 1, len6 != 0u);
-            av_vh[t][v] = (uint16_t)h;
-            av_voff[t][v] = tick + (len6 ? len6 * 6u : t ? av_ticks(TK_SND[av.set[t][4] % TAKE_SND_N].dur) + 1u : av_ticks(4u * av.kit[8u * (av.nt[i] & 7u) + 4u] + 20u) + 1u);
-            av_heard++;
+            if (ch) {                            /* CHANCE: 75, 50 or 25 % */
+                av_rng ^= av_rng << 13; av_rng ^= av_rng >> 17; av_rng ^= av_rng << 5;
+                if ((av_rng >> 7 & 3u) < ch) {
 #ifdef DINGHY_HOST
-            printf("%6u ms  adv: plays track %u note %u%s\n", fm1_ms, (unsigned)t, (unsigned)av.nt[i], len6 ? " held" : "");
+                    printf("%6u ms  adv: track %u note %u left out (chance)\n", fm1_ms, (unsigned)t, (unsigned)av.nt[i]);
+#endif
+                    continue;
+                }
+            }
+            av_start(t, av.nt[i], av.vl[i], rp ? 0u : len6, av.ex[i], tick);
+            for (s = 1; s <= rp; s++) {          /* REPEATS: 2, 3 or 4 in its step, evenly */
+                uint32_t q, at = tick + s * av_stept() / (rp + 1u);
+                for (q = 0; q < 16u && av_rq[q].tick; q++) { }
+                if (q < 16u) { av_rq[q].tick = at ? at : 1u; av_rq[q].tr = (uint8_t)t; av_rq[q].nt = av.nt[i]; av_rq[q].vl = av.vl[i]; av_rq[q].ex = av.ex[i]; }
+            }
+#ifdef DINGHY_HOST
+            printf("%6u ms  adv: plays track %u note %u%s", fm1_ms, (unsigned)t, (unsigned)av.nt[i], len6 && !rp ? " held" : "");
+            if (av.vl[i] != 100u || (av.ex[i] & 15u) != 15u || rp) printf(" (level %u, tone %u, %u times)", (unsigned)av.vl[i], (unsigned)(av.ex[i] & 15u), (unsigned)rp + 1u);
+            printf("\n");
 #endif
         }
     }
@@ -434,7 +473,9 @@ __attribute__((noinline)) static void cards_draw(void)
 
 /* ---------------------------------------------------------------- the advanced dish: THE STEPS */
 static struct {
-    int32_t t, msg_t, rec_hold, count;
+    int32_t t, msg_t, rec_hold, count, chord_t, say_t;
+    uint8_t step, hit, cbar, cstep, edit_used;   /* (stage 2) the step in hand; the KIT's hit in hand; a chord's step; EDIT held turned something */
+    char say[40];                                /* what a knob just set, over the strip */
     uint8_t trk, bar, rec, msg, ask, opened, sel_used, dirty, play_up;   /* (play_up: the PLAY that opened it, let go here: not a start) */   /* the track in hand; the bar in hand; recording; the message;
                                                     asking on the way out; opened from YOUR SONG (it is what KEEP replaces) */
 } adv;
@@ -442,7 +483,14 @@ static uint32_t av_hk_h[AC_NKEY], av_hk_t[AC_NKEY];   /* a key held: its soundin
 static uint16_t av_hk_key[AC_NKEY];              /* ... the note it made while recording (pattern | tick) + 1, 0 none */
 static uint8_t av_hk_tr[AC_NKEY];
 static struct { uint16_t at[AV_UNDO]; uint8_t tr[AV_UNDO], nt[AV_UNDO], vl[AV_UNDO], ln[AV_UNDO], ex[AV_UNDO], n, ok; } av_undo;
-static void adv_msg(int id) { adv.msg = (uint8_t)id; adv.msg_t = 1800; }
+static void adv_msg(int id)
+{
+    adv.msg = (uint8_t)id; adv.msg_t = 1800; adv.say_t = 0;
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: says %s\n", fm1_ms, TR(id));
+#endif
+}
+static struct { uint8_t nt, vl, ln, ex, ch; } av_last[AV_NT];   /* each track's last note put or changed: what a key or PRESETS puts */
 static int32_t av_key_note(uint32_t t, uint32_t k)   /* a key -> the note it makes on track t (the KIT: the hit, -1 none) */
 {
     static const uint8_t WHITE[8] = {0, 2, 4, 6, 7, 9, 11, 12};
@@ -450,12 +498,201 @@ static int32_t av_key_note(uint32_t t, uint32_t k)   /* a key -> the note it mak
     if (!t) { for (h = 0; h < 8u && WHITE[h] != k; h++) { } return h < 8u ? (int32_t)h : -1; }
     return key_note((int32_t)k) + 12 + 12 * ((int32_t)av.set[t][8] - 2);
 }
+/* ---- (stage 2) step editing on THE STEPS. A note belongs to the step nearest it, so a note recorded off the grid or moved
+ * a few ticks is still the step's. With the KIT in hand the note in hand is one hit (the hit in hand if the step has it,
+ * else its first); on a track it is every note on the step, so a chord changes as one */
+#define AV_KEYX(tr, p, tk) ((uint32_t)(tr) << 13 | (uint32_t)(p) << 9) + (uint32_t)(tk)   /* (no mask: tk may be 512, the next pattern's start) */
+static uint32_t av_nsteps(void) { return (uint32_t)iclamp(av.head[13] ? av.head[13] : 16, 1, 16); }
+static uint32_t adv_range(uint32_t bar, uint32_t step, uint32_t *i1)   /* the step's notes on the track in hand: [i0, *i1) */
+{
+    uint32_t p = av.set[adv.trk][16 + bar], st = av_stept(), lo = step ? step * st - st / 2u : 0u, hi = step + 1u >= av_nsteps() ? 512u : step * st + st / 2u;
+    if (p > 15u) { *i1 = 0; return 0; }
+    *i1 = av_find(AV_KEYX(adv.trk, p, hi));
+    return av_find(AV_KEYX(adv.trk, p, lo));
+}
+static int adv_sel(uint32_t *a, uint32_t *b)     /* the note in hand: [*a, *b); 0: no note on the step in hand */
+{
+    uint32_t i0 = adv_range(adv.bar, adv.step, b), i;
+    if (i0 >= *b) return 0;
+    *a = i0;
+    if (!adv.trk) { for (i = i0; i < *b && av.nt[i] != adv.hit; i++) { } *a = i < *b ? i : i0; *b = *a + 1u; }
+    return 1;
+}
+static void adv_remember(uint32_t i)
+{
+    uint32_t t = av.tr[i];
+    av_last[t].nt = av.nt[i]; av_last[t].vl = av.vl[i]; av_last[t].ln = av.ln[i]; av_last[t].ex = av.ex[i]; av_last[t].ch = (uint8_t)(av.at[i] >> 13 & 3u);
+    if (!t) adv.hit = (uint8_t)(av.nt[i] & 7u);
+}
+static void adv_hear(uint32_t i)                 /* a note in hand changed: heard as it is now */
+{
+    uint32_t t = av.tr[i];
+    sfx_release_in(av_voice(t, av.nt[i], av.vl[i], 0, 0, av.ex[i] & 15u), t ? (uint32_t)imin(TK_SND[av.set[t][4] % TAKE_SND_N].dur, 900) : 4u * av.kit[8u * (av.nt[i] & 7u) + 4u] + 30u);
+}
+static void adv_go_step(int32_t d)               /* SELECT: the step in hand, round the ring and on into the next bar */
+{
+    int32_t ns = (int32_t)av_nsteps(), all = (int32_t)av.nb * ns, s = ((int32_t)adv.bar * ns + adv.step + d) % all;
+    if (s < 0) s += all;
+    adv.bar = (uint8_t)(s / ns); adv.step = (uint8_t)(s % ns);
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: the step in hand: bar %u step %u\n", fm1_ms, (unsigned)adv.bar + 1u, (unsigned)adv.step);
+#endif
+}
+static int32_t av_in_scale(int32_t m)
+{
+    const uint8_t *sc = RSC[av.scale % RSC_N];
+    int32_t pc = ((m - (int32_t)av.key) % 12 + 12) % 12, i;
+    if (av.scale >= RSC_N) return 1;             /* (ALL KEYS) */
+    for (i = 1; i <= sc[0]; i++) if (sc[i] == pc) return 1;
+    return 0;
+}
+static int32_t av_scale_step(int32_t n, int32_t d)   /* n moved d notes of the song's scale */
+{
+    int32_t m = n, s = d > 0 ? 1 : -1;
+    while (d) { m += s; if (m < 0 || m > 127) break; if (av_in_scale(m)) { n = m; d -= s; } }
+    return n;
+}
+static void adv_say_s(char **w, const char *x) { while (*x && *w < adv.say + sizeof adv.say - 1) *(*w)++ = *x++; **w = 0; }
+static void adv_say_n(char **w, int32_t v, int sign)
+{
+    char b[8]; int n = 0;
+    if (v < 0) { b[n++] = '-'; v = -v; } else if (sign) b[n++] = '+';
+    if (v >= 100) b[n++] = (char)('0' + v / 100 % 10);
+    if (v >= 10) b[n++] = (char)('0' + v / 10 % 10);
+    b[n++] = (char)('0' + v % 10); b[n] = 0;
+    adv_say_s(w, b);
+}
+static const uint8_t AV_LENS[17] = {0, 1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 255};   /* LENGTH, in 64ths of a bar */
+static void adv_say(int what, uint32_t i)        /* what a knob set, over the strip: its name and the note in hand's value */
+{
+    char *w = adv.say;
+    adv.say[0] = 0;
+    adv_say_s(&w, TR(what)); adv_say_s(&w, "  ");
+    if (what == T_AV_LENGTH) {
+        uint32_t u = av.ln[i], g = 64;
+        if (!u) adv_say_s(&w, TR(T_AV_RINGS));
+        else if (u == 255u) adv_say_n(&w, 4, 0);
+        else { while (u % g || 64u % g) g /= 2u; adv_say_n(&w, (int32_t)(u / g), 0); if (64u / g > 1u) { adv_say_s(&w, "/"); adv_say_n(&w, (int32_t)(64u / g), 0); } }
+    } else if (what == T_AV_LEVEL) adv_say_n(&w, av.vl[i], 0);
+    else if (what == T_AV_TONE) { if ((av.ex[i] & 15u) == 15u) adv_say_s(&w, TR(T_AV_TRKTONE)); else adv_say_n(&w, av.ex[i] & 15u, 0); }
+    else if (what == T_AV_CHANCE) { uint32_t c = av.at[i] >> 13 & 3u; if (!c) adv_say_s(&w, TR(T_AV_ALWAYS)); else { adv_say_n(&w, (int32_t)(100u - 25u * c), 0); adv_say_s(&w, " %"); } }
+    else if (what == T_AV_REPEATS) { uint32_t r = av.ex[i] >> 4 & 3u; if (!r) adv_say_s(&w, TR(T_AV_ONCE)); else adv_say_n(&w, (int32_t)r + 1, 0); }
+    else if (what == T_AV_TIMING) adv_say_n(&w, (int32_t)(av.at[i] & 0x1FFu) - (int32_t)(adv.step * av_stept()), 1);
+    else if (what == T_AV_SNAP) adv_say_s(&w, TR(T_AV_SNAP0 + (av.head[12] & 3u)));
+    adv.say_t = 1800; adv.msg_t = 0;
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: track %u bar %u step %u: %s\n", fm1_ms, (unsigned)adv.trk, (unsigned)adv.bar + 1u, (unsigned)adv.step, adv.say);
+#endif
+}
+static void adv_put_at(uint32_t bar, uint32_t step, uint32_t note, int toggle)   /* a note on a step (toggle: the same note there is taken off) */
+{
+    uint32_t p = av.set[adv.trk][16 + bar], i0, i1, i, ob = adv.bar, os = adv.step;
+    int r;
+    if (p > 15u) { p = bar; av.set[adv.trk][16 + bar] = (uint8_t)bar; }
+    adv.bar = (uint8_t)bar; adv.step = (uint8_t)step;
+    i0 = adv_range(bar, step, &i1);
+    adv.bar = (uint8_t)ob; adv.step = (uint8_t)os;
+    for (i = i0; i < i1 && av.nt[i] != note; i++) { }
+    if (i < i1 && toggle) {                      /* (the same key again: off, and undo gives it back) */
+        av_undo.ok = 1; av_undo.n = 1; av_undo.at[0] = av.at[i]; av_undo.tr[0] = av.tr[i]; av_undo.nt[0] = av.nt[i]; av_undo.vl[0] = av.vl[i]; av_undo.ln[0] = av.ln[i]; av_undo.ex[0] = av.ex[i];
+        av_remove(i); adv.dirty = 1;
+#ifdef DINGHY_HOST
+        printf("%6u ms  adv: track %u bar %u step %u: note %u taken off\n", fm1_ms, (unsigned)adv.trk, (unsigned)bar + 1u, (unsigned)step, (unsigned)note);
+#endif
+        return;
+    }
+    if (i < i1) return;
+    {
+        const uint32_t t = adv.trk;
+        uint32_t vl = av_last[t].vl ? av_last[t].vl : 100u;
+        r = av_insert(t, (step * av_stept()) | p << 9 | (uint32_t)av_last[t].ch << 13, note, vl, t ? av_last[t].ln : 0u, av_last[t].vl ? av_last[t].ex : 0x0Fu);
+    }
+    if (r < 0) { adv_msg(T_TAKE_FULL); return; }
+    adv.dirty = 1;
+    av_last[adv.trk].nt = (uint8_t)note;
+    if (!adv.trk) adv.hit = (uint8_t)(note & 7u);
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: put on track %u, bar %u, step %u: %s %u\n", fm1_ms, (unsigned)adv.trk, (unsigned)bar + 1u, (unsigned)step, adv.trk ? "note" : AV_HIT_NAME[note & 7u], (unsigned)note);
+#endif
+}
+static void adv_key_put(uint32_t k)              /* stopped, or playing without REC: a key puts its note on the step in hand and moves on a step;
+                                                    keys pressed together (within 120 ms) make a chord on the same step */
+{
+    int32_t note = av_key_note(adv.trk, k);
+    if (note < 0) return;
+    if (adv.chord_t <= 0) { adv.cbar = adv.bar; adv.cstep = adv.step; adv_go_step(1); }
+    adv.chord_t = 120;
+    adv_put_at(adv.cbar, adv.cstep, (uint32_t)note, 1);
+}
+static void adv_presets(int32_t d)               /* PRESETS: the note in hand's pitch (the KIT: its hit); on an empty step, the last note put */
+{
+    uint32_t a, b, i;
+    if (!adv_sel(&a, &b)) {
+        uint32_t n = av_last[adv.trk].vl ? av_last[adv.trk].nt : adv.trk ? (uint32_t)av_key_note(adv.trk, 0) : adv.hit;
+        adv_put_at(adv.bar, adv.step, n, 0);
+        if (adv_sel(&a, &b)) adv_hear(a);
+        return;
+    }
+    for (i = a; i < b; i++) {
+        uint32_t n = adv.trk ? (uint32_t)av_scale_step(av.nt[i], d) : (uint32_t)iclamp((int32_t)av.nt[i] + d, 0, 7);
+        av.nt[i] = (uint8_t)n;
+    }
+    adv.dirty = 1; adv_remember(a); adv_hear(a);
+#ifdef DINGHY_HOST
+    printf("%6u ms  adv: track %u bar %u step %u: %s %u\n", fm1_ms, (unsigned)adv.trk, (unsigned)adv.bar + 1u, (unsigned)adv.step, adv.trk ? "pitch" : "hit", (unsigned)av.nt[a]);
+#endif
+}
+static void adv_knob(uint32_t kn, int32_t d)     /* KNOB 1-4 on the note in hand: LENGTH, LEVEL, TONE, CHANCE; SEL held with KNOB 4: REPEATS */
+{
+    uint32_t a, b, i, what = kn == 0u ? T_AV_LENGTH : kn == 1u ? T_AV_LEVEL : kn == 2u ? T_AV_TONE : BHELD(BTN_SEL) ? T_AV_REPEATS : T_AV_CHANCE;
+    if (!adv_sel(&a, &b)) { adv_msg(T_AV_NONOTE); return; }
+    if (kn == 0u && !adv.trk) { adv_msg(T_AV_HITLEN); return; }
+    if (what == T_AV_REPEATS) adv.sel_used = 1;
+    for (i = a; i < b; i++) {
+        if (what == T_AV_LENGTH) {
+            int32_t j = 16;
+            while (j > 0 && AV_LENS[j] > av.ln[i]) j--;
+            av.ln[i] = AV_LENS[iclamp(j + d, 0, 16)];
+        } else if (what == T_AV_LEVEL) av.vl[i] = (uint8_t)iclamp((int32_t)av.vl[i] + 8 * d, 1, 127);
+        else if (what == T_AV_TONE) {
+            int32_t v = (av.ex[i] & 15u) == 15u ? -1 : (int32_t)(av.ex[i] & 15u);
+            v = iclamp(v + d, -1, 14);
+            av.ex[i] = (uint8_t)((av.ex[i] & 0xF0u) | (v < 0 ? 15u : (uint32_t)v));
+        } else if (what == T_AV_CHANCE) av.at[i] = (uint16_t)((av.at[i] & ~0x6000u) | (uint32_t)iclamp((int32_t)(av.at[i] >> 13 & 3u) - d, 0, 3) << 13);
+        else av.ex[i] = (uint8_t)((av.ex[i] & 0xCFu) | (uint32_t)iclamp((int32_t)(av.ex[i] >> 4 & 3u) + d, 0, 3) << 4);
+    }
+    adv.dirty = 1; adv_remember(a);
+    if (what == T_AV_LEVEL || what == T_AV_TONE) adv_hear(a);
+    adv_say((int)what, a);
+}
+static void adv_micro(int32_t d)                 /* EDIT held with SELECT: the note in hand moved by ticks off its step */
+{
+    uint32_t a, b, i, n = 0, st = av_stept(), base = adv.step * st;
+    int32_t off, lo, hi, dd;
+    uint16_t at[8]; uint8_t nt[8], vl[8], ln[8], ex[8];
+    adv.edit_used = 1;
+    if (!adv_sel(&a, &b)) { adv_msg(T_AV_NONOTE); return; }
+    off = (int32_t)(av.at[a] & 0x1FFu) - (int32_t)base;
+    lo = -(int32_t)imin((int32_t)(st / 2u), (int32_t)base); hi = (int32_t)st / 2 - 1;
+    if (adv.step + 1u >= av_nsteps()) hi = imin(hi, (int32_t)(av_nsteps() * st) - 1 - (int32_t)base);
+    dd = iclamp(off + d, lo, hi) - off;
+    if (!dd) { adv_say(T_AV_TIMING, a); return; }
+    for (i = a; i < b && n < 8u; i++, n++) { at[n] = av.at[i]; nt[n] = av.nt[i]; vl[n] = av.vl[i]; ln[n] = av.ln[i]; ex[n] = av.ex[i]; }
+    for (i = n; i > 0u; i--) av_remove(a + i - 1u);
+    for (i = 0; i < n; i++) {
+        uint32_t tk = (uint32_t)iclamp((int32_t)(at[i] & 0x1FFu) + dd, 0, 511);
+        av_insert(adv.trk, (at[i] & ~0x1FFu) | tk, nt[i], vl[i], ln[i], ex[i]);
+    }
+    adv.dirty = 1;
+    if (adv_sel(&a, &b)) adv_say(T_AV_TIMING, a);
+}
 __attribute__((noinline)) static void adv_open(int from)
 {
     uint32_t n = 0, i;
     const uint8_t *g = pr_song_get(0, &n);
     ps_stop(); av_halt(); mus_set(MUS_OFF, 0);
     for (i = 0; i < sizeof adv; i++) ((uint8_t *)&adv)[i] = 0;
+    for (i = 0; i < sizeof av_last; i++) ((uint8_t *)av_last)[i] = 0;
     adv.trk = 1; av_undo.ok = 0; adv.play_up = (uint8_t)(BHELD(BTN_PLAY) || BDOWN(BTN_PLAY));
     if (from && g && av_is(g)) { av_read(g, n); adv.opened = 1; }
     else if (from && take_n) { av_from_take(); adv.opened = (uint8_t)(g && !av_is(g)); }
@@ -479,12 +716,13 @@ static int adv_keep(void)                        /* KEEP: YOUR SONG is this song
 }
 static void adv_rec_note(uint32_t k, uint32_t now)   /* key k pressed while recording: its note into the bar that plays */
 {
-    uint32_t len = (uint32_t)av.nb * TICKS_BAR, pos, s, tick, bar, p, i;
+    static const uint8_t SNAP[4] = {TICKS_STEP, TICKS_STEP / 2, 32, 1};   /* sixteenths, thirty-seconds, (eighth) triplets, the tick */
+    uint32_t len = (uint32_t)av.nb * TICKS_BAR, pos, s, tick, bar, p, i, g = SNAP[av.head[12] & 3u];
     int32_t note = av_key_note(adv.trk, k), off;
-    if (note < 0 || (int32_t)(now - av_from) < -(int32_t)(TICKS_STEP / 2u)) return;
+    if (note < 0 || (int32_t)(now - av_from) < -(int32_t)(g / 2u)) return;
     pos = (now - av_t0) % len;
-    s = (pos + TICKS_STEP / 2u) / TICKS_STEP;
-    tick = (s * TICKS_STEP) % len; off = (int32_t)(s * TICKS_STEP) - (int32_t)pos;
+    s = (pos + g / 2u) / g;
+    tick = (s * g) % len; off = (int32_t)(s * g) - (int32_t)pos;
     bar = tick / TICKS_BAR;
     p = av.set[adv.trk][16 + bar];
     if (p > 15u) { p = bar; av.set[adv.trk][16 + bar] = (uint8_t)bar; }
@@ -494,8 +732,8 @@ static void adv_rec_note(uint32_t k, uint32_t now)   /* key k pressed while reco
     av_hk_key[k] = (uint16_t)(((tick % TICKS_BAR) | p << 9) + 1u); av_hk_tr[k] = adv.trk; av_hk_t[k] = now;
     if (off > 0) { av_sup[av_supi].tr = adv.trk; av_sup[av_supi].key = (uint16_t)((tick % TICKS_BAR) | p << 9); av_sup[av_supi].tick = now + (uint32_t)off; av_supi = (uint8_t)((av_supi + 1u) % 8u); }
 #ifdef DINGHY_HOST
-    printf("%6u ms  adv: recorded on track %u, bar %u, step %u: %s %d\n", fm1_ms, (unsigned)adv.trk, (unsigned)bar + 1u, (unsigned)((tick % TICKS_BAR) / TICKS_STEP),
-           adv.trk ? "note" : AV_HIT_NAME[note & 7], (int)note);
+    printf("%6u ms  adv: recorded on track %u, bar %u, step %u: %s %d (tick %u)\n", fm1_ms, (unsigned)adv.trk, (unsigned)bar + 1u, (unsigned)((tick % TICKS_BAR) / TICKS_STEP),
+           adv.trk ? "note" : AV_HIT_NAME[note & 7], (int)note, (unsigned)(tick % TICKS_BAR));
 #endif
 }
 static void adv_rec_let_go(uint32_t k, uint32_t now)   /* ... let go: how long it was held (a sixteenth or less: it rings out) */
@@ -554,6 +792,8 @@ __attribute__((noinline)) static int adv_tick(int32_t dt)
     int32_t d;
     adv.t += dt;
     if (adv.msg_t > 0) adv.msg_t -= dt;
+    if (adv.say_t > 0) adv.say_t -= dt;
+    if (adv.chord_t > 0) adv.chord_t -= dt;
     if (adv.ask) {                               /* on the way out: KEEP YOUR SONG?  PLAY: KEEP  REC: LEAVE IT  HOME: stay */
         if (BDOWN(BTN_PLAY)) {
             av_halt(); mus_set(MUS_OFF, 0);
@@ -585,17 +825,25 @@ __attribute__((noinline)) static int adv_tick(int32_t dt)
         adv.trk = (uint8_t)iclamp(adv.trk + in.enc[ENC_ALGORITHM], 0, AV_NT - 1);
         snd_ui(72 + adv.trk * 2);
     }
-    if (in.enc[ENC_PRESETS]) {                   /* its SOUND (the KIT: the CAVE KIT, for now) */
+    if (in.enc[ENC_PRESETS] && !BHELD(BTN_EDIT)) adv_presets(in.enc[ENC_PRESETS]);   /* the note in hand's pitch */
+    else if (in.enc[ENC_PRESETS]) {              /* EDIT held with PRESETS: its SOUND (until the VOICE tab, stage 3; the KIT: the CAVE KIT) */
+        adv.edit_used = 1;
         if (adv.trk) {
             av.set[adv.trk][4] = (uint8_t)(((int32_t)av.set[adv.trk][4] % TAKE_SND_N + in.enc[ENC_PRESETS] % TAKE_SND_N + TAKE_SND_N) % TAKE_SND_N);
-            sfx_release_in(av_voice(adv.trk, key_note(13) + 12, 100, 0, 0), TK_SND[av.set[adv.trk][4] % TAKE_SND_N].dur);
+            sfx_release_in(av_voice(adv.trk, key_note(13) + 12, 100, 0, 0, 15), TK_SND[av.set[adv.trk][4] % TAKE_SND_N].dur);
             adv.dirty = 1;
 #ifdef DINGHY_HOST
             printf("%6u ms  adv: track %u is %s\n", fm1_ms, (unsigned)adv.trk, TK_SND_NAME[av.set[adv.trk][4] % TAKE_SND_N]);
 #endif
         } else snd_ui(60);
     }
-    if (in.enc[ENC_SELECT]) adv.bar = (uint8_t)iclamp(adv.bar + in.enc[ENC_SELECT], 0, av.nb - 1);   /* the bar in hand */
+    if (in.enc[ENC_SELECT] && BHELD(BTN_SEL)) {  /* SEL held with SELECT: what recording snaps to */
+        av.head[12] = (uint8_t)iclamp((int32_t)(av.head[12] & 3u) + in.enc[ENC_SELECT], 0, 3);
+        adv.sel_used = 1; adv.dirty = 1; snd_ui(72 + av.head[12] * 3);
+        adv_say(T_AV_SNAP, 0);
+    } else if (in.enc[ENC_SELECT] && BHELD(BTN_EDIT)) adv_micro(in.enc[ENC_SELECT]);   /* EDIT held with SELECT: micro timing */
+    else if (in.enc[ENC_SELECT]) adv_go_step(in.enc[ENC_SELECT]);   /* the step in hand */
+    for (k = 0; k < 4u; k++) if (in.enc[ENC_KNOB1 + k]) adv_knob(k, in.enc[ENC_KNOB1 + k]);
     if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP)) adv_bars(BDOWN(BTN_OCT_UP) ? 1 : -1);
     if (adv.t > 600) adv.play_up = 0;
     if ((in.bup >> BTN_PLAY & 1u) && adv.play_up) adv.play_up = 0;
@@ -634,12 +882,13 @@ __attribute__((noinline)) static int adv_tick(int32_t dt)
         if (in.kdown >> k & 1u) {
             int32_t note = av_key_note(adv.trk, k);
             if (note < 0) continue;
-            if (adv.trk) av_hk_h[k] = av_voice(adv.trk, note, 100, 0, 1);
-            else sfx_release_in(av_voice(0, note, 100, 0, 0), 4u * av.kit[8u * ((uint32_t)note & 7u) + 4u] + 30u);   /* (a hit rings its length) */
+            if (adv.trk) av_hk_h[k] = av_voice(adv.trk, note, 100, 0, 1, 15);
+            else sfx_release_in(av_voice(0, note, 100, 0, 0, 15), 4u * av.kit[8u * ((uint32_t)note & 7u) + 4u] + 30u);   /* (a hit rings its length) */
             if (adv.rec && av_on) adv_rec_note(k, now);
+            else adv_key_put(k);                 /* (stage 2) stopped, or playing without REC: onto the step in hand */
         }
     }
-    if (av_on) {                                 /* the bar in hand follows the bar that plays */
+    if (av_on && adv.rec) {                      /* recording: the bar in hand follows the bar that plays */
         d = (int32_t)(now - av_from);
         if (d >= 0) adv.bar = (uint8_t)(((now - av_t0) % ((uint32_t)av.nb * TICKS_BAR)) / TICKS_BAR);
     }
@@ -670,7 +919,8 @@ __attribute__((noinline)) static void adv_draw(void)
     char b[24];
     AC_SIDES();
     gclear(th->bg);
-    if (playing) { pos = (now - av_t0) % len; bar = pos / TICKS_BAR; }
+    if (playing) { pos = (now - av_t0) % len; if (adv.rec) bar = pos / TICKS_BAR; }
+    if (playing && pos / TICKS_BAR != bar) playing = 0;   /* (another bar plays than the one shown: the needle only) */
     for (i = 0; i < 5u; i++) { galpha(28 + (int32_t)i * 10); gellf(AV_CX, AV_CY, 34 + (int32_t)i * 13, (34 + (int32_t)i * 13) * 55 / 100, th->bands[(i + tm / 900u) % 5u], 0); }
     galpha(256);
     for (i = 0; i < 16u; i++) {                  /* the bar's sixteen steps round the rim, a bright one every beat */
@@ -695,14 +945,19 @@ __attribute__((noinline)) static void adv_draw(void)
             galpha(256);
         }
     }
+    if (!adv.rec) {                              /* (stage 2) the step in hand, on the ring in hand */
+        int32_t rx = av_ring_rx(adv.trk), ry = rx * 55 / 100, an = (int32_t)(adv.step * 65536u / av_nsteps()) - 16384;
+        int32_t x = AV_CX + ((rx * icos(an)) >> 14), y = AV_CY + ((ry * isin(an)) >> 14);
+        gbox(x - 4, y - 4, 9, 9, (tm / 400u) & 1u ? th->text : th->pad);
+    }
     gellf(AV_CX, AV_CY, 16, 9, th->bg, 0);       /* Rock at the hub */
     prock_draw(AV_CX, AV_CY + 2, 100, (int32_t)(playing ? pos * 170u : 0u), (tm % 3100u) < 150u ? 30 : 256);
     if (av_on) {                                 /* the needle */
-        uint32_t pp = playing ? pos % TICKS_BAR : 0u;
+        uint32_t pp = av_on && (int32_t)(now - av_from) >= 0 ? pos % TICKS_BAR : 0u;
         int32_t an = (int32_t)(pp * 65536u / TICKS_BAR) - 16384;
         col_t c = adv.rec ? HEXC(0xff453a) : th->caps[2];
         gline(AV_CX + ((18 * icos(an)) >> 14), AV_CY + ((10 * isin(an)) >> 14), AV_CX + ((98 * icos(an)) >> 14), AV_CY + ((54 * isin(an)) >> 14), c);
-        if (!playing && av_click) {              /* the count-in: the beats left */
+        if ((int32_t)(now - av_from) < 0 && av_click) {              /* the count-in: the beats left */
             char num[2] = {(char)('0' + imin(4, (int32_t)((av_from - now + TICKS_BEAT - 1u) / TICKS_BEAT))), 0};
             gtextc(AV_CX, AV_CY - 12, num, th->pad, 4);
         }
@@ -735,13 +990,39 @@ __attribute__((noinline)) static void adv_draw(void)
                 uint32_t tk = av.at[i] & 0x1FFu;
                 int32_t x = x0 + (int32_t)(tk * (uint32_t)w / TICKS_BAR), y = adv.trk ? y0 + h - 3 - ((int32_t)av.nt[i] - 36) * (h - 6) / 60 : y0 + h - 3 - (int32_t)(av.nt[i] & 7u) * (h - 6) / 7;
                 int32_t ww = imax(2, (int32_t)((av.ln[i] ? av.ln[i] * 6u : TICKS_STEP) * (uint32_t)w / TICKS_BAR) - 1);
+                galpha(96 + (int32_t)av.vl[i] * 160 / 127);   /* (brighter: louder) */
                 grect(x, iclamp(y, y0 + 1, y0 + h - 3), ww, 3, th->caps[adv.trk % 5u]);
+                galpha(256);
+                if ((av.ex[i] & 15u) != 15u) gp(x + 1, iclamp(y, y0 + 1, y0 + h - 3) - 2, th->text);   /* (a spark: a TONE of its own) */
+                if (av.at[i] >> 13 & 3u) gp(x + ww / 2, iclamp(y, y0 + 1, y0 + h - 3) + 4, th->mute);   /* (a dot under it: CHANCE) */
+                if (av.ex[i] >> 4 & 3u) { uint32_t r; for (r = 1; r <= (av.ex[i] >> 4 & 3u); r++) gp(x + (int32_t)r * 2, iclamp(y, y0 + 1, y0 + h - 3) - 2, th->caps[adv.trk % 5u]); }
             }
+        if (!adv.trk) { int32_t yh = y0 + h - 3 - (int32_t)adv.hit * (h - 6) / 7; galpha(70); gline(x0, yh + 1, x0 + w, yh + 1, th->mute); galpha(256); }   /* the hit in hand's row */
+        if (!adv.rec) {                          /* the step in hand */
+            int32_t sx = x0 + (int32_t)(adv.step * av_stept() * (uint32_t)w / TICKS_BAR);
+            gbox(sx - 1, y0 - 2, imax(3, (int32_t)(av_stept() * (uint32_t)w / TICKS_BAR)) + 1, h + 4, th->text);
+        }
         if (playing) { int32_t px = x0 + (int32_t)((pos % TICKS_BAR) * (uint32_t)w / TICKS_BAR); gline(px, y0 - 2, px, y0 + h + 1, adv.rec ? HEXC(0xff453a) : th->text); }
     }
     fy = gfoot(238, TR(adv.rec ? T_AV_FOOT_REC : T_AV_FOOT), adv.rec ? HEXC(0xff453a) : th->pad, th->bg, a);
     fy = gfoot(fy - 2, TR(T_AV_FOOT2), th->mute, th->bg, a);
     if (adv.msg_t > 0) gfoot(170, TR(adv.msg), th->caps[0], th->bg, ts(1, 3));
+    else if (adv.say_t > 0) gfoot(170, adv.say, th->text, th->bg, ts(1, 2));
+    else if (!adv.rec) {                         /* (stage 2) the note in hand, or NO NOTE HERE */
+        uint32_t na, nb2, i2;
+        char nl[40]; int32_t n = 0;
+        if (!adv_sel(&na, &nb2)) gfoot(170, TR(T_AV_NONOTE), th->mute, th->bg, ts(1, 2));
+        else {
+            for (i2 = na; i2 < nb2 && n < 30; i2++) {
+                char nm[8]; const char *q = nm;
+                if (adv.trk) rm_note_name(nm, av.nt[i2]); else q = AV_HIT_NAME[av.nt[i2] & 7u];
+                if (n) nl[n++] = ' ';
+                while (*q && n < 36) nl[n++] = *q++;
+            }
+            nl[n] = 0;
+            gfoot(170, nl, th->caps[adv.trk % 5u], th->bg, ts(1, 2));
+        }
+    }
     if (adv.ask) {                               /* on the way out */
         int32_t w = 220, sc = ts(1, 2), q = adv.opened || !pr_song_get(0, 0) ? T_AV_KEEPQ : T_KS_REPLACE, bh = gblock_h(w - 16, TR(q), sc) + gblock_h(w - 16, TR(T_AV_KEEPYN), sc) + 20;
         int32_t y = 120 - bh / 2;

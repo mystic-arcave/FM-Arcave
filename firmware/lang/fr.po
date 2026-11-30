@@ -1478,8 +1478,8 @@ msgid "REC: STOP   REC HELD: CLEAR THE BAR"
 msgstr "REC : STOP   REC MAINTENU : VIDER LA MESURE"
 
 msgctxt "T_AV_FOOT2"
-msgid "ALGORITHM: TRACK   PRESETS: SOUND"
-msgstr "ALGORITHM : PISTE   PRESETS : SON"
+msgid "SELECT: STEP  ALGO: TRACK  PRESETS: NOTE"
+msgstr "SELECT : PAS  ALGO : PISTE  PRESETS : NOTE"
 
 msgctxt "T_AV_CLEARED"
 msgid "BAR CLEARED. REC HELD A MOMENT: UNDO"
@@ -1509,6 +1509,74 @@ msgstr "GARDER TA CHANSON ?"
 msgctxt "T_AV_KEEPYN"
 msgid "[PLAY]: KEEP   REC: LEAVE IT   HOME: STAY"
 msgstr "[PLAY] : GARDER   REC : LAISSER   HOME : RESTER"
+
+msgctxt "T_AV_NONOTE"
+msgid "NO NOTE HERE"
+msgstr "PAS DE NOTE ICI"
+
+msgctxt "T_AV_LENGTH"
+msgid "LENGTH"
+msgstr "DURÉE"
+
+msgctxt "T_AV_LEVEL"
+msgid "LEVEL"
+msgstr "NIVEAU"
+
+msgctxt "T_AV_TONE"
+msgid "TONE"
+msgstr "TIMBRE"
+
+msgctxt "T_AV_CHANCE"
+msgid "CHANCE"
+msgstr "CHANCE"
+
+msgctxt "T_AV_REPEATS"
+msgid "REPEATS"
+msgstr "RÉPÉTITIONS"
+
+msgctxt "T_AV_TIMING"
+msgid "TIMING"
+msgstr "DÉCALAGE"
+
+msgctxt "T_AV_SNAP"
+msgid "RECORDING SNAPS TO"
+msgstr "L'ENREGISTREMENT S'ALIGNE SUR"
+
+msgctxt "T_AV_SNAP0"
+msgid "SIXTEENTHS"
+msgstr "DOUBLES CROCHES"
+
+msgctxt "T_AV_SNAP1"
+msgid "THIRTY-SECONDS"
+msgstr "TRIPLES CROCHES"
+
+msgctxt "T_AV_SNAP2"
+msgid "TRIPLETS"
+msgstr "TRIOLETS"
+
+msgctxt "T_AV_SNAP3"
+msgid "NOTHING"
+msgstr "RIEN"
+
+msgctxt "T_AV_RINGS"
+msgid "RINGS OUT"
+msgstr "RÉSONNE"
+
+msgctxt "T_AV_TRKTONE"
+msgid "THE TRACK'S"
+msgstr "CELUI DE LA PISTE"
+
+msgctxt "T_AV_ALWAYS"
+msgid "ALWAYS"
+msgstr "TOUJOURS"
+
+msgctxt "T_AV_ONCE"
+msgid "ONCE"
+msgstr "UNE FOIS"
+
+msgctxt "T_AV_HITLEN"
+msgid "A HIT HAS ITS OWN LENGTH"
+msgstr "UNE FRAPPE A SA PROPRE DURÉE"
 
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."

@@ -1478,8 +1478,8 @@ msgid "REC: STOP   REC HELD: CLEAR THE BAR"
 msgstr "REC: STOPP   REC HALTEN: TAKT LEEREN"
 
 msgctxt "T_AV_FOOT2"
-msgid "ALGORITHM: TRACK   PRESETS: SOUND"
-msgstr "ALGORITHM: SPUR   PRESETS: KLANG"
+msgid "SELECT: STEP  ALGO: TRACK  PRESETS: NOTE"
+msgstr "SELECT: SCHRITT  ALGO: SPUR  PRESETS: NOTE"
 
 msgctxt "T_AV_CLEARED"
 msgid "BAR CLEARED. REC HELD A MOMENT: UNDO"
@@ -1509,6 +1509,74 @@ msgstr "DEINEN SONG BEHALTEN?"
 msgctxt "T_AV_KEEPYN"
 msgid "[PLAY]: KEEP   REC: LEAVE IT   HOME: STAY"
 msgstr "[PLAY]: BEHALTEN   REC: LASSEN   HOME: BLEIBEN"
+
+msgctxt "T_AV_NONOTE"
+msgid "NO NOTE HERE"
+msgstr "HIER IST KEINE NOTE"
+
+msgctxt "T_AV_LENGTH"
+msgid "LENGTH"
+msgstr "LÄNGE"
+
+msgctxt "T_AV_LEVEL"
+msgid "LEVEL"
+msgstr "STÄRKE"
+
+msgctxt "T_AV_TONE"
+msgid "TONE"
+msgstr "KLANGFARBE"
+
+msgctxt "T_AV_CHANCE"
+msgid "CHANCE"
+msgstr "CHANCE"
+
+msgctxt "T_AV_REPEATS"
+msgid "REPEATS"
+msgstr "WIEDERHOLUNGEN"
+
+msgctxt "T_AV_TIMING"
+msgid "TIMING"
+msgstr "TIMING"
+
+msgctxt "T_AV_SNAP"
+msgid "RECORDING SNAPS TO"
+msgstr "DIE AUFNAHME RASTET AUF"
+
+msgctxt "T_AV_SNAP0"
+msgid "SIXTEENTHS"
+msgstr "SECHZEHNTEL"
+
+msgctxt "T_AV_SNAP1"
+msgid "THIRTY-SECONDS"
+msgstr "ZWEIUNDDREISSIGSTEL"
+
+msgctxt "T_AV_SNAP2"
+msgid "TRIPLETS"
+msgstr "TRIOLEN"
+
+msgctxt "T_AV_SNAP3"
+msgid "NOTHING"
+msgstr "NICHTS"
+
+msgctxt "T_AV_RINGS"
+msgid "RINGS OUT"
+msgstr "KLINGT AUS"
+
+msgctxt "T_AV_TRKTONE"
+msgid "THE TRACK'S"
+msgstr "DIE DER SPUR"
+
+msgctxt "T_AV_ALWAYS"
+msgid "ALWAYS"
+msgstr "IMMER"
+
+msgctxt "T_AV_ONCE"
+msgid "ONCE"
+msgstr "EINMAL"
+
+msgctxt "T_AV_HITLEN"
+msgid "A HIT HAS ITS OWN LENGTH"
+msgstr "EIN SCHLAG HAT SEINE EIGENE LÄNGE"
 
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
