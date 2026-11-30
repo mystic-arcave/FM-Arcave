@@ -40,7 +40,7 @@ static const char *const RAK_ENDS[3] = {"WRAP", "BOUNCE", "FALL"};
 static const uint8_t RAK_LEN[8] = {4, 8, 12, 16, 24, 32, 48, 64};   /* the reset's LENGTH, in sixteenths */
 static const uint8_t RAK_KDEF[4] = {4, 6, 8, 1}, RAK_SQDEF[4] = {3, 0, 4, 3};
 static struct {
-    struct { int32_t x, y, vx, vy, t, hit, glow; int8_t cap, dir; uint8_t st, par; } pod[RAK_NP];   /* px Q16, px Q16 a tick; t: ticks Q8 left to wait */
+    struct { int32_t x, y, vx, vy, t, hit, glow; int8_t cap, dir; uint8_t st, par, hd; } pod[RAK_NP];   /* hd: a STICKY cap's note held, + 1 (O28 stage 3) */   /* px Q16, px Q16 a tick; t: ticks Q8 left to wait */
     uint8_t sq[RP_N];                            /* how squashed each cap is, of 255 */
     struct { int32_t t; uint8_t deg, vel, size, qual; } echo[4];   /* TWINS: the notes still to come */
     uint8_t n, hits, next, inited;
@@ -116,6 +116,7 @@ static void rak_layout(int n)
     for (s = 0; s < RP_N; s++) ri[RI_RACK].p[s] = L[n][s];
 }
 /* cap s sounds: by a pod's landing (how fast it came down) or by hand */
+static uint8_t rak_hold_now, rak_held_deg;      /* (O28 stage 3) the next sound held: a pod sits on a STICKY cap */
 static void rak_sound(int s, int32_t vel, int accent)
 {
     rinst_t *r = &ri[RI_RACK];
@@ -125,7 +126,8 @@ static void rak_sound(int s, int32_t vel, int accent)
     if (!p->what) return;
     vel = iclamp(vel, 30, 255);
     r->fl[s] = 255; rak.sq[s] = (uint8_t)iclamp(100 + vel * 2 / 3, rak.sq[s], 255);
-    rm_hit(RI_RACK, r->preset == 2 ? SK_SLIDE : RAK_SND[rak_kind(s)], deg, vel, p->size, qual);
+    if (rak_hold_now) { ri_hold(RI_RACK, SK_SLIDE, deg, vel, p->size, qual); rak_held_deg = (uint8_t)deg; }   /* (O28 stage 3: held while the pod sits) */
+    else rm_hit(RI_RACK, r->preset == 2 ? SK_SLIDE : RAK_SND[rak_kind(s)], deg, vel, p->size, qual);
     if (r->preset == 3)                          /* TWINS: the same note an octave up, a sixteenth later, softer */
         for (k = 0; k < 4; k++) if (rak.echo[k].t <= 0) {
             rak.echo[k].t = (int32_t)(TICKS_STEP << 8); rak.echo[k].deg = (uint8_t)iclamp(deg + RSC[rm.scale % RSC_N][0], 0, 40);
@@ -183,12 +185,31 @@ static void rak_fire(int i)
     rak.hits++;
     if (r->sq[3] && rak.hits % r->sq[3] == 0) { acc = 1; vel += r->preset == 1 ? 110 : 70; }
     if (r->preset == 1) vel += 30;
+    rak_hold_now = kind == RAK_STICKY && r->run;
     rak_sound(s, vel, acc);
+    if (rak_hold_now) {
+        rak.pod[i].hd = (uint8_t)(rak_held_deg + 1u); rak_hold_now = 0;
+#ifdef DINGHY_HOST
+        printf("%6u ms  rack: pod %d held on the sticky cap %d for %d sixteenths, tick %u\n", fm1_ms, i, s, (r->p[s].size & 7) + 1, (unsigned)(rm.tq8 >> 8));
+#endif
+    }
     rak.pod[i].glow = acc ? 260 : 160;
     if (kind == RAK_TWIN) rak.pod[i].dir = (int8_t)-rak.pod[i].dir;
     if (!r->run) { rak.pod[i].st = RAK_REST; return; }
-    if (kind == RAK_STICKY) { rak.pod[i].st = RAK_STICK; rak.pod[i].t = 20 * 256 * (32 + ri_k(RI_RACK, 0) / 2) / 64; }
+    if (kind == RAK_STICKY) { rak.pod[i].st = RAK_STICK; rak.pod[i].t = (int32_t)((r->p[s].size & 7) + 1) * (int32_t)(TICKS_STEP << 8); }   /* (O28 stage 3: SIZE + 1 sixteenths) */
     else rak_launch(i, 0);
+}
+static void rak_lets(void)                       /* (O28 stage 3) a pod off its STICKY cap, however it left: its note let go */
+{
+    int i, j, o;
+    for (i = 0; i < RAK_NP; i++) if (rak.pod[i].hd && (rak.pod[i].st != RAK_STICK)) {
+        for (o = 0, j = 0; j < RAK_NP; j++) o |= j != i && rak.pod[j].hd == rak.pod[i].hd && rak.pod[j].st == RAK_STICK;   /* (another still on that note) */
+        if (!o) ri_let(RI_RACK, SK_SLIDE, rak.pod[i].hd - 1);
+#ifdef DINGHY_HOST
+        printf("%6u ms  rack: pod %d off the sticky cap %d, tick %u\n", fm1_ms, i, rak.pod[i].cap, (unsigned)(rm.tq8 >> 8));
+#endif
+        rak.pod[i].hd = 0;
+    }
 }
 static void rak_step(void)                       /* 10 ms */
 {
@@ -199,6 +220,7 @@ static void rak_step(void)                       /* 10 ms */
     if (!rak.inited) rak_init();
     for (s = 0; s < RP_N; s++) rak.sq[s] = (uint8_t)(rak.sq[s] > 10 ? rak.sq[s] - 10 : 0);
     for (i = 0; i < RAK_NP; i++) if (rak.pod[i].glow > 0) rak.pod[i].glow -= 10;
+    rak_lets();
     if (edit && !r->run) return;                 /* open for planting: the world holds still */
     n = rak_count();
     for (i = rak.n; i < n; i++) rak_seed(i, 0);  /* a new pod drops in over its starting cap */
@@ -253,6 +275,7 @@ static void rak_step(void)                       /* 10 ms */
             rak.pod[i].st = RAK_NETTED; rak.pod[i].t = 8 << 8;
         }
     }
+    rak_lets();
 }
 static void rak_key(int i, int vel)              /* a pod dropped on that cap now; with no pods about, the cap played by hand */
 {

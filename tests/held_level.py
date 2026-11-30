@@ -28,8 +28,8 @@ def diff(t0, t1):                                # what the pad adds, t0..t1 sec
     return math.sqrt(max(0.0, pa - pb))
 
 
-m = re.search(r"(\d+) ms  onto the loop: a held sound, (\d+) sixteenths", log)
-k = re.search(r"(\d+) ms  the loop holds a sound for (\d+) ticks", log)
+m = re.search(r"(\d+) ms  onto the loop: a held sound, (\d+) sixteenths, THE SPRING", log)   # (O28: not the rack's STICKY cap, held too)
+k = re.search(r"(\d+) ms  the loop holds a sound for (\d+) ticks, THE SPRING", log)
 if not m or not k:
     print("FAIL  held notes: the log has no held sound onto the loop (%s) or from it (%s)" % (bool(m), bool(k)))
     sys.exit(1)

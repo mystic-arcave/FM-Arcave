@@ -991,6 +991,27 @@ static int room_tick(int32_t dt)
             ws++;
         }
     }
+    if (getenv("HOLDTEST")) {                    /* (tests/holdtest.sh, O28 stage 3) the room still; from 4 s one instrument set up to hold,
+                                                    running, REC on; at 12 s REC off; at 16 s it stops and the loop plays on */
+        static int hs;
+        const char *w = getenv("HOLDTEST");
+        int in = w[0] == 'r' && w[1] == 'a' ? RI_RACK : w[0] == 'g' ? RI_GEODE : w[0] == 's' ? RI_SEAM : RI_ROOTS;
+        if (!hs) {
+            hs = 1; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rm.loop_n = 0; rset.rock = 2; rset.metro = 0;
+            for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); }
+        } else if (hs == 1 && rm.t > 4000u) {
+            hs = 2; mx.all_stop = 0;
+            if (in == RI_RACK) for (i = 0; i < RP_N; i++) if (ri[in].p[i].what) { ri[in].p[i].what = RAK_STICKY; ri[in].p[i].size = 2; }
+            RD[in]->init(); ri[in].run = 1; RD[in]->play(1); rm.rec = 1; rm.loop_n = 0;
+            printf("%6u ms  hold test: %s running, REC on\n", fm1_ms, RD[in]->name);
+        } else if (hs == 2 && rm.t > 12000u) {
+            hs = 3; rm.rec = 0; printf("%6u ms  hold test: REC off, %d on the loop\n", fm1_ms, rm.loop_n);
+        } else if (hs == 3 && rm.t > 16000u && (rhold_mine(in) || rm.t > 19000u)) {   /* (stopped while it holds) */
+            hs = 4; printf("%6u ms  hold test: %s stopped with %d held, the loop plays on\n", fm1_ms, RD[in]->name, rhold_mine(in)); ri[in].run = 0; RD[in]->play(0);
+        } else if (hs == 4 && rm.t > 20000u) {
+            hs = 5; printf("%6u ms  hold test: %d of the instrument's own still held\n", fm1_ms, rhold_mine(in));
+        }
+    }
     if (getenv("WATER")) {                       /* (tests/water_test.sh, O28 stage 2) the room still, and from 8 s MUSHROOM RACK's stone under
                                                     THE WATER (WATER=n), THE GEODE's dry; WATERPASS=wet: only the rack plays, a
                                                     note every 250 ms for 6 s; =dry: only the geode */

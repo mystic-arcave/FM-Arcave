@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# THE GROUNDS stage 3 (O28): the instruments' own held sounds, read from a HOLDTEST run's log (tests/rihold_test.sh).
+#   rihold_check.py rack|geode|seam|roots LOG
+import re, sys
+inst, log = sys.argv[1], open(sys.argv[2]).read().splitlines()
+bad = []
+def say(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok: bad.append(what)
+def lines(p): return [l for l in log if re.search(p, l)]
+def num(p, l): return int(re.search(p, l).group(1))
+rec_on = lines(r"hold test: .* REC on")
+off = lines(r"hold test: REC off, (\d+) on the loop")
+stop = lines(r"hold test: .* stopped with (\d+) held")
+left = lines(r"hold test: (\d+) of the instrument's own still held")
+say(rec_on and off and stop and left, "the run went through (REC on, off, stopped, after)")
+if bad: sys.exit(1)
+if inst == "rack":
+    held, gone, pairs = {}, {}, []
+    for l in log:
+        if "stopped with" in l: break             # (the one the stop lets go is not counted: it was cut short)
+        m = re.search(r"rack: pod (\d+) held on the sticky cap (\d+) for (\d+) sixteenths, tick (\d+)", l)
+        if m: held[m.group(1)] = (int(m.group(3)), int(m.group(4))); continue
+        m = re.search(r"rack: pod (\d+) off the sticky cap (\d+), tick (\d+)", l)
+        if m and m.group(1) in held:
+            n, t0 = held.pop(m.group(1)); pairs.append((n, int(m.group(3)) - t0))
+    say(len(pairs) >= 8, "a pod held on a STICKY cap, and let go: %d times" % len(pairs))
+    say(all(n * 24 <= d <= n * 24 + 6 for n, d in pairs), "each let go SIZE + 1 sixteenths after it landed (%s)" % sorted(set(d for n, d in pairs)))
+    ontoloop = lines(r"onto the loop: a held sound, 3 sixteenths")
+    say(len(ontoloop) >= num(r"(\d+) on the loop", off[0]) >= 5, "with REC on each went onto the loop with its length (%d held sounds, %s)" % (len(ontoloop), off[0].split("test: ")[1]))
+    say(len(lines(r"the loop holds a sound for 72 ticks")) >= 4, "the loop plays them back held as long (72 ticks)")
+    say(num(r"with (\d+) held", stop[0]) >= 1, "stopped while a pod sat on a STICKY cap")
+    say(num(r"test: (\d+) of", left[0]) == 0, "stopping let its note go (none of the rack's own still held)")
+sys.exit(1 if bad else 0)

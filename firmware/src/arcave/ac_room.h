@@ -221,6 +221,9 @@ static void rtone(int32_t t0, int32_t t1, int32_t ms, int32_t ratio16) { sfx_ton
 /* held oscillators in the room at once, all instruments together: a hold over RHO_OSC is played as a hit, so the
    synth's 22 voices always keep 14 for hits */
 #define RHO_OSC 8
+#ifdef DINGHY_HOST
+static int rhold_mine(int inst) { int i, n = 0; for (i = 0; i < RHO_N; i++) n += rhold[i].on && !rhold[i].end && rhold[i].inst == inst; return n; }
+#endif
 static int rhold_osc(void)
 {
     int i, n = rhold_cur && !rhold_cur->on ? rhold_cur->n : 0;
@@ -421,6 +424,7 @@ static void rm_std(int inst, int kind, int32_t deg, int32_t vel, int32_t size, i
         d = n - (size >= 5 ? 12 : 0);
         rflt(1, 46 + vel / 9, 110 + qual * 17, 12 + vel / 8 + qual * 3, kind == SK_SLIDE ? 300 : 120 + size * 28);
         if (kind == SK_SLIDE && rm.last_acid[inst]) sfx_glide(rm.last_acid[inst] - d, 70);
+        if (kind == SK_SLIDE && rhold_cur && inst == RI_RACK && !mi_on(inst)) sfx_move(22, 0, 0, 0, 7, 0);   /* (O28 stage 3: a STICKY cap held, its filter swaying) */
         rvo(d, 0, kind == SK_SLIDE ? 360 + size * 60 : 200 + size * 55, qual & 1 ? W_SQUARE : W_SAW, qual & 1 ? 5200 : 3800, 1, 0, 0);
         rm.last_acid[inst] = (uint8_t)d;
         break;
@@ -492,7 +496,7 @@ static void rm_rec(int inst, int kind, int32_t deg, int32_t vel, int32_t size, i
     /* the same sound at the same place twice is one hit of the loop (and so it is on every FM-1 playing together) */
     for (k = 0; k + 1 < rm.loop_n; k++) if (rm.loop[k].t == e->t && rm.loop[k].ik == e->ik && RV_DEG(&rm.loop[k]) == RV_DEG(e)) { rm.loop_n--; return; }
 #ifdef DINGHY_HOST
-    if (lc) printf("%6u ms  onto the loop: a held sound, %u sixteenths\n", fm1_ms, (unsigned)TK_LEN[lc & 7u]);
+    if (lc) printf("%6u ms  onto the loop: a held sound, %u sixteenths, %s\n", fm1_ms, (unsigned)TK_LEN[lc & 7u], RD[inst]->name);
 #endif
     rn_loop_tx(e);
 }
@@ -568,7 +572,7 @@ static void rm_play_ev(int inst, int kind, int32_t deg, int32_t vel, int32_t siz
 {
     if (lticks && step) {
 #ifdef DINGHY_HOST
-        printf("%6u ms  the loop holds a sound for %u ticks\n", fm1_ms, (unsigned)lticks);
+        printf("%6u ms  the loop holds a sound for %u ticks, %s\n", fm1_ms, (unsigned)lticks, RD[inst]->name);
 #endif
         rm_hold(inst, kind, deg, vel, size, qual, delay, lticks * 2560u / step);
     } else rm_voice(inst, kind, deg, vel, size, qual, delay);
@@ -1047,7 +1051,8 @@ static void rm_frame(int32_t dt)
                     const uint8_t *row = ar.st[(e->ik >> 4) % RI_N];
                     for (sl = 0; sl < ar.len; sl++) if (row[sl] == eb) {
                         T = sl * TICKS_BAR + o;
-                        if (a < b ? (T > a && T <= b) : (T > a || T <= b)) rm_play_ev(e->ik >> 4, e->ik & 15, RV_DEG(e), e->vel, RV_SIZE(e), RV_QUAL(e), TK_LEN[RV_LEN(e)] * TICKS_STEP, (uint32_t)rm.sub, step);
+                        if (a < b ? (T > a && T <= b) : (T > a || T <= b))   /* (O28 stage 3: a held hit cut at the end of its stone's bar) */
+                            rm_play_ev(e->ik >> 4, e->ik & 15, RV_DEG(e), e->vel, RV_SIZE(e), RV_QUAL(e), imin(TK_LEN[RV_LEN(e)] * TICKS_STEP, TICKS_BAR - o), (uint32_t)rm.sub, step);
                     }
                 }
             }
