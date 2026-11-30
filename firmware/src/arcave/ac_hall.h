@@ -995,7 +995,7 @@ static int room_tick(int32_t dt)
                                                     running, REC on; at 12 s REC off; at 16 s it stops and the loop plays on */
         static int hs;
         const char *w = getenv("HOLDTEST");
-        int in = w[0] == 'r' && w[1] == 'a' ? RI_RACK : w[0] == 'g' ? RI_GEODE : w[0] == 's' ? RI_SEAM : RI_ROOTS;
+        int in = w[0] == 'r' && w[1] == 'a' ? RI_RACK : w[0] == 'g' ? RI_GEODE : w[0] == 's' ? RI_SEAM : RI_ROOTS, kin = w[0] == 's' && w[4] == 'k';
         if (!hs) {
             hs = 1; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rm.loop_n = 0; rset.rock = 2; rset.metro = 0;
             for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); }
@@ -1003,8 +1003,12 @@ static int room_tick(int32_t dt)
             hs = 2; mx.all_stop = 0;
             if (in == RI_RACK) for (i = 0; i < RP_N; i++) if (ri[in].p[i].what) { ri[in].p[i].what = RAK_STICKY; ri[in].p[i].size = 2; }
             if (in == RI_GEODE) RD[in]->layout(5);   /* (four oozes, moss beside them) */
+            if (in == RI_SEAM) { RD[in]->layout(2); ri[in].k[1] = 1; ri[in].k[3] = RD[in]->kmax[3]; for (i = 0; i < RP_N; i++) ri[in].p[i].note = (uint8_t)(i % 4 * 2); if (kin) ri[in].k[1] = 0; }   /* (four notes: kin all along it;
+                                                    seamkin: no stress, its keys strike it) */   /* (quartz, some stress, rings far) */
             RD[in]->init(); ri[in].run = 1; RD[in]->play(1); rm.rec = 1; rm.loop_n = 0;
             printf("%6u ms  hold test: %s running, REC on\n", fm1_ms, RD[in]->name);
+        } else if (hs == 2 && kin && rm.t % 400u < (uint32_t)dt && rm.t > 5000u && rm.t < 12000u) {
+            RD[in]->key((int)(rm.t / 400u) % 8, 110);
         } else if (hs == 2 && rm.t > 12000u) {
             hs = 3; rm.rec = 0; printf("%6u ms  hold test: REC off, %d on the loop\n", fm1_ms, rm.loop_n);
         } else if (hs == 3 && rm.t > 16000u && (rhold_mine(in) || rm.t > 19000u)) {   /* (stopped while it holds) */

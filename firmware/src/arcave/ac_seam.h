@@ -29,7 +29,8 @@ static const char *const SEA_PRE[4] = {"CLEAR", "FROST", "HEAVY", "DUST"};
 static const char *const SEA_ALGOS[8] = {"YOUR OWN", "FIRST", "STAIR", "BELL VEIN", "SALT PAN", "OPAL BED", "TEETH", "ALL OF IT"};
 static const uint8_t SEA_SQDEF[4] = {5, 4, 5, 0};
 static struct {
-    struct { int32_t age; int16_t stress; uint16_t brk; uint8_t cool, jolt, sym, symv, glow; } c[RP_N];   /* age: clock ticks Q8 since it broke; brk: ms since */
+    struct { int32_t age; int16_t stress; uint16_t brk; uint8_t cool, jolt, sym, symv, glow, sing, kin; } c[RP_N];   /* age: clock ticks Q8 since it broke; brk: ms since;
+                                                    (O28 stage 3) sing: it is singing; kin: the ring reaching it is its kin's */
     struct { int32_t x, y, vx, vy; uint16_t rot, life; int16_t vrot; uint8_t on, src, kind, bnc, big; } sh[SEA_NSH];   /* Q8 px; on 2: a spark going out */
     int32_t tok;                                 /* sounds the seam may still make just now */
     int32_t drip_t, drip_x, drip_y;              /* the last drop's splash */
@@ -156,9 +157,22 @@ static void sea_ring(int s, int32_t amt)
         if (nd == 0) w = 256; else if (nd == fifth || nd == n - fifth) w = imax(w, 160);
         add = ((r4 * w >> 8) * amt >> 8) / 2;    /* up to 64: at KNOB 4's middle a chain dies out, high up it feeds itself */
         if (add < 4) continue;
+        if (nd == 0 || nd == fifth || nd == n - fifth) sea.c[j].kin = 1;   /* (O28 stage 3: it answers on a string) */
         if (!sea.c[j].sym) sea.c[j].sym = (uint8_t)(6 + imin(d, 6) * 4);
         sea.c[j].symv = (uint8_t)imax(sea.c[j].symv, add);
     }
+}
+/* (O28 stage 3) crystal s stops singing: its held note let go (unless another of the same note still sings) */
+static void sea_unsing(int s)
+{
+    int j;
+    if (!sea.c[s].sing) return;
+    sea.c[s].sing = 0;
+    for (j = 0; j < RP_N; j++) if (sea.c[j].sing && ri[RI_SEAM].p[j].note == ri[RI_SEAM].p[s].note) return;
+    ri_let(RI_SEAM, SK_SEA_SING, ri[RI_SEAM].p[s].note);
+#ifdef DINGHY_HOST
+    printf("%6u ms  seam: crystal %d stops singing, tick %u\n", fm1_ms, s, (unsigned)(rm.tq8 >> 8));
+#endif
 }
 static void sea_break(int s, int32_t vel)
 {
@@ -168,6 +182,7 @@ static void sea_break(int s, int32_t vel)
     int w = sea_what(s), pre = r->preset & 3, n, j;
     int32_t g = sea_g(s), bx, by, a, h = sea_h(s, g);
     if (!w || w == SEA_STONE) return;
+    sea_unsing(s);                               /* (O28 stage 3) its song let go as it breaks */
     sea_geo(s, &bx, &by, &a);
     r->fl[s] = 255;
     rm_hit(RI_SEAM, w == SEA_QUARTZ ? SK_CRACK : SEA_SND[w], p->note, g >= 256 ? vel : vel * 2 / 3, p->size, p->qual);
@@ -258,23 +273,39 @@ static void sea_step(void)                       /* 10 ms */
         if (sea.c[s].cool < 250) sea.c[s].cool++;
         sea.c[s].glow = (uint8_t)(sea.c[s].glow > 8 ? sea.c[s].glow - 8 : 0);
         if (sea.tick % 3u == 0 && sea.c[s].stress > 0) sea.c[s].stress--;   /* stress eases: a third of a break's worth a second */
-        if (!w || w == SEA_STONE) { sea.c[s].sym = sea.c[s].symv = 0; sea.c[s].jolt = 0; continue; }
+        if (!w || w == SEA_STONE) { sea.c[s].sym = sea.c[s].symv = 0; sea.c[s].jolt = 0; sea_unsing(s); continue; }
         per = sea_per(s);
         if (r->run && sea.c[s].age < per) sea.c[s].age = imin(per, sea.c[s].age + dtq);
         full = sea.c[s].age + dtq + 256 >= per;
         if (r->run && six && full) { sea.c[s].stress = (int16_t)imin(1000, sea.c[s].stress + k2 * 2); sea.c[s].jolt = 1; }   /* a sixteenth: it strains by itself */
         g = sea_g(s);
+        thr = sea_thr(s);
+        if (sea.c[s].sing && (!r->run || !full || sea.c[s].stress * 3 < thr)) sea_unsing(s);   /* (stage 3: eased off, or stopped) */
+        else if (!sea.c[s].sing && r->run && full && sea.c[s].stress * 2 >= thr
+                 && (!k2 || (thr - sea.c[s].stress + k2 * 2 - 1) / (k2 * 2) >= 2)) {   /* full grown, over half of what breaks it, and
+                                                    two sixteenths or more from its break: it sings (sooner: it only breaks) */
+            int32_t k2s = k2 * 2, n16 = k2s ? (thr - sea.c[s].stress + k2s - 1) / k2s : 16;
+            rsea_ms = iclamp(n16 * 15000 / imax(rm.bpm, 40), 200, 8000);
+            sea.c[s].sing = 1;
+            ri_hold(RI_SEAM, SK_SEA_SING, r->p[s].note, 100, r->p[s].size, r->p[s].qual);
+#ifdef DINGHY_HOST
+            printf("%6u ms  seam: crystal %d sings, %d ms from its break, tick %u\n", fm1_ms, s, (int)rsea_ms, (unsigned)(rm.tq8 >> 8));
+#endif
+        }
         if (sea.c[s].sym && !--sea.c[s].sym) {   /* a neighbour's ring has reached it */
             int32_t v = sea.c[s].symv;
             sea.c[s].symv = 0; sea.c[s].glow = 255;
             sea_add(s, v);
             if (v >= 24 && g >= 64 && sea.c[s].cool >= 20 && sea.tok >= 4 && sea_spend(1)) {   /* a strong one is heard, when there is room */
                 sea.c[s].cool = 0; r->fl[s] = 255;
-                rm_hit(RI_SEAM, SK_SHARD, r->p[s].note, 40 + v, r->p[s].size, 0);
+                rm_hit(RI_SEAM, sea.c[s].kin ? SK_SEA_KIN : SK_SHARD, r->p[s].note, 40 + v, r->p[s].size, 0);
+#ifdef DINGHY_HOST
+                if (sea.c[s].kin) printf("%6u ms  seam: crystal %d answers its kin on a string\n", fm1_ms, s);
+#endif
             }
+            sea.c[s].kin = 0;
         }
         if (sea.c[s].jolt) {
-            thr = sea_thr(s);
             if ((full && sea.c[s].stress >= thr) || (g >= 128 && sea.c[s].stress >= thr * 2)) {
                 if (nbrk < 3 && sea_spend(2)) { sea_break(s, 150 + imin(60, (sea.c[s].stress - thr) / 2)); nbrk++; }   /* (else it waits a moment: too much at once) */
             } else sea.c[s].jolt = 0;

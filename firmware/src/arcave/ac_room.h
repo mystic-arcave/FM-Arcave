@@ -162,6 +162,8 @@ enum { SK_CLICK, SK_CRYSTAL, SK_CRACK, SK_ACID, SK_SLIDE, SK_MOSS, SK_OOZE, SK_P
 #define SK_RK_TWIN SK_GOURD                      /* ... a TWIN cap */
 #define SK_GE_LAST SK_SALT                       /* THE GEODE: a crystal's last hit before it breaks */
 #define SK_SEA_BRK SK_POD                        /* CRYSTAL SEAM: the crackle under a break (a QUARTZ's is in its SK_CRACK) */
+#define SK_SEA_SING SK_ACID                      /* ... (stage 3) a full-grown crystal under stress, singing until it breaks (held) */
+#define SK_SEA_KIN SK_SLIDE                      /* ... (stage 3) a ringing crystal's kin answering, on a string */
 /* a place whose instrument is a loaded one (ac_mirun.h): its sounds are its own, numbered by itself */
 static int mi_on(int inst);
 static void mi_voice(int inst, int voice, int32_t deg, int32_t vel, int32_t size, int32_t qual);
@@ -375,6 +377,7 @@ static int rm_rack(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, 
     }
     return 0;
 }
+static int32_t rsea_ms = 2000;                   /* (O28 stage 3) how long a singing crystal has until it breaks, as far as is known */
 static int rm_seam(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
     int32_t d = n + 36 - 12 * (size / 3);
@@ -404,6 +407,15 @@ static int rm_seam(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, 
         rvo(d + 12, 0, 300, W_SINE, 1800, 0, 0, -30); rvo(d + 19, 35, 300, W_SINE, 1600, 0, 0, 30); rvo(d + 24, 70, 420, W_SINE, 1500, 0, 0, 0);
         rtone(200, 60, 400, 0); rvo(n + 24, 0, 420, W_CRACK, 10000, 0, 0, 0);
         return 1;
+    case SK_SEA_SING:                            /* (stage 3) a thin FM tone, quiet, climbing to the break */
+        rtone(40, 230, rsea_ms, 32); rvo(n + 36, 0, 700, W_FM, 900, 240, 0, 0);
+        return 1;
+    case SK_SEA_KIN: {                           /* (stage 3) a kin answers out loud, quietly, on a string (over the seam's
+                                                    share of two: on the shard's voice, as before) */
+        int32_t ms = 700 + size * 120;
+        if (!rks_take(RI_SEAM, ms)) { rm_std(RI_SEAM, SK_SHARD, deg, vel, size, qual); return 1; }
+        rtone(90 + qual * 12, 0, 0, 0); rvo(n + 24, 0, ms, W_STRING, 1500, 0, 0, 0);
+        return 1; }
     case SK_SEA_BRK:                             /* another kind breaks: the crackle under its own sound */
         rtone(200, 60, 400, 0); rvo(n + 24, 0, 420, W_CRACK, 10000, 0, 0, 0);
         return 1;
