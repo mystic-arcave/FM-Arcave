@@ -96,6 +96,8 @@ enum {
     /* (F8 stage 8) the SONG tab's rows, the four cards */
     T_AV_TEMPO, T_AV_SWING, T_AV_KEYSPLAY, T_AV_ALLKEYS, T_AV_LENGTHB, T_AV_BARSN, T_AV_SONGIS, T_AV_FULLP, T_AV_SHAREIT, T_AV_ONSAVES, T_AV_HELPROW, T_AV_AGAIN,
     T_AV_HC1T, T_AV_HC1, T_AV_HC2T, T_AV_HC2, T_AV_HC3T, T_AV_HC3, T_AV_HC4T, T_AV_HC4, T_AV_HCFOOT,
+    /* (2026-11-30) the music room's four-way view, ALL FOUR (ac_hall.h fw_) */
+    T_FW_HOME, T_FW_ROOM, T_FW_FOOT,
     T_N
 };
 
@@ -358,7 +360,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_MR_NAME] = "MUSIC ROOM",
     [T_MR_ENTER] = "" PB ": GO IN",
     [T_MR_OPEN] = "" PB ": PLAY IT",
-    [T_MR_HOW] = "HOME: HOW TO PLAY",
+    [T_MR_HOW] = "HOLD HOME: HOW TO PLAY",
     [T_MR_OUT] = "" PB ": BACK TO THE CAVE",
     [T_JK_FIXED] = "NOW THE JUKEBOX IS REPAIRED!",
     [T_JK_PARTY] = "MAKE A SONG TO CELEBRATE!",
@@ -676,5 +678,8 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_AV_HC4] = "EDIT: THE VOICE. FX: THE CHAMBERS. SEL: THE SONG. HOME: BACK.",
     [T_AV_HCFOOT] = "" PB ": NEXT  HOME: CLOSE",
     [T_HAT_ARCAVE] = "YOU MIGHT BE WONDERING.|WHAT IS ARCAVE ANYWAYS?|WELL, IT'S AN ARCADE IN A CAVE. SIMPLE AS THAT.",
+    [T_FW_HOME] = "HOME: ALL FOUR",
+    [T_FW_ROOM] = "HOME: ROOM",
+    [T_FW_FOOT] = "SELECT: CHOOSE  HOME: ROOM",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

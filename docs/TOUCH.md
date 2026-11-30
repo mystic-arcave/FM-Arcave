@@ -53,6 +53,7 @@ what the panel's computer keys send. I wrote down what the hands do and what is 
 | **CRYSTAL ROAD** | On the card: SELECT, PRESETS or ALGORITHM turns the song, KNOB 1-4 the difficulty, PLAY starts. In play the keys play the lanes; Rock leaps to the lane of the key pressed. | **The card:** the song's box with `←` `→` either side, three difficulty boxes, the best score, PRESS PLAY TO START, HOME FOR CONTROLS, and REC: BACK TO THE ARCAVE. **In play:** a perspective road in 4, 8 or 16 lanes from the horizon (y 84) to the line of light (y 190). The FM-1's two rows of keys are drawn at the foot (y 208), lit in their lane's colour as crystals come. |
 | **The geode** | The bottom row knocks parts 1-16 by hand. The top row flicks the stones toward that side. KNOB 1-4 are SPIN, WEIGHT, GRIP and STONES; SELECT tilts; PRESETS picks the stones; SEQ, ARP and LFO are held for more. HOME goes back to the room. | A round shell, radius 80, centred at (120, 106). Its 16 parts lie round the inside, the bottom row bent into a ring with its ends at the bottom, and the ring turns. At the foot (y 200) is a strip of words (SEQ ARP LFO, the stones, the layout, HOME: ROOM), and under it four knob bars with their names. |
 | **The pool** | KNOB 1-4 set each stone's level. SELECT chooses the stone in hand; PRESETS moves it left or right. ALGORITHM is the tempo; PLAY stops or starts everything. The bottom row is four keys a stone: mute, solo, stop, wipe. | An ellipse seen from above: far is quiet (top), near is loud (bottom). The four stones float in it, and the one in hand is ringed and named. Under the pool, the 16 keys are drawn as M, S, ■ and W in each instrument's colour. Then the strip (CURRENT DIVES LOOP, `EDIT: MENU  HOME: ROOM`), the four level bars, and the tempo in the header. |
+| **ALL FOUR** (HOME in the music room, 2026-11-30) | SELECT round the four boxes and the dish; the rest as with the chosen one open; HOME the room. | Four boxes 118 × 112 (each an instrument's own picture at half size: the places it names as it draws are left out there) and the dish (r 27) in the middle. Each box and the dish is a `TCH_LINE` on SELECT (ids 0-4 in SELECT's order): a tap chooses it. While a knob turns, the chosen one's strip and its places are along the foot. |
 | **THE STEPPING STONES** (SEQ at the pool) | SELECT along the path, ALGORITHM the channels, PRESETS the stone's bar; PLAY lifts and sets down, EDIT copies on, OCT- OCT+ the length, SEQ what plays, HOME the pool (docs/ARRANGE.md). | Four channels of water (y 54-188), eight stones in view (x 36-236, 25 px apart), Rock hopping over the one that plays. Each channel's name is a `TCH_LINE` on ALGORITHM; in the channel in hand each stone is a `TCH_LINE` on SELECT, dragged: PRESETS; another channel's stone goes to that channel. The foot's SEQ and HOME words are their buttons, its middle line PLAY. |
 
 ---
@@ -221,7 +222,7 @@ belong to every machine, so those two are done for all three.
 - **The four bars** at the foot are KNOB 1-4 (a drag along, 5 px a detent). Whichever names they show are what they
   turn: with SEQ held (another finger on the word SEQ) they are SEQ's four.
 - **The strip's words:** SEQ, ARP and LFO are their buttons, held while touched. The stones' name is PRESETS and the
-  layout's name ALGORITHM: a tap for the next, a drag to go through them. HOME: ROOM is HOME.
+  layout's name ALGORITHM: a tap for the next, a drag to go through them. HOME: ALL FOUR is HOME.
 
 Files: `ac_geode.h` (`ge_draw`), `ac_room.h` (`rm_knobs`, `ri_strip`). The strip and the bars belong to every
 instrument, so ROOTS, MUSHROOM RACK, CRYSTAL SEAM and loaded instruments already have them.
@@ -234,7 +235,7 @@ instrument, so ROOTS, MUSHROOM RACK, CRYSTAL SEAM and loaded instruments already
 - **The 16 drawn keys** under the pool: a tap each (mute, solo, stop, wipe). The quick mix uses the same drawing,
   so it has them too.
 - **The tempo** in the header (`120 BPM`): drag it left or right (ALGORITHM).
-- **The strip:** CURRENT is LFO, DIVES ARP, LOOP SEQ; EDIT: MENU is EDIT; HOME: ROOM is HOME.
+- **The strip:** CURRENT is LFO, DIVES ARP, LOOP SEQ; EDIT: MENU is EDIT; HOME: ALL FOUR is HOME.
 - **The four level bars** at the foot, as every instrument's.
 - **The pool's EDIT menu** covers the pool, and its lines are O3's (in the table).
 

@@ -305,7 +305,9 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
 #ifdef DINGHY_HOST
     rm_heard++;
 #endif
+    sy_who = (uint8_t)(inst + 1);                /* (each of its notes knows whose it is: the four-way view's levels) */
     if (mi_on(inst)) mi_voice(inst, kind, deg, vel, size, qual); else rm_std(inst, kind, deg, vel, size, qual);
+    sy_who = 0;
     sy_x.fmode = 0; sy_x.gl = 0; rc.wet = 0;
 }
 /* (2026-11-29, O28 stage 1) the firmware's own instruments' voices remade with the new waves, one instrument at a
@@ -813,6 +815,7 @@ static void rm_head(const char *name, const char *tag, col_t c)
     ghl(0, AC_W, 12, th->mute);
 }
 static uint8_t rm_turned;                        /* which of KNOB 1-4 moved lately (bits), for the strip */
+static uint8_t rm_in_fw;                         /* the strip is drawn in the four-way view (ac_hall.h): there HOME is the room */
 static int32_t rm_turned_t;
 
 /* an instrument's strip: what the knobs are just now depends on what is held */
@@ -878,8 +881,9 @@ static void ri_strip(int inst)
         x = gtext(x, RSTRIP_Y + 2, d->presets[r->preset], th->text, 1) + 8;
         TCH_AT(x - 4, RSTRIP_Y, gtextw(d->algos[r->algo], 1) + 8, 10, TCH_ENC, TCHE(ENC_ALGORITHM, 20, TCHE_TAP | TCHE_ONE));
         x = gtext(x, RSTRIP_Y + 2, d->algos[r->algo], th->mute, 1);
-        if (x < 172) gtextr(236, RSTRIP_Y + 2, "HOME: ROOM", th->mute, 1);
-        TCH_AT(232 - gtextw("HOME: ROOM", 1), RSTRIP_Y, gtextw("HOME: ROOM", 1) + 8, 10, TCH_IF(x < 172, TCH_BTN), BTN_HOME);
+        const char *hm = TR(rm_in_fw ? T_FW_ROOM : T_FW_HOME);   /* (HOME: the four-way view; in it, the room) */
+        if (x + 8 <= 236 - gtextw(hm, 1)) gtextr(236, RSTRIP_Y + 2, hm, th->mute, 1);   /* (only where it fits: never over the layout's name) */
+        TCH_AT(232 - gtextw(hm, 1), RSTRIP_Y, gtextw(hm, 1) + 8, 10, TCH_IF(x < 172, TCH_BTN), BTN_HOME);
     }
 }
 /* the scatter menu, over the stopped world */
@@ -932,6 +936,46 @@ static uint32_t rm_keys_held(void) { uint32_t lowh = 0; int i; for (i = 0; i < 1
 static void room_save_now(void);
 static void room_keep(void);                    /* (SAVE: ac_roomnet.h) */
 static void mix_step(void);
+/* an instrument being played (open, or chosen in the four-way view): KNOB 1-4, SELECT, PRESETS, ALGORITHM and what is
+   held with them, the buttons' taps, PLAY, the keys */
+static void ri_playing(int inst, const int32_t *kn, int32_t any, uint32_t low, uint32_t top)
+{
+    rinst_t *r = &ri[inst];
+    const rdesc_t *d = RD[inst];
+    int32_t i, s;
+    if (BHELD(BTN_LFO)) {
+        for (i = 0; i < 4; i++) if (kn[i]) { r->lfo[i] = (uint8_t)iclamp(r->lfo[i] + kn[i], 0, 8); r->lfo_on = 1; }
+        if (in.enc[ENC_SELECT]) { r->lfo_rate = (uint8_t)iclamp(r->lfo_rate + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, 5); any = 1; }
+        if (any) rm.held_used = 1;
+    } else if (BHELD(BTN_ENV)) { for (i = 0; i < 4; i++) if (kn[i]) r->env[i] = (uint8_t)iclamp(r->env[i] + kn[i], 0, 8); if (any) { rm.held_used = 1; ri_strike(inst, r->hand ? 0 : 0, 150); } }
+    else if (BHELD(BTN_FX)) {
+        if (kn[0]) rmx[inst].echo = (uint8_t)iclamp(rmx[inst].echo + kn[0], 0, 8);
+        if (kn[1]) rmx[inst].rev = (uint8_t)iclamp(rmx[inst].rev + kn[1], 0, 8);
+        if (kn[2]) rmx[inst].drv = (uint8_t)iclamp(rmx[inst].drv + kn[2], 0, 8);
+        if (kn[3]) rmx[inst].lvl = (uint8_t)iclamp(rmx[inst].lvl + kn[3], 0, 16);
+        if (any) rm.held_used = 1;
+    } else if (BHELD(BTN_SEQ)) { for (i = 0; i < 4; i++) if (kn[i]) { r->sq[i] = (uint8_t)iclamp(r->sq[i] + kn[i], 0, d->sqmax[i]); r->seq = 1; } if (any) rm.held_used = 1; }
+    else if (BHELD(BTN_ARP)) {
+        static const uint8_t AM[4] = {3, 3, 3, 1};
+        for (i = 0; i < 4; i++) if (kn[i]) { r->ar[i] = (uint8_t)iclamp(r->ar[i] + kn[i], 0, AM[i]); r->arp = 1; }
+        if (any) rm.held_used = 1;
+    } else {
+        for (i = 0; i < 4; i++) if (kn[i]) r->k[i] = (uint8_t)iclamp(r->k[i] + kn[i], 0, d->kmax[i]);
+        if (in.enc[ENC_SELECT]) { r->sel = (uint8_t)iclamp(r->sel + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, d->selmax); rm_say_n(d->seln, r->sel); }
+        if (in.enc[ENC_PRESETS]) { r->preset = (uint8_t)((r->preset + d->npreset + (in.enc[ENC_PRESETS] > 0 ? 1 : -1)) % d->npreset); rm_say("PRESET", d->presets[r->preset]); d->init(); }
+        if (in.enc[ENC_ALGORITHM]) { ri_load_algo(inst, (r->algo + d->nalgo + (in.enc[ENC_ALGORITHM] > 0 ? 1 : -1)) % d->nalgo); rm_say("LAYOUT", d->algos[r->algo]); }
+    }
+    if ((in.bup >> BTN_LFO & 1u) && !rm.held_used) { r->lfo_on = !r->lfo_on; rm_say("SWINGS", r->lfo_on ? "ON" : "OFF"); }
+    if ((in.bup >> BTN_FX & 1u) && !rm.held_used) { rmx[inst].mute = !rmx[inst].mute; rm_say("MUTE", rmx[inst].mute ? "ON" : "OFF"); }
+    if ((in.bup >> BTN_SEQ & 1u) && !rm.held_used) { r->seq = !r->seq; rm_say(d->seqn, r->seq ? "ON" : "OFF"); snd_ui(r->seq ? 84 : 72); }
+    if ((in.bup >> BTN_ARP & 1u) && !rm.held_used) { r->arp = !r->arp; r->arp_n = 0; rm_say("TENDS ITSELF", r->arp ? ARP_NAME[r->ar[0] & 3u] : "OFF"); snd_ui(r->arp ? 84 : 72); }
+    if (BDOWN(BTN_PLAY)) { r->run = !r->run; d->play(r->run); }
+    for (s = 0; s < 16; s++) if (low >> s & 1u) {
+        d->key(s, 200); rn_key_tx(inst, 0, s);
+        if (d->up) { if (rm_kto && rm_kto_i != inst) rm_keys_up(0); rm_kto |= (uint16_t)(1u << s); rm_kto_i = (uint8_t)inst; }   /* (it hears it let go) */
+    }
+    for (s = 0; s < 11; s++) if (top >> s & 1u) { d->top(s); rn_key_tx(inst, 1, s); }
+}
 static int ri_tick(int inst, int32_t dt)
 {
     rinst_t *r = &ri[inst];
@@ -946,7 +990,7 @@ static int ri_tick(int inst, int32_t dt)
     if (BDOWN(BTN_LFO) || BDOWN(BTN_ENV) || BDOWN(BTN_FX) || BDOWN(BTN_SEQ) || BDOWN(BTN_ARP) || BDOWN(BTN_SEL)) rm.held_used = 0;
     i = rm_home(dt);
     if (i == 2) { if (rm.edit) r->run = 1; rtopics_open(inst, inst); return 0; }   /* held: how it works, topic by topic (EDIT is closed, its world goes on) */
-    if (i == 1) { if (rm.menu) rm.menu = 0; else if (rm.edit) { rm.edit = 0; r->run = 1; } else return 1; snd_ui(67); }
+    if (i == 1) { rm.menu = 0; if (rm.edit) { rm.edit = 0; r->run = 1; } return 2; }   /* a tap: ALL FOUR (the four-way view, ac_hall.h) */
     if (BDOWN(BTN_SAVE)) { room_keep(); rm_say("SAVED", "THE WHOLE ROOM"); snd_chime(0); }
     if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP)) { r->oct = (int8_t)iclamp(r->oct + (BDOWN(BTN_OCT_UP) ? 1 : -1), -2, 2); rm_say_n("OCTAVE", r->oct); ri_strike(inst, 0, 160); }
     /* SEL: the scale; held with KNOB 1, the root */
@@ -1006,39 +1050,7 @@ static int ri_tick(int inst, int32_t dt)
         if (BDOWN(BTN_PLAY)) { r->run = !r->run; d->play(r->run); }   /* hear it turn, still open */
         return 0;
     }
-    /* playing */
-    if (BHELD(BTN_LFO)) {
-        for (i = 0; i < 4; i++) if (kn[i]) { r->lfo[i] = (uint8_t)iclamp(r->lfo[i] + kn[i], 0, 8); r->lfo_on = 1; }
-        if (in.enc[ENC_SELECT]) { r->lfo_rate = (uint8_t)iclamp(r->lfo_rate + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, 5); any = 1; }
-        if (any) rm.held_used = 1;
-    } else if (BHELD(BTN_ENV)) { for (i = 0; i < 4; i++) if (kn[i]) r->env[i] = (uint8_t)iclamp(r->env[i] + kn[i], 0, 8); if (any) { rm.held_used = 1; ri_strike(inst, r->hand ? 0 : 0, 150); } }
-    else if (BHELD(BTN_FX)) {
-        if (kn[0]) rmx[inst].echo = (uint8_t)iclamp(rmx[inst].echo + kn[0], 0, 8);
-        if (kn[1]) rmx[inst].rev = (uint8_t)iclamp(rmx[inst].rev + kn[1], 0, 8);
-        if (kn[2]) rmx[inst].drv = (uint8_t)iclamp(rmx[inst].drv + kn[2], 0, 8);
-        if (kn[3]) rmx[inst].lvl = (uint8_t)iclamp(rmx[inst].lvl + kn[3], 0, 16);
-        if (any) rm.held_used = 1;
-    } else if (BHELD(BTN_SEQ)) { for (i = 0; i < 4; i++) if (kn[i]) { r->sq[i] = (uint8_t)iclamp(r->sq[i] + kn[i], 0, d->sqmax[i]); r->seq = 1; } if (any) rm.held_used = 1; }
-    else if (BHELD(BTN_ARP)) {
-        static const uint8_t AM[4] = {3, 3, 3, 1};
-        for (i = 0; i < 4; i++) if (kn[i]) { r->ar[i] = (uint8_t)iclamp(r->ar[i] + kn[i], 0, AM[i]); r->arp = 1; }
-        if (any) rm.held_used = 1;
-    } else {
-        for (i = 0; i < 4; i++) if (kn[i]) r->k[i] = (uint8_t)iclamp(r->k[i] + kn[i], 0, d->kmax[i]);
-        if (in.enc[ENC_SELECT]) { r->sel = (uint8_t)iclamp(r->sel + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, d->selmax); rm_say_n(d->seln, r->sel); }
-        if (in.enc[ENC_PRESETS]) { r->preset = (uint8_t)((r->preset + d->npreset + (in.enc[ENC_PRESETS] > 0 ? 1 : -1)) % d->npreset); rm_say("PRESET", d->presets[r->preset]); d->init(); }
-        if (in.enc[ENC_ALGORITHM]) { ri_load_algo(inst, (r->algo + d->nalgo + (in.enc[ENC_ALGORITHM] > 0 ? 1 : -1)) % d->nalgo); rm_say("LAYOUT", d->algos[r->algo]); }
-    }
-    if ((in.bup >> BTN_LFO & 1u) && !rm.held_used) { r->lfo_on = !r->lfo_on; rm_say("SWINGS", r->lfo_on ? "ON" : "OFF"); }
-    if ((in.bup >> BTN_FX & 1u) && !rm.held_used) { rmx[inst].mute = !rmx[inst].mute; rm_say("MUTE", rmx[inst].mute ? "ON" : "OFF"); }
-    if ((in.bup >> BTN_SEQ & 1u) && !rm.held_used) { r->seq = !r->seq; rm_say(d->seqn, r->seq ? "ON" : "OFF"); snd_ui(r->seq ? 84 : 72); }
-    if ((in.bup >> BTN_ARP & 1u) && !rm.held_used) { r->arp = !r->arp; r->arp_n = 0; rm_say("TENDS ITSELF", r->arp ? ARP_NAME[r->ar[0] & 3u] : "OFF"); snd_ui(r->arp ? 84 : 72); }
-    if (BDOWN(BTN_PLAY)) { r->run = !r->run; d->play(r->run); }
-    for (s = 0; s < 16; s++) if (low >> s & 1u) {
-        d->key(s, 200); rn_key_tx(inst, 0, s);
-        if (d->up) { if (rm_kto && rm_kto_i != inst) rm_keys_up(0); rm_kto |= (uint16_t)(1u << s); rm_kto_i = (uint8_t)inst; }   /* (it hears it let go) */
-    }
-    for (s = 0; s < 11; s++) if (top >> s & 1u) { d->top(s); rn_key_tx(inst, 1, s); }
+    ri_playing(inst, kn, any, low, top);         /* playing */
     return 0;
 }
 /* the lights while an instrument is open */

@@ -21,11 +21,11 @@ static uint32_t tch_gen;                          /* pictures drawn since the st
 static void tch_add(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t kind, uint32_t arg)
 {
     tch_place_t *p;
-    if (tch_bn >= TCH_MAX || w <= 0 || h <= 0 || kind == TCH_NONE) return;
+    if (tch_bn >= TCH_MAX || w <= 0 || h <= 0 || kind == TCH_NONE || gh_on) return;   /* (gh_on: drawn half size, ALL FOUR's boxes) */
     p = &tch_b[tch_bn++];
     p->x = (int16_t)x; p->y = (int16_t)y; p->w = (int16_t)w; p->h = (int16_t)h; p->kind = (uint8_t)kind; p->arg = arg;
 }
-static void tch_cover(void) { tch_bn = 0; }
+static void tch_cover(void) { if (!gh_on) tch_bn = 0; }
 static void tch_swap(void)                        /* a picture drawn: its places are the ones a finger finds */
 {
     int32_t i;

@@ -386,7 +386,7 @@ EXPORT uint8_t *web_bank_info(void) { mb_info(); return mb_infob; }   /* (the ba
 /* a place of the music room: is_.slot | its bank slot's state << 8 | its instrument's number << 16 | the loaded one stands there << 31 */
 EXPORT uint32_t web_place(uint32_t j) { return j < MI_NSLOT ? is_.slot[j] | (uint32_t)mb.st[MM_NSLOT + j] << 8 | (uint32_t)mb.id[MM_NSLOT + j] << 16 | (uint32_t)mi_on((int)j) << 31 : 0u; }
 /* (tests) the room: instrument j opened as its button does; a part's kind | size << 8 | note << 16 | quality << 24; its loop's hits */
-EXPORT void web_room_open(uint32_t j) { if (scene == SC_ROOM && j <= RI_MIX) { rm.focus = (uint8_t)j; rh.zoom = 0; rh.closing = 0; if (j < RI_N) room_seen |= (uint8_t)(1u << j); } }   /* (RI_MIX: the pool) */
+EXPORT void web_room_open(uint32_t j) { if (scene == SC_ROOM && j <= RI_MIX) { rm.focus = (uint8_t)j; fw.on = 0; rh.zoom = 0; rh.closing = 0; if (j < RI_N) room_seen |= (uint8_t)(1u << j); } }   /* (RI_MIX: the pool) */
 EXPORT uint32_t web_room_part(uint32_t j, uint32_t s) { const rpart_t *q = &ri[j & 3u].p[s & 15u]; return q->what | (uint32_t)q->size << 8 | (uint32_t)q->note << 16 | (uint32_t)q->qual << 24; }
 EXPORT uint32_t web_room_loop(uint32_t j) { uint32_t n = 0, i; for (i = 0; i < rm.loop_n; i++) n += (uint32_t)(rm.loop[i].ik >> 4) == j; return n; }
 EXPORT uint32_t web_room_k(uint32_t j, uint32_t i) { return ri[j & 3u].k[i & 3u] | (uint32_t)ri[j & 3u].algo << 8 | (uint32_t)RD[j & 3u]->nkind << 16 | (uint32_t)rm.pulse[j & 3u] << 24; }

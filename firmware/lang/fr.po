@@ -1006,8 +1006,8 @@ msgid "[PLAY]: PLAY IT"
 msgstr "[PLAY] : JOUER"
 
 msgctxt "T_MR_HOW"
-msgid "HOME: HOW TO PLAY"
-msgstr "HOME : COMMENT JOUER"
+msgid "HOLD HOME: HOW TO PLAY"
+msgstr "HOME MAINTENU : COMMENT JOUER"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_MR_OUT"
@@ -2297,6 +2297,18 @@ msgstr "EDIT: VOIX. FX: CHAMBRES. SEL: MORCEAU. HOME: RETOUR."
 msgctxt "T_AV_HCFOOT"
 msgid "[PLAY]: NEXT  HOME: CLOSE"
 msgstr "[PLAY]: SUIVANTE  HOME: FERMER"
+
+msgctxt "T_FW_HOME"
+msgid "HOME: ALL FOUR"
+msgstr "HOME: LES QUATRE"
+
+msgctxt "T_FW_ROOM"
+msgid "HOME: ROOM"
+msgstr "HOME: SALLE"
+
+msgctxt "T_FW_FOOT"
+msgid "SELECT: CHOOSE  HOME: ROOM"
+msgstr "SELECT: CHOISIR  HOME: SALLE"
 
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."

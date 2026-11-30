@@ -1,0 +1,17 @@
+# ALL FOUR for docs/fourway: in the music room, HOME; SELECT round the five places; KNOB 1 turned on THE GEODE (its
+# strip comes up); ROOTS stopped and started with PLAY (its box goes grey and dim, then comes back); the dish chosen;
+# HOME: the room
+1000 btn 8
+2600 enc 0 1
+3400 enc 2 -1
+3600 enc 2 -1
+4600 enc 0 1
+5400 enc 0 1
+6200 enc 0 1
+7000 enc 0 1
+7400 btn 12
+9800 btn 12
+11400 enc 0 1
+11800 enc 0 1
+13000 btn 8
+13800 end

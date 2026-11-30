@@ -1,7 +1,7 @@
 # THE STEPPING STONES (O25, docs/ARRANGE.md): ROOTS (GLO + FX) records a bar or two onto the loop; GLO + ENV: the pool;
 # SEQ: the stones (the loop repeated); PRESETS: stone 1 of ROOTS carries bar 2; PLAY lifts it, SELECT twice carries it,
 # PLAY sets it down (a swap); EDIT copies a stone on; OCT+ the path longer; SEQ round: the loop, nothing, the stones;
-# the fifth bottom key: stone 5; REC held: laid again; HOME: the pool; EDIT, the menu: KEEP AS A SONG writes the stones out
+# the fifth bottom key: stone 5; REC held: laid again; HOME: ALL FOUR, HOME: the room, ENV: the pool; EDIT, the menu: KEEP AS A SONG writes the stones out
 1200 btndown 7
 1400 btn 2
 1900 btnup 7
@@ -84,6 +84,8 @@
 22000 enc 1 1
 22400 shot
 22800 btn 8
+23000 btn 8
+23150 btn 4
 23400 shot
 23600 btn 6
 23800 enc 0 1

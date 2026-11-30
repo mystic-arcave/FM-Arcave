@@ -126,14 +126,44 @@ static inline col_t mix565(col_t d, col_t s, uint32_t a)
     return (col_t)(dd | dd >> 16);
 }
 static void galpha(int32_t a256) { ga = (uint32_t)iclamp((a256 + 4) >> 3, 0, 32); }
+/* (ALL FOUR, 2026-11-30) half size into a box: while gh_on, everything drawn lands at half its size in the box
+ * gh_x0..gh_x1 - 1, gh_y0..gh_y1 - 1 of the stage, the stage's (gh_sx, gh_sy) (both even) at the box's corner: an
+ * instrument's own picture, small. Solid ink covers every pixel it touches (a line one pixel wide stays a line);
+ * see-through ink only its even rows' and columns' (as strong as at full size, not four times over). Text is left
+ * out (too small to read), and so are touch places. Only the stage's own columns are drawn (a wide picture's sides,
+ * and what reaches across from them, are not: rule 1). Out of line: gp is copied into every caller */
+static uint8_t gh_on;
+static int32_t gh_x0, gh_y0, gh_x1, gh_y1, gh_sx, gh_sy;
+__attribute__((noinline)) static void gh_span(int32_t x0, int32_t x1, int32_t y, col_t c)   /* the stage's x0 .. x1 - 1 in its row y, halved */
+{
+    col_t *p;
+    int32_t a, b, ry = y - gh_sy;
+    if (!ga || (ga < 32u && (ry & 1)) || y < gclip_y0 || y >= gclip_y1) return;
+#if AC_MX
+    x0 = imax(x0, imax(gclip_x0, 0)); x1 = imin(x1, imin(gclip_x1, AC_W));
+#else
+    x0 = imax(x0, 0); x1 = imin(x1, AC_W);
+#endif
+    if (x0 >= x1) return;
+    y = gh_y0 + (ry >> 1);
+    if (y < gh_y0 || y >= gh_y1) return;
+    x0 -= gh_sx; x1 -= gh_sx;
+    a = ga < 32u ? (x0 + 1) >> 1 : x0 >> 1; b = (x1 + 1) >> 1;
+    a = imax(a + gh_x0, gh_x0); b = imin(b + gh_x0, gh_x1);
+    if (a >= b) return;
+    p = FBP(a, y);
+    if (ga >= 32u) for (; a < b; a++) *p++ = c;
+    else for (; a < b; a++, p++) *p = mix565(*p, c, ga);
+}
 
 static void gclear(col_t c)
 {
     uint32_t i;
     for (i = 0; i < AC_FBW * AC_H; i++) fb_px[i] = c;
 }
-static inline void gp(int32_t x, int32_t y, col_t c)
+static void gp(int32_t x, int32_t y, col_t c)
 {
+    if (gh_on) { gh_span(x, x + 1, y, c); return; }
 #if AC_MX
     x += g_ox;
     if (x >= gclip_x0 && x < gclip_x1 && y >= gclip_y0 && y < gclip_y1) {
@@ -149,6 +179,7 @@ static void ghl(int32_t x0, int32_t x1, int32_t y, col_t c)   /* x0 .. x1 - 1 */
 {
     col_t *p;
     if (y < gclip_y0 || y >= gclip_y1) return;
+    if (gh_on) { gh_span(x0, x1, y, c); return; }
 #if AC_MX
     x0 += g_ox; x1 += g_ox;
     if (x0 < gclip_x0) x0 = gclip_x0;
@@ -344,6 +375,7 @@ static void play_draw(int32_t x, int32_t y, int32_t sc)   /* y: the capitals' to
 /* text with its capitals' top at y (accents reach 2 * sc above); returns the x after it */
 static int32_t gtext(int32_t x, int32_t y, const char *s, col_t c, int32_t sc)
 {
+    if (gh_on) return x + gtextw(s, sc);         /* (half size: no text) */
     while (*s) {
         uint32_t cp = utf8_next(&s), g, r, b;
         if (cp == CP_PLAY) { play_draw(x, y, sc); x += play_w(sc) + sc; continue; }

@@ -20,7 +20,8 @@ beside ALGORITHM: it has no pages to turn there.
 | The pool's menu (EDIT at the pool) | SELECT rows; KNOB 1-4 each instrument's value; ALGORITHM the tempo | unchanged: ALGORITHM is the room's tempo there (play), kept |
 | THE STEPPING STONES (SEQ at the pool, O25: docs/ARRANGE.md) | new | **SELECT** along the path, **ALGORITHM** the channels, **PRESETS** the stone's bar (its option) |
 | An instrument while EDIT is open | SELECT the part in hand; ALGORITHM the layout | unchanged: both are play |
-| The music room's lessons (HOME by an instrument, HOW IT WORKS topics) | each step went on by itself; PLAY next | **no step goes on by itself** (its demonstration plays round again); **SELECT** next and back; PLAY next; **ALGORITHM** scrolls a caption longer than four lines |
+| ALL FOUR, the music room's four-way view (HOME anywhere in the room, 2026-11-30) | new | **SELECT** moves the frame round the four boxes and the dish (ROOTS, THE GEODE, THE POOL, MUSHROOM RACK, CRYSTAL SEAM); KNOB 1-4, PRESETS, ALGORITHM and what is held with them do what they do with the chosen one open, with its strip along the foot while they turn |
+| The music room's lessons (HOME held, HOW IT WORKS topics) | each step went on by itself; PLAY next | **no step goes on by itself** (its demonstration plays round again); **SELECT** next and back; PLAY next; **ALGORITHM** scrolls a caption longer than four lines |
 | HOW IT WORKS (the list of topics) | any knob up and down | unchanged (ALGORITHM among them) |
 | The scores (EDIT in the Arcave's board) | any knob turns to CRYSTAL ROAD's page | unchanged (SELECT among them) |
 | The effects page (HOME at the dish) | any knob scrolls | unchanged (ALGORITHM among them) |

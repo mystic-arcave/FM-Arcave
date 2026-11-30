@@ -1,0 +1,43 @@
+# the music room's four-way view, ALL FOUR (2026-11-30, Ben): HOME once in the room opens it; SELECT goes round the
+# four boxes and the dish; KNOB 1-4 do there what they do with that one open (tests/fourway_test.sh checks it against
+# the same turns made with THE GEODE and THE POOL open); a box stopped goes dim and grey, started it comes back; HOME
+# from inside an instrument and from the pool opens it too; HOME in it is the room. Each box is its instrument's own
+# picture at half size (Ben: more detailed), moving as it plays
+1500 btn 8
+2600 shot
+2800 shot
+3000 enc 0 1
+3200 enc 0 1
+3400 enc 0 1
+3600 enc 0 1
+3800 enc 0 1
+4000 enc 0 -1
+4200 enc 0 -1
+4300 enc 0 -1
+4400 enc 0 -1
+4500 enc 0 -1
+4800 btn 12
+6800 shot
+7000 btn 12
+9000 shot
+9200 enc 0 1
+9400 enc 3 1
+9500 enc 3 1
+10000 btn 8
+10500 btn 3
+11300 enc 3 -1
+11400 enc 3 -1
+11800 enc 3 1
+11900 enc 3 1
+12400 btn 8
+12800 enc 0 1
+13000 enc 3 1
+13400 btn 8
+13800 btn 4
+14600 enc 3 -1
+15000 enc 3 1
+15400 btn 8
+15800 shot
+16200 btn 8
+16600 shot
+17000 end

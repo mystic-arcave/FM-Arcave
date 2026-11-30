@@ -191,7 +191,7 @@ async function play(where) {
   if (((await peek(5)) & 255) === k0) fail(where + ": THE GEODE's rim dragged round: SPIN unchanged");
   await shot(where + "-geode");
   ok(where + ": the music room: a station's plate on the floor tapped opens it, its lesson tapped through; THE GEODE's rim dragged round spins it");
-  await strip(8); await wait(1500);   // (HOME: back to the floor)
+  await strip(8); await wait(600); await strip(8); await wait(1500);   // (HOME: ALL FOUR, HOME again: back to the floor)
   await strip(BTN.ENV); await wait(1200);
   if ((((await call("web_room")) >> 12) & 255) !== 4) fail(where + ": ENV from the strip: not at the pool");
   const lv0 = (await peek(4)) >> 16 & 15;

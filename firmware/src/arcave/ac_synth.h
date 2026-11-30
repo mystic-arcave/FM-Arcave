@@ -69,6 +69,7 @@ typedef struct {
     uint8_t bus;                                 /* how much goes through the song's EFFECT (sy_efx), not straight to the mix: 0 none,
                                                     8 all (as sfx_bus always sent), 1-7 that many eighths (F8 stage 7: a track's send) */
     uint8_t ks;                                  /* W_STRING, W_PIPE: its delay, sy_ks[ks - 1] (0: none) */
+    uint8_t who;                                 /* whose note (sy_who as it was asked for): the music room's instrument + 1, 0 anyone */
     uint16_t kw;                                 /* where it writes in it */
     int32_t kz;                                  /* the pipe's loop filter */
     int32_t fs[4];                               /* W_VOICE: its two resonances' state */
@@ -99,7 +100,11 @@ typedef struct {
     sy_mv_t mv;                                  /* how it moves (all 0: it does not) */
     sy_tm_t tm;                                  /* its TONE (the waves from W_FM on) */
     uint8_t bus;                                 /* through the song's EFFECT */
+    uint8_t who;                                 /* (sy_who) */
 } sy_ev_t;
+/* whose notes are being asked for just now (the music room's instrument + 1, set round its voice; 0: anyone's): each
+   voice keeps it, so the four-way view can read what each instrument sounds like now (fw_meter, ac_hall.h) */
+static uint8_t sy_who;
 /* the filter and glide of the next note asked for with sfx_fx (the music room sets it, sfx_fx takes it and clears it);
    sfx_hold sets hid, sus, rel the same way */
 static struct { uint8_t fmode, cut, res, fenv, fms8, glms8; int8_t gl; uint8_t sus; uint16_t hid, rel; sy_mv_t mv; sy_tm_t tm; uint8_t bus; } sy_x;
@@ -260,7 +265,7 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
     v->send = e->send;
     v->rs = e->rsend;
     v->dr = e->drv ? 256 + e->drv * 200 : 0;
-    v->wave = e->wave;
+    v->wave = e->wave; v->who = e->who;
     v->fmode = e->fmode; v->lp = v->bp = 0; v->swn = 0;
     if (e->fmode) {
         v->fcut = (int32_t)e->cut << 8; v->fenv = (int32_t)e->fenv << 8;
@@ -358,7 +363,7 @@ static void sfx_fx(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wa
     e->rsend = (uint8_t)rsend; e->drv = (uint8_t)drv;
     e->fmode = sy_x.fmode; e->cut = sy_x.cut; e->res = sy_x.res; e->fenv = sy_x.fenv; e->fms8 = sy_x.fms8; e->gl = sy_x.gl; e->glms8 = sy_x.glms8;
     e->kind = 0; e->hid = sy_x.hid; e->sus = sy_x.sus; e->rel_ms = sy_x.rel;
-    sy_mv_set(&e->mv, &sy_x.mv); sy_tm_set(&e->tm, &sy_x.tm); e->bus = sy_x.bus;
+    sy_mv_set(&e->mv, &sy_x.mv); sy_tm_set(&e->tm, &sy_x.tm); e->bus = sy_x.bus; e->who = sy_who;
 #ifdef DINGHY_HOST
     {   /* (tests: what the synth was asked for, as one number; ac_hall.h AC_TEST_RVOICE prints it a voice) */
         const int32_t f[] = {note, (int32_t)delay_ms, e->dur_ms, e->wave, e->vol, e->att_ms, e->send, e->det, e->pan, e->sweep, e->rsend, e->drv,
@@ -422,7 +427,7 @@ static void sy_now_fx(int32_t note, uint32_t dur_ms, uint32_t wave, uint32_t vol
     e.wave = (uint8_t)wave; e.send = (uint8_t)send; e.sweep = (uint16_t)sweep; e.rsend = (uint8_t)rsend; e.drv = (uint8_t)drv;
     e.fmode = 0; e.gl = 0; e.glms8 = 0; e.kind = 0; e.hid = 0;
     sy_mv_set(&e.mv, &sy_mv_irq); sy_mv_clear(&sy_mv_irq); sy_tm_set(&e.tm, &sy_tm_irq); sy_tm_clear(&sy_tm_irq);
-    e.bus = sy_bus_irq; sy_bus_irq = 0;
+    e.bus = sy_bus_irq; sy_bus_irq = 0; e.who = 0;
     if (e.vol) sy_start(&e);
 }
 static void sy_now(int32_t note, uint32_t dur_ms, uint32_t wave, uint32_t vol, uint32_t att_ms, uint32_t send, int32_t det, int32_t pan, uint32_t sweep)
@@ -441,7 +446,7 @@ static uint32_t sy_now_hold(int32_t note, uint32_t wave, uint32_t vol, uint32_t 
     e.wave = (uint8_t)wave; e.send = (uint8_t)send; e.sweep = sy_sweep_irq; sy_sweep_irq = 0; e.rsend = (uint8_t)rsend; e.drv = (uint8_t)drv;
     e.fmode = 0; e.gl = 0; e.glms8 = 0; e.kind = 0;
     sy_mv_set(&e.mv, &sy_mv_irq); sy_mv_clear(&sy_mv_irq); sy_tm_set(&e.tm, &sy_tm_irq); sy_tm_clear(&sy_tm_irq);
-    e.bus = sy_bus_irq; sy_bus_irq = 0;
+    e.bus = sy_bus_irq; sy_bus_irq = 0; e.who = 0;
     if (!e.vol) return 0;
     if (++sy_irq_hid < 0x8000u) sy_irq_hid = 0x8000u;
     e.hid = sy_irq_hid; e.sus = (uint8_t)(sus > 255u ? 255u : sus); e.rel_ms = (uint16_t)(rel_ms > 60000u ? 60000u : rel_ms);

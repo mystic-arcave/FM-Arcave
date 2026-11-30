@@ -572,10 +572,13 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   // the instruments: a part of each tapped
   for (const [j, name] of [[0, "ROOTS"], [2, "MUSHROOM RACK"], [3, "CRYSTAL SEAM"]]) {
     g.ex.web_room_open(j); g.run(1500);
-    const part = g.find(K.KEY, (p) => (p.arg & 31) === R_LOW[5]);
-    if (!part) fail(name + ": its sixth part is not a place");
+    // (a part that hangs clear of the others: ROOTS' gusts can blow two pods together, and a finger then finds the top one)
+    const clear = (q) => !g.places().some((p) => p.arg !== q.arg && p.kind === K.KEY && Math.abs(p.x - q.x) < 12 && Math.abs(p.y - q.y) < 12);
+    const pi = [5, 4, 6, 3, 7, 2, 8, 1, 9].find((s) => { const q = g.find(K.KEY, (p) => (p.arg & 31) === R_LOW[s]); return q && clear(q); });
+    if (pi === undefined) fail(name + ": no part is a place clear of the others");
+    const part = g.find(K.KEY, (p) => (p.arg & 31) === R_LOW[pi]);
     g.down(3, ...g.mid(part)); g.run(40);
-    if (g.held().keys !== 1 << R_LOW[5]) fail(name + ": its sixth part touched, keys " + g.held().keys.toString(2));
+    if (g.held().keys !== 1 << R_LOW[pi]) fail(name + ": its part " + (pi + 1) + " touched, keys " + g.held().keys.toString(2));
     g.up(3, ...g.mid(part)); g.run(200);
     const top = g.find(K.KEYS); if (!top) fail(name + ": its top row is not a place");
     g.down(4, top.x + 2, top.y + top.h / 2); g.run(40);
@@ -603,7 +606,7 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   // the pool's menu
   g.ex.web_room_open(1); g.run(300);
   g.press(BTN.EDIT); g.run(300); g.press(BTN.EDIT); g.run(300);   // (out of EDIT)
-  g.press(BTN.HOME); g.run(1500); g.press(BTN.ENV); g.run(1200);
+  g.press(BTN.HOME); g.run(600); g.press(BTN.HOME); g.run(1500); g.press(BTN.ENV); g.run(1200);   // (HOME: ALL FOUR, HOME again: the floor)
   if ((RM() & 255) !== 4) fail("(not at the pool: " + (RM() & 255) + ")");
   g.tap(...g.mid(g.find(K.BTN, (p) => (p.arg & 15) === BTN.EDIT))); g.run(400);
   if (!(RM() >> 24 & 1)) fail("the pool's EDIT: MENU tapped: no menu");

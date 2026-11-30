@@ -401,7 +401,7 @@ def build(L, names, en, keyed, nid=None, fmt=FORMAT, fw=FIRMWARE):
     ids = []
     for i in range(nid):
         n = names[i] if i < len(names) else None
-        s = tr.get(n, (None, None))[1] if n else ("NEWER TEXT %d" % i)
+        s = tr.get(n, (None, None))[1] if n else ("N%d" % i)   # (short: the German pack is near its place's end)
         ids.append(0xFFFF if s is None else put(s))
     keys = {}
     for ctx, salt, e in keyed:

@@ -59,9 +59,8 @@ function shot(f, label) {
   for (let i = 0; i < 57600; i++) { const c = px[i]; o[i * 3] = (c >> 11) * 255 / 31; o[i * 3 + 1] = (c >> 5 & 63) * 255 / 63; o[i * 3 + 2] = (c & 31) * 255 / 31; }
   writeFileSync(`${OUT}/roomtest-${String(shots++).padStart(2, "0")}-${label}-${f.name}.ppm`, Buffer.concat([Buffer.from("P6 240 240 255\n"), o]));
 }
-function open(f, btn, who) {                                // its button; the first time, HOME ends the lesson that starts
+function open(f, btn, who) {                                // its button (LESSONS is OFF in a new room: no lesson starts)
   tap(f, btn, 600);
-  tap(f, 8, 300);
   if (st(f).focus !== who) fail(`${f.name} did not get instrument ${who}: ${JSON.stringify(st(f))}`);
 }
 
@@ -71,7 +70,7 @@ if (st(A).np !== 1 || st(A).tuning || st(A).guest) fail("alone, A is not simply 
 const REP = byte(A, 9001), N = byte(A, 9002), MIX = 4 * REP;
 open(A, 2, 0);                                              // A, alone: ROOTS, the wind up, back; the geode muted in the quick mix
 A.ex.web_enc(2, 3); run(300);
-tap(A, 8, 500);
+tap(A, 8, 500); tap(A, 8, 500);                            // (HOME: ALL FOUR, HOME again: the room)
 A.ex.web_buttons(1 << 7); run(200); key(A, R_LOW[4]); A.ex.web_buttons(0); run(300);
 if (!byte(A, MIX + 8 + 6)) fail("the quick mix did not mute the geode on A");
 const wind = byte(A, 128);
@@ -147,7 +146,7 @@ A.ex.web_enc(3, -2); run(200);
 agree("A's knob, playing");
 if (byte(B, REP + 129) === w1) fail("A's knob did not reach B after the swap");
 shot(A, "swapped"); shot(B, "swapped");
-tap(A, 8, 400);                                             // A goes back into the room: the geode is B's again
+tap(A, 8, 400); tap(A, 8, 400);                            // A goes back into the room (by ALL FOUR): the geode is B's again
 until("B did not get the geode back when A left it", () => st(A).focus === 255 && st(B).vw === 0 && st(B).st === 2, 4000);
 console.log("A watched B's geode (its knob did nothing), they swapped with OCT- and OCT+, and A leaving gave it back to B");
 
@@ -157,7 +156,7 @@ if (st(B).seat !== 0 || live().some((f) => st(f).tuning)) fail("after the host l
 B.ex.web_enc(2, -2); run(100);
 agree("B's knob, the host gone");
 
-tap(D, 8, 500);                                             // D: out of the pool, the settings, MUSIC ROOM, TOGETHER off
+tap(D, 8, 500); tap(D, 8, 500);                            // D: out of the pool (by ALL FOUR), the settings, MUSIC ROOM, TOGETHER off
 tap(D, 7, 400); tap(D, 12, 400);
 for (let i = 0; i < 7; i++) { D.ex.web_enc(0, 1); run(120); }
 const before = sum(B);
