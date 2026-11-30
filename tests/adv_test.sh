@@ -165,4 +165,16 @@ grep -q 'settings 0 saved' $H/advsong.log || f "advsong: the cards seen were not
 ADVROUND=1 PROFIN=$H/advsong.prof AS=advround8 tests/run_arcave.sh advlook 4 14 > $H/advround8.log 2>&1
 grep -q 'adv: round trip: 96 B read and written again, the same' $H/advround8.log || f "advsong's song read and written again: $(grep 'round trip' $H/advround8.log)"
 WIDE=160 AS=advbarswide tests/run_arcave.sh advbars 4 13 > $H/advbarswide.log 2>&1 || f "the advanced dish's pages in the wide build (docs/WIDE.md): $(tail -3 $H/advbarswide.log)"
+rm -f $H/advheld.prof
+PROFOUT=$H/advheld.prof tests/run_arcave.sh advheld 4 13 > $H/advheld.log 2>&1 || f "advheld did not run"
+for w in 'track 1 bar 1 step 0: held for 3 steps' 'the step in hand: bar 1 step 3' \
+         'euclid: track 1 (your notes), hits 2 steps 16 turn 0 loose 0, more 0 0 0 0, stretched, variation 0: 2 notes' \
+         'track 1 bar 1 step 15: held for 6 steps' 'the step in hand: bar 2 step 5' 'plays track 1 note 60 held (72 ticks)' \
+         'plays track 1 note 64 held (144 ticks)' 'track 1 lets a held note go, tick 504 of the song' \
+         'track 1 bar 1 copied onto bar 2: pattern C (3 notes)' 'KEEP: kept as YOUR SONG (114 B, 6 notes, 2 bars)'; do
+    grep -qF "adv: $w" $H/advheld.log || f "advheld: no \"$w\""
+done
+ADVROUND=1 PROFIN=$H/advheld.prof AS=advround9 tests/run_arcave.sh advlook 4 14 > $H/advround9.log 2>&1
+grep -q 'adv: round trip: 114 B read and written again, the same' $H/advround9.log || f "advheld's song read and written again: $(grep 'round trip' $H/advround9.log)"
+[ "$(sed -n '/KEEP: kept/,$p' $H/advheld.log | grep -c 'held (72 ticks)')" -ge 1 ] || f "advheld: the kept song's notes are not held at the jukebox"
 echo "adv_test: passed"

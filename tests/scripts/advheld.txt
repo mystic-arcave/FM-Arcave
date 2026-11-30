@@ -1,0 +1,34 @@
+# the advanced dish, empty (F8 stage 9, held notes by steps): track 1, a key held while SELECT turns three clicks: C4 held for
+# 3 steps; let go, the step in hand is past it. EUCLID (SEQ twice, SELECT): HITS 2 with YOUR NOTES: both held as long. THE
+# STEPS: on to step 15, a key held, SELECT three clicks: E4 (begun as long as the note before, 3 steps) held for 6, over the bar line; let go: bar 2 step 5. PLAY
+# from bar 2: E4 at the end of bar 1 held into bar 2. THE BARS: bar 1 copied onto bar 2 (EDIT held), held notes and all.
+# HOME, HOME, PLAY keeps it
+500 keys 1
+600 enc 0 1
+700 enc 0 1
+800 enc 0 1
+900 keys 0
+1200 btn 11
+1300 btn 11
+1500 enc 0 1
+1700 enc 2 1
+1800 enc 2 1
+2000 btn 11
+2200 enc 0 12
+2400 keys 16
+2500 enc 0 1
+2600 enc 0 1
+2700 enc 0 1
+2800 keys 0
+3000 shot
+3200 btn 12
+11000 btn 12
+11300 btn 11
+11500 enc 0 -1
+11700 btndown 6
+12400 btnup 6
+12700 shot
+13000 btn 8
+13400 btn 8
+13800 btn 12
+14500 end

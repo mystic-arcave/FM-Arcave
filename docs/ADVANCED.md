@@ -861,6 +861,24 @@ ticks and only in a bar of sixteenths; the card texts were cut short so the Fren
 plays at most a minute; a song made with a newer FM-ARCAVE than the page is put on and said so. Not yet on an FM-1; the
 link page and the SAVES page tested in Node and once by hand in a browser.
 
+**Stage 9 is built: held notes by steps** (2026-11-30; `tests/adv_test.sh` advheld): image 558,068 B (+1,104, 23,496 free), RAM unchanged. **Decided (Ben,
+2026-11-30):** "When recording in notes or manually putting them in by step it should still be possible to have held
+notes. If you're manually putting them in by step it could work by turning the select knob while holding it down makes it
+longer. If that's not already in there then it might need to be another step at the end." Recording by playing already
+kept a held key's length, and KNOB 1 LENGTH already set a step's note up to 4 bars. **What was built is the nearest
+equivalent of "the select knob held down"**: the FM-1's SELECT has no push switch the firmware can read (its matrix,
+`firmware/hal/fm1_input.h`: 14 buttons, 27 keys and 7 encoders read as their two quadrature contacts, nothing else), so
+**while the key that put a note is still held, SELECT makes that note (or chord) longer, a step a click, or shorter**, and
+letting go of the keys moves the step in hand on past the note's end. KNOB 1 stays as it was. The builder's own choices,
+open to change: a click is the bar's step (a sixteenth, a triplet or an eighth); a hit of the KIT has its own LENGTH and
+says so; a new note put by a key starts as long as the last one put on that track (as stage 2 did). A held note is drawn
+as an arc along its ring and a bar on the strip, and where it runs on over the bar line its arc goes on from the top of
+the next bar's ring and its bar from the start of the next bar's strip; it is held into the next bar when it plays
+(tested: an E4 put on bar 1's last step, 6 steps long, is let go 120 ticks into bar 2). Held notes keep their lengths
+when EUCLID or RHYTHMS lay the bar again with YOUR NOTES, in THE BARS' copies and in the save (all tested, the song read
+back byte for byte). Found and mended on the way: a copy of its own on THE BARS found no free pattern in a new song (the
+bars past the song's end were counted as naming theirs). Not yet on an FM-1.
+
 **Room for the later stages**: the language cut frees nothing in the FM-1's image (the other languages are never in it:
 `ac_lang.h`), so it was not made. Ben chose instead (2026-11-30) "Smooth the course": the opening roll's and the race's
 land between every sixteenth pixel is worked out from a curve (commit 2382aa2), 24,080 B back.
