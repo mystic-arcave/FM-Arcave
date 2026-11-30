@@ -1861,21 +1861,28 @@ __attribute__((noinline)) static void eu_draw(void)   /* EUCLID: a ring for each
     gtextr(236, 6, adv.trk ? TK_SND_NAME[av.set[adv.trk][4] % TAKE_SND_N] : eu.all ? TR(T_AV_ALLHITS) : AV_HIT_NAME[adv.hit], c, 1);
     if (adv.tab == 3u) {
         static const uint16_t KN[4] = {T_AV_HITS, T_AV_STEPS, T_AV_TURN, T_AV_LOOSE};
-        uint32_t ring = 0;
-        for (h = 0; h < 9u; h++) {               /* the lanes: the track's one, or each hit that has a rhythm (the hit in hand always) */
+        for (h = 0; h < 9u; h++) {               /* the lanes: the track's one; the KIT: all eight hits at once, each its own ring (Ben,
+                                                    2026-11-30), the first outermost, every ring starting at the top and drawn
+                                                    against the bar's time, so the patterns line up as they will be heard */
             const av_eu_t *l = &eu.l[h];
-            uint32_t n = l->steps ? l->steps : 16u, m, on = h == li;
-            int32_t r = 88 - (int32_t)ring * 9;
-            if (adv.trk ? h != 8u : (h == 8u || (!l->on && h != li))) continue;
-            if (r < 20) break;
+            uint32_t n = l->steps ? l->steps : 16u, m, on = h == li || (eu.all && !adv.trk), np = eu.mode == 0u ? n : av_nsteps();
+            int32_t r = adv.trk ? 88 : 88 - (int32_t)h * 9;
+            col_t cc = adv.trk ? c : th->caps[h % 5u];
+            if (adv.trk ? h != 8u : h == 8u) continue;
             eu.seed = 0x9E3779B9u ^ (eu.var * 2654435761u) ^ (h * 40503u) ^ 7u;
             m = eu_lane(n, l->hits, l->turn, l->loose);
-            galpha(on ? 256 : 110);
-            for (i = 0; i < n; i++) {
-                int32_t an = (int32_t)(i * 65536u / n) - 16384, px = 120 + ((r * icos(an)) >> 14), py = 104 + ((r * 7 / 10 * isin(an)) >> 14);
-                if (m >> i & 1u) gdisc(px, py, on ? 3 : 2, adv.trk ? c : th->caps[h % 5u]); else gp(px, py, th->mute);
+            if (h == li) { galpha(70); garc(120, 104, r, r * 7 / 10, 0, 65536, th->text, 0); }
+            galpha(on ? 256 : l->hits ? 190 : 80);
+            for (i = 0; i < np; i++) {               /* (STRETCH: its own steps round the bar; else the bar's steps, the cycle going round in them) */
+                int32_t an = (int32_t)(i * 65536u / np) - 16384, px = 120 + ((r * icos(an)) >> 14), py = 104 + ((r * 7 / 10 * isin(an)) >> 14);
+                if (l->hits && (m >> (i % n) & 1u)) gdisc(px, py, on ? 3 : 2, cc); else gp(px, py, on ? th->text : th->mute);
             }
-            galpha(256); ring++;
+            galpha(256);
+        }
+        if (!adv.trk) for (h = 0; h < 8u; h++) {     /* which ring is which: the eight hits' names, outermost first */
+            int32_t x = 30 + (int32_t)(h % 4u) * 52, y = 20 + (int32_t)(h / 4u) * 10;
+            if (h == adv.hit && !eu.all) gbox(x - 26, y - 2, 52, 10, th->text);
+            gfit(x, y, 48, AV_HIT_NAME[h], th->caps[h % 5u], 1);
         }
         if (av_on) {                             /* the needle */
             int32_t an = (int32_t)(((now - av_t0) % av_bt()) * 65536u / av_bt()) - 16384;

@@ -170,6 +170,16 @@ tuned; nothing is a sample. A hit has:
 As JIANT's EUCLID page: four knobs write the bar in hand live, the picture is a ring for each lane with the hits as
 beads and the needle going round, and it gives the old pattern back.
 
+**Decided (Ben, 2026-11-30): the KIT's eight rings at once.** His words: "it's important for the KIT in the EUCLID
+sequencing mode that each KIT's sound (kick, hat closed, hat opened, etc) has its own sequence-able ring. It's important
+for me that you can see how the patterns of the KIT line up against one another." With the KIT in hand, each of its eight
+hits is its own ring with its own HITS, STEPS, TURN and LOOSE (PRESETS picks the one the knobs turn), and all eight are
+drawn at once, concentric, the first hit outermost, each starting at the top on step 1 and drawn against the bar's time
+(stretched: its own steps round the bar; START AGAIN and LET IT RUN ON: the bar's steps with the cycle going round in
+them), so the hits that fall together line up. A ring with no hits shows its steps faintly; the hit in hand has an outline
+and its name boxed in the list of the eight names over the rings (in the hits' colours, outermost first). Built after
+stage 5 (stage 4 drew only the rings that had hits, packed inward in turn).
+
 | | the KIT | a track |
 |---|---|---|
 | KNOB 1 **HITS** | how many, for the hit in hand (PRESETS picks the hit). With PRESETS on `ALL HITS` it is **HOW FULL**, 1-8: a whole kit that plays (JIANT's DENSITY) | exactly that many notes |
