@@ -1,0 +1,7 @@
+# THE GROUNDS stage 4 (O28): Rock rolled into MUSHROOM RACK (LFO, HOME out of its lesson, PLAY held 700 ms); ROCKTEST=rule
+# sets the rack for that rule and rolls or hops him (ac_hall.h); tests/rock_check.py reads the log
+1000 btn 5
+1600 btn 8
+2000 btndown 12
+2700 btnup 12
+12500 end

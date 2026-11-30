@@ -100,6 +100,9 @@ static int32_t land_h(int32_t i)
     return p1 + ((num + 4096) >> 13);
 }
 static int32_t (*land_alt)(int32_t x);           /* a ground of another's (the controls lesson's), read in the land's place while set */
+#define RI_WX 2000                               /* (O28 stage 4) where such a ground stands in rock_phys's world, its screen's left
+                                                    edge: clear of both courses' walls and ends, which rock_phys clamps to (the
+                                                    lesson's, the music room's; tests: rockwx) */
 static int32_t land_y(int32_t x)
 {
     int32_t i = (x >> 8) - CO_HX0, f = x & 255;

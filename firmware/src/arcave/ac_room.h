@@ -97,6 +97,11 @@ typedef struct {
     const rt_step_t *lesson; uint8_t nlesson;
     void (*up)(int i);                           /* a bottom key whose press went to key() let go (0: it does not care:
                                                     the firmware's own, a loaded one built for MI_API 2 or less) */
+    /* (O28 stage 4) Rock rolled in (ac_rollin.h): the ground's height at x (Q8, rock_phys's world, as land_alt wants it);
+       what he did (RIN_..., returns 1 at RIN_STEP when the instrument holds him this step); rock_ok 0: no ground yet */
+    int32_t (*ground)(int32_t x);
+    int (*rock)(int i, int ev);
+    uint8_t rock_ok;
 } rdesc_t;
 static const rdesc_t *RD[RI_N];
 
@@ -812,6 +817,24 @@ static void rm_head(const char *name, const char *tag, col_t c)
     else if (rm.loop_n) gcirc(228, 5, 3, th->mute);
     ghl(0, AC_W, 12, th->mute);
 }
+#include "ac_rollin.h"                          /* (O28 stage 4: Rock rolls in) */
+/* (O28 stage 4) PLAY in the room: a short press acts when it is let go; held half a second it rolls Rock in or out,
+   and its letting go does nothing. rm_play_st: 1 pressed in an instrument or at the pool, 2 pressed in the room (it
+   opened a place: its letting go does nothing), 3 held long (done) */
+static int32_t rm_play_t;
+static uint8_t rm_play_st;
+static void rm_play_track(int32_t dt)            /* every frame, wherever the player is in the room */
+{
+    if (BDOWN(BTN_PLAY)) { rm_play_t = 0; rm_play_st = rm.focus == RI_WALK ? 2 : 1; }
+    else if (BHELD(BTN_PLAY)) rm_play_t += dt;
+    else if (!(in.bup >> BTN_PLAY & 1u)) rm_play_st = 0;   /* (kept the frame it is let go: whoever has the room reads it) */
+}
+#ifdef DINGHY_HOST
+#define RM_PLAYLOG() printf("%6u ms  %s: PLAY let go after %d ms, run %d\n", fm1_ms, d->name, (int)rm_play_t, r->run)
+#else
+#define RM_PLAYLOG() ((void)0)
+#endif
+static int rm_play_short(void) { return (in.bup >> BTN_PLAY & 1u) && rm_play_st == 1; }   /* a short press let go now */
 static uint8_t rm_turned;                        /* which of KNOB 1-4 moved lately (bits), for the strip */
 static int32_t rm_turned_t;
 
@@ -878,7 +901,8 @@ static void ri_strip(int inst)
         x = gtext(x, RSTRIP_Y + 2, d->presets[r->preset], th->text, 1) + 8;
         TCH_AT(x - 4, RSTRIP_Y, gtextw(d->algos[r->algo], 1) + 8, 10, TCH_ENC, TCHE(ENC_ALGORITHM, 20, TCHE_TAP | TCHE_ONE));
         x = gtext(x, RSTRIP_Y + 2, d->algos[r->algo], th->mute, 1);
-        if (x < 172) gtextr(236, RSTRIP_Y + 2, "HOME: ROOM", th->mute, 1);
+        if (rin_in(inst)) gtextr(236, RSTRIP_Y + 2, "ROCK IS IN", c, 1);   /* (O28 stage 4) */
+        else if (x < 172) gtextr(236, RSTRIP_Y + 2, "HOME: ROOM", th->mute, 1);
         TCH_AT(232 - gtextw("HOME: ROOM", 1), RSTRIP_Y, gtextw("HOME: ROOM", 1) + 8, 10, TCH_IF(x < 172, TCH_BTN), BTN_HOME);
     }
 }
@@ -975,6 +999,8 @@ static int ri_tick(int inst, int32_t dt)
         if (BDOWN(BTN_ARP) || BDOWN(BTN_EDIT)) { rm.menu = 0; snd_ui(67); in.bdown &= ~(1u << BTN_EDIT); }
         return 0;
     }
+    if (rm_play_st && rm_play_st < 3 && BHELD(BTN_PLAY) && rm_play_t >= 500) { rm_play_st = 3; rin_swap(inst); }   /* (O28 stage 4: held, Rock
+                                                    and the hand swap; whether it plays stays as it is) */
     if (BDOWN(BTN_EDIT)) { rm.edit = !rm.edit; rm.held_used = 1; r->run = !rm.edit; if (!r->hand) r->hand = 1; snd_ui(rm.edit ? 79 : 67); return 0; }
     if (rm.edit) {
         int ch = 0;
@@ -1003,10 +1029,15 @@ static int ri_tick(int inst, int32_t dt)
             for (s = 0; s < RP_N; s++) if (r->hand >> s & 1u) { if (kn[0] || kn[1] || kn[2] || kn[3] || (top & 63u)) ri_strike(inst, s, 150); break; }
         }
         if (in.enc[ENC_ALGORITHM]) { ri_load_algo(inst, (r->algo + d->nalgo + (in.enc[ENC_ALGORITHM] > 0 ? 1 : -1)) % d->nalgo); rm_say("LAYOUT", d->algos[r->algo]); }
-        if (BDOWN(BTN_PLAY)) { r->run = !r->run; d->play(r->run); }   /* hear it turn, still open */
+        if (rm_play_short()) { r->run = !r->run; d->play(r->run); RM_PLAYLOG(); }   /* hear it turn, still open (O28 stage 4: as PLAY is let go) */
         return 0;
     }
     /* playing */
+    if (rin_in(inst)) {                          /* (O28 stage 4) Rock is in: the keys hop him; with nothing held, SELECT, PRESETS and
+                                                    ALGORITHM roll him */
+        int free = !(BHELD(BTN_LFO) || BHELD(BTN_ENV) || BHELD(BTN_FX) || BHELD(BTN_SEQ) || BHELD(BTN_ARP));
+        rin_controls(inst, &low, &top, dt, free);
+    }
     if (BHELD(BTN_LFO)) {
         for (i = 0; i < 4; i++) if (kn[i]) { r->lfo[i] = (uint8_t)iclamp(r->lfo[i] + kn[i], 0, 8); r->lfo_on = 1; }
         if (in.enc[ENC_SELECT]) { r->lfo_rate = (uint8_t)iclamp(r->lfo_rate + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, 5); any = 1; }
@@ -1033,7 +1064,7 @@ static int ri_tick(int inst, int32_t dt)
     if ((in.bup >> BTN_FX & 1u) && !rm.held_used) { rmx[inst].mute = !rmx[inst].mute; rm_say("MUTE", rmx[inst].mute ? "ON" : "OFF"); }
     if ((in.bup >> BTN_SEQ & 1u) && !rm.held_used) { r->seq = !r->seq; rm_say(d->seqn, r->seq ? "ON" : "OFF"); snd_ui(r->seq ? 84 : 72); }
     if ((in.bup >> BTN_ARP & 1u) && !rm.held_used) { r->arp = !r->arp; r->arp_n = 0; rm_say("TENDS ITSELF", r->arp ? ARP_NAME[r->ar[0] & 3u] : "OFF"); snd_ui(r->arp ? 84 : 72); }
-    if (BDOWN(BTN_PLAY)) { r->run = !r->run; d->play(r->run); }
+    if (rm_play_short()) { r->run = !r->run; d->play(r->run); RM_PLAYLOG(); }   /* (O28 stage 4: as PLAY is let go, not as it goes down) */
     for (s = 0; s < 16; s++) if (low >> s & 1u) {
         d->key(s, 200); rn_key_tx(inst, 0, s);
         if (d->up) { if (rm_kto && rm_kto_i != inst) rm_keys_up(0); rm_kto |= (uint16_t)(1u << s); rm_kto_i = (uint8_t)inst; }   /* (it hears it let go) */
@@ -1114,6 +1145,7 @@ static void rm_frame(int32_t dt)
                 rinst_t *r = &ri[i];
                 if (r->arp && rn_auth(i) && !(rm.edit && rm.focus == i) && rm_cross(EVERY[r->ar[1] & 3u], 0, 0)) ri_tend(i);
                 RD[i]->step();
+                rin_step(i);                     /* (O28 stage 4: Rock, if he is in it) */
                 for (s = 0; s < RP_N; s++) if (r->fl[s]) r->fl[s] = (uint8_t)(r->fl[s] > 12 ? r->fl[s] - 12 : 0);
             }
             mix_step();

@@ -1,0 +1,8 @@
+# THE GROUNDS stage 4 (O28): THE SPRING (INS=2, in THE GEODE's place) has no ground: PLAY held there says so, and the
+# instrument keeps playing
+1000 btn 3
+1600 btn 8
+2000 btndown 12
+2700 btnup 12
+3500 shot
+4000 end

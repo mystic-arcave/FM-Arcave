@@ -1,4 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+#ifdef DINGHY_HOST
+#include <time.h>                               /* (O28 stage 4: rock_test's timing) */
+#endif
 /* The music room itself: the inside of a great geode, down the tunnel from the cave's high right ledge. Rock rolls
  * about it; the four instruments stand along it and THE POOL, the mixer, lies in the middle. By one of them a box
  * says what PLAY and HOME do there. Each also has a button of its own, lit while Rock is loose in the room:
@@ -535,7 +538,7 @@ static int mix_tick(int32_t dt)
     if ((in.bup >> BTN_SEQ & 1u) && !rm.held_used && !mx.menu) arr_open();   /* (O25: the loop arranged; what plays is chosen in there) */
     if ((in.bup >> BTN_SEL & 1u) && !rm.held_used) { rm.scale = (uint8_t)((rm.scale + 1) % RSC_N); rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }
     if (BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) { for (i = 0; i < RI_N; i++) ri[i].oct = (int8_t)iclamp(ri[i].oct + (BDOWN(BTN_OCT_UP) ? 1 : -1), -2, 2); rm_say("OCTAVE", BDOWN(BTN_OCT_UP) ? "ALL UP" : "ALL DOWN"); }
-    if (BDOWN(BTN_PLAY)) mix_all();
+    if (rm_play_short() && rm_play_t < 500) mix_all();   /* (O28 stage 4: as PLAY is let go; held, Rock's, a later stage) */
     for (i = 0; i < 16; i++) if (in.kdown >> R_LOW[i] & 1u) mix_key(i);
     return 0;
 }
@@ -868,10 +871,10 @@ static void room_enter(void)
 }
 static void room_leave(void)
 {
-    rm_keys_up(0); rm_let_keys(); rn_leave(); sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_x.fmode = 0; sy_x.gl = 0;
+    rin_leave(); rm_keys_up(0); rm_let_keys(); rn_leave(); sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_x.fmode = 0; sy_x.gl = 0;
     sy_efx = EF_NONE; sy_efx_lvl = 8; sy_rv_fb = 214; sy_rv_hold = 4200;   /* (O28 stage 2: the water stays in the room) */
 }
-static void room_back(void) { rm.focus = RI_WALK; rm.edit = 0; rm.menu = 0; mx.menu = 0; rh.zoom = 260; rh.closing = 1; }   /* out of an instrument, to the room */
+static void room_back(void) { rin_leave(); rm.focus = RI_WALK; rm.edit = 0; rm.menu = 0; mx.menu = 0; rh.zoom = 260; rh.closing = 1; }   /* out of an instrument, to the room */
 /* what stands in a place of the room was changed (the site's MACHINES page: ac_slots.h mb_cmd). The room as it is
    goes into the save under the names of what stood there, and comes out again for what stands there now */
 static void room_rekit(void)
@@ -990,6 +993,7 @@ static int room_tick(int32_t dt)
 {
     int32_t i, knob, hx;
     if (!tr_follow) tr_bpm_q8 = (uint32_t)rm.bpm << 8;
+    rm_play_track(dt);                           /* (O28 stage 4: PLAY's press, how long, let go) */
     rn_frame(dt);
     rm_keys_up(rm_keys_held());                  /* (MI_API 3: keys let go, told to the instrument that had them) */
     if (rt.on) { rtutor_tick(dt); rm_frame(dt); return 0; }
@@ -1005,6 +1009,58 @@ static int room_tick(int32_t dt)
             if (!ws) { room_pack(); room_unpack(); room_echo_set(); }
             printf("%6u ms  water save: %s: %s, wet %u, the synth's EFFECT %u\n", fm1_ms, ws ? "now" : "out of the save again", WATER_NAME[rm.water], (unsigned)rm.wet, (unsigned)sy_efx);
             ws++;
+        }
+    }
+    { static uint8_t wx; if (!wx && getenv("ROCKWX")) { wx = 1; rin_wx_check(); } }
+    if (getenv("ROCKTEST")) {                    /* (tests/rock_test.sh, O28 stage 4) Rock in MUSHROOM RACK (rocktest.txt rolls him in),
+                                                    then a rack set for one of BUILD.md's rules: every cap ROUND on one note, no pods,
+                                                    no tilt, no sieve, and the rule's own; for 8 s */
+        static int st;
+        static uint32_t t0;
+        const char *w = getenv("ROCKTEST");
+        rinst_t *r = &ri[RI_RACK];
+        int roll = 1;
+        if (!st && rin_in(RI_RACK) && rak.rise >= 256) {
+            st = 1; t0 = fm1_ms;
+            r->k[3] = 0; r->k[1] = 4; r->k[2] = 0; r->k[0] = 4;
+            for (i = 0; i < RI_N; i++) if (i != RI_RACK) { ri[i].run = 0; RD[i]->play(0); }   /* (the others still: only Rock sounds) */
+            for (i = 0; i < RP_N; i++) { r->p[i].what = RAK_ROUND; r->p[i].size = 3; r->p[i].note = 0; r->p[i].qual = 4; }
+            if (!strcmp(w, "spring")) r->p[8].what = RAK_SPRINGY;
+            if (!strcmp(w, "sticky")) { r->p[6].what = RAK_STICKY; r->p[11].what = RAK_STICKY; r->p[11].size = 7; }
+            if (!strcmp(w, "gap")) r->p[8].what = RAK_GAP;
+            if (!strcmp(w, "tilt")) r->k[1] = 8;
+            if (!strcmp(w, "sieve")) r->k[2] = 8;
+            if (!strcmp(w, "rec")) { rm.loop_n = 0; rm.rec = 1; }
+            if (!strcmp(w, "land")) for (i = 0; i < RP_N; i++) r->p[i].note = (uint8_t)(i & 1 ? 0 : 5);
+            printf("%6u ms  rock test: %s\n", fm1_ms, w);
+        }
+        if (st == 1) {
+            if (!strcmp(w, "tilt")) roll = 0;
+            if (roll) rin[0].drag = 200;         /* (SELECT turned steadily right) */
+            if (!strcmp(w, "land") && (fm1_ms - t0) % 700u < (uint32_t)dt) rin[0].hop = HOP_BIG;
+            if (!strcmp(w, "sticky") && rak.rstuck == 12 && rin[0].hop < 0) {   /* (held on the long one: a hop frees him) */
+                static uint8_t hopped;
+                if (!hopped) { hopped = 1; rin[0].hop = HOP_MID; printf("%6u ms  rock test: a hop on the sticky cap 11\n", fm1_ms); }
+            }
+            if (!strcmp(w, "time") && fm1_ms - t0 > 1000u) {   /* rin_step against rock_phys on this computer: what a frame of
+                                                    his costs over its own steps of rock_phys */
+                rin_t keep = rin[0];
+                clock_t c0, c1, c2;
+                int k;
+                land_alt = rak_ground; c0 = clock();
+                for (k = 0; k < 200000; k++) { rock_phys(&rin[0].r, 100, -1); if (rin[0].r.x > Q8(RI_WX + 200)) rin[0].r.x = Q8(RI_WX + 40); }
+                c1 = clock(); land_alt = 0; rin[0] = keep;
+                for (k = 0; k < 156250; k++) { rin_step(RI_RACK); if (rin[0].r.x > Q8(RI_WX + 200)) rin[0].r.x = Q8(RI_WX + 40); }   /* (200000 of his steps) */
+                c2 = clock(); rin[0] = keep;
+                printf("%6u ms  rock time: 200000 steps of rock_phys %ld us, of rin_step %ld us: %ld us over them, a step's worth %s\n", fm1_ms,
+                       (long)((c1 - c0) * 1000000 / CLOCKS_PER_SEC), (long)((c2 - c1) * 1000000 / CLOCKS_PER_SEC),
+                       (long)((c2 - c1 - (c1 - c0)) * 1000000 / CLOCKS_PER_SEC),
+                       (c2 - c1) - (c1 - c0) <= (c1 - c0) * 100 / 128 ? "or less: ok" : "or MORE");
+                st = 2;
+            }
+            if (st == 1 && fm1_ms - t0 > 8000u) { int n = 0; st = 2; rm.rec = 0;
+                for (i = 0; i < rm.loop_n; i++) n += (rm.loop[i].ik >> 4) == RI_RACK;
+                printf("%6u ms  rock test: done, %d of the rack's on the loop\n", fm1_ms, n); }
         }
     }
     if (getenv("HOLDTEST")) {                    /* (tests/holdtest.sh, O28 stage 3) the room still; from 4 s one instrument set up to hold,
@@ -1273,6 +1329,7 @@ static void room_draw_in(void)
         const rinst_t *r = &ri[rm.focus];
         gclear(th->bg);
         RD[rm.focus]->draw(rm.edit);
+        rin_draw(rm.focus);                      /* (O28 stage 4: Rock, if he is in) */
         if (rm.menu) ri_menu_draw(rm.focus);
         rm_head(RD[rm.focus]->name, rm.edit ? "EDIT" : !r->run ? "STOPPED" : 0, ri_col(rm.focus));
         ri_strip(rm.focus);
