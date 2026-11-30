@@ -159,8 +159,9 @@ ok("PUT BACK, a backup from 0.19: brought up to this version on the way, kept");
 if ((await fit(long, size, game)).why !== "update" || (await fit(S1, size - 100, game)).why !== "update" || (await fit(old, size - 100, game)).why !== "update"
   || (await fit(old, size + 100, game)).why !== "page" || (await fit(junk, size, game)).why !== "damaged" || (await fit(odd, size, game)).why !== "damaged")
   fail("fit(): the saves an FM-1 cannot take are not told apart");
+const before = storeOf(F);                         // (its flash before the link: nothing is written as a link starts, Ben 2026-11-30)
 f = open(F);
-const before = await settle(f.read(), "reading before a save of the wrong size");
+await settle(f.read(), "reading before a save of the wrong size");
 how = await settle(f.write(S1.slice(0, size - 8)), "a save of the wrong size");
 run(600);
 if (how !== "refused" || !same(storeOf(F), before) || remoteOn(F) || lang(F) !== 2) fail(`a save of the wrong size: ${how}`);

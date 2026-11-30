@@ -98,7 +98,7 @@ _Static_assert(sizeof svr <= FMR_BUF, "the save no longer fits the remote's buff
 #include "ac_adv.h"                             /* the ADVANCED recording at the jukebox (docs/ADVANCED.md) */
 static int pr_said = -1;                         /* what the profile has to say at the start (a text), once */
 
-static void save_now(void)
+static void save_fill(void)                      /* the save made in svr from the game as it is now; nothing written */
 {
     uint32_t i;
     save1_t *v = &sv.v1;
@@ -127,6 +127,11 @@ static void save_now(void)
     for (i = 0; i < 4u; i++) sv.duo_road[i] = duo_road[i];
     for (i = 0; i < DM_N; i++) sv.trio_best[i] = trio_best[i];
     for (i = 0; i < 4u; i++) sv.trio_road[i] = trio_road[i];
+    svr.mach = ms; svr.ins = is_;
+}
+static void save_now(void)
+{
+    save_fill();
     play_saved_s = play_s;
     pr_save();                                   /* (the profile first, then the mirror and its stamp: svr.prof) */
     svr.mach = ms; svr.ins = is_;
@@ -465,12 +470,17 @@ static void arcave_init(void)
 }
 
 /* the remote (ac_remote.h): a page in a browser plays the game with this FM-1 as its controller. Its own game is set
- * aside, with everything kept; afterwards it starts again as after a power-on, from the save the page sent back */
+ * aside; afterwards it starts again as after a power-on, from the save in its flash: the one the page sent back, or the
+ * one it had. Ben, 2026-11-30: "It's ok if some seconds are lost. I'd rather everything is left as it is when a Bluetooth
+ * link starts specifically for using it as a controller." So the save goes to the page made in RAM, and nothing (the save,
+ * the rock's place) is written as the link starts: a page using this FM-1 only as its controller leaves its flash as it
+ * was; a page playing its save writes it back as it always did. What had not been saved yet (a few seconds' time played,
+ * a change made in the last second and a half) is lost if the page never sends a save back */
 static void fmr_game_enter(void)
 {
     if (scene == SC_ROOM) room_leave();
     if (du.on) duo_leave();
-    save_dirty = 0; save_now();
+    save_dirty = 0; save_fill();
     mus_set(MUS_OFF, 0); mus_solo = 0; mus_demo = 0; gh.playing = 0;
     sy_drone_want = 0; sy_rumble_want = 0;
 #ifdef DINGHY_HOST

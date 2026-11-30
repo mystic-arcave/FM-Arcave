@@ -364,6 +364,16 @@ version of FM-ARCAVE, the page runs the game and shows it; the FM-1 becomes its 
 - the game's lights light the FM-1's keys and buttons as they would on the FM-1 itself;
 - every save the game makes goes back to the FM-1 and is kept in its flash, so the FM-1 carries on from there.
 
+**Decided (Ben, 2026-11-30): nothing is written as a link starts.** His words: "It's ok if some seconds are lost. I'd
+rather everything is left as it is when a Bluetooth link starts specifically for using it as a controller." The FM-1
+sends the page its save made in RAM (`arcave.c` fmr_game_enter: `save_fill`, no longer `save_now`) and writes neither
+its save nor its rock's place then. With THIS BROWSER'S SAVE on the PLAY page's first screen (the FM-1 only the
+controller) the page never sends a save back, so the FM-1's flash stays exactly as it was, its time played included:
+`tests/ctrl_only_test.mjs` proves it byte for byte, by a made-up Bluetooth link, before, during and after a minute of
+play. With YOUR FM-1'S SAVE every save the game makes still goes back and is kept, as below. The cost Ben accepted: what
+the FM-1 had not saved yet when the link started (the time played since its last save, a change made in the second and
+a half before) is lost if the page never sends a save back.
+
 Meanwhile the FM-1 shows a screen of its own (ON THE COMPUTER, Rock under the computer, in its language) and makes no
 sound: the sound is the computer's. The pages with no game (the install page, LANGUAGES, MYSTIC MACHINES, SAVES) tell an FM-1 of protocol 6 so with every
 hello (CC 61 121, not answered), and it shows CONNECTED instead; while something comes, LOADING, the signals coming

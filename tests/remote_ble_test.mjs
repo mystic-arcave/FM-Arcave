@@ -13,9 +13,11 @@
 // (the LANGUAGES page, web/emu/langs.js) sent the same way to the FM-1 with its built-in packs left out.
 import { readFileSync } from "node:fs";
 import { Fm1Remote, bleAccess } from "../web/emu/remote.js";
+import { Game } from "../web/emu/saves.js";
 import { blePack, BleDecoder, Outbox } from "../web/link/ble.js";
 import { Fm1Langs } from "../web/emu/langs.js";
 import { existsSync } from "node:fs";
+const same0 = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const fail = (m) => { console.error("FAIL", m); process.exit(1); };
 const ok = (m) => console.log("ok  ", m);
 const WASM = readFileSync("build/emu/fm-arcave.wasm");
@@ -108,11 +110,17 @@ const until = async (what, cond, ms) => { for (let t = 0; t < ms; t += 10) { if 
 
 await run(1000);
 // 1. the FM-1's save, across a slow link, nothing dropped
+const fBefore = storeOf(F);                        // (its flash as the link starts: nothing is written then, Ben 2026-11-30)
 R.start();
 const tSave = await until("the FM-1's save never came over Bluetooth", () => saveIn, 15000);
-const fsave = storeOf(F);
+// (2026-11-30, Ben: nothing written as a link starts) the save that comes is the FM-1's game as it is, made in RAM (the
+// rock's mirror in it as the FM-1 last wrote one): read by the game, the FM-1's own save, its time played as far on as it ran
+const GM = new Game(WASM), UP = await GM.upgrade(old), aIn = await GM.about(saveIn), aUp = UP && await GM.about(UP);
 if (!remoteOn(F)) fail("the FM-1 is not in remote mode");
-if (!same(saveIn, fsave)) fail("the save that came is not the FM-1's");
+if (!aUp || !aIn.ok || saveIn.length !== UP.length || ["story", "lang", "name", "tickets", "crystals", "well"].some((k) => aIn[k] !== aUp[k]) || aIn.played < aUp.played)
+  fail("the save that came is not the FM-1's: " + JSON.stringify({ came: aIn, its: aUp }));
+const fsave = storeOf(F);
+if (!same0(fsave, fBefore)) fail("the FM-1 wrote its save as the link started");
 if (btDropped) fail(`the FM-1's Bluetooth queue overflowed: ${btDropped} messages dropped (the most waiting: ${btMax})`);
 ok(`the FM-1's save over Bluetooth (${saveIn.length} bytes in ${(tSave / 1000).toFixed(1)} s), its queue never full (at most ${btMax} of ${BT_OQ} waiting)`);
 

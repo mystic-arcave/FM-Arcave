@@ -8,6 +8,8 @@
 // own game from that save; then the page going quiet, a save of the wrong size, a damaged one; the pace both ways.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { Fm1Remote, pack7 } from "../web/emu/remote.js";
+import { Game } from "../web/emu/saves.js";
+const same0 = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const fail = (m) => { console.error("FAIL", m); process.exit(1); };
 const ok = (m) => console.log("ok  ", m);
 const OUT = "build/host"; mkdirSync(OUT, { recursive: true });
@@ -87,6 +89,7 @@ if (scene(F) !== 1 || story(F) !== 4) fail(`the FM-1 should be in the cave with 
 if (scene(D) !== 0) fail("the page's game should be at the title");
 
 // 1. the FM-1 found, its save across
+const fBefore = storeOf(F);                        // (its flash as the link starts: nothing is written then, Ben 2026-11-30)
 R.start();
 until("the FM-1 never sent its save", () => saveIn, 3000);
 const size = D.ex.web_save_size();
@@ -94,8 +97,13 @@ if (!remoteOn(F)) fail("the FM-1 is not in remote mode");
 if (F.ex.web_fmr_shows() !== 1 << 16) fail("the FM-1's screen with the PLAY page: " + F.ex.web_fmr_shows().toString(16) + " (ON THE COMPUTER wanted: a page with a game never says otherwise)");
 if (saveIn.length !== size) fail(`the save is ${saveIn.length} bytes, the page's game has ${size}`);
 if (new DataView(saveIn.buffer).getUint32(0, true) !== 0x41434156) fail("the save does not start with ACAV");
+// (2026-11-30, Ben: nothing written as a link starts) the save that comes is the FM-1's game as it is, made in RAM (the
+// rock's mirror in it as the FM-1 last wrote one): read by the game, the FM-1's own save, its time played as far on as it ran
+const GM = new Game(WASM), UP = await GM.upgrade(old), aIn = await GM.about(saveIn), aUp = UP && await GM.about(UP);
+if (!aUp || !aIn.ok || saveIn.length !== UP.length || ["story", "lang", "name", "tickets", "crystals", "well"].some((k) => aIn[k] !== aUp[k]) || aIn.played < aUp.played)
+  fail("the save that came is not the FM-1's: " + JSON.stringify({ came: aIn, its: aUp }));
 const fsave = storeOf(F);
-if (fsave.length !== size || fsave.some((b, i) => b !== saveIn[i])) fail("the save that came is not the FM-1's");
+if (!same0(fsave, fBefore)) fail("the FM-1 wrote its save as the link started");
 {   // (the FM-1's millisecond and this test's drift a little apart: its pace is taken over the whole save)
   const ms = [...fm1PerMs.keys()], n = [...fm1PerMs.values()].reduce((a, v) => a + v, 0), span = Math.max(...ms) - Math.min(...ms) + 1;
   if (n / span > 4.1) fail(`the FM-1 sent its save faster than 4 a millisecond: ${n} in ${span} ms`);
