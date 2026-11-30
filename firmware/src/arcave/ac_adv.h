@@ -1732,6 +1732,72 @@ static void av_load_test(void)
     sy_nv_lim = SY_NV; av_nobreath = 0;
     av_new(take_bpm);
 }
+/* (tests: ROOMLOAD, O28 stage 2, 2026-11-30) the music room's sound load under each water, every stone under it, weighed as
+   av_load_test weighs the jukebox: the sound engine's time for 20 s here, the fastest of three, scaled by the FM-1's 87 %
+   for that test's first line (measured beside it in the same run). Two rooms: as new (110 BPM, the four as they start),
+   and a dense one (200 BPM, the loop full: 256 hits over 4 bars on top of the four) */
+static void rm_load_test(void)
+{
+    enum { NW = EF_N, ROUNDS = 3, SECS = 20 };
+    static int32_t buf[2 * 256];
+    static double best[2][NW], vox[2][NW], ref[2] = {1e9, 1e9};
+    uint32_t keep_ms = fm1_ms, w, d, rd, k, i;
+    for (d = 0; d < 2u; d++) for (w = 0; w < NW; w++) best[d][w] = 1e9;
+    for (rd = 0; rd < ROUNDS; rd++) {
+        for (d = 0; d < 2u; d++) for (w = 0; w < NW; w++) {
+            double secs = 0, vsum = 0;
+            uint32_t nblk = 0, acc = 0;
+            room_defaults(); room_kit();
+            for (i = 0; i < RI_N; i++) { ri_defaults((int)i); RD[i]->play(1); }
+            rmx[RI_ROOTS].lvl = 11; rmx[RI_GEODE].lvl = 13; rmx[RI_RACK].lvl = 12; rmx[RI_SEAM].lvl = 9;
+            if (d) {
+                rm.bpm = 200;
+                for (i = 0; i < RL_N; i++) {
+                    rev_t *e = &rm.loop[i];
+                    uint32_t in = i % RI_N;
+                    e->t = (uint16_t)(i * 4u * TICKS_BAR / RL_N); e->ik = (uint8_t)(in << 4 | (1u + (i * 7u) % 13u));
+                    e->deg = (uint8_t)((i * 5u) % 14u); e->vel = (uint8_t)(120 + (i * 37u) % 120u); e->sq = (uint8_t)(3u << 4 | 3u);
+                }
+                rm.loop_n = RL_N;
+            }
+            tr_bpm_q8 = (uint32_t)rm.bpm << 8;
+            rm.water = (uint8_t)w; rm.wet = 15; room_echo_set();
+            for (k = 0; k < (SECS + 2u) * 44100u / 256u; k++) {
+                clock_t a;
+                uint32_t on = 0;
+                for (i = 0; i < 512u; i++) buf[i] = 0;
+                a = clock(); arcave_audio(buf, 256); if (k >= 2u * 44100u / 256u) secs += (double)(clock() - a) / CLOCKS_PER_SEC;
+                for (i = 0; i < SY_NV; i++) on += sy_v[i].on ? 1u : 0u;
+                if (k >= 2u * 44100u / 256u) { vsum += on; nblk++; }
+                for (acc += 256u * 1000u; acc >= 441000u; acc -= 441000u) { fm1_ms += 10u; rm_frame(10); }
+            }
+            if (secs < best[d][w]) best[d][w] = secs;
+            vox[d][w] = vsum / nblk;
+            for (i = 0; i < SY_NV; i++) sy_v[i].on = 0;
+        }
+        {   /* the jukebox's worst case, as av_load_test's first line (the FM-1: 87 %), and at 14 voices (the FM-1: 64 %) */
+            for (d = 0; d < 2u; d++) {
+                double secs = 0;
+                av_load_song(0, 240);
+                av_bus(1); sy_nv_lim = d ? 14 : 22; mus_set(MUS_SONG, 0); av_go(tr_tick + 1u);
+                for (k = 0; k < (SECS + 2u) * 44100u / 256u; k++) {
+                    clock_t a;
+                    for (i = 0; i < 512u; i++) buf[i] = 0;
+                    a = clock(); arcave_audio(buf, 256); if (k >= 2u * 44100u / 256u) secs += (double)(clock() - a) / CLOCKS_PER_SEC;
+                }
+                if (secs < ref[d]) ref[d] = secs;
+                av_halt(); mus_set(MUS_OFF, 0); av_bus(0); sy_nv_lim = SY_NV;
+            }
+        }
+    }
+    printf("roomload ref: the jukebox's worst case %.1f ms for 20 s (the FM-1: 87 %%); at 14 voices %.1f ms: about %.0f %% (the FM-1 read 64 %%)\n",
+           ref[0] * 1000.0, ref[1] * 1000.0, 87.0 * ref[1] / ref[0]);
+    for (d = 0; d < 2u; d++) for (w = 0; w < NW; w++)
+        printf("roomload %s %-9s %6.1f ms for 20 s, %4.1f voices sounding: about %3.0f %% on the FM-1\n", d ? "dense " : "as-new", WATER_NAME[w],
+               best[d][w] * 1000.0, vox[d][w], 87.0 * best[d][w] / ref[0]);
+    fm1_ms = keep_ms; rm.water = 0; rm.wet = 0; room_echo_set();
+    av_new(take_bpm);
+}
 static void rh_test(void)                        /* (tests/adv_rhythms.py) every rhythm laid in its own bar, on the KIT and on track 1 */
 {
     uint32_t g, i, t;

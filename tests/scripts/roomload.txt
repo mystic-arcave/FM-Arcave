@@ -1,0 +1,2 @@
+# the music room's sound load under each water (ROOMLOAD=1, O28 stage 2: ac_adv.h rm_load_test): the room by the door
+15000 end

@@ -1,0 +1,2 @@
+# THE WATER (tests/water_test.sh, O28 stage 2): the rack wet, the geode dry, from 8 s in the room
+20000 end

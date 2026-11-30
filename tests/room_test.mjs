@@ -113,9 +113,13 @@ agree("A's solo");
 if (!byte(D, MIX + 24 + 7)) fail("A's solo of SEAM did not reach D");
 A.ex.web_buttons(1 << 7); run(200); key(A, R_LOW[13]); key(A, R_LOW[0]); key(A, R_LOW[4]); A.ex.web_buttons(0); run(200);   // (and everything heard again)
 agree("A's quick mix");
+D.ex.web_buttons(1 << 2); run(150); D.ex.web_enc(4, 9); run(150); key(D, R_LOW[8]); D.ex.web_buttons(0); run(200);   // D, at the pool: FX held, THE WATER to DEEP (KNOB 3), the rack's stone under (O28 stage 2)
+agree("D's water");
+if (live().some((f) => byte(f, N - 2) !== 9 || byte(f, N - 1) !== 4)) fail("D's water: " + live().map((f) => byte(f, N - 2) + "/" + byte(f, N - 1)));
+console.log("D put the rack under the water, DEEP, on all four");
 
 tap(B, 13, 300);                                            // B: REC, a few of the geode's parts by hand, REC
-until("REC did not reach everyone", () => live().every((f) => byte(f, N - 1) === 1), 3000);
+until("REC did not reach everyone", () => live().every((f) => byte(f, N - 3) === 1), 3000);   // (the room's row: ..., REC, THE WATER, what is wet)
 for (const k of [5, 6, 7, 8, 9]) key(B, R_LOW[k], 250);
 run(2500);
 tap(B, 13, 300);

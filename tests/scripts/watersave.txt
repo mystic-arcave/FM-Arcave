@@ -1,0 +1,39 @@
+# THE WATER at the pool (O28 stage 2): ENV opens the pool; FX held, KNOB 3 to DEEP, the rack's first key puts its stone
+# under; SAVE; WATERSAVE=1 takes the room into the save and out again at 5 s (Rock back on the floor); ENV, the menu's ROOM AS
+# NEW; at 9 s as it is
+1500 btn 4
+2400 btndown 2
+2500 enc 4 9
+2700 shot
+2800 keys 0x4000
+2900 keys 0
+3000 shot
+3100 btnup 2
+3400 btn 9
+5500 btn 4
+6000 btn 6
+6050 enc 0 1
+6090 enc 0 1
+6130 enc 0 1
+6170 enc 0 1
+6210 enc 0 1
+6250 enc 0 1
+6290 enc 0 1
+6330 enc 0 1
+6370 enc 0 1
+6410 enc 0 1
+6450 enc 0 1
+6490 enc 0 1
+6530 enc 0 1
+6570 enc 0 1
+6610 enc 0 1
+6650 enc 0 1
+6690 enc 0 1
+6730 enc 0 1
+6770 enc 0 1
+6810 enc 0 1
+6850 enc 0 1
+6890 enc 0 1
+7000 btn 12
+7400 shot
+10000 end

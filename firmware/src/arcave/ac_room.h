@@ -138,6 +138,8 @@ static struct {
     uint8_t on, focus, edit, menu, mrow, scale, root, bars, rec, quant, etime, efb, bpm, loop_off, tut, dirty;   /* tut: a lesson is on, of instrument tut - 1: only it is heard */
     uint8_t scv[SCR_N], sc_mask;                 /* the scatter's conditions; which kinds it may use (bit = kind) */
     uint8_t held_used;                           /* a knob was turned while a button was held: its tap does nothing */
+    uint8_t water, wet;                          /* (O28 stage 2) THE WATER: the pool's EFFECT (EF_..., 0 STILL); the instruments
+                                                    whose stones are under it, a bit each */
     int32_t acc, sub;                            /* ms not yet stepped; ms into this frame's stepping (a sound's delay) */
     uint32_t tq8, ptq8;                          /* the clock at this step and the one before (ticks Q8) */
     uint32_t t;                                  /* ms in the room */
@@ -199,7 +201,7 @@ static void rm_say_n(const char *a, int32_t v)
 
 /* ---------------------------------------------------------------- the sounds
  * One voice of the room's: the instrument's strip of the mixer and its ENV go onto every note of it. */
-static struct { int32_t vol, pan, send, rs, drv, att, len, bend, bright, flt, sus, rel; uint32_t delay; } rc;
+static struct { int32_t vol, pan, send, rs, drv, att, len, bend, bright, flt, sus, rel, wet; uint32_t delay; } rc;
 /* held sounds (2026-11-29, MI_API 3): a loaded instrument's a->hold, and the loop's held hits. Each is up to RHO_HN notes
    of the synth's (its a->vo), let go together: by a->let (end 0: a key's), or at end (fm1_ms: the loop's) */
 #define RHO_N 16
@@ -255,6 +257,7 @@ static void rvo(int32_t note, uint32_t delay, int32_t dur, int wave, int32_t vol
     rc.flt = 0;
     vol = (vol * rc.vol) >> 8;
     if (vol < 30) { sy_x.fmode = 0; sy_x.gl = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm); rc.sus = 160; rc.rel = 300; return; }
+    if (rc.wet) sfx_bus();                       /* (O28 stage 2) its stone under the water: through the pool's EFFECT */
     if (rhold_cur && rc.sus > 0 && rhold_cur->n < RHO_HN && rhold_osc() < RHO_OSC) {   /* a held sound: it stays at its sustain until let go */
         uint32_t h = sfx_hold_fx(note, rc.delay + delay, (uint32_t)wave, (uint32_t)imin(vol, 30000), (uint32_t)(att + rc.att), (uint32_t)imax(20, dur * rc.len >> 8),
                                  (uint32_t)rc.sus, (uint32_t)imax(20, rc.rel * rc.len >> 8), (uint32_t)rc.send, det, iclamp(pan + rc.pan, -84, 84), BEND[rc.bend], (uint32_t)rc.rs, (uint32_t)rc.drv);
@@ -278,13 +281,14 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
     rc.vol = (96 + vel * 160 / 255) * rm_lvl_eff(inst) / 12 * rset.vol / 8 * rm_gain / 256;
     rc.pan = rm_pan_eff(inst); rc.send = imin(255, rmx[inst].echo * 30); rc.rs = imin(255, rmx[inst].rev * 30); rc.drv = rmx[inst].drv;
     rc.att = ATT[r->env[0]]; rc.len = LEN[r->env[1]]; rc.bend = r->env[2]; rc.bright = (r->env[3] - 4) * 6 + (rmx[inst].tone - 8) * 5;
-    rc.delay = delay; rc.flt = 0; rc.sus = 160; rc.rel = 300;
+    rc.delay = delay; rc.flt = 0; rc.sus = 160; rc.rel = 300; rc.wet = rm.water && (rm.wet >> inst & 1u) && !rm_own;   /* (not from the tunnel: the song has the EFFECT there) */
+    if (rc.wet && rm.water == EF_PINGPONG) rc.send = imax(rc.send, 120);   /* (DRIPS is the echo side to side: a wet note always sends to it) */
     rm.pulse[inst] = imax(rm.pulse[inst], vel);
 #ifdef DINGHY_HOST
     rm_heard++;
 #endif
     if (mi_on(inst)) mi_voice(inst, kind, deg, vel, size, qual); else rm_std(inst, kind, deg, vel, size, qual);
-    sy_x.fmode = 0; sy_x.gl = 0;
+    sy_x.fmode = 0; sy_x.gl = 0; rc.wet = 0;
 }
 /* (2026-11-29, O28 stage 1) the firmware's own instruments' voices remade with the new waves, one instrument at a
    time: TONE is what happened (how hard the thing was met). 1: done; 0: the kind sounds as before (rm_std) */

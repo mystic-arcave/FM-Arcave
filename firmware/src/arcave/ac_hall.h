@@ -92,12 +92,24 @@ static int32_t rm_pan_eff(int inst)
     }
     return iclamp(p, -80, 80);
 }
+/* (O28 stage 2) THE WATER's fourteen: the pool's name for each of the synth's EFFECTs, in their order (EF_...). Not
+   translated, as the song's EFFECT names are not */
+static const char *const WATER_NAME[EF_N] = {"STILL", "EDDY", "RIPPLES", "CURRENT", "DRIPS", "SILT", "GRAVEL", "TIDE", "SWELL",
+                                             "DEEP", "GLASS", "MIST", "SPRAY", "WHIRLPOOL"};
 static void room_echo_set(void)
 {
     static const uint8_t ST[4] = {2, 3, 4, 6};   /* sixteenths */
     uint32_t n = 60000u / (uint32_t)imax(40, rm.bpm) * ST[rm.etime & 3u] / 4u * 2205u / 100u;
     sy_echo_len = n > SY_DLN ? SY_DLN : n < 400u ? 400u : n;
     sy_echo_fb = 40 + rm.efb * 24;
+    {   /* (O28 stage 2) THE WATER: the pool's EFFECT, at its whole level, the second chamber never; DEEP and MIST ring the
+           room's reverb long, as the song's do (take_bus) */
+        uint32_t w = rm.water % EF_N;
+        if (w == EF_REPEAT && sy_echo_len > SY_DLN / 2u) sy_echo_len = SY_DLN / 2u;   /* (WHIRLPOOL catches in the echo's second
+                                                    half: the echo kept within the first, as take_bus keeps it) */
+        sy_efx2 = EF_NONE; sy_efx_lvl = 8; sy_efx = (uint8_t)w;
+        sy_rv_fb = w == EF_VAST ? 242 : w == EF_SHIMMER ? 236 : 214; sy_rv_hold = w == EF_VAST ? 20000 : w == EF_SHIMMER ? 16000 : 4200;
+    }
 }
 /* what stands in the room's four places: the firmware's own instrument, or the one loaded into the place's slot
  * (ac_slots.h, ac_mirun.h). Its short names, for where there is little room */
@@ -141,7 +153,7 @@ static int rn_follows(void);
 static void rset_pack(uint8_t *m)
 {
     m[8] = (uint8_t)(rset.rock | rset.metro << 2 | rset.countin << 4 | rset.silent << 5 | rset.nolesson << 6 | rset.uioff << 7);
-    m[9] = rset.vol; m[10] = (uint8_t)(rset.alone | rset.mine << 1); m[11] = 0;
+    m[9] = rset.vol; m[10] = (uint8_t)(rset.alone | rset.mine << 1);   /* (m[11]: THE WATER, the room's own: room_pack) */
 }
 static void rset_defaults(void) { int i; for (i = 0; i < (int)sizeof rset; i++) ((uint8_t *)&rset)[i] = 0; rset.vol = 8; }
 static void rset_unpack(const uint8_t *m)
@@ -163,6 +175,7 @@ static void room_pack(void)
     for (i = 0; i < SCR_N; i++) s->scv[i] = rm.scv[i];
     for (i = 0; i < 12; i++) s->mixer[i] = ((const uint8_t *)&mx)[i];
     rset_pack(s->mixer);
+    s->mixer[11] = (uint8_t)(rm.water | rm.wet << 4);   /* (O28 stage 2: THE WATER and what is wet, in the byte its stop never used) */
     for (i = 0; i < RI_N; i++) { for (k = 0; k < 8; k++) s->strip[i][k] = ((const uint8_t *)&rmx[i])[k]; s->inst[i] = ri[i]; }
     s->loop_n = rm.loop_n;
     for (i = 0; i < RL_N; i++) s->loop[i] = rm.loop[i];
@@ -183,6 +196,7 @@ static void room_unpack(void)                    /* a saved room back into the r
     rm.etime = s->etime & 3u; rm.efb = (uint8_t)imin(s->efb, 8); rm.bpm = (uint8_t)iclamp(s->bpm, 50, 200); rm.sc_mask = s->sc_mask;
     for (i = 0; i < SCR_N; i++) rm.scv[i] = (uint8_t)imin(s->scv[i], SCR_MAX[i]);
     for (i = 0; i < 12; i++) ((uint8_t *)&mx)[i] = s->mixer[i];
+    rm.water = (uint8_t)((s->mixer[11] & 15u) % EF_N); rm.wet = s->mixer[11] >> 4;
     mx.rsv = 0; mx.stir = (uint8_t)imin(mx.stir, 8); mx.stir_rate &= 3u; mx.dive_every &= 3u; mx.dive_max = (uint8_t)imin(mx.dive_max, 2); mx.sel &= 3u; mx.menu = 0; mx.row = 0; mx.dive_mask = 0; mx.all_stop = 0;
     for (i = 0; i < RI_N; i++) {
         const rdesc_t *d = RD[i];
@@ -275,6 +289,16 @@ static void mix_all(void)                        /* PLAY: everything stops, or s
 static void mix_keymap(int32_t x0, int32_t y, int32_t cw, int32_t ch, int32_t gap)
 {
     int g, k;
+    if (RHELD(BTN_FX)) {                         /* (O28 stage 2) FX held: each stone WET or DRY, its first key turns it */
+        for (g = 0; g < RI_N; g++) {
+            int32_t x = x0 + g * (4 * cw + gap), wet = rm.wet >> g & 1u;
+            col_t c = ri_col(g);
+            if (wet) grect(x, y, 4 * cw - 1, ch, c); else gbox(x, y, 4 * cw - 1, ch, c);
+            gtextc(x + 2 * cw, y + ch / 2 - 2, wet ? "WET" : "DRY", wet ? th->bg : c, 1);
+            TCH_AT(x, y, 4 * cw - 1, ch, TCH_KEY, (uint32_t)R_LOW[g * 4] | TCHK_ONLY);
+        }
+        return;
+    }
     for (g = 0; g < RI_N; g++) for (k = 0; k < 4; k++) {
         int32_t x = x0 + g * (4 * cw + gap) + k * cw, cx = x + (cw - 1) / 2, cy = y + ch / 2;
         int on = k == 0 ? rmx[g].mute : k == 1 ? rmx[g].solo : k == 2 ? !ri[g].run : 0;
@@ -487,7 +511,18 @@ static int mix_tick(int32_t dt)
     if (BHELD(BTN_LFO)) { if (kn[0]) { mx.stir = (uint8_t)iclamp(mx.stir + kn[0], 0, 8); mx.stir_on = 1; } if (kn[1]) mx.stir_rate = (uint8_t)iclamp(mx.stir_rate + kn[1], 0, 3); if (any) rm.held_used = 1; }
     else if (BHELD(BTN_ARP)) { if (kn[0]) { mx.dive_every = (uint8_t)iclamp(mx.dive_every + kn[0], 0, 3); mx.dive_on = 1; } if (kn[1]) mx.dive_max = (uint8_t)iclamp(mx.dive_max + kn[1], 0, 2); if (any) rm.held_used = 1; }
     else if (BHELD(BTN_SEQ)) { if (kn[0]) mx_bars_step(kn[0] > 0 ? 1 : -1); if (kn[1]) rm.quant = (uint8_t)iclamp(rm.quant + kn[1], 0, 2); if (any) rm.held_used = 1; }
-    else if (BHELD(BTN_FX)) { if (kn[0]) rm.etime = (uint8_t)iclamp(rm.etime + kn[0], 0, 3); if (kn[1]) rm.efb = (uint8_t)iclamp(rm.efb + kn[1], 0, 8); if (any) { rm.held_used = 1; room_echo_set(); } }
+    else if (BHELD(BTN_FX)) {
+        if (kn[0]) rm.etime = (uint8_t)iclamp(rm.etime + kn[0], 0, 3); if (kn[1]) rm.efb = (uint8_t)iclamp(rm.efb + kn[1], 0, 8);
+        if (kn[2]) { rm.water = (uint8_t)iclamp(rm.water + kn[2], 0, EF_N - 1); rm_say("THE WATER", WATER_NAME[rm.water]); }   /* (O28 stage 2) */
+        for (i = 0; i < RI_N; i++) if (in.kdown >> R_LOW[i * 4] & 1u) {   /* the first key of a stone's four: under, or up */
+            rm.wet ^= (uint8_t)(1u << i); rm.held_used = 1; mx.sel = (uint8_t)i; rm_say(RD[i]->name, rm.wet >> i & 1u ? "UNDER THE WATER" : "OUT OF THE WATER");
+            snd_ui(rm.wet >> i & 1u ? 72 : 84); in.kdown &= ~(1u << R_LOW[i * 4]);
+#ifdef DINGHY_HOST
+            printf("%6u ms  water: %s %s, the water %s\n", fm1_ms, RD[i]->name, rm.wet >> i & 1u ? "wet" : "dry", WATER_NAME[rm.water]);
+#endif
+        }
+        if (any) { rm.held_used = 1; room_echo_set(); }
+    }
     else if (BHELD(BTN_ENV)) { for (i = 0; i < 4; i++) if (kn[i]) rmx[i].tone = (uint8_t)iclamp(rmx[i].tone + kn[i], 0, 8); if (any) rm.held_used = 1; }
     else if (BHELD(BTN_SEL)) { if (kn[0]) { rm.root = (uint8_t)((rm.root + 12 + (kn[0] > 0 ? 1 : 11)) % 12); rm.held_used = 1; rm_say("ROOT", NOTE_NAME[rm.root]); } }
     else {
@@ -523,7 +558,7 @@ static void mix_stone_xy(int i, int32_t *x, int32_t *y)
 static void mix_draw(void)
 {
     if (mx.arr) { arr_draw(); return; }
-    static const char *const FXN[4] = {"ECHO TIME", "ECHO LASTS", 0, 0}, *const LFN[4] = {"HOW FAR", "HOW SLOW", 0, 0}, *const ARN[4] = {"HOW OFTEN", "AT ONCE", 0, 0}, *const SQN[4] = {"LOOP BARS", "SIEVE", 0, 0};
+    static const char *const FXN[4] = {"ECHO TIME", "ECHO LASTS", "THE WATER", 0}, *const LFN[4] = {"HOW FAR", "HOW SLOW", 0, 0}, *const ARN[4] = {"HOW OFTEN", "AT ONCE", 0, 0}, *const SQN[4] = {"LOOP BARS", "SIEVE", 0, 0};
     const char *n[4], *w[4] = {0, 0, 0, 0}, *hint = 0;
     int32_t v[4], m[4], i, k;
     gclear(th->bg);
@@ -532,17 +567,26 @@ static void mix_draw(void)
     garc(120, 104, 112, 84, 0, 65536, th->rim, 1);
     for (k = 1; k < 4; k++) { galpha(40); garc(120, 104, 112 - k * 26, 84 - k * 20, 0, 65536, th->mute, 0); }
     galpha(256);
-    gtextc(120, 22, "QUIET", th->mute, 1); gtextc(120, 178, "LOUD", th->mute, 1); gtext(12, 101, "L", th->mute, 1); gtextr(228, 101, "R", th->mute, 1);
+    gtextc(120, 22, "QUIET", th->mute, 1); gtextc(120, 178, "LOUD", th->mute, 1);
+    if (rm.water) { gtext(6, 178, WATER_NAME[rm.water], rm.wet ? th->caps[4] : th->mute, 1); TCH_AT(3, 175, gtextw(WATER_NAME[rm.water], 1) + 6, 10, TCH_BTN, BTN_FX); }   /* (O28 stage 2: THE WATER, FX) */ gtext(12, 101, "L", th->mute, 1); gtextr(228, 101, "R", th->mute, 1);
     if (mx.stir_on && mx.stir) for (k = 0; k < 6; k++) {   /* the current: marks going round */
         static const uint16_t PER[4] = {384, 768, 1536, 3072};
         uint32_t per = PER[mx.stir_rate & 3u];
         int32_t a = (int32_t)(((rm.tq8 >> 4) % (per * 16u)) * 4096u / per) + k * 10923;
         galpha(120); gline(120 + ((96 * icos(a)) >> 14), 104 + ((72 * isin(a)) >> 14), 120 + ((96 * icos(a + 1500)) >> 14), 104 + ((72 * isin(a + 1500)) >> 14), th->pad); galpha(256);
     }
+    if (rm.water) for (k = 0; k < 3 + rm.water % 4; k++) {   /* (O28 stage 2) THE WATER: its surface moving as its state says */
+        int32_t a = (int32_t)(rm.t * (4u + rm.water * 2u)) + k * 14000, rx = 30 + k * 13 + rm.water * 2, ry = 22 + k * 10;
+        galpha(50 + rm.water * 4); garc(120 + ((rx / 4 * icos(a)) >> 14), 104 + ((ry / 4 * isin(a * (1 + rm.water % 3))) >> 14), rx, ry, a & 65535, (a & 65535) + 9000 + rm.water * 900, th->caps[4], 0); galpha(256);
+    }
     for (i = 0; i < RI_N; i++) {
         int32_t x, y, r = 9, under = (mx.dive_on && (mx.dive_mask >> i & 1u)) || rmx[i].mute;
         col_t c = ri_col(i);
         mix_stone_xy(i, &x, &y);
+        if (rm.wet >> i & 1u) {                  /* (O28 stage 2) under the water: a ring of it round the stone, moving as the water does */
+            int32_t a = (int32_t)(rm.t * (6u + rm.water * 3u)) + i * 9000;
+            galpha(rm.water ? 150 : 70); garc(x, y + 2, 13 + ((2 * isin(a)) >> 14), 5, 0, 65536, th->caps[4], 1); galpha(256);
+        }
         if (mx.ripple[i] < 900 && !under) { galpha(256 - mx.ripple[i] * 256 / 900); garc(x, y, 10 + mx.ripple[i] / 30, 7 + mx.ripple[i] / 44, 0, 65536, c, 0); galpha(256); }
         galpha(under ? 70 : 256);
         gellf(x, y + 3, r + 2, 4, th->bg, 0);
@@ -602,7 +646,7 @@ static void mix_draw(void)
         if (RHELD(BTN_LFO)) { for (i = 0; i < 4; i++) n[i] = LFN[i]; v[0] = mx.stir; m[0] = 8; v[1] = mx.stir_rate; m[1] = 3; w[1] = MX_BARS[mx.stir_rate & 3u]; hint = "LFO: THE CURRENT"; }
         else if (RHELD(BTN_ARP)) { for (i = 0; i < 4; i++) n[i] = ARN[i]; v[0] = mx.dive_every; m[0] = 3; w[0] = MX_BARS[mx.dive_every & 3u]; v[1] = mx.dive_max + 1; m[1] = 3; hint = "ARP: DIVES"; }
         else if (RHELD(BTN_SEQ)) { for (i = 0; i < 4; i++) n[i] = SQN[i]; v[0] = rm.bars; m[0] = 8; w[0] = MX_BARS[rm.bars == 1 ? 0 : rm.bars == 2 ? 1 : rm.bars == 8 ? 3 : 2]; v[1] = rm.quant; m[1] = 2; w[1] = MX_SIEVE[rm.quant % 3u]; hint = "SEQ: THE LOOP"; }
-        else if (RHELD(BTN_FX)) { for (i = 0; i < 4; i++) n[i] = FXN[i]; v[0] = rm.etime; m[0] = 3; w[0] = MX_ET[rm.etime & 3u]; v[1] = rm.efb; m[1] = 8; hint = "FX: THE ECHO"; }
+        else if (RHELD(BTN_FX)) { for (i = 0; i < 4; i++) n[i] = FXN[i]; v[0] = rm.etime; m[0] = 3; w[0] = MX_ET[rm.etime & 3u]; v[1] = rm.efb; m[1] = 8; v[2] = rm.water; m[2] = EF_N - 1; w[2] = WATER_NAME[rm.water]; hint = "FX: ECHO, WATER  KEY: WET OR DRY"; }
         else if (RHELD(BTN_ENV)) { for (i = 0; i < 4; i++) { v[i] = rmx[i].tone; m[i] = 8; } hint = "ENV: THE TONE OF EACH"; }
     }
     {
@@ -710,6 +754,7 @@ static void rq_draw(int32_t y)
         TCH_AT(x + 4, ry, 68, 23, TCH_BTN, g == 0 ? BTN_FX : g == 1 ? BTN_SEL : g == 2 ? BTN_LFO : BTN_EDIT);
         TCH_AT(x + 72, ry, 90, 23, TCH_ENC, TCHE(ENC_KNOB1 + g, 5, 0));
         gtextr(x + w - 10, ry + 7, st, heard ? th->text : th->mute, 2);
+        if (rm.water && (rm.wet >> g & 1u)) gtext(x + 130, ry + 9, "WET", cc, 1);   /* (O28 stage 2) under THE WATER */
     }
     mix_keymap(x + 5, y + 128, 13, 12, 4);
     gtext(x + 7, y + 146, "FOUR KEYS EACH: MUTE  SOLO  STOP  WIPE", th->text, 1);
@@ -821,7 +866,11 @@ static void room_enter(void)
     rn_enter();
     sfx(57, 0, 900, W_SINE, 2400, 60, 200); sfx(64, 120, 900, W_SINE, 2000, 60, 200); sfx(72, 260, 1400, W_SINE, 2000, 60, 220);
 }
-static void room_leave(void) { rm_keys_up(0); rm_let_keys(); rn_leave(); sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_x.fmode = 0; sy_x.gl = 0; }
+static void room_leave(void)
+{
+    rm_keys_up(0); rm_let_keys(); rn_leave(); sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_x.fmode = 0; sy_x.gl = 0;
+    sy_efx = EF_NONE; sy_efx_lvl = 8; sy_rv_fb = 214; sy_rv_hold = 4200;   /* (O28 stage 2: the water stays in the room) */
+}
 static void room_back(void) { rm.focus = RI_WALK; rm.edit = 0; rm.menu = 0; mx.menu = 0; rh.zoom = 260; rh.closing = 1; }   /* out of an instrument, to the room */
 /* what stands in a place of the room was changed (the site's MACHINES page: ac_slots.h mb_cmd). The room as it is
    goes into the save under the names of what stood there, and comes out again for what stands there now */
@@ -917,6 +966,9 @@ static void rv_test(void)
     }
 }
 #endif
+#ifdef DINGHY_HOST
+static void rm_load_test(void);                  /* (ac_adv.h, ROOMLOAD: the room's sound load under each water) */
+#endif
 /* returns -1 when Rock goes back out of the door */
 static int room_tick(int32_t dt)
 {
@@ -928,6 +980,38 @@ static int room_tick(int32_t dt)
     rm_frame(dt);
 #ifdef AC_TEST_RVOICE
     rv_test();
+#endif
+#ifdef DINGHY_HOST
+    { static uint8_t lt; if (!lt && rm.t > 3000u && getenv("ROOMLOAD")) { lt = 1; rm_load_test(); } }
+    if (getenv("WATERSAVE")) {                   /* (tests: watersave.txt) the room into the save and out again; then as it is */
+        static uint8_t ws;
+        if (ws < 2 && fm1_ms > (ws ? 9000u : 5000u)) {   /* (fm1_ms: room_unpack starts rm.t again) */
+            if (!ws) { room_pack(); room_unpack(); room_echo_set(); }
+            printf("%6u ms  water save: %s: %s, wet %u, the synth's EFFECT %u\n", fm1_ms, ws ? "now" : "out of the save again", WATER_NAME[rm.water], (unsigned)rm.wet, (unsigned)sy_efx);
+            ws++;
+        }
+    }
+    if (getenv("WATER")) {                       /* (tests/water_test.sh, O28 stage 2) the room still, and from 8 s MUSHROOM RACK's stone under
+                                                    THE WATER (WATER=n), THE GEODE's dry; WATERPASS=wet: only the rack plays, a
+                                                    note every 250 ms for 6 s; =dry: only the geode */
+        static int32_t wt = -1;
+        int wetp = getenv("WATERPASS") && getenv("WATERPASS")[0] == 'w';
+        if (wt == -1) {                          /* (at once: the room still, so its echo and reverb are empty by 8 s) */
+            wt = -2; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rm.loop_n = 0; rset.rock = 2; rset.metro = 0;
+            for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); }
+        }
+        if (wt == -2 && rm.t > 8000u) {
+            wt = 0;
+            if (getenv("WATERPASS")[0] == '0') { rmx[RI_GEODE].echo = 0; rmx[RI_GEODE].rev = 0; }   /* (=0: the dry one without echo or reverb) */
+            rm.water = (uint8_t)(atoi(getenv("WATER")) % EF_N); rm.wet = 1u << RI_RACK; room_echo_set();
+            printf("%6u ms  water test: %s, the rack wet, the geode dry; playing: the %s one\n", fm1_ms, WATER_NAME[rm.water], wetp ? "wet" : "dry");
+        } else if (wt >= 0 && wt < 6000) {
+            if (wt % 250 == 0) {
+                if (wetp) rm_voice(RI_RACK, SK_ACID, (wt / 250) % 7, 180, 3, 3, 0); else rm_voice(RI_GEODE, SK_CRYSTAL, (wt / 250) % 7, 180, 3, 3, 0);
+            }
+            wt += dt;
+        }
+    }
 #endif
     if (rsm.on) { rsm_tick(); return 0; }        /* its settings: the room plays on under them */
     if (rq.on) return 0;                         /* the quick mix has the keys and the knobs (rq_tick) */
