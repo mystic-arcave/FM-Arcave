@@ -168,7 +168,8 @@ lines, REC records onto the room's loop, SAVE keeps the whole room, HOME goes ba
   the volume, whether the instruments play when Rock comes in, the lessons, playing together, and I HEAR.
 - **HOME: ALL FOUR**, from anywhere in the room: the screen in four boxes, each an instrument's own picture at half
   size, moving as it plays, each as bright and coloured as it is loud, a thin bar for where it sits left to right; the pool's dish in the middle. SELECT chooses a
-  box or the dish, and KNOB 1-4 then do what they do with that one open. HOME again: the room.
+  box or the dish, and KNOB 1-4 then do what they do with that one open. A tap on PLAY starts or stops the chosen
+  one as PLAY is let go; PLAY held opens it full screen (the dish: THE POOL). HOME again: the room.
 - **HOME held: HOW IT WORKS**, the lessons by topic: each instrument's own, and what LFO, ENV, FX, ARP, SEL, the
   presets, REC and the quick mix do. This is the way to the lessons (with LESSONS turned on in the room's settings,
   the first opening of an instrument plays its whole lesson too).

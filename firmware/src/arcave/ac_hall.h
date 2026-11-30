@@ -75,8 +75,9 @@ static uint8_t room_seen;                        /* bit i: instrument i's lesson
 /* ALL FOUR, the four-way view (2026-11-30, Ben: HOME once anywhere in the room): the screen in four boxes, an instrument
    each, the pool's dish in the middle; sel: the place chosen, a station 0-4 (RH_ST's order: ROOTS, THE GEODE, THE POOL,
    MUSHROOM RACK, CRYSTAL SEAM); lv: each one's loudness as heard, smoothed (0..256); pn: where it is heard, left -256
-   .. right 256; hint: ms the foot's hint still shows */
-static struct { uint8_t on, sel; int32_t lv[RI_N], pn[RI_N], raw[RI_N], hint; } fw;
+   .. right 256; hint: ms the foot's hint still shows; pd, pt: PLAY down and held how long (a tap acts as it is let go,
+   held RHOME_MS the chosen one opens full screen: Ben 2026-12-01) */
+static struct { uint8_t on, sel, pd; int32_t lv[RI_N], pn[RI_N], raw[RI_N], hint, pt; } fw;
 
 static int32_t rm_lvl_eff(int inst)
 {
@@ -1060,7 +1061,7 @@ static void fw_open(int from)
     int k, best = 0;
     for (k = 1; k < 5; k++) if (iabs((rh.x >> 8) - RH_ST[k]) < iabs((rh.x >> 8) - RH_ST[best])) best = k;
     if (from < RI_N || from == RI_MIX) { if (rm.edit && from < RI_N) ri[from].run = 1; best = fw_st_of(from); }
-    fw.on = 1; fw.sel = (uint8_t)best; fw.hint = 4000;
+    fw.on = 1; fw.sel = (uint8_t)best; fw.hint = 4000; fw.pd = 0;
     rm.focus = RI_WALK; rm.edit = 0; rm.menu = 0; mx.menu = 0; mx.arr = 0; rhome.down = 0; rm_turned_t = 0; rm.note_t = 0;
     rh.zoom = 0; rh.closing = 0; rh.want = 0;
     snd_ui(79);
@@ -1098,6 +1099,29 @@ static void fw_tick(int32_t dt)
 #ifdef DINGHY_HOST
         printf("%6u ms  ALL FOUR: SELECT, %s\n", fm1_ms, who == RI_MIX ? "THE POOL" : RD[who]->name);
 #endif
+    }
+    {   /* PLAY (Ben 2026-12-01): "long pressing play zooms into the full screen view of what ever instrument is selected"
+           (THE POOL too); so a tap starts or stops the chosen one as PLAY is let go, never as it goes down, and a hold
+           never also starts or stops it */
+        int tap = 0;
+        if (BDOWN(BTN_PLAY)) { fw.pd = 1; fw.pt = 0; }
+        in.bdown &= ~(1u << BTN_PLAY);
+        if (fw.pd) {
+            if (!BHELD(BTN_PLAY)) { fw.pd = 0; tap = 1; }
+            else if ((fw.pt += dt) >= RHOME_MS) {
+                fw.pd = 0;
+                if (!rn_free(st + 1)) { banner_show(rn_who(st + 1), "IS PLAYING IT", 0); snd_ui(55); }   /* (as in the room) */
+                else {                            /* as its button from the room: Rock by it, the picture goes in on it */
+                    fw.on = 0; rh.x = Q8(RH_ST[st]); rh.vx = 0; rh.camx = iclamp(rh.x - Q8(120), 0, Q8(RH_W - 240)); rh.near = (uint8_t)(st + 1);
+#ifdef DINGHY_HOST
+                    printf("%6u ms  ALL FOUR: PLAY held, %s full screen\n", fm1_ms, who == RI_MIX ? "THE POOL" : RD[who]->name);
+#endif
+                    room_open(st + 1);
+                    return;
+                }
+            }
+        }
+        if (tap) in.bdown |= 1u << BTN_PLAY;
     }
 #ifdef DINGHY_HOST
     {   /* (tests: each one's loudness, as the boxes show it, twice a second) */
@@ -1197,10 +1221,16 @@ static void fw_draw(void)
             else gtext(4, RSTRIP_Y + 2, hint ? hint : TR(T_FW_ROOM), th->mute, 1);
         } else if (rn_free(fw.sel + 1)) { rm_in_fw = 1; ri_strip(who); rm_in_fw = 0; }
         ghl(0, AC_W, RSTRIP_Y - 1, th->mute);
-    } else if (fw.hint > 0) {                     /* opened: what SELECT and HOME do, for a few seconds */
-        int32_t w = gtextw(TR(T_FW_FOOT), 1) + 12;
-        galpha(imin(256, fw.hint / 2)); grect(120 - w / 2, 214, w, 14, th->panel); gbox(120 - w / 2, 214, w, 14, th->pad);
-        gtextc(120, 217, TR(T_FW_FOOT), th->text, 1); galpha(256);
+    } else if (fw.hint > 0) {                     /* opened: what SELECT, PLAY held and HOME do, for a few seconds */
+        int32_t w = imax(gtextw(TR(T_FW_FOOT), 1), gtextw(TR(T_FW_PLAY), 1)) + 12;
+        galpha(imin(256, fw.hint / 2)); grect(120 - w / 2, 205, w, 23, th->panel); gbox(120 - w / 2, 205, w, 23, th->pad);
+        gtextc(120, 208, TR(T_FW_PLAY), th->text, 1); gtextc(120, 217, TR(T_FW_FOOT), th->text, 1); galpha(256);
+    }
+    if (fw.pd && fw.pt > 150) {                   /* PLAY held: how long still, and what for (as HOME held shows it) */
+        int32_t w = gtextw(TR(T_FW_PLAY), 1) + 12, x = 120 - w / 2;
+        grect(x, 14, w, 16, th->panel); gbox(x, 14, w, 16, th->pad);
+        gtextc(120, 17, TR(T_FW_PLAY), th->text, 1);
+        grect(x + 3, 25, (w - 6) * imin(fw.pt, RHOME_MS) / RHOME_MS, 2, th->pad);
     }
     (void)tm;
 }

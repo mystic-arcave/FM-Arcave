@@ -98,6 +98,8 @@ enum {
     T_AV_HC1T, T_AV_HC1, T_AV_HC2T, T_AV_HC2, T_AV_HC3T, T_AV_HC3, T_AV_HC4T, T_AV_HC4, T_AV_HCFOOT,
     /* (2026-11-30) the music room's four-way view, ALL FOUR (ac_hall.h fw_) */
     T_FW_HOME, T_FW_ROOM, T_FW_FOOT,
+    /* (2026-12-01) ALL FOUR: PLAY held opens the chosen one full screen */
+    T_FW_PLAY,
     T_N
 };
 
@@ -681,5 +683,6 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_FW_HOME] = "HOME: ALL FOUR",
     [T_FW_ROOM] = "HOME: ROOM",
     [T_FW_FOOT] = "SELECT: CHOOSE  HOME: ROOM",
+    [T_FW_PLAY] = "HOLD PLAY: FULL SCREEN",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */
