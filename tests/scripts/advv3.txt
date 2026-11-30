@@ -1,0 +1,13 @@
+# (F8 stage 3, tests/adv_voice_level.py) track 1 (HOLLOW), one note: VOICE's MOVE TREMOLO, HOW MUCH 8, played from 6 s
+300 keys 1
+440 keys 0
+600 enc 0 -1
+800 btn 6
+900 enc 1 3
+1000 enc 6 2
+1100 enc 1 1
+1200 enc 6 8
+1500 btn 8
+6000 btn 12
+8000 btn 12
+8500 end

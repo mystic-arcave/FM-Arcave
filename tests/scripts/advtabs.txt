@@ -1,0 +1,58 @@
+# the advanced dish, empty (F8 stage 3): EDIT: VOICE for track 1, PRESETS: its SOUND CLANG; OCTAVE -1; OCT+: track 2,
+# MOVE TREMOLO; SELECT: MIX, ALGORITHM track 3, PRESETS MUTED, ALONE, KNOB 1-4 its LEVEL, PAN, ECHO, REVERB, PRESETS
+# PLAYS; HOME, track 2: a note, SEL held and its key: MUTED; ALGORITHM to the KIT, EDIT: THE KIT, PRESETS: MACHINE (unchanged: loaded at once); HOME; OPEN on step 0,
+# CLOSED on step 1, PLAY: CLOSED stops OPEN; THE KIT: CLOSED's PAN changed, PRESETS on KIT asks (HOME: keeps it), asks
+# again (PLAY: SMALL STONES), back to MACHINE, its PAN changed again; HOME, HOME asks, PLAY keeps the song
+500 btn 6
+600 enc 6 1
+700 enc 1 2
+800 enc 6 -1
+900 btn 1
+1000 enc 1 1
+1100 enc 6 2
+1150 shot
+1200 enc 0 1
+1300 enc 1 1
+1400 enc 6 1
+1500 enc 6 1
+1600 enc 2 -2
+1700 enc 3 3
+1800 enc 4 1
+1900 enc 5 2
+1950 shot
+2000 enc 6 1
+2100 btn 8
+2150 enc 1 -1
+2200 keys 1
+2340 keys 0
+2400 btndown 3
+2450 keys 16
+2550 keys 0
+2600 btnup 3
+2700 enc 1 -2
+2800 btn 6
+2900 enc 6 4
+2950 shot
+3000 btn 8
+3100 keys 128
+3240 keys 0
+3300 keys 64
+3440 keys 0
+3500 btn 12
+5000 btn 12
+5100 btn 6
+5200 enc 1 9
+5300 enc 6 -3
+5400 enc 1 -9
+5500 enc 6 1
+5600 shot
+5700 btn 8
+5800 enc 6 1
+5900 btn 12
+6000 enc 6 -1
+6100 enc 1 9
+6200 enc 6 2
+6300 btn 8
+6500 btn 8
+6800 btn 12
+7500 end

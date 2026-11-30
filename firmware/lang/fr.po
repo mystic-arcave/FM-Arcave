@@ -1578,6 +1578,231 @@ msgctxt "T_AV_HITLEN"
 msgid "A HIT HAS ITS OWN LENGTH"
 msgstr "UNE FRAPPE A SA PROPRE DURÉE"
 
+msgctxt "T_AV_VOICE"
+msgid "VOICE"
+msgstr "VOIX"
+
+msgctxt "T_AV_MIX"
+msgid "MIX"
+msgstr "MIXAGE"
+
+msgctxt "T_AV_THEKIT"
+msgid "THE KIT"
+msgstr "LE KIT"
+
+msgctxt "T_AV_SOUND"
+msgid "SOUND"
+msgstr "SON"
+
+msgctxt "T_AV_OCTAVE"
+msgid "OCTAVE"
+msgstr "OCTAVE"
+
+msgctxt "T_AV_MOVE"
+msgid "MOVE"
+msgstr "MOUVEMENT"
+
+msgctxt "T_AV_HOWMUCH"
+msgid "HOW MUCH"
+msgstr "COMBIEN"
+
+msgctxt "T_AV_ATTACK"
+msgid "ATTACK"
+msgstr "ATTAQUE"
+
+msgctxt "T_AV_RELEASE"
+msgid "RELEASE"
+msgstr "EXTINCTION"
+
+msgctxt "T_AV_DRIVE"
+msgid "DRIVE"
+msgstr "SATURATION"
+
+msgctxt "T_AV_CHAMB"
+msgid "TO THE CHAMBERS"
+msgstr "VERS LES CHAMBRES"
+
+msgctxt "T_AV_MV0"
+msgid "NONE"
+msgstr "AUCUN"
+
+msgctxt "T_AV_MV1"
+msgid "VIBRATO"
+msgstr "VIBRATO"
+
+msgctxt "T_AV_MV2"
+msgid "TREMOLO"
+msgstr "TRÉMOLO"
+
+msgctxt "T_AV_MV3"
+msgid "FILTER"
+msgstr "FILTRE"
+
+msgctxt "T_AV_MV4"
+msgid "PULSE"
+msgstr "PULSATION"
+
+msgctxt "T_AV_PAN"
+msgid "PAN"
+msgstr "PANORAMIQUE"
+
+msgctxt "T_AV_ECHO"
+msgid "ECHO"
+msgstr "ÉCHO"
+
+msgctxt "T_AV_REVERB"
+msgid "REVERB"
+msgstr "RÉVERB"
+
+msgctxt "T_AV_ALONE"
+msgid "ALONE"
+msgstr "SEULE"
+
+msgctxt "T_AV_LEFT"
+msgid "LEFT"
+msgstr "GAUCHE"
+
+msgctxt "T_AV_RIGHT"
+msgid "RIGHT"
+msgstr "DROITE"
+
+msgctxt "T_AV_MIDDLE"
+msgid "MIDDLE"
+msgstr "MILIEU"
+
+msgctxt "T_AV_KITROW"
+msgid "KIT"
+msgstr "KIT"
+
+msgctxt "T_AV_MADEOF"
+msgid "MADE OF"
+msgstr "EN"
+
+msgctxt "T_AV_TUNE"
+msgid "TUNE"
+msgstr "ACCORD"
+
+msgctxt "T_AV_FALL"
+msgid "FALL"
+msgstr "CHUTE"
+
+msgctxt "T_AV_FALLSP"
+msgid "HOW FAST IT FALLS"
+msgstr "VITESSE DE LA CHUTE"
+
+msgctxt "T_AV_BREATH"
+msgid "BREATH"
+msgstr "SOUFFLE"
+
+msgctxt "T_AV_STOPS"
+msgid "STOPS"
+msgstr "ARRÊTE"
+
+msgctxt "T_AV_DRY"
+msgid "STAYS DRY"
+msgstr "RESTE SEC"
+
+msgctxt "T_AV_KDRIVE"
+msgid "THE KIT'S DRIVE"
+msgstr "SATURATION DU KIT"
+
+msgctxt "T_AV_KCHAMB"
+msgid "THE KIT TO THE CHAMBERS"
+msgstr "LE KIT VERS LES CHAMBRES"
+
+msgctxt "T_AV_YES"
+msgid "YES"
+msgstr "OUI"
+
+msgctxt "T_AV_NO"
+msgid "NO"
+msgstr "NON"
+
+msgctxt "T_AV_CHANGED"
+msgid "CHANGED"
+msgstr "MODIFIÉ"
+
+msgctxt "T_AV_LOADQ"
+msgid "THE KIT WAS CHANGED. LOAD ANOTHER?"
+msgstr "LE KIT A ÉTÉ MODIFIÉ. EN CHARGER UN AUTRE ?"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_LOADYN"
+msgid "[PLAY]: LOAD IT   HOME: KEEP THIS ONE"
+msgstr "[PLAY] : LE CHARGER   HOME : GARDER CELUI-CI"
+
+msgctxt "T_AV_VFOOT"
+msgid "SELECT: TABS  ALGO: ROWS  PRESETS: VALUE"
+msgstr "SELECT : ONGLETS  ALGO : LIGNES  PRESETS : VALEUR"
+
+msgctxt "T_AV_VFOOT2"
+msgid "OCT: TRACK   HOME: BACK"
+msgstr "OCT : PISTE   HOME : RETOUR"
+
+msgctxt "T_AV_MFOOT"
+msgid "ALGO: TRACK   KNOB 1-4: THE FOUR"
+msgstr "ALGO : PISTE   KNOB 1-4 : LES QUATRE"
+
+msgctxt "T_AV_MFOOT2"
+msgid "PRESETS: PLAYS, MUTED, ALONE"
+msgstr "PRESETS : JOUE, MUETTE, SEULE"
+
+msgctxt "T_AV_KFOOT"
+msgid "A KEY PICKS THE HIT   PRESETS: VALUE"
+msgstr "UNE TOUCHE CHOISIT LA FRAPPE   PRESETS : VALEUR"
+
+msgctxt "T_AV_KFOOT2"
+msgid "KNOB 1 TUNE  2 FALL  3 LENGTH  4 TONE"
+msgstr "KNOB 1 ACCORD  2 CHUTE  3 DURÉE  4 TIMBRE"
+
+msgctxt "T_AV_TN0"
+msgid "GLASS HAS NO TONE TO TURN"
+msgstr "GLASS N'A PAS DE TIMBRE À TOURNER"
+
+msgctxt "T_AV_TN1"
+msgid "TONE: HOW BRIGHT THE BELL RINGS ON"
+msgstr "TIMBRE : L'ÉCLAT DE LA CLOCHE QUI RÉSONNE"
+
+msgctxt "T_AV_TN2"
+msgid "TONE: HOW HARD THE KEYS ARE STRUCK"
+msgstr "TIMBRE : LA FORCE DE FRAPPE DES TOUCHES"
+
+msgctxt "T_AV_TN3"
+msgid "TONE: HOW SHARP THE PLUCK STAYS"
+msgstr "TIMBRE : LE MORDANT DU PINCEMENT"
+
+msgctxt "T_AV_TN4"
+msgid "TONE: HOW FAR THE TEAR PULLS"
+msgstr "TIMBRE : JUSQU'OÙ TIRE LA DÉCHIRURE"
+
+msgctxt "T_AV_TN5"
+msgid "TONE: HOW MUCH THE HOLLOW BUZZES"
+msgstr "TIMBRE : COMBIEN LE CREUX BOURDONNE"
+
+msgctxt "T_AV_TN6"
+msgid "TONE: HOW HARSH THE CLANG IS"
+msgstr "TIMBRE : LA DURETÉ DU FRACAS"
+
+msgctxt "T_AV_TN7"
+msgid "TONE: HOW DEEP THE BUZZ GOES"
+msgstr "TIMBRE : LA PROFONDEUR DU BOURDON"
+
+msgctxt "T_AV_TN8"
+msgid "TONE: HOW HARD THE STRING IS PLUCKED"
+msgstr "TIMBRE : LA FORCE DU PINCEMENT DE LA CORDE"
+
+msgctxt "T_AV_TN9"
+msgid "TONE: HOW BREATHY THE PIPE IS"
+msgstr "TIMBRE : LE SOUFFLE DE LA FLÛTE"
+
+msgctxt "T_AV_TN10"
+msgid "TONE: THE VOWEL THE CHOIR SINGS"
+msgstr "TIMBRE : LA VOYELLE QUE CHANTE LE CHŒUR"
+
+msgctxt "T_AV_TN11"
+msgid "TONE: HOW WIDE THE SWARM SPREADS"
+msgstr "TIMBRE : L'ÉTENDUE DE L'ESSAIM"
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "LE BOUTON 1 FAIT TOURNER LA COQUE, ET ELLE CONTINUE DE TOURNER. LA PIERRE À L'INTÉRIEUR EST LIBRE."

@@ -740,6 +740,26 @@ it still follows the bar that plays); a note with REPEATS rings out each time, w
 says `A HIT HAS ITS OWN LENGTH`. **Until the VOICE tab (stage 3) a track's SOUND is EDIT held with PRESETS.** Heard:
 LEVEL 36 measures −9.0 dB against 100, TONE 14 on HOLLOW 1.7 times as bright as its own. Not yet on an FM-1.
 
+**Stage 3 is built** (2026-11-30; `tests/adv_test.sh` advtabs, `tests/adv_voice_level.py`): image 561,668 B (+7,568,
+19,896 free), RAM 92,836 B (+0). EDIT opens VOICE (with the KIT in hand, THE KIT), SELECT turns to MIX, HOME goes back
+to the dish; EDIT held with PRESETS no longer changes the SOUND (VOICE does). The builder's own choices, open to
+change: **the five other ready kits' hits and sounds** (SKIN AND CLAY: LOW SKIN, SKIN, HIGH SKIN, SLAP, POT, SMALL
+POT, SHAKER, RIM; WOOD AND SKIN: KICK, LOG, BLOCK, CLAVE, TOM, STICK, BRUSH, SKIN; BELLS AND SEEDS: GONG, BELL, CHIME,
+TING, SEEDS, RATTLE, PING, DROP; MACHINE: BOOM, SNARE, CLAP, CLOSED, OPEN, ZAP, BLIP, NOISE, its CLOSED stopping
+OPEN; SMALL STONES: STONE, PEBBLE, GRIT, CLICK, CRACKLE, SAND, SPARK, STEP; `AV_KIT_MORE`); a track's **OCTAVE moves
+how the track sounds**, its notes kept as played (so a bass is made by turning it down, and notes already there move
+with it); a track's TONE starts at its SOUND's own and goes back there when the SOUND changes; MOVE is two rows
+(which, HOW MUCH); RELEASE is how a held note fades (a note that rings out keeps its 120 ms); the KIT's DRIVE and its
+TO THE CHAMBERS are the last two rows of THE KIT; FALL is two rows (how far, HOW FAST IT FALLS); on THE KIT KNOB 1
+tunes in 5 cents, on into the next note; ALONE is not kept; MIX's LEVEL 0-8 is the part's level × 2/3; the twelve
+one-line TONE descriptions under VOICE. Measured: a track's TONE 12, OCTAVE +1 (2.01 times the pitch), TREMOLO,
+ATTACK and DRIVE (within 6 dB); a hit's LEVEL 4 −6.0 dB; a SKIN hit with FALL 0 tuned to A4 at 440.0 Hz, +50 cents
+at 452.7 Hz. A changed kit kept and read back is the same bytes. Not yet on an FM-1.
+
+**Room for the stages after 3**: 19,896 B of image are left for EUCLID, RHYTHMS, THE BARS, CHAMBERS and the SONG tab
+with its sharing, help, touch and the wide screen. That is likely short; Ben agreed (2026-11-30) that the built-in
+languages may be cut to English, German and French when a stage needs the room, as a commit of its own.
+
 **Decided (Ben, 2026-11-30): stage 1 now, then the later stages in this order, for v0.30.** Each stage is a commit-sized step: the whole suite and the FM-1 build after it, image, RAM and (from stage 1) the
 crystal's reading on the FM-1 reported, and a stop for Ben after stage 1. With NORMAL picked the dish's existing tests
 must pass unchanged at every stage.

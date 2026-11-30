@@ -1584,6 +1584,231 @@ msgctxt "T_AV_HITLEN"
 msgid "A HIT HAS ITS OWN LENGTH"
 msgstr ""
 
+msgctxt "T_AV_VOICE"
+msgid "VOICE"
+msgstr ""
+
+msgctxt "T_AV_MIX"
+msgid "MIX"
+msgstr ""
+
+msgctxt "T_AV_THEKIT"
+msgid "THE KIT"
+msgstr ""
+
+msgctxt "T_AV_SOUND"
+msgid "SOUND"
+msgstr ""
+
+msgctxt "T_AV_OCTAVE"
+msgid "OCTAVE"
+msgstr ""
+
+msgctxt "T_AV_MOVE"
+msgid "MOVE"
+msgstr ""
+
+msgctxt "T_AV_HOWMUCH"
+msgid "HOW MUCH"
+msgstr ""
+
+msgctxt "T_AV_ATTACK"
+msgid "ATTACK"
+msgstr ""
+
+msgctxt "T_AV_RELEASE"
+msgid "RELEASE"
+msgstr ""
+
+msgctxt "T_AV_DRIVE"
+msgid "DRIVE"
+msgstr ""
+
+msgctxt "T_AV_CHAMB"
+msgid "TO THE CHAMBERS"
+msgstr ""
+
+msgctxt "T_AV_MV0"
+msgid "NONE"
+msgstr ""
+
+msgctxt "T_AV_MV1"
+msgid "VIBRATO"
+msgstr ""
+
+msgctxt "T_AV_MV2"
+msgid "TREMOLO"
+msgstr ""
+
+msgctxt "T_AV_MV3"
+msgid "FILTER"
+msgstr ""
+
+msgctxt "T_AV_MV4"
+msgid "PULSE"
+msgstr ""
+
+msgctxt "T_AV_PAN"
+msgid "PAN"
+msgstr ""
+
+msgctxt "T_AV_ECHO"
+msgid "ECHO"
+msgstr ""
+
+msgctxt "T_AV_REVERB"
+msgid "REVERB"
+msgstr ""
+
+msgctxt "T_AV_ALONE"
+msgid "ALONE"
+msgstr ""
+
+msgctxt "T_AV_LEFT"
+msgid "LEFT"
+msgstr ""
+
+msgctxt "T_AV_RIGHT"
+msgid "RIGHT"
+msgstr ""
+
+msgctxt "T_AV_MIDDLE"
+msgid "MIDDLE"
+msgstr ""
+
+msgctxt "T_AV_KITROW"
+msgid "KIT"
+msgstr ""
+
+msgctxt "T_AV_MADEOF"
+msgid "MADE OF"
+msgstr ""
+
+msgctxt "T_AV_TUNE"
+msgid "TUNE"
+msgstr ""
+
+msgctxt "T_AV_FALL"
+msgid "FALL"
+msgstr ""
+
+msgctxt "T_AV_FALLSP"
+msgid "HOW FAST IT FALLS"
+msgstr ""
+
+msgctxt "T_AV_BREATH"
+msgid "BREATH"
+msgstr ""
+
+msgctxt "T_AV_STOPS"
+msgid "STOPS"
+msgstr ""
+
+msgctxt "T_AV_DRY"
+msgid "STAYS DRY"
+msgstr ""
+
+msgctxt "T_AV_KDRIVE"
+msgid "THE KIT'S DRIVE"
+msgstr ""
+
+msgctxt "T_AV_KCHAMB"
+msgid "THE KIT TO THE CHAMBERS"
+msgstr ""
+
+msgctxt "T_AV_YES"
+msgid "YES"
+msgstr ""
+
+msgctxt "T_AV_NO"
+msgid "NO"
+msgstr ""
+
+msgctxt "T_AV_CHANGED"
+msgid "CHANGED"
+msgstr ""
+
+msgctxt "T_AV_LOADQ"
+msgid "THE KIT WAS CHANGED. LOAD ANOTHER?"
+msgstr ""
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_LOADYN"
+msgid "[PLAY]: LOAD IT   HOME: KEEP THIS ONE"
+msgstr ""
+
+msgctxt "T_AV_VFOOT"
+msgid "SELECT: TABS  ALGO: ROWS  PRESETS: VALUE"
+msgstr ""
+
+msgctxt "T_AV_VFOOT2"
+msgid "OCT: TRACK   HOME: BACK"
+msgstr ""
+
+msgctxt "T_AV_MFOOT"
+msgid "ALGO: TRACK   KNOB 1-4: THE FOUR"
+msgstr ""
+
+msgctxt "T_AV_MFOOT2"
+msgid "PRESETS: PLAYS, MUTED, ALONE"
+msgstr ""
+
+msgctxt "T_AV_KFOOT"
+msgid "A KEY PICKS THE HIT   PRESETS: VALUE"
+msgstr ""
+
+msgctxt "T_AV_KFOOT2"
+msgid "KNOB 1 TUNE  2 FALL  3 LENGTH  4 TONE"
+msgstr ""
+
+msgctxt "T_AV_TN0"
+msgid "GLASS HAS NO TONE TO TURN"
+msgstr ""
+
+msgctxt "T_AV_TN1"
+msgid "TONE: HOW BRIGHT THE BELL RINGS ON"
+msgstr ""
+
+msgctxt "T_AV_TN2"
+msgid "TONE: HOW HARD THE KEYS ARE STRUCK"
+msgstr ""
+
+msgctxt "T_AV_TN3"
+msgid "TONE: HOW SHARP THE PLUCK STAYS"
+msgstr ""
+
+msgctxt "T_AV_TN4"
+msgid "TONE: HOW FAR THE TEAR PULLS"
+msgstr ""
+
+msgctxt "T_AV_TN5"
+msgid "TONE: HOW MUCH THE HOLLOW BUZZES"
+msgstr ""
+
+msgctxt "T_AV_TN6"
+msgid "TONE: HOW HARSH THE CLANG IS"
+msgstr ""
+
+msgctxt "T_AV_TN7"
+msgid "TONE: HOW DEEP THE BUZZ GOES"
+msgstr ""
+
+msgctxt "T_AV_TN8"
+msgid "TONE: HOW HARD THE STRING IS PLUCKED"
+msgstr ""
+
+msgctxt "T_AV_TN9"
+msgid "TONE: HOW BREATHY THE PIPE IS"
+msgstr ""
+
+msgctxt "T_AV_TN10"
+msgid "TONE: THE VOWEL THE CHOIR SINGS"
+msgstr ""
+
+msgctxt "T_AV_TN11"
+msgid "TONE: HOW WIDE THE SWARM SPREADS"
+msgstr ""
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "EL MANDO 1 HACE GIRAR LA CÁSCARA, Y SIGUE GIRANDO. LA PIEDRA DE DENTRO ESTÁ SUELTA."

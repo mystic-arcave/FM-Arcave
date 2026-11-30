@@ -16,6 +16,11 @@
 #              a hit has its own length; SELECT on into bar 2; SEL held with SELECT: TRIPLETS, and a note recorded at
 #              about tick 40 lands on 32; played, kept, heard from the jukebox, read and written again: the same bytes
 #   advtone0-3 a note's LEVEL and TONE heard (tests/adv_heard.py)
+# stage 3 (the tabs VOICE and MIX, THE KIT):
+#   advtabs    VOICE rows (SOUND, OCTAVE, MOVE), OCT the track; MIX: MUTED, ALONE, KNOB 1-4; THE KIT: a ready kit loaded
+#              at once, CLOSED stops OPEN, a changed kit asks before another is loaded (HOME keeps it, PLAY loads);
+#              kept: a track's settings and its mute, the changed kit, read back the same and written again byte for byte
+#   advv1-5, advk0-4   a track's TONE, OCTAVE, TREMOLO, ATTACK, DRIVE and a hit's LEVEL and TUNE measured (tests/adv_voice_level.py)
 #   sh tests/adv_test.sh
 cd "$(dirname "$0")/.." && mkdir -p build/host || exit 1
 H=build/host
@@ -77,4 +82,17 @@ ADVROUND=1 PROFIN=$H/advstep.prof AS=advround3 tests/run_arcave.sh advlook 4 14 
 grep -q 'adv: round trip: 230 B read and written again, the same' $H/advround3.log || f "advstep's song read and written again: $(grep 'round trip' $H/advround3.log)"
 for v in 0 1 2 3; do tests/run_arcave.sh advtone$v 4 13 > $H/advtone$v.log 2>&1 || f "advtone$v did not run"; done
 python3 tests/adv_heard.py $H || f "a note's LEVEL or TONE is not heard"
+rm -f $H/advtabs.prof
+PROFOUT=$H/advtabs.prof tests/run_arcave.sh advtabs 4 13 > $H/advtabs.log 2>&1 || f "advtabs did not run"
+for w in 'VOICE' 'track 1 SOUND CLANG' 'track 1 OCTAVE -1' 'track 2 MOVE TREMOLO' 'track 3 muted' 'track 3 alone' \
+         'track 3 level 6 pan 11 echo 3 reverb 4' 'track 3 plays' 'THE KIT' 'the KIT is now MACHINE' 'hit 3 stops hit 4' \
+         'the KIT: CLOSED PAN LEFT 2' 'the KIT is now SMALL STONES' 'the KIT: CLOSED PAN RIGHT 3' 'KEEP: kept as YOUR SONG (204 B, 3 notes, 2 bars)'; do
+    grep -qF "adv: $w" $H/advtabs.log || f "advtabs: no \"$w\""
+done
+[ "$(grep -c 'adv: the KIT is now' $H/advtabs.log)" = 3 ] || f "advtabs: HOME at the ask loaded another kit"
+ADVROUND=1 PROFIN=$H/advtabs.prof AS=advround4 tests/run_arcave.sh advlook 4 14 > $H/advround4.log 2>&1
+grep -q 'adv: round trip: 204 B read and written again, the same' $H/advround4.log || f "advtabs' song read and written again: $(grep 'round trip' $H/advround4.log)"
+grep -q 'adv: track 2: PLUCK, tone 1, octave 0, move 2/0, .*, muted$' $H/advround4.log && grep -q 'adv: the KIT: MACHINE, changed' $H/advround4.log || f "advtabs: track 2's settings or the changed kit not read back"
+for n in advv1 advv2 advv3 advv4 advv5 advk0 advk1 advk2 advk3 advk4; do tests/run_arcave.sh $n 4 13 > $H/$n.log 2>&1 || f "$n did not run"; done
+python3 tests/adv_voice_level.py $H || f "a track's or a hit's settings not as measured"
 echo "adv_test: passed"

@@ -1,0 +1,10 @@
+# (F8 stage 3, tests/adv_voice_level.py) the KIT, THUD on step 0 as the CAVE KIT has it, played from 6 s
+300 enc 1 -1
+400 keys 1
+540 keys 0
+600 enc 0 -1
+800 btn 6
+1500 btn 8
+6000 btn 12
+8000 btn 12
+8500 end

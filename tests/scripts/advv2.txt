@@ -1,0 +1,11 @@
+# (F8 stage 3, tests/adv_voice_level.py) track 1 (HOLLOW), one note: VOICE's OCTAVE +1, played from 6 s
+300 keys 1
+440 keys 0
+600 enc 0 -1
+800 btn 6
+900 enc 1 2
+1000 enc 6 1
+1500 btn 8
+6000 btn 12
+8000 btn 12
+8500 end

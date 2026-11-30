@@ -1578,6 +1578,231 @@ msgctxt "T_AV_HITLEN"
 msgid "A HIT HAS ITS OWN LENGTH"
 msgstr "EIN SCHLAG HAT SEINE EIGENE LÄNGE"
 
+msgctxt "T_AV_VOICE"
+msgid "VOICE"
+msgstr "KLANG"
+
+msgctxt "T_AV_MIX"
+msgid "MIX"
+msgstr "MISCHUNG"
+
+msgctxt "T_AV_THEKIT"
+msgid "THE KIT"
+msgstr "DAS KIT"
+
+msgctxt "T_AV_SOUND"
+msgid "SOUND"
+msgstr "KLANG"
+
+msgctxt "T_AV_OCTAVE"
+msgid "OCTAVE"
+msgstr "OKTAVE"
+
+msgctxt "T_AV_MOVE"
+msgid "MOVE"
+msgstr "BEWEGUNG"
+
+msgctxt "T_AV_HOWMUCH"
+msgid "HOW MUCH"
+msgstr "WIE STARK"
+
+msgctxt "T_AV_ATTACK"
+msgid "ATTACK"
+msgstr "ANSCHLAG"
+
+msgctxt "T_AV_RELEASE"
+msgid "RELEASE"
+msgstr "AUSKLANG"
+
+msgctxt "T_AV_DRIVE"
+msgid "DRIVE"
+msgstr "VERZERRUNG"
+
+msgctxt "T_AV_CHAMB"
+msgid "TO THE CHAMBERS"
+msgstr "IN DIE KAMMERN"
+
+msgctxt "T_AV_MV0"
+msgid "NONE"
+msgstr "KEINE"
+
+msgctxt "T_AV_MV1"
+msgid "VIBRATO"
+msgstr "VIBRATO"
+
+msgctxt "T_AV_MV2"
+msgid "TREMOLO"
+msgstr "TREMOLO"
+
+msgctxt "T_AV_MV3"
+msgid "FILTER"
+msgstr "FILTER"
+
+msgctxt "T_AV_MV4"
+msgid "PULSE"
+msgstr "PULS"
+
+msgctxt "T_AV_PAN"
+msgid "PAN"
+msgstr "PANORAMA"
+
+msgctxt "T_AV_ECHO"
+msgid "ECHO"
+msgstr "ECHO"
+
+msgctxt "T_AV_REVERB"
+msgid "REVERB"
+msgstr "HALL"
+
+msgctxt "T_AV_ALONE"
+msgid "ALONE"
+msgstr "ALLEIN"
+
+msgctxt "T_AV_LEFT"
+msgid "LEFT"
+msgstr "LINKS"
+
+msgctxt "T_AV_RIGHT"
+msgid "RIGHT"
+msgstr "RECHTS"
+
+msgctxt "T_AV_MIDDLE"
+msgid "MIDDLE"
+msgstr "MITTE"
+
+msgctxt "T_AV_KITROW"
+msgid "KIT"
+msgstr "KIT"
+
+msgctxt "T_AV_MADEOF"
+msgid "MADE OF"
+msgstr "AUS"
+
+msgctxt "T_AV_TUNE"
+msgid "TUNE"
+msgstr "STIMMUNG"
+
+msgctxt "T_AV_FALL"
+msgid "FALL"
+msgstr "FALL"
+
+msgctxt "T_AV_FALLSP"
+msgid "HOW FAST IT FALLS"
+msgstr "WIE SCHNELL ER FÄLLT"
+
+msgctxt "T_AV_BREATH"
+msgid "BREATH"
+msgstr "ATEM"
+
+msgctxt "T_AV_STOPS"
+msgid "STOPS"
+msgstr "STOPPT"
+
+msgctxt "T_AV_DRY"
+msgid "STAYS DRY"
+msgstr "BLEIBT TROCKEN"
+
+msgctxt "T_AV_KDRIVE"
+msgid "THE KIT'S DRIVE"
+msgstr "VERZERRUNG DES KITS"
+
+msgctxt "T_AV_KCHAMB"
+msgid "THE KIT TO THE CHAMBERS"
+msgstr "DAS KIT IN DIE KAMMERN"
+
+msgctxt "T_AV_YES"
+msgid "YES"
+msgstr "JA"
+
+msgctxt "T_AV_NO"
+msgid "NO"
+msgstr "NEIN"
+
+msgctxt "T_AV_CHANGED"
+msgid "CHANGED"
+msgstr "GEÄNDERT"
+
+msgctxt "T_AV_LOADQ"
+msgid "THE KIT WAS CHANGED. LOAD ANOTHER?"
+msgstr "DAS KIT WURDE GEÄNDERT. EIN ANDERES LADEN?"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_AV_LOADYN"
+msgid "[PLAY]: LOAD IT   HOME: KEEP THIS ONE"
+msgstr "[PLAY]: LADEN   HOME: DIESES BEHALTEN"
+
+msgctxt "T_AV_VFOOT"
+msgid "SELECT: TABS  ALGO: ROWS  PRESETS: VALUE"
+msgstr "SELECT: REITER  ALGO: ZEILEN  PRESETS: WERT"
+
+msgctxt "T_AV_VFOOT2"
+msgid "OCT: TRACK   HOME: BACK"
+msgstr "OCT: SPUR   HOME: ZURÜCK"
+
+msgctxt "T_AV_MFOOT"
+msgid "ALGO: TRACK   KNOB 1-4: THE FOUR"
+msgstr "ALGO: SPUR   KNOB 1-4: DIE VIER"
+
+msgctxt "T_AV_MFOOT2"
+msgid "PRESETS: PLAYS, MUTED, ALONE"
+msgstr "PRESETS: SPIELT, STUMM, ALLEIN"
+
+msgctxt "T_AV_KFOOT"
+msgid "A KEY PICKS THE HIT   PRESETS: VALUE"
+msgstr "EINE TASTE WÄHLT DEN SCHLAG   PRESETS: WERT"
+
+msgctxt "T_AV_KFOOT2"
+msgid "KNOB 1 TUNE  2 FALL  3 LENGTH  4 TONE"
+msgstr "KNOB 1 STIMMUNG  2 FALL  3 LÄNGE  4 KLANGFARBE"
+
+msgctxt "T_AV_TN0"
+msgid "GLASS HAS NO TONE TO TURN"
+msgstr "GLASS HAT KEINE KLANGFARBE ZUM DREHEN"
+
+msgctxt "T_AV_TN1"
+msgid "TONE: HOW BRIGHT THE BELL RINGS ON"
+msgstr "KLANGFARBE: WIE HELL DIE GLOCKE NACHKLINGT"
+
+msgctxt "T_AV_TN2"
+msgid "TONE: HOW HARD THE KEYS ARE STRUCK"
+msgstr "KLANGFARBE: WIE HART DIE TASTEN ANGESCHLAGEN WERDEN"
+
+msgctxt "T_AV_TN3"
+msgid "TONE: HOW SHARP THE PLUCK STAYS"
+msgstr "KLANGFARBE: WIE SCHARF DAS ZUPFEN BLEIBT"
+
+msgctxt "T_AV_TN4"
+msgid "TONE: HOW FAR THE TEAR PULLS"
+msgstr "KLANGFARBE: WIE WEIT DER RISS ZIEHT"
+
+msgctxt "T_AV_TN5"
+msgid "TONE: HOW MUCH THE HOLLOW BUZZES"
+msgstr "KLANGFARBE: WIE SEHR DAS HOHLE SUMMT"
+
+msgctxt "T_AV_TN6"
+msgid "TONE: HOW HARSH THE CLANG IS"
+msgstr "KLANGFARBE: WIE RAU DAS KLIRREN IST"
+
+msgctxt "T_AV_TN7"
+msgid "TONE: HOW DEEP THE BUZZ GOES"
+msgstr "KLANGFARBE: WIE TIEF DAS SUMMEN GEHT"
+
+msgctxt "T_AV_TN8"
+msgid "TONE: HOW HARD THE STRING IS PLUCKED"
+msgstr "KLANGFARBE: WIE HART DIE SAITE GEZUPFT WIRD"
+
+msgctxt "T_AV_TN9"
+msgid "TONE: HOW BREATHY THE PIPE IS"
+msgstr "KLANGFARBE: WIE HAUCHIG DIE PFEIFE IST"
+
+msgctxt "T_AV_TN10"
+msgid "TONE: THE VOWEL THE CHOIR SINGS"
+msgstr "KLANGFARBE: DER VOKAL, DEN DER CHOR SINGT"
+
+msgctxt "T_AV_TN11"
+msgid "TONE: HOW WIDE THE SWARM SPREADS"
+msgstr "KLANGFARBE: WIE BREIT SICH DER SCHWARM VERTEILT"
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "KNOPF 1 SETZT DIE SCHALE IN DREHUNG, UND SIE DREHT WEITER. DER STEIN DARIN LIEGT LOSE."
