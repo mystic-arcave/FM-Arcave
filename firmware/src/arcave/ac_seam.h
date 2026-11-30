@@ -33,6 +33,8 @@ static struct {
                                                     (O28 stage 3) sing: it is singing; kin: the ring reaching it is its kin's */
     struct { int32_t x, y, vx, vy; uint16_t rot, life; int16_t vrot; uint8_t on, src, kind, bnc, big; } sh[SEA_NSH];   /* Q8 px; on 2: a spark going out */
     int32_t tok;                                 /* sounds the seam may still make just now */
+    int32_t pile;                                /* (2026-11-30) breaks just now, Q8, easing by one in 100 ms: a crystal
+                                                    breaking among others has its breath under it softer */
     int32_t drip_t, drip_x, drip_y;              /* the last drop's splash */
     int32_t shake_t, shake_x;
     uint8_t tick, drip_n, inited;
@@ -96,7 +98,7 @@ static void sea_clear(void)
     int i;
     for (i = 0; i < RP_N; i++) { sea.c[i].age = 0; sea.c[i].stress = 0; sea.c[i].brk = 9999; sea.c[i].cool = 99; sea.c[i].jolt = sea.c[i].sym = sea.c[i].symv = sea.c[i].glow = 0; }
     for (i = 0; i < SEA_NSH; i++) sea.sh[i].on = 0;
-    sea.tok = 8; sea.drip_t = 0; sea.shake_t = 0; sea.drip_n = 0;
+    sea.tok = 8; sea.pile = 0; sea.drip_t = 0; sea.shake_t = 0; sea.drip_n = 0;
 }
 static void sea_init(void)
 {
@@ -186,7 +188,9 @@ static void sea_break(int s, int32_t vel)
     sea_geo(s, &bx, &by, &a);
     r->fl[s] = 255;
     rm_hit(RI_SEAM, w == SEA_QUARTZ ? SK_CRACK : SEA_SND[w], p->note, g >= 256 ? vel : vel * 2 / 3, p->size, p->qual);
-    if (w != SEA_QUARTZ) rm_hit(RI_SEAM, SK_SEA_BRK, p->note, g >= 256 ? vel : vel * 2 / 3, p->size, p->qual);   /* (O28: the break's crackle under it) */
+    if (w != SEA_QUARTZ) rm_hit(RI_SEAM, SK_SEA_BRK, p->note, (g >= 256 ? vel : vel * 2 / 3) * 256 / (256 + sea.pile), p->size, p->qual);   /* (O28: the break's
+                                                    breath under it; 2026-11-30: half as loud with one other just broken, a third with two) */
+    sea.pile += 256;
     n = (int)(((ri_k(RI_SEAM, 2) + 15) / 24) * KN[w] / 16);
     if (ri_k(RI_SEAM, 2) > 0 && KN[w] && n < 1) n = 1;
     if (pre == 2) n = (n + 1) / 2; else if (pre == 3) n *= 2;
@@ -264,6 +268,7 @@ static void sea_step(void)                       /* 10 ms */
     six = rm_cross(TICKS_STEP, 0, 0);
     sea.tick++;
     if (sea.tick % 5u == 0 && sea.tok < 8) sea.tok++;    /* at most some twenty sounds a second, eight at once */
+    sea.pile = imax(0, sea.pile - 26);
     if (sea.drip_t > 0) sea.drip_t -= 10;
     if (sea.shake_t > 0) sea.shake_t -= 10;
     for (s = 0; s < RP_N; s++) {

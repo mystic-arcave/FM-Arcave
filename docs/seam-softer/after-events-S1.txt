@@ -1,0 +1,1256 @@
+# CRYSTAL SEAM alone, STRESS 1 (after): ms, sound, degree, size, quality, velocity
+  5161  SALT          7 1 3  vel 160
+  5161  CRACKLE       7 1 3  vel 160
+  5161  SING          9 1 3  vel 100
+  5281  KIN           4 5 0  vel 64
+  5281  KIN           2 2 0  vel 64
+  5321  SING          2 2 3  vel 100
+  5441  KIN           7 2 0  vel 64
+  5441  SING          7 2 3  vel 100
+  5441  QUARTZ BREAK  9 1 3  vel 160
+  5441  SALT         10 2 3  vel 160
+  5441  CRACKLE      10 2 3  vel 80
+  5481  KIN           2 5 0  vel 64
+  5521  KIN           1 6 0  vel 64
+  5561  SHARD         4 2 0  vel 89
+  5601  QUARTZ BREAK  2 2 3  vel 159
+  5601  QUARTZ BREAK  7 2 3  vel 159
+  5761  SING          5 3 4  vel 100
+  5761  SHARD         5 1 0  vel 123
+  5841  SHARD         4 2 0  vel 78
+  5841  QUARTZ BREAK  5 3 4  vel 152
+  6001  SHARD         4 2 0  vel 114
+  6041  SHARD         7 0 0  vel 48
+  6041  SALT          7 1 3  vel 157
+  6041  CRACKLE       7 1 3  vel 157
+  6161  STONE         0 3 3  vel 91
+  6201  SHARD         1 3 0  vel 123
+  6281  SING          0 4 3  vel 100
+  6281  QUARTZ BREAK  4 4 3  vel 152
+  6281  SHARD         4 2 0  vel 123
+  6321  SHARD        10 1 0  vel 142
+  6361  SHARD         2 2 0  vel 127
+  6401  SING          9 1 3  vel 100
+  6441  SHARD         4 2 0  vel 140
+  6481  SHARD         9 0 0  vel 52
+  6521  QUARTZ BREAK  0 4 3  vel 150
+  6601  SHARD         4 2 0  vel 150
+  6641  SHARD         2 1 0  vel 48
+  6681  SING          7 2 3  vel 100
+  6721  SHARD        10 1 0  vel 101
+  6721  SHARD         7 0 0  vel 46
+  6841  QUARTZ BREAK  2 2 3  vel 150
+  6921  QUARTZ BREAK  7 2 3  vel 154
+  7041  SALT          7 1 3  vel 154
+  7041  CRACKLE       7 1 3  vel 154
+  7121  QUARTZ BREAK  9 1 3  vel 210
+  7241  SHARD         2 2 0  vel 108
+  7281  OPAL          2 5 4  vel 112
+  7281  CRACKLE       2 5 4  vel 112
+  7361  SHARD         2 1 0  vel 150
+  7441  AMETHYST      4 5 3  vel 210
+  7441  CRACKLE       4 5 3  vel 210
+  7481  SING          5 3 4  vel 100
+  7521  SALT         10 2 3  vel 210
+  7521  CRACKLE      10 2 3  vel 210
+  7601  SHARD         5 1 0  vel 150
+  7681  SHARD         7 1 0  vel 150
+  7681  QUARTZ BREAK  5 3 4  vel 164
+  7761  SHARD         2 1 0  vel 54
+  7801  SHARD         9 0 0  vel 150
+  7881  SHARD         7 0 0  vel 100
+  7921  SING          2 2 3  vel 100
+  7921  SHARD         1 3 0  vel 119
+  7961  SING          9 1 3  vel 100
+  7961  SHARD         2 1 0  vel 63
+  8001  SHARD         4 2 0  vel 99
+  8081  SHARD         1 3 0  vel 147
+  8161  QUARTZ BREAK  2 2 3  vel 167
+  8201  SHARD         4 2 0  vel 110
+  8281  SALT          7 1 3  vel 204
+  8281  CRACKLE       7 1 3  vel 204
+  8401  QUARTZ BREAK  7 2 3  vel 208
+  8481  QUARTZ BREAK  9 1 3  vel 203
+  8601  AMETHYST      1 6 4  vel 210
+  8601  CRACKLE       1 6 4  vel 210
+  8641  SHARD         2 2 0  vel 150
+  8721  SING          0 4 3  vel 100
+  8761  SALT         10 2 3  vel 151
+  8761  CRACKLE      10 2 3  vel 151
+  8801  SHARD         4 2 0  vel 96
+  8881  SHARD         5 1 0  vel 48
+  8961  QUARTZ BREAK  4 4 3  vel 210
+  9041  QUARTZ BREAK  0 4 3  vel 169
+  9161  SHARD         5 1 0  vel 57
+  9241  SHARD         1 3 0  vel 150
+  9281  SING          2 2 3  vel 100
+  9281  SALT          7 1 3  vel 158
+  9281  CRACKLE       7 1 3  vel 158
+  9281  SHARD         9 0 0  vel 150
+  9321  SING          9 1 3  vel 100
+  9361  SING          5 3 4  vel 100
+  9361  SHARD         7 1 0  vel 80
+  9401  SHARD         4 2 0  vel 150
+  9481  SHARD         4 2 0  vel 53
+  9561  QUARTZ BREAK  2 2 3  vel 162
+  9641  SHARD         4 2 0  vel 73
+  9641  SHARD        10 1 0  vel 49
+  9721  SHARD         1 3 0  vel 82
+  9761  SHARD         2 2 0  vel 100
+  9841  QUARTZ BREAK  5 3 4  vel 210
+  9841  SING         10 2 3  vel 100
+  9961  QUARTZ BREAK  7 2 3  vel 210
+ 10001  STONE         0 3 3  vel 150
+ 10081  SING          7 1 3  vel 100
+ 10081  QUARTZ BREAK  9 1 3  vel 210
+ 10201  SALT         10 2 3  vel 172
+ 10201  CRACKLE      10 2 3  vel 172
+ 10241  STONE         0 3 3  vel 108
+ 10281  SHARD         7 0 0  vel 130
+ 10361  SHARD         4 2 0  vel 135
+ 10361  SHARD         2 2 0  vel 73
+ 10441  SALT          7 1 3  vel 197
+ 10441  CRACKLE       7 1 3  vel 197
+ 10561  SHARD         4 2 0  vel 85
+ 10601  SHARD         1 3 0  vel 78
+ 10641  SING          2 2 3  vel 100
+ 10641  SHARD         2 1 0  vel 71
+ 10681  SHARD         9 0 0  vel 139
+ 10721  SHARD         4 2 0  vel 55
+ 10761  SHARD        10 1 0  vel 150
+ 10841  QUARTZ BREAK  2 2 3  vel 155
+ 10921  SING          9 1 3  vel 100
+ 10921  SHARD         5 1 0  vel 49
+ 11001  AMETHYST      4 5 3  vel 210
+ 11001  CRACKLE       4 5 3  vel 210
+ 11041  SING          7 2 3  vel 100
+ 11121  OPAL          2 5 4  vel 210
+ 11121  CRACKLE       2 5 4  vel 210
+ 11201  QUARTZ BREAK  7 2 3  vel 178
+ 11321  SING          0 4 3  vel 100
+ 11321  SALT          7 1 3  vel 161
+ 11321  CRACKLE       7 1 3  vel 161
+ 11401  QUARTZ BREAK  9 1 3  vel 193
+ 11521  QUARTZ BREAK  5 3 4  vel 157
+ 11601  QUARTZ BREAK  0 4 3  vel 155
+ 11641  STONE         0 3 3  vel 150
+ 11721  SHARD         2 1 0  vel 70
+ 11761  STONE         0 3 3  vel 150
+ 11841  SALT         10 2 3  vel 210
+ 11841  CRACKLE      10 2 3  vel 210
+ 11921  SING          2 2 3  vel 100
+ 11961  QUARTZ BREAK  4 4 3  vel 210
+ 12001  SHARD         5 1 0  vel 57
+ 12081  SHARD         7 1 0  vel 84
+ 12121  SHARD         9 0 0  vel 150
+ 12161  SHARD         7 1 0  vel 78
+ 12241  SHARD         1 3 0  vel 59
+ 12241  SHARD         9 0 0  vel 150
+ 12361  STONE         0 3 3  vel 88
+ 12361  SING          7 2 3  vel 100
+ 12361  SHARD         2 2 0  vel 150
+ 12401  SHARD        10 1 0  vel 129
+ 12521  QUARTZ BREAK  2 2 3  vel 190
+ 12561  SHARD         1 3 0  vel 60
+ 12641  SHARD         4 2 0  vel 57
+ 12681  SHARD         1 3 0  vel 54
+ 12761  SALT          7 1 3  vel 210
+ 12761  CRACKLE       7 1 3  vel 210
+ 12801  QUARTZ BREAK  7 2 3  vel 201
+ 12921  QUARTZ BREAK  9 1 3  vel 210
+ 13001  AMETHYST      1 6 4  vel 210
+ 13001  CRACKLE       1 6 4  vel 154
+ 13121  SHARD         4 2 0  vel 73
+ 13161  SALT         10 2 3  vel 171
+ 13161  CRACKLE      10 2 3  vel 171
+ 13201  SHARD         4 2 0  vel 90
+ 13361  QUARTZ BREAK  5 3 4  vel 164
+ 13361  SHARD         2 2 0  vel 150
+ 13481  SHARD         7 0 0  vel 45
+ 13521  STONE         0 3 3  vel 118
+ 13521  SHARD         4 2 0  vel 121
+ 13561  SHARD         2 1 0  vel 64
+ 13641  SHARD         2 2 0  vel 137
+ 13681  SHARD         4 2 0  vel 114
+ 13721  SING          2 2 3  vel 100
+ 13761  SALT          7 1 3  vel 167
+ 13761  CRACKLE       7 1 3  vel 167
+ 13841  SHARD         4 2 0  vel 132
+ 13881  SING          0 4 3  vel 100
+ 13881  SING          9 1 3  vel 100
+ 13881  SHARD         1 3 0  vel 49
+ 13961  SHARD         5 1 0  vel 85
+ 14001  QUARTZ BREAK  2 2 3  vel 172
+ 14041  SING          7 2 3  vel 100
+ 14081  SHARD         4 2 0  vel 58
+ 14161  OPAL          2 5 4  vel 140
+ 14161  CRACKLE       2 5 4  vel 140
+ 14201  SHARD         4 2 0  vel 98
+ 14281  SHARD        10 1 0  vel 150
+ 14361  QUARTZ BREAK  0 4 3  vel 177
+ 14441  SHARD         4 2 0  vel 123
+ 14521  AMETHYST      4 5 3  vel 210
+ 14521  CRACKLE       4 5 3  vel 210
+ 14561  SING          7 1 3  vel 100
+ 14561  STONE         0 3 3  vel 52
+ 14641  SHARD         7 0 0  vel 43
+ 14681  SHARD         4 2 0  vel 85
+ 14761  SALT          7 1 3  vel 184
+ 14761  CRACKLE       7 1 3  vel 184
+ 14841  SHARD         5 1 0  vel 141
+ 14921  QUARTZ BREAK  7 2 3  vel 210
+ 15001  QUARTZ BREAK  5 3 4  vel 176
+ 15081  SHARD         2 1 0  vel 136
+ 15121  SING          2 2 3  vel 100
+ 15161  QUARTZ BREAK  9 1 3  vel 210
+ 15241  SHARD         4 2 0  vel 106
+ 15281  SHARD         2 1 0  vel 50
+ 15321  SHARD         7 1 0  vel 150
+ 15361  QUARTZ BREAK  2 2 3  vel 180
+ 15441  STONE         0 3 3  vel 127
+ 15521  SALT         10 2 3  vel 210
+ 15521  CRACKLE      10 2 3  vel 210
+ 15561  SHARD         1 3 0  vel 129
+ 15601  SING          7 1 3  vel 100
+ 15681  QUARTZ BREAK  4 4 3  vel 210
+ 15721  SHARD         1 3 0  vel 99
+ 15761  SHARD         7 1 0  vel 81
+ 15841  STONE         0 3 3  vel 106
+ 15881  SHARD         1 3 0  vel 118
+ 15961  SHARD         9 0 0  vel 126
+ 16001  SING          9 1 3  vel 100
+ 16041  SALT          7 1 3  vel 197
+ 16041  CRACKLE       7 1 3  vel 197
+ 16121  SHARD        10 1 0  vel 118
+ 16121  SHARD         1 3 0  vel 61
+ 16241  QUARTZ BREAK  7 2 3  vel 185
+ 16321  SHARD         5 1 0  vel 50
+ 16361  SHARD         9 0 0  vel 150
+ 16401  SHARD         4 2 0  vel 125
+ 16441  SHARD         4 2 0  vel 81
+ 16481  SING          2 2 3  vel 100
+ 16521  QUARTZ BREAK  2 2 3  vel 151
+ 16601  SHARD         5 1 0  vel 117
+ 16641  SING          0 4 3  vel 100
+ 16641  SHARD         1 3 0  vel 56
+ 16721  QUARTZ BREAK  9 1 3  vel 210
+ 16761  SHARD         7 0 0  vel 48
+ 16881  QUARTZ BREAK  0 4 3  vel 151
+ 16921  SHARD         1 3 0  vel 128
+ 17041  SALT          7 1 3  vel 165
+ 17041  CRACKLE       7 1 3  vel 165
+ 17121  QUARTZ BREAK  5 3 4  vel 210
+ 17201  SHARD         4 2 0  vel 122
+ 17281  AMETHYST      1 6 4  vel 140
+ 17281  CRACKLE       1 6 4  vel 140
+ 17321  SING          7 2 3  vel 100
+ 17321  SHARD         7 1 0  vel 150
+ 17401  SHARD         4 2 0  vel 79
+ 17481  QUARTZ BREAK  7 2 3  vel 153
+ 17561  OPAL          2 5 4  vel 210
+ 17561  CRACKLE       2 5 4  vel 210
+ 17601  SING          2 2 3  vel 100
+ 17641  SING          9 1 3  vel 100
+ 17681  SALT         10 2 3  vel 210
+ 17681  CRACKLE      10 2 3  vel 210
+ 17721  SHARD         2 1 0  vel 146
+ 17801  SHARD         1 3 0  vel 63
+ 17881  SHARD         2 1 0  vel 150
+ 17881  SHARD         7 1 0  vel 145
+ 17921  QUARTZ BREAK  2 2 3  vel 205
+ 18001  STONE         0 3 3  vel 149
+ 18081  SALT          7 1 3  vel 177
+ 18081  CRACKLE       7 1 3  vel 177
+ 18201  AMETHYST      4 5 3  vel 210
+ 18201  CRACKLE       4 5 3  vel 210
+ 18281  SHARD         5 1 0  vel 124
+ 18321  SHARD         4 2 0  vel 130
+ 18361  SHARD         9 0 0  vel 106
+ 18441  QUARTZ BREAK  9 1 3  vel 210
+ 18481  SHARD         2 2 0  vel 53
+ 18561  SHARD         4 2 0  vel 68
+ 18601  SHARD         2 2 0  vel 50
+ 18641  SHARD         4 2 0  vel 110
+ 18681  SHARD         9 0 0  vel 131
+ 18801  QUARTZ BREAK  7 2 3  vel 183
+ 18881  QUARTZ BREAK  5 3 4  vel 176
+ 19001  SALT          7 1 3  vel 170
+ 19001  CRACKLE       7 1 3  vel 170
+ 19081  QUARTZ BREAK  2 2 3  vel 166
+ 19081  SING          0 4 3  vel 100
+ 19121  SHARD         9 0 0  vel 150
+ 19201  STONE         0 3 3  vel 58
+ 19241  SING          9 1 3  vel 100
+ 19281  SALT         10 2 3  vel 210
+ 19281  CRACKLE      10 2 3  vel 210
+ 19401  QUARTZ BREAK  0 4 3  vel 160
+ 19441  SHARD         4 2 0  vel 95
+ 19521  SHARD         2 2 0  vel 127
+ 19561  SHARD         4 2 0  vel 95
+ 19601  SHARD         9 0 0  vel 50
+ 19641  SHARD         4 2 0  vel 101
+ 19681  SHARD         4 2 0  vel 86
+ 19801  SALT          7 1 3  vel 130
+ 19801  CRACKLE       7 1 3  vel 130
+ 19841  SHARD         4 2 0  vel 55
+ 19921  SING          7 2 3  vel 100
+ 19921  AMETHYST      4 5 3  vel 140
+ 19921  CRACKLE       4 5 3  vel 140
+ 20041  OPAL          2 5 4  vel 133
+ 20041  CRACKLE       2 5 4  vel 133
+ 20121  SHARD         1 3 0  vel 87
+ 20161  SING          2 2 3  vel 100
+ 20201  QUARTZ BREAK  7 2 3  vel 197
+ 20241  SHARD         7 0 0  vel 150
+ 20281  SHARD         4 2 0  vel 106
+ 20361  SHARD         7 0 0  vel 150
+ 20401  SHARD         2 1 0  vel 150
+ 20481  QUARTZ BREAK  2 2 3  vel 181
+ 20561  QUARTZ BREAK  9 1 3  vel 210
+ 20641  SHARD         5 1 0  vel 80
+ 20681  SALT          7 1 3  vel 185
+ 20681  CRACKLE       7 1 3  vel 185
+ 20801  QUARTZ BREAK  5 3 4  vel 210
+ 20881  SALT         10 2 3  vel 197
+ 20881  CRACKLE      10 2 3  vel 197
+ 20961  SHARD         2 2 0  vel 138
+ 21041  QUARTZ BREAK  4 4 3  vel 210
+ 21161  SHARD         4 2 0  vel 99
+ 21201  SHARD         5 1 0  vel 117
+ 21281  SHARD         1 3 0  vel 113
+ 21321  SHARD         7 0 0  vel 140
+ 21401  STONE         0 3 3  vel 150
+ 21401  SING          7 2 3  vel 100
+ 21401  SING          9 1 3  vel 100
+ 21441  SHARD         4 2 0  vel 119
+ 21441  SHARD         2 2 0  vel 150
+ 21481  SHARD         5 1 0  vel 90
+ 21521  SHARD        10 1 0  vel 122
+ 21601  SALT          7 1 3  vel 168
+ 21601  CRACKLE       7 1 3  vel 168
+ 21641  SHARD         4 2 0  vel 53
+ 21681  SING          0 4 3  vel 100
+ 21721  SING          2 2 3  vel 100
+ 21721  SHARD         2 2 0  vel 150
+ 21761  SHARD         4 2 0  vel 52
+ 21841  SHARD         5 1 0  vel 116
+ 21881  SHARD        10 1 0  vel 125
+ 21961  QUARTZ BREAK  0 4 3  vel 164
+ 22041  QUARTZ BREAK  7 2 3  vel 203
+ 22161  QUARTZ BREAK  2 2 3  vel 175
+ 22241  OPAL          2 5 4  vel 136
+ 22241  CRACKLE       2 5 4  vel 136
+ 22361  QUARTZ BREAK  9 1 3  vel 210
+ 22441  QUARTZ BREAK  5 3 4  vel 178
+ 22561  SALT          7 1 3  vel 162
+ 22561  CRACKLE       7 1 3  vel 162
+ 22601  SHARD         1 3 0  vel 108
+ 22681  AMETHYST      1 6 4  vel 210
+ 22681  CRACKLE       1 6 4  vel 210
+ 22761  SHARD         2 1 0  vel 150
+ 22841  SHARD         7 0 0  vel 150
+ 22841  STONE         0 3 3  vel 150
+ 22921  SHARD         4 2 0  vel 134
+ 23001  SALT         10 2 3  vel 210
+ 23001  CRACKLE      10 2 3  vel 210
+ 23041  AMETHYST      4 5 3  vel 140
+ 23041  CRACKLE       4 5 3  vel 100
+ 23121  SHARD         5 1 0  vel 150
+ 23161  SING          9 1 3  vel 100
+ 23161  SHARD         1 3 0  vel 140
+ 23241  SHARD         9 0 0  vel 150
+ 23241  SHARD         7 1 0  vel 121
+ 23361  QUARTZ BREAK  7 2 3  vel 192
+ 23401  SING          7 1 3  vel 100
+ 23401  SHARD         4 2 0  vel 119
+ 23441  SHARD        10 1 0  vel 138
+ 23561  QUARTZ BREAK  2 2 3  vel 151
+ 23641  SHARD         4 2 0  vel 103
+ 23681  SHARD         1 3 0  vel 90
+ 23721  SHARD         4 2 0  vel 51
+ 23801  SALT          7 1 3  vel 187
+ 23801  CRACKLE       7 1 3  vel 187
+ 23881  SHARD         4 2 0  vel 51
+ 23961  QUARTZ BREAK  9 1 3  vel 210
+ 24041  SHARD         4 2 0  vel 115
+ 24041  SHARD        10 1 0  vel 144
+ 24121  SING          0 4 3  vel 100
+ 24161  QUARTZ BREAK  5 3 4  vel 159
+ 24201  SHARD         2 2 0  vel 138
+ 24241  SHARD         4 2 0  vel 94
+ 24321  STONE         0 3 3  vel 150
+ 24401  SALT         10 2 3  vel 194
+ 24401  CRACKLE      10 2 3  vel 194
+ 24521  QUARTZ BREAK  0 4 3  vel 160
+ 24601  QUARTZ BREAK  7 2 3  vel 150
+ 24681  SING          2 2 3  vel 100
+ 24681  SING          7 1 3  vel 100
+ 24721  QUARTZ BREAK  4 4 3  vel 210
+ 24761  SHARD         2 2 0  vel 88
+ 24761  SING          9 1 3  vel 100
+ 24841  SHARD         1 3 0  vel 141
+ 24881  SHARD         4 2 0  vel 150
+ 24961  QUARTZ BREAK  2 2 3  vel 160
+ 25041  SALT          7 1 3  vel 183
+ 25041  CRACKLE       7 1 3  vel 183
+ 25121  SHARD         4 2 0  vel 150
+ 25201  QUARTZ BREAK  9 1 3  vel 190
+ 25281  SHARD         4 2 0  vel 51
+ 25361  STONE         0 3 3  vel 51
+ 25401  SHARD         5 1 0  vel 150
+ 25441  SHARD         2 2 0  vel 143
+ 25481  SHARD         2 1 0  vel 150
+ 25521  STONE         0 3 3  vel 145
+ 25561  SHARD         4 2 0  vel 117
+ 25601  SHARD         5 1 0  vel 98
+ 25681  OPAL          2 5 4  vel 210
+ 25681  CRACKLE       2 5 4  vel 210
+ 25761  SHARD         7 0 0  vel 47
+ 25801  SING          5 3 4  vel 100
+ 25801  SHARD         7 1 0  vel 54
+ 25841  SHARD         5 1 0  vel 80
+ 25881  SHARD         7 0 0  vel 148
+ 25961  SHARD         4 2 0  vel 144
+ 26001  SALT          7 1 3  vel 178
+ 26001  CRACKLE       7 1 3  vel 178
+ 26081  SHARD         2 1 0  vel 49
+ 26161  SHARD         4 2 0  vel 57
+ 26161  SING          9 1 3  vel 100
+ 26201  QUARTZ BREAK  2 2 3  vel 182
+ 26281  SHARD         4 2 0  vel 54
+ 26361  AMETHYST      4 5 3  vel 210
+ 26361  CRACKLE       4 5 3  vel 210
+ 26481  QUARTZ BREAK  5 3 4  vel 210
+ 26561  QUARTZ BREAK  7 2 3  vel 210
+ 26681  QUARTZ BREAK  9 1 3  vel 192
+ 26721  SHARD         7 0 0  vel 45
+ 26761  SING          0 4 3  vel 100
+ 26801  SALT         10 2 3  vel 210
+ 26801  CRACKLE      10 2 3  vel 210
+ 26921  SALT          7 1 3  vel 169
+ 26921  CRACKLE       7 1 3  vel 169
+ 27001  QUARTZ BREAK  0 4 3  vel 155
+ 27121  QUARTZ BREAK  4 4 3  vel 210
+ 27161  STONE         0 3 3  vel 150
+ 27241  SHARD         2 1 0  vel 55
+ 27281  SHARD         7 1 0  vel 150
+ 27361  SHARD         1 3 0  vel 150
+ 27401  SHARD         9 0 0  vel 150
+ 27401  SING          2 2 3  vel 100
+ 27441  SHARD         4 2 0  vel 105
+ 27481  SING          9 1 3  vel 100
+ 27481  SHARD         2 2 0  vel 150
+ 27561  STONE         0 3 3  vel 102
+ 27561  SHARD         1 3 0  vel 49
+ 27641  SHARD         4 2 0  vel 53
+ 27721  QUARTZ BREAK  2 2 3  vel 166
+ 27761  SHARD         2 2 0  vel 94
+ 27841  SHARD         9 0 0  vel 73
+ 27921  QUARTZ BREAK  7 2 3  vel 179
+ 28001  SALT          7 1 3  vel 158
+ 28001  CRACKLE       7 1 3  vel 158
+ 28121  OPAL          2 5 4  vel 137
+ 28121  CRACKLE       2 5 4  vel 137
+ 28161  QUARTZ BREAK  9 1 3  vel 210
+ 28241  SHARD         5 1 0  vel 114
+ 28321  QUARTZ BREAK  5 3 4  vel 184
+ 28361  SHARD         4 2 0  vel 75
+ 28481  AMETHYST      1 6 4  vel 210
+ 28481  CRACKLE       1 6 4  vel 210
+ 28561  SHARD         7 0 0  vel 144
+ 28601  SHARD         4 2 0  vel 150
+ 28641  SHARD        10 1 0  vel 146
+ 28721  SHARD         4 2 0  vel 49
+ 28721  SHARD         4 2 0  vel 150
+ 28801  SHARD         9 0 0  vel 149
+ 28841  SHARD         4 2 0  vel 129
+ 28881  SHARD         2 2 0  vel 48
+ 28961  SALT          7 1 3  vel 154
+ 28961  CRACKLE       7 1 3  vel 154
+ 29001  SING          9 1 3  vel 100
+ 29001  SING          7 2 3  vel 100
+ 29041  SHARD         5 1 0  vel 106
+ 29121  QUARTZ BREAK  2 2 3  vel 175
+ 29201  SHARD         9 0 0  vel 60
+ 29241  SHARD         4 2 0  vel 51
+ 29321  SHARD         5 1 0  vel 45
+ 29361  AMETHYST      4 5 3  vel 140
+ 29361  CRACKLE       4 5 3  vel 140
+ 29441  SING          0 4 3  vel 100
+ 29481  QUARTZ BREAK  7 2 3  vel 210
+ 29521  STONE         0 3 3  vel 91
+ 29641  QUARTZ BREAK  9 1 3  vel 210
+ 29681  STONE         0 3 3  vel 107
+ 29761  QUARTZ BREAK  0 4 3  vel 163
+ 29841  SHARD         1 3 0  vel 139
+ 29921  SALT          7 1 3  vel 167
+ 29921  CRACKLE       7 1 3  vel 167
+ 30041  QUARTZ BREAK  5 3 4  vel 210
+ 30121  SALT         10 2 3  vel 210
+ 30121  CRACKLE      10 2 3  vel 210
+ 30201  SHARD         2 1 0  vel 49
+ 30201  SING          2 2 3  vel 100
+ 30241  SHARD         4 2 0  vel 120
+ 30321  SHARD         2 2 0  vel 128
+ 30361  SHARD         4 2 0  vel 97
+ 30441  QUARTZ BREAK  2 2 3  vel 160
+ 30481  SHARD         7 1 0  vel 62
+ 30561  QUARTZ BREAK  4 4 3  vel 210
+ 30681  QUARTZ BREAK  7 2 3  vel 152
+ 30681  SING          9 1 3  vel 100
+ 30721  OPAL          2 5 4  vel 140
+ 30721  CRACKLE       2 5 4  vel 100
+ 30801  SHARD        10 1 0  vel 112
+ 30881  SALT          7 1 3  vel 171
+ 30881  CRACKLE       7 1 3  vel 171
+ 30961  SHARD         4 2 0  vel 57
+ 31041  QUARTZ BREAK  9 1 3  vel 194
+ 31081  SHARD         4 2 0  vel 150
+ 31161  SHARD         1 3 0  vel 104
+ 31201  SHARD         5 1 0  vel 142
+ 31241  SHARD         4 2 0  vel 94
+ 31321  SHARD         1 3 0  vel 61
+ 31401  AMETHYST      4 5 3  vel 140
+ 31401  CRACKLE       4 5 3  vel 140
+ 31441  SHARD         5 1 0  vel 89
+ 31481  SHARD         7 0 0  vel 93
+ 31521  SING          2 2 3  vel 100
+ 31601  SALT         10 2 3  vel 201
+ 31601  CRACKLE      10 2 3  vel 201
+ 31721  STONE         0 3 3  vel 107
+ 31721  SHARD         5 1 0  vel 99
+ 31801  QUARTZ BREAK  2 2 3  vel 155
+ 31841  SHARD         7 1 0  vel 121
+ 31921  SALT          7 1 3  vel 194
+ 31921  CRACKLE       7 1 3  vel 194
+ 32001  SING          9 1 3  vel 100
+ 32001  SHARD         4 2 0  vel 56
+ 32041  SING          0 4 3  vel 100
+ 32081  QUARTZ BREAK  5 3 4  vel 210
+ 32201  QUARTZ BREAK  0 4 3  vel 150
+ 32281  QUARTZ BREAK  7 2 3  vel 210
+ 32401  QUARTZ BREAK  9 1 3  vel 199
+ 32561  SHARD         7 0 0  vel 134
+ 32601  SHARD         1 3 0  vel 55
+ 32641  SHARD         7 0 0  vel 45
+ 32721  SHARD         5 1 0  vel 57
+ 32801  SHARD         7 1 0  vel 139
+ 32841  SALT          7 1 3  vel 178
+ 32841  CRACKLE       7 1 3  vel 178
+ 32841  AMETHYST      1 6 4  vel 201
+ 32841  CRACKLE       1 6 4  vel 100
+ 32921  SALT         10 2 3  vel 160
+ 32921  CRACKLE      10 2 3  vel 73
+ 32961  SING          2 2 3  vel 100
+ 33041  SHARD         9 0 0  vel 150
+ 33081  SHARD         4 2 0  vel 150
+ 33081  SHARD         7 0 0  vel 79
+ 33161  SHARD         5 1 0  vel 150
+ 33241  QUARTZ BREAK  2 2 3  vel 165
+ 33281  SING          9 1 3  vel 100
+ 33281  QUARTZ BREAK  4 4 3  vel 210
+ 33361  SHARD         5 1 0  vel 119
+ 33401  SING          7 2 3  vel 100
+ 33521  SHARD         5 1 0  vel 132
+ 33521  SHARD         4 2 0  vel 124
+ 33561  QUARTZ BREAK  7 2 3  vel 152
+ 33601  SHARD        10 1 0  vel 119
+ 33681  SALT          7 1 3  vel 161
+ 33681  CRACKLE       7 1 3  vel 161
+ 33761  SHARD        10 1 0  vel 150
+ 33801  STONE         0 3 3  vel 124
+ 33881  QUARTZ BREAK  5 3 4  vel 189
+ 34001  SHARD         4 2 0  vel 62
+ 34041  SHARD         5 1 0  vel 150
+ 34081  STONE         0 3 3  vel 150
+ 34161  OPAL          2 5 4  vel 210
+ 34161  CRACKLE       2 5 4  vel 210
+ 34241  QUARTZ BREAK  9 1 3  vel 210
+ 34281  SHARD         7 1 0  vel 64
+ 34361  SING          2 2 3  vel 100
+ 34401  QUARTZ BREAK  0 4 3  vel 152
+ 34441  SHARD         7 0 0  vel 50
+ 34561  QUARTZ BREAK  2 2 3  vel 150
+ 34601  SHARD         9 0 0  vel 55
+ 34681  SALT          7 1 3  vel 169
+ 34681  CRACKLE       7 1 3  vel 169
+ 34801  SHARD         1 3 0  vel 150
+ 34841  AMETHYST      4 5 3  vel 206
+ 34841  CRACKLE       4 5 3  vel 206
+ 34921  SHARD         1 3 0  vel 113
+ 34961  SHARD         4 2 0  vel 104
+ 35041  QUARTZ BREAK  7 2 3  vel 210
+ 35081  SHARD         2 1 0  vel 79
+ 35161  SHARD         1 3 0  vel 89
+ 35241  SHARD         4 2 0  vel 115
+ 35281  SHARD         5 1 0  vel 150
+ 35321  STONE         0 3 3  vel 150
+ 35361  SHARD         9 0 0  vel 48
+ 35401  SHARD         7 0 0  vel 87
+ 35481  QUARTZ BREAK  9 1 3  vel 210
+ 35601  SALT          7 1 3  vel 156
+ 35601  CRACKLE       7 1 3  vel 156
+ 35681  QUARTZ BREAK  5 3 4  vel 210
+ 35721  SING          2 2 3  vel 100
+ 35761  SHARD         1 3 0  vel 105
+ 35841  SALT         10 2 3  vel 210
+ 35841  CRACKLE      10 2 3  vel 210
+ 35881  SHARD         7 0 0  vel 78
+ 35921  SHARD         1 3 0  vel 146
+ 35961  SHARD         4 2 0  vel 98
+ 36001  SHARD         4 2 0  vel 96
+ 36041  SHARD         1 3 0  vel 44
+ 36121  SHARD         2 2 0  vel 50
+ 36161  SHARD         4 2 0  vel 110
+ 36241  QUARTZ BREAK  2 2 3  vel 190
+ 36321  SHARD         5 1 0  vel 91
+ 36401  SALT          7 1 3  vel 109
+ 36401  CRACKLE       7 1 3  vel 109
+ 36441  SHARD         1 3 0  vel 148
+ 36521  SHARD         5 1 0  vel 89
+ 36521  SING          9 1 3  vel 100
+ 36561  SHARD         9 0 0  vel 150
+ 36601  SHARD        10 1 0  vel 48
+ 36681  SING          0 4 3  vel 100
+ 36721  QUARTZ BREAK  7 2 3  vel 203
+ 36801  OPAL          2 5 4  vel 131
+ 36801  CRACKLE       2 5 4  vel 131
+ 36881  SHARD         1 3 0  vel 59
+ 36921  SHARD         4 2 0  vel 105
+ 37001  QUARTZ BREAK  0 4 3  vel 168
+ 37041  SHARD         5 1 0  vel 140
+ 37121  SHARD         7 0 0  vel 143
+ 37201  QUARTZ BREAK  9 1 3  vel 210
+ 37321  SALT          7 1 3  vel 162
+ 37321  CRACKLE       7 1 3  vel 162
+ 37361  STONE         0 3 3  vel 105
+ 37401  SHARD         4 2 0  vel 62
+ 37441  SHARD         2 1 0  vel 87
+ 37481  SING          2 2 3  vel 100
+ 37521  SHARD         4 2 0  vel 53
+ 37601  QUARTZ BREAK  2 2 3  vel 154
+ 37681  SHARD         4 2 0  vel 66
+ 37761  SHARD         9 0 0  vel 56
+ 37801  SING          7 2 3  vel 100
+ 37801  SHARD         7 1 0  vel 48
+ 37841  QUARTZ BREAK  5 3 4  vel 210
+ 37961  QUARTZ BREAK  7 2 3  vel 170
+ 38001  STONE         0 3 3  vel 150
+ 38001  SING          9 1 3  vel 100
+ 38081  SHARD         4 2 0  vel 150
+ 38161  AMETHYST      1 6 4  vel 210
+ 38161  CRACKLE       1 6 4  vel 210
+ 38241  SHARD         4 2 0  vel 112
+ 38321  SALT          7 1 3  vel 177
+ 38321  CRACKLE       7 1 3  vel 177
+ 38401  AMETHYST      4 5 3  vel 210
+ 38401  CRACKLE       4 5 3  vel 210
+ 38481  QUARTZ BREAK  9 1 3  vel 204
+ 38521  SHARD         2 2 0  vel 113
+ 38601  SALT         10 2 3  vel 210
+ 38601  CRACKLE      10 2 3  vel 210
+ 38681  SING          2 2 3  vel 100
+ 38721  QUARTZ BREAK  4 4 3  vel 210
+ 38801  STONE         0 3 3  vel 140
+ 38881  QUARTZ BREAK  2 2 3  vel 155
+ 38921  SHARD         4 2 0  vel 116
+ 38961  SHARD         2 2 0  vel 51
+ 39041  STONE         0 3 3  vel 59
+ 39081  SHARD         4 2 0  vel 62
+ 39121  SHARD         5 1 0  vel 55
+ 39201  SHARD         1 3 0  vel 105
+ 39281  SING          0 4 3  vel 100
+ 39281  SALT          7 1 3  vel 160
+ 39281  CRACKLE       7 1 3  vel 160
+ 39281  SING          9 1 3  vel 100
+ 39361  STONE         0 3 3  vel 97
+ 39401  QUARTZ BREAK  7 2 3  vel 183
+ 39521  OPAL          2 5 4  vel 140
+ 39521  CRACKLE       2 5 4  vel 140
+ 39561  SHARD         5 1 0  vel 129
+ 39641  SHARD         4 2 0  vel 93
+ 39681  SHARD         9 0 0  vel 112
+ 39761  QUARTZ BREAK  0 4 3  vel 169
+ 39881  QUARTZ BREAK  5 3 4  vel 210
+ 39961  QUARTZ BREAK  9 1 3  vel 210
+ 40001  STONE         0 3 3  vel 106
+ 40081  SING          2 2 3  vel 100
+ 40121  SHARD         5 1 0  vel 55
+ 40161  SALT         10 2 3  vel 191
+ 40161  CRACKLE      10 2 3  vel 191
+ 40241  STONE         0 3 3  vel 85
+ 40281  SHARD         1 3 0  vel 112
+ 40361  QUARTZ BREAK  2 2 3  vel 160
+ 40481  SALT          7 1 3  vel 191
+ 40481  CRACKLE       7 1 3  vel 191
+ 40561  QUARTZ BREAK  7 2 3  vel 155
+ 40601  SHARD         4 2 0  vel 102
+ 40681  SHARD         7 1 0  vel 150
+ 40761  SHARD         2 2 0  vel 150
+ 40841  SHARD         4 2 0  vel 84
+ 40881  SHARD         4 2 0  vel 150
+ 40881  SING          9 1 3  vel 100
+ 40921  QUARTZ BREAK  4 4 3  vel 210
+ 40961  SHARD         2 1 0  vel 52
+ 41001  SHARD         4 2 0  vel 108
+ 41041  SHARD         0 2 0  vel 49
+ 41081  SHARD         7 1 0  vel 134
+ 41121  SHARD         4 2 0  vel 77
+ 41201  SHARD         1 3 0  vel 128
+ 41241  SHARD         4 2 0  vel 84
+ 41321  SALT          7 1 3  vel 169
+ 41321  CRACKLE       7 1 3  vel 169
+ 41401  SING         10 2 3  vel 100
+ 41441  AMETHYST      4 5 3  vel 140
+ 41441  CRACKLE       4 5 3  vel 140
+ 41521  STONE         0 3 3  vel 111
+ 41561  QUARTZ BREAK  2 2 3  vel 164
+ 41681  QUARTZ BREAK  5 3 4  vel 154
+ 41761  QUARTZ BREAK  9 1 3  vel 210
+ 41841  STONE         0 3 3  vel 128
+ 41881  SHARD         4 2 0  vel 113
+ 41921  SING          0 4 3  vel 100
+ 41961  SHARD         5 1 0  vel 129
+ 42041  QUARTZ BREAK  7 2 3  vel 184
+ 42081  SHARD         7 0 0  vel 44
+ 42121  SHARD         4 2 0  vel 52
+ 42201  SHARD         1 3 0  vel 78
+ 42281  QUARTZ BREAK  0 4 3  vel 170
+ 42361  STONE         0 3 3  vel 150
+ 42401  SHARD         1 3 0  vel 145
+ 42441  SHARD         4 2 0  vel 149
+ 42521  SALT          7 1 3  vel 186
+ 42521  CRACKLE       7 1 3  vel 186
+ 42601  SHARD         2 1 0  vel 48
+ 42641  SHARD         4 2 0  vel 120
+ 42641  SING          2 2 3  vel 100
+ 42681  SING          9 1 3  vel 100
+ 42721  AMETHYST      1 6 4  vel 210
+ 42721  CRACKLE       1 6 4  vel 210
+ 42801  SHARD         2 2 0  vel 132
+ 42881  QUARTZ BREAK  2 2 3  vel 152
+ 42921  SHARD        10 1 0  vel 117
+ 43041  OPAL          2 5 4  vel 210
+ 43041  CRACKLE       2 5 4  vel 210
+ 43081  SHARD         4 2 0  vel 150
+ 43161  SHARD        10 1 0  vel 131
+ 43161  SING          7 2 3  vel 100
+ 43241  QUARTZ BREAK  9 1 3  vel 210
+ 43281  SHARD         4 2 0  vel 49
+ 43361  SHARD         5 1 0  vel 67
+ 43401  SHARD         7 0 0  vel 60
+ 43441  SHARD         4 2 0  vel 110
+ 43521  SALT          7 1 3  vel 178
+ 43521  CRACKLE       7 1 3  vel 178
+ 43561  SHARD         4 2 0  vel 123
+ 43641  QUARTZ BREAK  5 3 4  vel 196
+ 43721  SHARD         7 1 0  vel 150
+ 43761  SHARD         5 1 0  vel 150
+ 43841  SHARD         7 1 0  vel 113
+ 43881  SHARD         4 2 0  vel 66
+ 43921  AMETHYST      4 5 3  vel 140
+ 43921  CRACKLE       4 5 3  vel 140
+ 44041  SING          2 2 3  vel 100
+ 44041  QUARTZ BREAK  7 2 3  vel 210
+ 44121  SHARD        10 1 0  vel 145
+ 44161  SING          9 1 3  vel 100
+ 44201  QUARTZ BREAK  2 2 3  vel 151
+ 44241  STONE         0 3 3  vel 117
+ 44321  SALT         10 2 3  vel 210
+ 44321  CRACKLE      10 2 3  vel 210
+ 44401  SHARD         7 1 0  vel 146
+ 44441  SING          0 4 3  vel 100
+ 44481  SALT          7 1 3  vel 153
+ 44481  CRACKLE       7 1 3  vel 153
+ 44601  QUARTZ BREAK  9 1 3  vel 182
+ 44681  QUARTZ BREAK  4 4 3  vel 210
+ 44801  QUARTZ BREAK  0 4 3  vel 158
+ 44921  SHARD         1 3 0  vel 113
+ 44921  SHARD         4 2 0  vel 123
+ 44961  SHARD         7 0 0  vel 137
+ 45001  SHARD         4 2 0  vel 99
+ 45081  SHARD         1 3 0  vel 56
+ 45121  SING          7 2 3  vel 100
+ 45121  SHARD         4 2 0  vel 150
+ 45161  SHARD         7 0 0  vel 150
+ 45201  SHARD         9 0 0  vel 108
+ 45281  QUARTZ BREAK  5 3 4  vel 166
+ 45401  QUARTZ BREAK  7 2 3  vel 155
+ 45401  SING          2 2 3  vel 100
+ 45401  SING          9 1 3  vel 100
+ 45441  SHARD         1 3 0  vel 138
+ 45481  SHARD         5 1 0  vel 120
+ 45521  SHARD         1 3 0  vel 150
+ 45641  QUARTZ BREAK  2 2 3  vel 152
+ 45721  SALT          7 1 3  vel 210
+ 45721  CRACKLE       7 1 3  vel 210
+ 45801  SHARD         9 0 0  vel 42
+ 45881  QUARTZ BREAK  9 1 3  vel 192
+ 46001  SALT         10 2 3  vel 210
+ 46001  CRACKLE      10 2 3  vel 210
+ 46081  SHARD         1 3 0  vel 129
+ 46201  SHARD         1 3 0  vel 140
+ 46241  STONE         0 3 3  vel 136
+ 46281  SHARD         5 1 0  vel 114
+ 46361  STONE         0 3 3  vel 150
+ 46361  OPAL          2 5 4  vel 200
+ 46361  CRACKLE       2 5 4  vel 200
+ 46361  SHARD         5 1 0  vel 128
+ 46401  SHARD         4 2 0  vel 99
+ 46441  SHARD         4 2 0  vel 48
+ 46521  SHARD         7 1 0  vel 60
+ 46561  STONE         0 3 3  vel 52
+ 46641  SING          7 1 3  vel 100
+ 46641  SHARD         4 2 0  vel 131
+ 46641  SHARD         4 2 0  vel 65
+ 46721  STONE         0 3 3  vel 100
+ 46721  SING          9 1 3  vel 100
+ 46761  SING          2 2 3  vel 100
+ 46801  SALT          7 1 3  vel 158
+ 46801  CRACKLE       7 1 3  vel 158
+ 46841  SHARD         9 0 0  vel 49
+ 46961  QUARTZ BREAK  7 2 3  vel 206
+ 47001  SHARD         4 2 0  vel 52
+ 47041  SING          0 4 3  vel 100
+ 47041  SHARD         2 2 0  vel 143
+ 47121  SHARD         4 2 0  vel 72
+ 47201  QUARTZ BREAK  2 2 3  vel 174
+ 47281  AMETHYST      4 5 3  vel 210
+ 47281  CRACKLE       4 5 3  vel 210
+ 47401  QUARTZ BREAK  0 4 3  vel 161
+ 47481  QUARTZ BREAK  5 3 4  vel 210
+ 47601  QUARTZ BREAK  9 1 3  vel 210
+ 47641  SHARD         2 2 0  vel 129
+ 47641  SING          7 1 3  vel 100
+ 47761  SALT          7 1 3  vel 155
+ 47761  CRACKLE       7 1 3  vel 155
+ 47841  AMETHYST      1 6 4  vel 210
+ 47841  CRACKLE       1 6 4  vel 210
+ 47961  SALT         10 2 3  vel 210
+ 47961  CRACKLE      10 2 3  vel 210
+ 48001  SHARD         7 1 0  vel 57
+ 48081  QUARTZ BREAK  4 4 3  vel 210
+ 48161  STONE         0 3 3  vel 150
+ 48241  SHARD         4 2 0  vel 104
+ 48281  SHARD         7 0 0  vel 50
+ 48281  STONE         0 3 3  vel 150
+ 48361  SHARD         9 0 0  vel 150
+ 48401  SING          2 2 3  vel 100
+ 48441  QUARTZ BREAK  7 2 3  vel 210
+ 48521  SHARD         1 3 0  vel 48
+ 48561  SHARD         5 1 0  vel 56
+ 48641  QUARTZ BREAK  9 1 3  vel 158
+ 48641  STONE         0 3 3  vel 94
+ 48721  SHARD         1 3 0  vel 128
+ 48761  SHARD         4 2 0  vel 150
+ 48841  SHARD         1 3 0  vel 95
+ 48921  QUARTZ BREAK  2 2 3  vel 199
+ 49001  SALT          7 1 3  vel 210
+ 49001  CRACKLE       7 1 3  vel 210
+ 49121  OPAL          2 5 4  vel 140
+ 49121  CRACKLE       2 5 4  vel 140
+ 49201  SALT         10 2 3  vel 175
+ 49201  CRACKLE      10 2 3  vel 175
+ 49321  QUARTZ BREAK  5 3 4  vel 152
+ 49401  SHARD         1 3 0  vel 125
+ 49441  SHARD         4 2 0  vel 138
+ 49481  SHARD         4 2 0  vel 87
+ 49521  SING          7 2 3  vel 100
+ 49561  QUARTZ BREAK  9 1 3  vel 156
+ 49601  SHARD         5 1 0  vel 127
+ 49641  SING          0 4 3  vel 100
+ 49681  SHARD         2 2 0  vel 77
+ 49721  SHARD        10 1 0  vel 113
+ 49761  SHARD         7 0 0  vel 47
+ 49801  SHARD         4 2 0  vel 56
+ 49881  SHARD         7 1 0  vel 77
+ 49921  SHARD         4 2 0  vel 52
+ 50001  QUARTZ BREAK  0 4 3  vel 151
+ 50041  SING          2 2 3  vel 100
+ 50081  SHARD         4 2 0  vel 114
+ 50121  SHARD         1 3 0  vel 70
+ 50201  SALT          7 1 3  vel 204
+ 50201  CRACKLE       7 1 3  vel 204
+ 50281  SHARD         4 2 0  vel 125
+ 50321  SHARD         1 3 0  vel 123
+ 50401  QUARTZ BREAK  2 2 3  vel 167
+ 50481  SHARD         4 2 0  vel 55
+ 50521  SHARD         1 3 0  vel 115
+ 50601  SING          9 1 3  vel 100
+ 50601  AMETHYST      4 5 3  vel 210
+ 50601  CRACKLE       4 5 3  vel 210
+ 50721  QUARTZ BREAK  7 2 3  vel 210
+ 50801  AMETHYST      1 6 4  vel 140
+ 50801  CRACKLE       1 6 4  vel 140
+ 50921  QUARTZ BREAK  9 1 3  vel 165
+ 51001  SHARD         4 2 0  vel 59
+ 51001  SHARD         7 0 0  vel 150
+ 51081  SING          5 3 4  vel 100
+ 51121  SALT          7 1 3  vel 173
+ 51121  CRACKLE       7 1 3  vel 173
+ 51161  SHARD         4 2 0  vel 142
+ 51201  SALT         10 2 3  vel 210
+ 51201  CRACKLE      10 2 3  vel 210
+ 51281  STONE         0 3 3  vel 150
+ 51361  QUARTZ BREAK  5 3 4  vel 172
+ 51481  QUARTZ BREAK  4 4 3  vel 210
+ 51481  SING          2 2 3  vel 100
+ 51561  QUARTZ BREAK  2 2 3  vel 158
+ 51641  SHARD         4 2 0  vel 112
+ 51681  SHARD         1 3 0  vel 136
+ 51761  SHARD         9 0 0  vel 110
+ 51801  SING          7 2 3  vel 100
+ 51801  SING          9 1 3  vel 100
+ 51841  SHARD         4 2 0  vel 129
+ 51881  SHARD         4 2 0  vel 51
+ 51881  SHARD         7 1 0  vel 59
+ 51961  SHARD        10 1 0  vel 92
+ 51961  SHARD         9 0 0  vel 61
+ 52081  QUARTZ BREAK  7 2 3  vel 159
+ 52161  SALT          7 1 3  vel 158
+ 52161  CRACKLE       7 1 3  vel 158
+ 52201  SING          0 4 3  vel 100
+ 52281  QUARTZ BREAK  9 1 3  vel 196
+ 52321  STONE         0 3 3  vel 150
+ 52401  SALT         10 2 3  vel 158
+ 52401  CRACKLE      10 2 3  vel 158
+ 52481  SHARD         4 2 0  vel 70
+ 52561  QUARTZ BREAK  0 4 3  vel 155
+ 52601  SHARD         4 2 0  vel 93
+ 52681  SHARD         2 2 0  vel 80
+ 52761  OPAL          2 5 4  vel 210
+ 52761  CRACKLE       2 5 4  vel 210
+ 52801  SHARD         1 3 0  vel 78
+ 52881  SING          2 2 3  vel 100
+ 52921  SHARD         4 2 0  vel 102
+ 52921  SHARD        10 1 0  vel 150
+ 53001  SHARD         4 2 0  vel 49
+ 53081  QUARTZ BREAK  2 2 3  vel 158
+ 53161  SALT          7 1 3  vel 150
+ 53161  CRACKLE       7 1 3  vel 150
+ 53201  SING          9 1 3  vel 100
+ 53281  QUARTZ BREAK  5 3 4  vel 166
+ 53321  SHARD        10 1 0  vel 108
+ 53401  SHARD         4 2 0  vel 105
+ 53441  SHARD         4 2 0  vel 150
+ 53521  SHARD         5 1 0  vel 150
+ 53561  AMETHYST      4 5 3  vel 140
+ 53561  CRACKLE       4 5 3  vel 140
+ 53601  SHARD         0 2 0  vel 49
+ 53681  SHARD         4 2 0  vel 110
+ 53761  QUARTZ BREAK  7 2 3  vel 210
+ 53841  QUARTZ BREAK  9 1 3  vel 194
+ 53881  SHARD         2 2 0  vel 150
+ 53921  SHARD         7 0 0  vel 47
+ 54001  SHARD         1 3 0  vel 146
+ 54041  SHARD         7 1 0  vel 146
+ 54081  SHARD         9 0 0  vel 129
+ 54161  SALT          7 1 3  vel 178
+ 54161  CRACKLE       7 1 3  vel 178
+ 54241  SHARD         2 1 0  vel 57
+ 54241  SING          2 2 3  vel 100
+ 54281  SHARD        10 1 0  vel 70
+ 54361  QUARTZ BREAK  2 2 3  vel 153
+ 54441  SHARD        10 1 0  vel 119
+ 54481  SHARD         4 2 0  vel 117
+ 54561  SHARD         9 0 0  vel 147
+ 54601  SHARD         4 2 0  vel 95
+ 54681  QUARTZ BREAK  9 1 3  vel 156
+ 54721  SING          0 4 3  vel 100
+ 54761  SHARD         4 2 0  vel 111
+ 54841  AMETHYST      1 6 4  vel 140
+ 54841  CRACKLE       1 6 4  vel 140
+ 54841  SING          7 2 3  vel 100
+ 54881  SHARD         5 1 0  vel 64
+ 54881  SING          5 3 4  vel 100
+ 54961  QUARTZ BREAK  0 4 3  vel 160
+ 55041  SHARD         7 0 0  vel 49
+ 55081  SHARD         1 3 0  vel 102
+ 55161  SALT          7 1 3  vel 151
+ 55161  CRACKLE       7 1 3  vel 151
+ 55281  QUARTZ BREAK  5 3 4  vel 202
+ 55361  STONE         0 3 3  vel 58
+ 55441  QUARTZ BREAK  7 2 3  vel 210
+ 55481  SING          2 2 3  vel 100
+ 55481  SING          9 1 3  vel 100
+ 55481  SHARD         1 3 0  vel 140
+ 55561  SALT         10 2 3  vel 210
+ 55561  CRACKLE      10 2 3  vel 210
+ 55681  QUARTZ BREAK  2 2 3  vel 162
+ 55761  SHARD         7 0 0  vel 104
+ 55841  OPAL          2 5 4  vel 130
+ 55841  CRACKLE       2 5 4  vel 130
+ 55881  SHARD         4 2 0  vel 91
+ 55921  SHARD         5 1 0  vel 150
+ 56001  SHARD         4 2 0  vel 94
+ 56081  SALT          7 1 3  vel 172
+ 56081  CRACKLE       7 1 3  vel 172
+ 56161  QUARTZ BREAK  9 1 3  vel 210
+ 56241  STONE         0 3 3  vel 150
+ 56321  QUARTZ BREAK  4 4 3  vel 210
+ 56321  SHARD         4 2 0  vel 53
+ 56441  SHARD         4 2 0  vel 66
+ 56521  SHARD         7 1 0  vel 115
+ 56521  SHARD         7 0 0  vel 142
+ 56601  QUARTZ BREAK  7 2 3  vel 170
+ 56761  SHARD         4 2 0  vel 57
+ 56761  AMETHYST      4 5 3  vel 140
+ 56761  CRACKLE       4 5 3  vel 140
+ 56801  SHARD         1 3 0  vel 89
+ 56801  SING         10 2 3  vel 100
+ 56841  SHARD         7 0 0  vel 47
+ 56841  SING          2 2 3  vel 100
+ 56921  SING          5 3 4  vel 100
+ 56921  SALT         10 2 3  vel 155
+ 56921  CRACKLE      10 2 3  vel 155
+ 57001  SING          9 1 3  vel 100
+ 57041  SHARD         1 3 0  vel 136
+ 57081  SALT          7 1 3  vel 177
+ 57081  CRACKLE       7 1 3  vel 177
+ 57161  SHARD        10 1 0  vel 150
+ 57241  QUARTZ BREAK  2 2 3  vel 170
+ 57241  SING          0 4 3  vel 100
+ 57321  SHARD         9 0 0  vel 142
+ 57401  QUARTZ BREAK  5 3 4  vel 179
+ 57441  SHARD         9 0 0  vel 149
+ 57481  SHARD         4 2 0  vel 69
+ 57601  QUARTZ BREAK  0 4 3  vel 174
+ 57641  SHARD         7 0 0  vel 142
+ 57681  SING          7 2 3  vel 100
+ 57721  QUARTZ BREAK  9 1 3  vel 210
+ 57801  SHARD         7 0 0  vel 42
+ 57921  SHARD         1 3 0  vel 89
+ 57961  SALT          7 1 3  vel 191
+ 57961  CRACKLE       7 1 3  vel 191
+ 58041  QUARTZ BREAK  7 2 3  vel 156
+ 58121  SHARD         7 0 0  vel 149
+ 58161  SHARD         2 1 0  vel 43
+ 58201  SHARD         9 0 0  vel 150
+ 58281  SALT         10 2 3  vel 178
+ 58281  CRACKLE      10 2 3  vel 178
+ 58321  SING          2 2 3  vel 100
+ 58361  SHARD         2 1 0  vel 140
+ 58441  QUARTZ BREAK  2 2 3  vel 173
+ 58481  SHARD         1 3 0  vel 56
+ 58521  SHARD         5 1 0  vel 150
+ 58641  SING          9 1 3  vel 100
+ 58641  SHARD         4 2 0  vel 77
+ 58641  SHARD         4 2 0  vel 49
+ 58721  SHARD         4 2 0  vel 67
+ 58801  SALT          7 1 3  vel 161
+ 58801  CRACKLE       7 1 3  vel 161
+ 58841  SHARD         5 1 0  vel 113
+ 58881  QUARTZ BREAK  9 1 3  vel 161
+ 59001  QUARTZ BREAK  5 3 4  vel 138
+ 59081  SHARD         1 3 0  vel 78
+ 59121  SING          7 2 3  vel 100
+ 59161  OPAL          2 5 4  vel 199
+ 59161  CRACKLE       2 5 4  vel 199
+ 59201  SHARD        10 1 0  vel 121
+ 59281  QUARTZ BREAK  7 2 3  vel 188
+ 59401  SHARD         5 1 0  vel 150
+ 59401  SHARD         4 2 0  vel 44
+ 59481  AMETHYST      1 6 4  vel 210
+ 59481  CRACKLE       1 6 4  vel 210
+ 59601  SALT         10 2 3  vel 210
+ 59601  CRACKLE      10 2 3  vel 210
+ 59601  SING          2 2 3  vel 100
+ 59641  SING          7 1 3  vel 100
+ 59681  QUARTZ BREAK  4 4 3  vel 210
+ 59721  SING          9 1 3  vel 100
+ 59801  QUARTZ BREAK  9 1 3  vel 180
+ 59841  SING          0 4 3  vel 100
+ 59881  SHARD         4 2 0  vel 150
+ 59881  STONE         0 3 3  vel 98
+ 60001  QUARTZ BREAK  0 4 3  vel 154
+ 60081  QUARTZ BREAK  2 2 3  vel 177
+ 60161  SHARD        10 1 0  vel 150
+ 60201  SHARD         2 2 0  vel 148
+ 60281  SHARD        10 1 0  vel 73
+ 60321  SHARD         4 2 0  vel 51
+ 60401  SALT          7 1 3  vel 210
+ 60401  CRACKLE       7 1 3  vel 210
+ 60481  SHARD         4 2 0  vel 82
+ 60521  SING          7 2 3  vel 100
+ 60561  AMETHYST      4 5 3  vel 210
+ 60561  CRACKLE       4 5 3  vel 210
+ 60681  QUARTZ BREAK  5 3 4  vel 155
+ 60681  SING          9 1 3  vel 100
+ 60761  QUARTZ BREAK  7 2 3  vel 155
+ 60841  QUARTZ BREAK  9 1 3  vel 156
+ 60881  SHARD         2 1 0  vel 150
+ 61001  SHARD         5 1 0  vel 125
+ 61001  STONE         0 3 3  vel 150
+ 61081  SALT         10 2 3  vel 210
+ 61081  CRACKLE      10 2 3  vel 210
+ 61201  SHARD         7 0 0  vel 48
+ 61241  QUARTZ BREAK  2 2 3  vel 156
+ 61321  SHARD         7 1 0  vel 86
+ 61361  STONE         0 3 3  vel 65
+ 61441  SALT          7 1 3  vel 181
+ 61441  CRACKLE       7 1 3  vel 181
+ 61481  SHARD         7 1 0  vel 86
+ 61521  SHARD         4 2 0  vel 84
+ 61561  SHARD         7 0 0  vel 128
+ 61601  SHARD         1 3 0  vel 150
+ 61721  QUARTZ BREAK  4 4 3  vel 140
+ 61841  STONE         0 3 3  vel 52
+ 61921  QUARTZ BREAK  7 2 3  vel 151
+ 61921  SING          9 1 3  vel 100
+ 61921  SHARD         4 2 0  vel 99
+ 61961  SHARD         2 2 0  vel 68
+ 62001  SHARD         5 1 0  vel 116
+ 62081  SHARD         2 2 0  vel 150
+ 62161  OPAL          2 5 4  vel 140
+ 62161  CRACKLE       2 5 4  vel 140
+ 62161  SING          0 4 3  vel 100
+ 62241  SHARD         7 0 0  vel 48
+ 62281  SHARD         5 1 0  vel 83
+ 62361  SALT          7 1 3  vel 156
+ 62361  CRACKLE       7 1 3  vel 156
+ 62441  QUARTZ BREAK  0 4 3  vel 154
+ 62481  SING          2 2 3  vel 100
+ 62561  QUARTZ BREAK  5 3 4  vel 208
+ 62641  SHARD         9 0 0  vel 136
+ 62681  SHARD         4 2 0  vel 67
+ 62721  SHARD         4 2 0  vel 150
+ 62801  SHARD         4 2 0  vel 82
+ 62841  QUARTZ BREAK  2 2 3  vel 190
+ 62961  QUARTZ BREAK  9 1 3  vel 210
+ 63041  SALT         10 2 3  vel 210
+ 63041  CRACKLE      10 2 3  vel 210
+ 63161  QUARTZ BREAK  7 2 3  vel 169
+ 63241  SALT          7 1 3  vel 157
+ 63241  CRACKLE       7 1 3  vel 157
+ 63321  STONE         0 3 3  vel 150
+ 63401  SHARD         9 0 0  vel 150
+ 63441  SHARD         4 2 0  vel 80
+ 63441  SHARD         4 2 0  vel 52
+ 63521  SHARD         4 2 0  vel 107
+ 63561  SHARD         4 2 0  vel 125
+ 63641  AMETHYST      4 5 3  vel 140
+ 63641  CRACKLE       4 5 3  vel 140
+ 63761  SHARD         2 2 0  vel 140
+ 63761  STONE         0 3 3  vel 52
+ 63801  SING          9 1 3  vel 100
+ 63801  SHARD         7 0 0  vel 150
+ 63841  SHARD         2 2 0  vel 107
+ 63921  SHARD         1 3 0  vel 50
+ 63961  SING          2 2 3  vel 100
+ 64001  SHARD         9 0 0  vel 146
+ 64001  QUARTZ BREAK  9 1 3  vel 164
+ 64121  SALT          7 1 3  vel 166
+ 64121  CRACKLE       7 1 3  vel 166
+ 64201  SHARD         2 2 0  vel 62
+ 64201  SING          5 3 4  vel 100
+ 64281  QUARTZ BREAK  2 2 3  vel 152
+ 64361  SING          7 2 3  vel 100
+ 64361  QUARTZ BREAK  5 3 4  vel 153
+ 64441  SHARD         4 2 0  vel 103
+ 64481  SHARD         7 1 0  vel 150
+ 64561  QUARTZ BREAK  7 2 3  vel 170
+ 64681  OPAL          2 5 4  vel 138
+ 64681  CRACKLE       2 5 4  vel 138
+ 64681  SING          0 4 3  vel 100
+ 64761  AMETHYST      1 6 4  vel 210
+ 64761  CRACKLE       1 6 4  vel 210
+ 64841  SHARD         7 0 0  vel 43
+ 64921  QUARTZ BREAK  0 4 3  vel 156
+ 64961  SHARD         7 0 0  vel 127
+ 64961  SING          9 1 3  vel 100
+ 65041  SHARD         4 2 0  vel 89
+ 65081  SHARD         9 0 0  vel 76
+ 65121  STONE         0 3 3  vel 92
+ 65201  SHARD         7 1 0  vel 150
+ 65281  SALT          7 1 3  vel 197
+ 65281  CRACKLE       7 1 3  vel 197
+ 65361  SHARD        10 1 0  vel 147
+ 65361  SING          2 2 3  vel 100
+ 65361  SHARD         5 1 0  vel 99
+ 65481  QUARTZ BREAK  9 1 3  vel 204
+ 65561  SALT         10 2 3  vel 210
+ 65561  CRACKLE      10 2 3  vel 210
+ 65641  STONE         0 3 3  vel 52
+ 65721  QUARTZ BREAK  2 2 3  vel 173
+ 65801  SHARD         4 2 0  vel 99
+ 65841  SHARD         4 2 0  vel 107
+ 65881  SHARD         7 0 0  vel 150
+ 65961  SHARD         5 1 0  vel 75
+ 66001  QUARTZ BREAK  5 3 4  vel 173
+ 66121  QUARTZ BREAK  7 2 3  vel 197
+ 66161  SHARD         1 3 0  vel 120
+ 66281  SALT          7 1 3  vel 209
+ 66281  CRACKLE       7 1 3  vel 209
+ 66361  QUARTZ BREAK  4 4 3  vel 210
+ 66401  SING          9 1 3  vel 100
+ 66441  STONE         0 3 3  vel 126
+ 66481  SHARD         4 2 0  vel 126
+ 66521  SHARD         4 2 0  vel 119
+ 66561  AMETHYST      4 5 3  vel 140
+ 66561  CRACKLE       4 5 3  vel 140
+ 66681  QUARTZ BREAK  9 1 3  vel 174
+ 66801  SHARD         2 2 0  vel 146
+ 66801  SING          2 2 3  vel 100
+ 66841  OPAL          2 5 4  vel 133
+ 66841  CRACKLE       2 5 4  vel 133
+ 66921  SHARD         1 3 0  vel 150
+ 66961  QUARTZ BREAK  2 2 3  vel 153
+ 67081  SALT         10 2 3  vel 186
+ 67081  CRACKLE      10 2 3  vel 186
+ 67121  SING          0 4 3  vel 100
+ 67161  SHARD         9 0 0  vel 55
+ 67241  SALT          7 1 3  vel 164
+ 67241  CRACKLE       7 1 3  vel 164
+ 67321  SHARD         1 3 0  vel 107
+ 67361  QUARTZ BREAK  7 2 3  vel 190
+ 67481  QUARTZ BREAK  0 4 3  vel 154
+ 67521  SHARD         2 2 0  vel 150
+ 67561  SHARD         4 2 0  vel 150
+ 67641  SING          5 3 4  vel 100
+ 67641  SHARD         4 2 0  vel 99
+ 67681  SHARD         4 2 0  vel 116
+ 67721  SHARD         5 1 0  vel 122
+ 67801  SHARD         4 2 0  vel 114
+ 67881  QUARTZ BREAK  5 3 4  vel 171
+ 67961  SHARD         4 2 0  vel 52
+ 68001  SHARD         7 0 0  vel 43
+ 68041  SHARD         1 3 0  vel 127
+ 68081  SHARD         4 2 0  vel 78
+ 68161  SING          2 2 3  vel 100
+ 68161  SALT          7 1 3  vel 172
+ 68161  CRACKLE       7 1 3  vel 172
+ 68241  SHARD         2 2 0  vel 144
+ 68321  QUARTZ BREAK  2 2 3  vel 164
+ 68441  QUARTZ BREAK  9 1 3  vel 210
+ 68441  SING          7 2 3  vel 100
+ 68481  SHARD         4 2 0  vel 70
+ 68521  SHARD         1 3 0  vel 76
+ 68641  SALT         10 2 3  vel 209
+ 68641  CRACKLE      10 2 3  vel 209
+ 68681  SHARD         1 3 0  vel 150
+ 68721  SHARD         9 0 0  vel 150
+ 68761  SHARD         5 1 0  vel 91
+ 68881  QUARTZ BREAK  7 2 3  vel 185
+ 68921  STONE         0 3 3  vel 52
+ 68961  SHARD         4 2 0  vel 71
+ 69041  SHARD         4 2 0  vel 126
+ 69121  SALT          7 1 3  vel 185
+ 69121  CRACKLE       7 1 3  vel 185
+ 69201  OPAL          2 5 4  vel 131
+ 69201  CRACKLE       2 5 4  vel 94
+ 69281  SING          9 1 3  vel 100
+ 69281  AMETHYST      4 5 3  vel 140
+ 69281  CRACKLE       4 5 3  vel 101
+ 69401  AMETHYST      1 6 4  vel 210
+ 69401  CRACKLE       1 6 4  vel 154
+ 69481  SHARD         9 0 0  vel 87
+ 69481  SING          5 3 4  vel 100
+ 69521  STONE         0 3 3  vel 128
+ 69561  SHARD         2 1 0  vel 92
+ 69641  SHARD         4 2 0  vel 87
+ 69641  SING          0 4 3  vel 100
+ 69681  QUARTZ BREAK  2 2 3  vel 210
+ 69761  SHARD         4 2 0  vel 116
+ 69841  QUARTZ BREAK  0 4 3  vel 169
+ 69921  SHARD         5 1 0  vel 111
+ 69961  SING          7 2 3  vel 100

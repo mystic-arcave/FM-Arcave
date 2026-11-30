@@ -1255,6 +1255,27 @@ static int room_tick(int32_t dt)
             hs = 5; printf("%6u ms  hold test: %d of the instrument's own still held\n", fm1_ms, rhold_mine(in));
         }
     }
+    if (getenv("SEAMRUN")) {                     /* (docs/seam-softer/make.sh) CRYSTAL SEAM alone: the room still; from 4 s the seam's FIRST
+                                                    (every kind) at its default knobs but STRESS = SEAMRUN, running; a shake of the rock
+                                                    every 10 s from 9 s, along it; SEAMMUTE=noise|tone silences those waves */
+        static int ss;
+        if (!ss) {
+            const char *m = getenv("SEAMMUTE");
+            ss = 1; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rm.loop_n = 0; rset.rock = 2; rset.metro = 0;
+            for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); }
+            if (m && m[0] >= '0' && m[0] <= '9') host_sy_mute = (uint32_t)strtoul(m, 0, 0);   /* (or a mask of waves to silence) */
+            else if (m) host_sy_mute = m[0] == 'n' ? 1u << W_NOISE | 1u << W_HAT | 1u << W_NES | 1u << W_CRACK : ~(1u << W_NOISE | 1u << W_HAT | 1u << W_NES | 1u << W_CRACK);
+        } else if (ss == 1 && rm.t > 4000u) {
+            ss = 2; mx.all_stop = 0;
+            RD[RI_SEAM]->layout(1); for (i = 0; i < 4; i++) ri[RI_SEAM].k[i] = RD[RI_SEAM]->kdef[i];
+            ri[RI_SEAM].k[1] = (uint8_t)iclamp(atoi(getenv("SEAMRUN")), 0, RD[RI_SEAM]->kmax[1]); ri[RI_SEAM].sel = 9; ri[RI_SEAM].preset = 0;
+            RD[RI_SEAM]->init(); ri[RI_SEAM].run = 1; RD[RI_SEAM]->play(1);
+            printf("%6u ms  seam run: STRESS %d, running\n", fm1_ms, ri[RI_SEAM].k[1]);
+        } else if (ss == 2 && rm.t > 9000u && (rm.t - 9000u) % 10000u < (uint32_t)dt) {
+            printf("%6u ms  seam run: a shake at %d\n", fm1_ms, (int)((rm.t - 9000u) / 10000u * 2u % 11u));
+            RD[RI_SEAM]->top((int)((rm.t - 9000u) / 10000u * 2u % 11u));
+        }
+    }
     if (getenv("WATER")) {                       /* (tests/water_test.sh, O28 stage 2) the room still, and from 8 s MUSHROOM RACK's stone under
                                                     THE WATER (WATER=n), THE GEODE's dry; WATERPASS=wet: only the rack plays, a
                                                     note every 250 ms for 6 s; =dry: only the geode */
