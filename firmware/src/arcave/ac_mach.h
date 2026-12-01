@@ -165,7 +165,7 @@ static void mach_hud(void)
     num_str(b, mc.score);
     gtextr(234, 8, b, th->text, 2);
     for (i = 0; i < imin(mc.lives, 8); i++) gtext(8 + i * 9, 8, "\xE2\x99\xA5", th->caps[0], 1);
-    if (mc.mode) gtext(8, 18, GH_MODE[mc.mode], th->caps[0], 1);   /* (ROCK or CRYSTAL: said under the hearts, as on the Road) */
+    if (mc.mode) gtext(mc.which == 1 ? 50 : 8, mc.which == 1 ? 8 : 18, GH_MODE[mc.mode], th->caps[0], 1);   /* (ROCK or CRYSTAL: said under the hearts, as on the Road; JUICE WORKS has a tank there: beside them) */
     if (mc.msg_t > 0) { galpha(imin(256, mc.msg_t * 256 / 300)); gfit(120, 40 - (700 - mc.msg_t) / 60, 232, mc.which == MACH_MM && mb.say ? mb.say : TR(mc.msg), mc.msg == T_MISS ? th->caps[0] : th->pad, ts(2, 4)); galpha(256); }
 }
 /* the start (and the end) of a machine: its name; PLAY starts; HOME shows how it is played; REC goes back */
@@ -988,25 +988,42 @@ static void gh_scores_draw(int32_t y0)
  * glass is served; held while a key under another tap is pressed, the glass moves there. Tickets hang between the
  * taps: each shows the drink to make, layer by layer, in a glass the very size and shape of the ones under the taps.
  * The first two drinks of more than one juice wait twice as long. Juice on the floor, a glass run over, a wrong drink
- * or a ticket left too long costs a drop of the five. */
+ * or a ticket left too long costs a drop of the five.
+ *
+ * The modes (mc.mode; PEBBLE is the game above, untouched): ROCK four drops, CRYSTAL three; drinks of two and three
+ * juices from the first order; less patience, orders sooner, a fill must be nearer its mark (JW_TOL); a ticket may
+ * ask for its drink twice (CRYSTAL: three times), "x2" on it; CRYSTAL also asks for half parts, between two marks.
+ * A drink pays twice as much in ROCK, three times in CRYSTAL.
+ *
+ * The music (docs/MACHINE-MUSIC.md): each juice is a part of the jukebox's tune (JW_NUDGE: bass, arpeggio, drums,
+ * lead). Its tank swells as its part sounds and each of its notes is a bubble rising under its tap, as high as the
+ * note is; an open tap leans on its part (a trickle a little, a pour or a gush fully). A drink served sparkles, a
+ * PERFECT one opens the tune; SELECT stirs (opens it too), ARP shakes the bar, SEQ held hushes the drums. With no
+ * jukebox tune to watch the four tanks take the clock's beats in turn. */
 #define JW_NTK 3
+#define JW_NB 12                                 /* bubbles of the tune on the wall at once */
 #define JW_UPX 6                                 /* px to a part, on a glass and on a ticket alike */
 #define JW_CAP 6                                 /* parts a glass holds */
 #define JW_FLOOR 204
 #define JW_X(k) (30 + (k) * 60)
 static const col_t JW_COL[4] = {AC_RGB(255, 60, 172),   /* the first juice a bright pink */
                                  AC_RGB(255, 255, 255), AC_RGB(40, 224, 96), AC_RGB(48, 112, 255)};
-#define JW_TOL 184                               /* how far off a mark still serves (Q8 parts): nearly three quarters of one */
+static const uint8_t JW_TOL[3] = {184, 136, 96};   /* how far off a mark still serves (Q8 parts): PEBBLE nearly three quarters of one, CRYSTAL three eighths */
+static const uint8_t JW_NUDGE[4] = {MZN_BASS, MZN_ARP, MZN_DRUMS, MZN_LEAD};   /* the part each juice is */
+static const uint8_t JW_LEAN[4] = {0, 96, 176, 255};   /* how far an open tap leans on its part: a trickle under MZ_MORE */
 static const uint16_t JW_RATE[4] = {0, 150, 330, 700};   /* parts (Q8) a second, by how far the tap is open */
 typedef struct { uint8_t n, c[3]; int32_t v[3]; } jw_glass_t;   /* layers from the bottom: colour, parts (Q8) */
 static struct {
     uint8_t valve[4], has[4], used[4];
     jw_glass_t g[4], out;
     int32_t puddle[4], splash[4], out_t, out_x, out_ok;
-    struct { uint8_t on, n, c[3], u[3]; int32_t t, life; } tk[JW_NTK];
+    struct { uint8_t on, n, c[3], u[3], x; int32_t t, life; } tk[JW_NTK];   /* u: half parts; x: glasses of it still wanted */
     int32_t spawn_t, served, multi;              /* multi: drinks of two juices or more asked for so far */
     int32_t hs, ht, knobbed;                     /* the first drink's hints: which is due (0 a key, 1 a knob, 2 serve, 3 none), ms waited; a knob turned yet */
     uint32_t prev_keys, seed, nseed;
+    struct { uint32_t w; uint8_t col, h, r; } bub[JW_NB];   /* the tune's bubbles: the tick << 8 it began, whose juice, how high it goes, its size (0x80: a ring) */
+    uint32_t seen[6], beat_seen, nb;             /* each part's last stamp; the last beat seen (no tune); bubbles made */
+    int32_t shake;                               /* ARP: the bar shaken, ms left */
 } jw;
 static int jw_zone(int key) { return KEY_ZONE[key]; }
 static int32_t jw_total(const jw_glass_t *g) { return (g->n > 0 ? g->v[0] : 0) + (g->n > 1 ? g->v[1] : 0) + (g->n > 2 ? g->v[2] : 0); }
@@ -1019,20 +1036,34 @@ static void jw_hurt(int k)                       /* a drop lost; k: the bay it h
 }
 static void jw_ticket(void)
 {
-    uint32_t i, r, k;
+    uint32_t i, r, k, m = mc.mode, tot = 0;
     for (i = 0; i < JW_NTK; i++) if (!jw.tk[i].on) break;
     if (i == JW_NTK) return;
     r = ihash(jw.seed + jw.nseed * 7u); jw.nseed++;
     jw.tk[i].n = (uint8_t)(jw.served >= 12 && (r & 7u) < 2u ? 3 : jw.served >= 3 && (r & 7u) < 5u ? 2 : 1);
+    if (m) jw.tk[i].n = (uint8_t)((m == 2 || jw.served >= 4) && (r & 7u) < 3u ? 3 : (r & 7u) < 5u + m ? 2 : 1);   /* (mixed from the first) */
     for (k = 0; k < jw.tk[i].n; k++) {
         uint32_t c = ihash(r + k * 31u) % 4u, u;
         if (k && c == jw.tk[i].c[k - 1]) c = (c + 1u + ihash(r + k * 5u) % 3u) % 4u;   /* a layer is never its neighbour's colour */
         u = 1u + ihash(r + k * 13u + 3u) % (jw.tk[i].n == 1 ? 4u : jw.tk[i].n == 2 ? 3u : 2u);
-        jw.tk[i].c[k] = (uint8_t)c; jw.tk[i].u[k] = (uint8_t)u;
+        jw.tk[i].c[k] = (uint8_t)c; jw.tk[i].u[k] = (uint8_t)(u * 2u); tot += u * 2u;
     }
     jw.tk[i].life = imax(20000, 42000 - jw.served * 1100) + (jw.tk[i].n - 1) * 9000;
-    if (jw.tk[i].n > 1 && jw.multi++ < 2) jw.tk[i].life *= 2;   /* the first two mixed drinks: twice the time */
+    jw.tk[i].x = 1;
+    if (!m) { if (jw.tk[i].n > 1 && jw.multi++ < 2) jw.tk[i].life *= 2; }   /* the first two mixed drinks: twice the time */
+    else {                                       /* ROCK three quarters of the patience, CRYSTAL five eighths */
+        jw.tk[i].life = jw.tk[i].life * (m == 1 ? 6 : 5) / 8;
+        if (jw.tk[i].n < 3 && (r >> 8 & 3u) < m) {   /* the same drink twice (ROCK one order in four, CRYSTAL one in two; a single juice there: maybe three times) */
+            jw.tk[i].x = (uint8_t)(2u + (m == 2 && jw.tk[i].n == 1 && (r >> 10 & 1u)));
+            jw.tk[i].life += (jw.tk[i].x - 1) * jw.tk[i].life / 2;
+        }
+        if (m == 2 && (r >> 11 & 1u) && tot < 2u * JW_CAP) jw.tk[i].u[(r >> 12) % jw.tk[i].n]++;   /* CRYSTAL: half a part more, between two marks */
+    }
     jw.tk[i].t = jw.tk[i].life; jw.tk[i].on = 1;
+#ifdef DINGHY_HOST
+    printf("%6u ms  juice: order %u: %u juices, %u.%u.%u of %u.%u.%u half parts, x%u, waits %d ms\n", fm1_ms, (unsigned)jw.nseed, jw.tk[i].n, jw.tk[i].c[0], jw.tk[i].n > 1 ? jw.tk[i].c[1] : 0, jw.tk[i].n > 2 ? jw.tk[i].c[2] : 0,
+           jw.tk[i].u[0], jw.tk[i].n > 1 ? jw.tk[i].u[1] : 0, jw.tk[i].n > 2 ? jw.tk[i].u[2] : 0, jw.tk[i].x, (int)jw.tk[i].life);
+#endif
     sfx(79, 0, 120, W_SQUARE, 1400, 2, 120); sfx(86, 90, 200, W_SQUARE, 1400, 2, 120);   /* a bell: an order */
 }
 static void jw_serve(int z)
@@ -1047,15 +1078,24 @@ static void jw_serve(int z)
         if (!jw.tk[i].on || jw.tk[i].n != g->n) continue;
         for (k = 0; k < g->n; k++) {
             if (jw.tk[i].c[k] != g->c[k]) break;
-            e = imax(e, iabs(g->v[k] - Q8(jw.tk[i].u[k])));
+            e = imax(e, iabs(g->v[k] - ((int32_t)jw.tk[i].u[k] << 7)));
         }
-        if (k == g->n && e <= JW_TOL && e < best_e) { best_e = e; best_i = i; }
+        if (k == g->n && e <= JW_TOL[mc.mode] && e < best_e) { best_e = e; best_i = i; }
     }
+#ifdef DINGHY_HOST
+    if (best_i < 0) printf("%6u ms  juice: a glass of %d half parts nobody asked for\n", fm1_ms, (int)(jw_total(g) >> 7));
+#endif
     if (best_i < 0) { jw_hurt(z); return; }      /* nobody asked for that */
     mc.combo++; jw.served++; jw.out_ok = 1;
-    mc.score += 10 * g->n + (best_e < 64 ? 10 : 0) + jw.tk[best_i].t * 10 / jw.tk[best_i].life + imin(mc.combo, 10);
+    mc.score += (10 * g->n + (best_e < 64 ? 10 : 0) + jw.tk[best_i].t * 10 / jw.tk[best_i].life + imin(mc.combo, 10)) * (1 + mc.mode);
     mach_msg(best_e < 64 ? T_PERFECT : T_GOOD);
-    jw.tk[best_i].on = 0;
+#ifdef DINGHY_HOST
+    printf("%6u ms  juice: served (off by %d), %d points\n", fm1_ms, (int)best_e, (int)mc.score);
+#endif
+    if (--jw.tk[best_i].x) jw.tk[best_i].t = imin(jw.tk[best_i].life, jw.tk[best_i].t + jw.tk[best_i].life / 3);   /* (wanted again: a little more patience) */
+    else jw.tk[best_i].on = 0;
+    mz_nudge(MZN_SPARK, 80 + 20 * imin(mc.combo, 5));   /* the tune: a sparkle; a PERFECT one opens it up */
+    if (best_e < 64) mz_nudge(MZN_OPEN, 160);
     for (k = 0; k < g->n; k++) sfx(72 + SC_PEN[(g->c[k] + k) % 5], (uint32_t)k * 90u, 500, W_SINE, 2600, 3, 170);
     snd_chime(best_e < 64);
 }
@@ -1076,7 +1116,10 @@ static void juice_start(void)
 {
     uint32_t i, now = tr_now_q8() >> 8;
     for (i = 0; i < sizeof jw; i++) ((uint8_t *)&jw)[i] = 0;
-    mc.lives = 5; jw.seed = now * 31u + 7u; jw.spawn_t = 1800; jw.prev_keys = in.keys;   /* (the first order once ORDER UP! goes) */
+#ifdef AC_TEST_JMODE                             /* (tests, JMODE=1|2: the game in ROCK or CRYSTAL whatever is open) */
+    mc.mode = AC_TEST_JMODE;
+#endif
+    mc.lives = 5 - mc.mode; jw.seed = now * 31u + 7u; jw.spawn_t = 1800; jw.prev_keys = in.keys;   /* (the first order once ORDER UP! goes) */
 #ifdef AC_TEST_CATCH
     jw.seed = 1;
 #endif
@@ -1091,6 +1134,13 @@ static void juice_tick(int32_t dt)
     for (k = 0; k < 4; k++) if (in.enc[ENC_KNOB1 + k]) jw.knobbed = 1;
     if (jw.hs == 0 && down) { jw.hs = 1; jw.ht = 0; }
     if (jw.hs == 1 && jw.knobbed) { jw.hs = 2; jw.ht = 0; }
+    /* the hands on the tune besides the taps: SELECT stirs (the tune opens), ARP shakes the bar (the arpeggio answers,
+       glints), SEQ held hushes the drums (and for half a bar after) */
+    if (in.enc[ENC_SELECT]) mz_nudge(MZN_OPEN, 48 * iabs(in.enc[ENC_SELECT]));
+    if (BDOWN(BTN_ARP)) { jw.shake = 500; mz_nudge(MZN_ARP, 150); mz_nudge(MZN_SPARK, 70); sfx(96, 0, 60, W_NOISE, 500, 1, 60); }
+    if (BHELD(BTN_SEQ) && mz_level(MZN_HUSH) < 48) mz_nudge(MZN_HUSH, 24);
+    if (jw.shake > 0) jw.shake -= dt;
+    led_breathe_want |= 1u << BTN_ARP | 1u << BTN_SEQ;
     for (k = 0; k < 4; k++) {                    /* the taps */
         int32_t d = in.enc[ENC_KNOB1 + k];
         if (d) {
@@ -1124,6 +1174,7 @@ static void juice_tick(int32_t dt)
         int32_t add = (int32_t)JW_RATE[jw.valve[k]] * dt / 1000;
         if (jw.splash[k] > 0) jw.splash[k] -= dt;
         if (!add) { jw.puddle[k] = imax(0, jw.puddle[k] - dt / 8); continue; }
+        if (mz_level(JW_NUDGE[k]) < JW_LEAN[jw.valve[k]]) mz_nudge(JW_NUDGE[k], 16);   /* an open tap leans on its part of the tune */
         if (jw.has[k]) {
             jw_glass_t *g = &jw.g[k];
             int32_t was = jw_total(g), now;
@@ -1147,7 +1198,7 @@ static void juice_tick(int32_t dt)
             if (jw.tk[i].t <= 0) { jw.tk[i].on = 0; jw_hurt(-1); if (mc.state != MS_PLAY) return; }
         }
     jw.spawn_t -= dt;
-    if (jw.spawn_t <= 0) { jw_ticket(); jw.spawn_t = imax(3800, 8500 - jw.served * 260); }
+    if (jw.spawn_t <= 0) { jw_ticket(); jw.spawn_t = imax(3800 - mc.mode * 500, 8500 - mc.mode * 1250 - jw.served * 260); }
     if (jw.out_t > 0) jw.out_t -= dt;
     for (k = 0; k < AC_NKEY; k++) {              /* the keys under a glass are lit, the rest glow */
         if (jw.has[jw_zone(k)]) led_key_want |= 1u << k; else led_key_dim_want |= 1u << k;
@@ -1183,29 +1234,80 @@ static void juice_sides(uint32_t tm)
     for (x = AC_W + 23; x < vx1() + 4; x += 48) { grect(x - 1, 13, 3, 7, th->rim); grect(x, 0, 1, 13, th->mute); }
 }
 #endif
+/* a tank's part of the tune as it sounds, 0..256 (the drums: kick, snare and a little of the hat); with no jukebox
+ * tune to watch, the four tanks take the clock's beats in turn */
+static int32_t jw_env(int k)
+{
+    if (!mz_live()) return ((tr_now_q8() / (TICKS_BEAT << 8)) & 3u) == (uint32_t)k ? mz_beat(64) : 0;
+    if (k == 2) return imax(mz_env(MZ_KICK, 48), imax(mz_env(MZ_SNARE, 48), mz_env(MZ_HAT, 24) / 3));
+    return mz_env(k == 0 ? MZ_BASS : k == 1 ? MZ_ARP : MZ_LEAD, 48);
+}
+static void jw_bub(uint32_t w, int col, int32_t h, int r)
+{
+    jw.bub[jw.nb % JW_NB].w = w & ~255u; jw.bub[jw.nb % JW_NB].col = (uint8_t)col; jw.bub[jw.nb % JW_NB].h = (uint8_t)imin(h, 255); jw.bub[jw.nb % JW_NB].r = (uint8_t)r;
+    jw.nb++;
+}
+/* the tune on the wall: each note a bubble under its juice's tap, rising as high as the note is (the lead's: a ring
+ * that widens); the wall's own slow bubbles and the floor take the chord's colour and breathe on the beat */
+static void jw_tune_draw(uint32_t tm)
+{
+    static const uint8_t COL[6] = {2, 2, 2, 0, 1, 3}, DRUM[3][2] = {{40, 5}, {120, 4}, {230, 2}};   /* kick low and big, snare, hat high and tiny */
+    uint32_t now = tr_now_q8(), p = mz_pos(), ch = MZ_CHORD(p), bt = now / (TICKS_BEAT << 8);
+    int32_t k, beat = mz_beat(48), sp = mz_level(MZN_SPARK), op = mz_level(MZN_OPEN);
+    if (p) {
+        for (k = 0; k < 6; k++)
+            if (mz_new(k, &jw.seen[k])) jw_bub(jw.seen[k], COL[k], k < 3 ? DRUM[k][0] : mz_height(k), k < 3 ? DRUM[k][1] : k == MZ_LEAD ? 0x80 : k == MZ_BASS ? 6 : 3);
+    } else if (bt != jw.beat_seen) jw_bub(bt * (TICKS_BEAT << 8), (int)(bt & 3u), 60 + (int32_t)(ihash(bt) & 127u), 4);
+    jw.beat_seen = bt;
+    galpha(36 + op / 6 + beat / 16); grect(0, JW_FLOOR + 5, AC_W, AC_H - JW_FLOOR - 5, JW_COL[ch]); SIDE_RECT(JW_FLOOR + 5, AC_H - JW_FLOOR - 5, JW_COL[ch]);
+    for (k = 0; k < 10; k++) {                   /* the cellar wall: slow bubbles of the four juices */
+        int32_t q = (int32_t)((tm / 14u + (uint32_t)k * 97u) % 260u);
+        galpha(26 + beat / 16); gdisc(12 + (k * 53) % 220 + (tsin(tm, 9, k * 7000) >> 12), 250 - q, 3 + k % 4 + beat / 100, JW_COL[(k + ch) % 4]);
+    }
+    for (k = 0; k < JW_NB; k++) {
+        uint32_t a = now - jw.bub[k].w;
+        int32_t q, x, y, r = jw.bub[k].r;
+        if (!r || a >= 144u << 8) continue;      /* (a beat and a half each) */
+        q = (int32_t)(a / 144u);
+        x = JW_X(jw.bub[k].col) + (int32_t)(((jw.bub[k].w >> 8) * 5u + (uint32_t)r * 3u) % 15u) - 7;
+        y = JW_FLOOR - 6 - (30 + jw.bub[k].h * 100 / 256) * (65536 - (256 - q) * (256 - q)) / 65536;
+        galpha((256 - q) * 170 / 256);
+        if (r & 0x80) { gcirc(x, y, 2 + q * 7 / 256, JW_COL[3]); gcirc(x, y, 1 + q * 7 / 256, JW_COL[3]); }
+        else gdisc(x, y, r, JW_COL[jw.bub[k].col]);
+    }
+    for (k = 0; k < sp / 36; k++) {              /* MZN_SPARK: glints on the wall, others each sixteenth */
+        uint32_t h = ihash((uint32_t)k * 77u + now / (TICKS_STEP << 8));
+        int32_t x = 8 + (int32_t)(h % 224u), y = 66 + (int32_t)((h >> 8) % 130u);
+        galpha(90 + sp / 2); grect(x - 2, y, 5, 1, th->text); grect(x, y - 2, 1, 5, th->text);
+    }
+    galpha(256);
+}
 static void juice_draw(void)
 {
     uint32_t tm = (uint32_t)mc.t;
-    int32_t k, i;
+    int32_t k, i, slosh = imax(imax(mz_env(MZ_KICK, 48), mz_beat(48) / 2), jw.shake > 0 ? 256 : 0), hush = mz_level(MZN_HUSH), e = mz_live() ? mz_env(MZ_BASS, 96) : mz_beat(96);
     gclear(th->bg);
-    for (k = 0; k < 10; k++) {                   /* the cellar wall: slow bubbles of the four juices */
-        int32_t q = (int32_t)((tm / 14u + (uint32_t)k * 97u) % 260u);
-        galpha(26); gdisc(12 + (k * 53) % 220 + (tsin(tm, 9, k * 7000) >> 12), 250 - q, 3 + k % 4, JW_COL[k % 4]);
-    }
+    jw_tune_draw(tm);
+    ghl(0, 240, 16, th->rim);                    /* the main pipe the four tanks hang from; each bass note a gulp along it */
+    if (e) { galpha(e); grect((256 - e) * 236 / 256, 14, 9, 5, JW_COL[0]); galpha(256); }
+    /* what the hands are doing to the tune, between the drops and the score: open (a ring), a hush (a rest), a sparkle */
+    if ((i = mz_level(MZN_OPEN)) > 0) { galpha(i); gcirc(112, 8, 4, th->text); gcirc(112, 8, 2, th->text); }
+    if (hush) { galpha(imin(256, hush * 5)); grect(123, 6, 11, 4, th->text); ghl(121, 136, 12, th->text); }
+    if ((i = mz_level(MZN_SPARK)) > 0) { galpha(i); grect(142, 8, 9, 1, th->text); grect(146, 4, 1, 9, th->text); grect(144, 6, 5, 5, th->pad); }
     galpha(256);
-    ghl(0, 240, 16, th->rim);                    /* the main pipe the four tanks hang from */
 #if AC_MX
     juice_sides(tm);
 #endif
     for (k = 0; k < 4; k++) {
-        int32_t x = JW_X(k), v = jw.valve[k], top = JW_FLOOR;
+        int32_t x = JW_X(k), v = jw.valve[k], top = JW_FLOOR, pe = jw_env(k), lv = mz_level(JW_NUDGE[k]);
         col_t c = JW_COL[k];
         char nm[2] = {(char)('1' + k), 0};
         grect(x - 1, 16, 3, 6, th->rim);
-        galpha(70 + (tsin(tm, 18, k * 15000) >> 9)); gdisc(x, 36, 24, c);          /* its glow */
+        galpha((70 + (tsin(tm, 18, k * 15000) >> 9)) * (256 - hush / 2) / 256 + pe / 4); gdisc(x, 36, 24 + pe / 64, c);   /* its glow, with its part of the tune */
+        if (lv) { galpha(lv); garc(x, 39, 26, 23, 32768, 65536, c, lv >= (int32_t)MZ_MORE); }   /* leaned on: a halo over it, thick from MZ_MORE */
         galpha(256);
-        gellf(x, 40, 21, 18, th->bg, 1); grect(x - 21, 40, 43, 9, th->bg);         /* the tank: a cap of glass, juice in it */
-        galpha(190); gellf(x, 40, 19, 15, c, 1); grect(x - 19, 40, 39, 7, c); galpha(256);
+        gellf(x, 40, 21, 18, th->bg, 1); grect(x - 21, 40, 43, 9, th->bg);         /* the tank: a cap of glass, juice in it, lifted as its part sounds */
+        galpha(190); gellf(x, 40, 19, 12 + pe * 3 / 256, c, 1); grect(x - 19, 40, 39, 7, c); galpha(256);
         garc(x, 40, 21, 18, 32768, 65536, th->text, 0); gline(x - 21, 40, x - 21, 48, th->text); gline(x + 21, 40, x + 21, 48, th->text); ghl(x - 21, x + 22, 48, th->text);
         gtextc(x + 1, 33, nm, th->bg, 2);
         grect(x - 3, 49, 7, 11, th->panel); gbox(x - 3, 49, 7, 11, th->text);      /* the tap, and how far it is open */
@@ -1222,8 +1324,14 @@ static void juice_draw(void)
             galpha(150); gdisc(x, top, 3 + v + (int32_t)((tm / 60u) & 1u), c); galpha(256);
         }
         if (jw.puddle[k] > 0) { galpha(200); gellf(x, JW_FLOOR, 4 + jw.puddle[k] / 22, 2, c, 1); galpha(256); }
-        if (jw.has[k]) jw_glass_draw(x, JW_FLOOR, 13, &jw.g[k], th->text);
-        else { galpha(70); gbox(x - 13, JW_FLOOR - 4, 27, 4, th->mute); galpha(256); }   /* where a glass goes */
+        if (jw.has[k]) {
+            jw_glass_draw(x, JW_FLOOR, 13, &jw.g[k], th->text);
+            if (jw.g[k].n && top < JW_FLOOR - 3 && slosh > 60) {   /* the kick (or a shake): the juice slops to one side, the other each beat */
+                i = (int32_t)((tr_now_q8() / (TICKS_BEAT << 8) + (uint32_t)k) & 1u);
+                grect(x - 12 + i * 13, top - 1 - slosh / 128, 12, 1 + slosh / 128, JW_COL[jw.g[k].c[jw.g[k].n - 1]]);
+                grect(x + 1 - i * 13, top, 12, 1 + slosh / 128, th->bg);
+            }
+        } else { galpha(70); gbox(x - 13, JW_FLOOR - 4, 27, 4, th->mute); galpha(256); }   /* where a glass goes */
         if (jw.splash[k] > 0)
             for (i = 0; i < 7; i++) {
                 int32_t a = 34000 + i * 4700, r = (500 - jw.splash[k]) * 30 / 500 + 4;
@@ -1243,12 +1351,13 @@ static void juice_draw(void)
             x -= (x + 20) * (256 - f) / 256 * (256 - f) / 256;   /* (a new order comes along the pipe from the left) */
             jw_glass_t g;
             g.n = jw.tk[i].n;
-            for (k = 0; k < g.n; k++) { g.c[k] = jw.tk[i].c[k]; g.v[k] = Q8(jw.tk[i].u[k]); }
+            for (k = 0; k < g.n; k++) { g.c[k] = jw.tk[i].c[k]; g.v[k] = (int32_t)jw.tk[i].u[k] << 7; }
             if (left < 64 && (tm / 160u) & 1u) galpha(120);
             gline(x, 16, x + sway, 74, th->mute);   /* (the glass on it is the one under the taps: same width, same marks) */
             grect(x - 17 + sway, 74, 35, 66, th->panel); gbox(x - 17 + sway, 74, 35, 66, left < 64 ? th->caps[0] : th->text);
             grect(x - 15 + sway, 77, 31 * left / 256, 3, left < 64 ? th->caps[0] : left < 128 ? GH_ZONE[0] : JW_COL[2]);
             jw_glass_draw(x + sway, 135, 13, &g, th->text);
+            if (jw.tk[i].x > 1) { char xs[3] = {'x', (char)('0' + jw.tk[i].x), 0}; gtextc(x + sway + 1, 84, xs, th->pad, 1); }   /* (wanted more than once) */
             galpha(256);
         }
     if (jw.out_t > 0) {                          /* a glass on its way out: up and off if it was right, dropped if not */

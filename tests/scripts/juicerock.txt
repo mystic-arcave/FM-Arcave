@@ -1,0 +1,49 @@
+# JUICE WORKS in ROCK (JMODE=1 CATCH=1: the test's tickets). Order 1 is three parts of juice 1 under three of
+# juice 2, wanted twice ("x2" on it): made (tap 1, the glass moved under tap 2, tap 2) and served, the ticket stays
+# for the second; made and served again, the ticket goes. Each pays twice PEBBLE's points. Order 3 is two parts of
+# juice 2: a glass with 2.6 (PEBBLE would take it, ROCK's tolerance is about half a part) is refused; one with two
+# parts is served
+500 btn 12
+2800 keys 1
+2900 keys 0
+3000 enc 2 2
+3300 shot
+5330 enc 2 -2
+5500 keys 1
+5600 keys 0x81
+5700 keys 0x80
+5800 keys 0
+6000 enc 3 2
+8330 enc 3 -2
+8400 shot
+8500 keys 0x80
+8600 keys 0
+8800 shot
+9000 keys 1
+9100 keys 0
+9200 enc 2 2
+11530 enc 2 -2
+11700 keys 1
+11800 keys 0x81
+11900 keys 0x80
+12000 keys 0
+12200 enc 3 2
+14530 enc 3 -2
+14700 keys 0x80
+14800 keys 0
+15000 shot
+17200 keys 0x80
+17300 keys 0
+17400 enc 3 2
+19420 enc 3 -2
+19500 shot
+19600 keys 0x80
+19700 keys 0
+20000 keys 0x80
+20100 keys 0
+20200 enc 3 2
+21750 enc 3 -2
+21900 keys 0x80
+22000 keys 0
+22300 shot
+23000 end
