@@ -48,7 +48,7 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$MZ" ] && D="$D -DAC_TEST_MZ=1"   # MZ=1: the tune touched and watched (tests/mz_test.sh); the run itself reads NUDGE=1..7 (that nudge leaned on at 3 s; 8: all at once; 9: all, again and again for 6 s; 10: all but HUSH so) and TAP=1 (the tap says what the tune does)
 # (new switches for JUICE WORKS, NIGHT BLOOM and GLOW CAPS, changed side by side: each under its own line)
 # -- JUICE WORKS:
-#
+[ -n "$JMODE" ] && D="$D -DAC_TEST_JMODE=$JMODE"   # JMODE=1|2: a game of JUICE WORKS is played in ROCK or CRYSTAL, whatever is open
 #
 # -- NIGHT BLOOM:
 [ -n "$BMODE" ] && D="$D -DAC_TEST_BMODE=$BMODE"   # BMODE=1|2: every game of NIGHT BLOOM is played in ROCK or CRYSTAL (tests/bloom_test.sh)
