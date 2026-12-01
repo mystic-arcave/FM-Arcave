@@ -1070,6 +1070,7 @@ static void fw_tick(int32_t dt)
         for (k = 0; k < 16; k++) m |= 1u << R_LOW[k];
         for (k = 0; k < 11; k++) m |= 1u << R_TOP[k];   /* (the top row: the scenes) */
         in.kdown &= ~m; low = 0; top = 0;
+        if (lch.ed.on) { led_breathe_want |= 1u << BTN_HOME; return; }   /* (a slab opened has every control) */
     }
     if (i == 1) {                                 /* a tap: the room, Rock loose */
         fw.on = 0; snd_ui(67);
@@ -1222,6 +1223,7 @@ static void fw_draw(void)
         grect(x + 3, 25, (w - 6) * imin(fw.pt, RHOME_MS) / RHOME_MS, 2, th->pad);
     }
     lch_keep_draw();                               /* (THE LAUNCHER: keeping) */
+    lch_ed_draw();                                 /* (THE LAUNCHER: a slab opened, over it all) */
     (void)tm;
 }
 /* under the settings (GLO), the profile or a sheet the room is not ticked (arcave.c), but it plays on (Ben 2026-12-01:
@@ -1247,6 +1249,27 @@ static int room_tick(int32_t dt)
 #endif
 #ifdef DINGHY_HOST
     { static uint8_t lt; if (!lt && rm.t > 3000u && getenv("ROOMLOAD")) { lt = 1; rm_load_test(); } }
+    if (getenv("LCHWHEN")) rset.when = (uint8_t)(atoi(getenv("LCHWHEN")) % 3);   /* (tests/launcher3: WHEN TO SWITCH) */
+    if (getenv("LCHOLD")) {                      /* (tests/launcher3: a room saved before THE LAUNCHER, ver 3 with a loop, loaded; then
+                                                    saved and loaded again as ver 4) */
+        static uint8_t ot;
+        if (!ot && rm.t > 2000u) {
+            int k, n = 0;
+            ot = 1; room_pack();
+            room_sv->ver = 3; room_sv->bars = 2;
+            for (k = 0; k < 48; k++) {            /* twelve hits an instrument in its two bars, and one past them (bar 3: left out) */
+                rev_t *e = &room_sv->loop[n++];
+                int in = k % RI_N, j = k / RI_N;
+                e->t = (uint16_t)(j == 11 ? 2u * TICKS_BAR + 48u : (uint32_t)j * 64u + (uint32_t)in * 5u); e->ik = (uint8_t)(in << 4 | (j % 3));
+                e->deg = (uint8_t)((j * 3 + in) % 14 | (j == 4 ? 4u << 4 : 0u)); e->vel = (uint8_t)(100 + j * 9); e->sq = (uint8_t)(3u << 4 | 2u | (j == 4 ? 1u << 3 : 0u));
+            }
+            room_sv->loop_n = (uint16_t)n;
+            printf("%6u ms  LP old room: ver 3, %d hits on its 2-bar loop\n", fm1_ms, n);
+            room_unpack(); room_echo_set(); lch_log_slots("loaded");
+            room_pack(); printf("%6u ms  LP old room: saved again as ver %u\n", fm1_ms, (unsigned)room_sv->ver);
+            room_unpack(); room_echo_set(); lch_log_slots("loaded again");
+        }
+    }
     if (getenv("WATERSAVE")) {                   /* (tests: watersave.txt) the room into the save and out again; then as it is */
         static uint8_t ws;
         if (ws < 2 && fm1_ms > (ws ? 9000u : 5000u)) {   /* (fm1_ms: room_unpack starts rm.t again) */
