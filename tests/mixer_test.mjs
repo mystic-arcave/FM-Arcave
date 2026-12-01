@@ -61,7 +61,7 @@ let base;
   const g0 = await game(base); g0.run(200);
   const room = g0.ex.web_save_part(2), m8 = room + g0.ex.web_save_part(10) + 8, tq = g0.ex.web_save_part(11);
   const old = (bits) => { const s = base.slice(); s[tq + 1 + 24] = 0; s[tq + 1 + 25] = 0; s[tq + 1 + 26] = 0; s[m8] = (s[m8] & 0x7C) | bits; return s; };
-  if (base[room] !== 3) fail("the save's room part is not there (ver " + base[room] + ")");
+  if (base[room] !== 4) fail("the save's room part is not there (ver " + base[room] + ")");
   let h = await game(old(1 | 0x80)); h.run(500);
   if (!same(h.mix().lv, [8, 0, 5, 8]) || !h.mix().ear) fail("an older save, its room ROCK'S SOUNDS SOFT and UI SOUNDS OFF: " + JSON.stringify(h.mix()));
   h = await game(old(2)); h.run(500);
