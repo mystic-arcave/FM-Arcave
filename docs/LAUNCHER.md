@@ -22,7 +22,7 @@ STONES. REC in an instrument or at the pool now says RECORDING IS IN ALL FOUR (H
 
 | | |
 |---|---|
-| bottom row | the sixteen slots, four an instrument in the boxes' order: ROOTS 1-4, THE GEODE 5-8, MUSHROOM RACK 9-12, CRYSTAL SEAM 13-16; drawn as four marks on each box's inner edge. A key acts as it is **let go** (held a second it opens its slab) **(mine: so a hold can mean something)** |
+| bottom row | the sixteen slots, four an instrument in the boxes' order: ROOTS 1-4, THE GEODE 5-8, MUSHROOM RACK 9-12, CRYSTAL SEAM 13-16; drawn as four marks on each box's inner edge. A key acts as it is **let go**; held with **EDIT** it opens THE SLAB EDITOR (Ben); held a second and let go, nothing **(mine)** |
 | REC | KEEP LAST n BARS, PICK A SLOT (red); **REC again**: KEEP AN AMBER, PICK A SLOT (amber); a third time, or HOME: not now **(brief)** |
 | PRESETS while keeping a slab | n: 1, 2 or 4 bars; 2 to begin with, and kept with the room **(brief: 1/2/4; mine: the default 2 and keeping it)** |
 | a slot's key while keeping | keeps into that slot of **its own** instrument (any of the sixteen, not only the chosen box's) **(mine)**. A full slot asks once, KEEP OVER IT?; the key again says yes **(brief)**. Keeping ends after one keep **(mine)** |
@@ -31,7 +31,7 @@ STONES. REC in an instrument or at the pool now says RECORDING IS IN ALL FOUR (H
 | an empty slot's key | a soft blip and SLOT EMPTY **(brief)** |
 | REC held + a slot's key | that slot cleared (playing: live on the bar line first) **(mine: a quick way besides CLEAR THE SLOT)** |
 | REC held a second (no key) | THE PATH is written from the next bar line (below) **(brief)** |
-| a slot's key held a second | its slab opens (below) **(brief)** |
+| a slot's key held + EDIT | THE SLAB EDITOR (below) **(Ben, 2026-12-02)** |
 | top row (eleven keys) | scenes: held a second keeps one, a tap brings it **(brief: "16 keys"; the FM-1's top row has 11, so 11 scenes)** |
 | knobs | as before, on the chosen box. On a stone instrument they change its world underneath, heard when it comes back; they never wake it **(brief)** |
 
@@ -113,21 +113,43 @@ instrument until the path's next change there **(brief)**.
 its run of stones began); drops and water are live worlds and write nothing **(mine)**. Up to 256 hits, as the song always
 held; more are cut and it says so.
 
-## Opening a slab
+## THE SLAB EDITOR
 
-A slot's key held a second **(brief: not PLAY, which zooms)**: the slab on a strip over all of ALL FOUR, and under it the
-slab as it was kept with the part still in it lit. Every change is made into the slot at once (heard at once if it plays),
-always from the slab as it was opened, so turning a knob back undoes it **(mine)**:
+Ben asked for it on 2026-12-02: **hold a slab's key and press EDIT** to open it on a screen of its own; slide what was
+captured, recover a little from before and after, trim it, give it variance it did not have; **OCT- undo, OCT+ redo**,
+three steps. It grew out of stage 4's "opening a slab" (a key held a second), which it replaces. The screen: the slab as
+it is now on a strip, under it the slab as it was opened with a beat either side and the part in it lit, the changes
+in one line, UNDO and REDO counts and the speed. Every change goes into the slot at once (heard at once if it plays),
+always made from the slab as it was opened, so turning a knob back undoes it too.
 
 | | |
 |---|---|
-| KNOB 1, KNOB 2 | trim from the start, from the end, by 16ths |
-| KNOB 3 | shift round by a 16th |
-| KNOB 4 | up or down the scale, a step a click (-20 to +20) |
+| KNOB 1, KNOB 2 | its start and its end, by 16ths: trimmed in, or out as far as a beat past what was kept (recovered from its margins) |
+| KNOB 3 | SLIDE: both ends together, the length kept, within the slab and its margins |
+| KNOB 4 | VARIANCE 0-7: each pass a little different (below) |
+| ALGORITHM | SHIFT: round by a 16th |
+| PRESETS | SCALE: up or down the scale, a step a click (-20 to +20) |
+| EDIT | SPEED: as kept, half as fast (double length), twice as fast; 4 bars the longest |
 | SELECT, PLAY | choose a hit, drop it (or take it back) |
-| OCT-, OCT+ | half or double length: twice as fast, twice as slow **(mine: speed, not cutting or repeating)**; 4 bars the longest |
+| OCT- / OCT+ | UNDO / REDO, three steps each way; a run of turns of one control (no pause of 0.8 s) is one step; a new change after an undo forgets the redo; their lights are lit while there is a step |
 | REC held a second | CLEAR THE SLOT |
 | HOME | done |
+
+The controls, the three steps' grouping, the speed on EDIT, the screen and the words are **mine**; key + EDIT, the
+undo on OCT- and redo on OCT+, three steps, slide, recover, trim and variance are Ben's.
+
+**Margins** **(mine)**. To recover from before and after, a slab keeps **a beat either side** of itself (`LCH_MG`):
+the hits heard in the beat before it (when the ring still has that whole beat) and in the beat after it, as far as the
+key was pressed. They are kept in the slab's own record with places from its length on (after: length + x; before:
+length + a beat + x), never heard, drawn or written into a song. Older slabs have none (recovering there is silence).
+A margin costs slot room: the default 2 bars of all four now take about 254 hits of the ~290 instead of 203; when the
+margins do not fit, the slab is kept without them. After an edit the new slab keeps whatever lies within a beat of its
+new ends (not when its speed is changed).
+
+**VARIANCE** **(mine)**: kept in the slot's table (3 spare bits, so 0 in every older save). On each pass, from a number
+made of the pass and the hit (the same pass is always the same): a hit is left out with a chance of 5 x VARIANCE in 256
+(14% at 7), moved up to VARIANCE / 4 x 8 ticks either way (a 32nd and a bit at 7), its velocity up to VARIANCE x 4 up
+or down, and from VARIANCE 4 on a step up or down the scale now and then (one in 32 at 4, 4 in 32 at 7).
 
 A slab trimmed to a length that is not whole bars loops at its own length (it drifts against the bars) **(mine)**.
 Opening an amber says so and does nothing **(mine)**.
@@ -160,6 +182,7 @@ their old German and French).
 | stages 1-3 (3a0b583) | 569,360 | 93,828 | 342,200 |
 | all four stages (d7343b8) | 573,964 | 95,396 | 342,200 |
 | with main's jukebox knobs merged (14e55b2) | 576,796 | 95,540 | 342,200 |
+| THE SLAB EDITOR (2026-12-02, with the moving Hat) | 581,332 | 96,356 | 342,200 |
 
 RAM went down from the test's: the old loop's 1,538 bytes in RAM are gone, the slots are 1,538 bytes, the ring (512 x 8)
 lives in the pool section.
@@ -168,5 +191,7 @@ lives in the pool section.
 
 `tests/launcher_test.sh` (keeping, launching and coming back on bar lines, frozen worlds, nothing twice, every pass as
 heard, the cut; mutants 1-5), `tests/launcher2_test.sh` (an amber's travel, a scene kept and brought, THE PATH written
-and played back; mutants 6-7), `tests/launcher3_test.sh` (an old room loaded and saved again byte for byte, a slab opened
-and changed, WHEN TO SWITCH at BEAT, a slot cleared; mutant 8). Each writes its list of events to `build/host/`.
+and played back; mutants 6-7), `tests/launcher3_test.sh` (an old room loaded and saved again byte for byte, THE SLAB EDITOR:
+a slab opened with key + EDIT and changed, slid into its margin, undone and redone, VARIANCE 7 heard different each
+pass; WHEN TO SWITCH at BEAT, a slot cleared; mutant 8). `tests/launcher_test.sh` also checks every keep's margins
+against what was heard. Each writes its list of events to `build/host/`.

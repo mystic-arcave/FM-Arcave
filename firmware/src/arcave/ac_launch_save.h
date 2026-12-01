@@ -68,6 +68,7 @@ static int lch_song_out(room_save_t *t, const room_save_t *s)
             uint32_t o, lc;
             rev_t *e;
             lx_hit(sl, k, &h);
+            if (h.t >= L) continue;              /* (a slab's margins are not heard) */
             o = (h.t + L - o0) % L;
             if (o >= TICKS_BAR) continue;
             if (n >= RL_N) { cut++; continue; }

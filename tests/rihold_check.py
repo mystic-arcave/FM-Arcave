@@ -25,7 +25,10 @@ def before_stop(p):
         if "stopped with" in l: break
         if re.search(p, l): out.append(l)
     return out
-kept = [int(m.group(1)) for m in (re.search(r"LP slab %d 1: off \d+ .* len (\d+)$" % I, l) for l in log) if m]
+# (THE SLAB EDITOR, 2026-12-02: a slab also keeps a beat either side, off at or past its length, never played)
+kl = lines(r"LP kept %s slot 1 at tick \d+: \d+ bars, ticks (\d+)\.\.(\d+)" % NAME)
+L = (lambda m: int(m.group(2)) - int(m.group(1)))(re.search(r"ticks (\d+)\.\.(\d+)", kl[0])) if kl else 1 << 30
+kept = [int(m.group(2)) for m in (re.search(r"LP slab %d 1: off (\d+) .* len (\d+)$" % I, l) for l in log) if m and int(m.group(1)) < L]
 kheld = sorted(n for n in kept if n)              # (the held sounds kept, their lengths in ticks)
 played = sorted(num(r"holds a sound for (\d+) ticks", l) for l in before_stop(r"the loop holds a sound for \d+ ticks, %s" % NAME))
 st = [num(r"at tick (\d+)", l) for l in lines(r"LP state: %s (plays slab|live) at tick" % NAME)]

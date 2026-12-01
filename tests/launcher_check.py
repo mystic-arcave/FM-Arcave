@@ -11,6 +11,8 @@
 #     quality the same; the place in the bar the same to within one 10 ms step), on every complete pass
 #   6 a held sound in a slab ends by the slab's end
 #   7 the rest: a full slot asks before it is kept over, a wipe, an empty slot's blip
+#   8 a slab's margins (THE SLAB EDITOR): the hits heard in the beat after its end (as far as the key) at its length +
+#     their place, and in the beat before its start at its length + a beat + their place; never heard
 import re, sys
 log = sys.argv[1]
 L = open(log).read().splitlines()
@@ -31,6 +33,17 @@ for l in L:
     if m: kept.append(dict(ms=int(m[1]), inst=NAMES[m[2]], slot=int(m[3]), now=int(m[4]), bars=int(m[5]), st=int(m[6]), end=int(m[7]), n=int(m[8]), hits=[]))
     m = re.match(r"\s*\d+ ms  LP slab (\d) (\d): off (\d+) kind (\d+) deg (\d+) vel (\d+) size (\d+) qual (\d+) len (\d+)", l)
     if m: kept[-1]["hits"].append((int(m[3]), (int(m[4]), int(m[5]), int(m[6]), int(m[7]), int(m[8])), int(m[9])))
+MG = 96
+for k in kept:                                    # (8: the margins apart from the slab itself)
+    Ls = k["bars"] * BAR
+    k["mg"] = sorted((o, h) for o, h, _ in k["hits"] if o >= Ls); k["hits"] = [x for x in k["hits"] if x[0] < Ls]; k["n_all"] = k["n"]; k["n"] = len(k["hits"])
+    def pk(h): return (h[0], h[1], max(1, min(63, (h[2] + 2) >> 2)) * 4, h[3], h[4])
+    post = sorted((Ls + r["tick"] - k["end"], pk(r["hit"])) for r in rv if r["src"] == "live" and r["inst"] == k["inst"] and k["end"] <= r["tick"] < min(k["end"] + MG, k["now"]))
+    pre = sorted((Ls + MG + r["tick"] - (k["st"] - MG), pk(r["hit"])) for r in rv if r["src"] == "live" and r["inst"] == k["inst"] and k["st"] - MG <= r["tick"] < k["st"])
+    got_post = [x for x in k["mg"] if x[0] < Ls + MG]; got_pre = [x for x in k["mg"] if x[0] >= Ls + MG]
+    need(got_post == post, "%d's margin after: %s, heard %s" % (k["inst"], got_post[:3], post[:3]))
+    need(got_pre in (pre, []), "%d's margin before: %s, heard %s" % (k["inst"], got_pre[:3], pre[:3]))
+    need(len(k["mg"]) + k["n"] == k["n_all"], "%d's keep counts %d, lists %d" % (k["inst"], k["n_all"], len(k["mg"]) + k["n"]))
 states = []
 for l in L:
     m = re.match(r"\s*(\d+) ms  LP state: (.+) (plays slab|live) at tick (\d+) \(bar line (\d+)(?:, off it)?\), world steps (\d+)", l)
@@ -54,7 +67,7 @@ need(len(kept) >= 4 and [k["inst"] for k in kept[:4]] == [0, 1, 2, 3], "not one 
 for k in kept:
     need(k["bars"] == 2, "kept %d bars, not 2" % k["bars"])
     need(k["end"] == k["now"] - k["now"] % BAR and k["st"] == k["end"] - 2 * BAR, "keep at tick %d took %d..%d, not the last 2 whole bars" % (k["now"], k["st"], k["end"]))
-    need(k["n"] == len(k["hits"]) and k["n"] > 0, "keep says %d hits, lists %d" % (k["n"], len(k["hits"])))
+    need(k["n"] > 0, "keep lists no hits")
     heard = cut(k, [(r["tick"] - k["st"], r["hit"]) for r in rv if r["src"] == "live" and r["inst"] == k["inst"] and k["st"] <= r["tick"] < k["end"]])
     need(heard == sorted((o, h) for o, h, _ in k["hits"]), "%s's slab is not what was heard live in ticks %d..%d (%d heard, %d kept)" % (k["inst"], k["st"], k["end"], len(heard), len(k["hits"])))
 # 2 the states: four to stone, then four live, each on the first bar line after its key
