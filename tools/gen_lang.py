@@ -123,7 +123,7 @@ def text_source():
     return names, en
 
 
-SHARED_LESSONS = {"RT_SHARED": "EVERY INSTRUMENT", "RT_POOL": "THE POOL"}   # (ac_rtutor.h: not one instrument's)
+SHARED_LESSONS = {"RT_SHARED": "EVERY INSTRUMENT", "RT_POOL": "THE POOL", "RT_LAUNCH": "THE LAUNCHER"}   # (ac_rtutor.h: not one instrument's)
 
 
 def keyed_source():

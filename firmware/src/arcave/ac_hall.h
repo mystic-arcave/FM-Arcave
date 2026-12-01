@@ -392,7 +392,7 @@ static void arr_tick(int32_t dt, const int32_t *kn)
     if (BDOWN(BTN_SEQ)) {                        /* THE PATH plays or rests */
         ar.on = !ar.on;
         if (ar.on) lch_path_start(); else lch_path_rest();
-        rm_say("THE PATH", ar.on ? "PLAYS FROM THE NEXT BAR LINE" : "RESTS"); snd_ui(ar.on ? 84 : 72);
+        rm_say("THE PATH", ar.on ? "PLAYS FROM THE BAR LINE" : "RESTS"); snd_ui(ar.on ? 84 : 72);
         ar_log("SEQ");
     }
     for (k = 0; k < 16; k++) if ((in.kdown >> R_LOW[k] & 1u) && k < ar.len) { ar.cs = (uint8_t)k; snd_ui(72); ar_log("key"); }

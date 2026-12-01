@@ -277,6 +277,8 @@ static void lch_age(void)
 }
 
 /* ---------------------------------------------------------------- keeping a slab */
+static char *lch_end(char *b) { while (*b) b++; return b; }
+static char *lch_cat(char *b, const char *x) { while (*x) *b++ = *x++; *b = 0; return b; }   /* (b's end after it) */
 static void lch_num(char *b, int v) { char t[6]; int n = 0, m = 0; do { t[n++] = (char)('0' + v % 10); v /= 10; } while (v && n < 5); while (n) b[m++] = t[--n]; b[m] = 0; }
 /* the last nb whole bars of inst from the ring, as a slab into slot s; 1: kept */
 static int lch_keep(int inst, int j)
@@ -299,12 +301,12 @@ static int lch_keep(int inst, int j)
     if (n > 1023) n = 1023;
     w = lx_size(s);
     if (n * LX_HIT > lx_free() + w) {
-        static char b[2][30];
+        static char b[40];
         int fit = (lx_free() + w) / LX_HIT;
-        char t[8];
-        lch_num(t, n); m = 0; while (t[m]) { b[0][m] = t[m]; m++; } { const char *x = " HITS, ROOM FOR "; while (*x) b[0][m++] = *x++; }
-        lch_num(t, fit); k = 0; while (t[k]) b[0][m++] = t[k++]; b[0][m] = 0;
-        lch_say(b[0], "SLOTS FULL: CLEAR ONE (REC HELD + KEY)"); snd_ui(55);
+        char *e;
+        lch_num(b, n); e = lch_cat(lch_end(b), " "); e = lch_cat(e, "HITS"); e = lch_cat(e, ", ");
+        lch_num(e, fit); e = lch_end(e); e = lch_cat(e, " "); lch_cat(e, "FIT");
+        lch_say("SLOTS FULL:", b); snd_ui(55);
 #ifdef DINGHY_HOST
         printf("%6u ms  LP full: %s slot %d wants %d hits, room for %d\n", fm1_ms, RD[inst]->name, j + 1, n, fit);
 #endif
@@ -349,8 +351,8 @@ static int lch_keep(int inst, int j)
         const char *x = RD[inst]->name;
         while (*x && c < 14) b[c++] = *x++;
         b[c++] = ' '; b[c++] = (char)('1' + j); b[c] = 0;
-        lch_say(nb == 1 ? "1 BAR KEPT AS A SLAB:" : nb == 2 ? "2 BARS KEPT AS A SLAB:" : "4 BARS KEPT AS A SLAB:", b);
-        if (nb != lch.n) lch_say(nb == 1 ? "TOO BUSY: ONLY 1 BAR KEPT" : "TOO BUSY: ONLY 2 BARS KEPT", b);
+        if (nb != lch.n) lch_say(nb == 1 ? "BUSY: ONLY 1 BAR KEPT:" : "BUSY: ONLY 2 BARS KEPT:", b);
+        else lch_say(nb == 1 ? "1 BAR KEPT AS A SLAB:" : nb == 2 ? "2 BARS KEPT AS A SLAB:" : "4 BARS KEPT AS A SLAB:", b);
     }
     snd_ui(84);
     return 1;
@@ -517,7 +519,7 @@ static void lch_launch(int s)
 {
     int i = s / 4, j = s % 4;
     if (lx_type(s) == LT_EMPTY || lch.del[i] == j + 1) {
-        lch_say("SLOT EMPTY:", "REC, THEN THE KEY KEEPS INTO IT"); snd_ui(48);
+        lch_say("SLOT EMPTY:", "REC, THEN ITS KEY KEEPS"); snd_ui(48);
 #ifdef DINGHY_HOST
         printf("%6u ms  LP key %d: %s slot %d is empty, a blip\n", fm1_ms, s + 1, RD[i]->name, j + 1);
 #endif
@@ -529,7 +531,7 @@ static void lch_launch(int s)
     lch.td[i] = TICKS_BAR;
     if (ar.on && lch.pbar >= 0) lch.ovr[i] = 1;   /* (THE PATH plays: this hand overrules it here until its next change) */
     lch_say(lch.wq[i] == TICKS_BAR ? "ON THE BAR LINE:" : lch.wq[i] == TICKS_BEAT ? "ON THE BEAT:" : "AT ONCE:",
-            !lch.want[i] ? "LIVE AGAIN" : lx_type(s) == LT_AMBER ? "THE KNOBS GO TO THE AMBER" : "STONE"); snd_ui(76);
+            !lch.want[i] ? "LIVE AGAIN" : lx_type(s) == LT_AMBER ? "THE KNOBS TO THE AMBER" : "STONE"); snd_ui(76);
 #if defined(DINGHY_HOST) && defined(LCH_MUT) && LCH_MUT == 2
     lch_switch(i, lch_now());                    /* (mutant 2: at once, never on the bar line) */
 #endif
@@ -603,7 +605,7 @@ static void lch_ed_open(int s)
     int k, n = lx_n(s);
     const uint8_t *p = &lch_px[lx_at(s)];
     if (lx_type(s) == LT_EMPTY) { lch_say("SLOT EMPTY:", "NOTHING TO OPEN"); snd_ui(48); return; }
-    if (lx_type(s) == LT_AMBER) { lch_say("AN AMBER:", "ITS KEY SENDS THE KNOBS THERE"); snd_ui(48); return; }
+    if (lx_type(s) == LT_AMBER) { lch_say("AN AMBER:", "ITS KEY SENDS THE KNOBS"); snd_ui(48); return; }
     for (k = 0; k < n * LX_HIT; k++) lch_eo[k] = p[k];
     for (k = 0; k < (int)sizeof lch.ed.drop; k++) lch.ed.drop[k] = 0;
     lch.ed.on = 1; lch.ed.s = (uint8_t)s; lch.ed.n = (uint8_t)imin(n, 255); lch.ed.cur = 0; lch.ed.s0 = 0; lch.ed.s1 = lch.ed.olen = (uint16_t)lx_len16(s);
@@ -655,7 +657,7 @@ static void lch_write_start(void)
     uint32_t tk = lch_now(), bar = (tk / TICKS_BAR + 1u) * TICKS_BAR;
     if (rset.countin) { if (bar - tk < TICKS_BEAT * 2u) bar += TICKS_BAR; rm.arm = bar; }   /* (COUNT-IN: clicked in, two beats at least) */
     lch.wr = 1; lch.wstart = bar; lch.keep = 0; lch.over = 0;
-    lch_say("THE PATH:", rset.countin ? "WRITTEN AFTER THE COUNT" : "WRITTEN FROM THE NEXT BAR LINE"); snd_ui(84);
+    lch_say("THE PATH:", rset.countin ? "AFTER THE COUNT" : "FROM THE NEXT BAR LINE"); snd_ui(84);
 #ifdef DINGHY_HOST
     printf("%6u ms  LP path: writing from tick %u\n", fm1_ms, (unsigned)bar);
 #endif
@@ -696,8 +698,9 @@ static void lch_scene_keep(int n)
     lch_px[LX_SCN + n * 2] = (uint8_t)v; lch_px[LX_SCN + n * 2 + 1] = (uint8_t)(v >> 8);
     lch.scur = (uint8_t)(n + 1);
     {
-        static char b[16] = "SCENE ";
-        b[6] = (char)(n + 1 >= 10 ? '1' : '0' + n + 1); b[7] = n + 1 >= 10 ? (char)('0' + n + 1 - 10) : 0; b[8] = 0;
+        static char b[24];
+        char *e = lch_cat(b, "SCENE");
+        e = lch_cat(e, " "); lch_num(e, n + 1);
         lch_say(b, "KEPT: WHAT ALL FOUR DO NOW");
     }
     snd_ui(88);
@@ -838,8 +841,8 @@ static void lch_box_stone(int who, int32_t x, int32_t y, int32_t h)
     L = lx_ticks(s);
     lch_strip(s, x + 6, y + h / 2 - 22, 106, 44, (int32_t)((lch_now() - lch.start[who]) % (L ? L : 1u)), ri_col(who));
     {
-        char b[8] = "SLAB ";
-        b[5] = (char)('1' + lch.cur[who] - 1); b[6] = 0;
+        char b[32], *e = lch_cat(b, "SLAB");
+        e = lch_cat(e, " "); lch_num(e, lch.cur[who]);
         gtext(x + 9, y + h / 2 - 19, b, 0xC618u, 1);
     }
 }
@@ -871,10 +874,10 @@ static void lch_ed_draw(void)
     int s = lch.ed.s, i = s / 4, k, n;
     uint32_t L = lx_ticks(s);
     int32_t sx = 8, sy = 44, sw = 224, shh = 120, pos = -1;
-    char b[48];
+    char b[80];
     if (!lch.ed.on) return;
     gclear(th->bg);
-    { int c = 0; const char *x = RD[i]->name; while (*x && c < 20) b[c++] = *x++; b[c++] = ' '; b[c++] = ' '; b[c++] = 'S'; b[c++] = 'L'; b[c++] = 'A'; b[c++] = 'B'; b[c++] = ' '; b[c++] = (char)('1' + s % 4); b[c] = 0; }
+    { char *e = lch_cat(b, RD[i]->name); e = lch_cat(e, "  "); e = lch_cat(e, "SLAB"); e = lch_cat(e, " "); lch_num(e, s % 4 + 1); }
     gtextc(120, 4, b, ri_col(i), 2);
     if (lch.cur[i] == s % 4 + 1 && L) pos = (int32_t)((lch_now() - lch.start[i]) % L);
     if (lx_type(s) == LT_SLAB) lch_strip(s, sx, sy, sw, shh, pos, ri_col(i));
@@ -892,17 +895,15 @@ static void lch_ed_draw(void)
             grect(hx, by + 3 + (int32_t)(h.deg % 8u), 2, 2, ed_dropped(k) ? LCH_RED : th->text);
             if (k == lch.ed.cur) gbox(hx - 2, by - 2, 6, 18, th->pad);
         }
-        gtext(bx, by + 17, "AS KEPT, THE PART KEPT LIT", th->mute, 1);
+        gtext(bx, by + 17, "AS KEPT; THE PART KEPT, LIT", th->mute, 1);
     }
     {
-        int c = 0;
-        const char *x = "16THS ";
-        while (*x) b[c++] = *x++;
-        lch_num(b + c, lch.ed.s0 + 1); while (b[c]) c++; b[c++] = '-'; lch_num(b + c, lch.ed.s1); while (b[c]) c++;
-        x = "  SHIFT "; while (*x) b[c++] = *x++; lch_num(b + c, iabs(lch.ed.sh)); while (b[c]) c++;
-        x = "  SCALE "; while (*x) b[c++] = *x++; b[c++] = lch.ed.tr < 0 ? '-' : '+'; lch_num(b + c, iabs(lch.ed.tr)); while (b[c]) c++;
-        x = lch.ed.sp > 0 ? "  x2" : lch.ed.sp < 0 ? "  x1/2" : ""; while (*x) b[c++] = *x++; b[c] = 0;
-        gtextc(120, 26, b, th->text, 1);
+        char *e = lch_cat(b, "16THS");
+        e = lch_cat(e, " "); lch_num(e, lch.ed.s0 + 1); e = lch_end(e); e = lch_cat(e, "-"); lch_num(e, lch.ed.s1); e = lch_end(e);
+        e = lch_cat(e, "  "); e = lch_cat(e, "SHIFT"); e = lch_cat(e, " "); lch_num(e, iabs(lch.ed.sh)); e = lch_end(e);
+        e = lch_cat(e, "  "); e = lch_cat(e, "SCALE"); e = lch_cat(e, lch.ed.tr < 0 ? " -" : " +"); lch_num(e, iabs(lch.ed.tr)); e = lch_end(e);
+        lch_cat(e, lch.ed.sp > 0 ? "  x2" : lch.ed.sp < 0 ? "  x1/2" : "");
+        gfit(120, 26, 236, b, th->text, 1);
     }
     gtextc(120, 196, "KNOB 1 2: TRIM  KNOB 3: SHIFT  KNOB 4: SCALE", th->mute, 1);
     gtextc(120, 207, "SELECT: A HIT  PLAY: DROP IT  OCT: HALF DOUBLE", th->mute, 1);
@@ -913,13 +914,11 @@ static void lch_ed_draw(void)
 /* keeping: the lines at the foot */
 static void lch_keep_draw(void)
 {
-    const char *t = lch.keep == 2 ? "KEEP AN AMBER (THE KNOBS): PICK A SLOT" : lch.n == 1 ? "KEEP LAST 1 BAR: PICK A SLOT" : lch.n == 2 ? "KEEP LAST 2 BARS: PICK A SLOT" : "KEEP LAST 4 BARS: PICK A SLOT";
+    const char *t = lch.keep == 2 ? "KEEP AN AMBER: PICK A SLOT" : lch.n == 1 ? "KEEP LAST 1 BAR: PICK A SLOT" : lch.n == 2 ? "KEEP LAST 2 BARS: PICK A SLOT" : "KEEP LAST 4 BARS: PICK A SLOT";
     int32_t w;
-    char b[40] = "ROOM FOR ";
-    int m = 9;
+    char b[60], *e;
     if (!lch_on() || !lch.keep) return;
-    lch_num(b + m, lx_free() / LX_HIT); while (b[m]) m++;
-    { const char *x = " MORE HITS"; while (*x) b[m++] = *x++; b[m] = 0; }
+    e = lch_cat(b, "ROOM FOR"); e = lch_cat(e, " "); lch_num(e, lx_free() / LX_HIT); e = lch_end(e); e = lch_cat(e, " "); lch_cat(e, "MORE HITS");
     w = imax(gtextw(t, 1), gtextw(b, 1)) + 12;
     grect(120 - w / 2, 204, w, 24, th->panel); gbox(120 - w / 2, 204, w, 24, lch.keep == 2 ? LCH_AMBER : LCH_RED);
     gtextc(120, 207, t, th->text, 1);
@@ -947,9 +946,9 @@ static void lch_path_rest(void) { lch.pgo = 0; lch.pbar = -1; }
 static int32_t lch_path_bar(void) { return ar.on && lch.wr != 2 ? lch.pbar : lch.wr == 2 ? lch.wbar - 1 : -1; }
 static const char *lch_path_says(void)
 {
-    static char b[24] = "WRITING: BAR ";
+    static char b[40];
     if (lch.wr == 1) return "WRITING FROM THE NEXT BAR LINE";
-    if (lch.wr == 2) { int n = lch.wbar; b[13] = (char)(n >= 10 ? '1' : '0' + n); b[14] = n >= 10 ? (char)('0' + n - 10) : 0; b[15] = 0; return b; }
+    if (lch.wr == 2) { char *e = lch_cat(b, "WRITING: BAR"); e = lch_cat(e, " "); lch_num(e, lch.wbar); return b; }
     return ar.on ? "THE PATH PLAYS" : "THE PATH RESTS";
 }
 /* a cell of the path drawn at (cx, cy): water, a stone (its slab's hits glinting), a drop (an amber), or a slot now empty */
