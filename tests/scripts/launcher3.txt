@@ -1,28 +1,45 @@
-# THE LAUNCHER, stage 4 (tests/launcher3_test.sh): LCHOLD=1 loads a room saved before THE LAUNCHER (ver 3, a 2-bar loop
-# of twelve hits an instrument and one past it) at 2 s: slot 1 of each holds its slab; saved and loaded again, the
-# same. LCHWHEN=1: WHEN TO SWITCH is BEAT. HOME: ALL FOUR. ROOTS' key 1 held 1.3 s opens its slab: KNOB 1 +2 (trimmed
-# 2 16ths at the start), KNOB 2 -4 (4 at the end), KNOB 3 +1 (shifted a 16th), KNOB 4 +2 (up the scale), SELECT +1,
-# PLAY (that hit dropped), OCT+ (double), HOME (done). Its key: launched on the next BEAT, the slab as edited. The
-# SEAM's slot 1 opened and REC held 1.3 s: cleared. THE GEODE's key 5 at 14 s: on the next beat
+# THE LAUNCHER, stage 4 and THE SLAB EDITOR (tests/launcher3_test.sh): LCHOLD=1 loads a room saved before THE LAUNCHER
+# (ver 3, a 2-bar loop of twelve hits an instrument and one past it) at 2 s: slot 1 of each holds its slab; saved and
+# loaded again, the same. LCHWHEN=1: WHEN TO SWITCH is BEAT. HOME: ALL FOUR. ROOTS' key 1 held and EDIT opens its slab:
+# KNOB 1 +2 (its start 2 16ths on), KNOB 2 -4 (its end 4 back), ALGORITHM +1 (shifted a 16th), PRESETS +2 (up the
+# scale), SELECT +1, PLAY (that hit dropped), EDIT (double length); KNOB 4 +3 (VARIANCE 3), OCT- (undone), OCT+ (done
+# again), OCT- (undone again: no variance); KNOB 3 -3 (slid 3 16ths back: its start a 16th before the slab's, in the
+# margin), OCT- (undone), HOME (done). Its key: launched on the next BEAT, the slab as edited. The SEAM's slot 1 opened
+# and REC held 1.3 s: cleared. THE GEODE's key 5 at 14 s: on the next beat; at 15 s its slab opened
+# (key and EDIT), KNOB 4 +7: VARIANCE 7, HOME: its passes each a little different, none as kept
 1000 btn 8
 6000 keys 1
-7300 keys 0
-7500 enc 2 2
-7600 shot
-7700 enc 3 -4
-7900 enc 4 1
-8100 enc 5 2
-8300 enc 0 1
-8400 btn 12
-8600 btn 1
+6300 btn 6
+6600 keys 0
+7000 enc 2 2
+7100 shot
+7200 enc 3 -4
+7300 enc 1 1
+7400 enc 6 2
+7500 enc 0 1
+7550 btn 12
+7600 btn 6
+7700 enc 5 3
+7800 btn 0
+7900 btn 1
+8000 btn 0
+8100 enc 4 -3
+8200 btn 0
+8300 shot
 8800 btn 8
 9000 keys 1
 9100 keys 0
 10500 keys 2097152
-11800 keys 0
+10700 btn 6
+11000 keys 0
 12000 btndown 13
 13300 btnup 13
 13500 shot
 14000 keys 128
 14100 keys 0
-20000 end
+15000 keys 128
+15100 btn 6
+15300 keys 0
+15500 enc 5 7
+15700 btn 8
+32000 end

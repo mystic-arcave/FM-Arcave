@@ -21,10 +21,12 @@
  *   scenes          the top row's eleven keys: held a second, a scene keeps what all four do now (each one's slab
  *                   playing, or the amber it last went to, or live); a tap brings all four there at the next switch.
  *                   A scene does not keep the pool's mix
- *   opening a slab  its key held a second: the slab on a strip over all of ALL FOUR. KNOB 1 and 2 trim its start and
- *                   end, KNOB 3 shifts it by a 16th, KNOB 4 moves it up or down the scale, SELECT a hit and PLAY drops
- *                   it (or takes it back), OCT- OCT+ half or double length (twice as fast, twice as slow), REC held a
- *                   second CLEAR THE SLOT. Each change is heard at once if it plays. HOME: done
+ *   the editor      a slab's key held and EDIT: the slab on a screen of its own (docs/LAUNCHER.md, THE SLAB EDITOR).
+ *                   KNOB 1 and 2 move its start and end, as far as a beat outside what was kept (a slab keeps a beat
+ *                   either side of it, its margins, not heard), KNOB 3 slides it along, KNOB 4 VARIANCE (each pass a
+ *                   little different), ALGORITHM shifts it round by a 16th, PRESETS moves it up or down the scale, EDIT
+ *                   its speed, SELECT a hit and PLAY drops it (or takes it back); OCT- undoes, OCT+ redoes (3 steps).
+ *                   REC held a second CLEAR THE SLOT. Each change is heard at once if it plays. HOME: done
  *   the save        the slots live in the bytes the old loop had in the room's part of the save (room_save_t from
  *                   loop_n, 1,538 B: LCH_PX), packed 5 B a hit; the same on the FM-1 and in the browser. When they
  *                   are full a keep is refused and says how many hits would fit
@@ -41,11 +43,17 @@
 #define LX_HIT 5                                 /* a slab's hit, packed */
 #define LX_AMB 25                                /* an amber (stage 2) */
 #define LCH_FLAM 12u                             /* a 32nd: a hit this close before the end belongs to the start */
-#define LCH_HOLD_MS 1000                         /* a slot's key held this long: opened (stage 4) */
+#define LCH_HOLD_MS 1000                         /* a scene's key held this long: kept; a slot's: let go, it does nothing */
+#define LCH_MG TICKS_BEAT                        /* a slab's margins: kept either side of it, not heard (its hits there have
+                                                    t >= its length: after it L + x, before it L + LCH_MG + x) */
+#define LCH_UNDO 3                               /* the editor's steps back (and forward) */
+#define LCH_DROPN ((LCH_PX - LX_DAT) / LX_HIT / 8 + 1)
 #define LCH_HELD 0xFFFFu                         /* (a ring's held sound not yet let go) */
 #define LCH_NONE 255
 enum { LT_EMPTY, LT_SLAB, LT_AMBER };
-typedef struct { uint16_t t, len; uint8_t ik, deg, vel, sq; } lph_t;   /* a hit: t the tick heard (ring, mod 65536)
+typedef struct { uint16_t t, len; uint8_t ik, deg, vel, sq; } lph_t;
+typedef struct { int16_t s0, s1, sh; int8_t tr, sp, var; uint8_t drop[LCH_DROPN]; } led_t;   /* the editor's changes: start, end
+                                                    (16ths of the slab as opened; -4 .. its length + 4), shift, scale, speed, variance, hits dropped */   /* a hit: t the tick heard (ring, mod 65536)
                                                     or the place in the slab; len ticks held (0: a hit); vel 0: empty */
 static struct {
     uint8_t off;                                 /* 1: the launcher is off (tests of the room as before: NOLAUNCH) */
@@ -67,8 +75,8 @@ static struct {
     uint8_t wr, wbar, rheld;                     /* writing it: 1 waiting for its first bar line, 2 writing; bars written; REC held long (it started) */
     int32_t rec_ms;                              /* how long REC is held */
     uint32_t wstart, ambat[RI_N];                /* the bar line writing starts on; the tick each last went to an amber */
-    struct { uint8_t on, s, n, cur, rheld; int8_t sp; uint16_t s0, s1, len16, olen; int16_t sh, tr; uint8_t drop[(LCH_PX - LX_DAT) / LX_HIT / 8 + 1]; int32_t rec_ms; } ed;   /* a slab opened:
-                                                    slot, its hits as kept (lch_eo), trim (16ths), speed, shift, steps up the scale, hits dropped */
+    struct { uint8_t on, s, n, cur, rheld, nu, nr, lastc; uint16_t len16, olen; led_t e, u[LCH_UNDO], r[LCH_UNDO]; int32_t rec_ms, ch_ms; } ed;   /* a slab
+                                                    opened: slot, its hits as opened (lch_eo), the hit chosen, the changes; the steps to undo and redo */
 #ifdef DINGHY_HOST
     uint32_t steps[RI_N];                        /* (tests) each world's 10 ms steps: frozen, it does not step */
 #endif
@@ -100,6 +108,7 @@ static void lch_say(const char *a, const char *b) { rm_say(a, b); }
 static int lx_type(int s) { return lch_px[LX_TAB + s * 3] & 3; }
 static int lx_n(int s) { return (lch_px[LX_TAB + s * 3] >> 2 & 3) << 8 | lch_px[LX_TAB + s * 3 + 1]; }
 static int lx_len16(int s) { return lch_px[LX_TAB + s * 3 + 2]; }
+static int lx_var(int s) { return lch_px[LX_TAB + s * 3] >> 4 & 7; }   /* VARIANCE 0..7 (the table's spare bits; 0 in older saves) */
 static uint32_t lx_ticks(int s) { return (uint32_t)lx_len16(s) * TICKS_STEP; }
 static int lx_size(int s) { int t = lx_type(s); return t == LT_SLAB ? lx_n(s) * LX_HIT : t == LT_AMBER ? LX_AMB : 0; }
 static int lx_at(int s) { int k, o = LX_DAT; for (k = 0; k < s; k++) o += lx_size(k); return o; }
@@ -280,11 +289,19 @@ static void lch_age(void)
 static char *lch_end(char *b) { while (*b) b++; return b; }
 static char *lch_cat(char *b, const char *x) { while (*x) *b++ = *x++; *b = 0; return b; }   /* (b's end after it) */
 static void lch_num(char *b, int v) { char t[6]; int n = 0, m = 0; do { t[n++] = (char)('0' + v % 10); v /= 10; } while (v && n < 5); while (n) b[m++] = t[--n]; b[m] = 0; }
+/* a ring's hit in a slab's margins (the beat before st, if pre; the beat after end, as far as now): its place there + 1, else 0 */
+static int lch_mg(const lph_t *e, uint32_t st, uint32_t end, uint32_t now, int pre)
+{
+    uint32_t L = end - st, b = (uint16_t)(e->t - (uint16_t)(st - LCH_MG)), a = (uint16_t)(e->t - (uint16_t)end);
+    if (pre && b < LCH_MG) return (int)(L + LCH_MG + b) + 1;
+    if (a < LCH_MG && a < now - end) return (int)(L + a) + 1;
+    return 0;
+}
 /* the last nb whole bars of inst from the ring, as a slab into slot s; 1: kept */
 static int lch_keep(int inst, int j)
 {
     uint32_t now = lch_now(), end = now - now % TICKS_BAR, st, L;
-    int k, n = 0, nb = lch.n, m, s = inst * 4 + j, w;
+    int k, n = 0, nb = lch.n, m, s = inst * 4 + j, w, mg = 0, pre;
     uint8_t *p;
 #if defined(DINGHY_HOST) && defined(LCH_MUT) && LCH_MUT == 4
     end -= TICKS_BAR;                            /* (mutant 4: a bar too early) */
@@ -296,10 +313,12 @@ static int lch_keep(int inst, int j)
         if (!nb) { lch_say("TOO BUSY TO REMEMBER:", "NOT EVEN A WHOLE BAR"); snd_ui(55); return 0; }
     }
     L = (uint32_t)nb * TICKS_BAR; st = end - L;
-    for (k = 0; k < LCH_RN; k++) { const lph_t *e = &lch_ring[k]; if (e->vel && (e->ik >> 4) == inst && (uint16_t)(e->t - (uint16_t)st) < L) n++; }
+    pre = !lch.lost[inst] || lch.lost[inst] < st - LCH_MG;   /* (the beat before it whole in the ring: kept as its margin) */
+    for (k = 0; k < LCH_RN; k++) { const lph_t *e = &lch_ring[k]; if (e->vel && (e->ik >> 4) == inst) { if ((uint16_t)(e->t - (uint16_t)st) < L) n++; else if (lch_mg(e, st, end, now, pre)) mg++; } }
     if (!n) { lch_say("NOTHING HEARD", nb == 1 ? "IN THE LAST BAR" : "IN THOSE BARS"); snd_ui(55); return 0; }
-    if (n > 1023) n = 1023;
+    if (n > 1000) n = 1000;
     w = lx_size(s);
+    if ((n + mg) * LX_HIT > lx_free() + w || n + mg > 1023) mg = 0;   /* (no room for the margins: the slab without them) */
     if (n * LX_HIT > lx_free() + w) {
         static char b[40];
         int fit = (lx_free() + w) / LX_HIT;
@@ -313,14 +332,20 @@ static int lch_keep(int inst, int j)
         return 0;
     }
     if (lch.cur[inst] == j + 1 || lch.want[inst] == j + 1) { lch.want[inst] = LCH_NONE; }
-    p = lx_make(s, LT_SLAB, n, (int)(L / TICKS_STEP));
+    p = lx_make(s, LT_SLAB, n + mg, (int)(L / TICKS_STEP));
     n = 0;
     for (k = 0; k < LCH_RN; k++) {                /* oldest first: the ring from its next place round */
         const lph_t *e = &lch_ring[(lch.rh + k) % LCH_RN];
         uint32_t off = (uint16_t)(e->t - (uint16_t)st), len;
         lph_t h;
-        int q, dup = 0;
-        if (!e->vel || (e->ik >> 4) != inst || off >= L || n >= lx_n(s)) continue;
+        int q, dup = 0, g;
+        if (!e->vel || (e->ik >> 4) != inst || n >= lx_n(s)) continue;
+        if (off >= L) {                          /* (its margins: a beat before and after, not heard) */
+            if (!mg || !(g = lch_mg(e, st, end, now, pre))) continue;
+            h = *e; h.t = (uint16_t)(g - 1); h.len = e->len == LCH_HELD ? (uint16_t)LCH_MG : (uint16_t)imin(e->len, 1524);
+            lx_put(p + n * LX_HIT, &h); n++;
+            continue;
+        }
         len = e->len == LCH_HELD ? L - off : (uint32_t)imin(e->len, (int32_t)(L - off));   /* (a held sound crossing the cut: cut at the slab's end) */
 #if LCH_QUANT || (defined(DINGHY_HOST) && defined(LCH_MUT) && LCH_MUT == 5)
         off = (off + TICKS_STEP / 2u) / TICKS_STEP * TICKS_STEP % L;
@@ -368,22 +393,32 @@ static void lch_let_all(int inst, int slab)
 /* the slab of inst, the part of it between absolute ticks a (not) and b (heard) */
 static void lch_play(int inst, uint32_t a, uint32_t b, uint32_t step)
 {
-    int s = inst * 4 + lch.cur[inst] - 1, k, n;
-    uint32_t L;
+    int s = inst * 4 + lch.cur[inst] - 1, k, n, v;
+    uint32_t L, pass;
     int32_t ra, rb, am, bm;
     const uint8_t *p;
     if (lch.cur[inst] < 1 || lx_type(s) != LT_SLAB || !ri[inst].run) return;
-    L = lx_ticks(s); n = lx_n(s); p = &lch_px[lx_at(s)];
+    L = lx_ticks(s); n = lx_n(s); p = &lch_px[lx_at(s)]; v = lx_var(s);
     if (!L) return;
     ra = (int32_t)(a - lch.start[inst]); rb = (int32_t)(b - lch.start[inst]);
     if (rb < 0 || rb <= ra) return;
     am = ra < 0 ? -1 : (int32_t)((uint32_t)ra % L); bm = (int32_t)((uint32_t)rb % L);
     if (rb - ra >= (int32_t)L) am = bm;          /* (a whole pass in one step: never, but then once round) */
+    pass = (uint32_t)rb / L;
     for (k = 0; k < n; k++) {
         lph_t h;
         int32_t o;
         lx_get(p + k * LX_HIT, inst, &h);
         o = h.t;
+        if ((uint32_t)o >= L) continue;          /* (its margins: not heard) */
+        if (v) {                                 /* VARIANCE: each pass a little different, the same pass the same */
+            uint32_t r = (pass - (am > bm && o > am)) * 2654435761u ^ (uint32_t)(k * 40503 + s * 131);
+            r ^= r >> 15; r *= 2246822519u; r ^= r >> 13;
+            if ((int32_t)(r & 255u) < v * 5) continue;   /* (left out now and then) */
+            o = (int32_t)(((uint32_t)o + L + (uint32_t)((int32_t)(r >> 8 & 15u) - 8) * (uint32_t)v / 4u) % L);
+            h.vel = (uint8_t)iclamp(h.vel + ((int32_t)(r >> 12 & 63u) - 32) * v / 8, 1, 255);
+            if (v > 3 && (int32_t)(r >> 18 & 31u) < v - 3) h.deg = (uint8_t)iclamp(h.deg + ((r >> 23 & 1u) ? 1 : -1), 0, 40);
+        }
         if (am < bm ? (o > am && o <= bm) : (o > am || o <= bm)) {
             lch_src = 2;
             rm_play_ev(inst, h.ik & 15u, h.deg, h.vel, h.sq >> 4, h.sq & 7u, h.len, (uint32_t)rm.sub, step);
@@ -564,39 +599,52 @@ static void lch_keep_key(int s)
     if (lch.keep == 2 ? lch_keep_amber(i, j) : lch_keep(i, j)) { lch.keep = 0; lch.over = 0; }
 }
 static void lch_tap(int s) { if (lch.keep) lch_keep_key(s); else lch_launch(s); }
-/* ---------------------------------------------------------------- opening a slab: its key held a second */
-static int ed_dropped(int k) { return lch.ed.drop[k >> 3] >> (k & 7) & 1; }
-/* the opened slab made again from its hits as they were, with every change so far; into its slot at once */
+/* ---------------------------------------------------------------- THE SLAB EDITOR: a slab's key held and EDIT */
+static int ed_dropped(int k) { return lch.ed.e.drop[k >> 3] >> (k & 7) & 1; }
+/* a hit of the slab as opened: where it is on the slab as it was kept (its margins before 0 and from its length on) */
+static int32_t ed_pos(const lph_t *h)
+{
+    uint32_t OL = (uint32_t)lch.ed.olen * TICKS_STEP;
+    return h->t >= OL + LCH_MG ? (int32_t)h->t - (int32_t)(OL + 2u * LCH_MG) : (int32_t)h->t;
+}
+/* the opened slab made again from its hits as they were, with every change so far; into its slot at once. What lies
+   within a beat of the new start and end is kept as its margins (not with its speed changed) */
 static void lch_ed_make(void)
 {
-    int s = lch.ed.s, k, n = 0, i = s / 4;
-    uint32_t a = (uint32_t)lch.ed.s0 * TICKS_STEP, w = (uint32_t)(lch.ed.s1 - lch.ed.s0) * TICKS_STEP, L, sh;
-    uint8_t *p;
-    L = lch.ed.sp > 0 ? w * 2u : lch.ed.sp < 0 ? w / 2u : w;
-    sh = (uint32_t)(((int32_t)lch.ed.sh % (int32_t)(w / TICKS_STEP) + (int32_t)(w / TICKS_STEP)) % (int32_t)(w / TICKS_STEP)) * TICKS_STEP;
+    const led_t *E = &lch.ed.e;
+    int s = lch.ed.s, k, n = 0, i = s / 4, pass;
+    int32_t a = E->s0 * (int32_t)TICKS_STEP, w = (E->s1 - E->s0) * (int32_t)TICKS_STEP, sh, o;
+    uint32_t L = E->sp > 0 ? (uint32_t)w * 2u : E->sp < 0 ? (uint32_t)w / 2u : (uint32_t)w;
+    uint8_t *p = 0;
+    sh = (E->sh % (w / (int32_t)TICKS_STEP) + w / (int32_t)TICKS_STEP) % (w / (int32_t)TICKS_STEP) * (int32_t)TICKS_STEP;
 #if defined(DINGHY_HOST) && defined(LCH_MUT) && LCH_MUT == 8
     sh = 0;                                      /* (mutant 8: the shift ignored) */
 #endif
-    for (k = 0; k < lch.ed.n; k++) { lph_t h; lx_get(lch_eo + k * LX_HIT, i, &h); if (!ed_dropped(k) && h.t >= a && h.t < a + w) n++; }
-    lx_clear(s);
-    p = lx_make(s, LT_SLAB, n, (int)(L / TICKS_STEP));
-    if (!p) return;                               /* (never: it is no bigger than it was) */
-    n = 0;
-    for (k = 0; k < lch.ed.n; k++) {
-        lph_t h;
-        uint32_t t;
-        lx_get(lch_eo + k * LX_HIT, i, &h);
-        if (ed_dropped(k) || h.t < a || h.t >= a + w) continue;
-        t = (h.t - a + sh) % w;
-        if (lch.ed.sp > 0) { t *= 2u; h.len = (uint16_t)imin(h.len * 2, 1524); } else if (lch.ed.sp < 0) { t /= 2u; h.len = (uint16_t)(h.len / 2); }
-        h.t = (uint16_t)t; if (h.len && h.t + h.len > L) h.len = (uint16_t)(L - h.t);
-        h.deg = (uint8_t)iclamp((int32_t)h.deg + lch.ed.tr, 0, 40);
-        lx_put(p + n * LX_HIT, &h); n++;
+    for (pass = 0; pass < 2; pass++) {           /* (counted, then written) */
+        for (k = 0; k < lch.ed.n; k++) {
+            lph_t h;
+            lx_get(lch_eo + k * LX_HIT, i, &h);
+            if (ed_dropped(k)) continue;
+            o = ed_pos(&h) - a;
+            if (o >= 0 && o < w) {
+                uint32_t t = (uint32_t)((o + sh) % w);
+                if (E->sp > 0) { t *= 2u; h.len = (uint16_t)imin(h.len * 2, 1524); } else if (E->sp < 0) { t /= 2u; h.len = (uint16_t)(h.len / 2); }
+                h.t = (uint16_t)t; if (h.len && h.t + h.len > L) h.len = (uint16_t)(L - h.t);
+                h.deg = (uint8_t)iclamp((int32_t)h.deg + E->tr, 0, 40);
+            } else if (!E->sp && o >= -(int32_t)LCH_MG && o < w + (int32_t)LCH_MG) {
+                h.t = (uint16_t)(o < 0 ? (int32_t)L + 2 * (int32_t)LCH_MG + o : o);
+                h.deg = (uint8_t)iclamp((int32_t)h.deg + E->tr, 0, 40);
+            } else continue;
+            if (pass) lx_put(p + n * LX_HIT, &h);
+            n++;
+        }
+        if (!pass) { lx_clear(s); p = lx_make(s, LT_SLAB, n, (int)(L / TICKS_STEP)); if (!p) return; n = 0; }   /* (never short: no bigger than it was) */
     }
+    lch_px[LX_TAB + s * 3] = (uint8_t)((lch_px[LX_TAB + s * 3] & 15u) | (uint32_t)E->var << 4);
     lch.ed.len16 = (uint16_t)(L / TICKS_STEP);
 #ifdef DINGHY_HOST
-    printf("%6u ms  LP slab opened: %s slot %d now 16ths %u..%u of it, shift %d, scale %+d, speed %d: %d hits, %u 16ths long\n", fm1_ms, RD[i]->name, s % 4 + 1,
-           (unsigned)lch.ed.s0, (unsigned)lch.ed.s1, (int)lch.ed.sh, (int)lch.ed.tr, (int)lch.ed.sp, n, (unsigned)lch.ed.len16);
+    printf("%6u ms  LP slab opened: %s slot %d now 16ths %d..%d of it, shift %d, scale %+d, speed %d, variance %d: %d hits, %u 16ths long\n", fm1_ms, RD[i]->name, s % 4 + 1,
+           (int)E->s0, (int)E->s1, (int)E->sh, (int)E->tr, (int)E->sp, (int)E->var, n, (unsigned)lch.ed.len16);
     for (k = 0; k < n; k++) { lph_t h; lx_hit(s, k, &h); printf("%6u ms  LP edited %d %d: off %u kind %u deg %u vel %u len %u\n", fm1_ms, i, s % 4 + 1, (unsigned)h.t, (unsigned)(h.ik & 15u), (unsigned)h.deg, (unsigned)h.vel, (unsigned)h.len); }
 #endif
 }
@@ -604,26 +652,56 @@ static void lch_ed_open(int s)
 {
     int k, n = lx_n(s);
     const uint8_t *p = &lch_px[lx_at(s)];
+    led_t *E = &lch.ed.e;
     if (lx_type(s) == LT_EMPTY) { lch_say("SLOT EMPTY:", "NOTHING TO OPEN"); snd_ui(48); return; }
     if (lx_type(s) == LT_AMBER) { lch_say("AN AMBER:", "ITS KEY SENDS THE KNOBS"); snd_ui(48); return; }
     for (k = 0; k < n * LX_HIT; k++) lch_eo[k] = p[k];
-    for (k = 0; k < (int)sizeof lch.ed.drop; k++) lch.ed.drop[k] = 0;
-    lch.ed.on = 1; lch.ed.s = (uint8_t)s; lch.ed.n = (uint8_t)imin(n, 255); lch.ed.cur = 0; lch.ed.s0 = 0; lch.ed.s1 = lch.ed.olen = (uint16_t)lx_len16(s);
-    lch.ed.len16 = lch.ed.s1; lch.ed.sh = 0; lch.ed.tr = 0; lch.ed.sp = 0; lch.ed.rheld = 0; lch.keep = 0; lch.over = 0;
+    for (k = 0; k < LCH_DROPN; k++) E->drop[k] = 0;
+    lch.ed.on = 1; lch.ed.s = (uint8_t)s; lch.ed.n = (uint8_t)imin(n, 255); lch.ed.cur = 0; lch.ed.olen = lch.ed.len16 = (uint16_t)lx_len16(s);
+    E->s0 = 0; E->s1 = (int16_t)lch.ed.olen; E->sh = 0; E->tr = 0; E->sp = 0; E->var = (int8_t)lx_var(s);
+    lch.ed.rheld = 0; lch.ed.nu = lch.ed.nr = 0; lch.ed.lastc = 0; lch.keep = 0; lch.over = 0;
     snd_ui(79);
 #ifdef DINGHY_HOST
-    printf("%6u ms  LP slab opened: %s slot %d, %d hits, %u 16ths\n", fm1_ms, RD[s / 4]->name, s % 4 + 1, n, (unsigned)lch.ed.s1);
+    printf("%6u ms  LP slab opened: %s slot %d, %d hits, %u 16ths\n", fm1_ms, RD[s / 4]->name, s % 4 + 1, n, (unsigned)lch.ed.olen);
 #endif
+}
+/* before a change by control c: the state as it was, a step to undo (a run of one control's turns is one step) */
+static void lch_ed_step(int c)
+{
+    int k;
+    if (c == lch.ed.lastc && lch.ed.ch_ms < 800) { lch.ed.ch_ms = 0; return; }
+    if (lch.ed.nu == LCH_UNDO) for (k = 1; k < LCH_UNDO; k++) lch.ed.u[k - 1] = lch.ed.u[k];
+    else lch.ed.nu++;
+    lch.ed.u[lch.ed.nu - 1] = lch.ed.e; lch.ed.nr = 0; lch.ed.lastc = (uint8_t)c; lch.ed.ch_ms = 0;
+}
+/* OCT- (back) or OCT+ (forward): a step undone or done again */
+static int lch_ed_undo(int fwd)
+{
+    led_t *from = fwd ? lch.ed.r : lch.ed.u, *to = fwd ? lch.ed.u : lch.ed.r;
+    uint8_t *nf = fwd ? &lch.ed.nr : &lch.ed.nu, *nt = fwd ? &lch.ed.nu : &lch.ed.nr;
+    int k;
+    if (!*nf) { lch_say(fwd ? "REDO:" : "UNDO:", "NOTHING THERE"); snd_ui(48); return 0; }
+    if (*nt == LCH_UNDO) for (k = 1; k < LCH_UNDO; k++) to[k - 1] = to[k];
+    else (*nt)++;
+    to[*nt - 1] = lch.ed.e; lch.ed.e = from[--*nf]; lch.ed.lastc = 0;
+    lch_say(fwd ? "REDO" : "UNDO", "");
+    snd_ui(fwd ? 76 : 64);
+#ifdef DINGHY_HOST
+    printf("%6u ms  LP slab %s: %d back, %d forward\n", fm1_ms, fwd ? "redo" : "undo", lch.ed.nu, lch.ed.nr);
+#endif
+    return 1;
 }
 static void lch_ed_tick(int32_t dt, int home_tap)
 {
-    int32_t kn[4], k, ch = 0;
+    int32_t kn[4], k, ch = 0, olen = lch.ed.olen, mg = (int32_t)(LCH_MG / TICKS_STEP);
     int s = lch.ed.s, i = s / 4;
+    led_t *E = &lch.ed.e;
     if (home_tap) { lch.ed.on = 0; lch_say("SLAB", "DONE"); snd_ui(67);
 #ifdef DINGHY_HOST
         printf("%6u ms  LP slab closed\n", fm1_ms);
 #endif
         return; }
+    lch.ed.ch_ms += dt;
     for (k = 0; k < 4; k++) { kn[k] = in.enc[ENC_KNOB1 + k]; in.enc[ENC_KNOB1 + k] = 0; }
     if (BDOWN(BTN_REC)) { lch.ed.rec_ms = 0; lch.ed.rheld = 0; }
     if (BHELD(BTN_REC) && !lch.ed.rheld && (lch.ed.rec_ms += dt) >= LCH_HOLD_MS) {   /* CLEAR THE SLOT */
@@ -636,18 +714,27 @@ static void lch_ed_tick(int32_t dt, int home_tap)
 #endif
         return;
     }
-    if (kn[0]) { lch.ed.s0 = (uint16_t)iclamp(lch.ed.s0 + kn[0], 0, lch.ed.s1 - 1); ch = 1; }
-    if (kn[1]) { lch.ed.s1 = (uint16_t)iclamp(lch.ed.s1 + kn[1], lch.ed.s0 + 1, lch.ed.olen); ch = 1; }
-    if (kn[2]) { lch.ed.sh = (int16_t)(lch.ed.sh + kn[2]); ch = 1; }
-    if (kn[3]) { lch.ed.tr = (int16_t)iclamp(lch.ed.tr + kn[3], -20, 20); ch = 1; }
-    if (BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) {
-        int sp = iclamp(lch.ed.sp + (BDOWN(BTN_OCT_UP) ? 1 : -1), -1, 1), w = lch.ed.s1 - lch.ed.s0;
-        if ((sp > 0 && w * 2 > 64) || (sp < 0 && w < 2)) { lch_say(sp > 0 ? "DOUBLE:" : "HALF:", sp > 0 ? "4 BARS IS THE LONGEST" : "A 16TH IS THE SHORTEST"); snd_ui(55); }
-        else if (sp != lch.ed.sp) { lch.ed.sp = (int8_t)sp; ch = 1; lch_say("LENGTH", sp > 0 ? "DOUBLE (HALF AS FAST)" : sp < 0 ? "HALF (TWICE AS FAST)" : "AS KEPT"); }
+    if (BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) ch = lch_ed_undo(BDOWN(BTN_OCT_UP));
+    if (kn[0]) { lch_ed_step(1); E->s0 = (int16_t)iclamp(E->s0 + kn[0], imax(-mg, E->s1 - 64), E->s1 - 1); ch = 1; }
+    if (kn[1]) { lch_ed_step(2); E->s1 = (int16_t)iclamp(E->s1 + kn[1], E->s0 + 1, imin(olen + mg, E->s0 + 64)); ch = 1; }
+    if (kn[2]) {                                 /* SLIDE: both ends, the length kept */
+        int32_t d = iclamp(kn[2], -mg - E->s0, olen + mg - E->s1);
+        if (d) { lch_ed_step(3); E->s0 = (int16_t)(E->s0 + d); E->s1 = (int16_t)(E->s1 + d); ch = 1; }
+    }
+    if (kn[3]) { lch_ed_step(4); E->var = (int8_t)iclamp(E->var + kn[3], 0, 7); ch = 1; }
+    if (in.enc[ENC_ALGORITHM]) { lch_ed_step(5); E->sh = (int16_t)(E->sh + in.enc[ENC_ALGORITHM]); in.enc[ENC_ALGORITHM] = 0; ch = 1; }
+    if (in.enc[ENC_PRESETS]) { lch_ed_step(6); E->tr = (int8_t)iclamp(E->tr + in.enc[ENC_PRESETS], -20, 20); in.enc[ENC_PRESETS] = 0; ch = 1; }
+    if (BDOWN(BTN_EDIT)) {                       /* SPEED: as kept, double length (half as fast), half length (twice as fast) */
+        int sp = E->sp == 0 ? 1 : E->sp > 0 ? -1 : 0, w = E->s1 - E->s0;
+        if ((sp > 0 && w * 2 > 64) || (sp < 0 && w < 2)) sp = 0;
+        lch_ed_step(7); E->sp = (int8_t)sp; ch = 1;
+        lch_say("SPEED", sp > 0 ? "HALF AS FAST" : sp < 0 ? "TWICE AS FAST" : "AS KEPT");
     }
     if (in.enc[ENC_SELECT] && lch.ed.n) { lch.ed.cur = (uint8_t)((lch.ed.cur + lch.ed.n + (in.enc[ENC_SELECT] > 0 ? 1 : -1)) % lch.ed.n); in.enc[ENC_SELECT] = 0; snd_ui(72); }
-    if (BDOWN(BTN_PLAY) && lch.ed.n) { lch.ed.drop[lch.ed.cur >> 3] ^= (uint8_t)(1u << (lch.ed.cur & 7)); ch = 1; snd_ui(ed_dropped(lch.ed.cur) ? 55 : 79); }
-    in.bdown &= ~(1u << BTN_PLAY);
+    if (BDOWN(BTN_PLAY) && lch.ed.n) { lch_ed_step(8); E->drop[lch.ed.cur >> 3] ^= (uint8_t)(1u << (lch.ed.cur & 7)); ch = 1; snd_ui(ed_dropped(lch.ed.cur) ? 55 : 79); }
+    in.bdown &= ~(1u << BTN_PLAY | 1u << BTN_EDIT | 1u << BTN_OCT_DOWN | 1u << BTN_OCT_UP);
+    if (lch.ed.nu) led_btn_want |= 1u << BTN_OCT_DOWN;
+    if (lch.ed.nr) led_btn_want |= 1u << BTN_OCT_UP;
     if (ch) lch_ed_make();
 }
 
@@ -771,8 +858,9 @@ static int lch_fw(uint32_t low, uint32_t top, int home_tap, int32_t dt)
         }
         if (lch.kd) {
             int k = R_LOW[lch.kd - 1];
-            if (!(in.keys >> k & 1u)) { if (!lch.kheld) lch_tap(lch.kd - 1); lch.kd = 0; }
-            else if (!lch.kheld && (lch.kt += dt) >= LCH_HOLD_MS) { lch.kheld = 1; lch_ed_open(lch.kd - 1); }
+            if (BDOWN(BTN_EDIT)) { lch_ed_open(lch.kd - 1); lch.kd = 0; in.bdown &= ~(1u << BTN_EDIT); }   /* (held with EDIT: THE SLAB EDITOR) */
+            else if (!(in.keys >> k & 1u)) { if (!lch.kheld) lch_tap(lch.kd - 1); lch.kd = 0; }
+            else if (!lch.kheld && (lch.kt += dt) >= LCH_HOLD_MS) lch.kheld = 1;   /* (held a second and let go: nothing) */
         }
     }
     if (lch.keep == 1 && in.enc[ENC_PRESETS]) {
@@ -824,6 +912,7 @@ static void lch_strip(int s, int32_t sx, int32_t sy, int32_t sw, int32_t shh, in
         int32_t hx, hy, hw;
         int lit;
         lx_hit(s, k, &e);
+        if (e.t >= L) continue;                  /* (its margins) */
         hx = sx + 2 + (int32_t)(e.t * (uint32_t)(sw - 5) / L); hy = sy + shh - 6 - (int32_t)e.deg * (shh - 10) / 40;
         hw = e.len ? imax(2, (int32_t)(e.len * (uint32_t)(sw - 5) / L)) : 2;
         lit = pos >= 0 && (uint32_t)pos >= e.t && (uint32_t)pos < e.t + (e.len ? e.len : 24u);
@@ -868,48 +957,57 @@ static void lch_box_slots(int who, int32_t x, int32_t y, int32_t h, int right, i
         else { galpha(150); gbox(sx, my, 14, 6, th->mute); galpha(256); }
     }
 }
-/* a slab opened: over all of ALL FOUR */
+/* THE SLAB EDITOR's screen: over all of ALL FOUR */
+static char *lch_kv(char *e, const char *k, int v, int sign)   /* "  KEY v" onto e */
+{
+    e = lch_cat(lch_cat(e, "  "), k); e = lch_cat(e, sign ? (v < 0 ? " -" : " +") : " ");
+    lch_num(e, iabs(v)); return lch_end(e);
+}
 static void lch_ed_draw(void)
 {
+    const led_t *E = &lch.ed.e;
     int s = lch.ed.s, i = s / 4, k, n;
     uint32_t L = lx_ticks(s);
-    int32_t sx = 8, sy = 44, sw = 224, shh = 120, pos = -1;
-    char b[80];
+    int32_t pos = -1, mg = (int32_t)(LCH_MG / TICKS_STEP), span = lch.ed.olen + 2 * mg, bx = 8, by = 138, bw = 224;
+    char b[80], *e;
     if (!lch.ed.on) return;
     gclear(th->bg);
-    { char *e = lch_cat(b, RD[i]->name); e = lch_cat(e, "  "); e = lch_cat(e, "SLAB"); e = lch_cat(e, " "); lch_num(e, s % 4 + 1); }
+    e = lch_cat(b, RD[i]->name); e = lch_cat(e, "  SLAB "); lch_num(e, s % 4 + 1);
     gtextc(120, 4, b, ri_col(i), 2);
+    e = b; if (E->s0 < 0) *e++ = '-';
+    lch_num(e, iabs(E->s0 + 1)); e = lch_end(e); e = lch_cat(e, " TO "); lch_num(e, E->s1); e = lch_end(e);
+    e = lch_kv(e, "SHIFT", E->sh, 0); e = lch_kv(e, "SCALE", E->tr, 1); lch_kv(e, "VARIANCE", E->var, 0);
+    gfit(120, 24, 236, b, th->text, 1);
     if (lch.cur[i] == s % 4 + 1 && L) pos = (int32_t)((lch_now() - lch.start[i]) % L);
-    if (lx_type(s) == LT_SLAB) lch_strip(s, sx, sy, sw, shh, pos, ri_col(i));
+    if (lx_type(s) == LT_SLAB) lch_strip(s, 8, 36, 224, 94, pos, ri_col(i));
+    /* the slab as it was opened, a beat either side: the part in it now lit, the chosen hit marked, dropped ones red */
+    grect(bx, by, bw, 16, LCH_STONE_D);
+    galpha(60); grect(bx, by, mg * bw / span, 16, th->mute); grect(bx + (mg + lch.ed.olen) * bw / span, by, mg * bw / span, 16, th->mute); galpha(256);
+    galpha(90); grect(bx + (E->s0 + mg) * bw / span, by, (E->s1 - E->s0) * bw / span, 16, ri_col(i)); galpha(256);
+    gbox(bx + (E->s0 + mg) * bw / span, by, (E->s1 - E->s0) * bw / span, 16, ri_col(i));
     n = lch.ed.n;
-    {   /* the hit chosen (SELECT): where it was kept, marked; dropped ones crossed under the strip */
-        int32_t bx = 8, by = sy + shh + 6, bw = 224;
-        uint32_t OL = (uint32_t)lch.ed.olen * TICKS_STEP;
-        grect(bx, by, bw, 14, LCH_STONE_D);
-        galpha(90); grect(bx + (int32_t)((uint32_t)lch.ed.s0 * TICKS_STEP * (uint32_t)bw / OL), by, (int32_t)((uint32_t)(lch.ed.s1 - lch.ed.s0) * TICKS_STEP * (uint32_t)bw / OL), 14, ri_col(i)); galpha(256);
-        for (k = 0; k < n; k++) {
-            lph_t h;
-            int32_t hx;
-            lx_get(lch_eo + k * LX_HIT, i, &h);
-            hx = bx + (int32_t)(h.t * (uint32_t)(bw - 2) / OL);
-            grect(hx, by + 3 + (int32_t)(h.deg % 8u), 2, 2, ed_dropped(k) ? LCH_RED : th->text);
-            if (k == lch.ed.cur) gbox(hx - 2, by - 2, 6, 18, th->pad);
-        }
-        gtext(bx, by + 17, "AS KEPT; THE PART KEPT, LIT", th->mute, 1);
+    for (k = 0; k < n; k++) {
+        lph_t h;
+        int32_t hx;
+        lx_get(lch_eo + k * LX_HIT, i, &h);
+        hx = bx + (int32_t)((ed_pos(&h) + mg * (int32_t)TICKS_STEP) * (bw - 2) / (span * (int32_t)TICKS_STEP));
+        grect(hx, by + 4 + (int32_t)(h.deg % 8u), 2, 2, ed_dropped(k) ? LCH_RED : th->text);
+        if (k == lch.ed.cur) gbox(hx - 2, by - 2, 6, 20, th->pad);
     }
-    {
-        char *e = lch_cat(b, "16THS");
-        e = lch_cat(e, " "); lch_num(e, lch.ed.s0 + 1); e = lch_end(e); e = lch_cat(e, "-"); lch_num(e, lch.ed.s1); e = lch_end(e);
-        e = lch_cat(e, "  "); e = lch_cat(e, "SHIFT"); e = lch_cat(e, " "); lch_num(e, iabs(lch.ed.sh)); e = lch_end(e);
-        e = lch_cat(e, "  "); e = lch_cat(e, "SCALE"); e = lch_cat(e, lch.ed.tr < 0 ? " -" : " +"); lch_num(e, iabs(lch.ed.tr)); e = lch_end(e);
-        lch_cat(e, lch.ed.sp > 0 ? "  x2" : lch.ed.sp < 0 ? "  x1/2" : "");
-        gfit(120, 26, 236, b, th->text, 1);
-    }
-    gtextc(120, 196, "KNOB 1 2: TRIM  KNOB 3: SHIFT  KNOB 4: SCALE", th->mute, 1);
-    gtextc(120, 207, "SELECT: A HIT  PLAY: DROP IT  OCT: HALF DOUBLE", th->mute, 1);
-    gtextc(120, 218, "REC HELD: CLEAR THE SLOT   HOME: DONE", th->mute, 1);
-    TCH_AT(0, 205, AC_W, 10, TCH_BTN, BTN_PLAY);
-    TCH_AT(0, 216, AC_W, 12, TCH_BTN, BTN_HOME);
+    gtextc(120, by + 19, "A BEAT EITHER SIDE, THE SLAB LIT", th->mute, 1);
+    e = lch_kv(b, "UNDO", lch.ed.nu, 0); e = lch_kv(e, "REDO", lch.ed.nr, 0);
+    lch_cat(lch_cat(e, "  SPEED "), E->sp > 0 ? "HALF" : E->sp < 0 ? "DOUBLE" : "AS KEPT");
+    gtextc(120, by + 31, b + 2, th->text, 1);
+    gfit(120, 182, 236, "KNOB 1 2: START END  3: SLIDE", th->mute, 1);
+    gfit(120, 192, 236, "KNOB 4: VARIANCE  ALGORITHM: SHIFT", th->mute, 1);
+    gfit(120, 202, 236, "PRESETS: SCALE  EDIT: SPEED", th->mute, 1);
+    gfit(120, 212, 236, "PLAY DROPS A HIT  OCT- UNDO  OCT+ REDO", th->mute, 1);
+    gfit(120, 224, 236, "REC HELD: CLEAR   HOME: DONE", th->mute, 1);
+    TCH_AT(AC_W / 2, 200, AC_W / 2, 10, TCH_BTN, BTN_EDIT);
+    TCH_AT(0, 210, AC_W / 2, 10, TCH_BTN, BTN_PLAY);
+    TCH_AT(AC_W / 2, 210, AC_W / 4, 10, TCH_BTN, BTN_OCT_DOWN);
+    TCH_AT(AC_W * 3 / 4, 210, AC_W / 4, 10, TCH_BTN, BTN_OCT_UP);
+    TCH_AT(0, 222, AC_W, 14, TCH_BTN, BTN_HOME);
 }
 /* keeping: the lines at the foot */
 static void lch_keep_draw(void)
