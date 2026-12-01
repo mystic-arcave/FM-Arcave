@@ -145,7 +145,7 @@ Hooks for the two built-in machines, each in its own section of `ac_mach.h`:
 ## 4. MM_API 2: what a loaded machine gains
 
 All added at the end of `mm_api_t` and `mm_ctx_t`; a machine whose header says 1 never sees them and runs as before
-(GLOW CAPS version 2: the same file, byte for byte, sha1 `81f08dc1…`).
+(GLOW CAPS version 2 was that file, sha1 `81f08dc1…`; version 3 is built for 2, section 6).
 
 | | |
 |---|---|
@@ -171,9 +171,9 @@ a newer FM-ARCAVE than this FM-1 has: update it on the INSTALL page first."), an
 but not a machine for this firmware", and leaves its own machine on the ledge (`mb_whole`: `api > api_max`).
 
 `MM_API` in a machine's source is the newest. A machine that needs less says so in its line of the catalogue in
-`tools/mm_build.py` (a sixth field, the API): it is then compiled with `-DMM_API=1u`. GLOW CAPS has `1` there now;
-**when GLOW CAPS is rebuilt for API 2, take that `1` out** and take the `#pragma push_macro("MM_API")` lines round
-its `#include` out of `ac_slots.h`.
+`tools/mm_build.py` (a sixth field, the API): it is then compiled with `-DMM_API=1u`. No machine has one now: GLOW
+CAPS version 3 is built for API 2 (its `1` is gone from the catalogue, and the `#pragma push_macro("MM_API")` lines
+round its `#include` from `ac_slots.h`).
 
 The smallest machine that uses all of it (`firmware/machines/test_api2.c`, in short):
 
@@ -198,6 +198,75 @@ static void my_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
 MM_MACHINE(mine) = { MM_MAGIC, MM_API, sizeof(my_t), 17, 1, 0, 0, 1, 3, 40, MMF_MODES, "MINE", MY_HELP, MY_SIGN, my_start, my_tick, my_draw };
 ```
 
+## 6. GLOW CAPS (version 3): the holding game
+
+`firmware/machines/glowcaps.c`, 8,360 B as a file, 540 B of RAM, MM_API 2, id 16 as before. Ben: "Mix up the gameplay
+of GLOW CAPS completely in a way that is taking advantage of the new held note capability ... What's important is
+that it's forgiving in the beginning." Everything below is **(guess)**: the session's invention, unplayed by a person.
+
+**The game.** Light gathers on the cave's roof over a cap as an icicle of light, as long as the light will last
+(twelve dots a beat); a drop falls from it, and then the light pours on the cap in a thread while the icicle melts.
+Hold the cap's key while it pours: the cap opens, rises on its stem, sings its note of the tune (`a->key_note`: no key
+is wrong) for as long as it is held, and drinks. A point for every half beat drunk, and 1 to 6 more (the longer the light, the more) for a light drunk
+"to the last drop". A key that comes late drinks the rest (and is given a little of what it missed); a key pressed
+while the icicle is still growing waits, humming, at no cost. A cap held in the dark hums (a quiet held triangle) and
+after a breath falls asleep, grey, until its key is let go: so the hands follow the light, and holding everything
+earns nothing. The keys' own lights show the same (glowing: coming; lit: hold now), and so does a row of sixteen keys
+drawn in the ground under the caps.
+
+| | PEBBLE | ROCK | CRYSTAL |
+|---|---|---|---|
+| hearts | 5 | 4 | 3 |
+| lights at the start that cost nothing | 8 | 2 | 1 |
+| a heart goes when less than this of a light was drunk | a quarter | a third | half |
+| "to the last drop" | three quarters | seven eighths | fifteen sixteenths |
+| warning (the icicle growing) | 2 beats | 1.5 | 1.25 |
+| breath of a cap held in the dark | 1.5 beats | 1 | 0.75, and falling asleep takes a heart |
+| a late key is given | half a beat | 3/16 | 1/16 |
+| a heart back after so many full lights in a row | 5 | 10 | never |
+| every point | once | twice | three times |
+| lights drunk before: longer and shorter / two overlapping / two together / a long one / quick drops / a wandering light / one every beat | 4 / 10 / 18 / 26 / 36 / 48 / never | 0 / 0 / 5 / 12 / 20 / 28 / 40 | 0 / 0 / 0 / 6 / 3 / 10 / 18 |
+| at once, at most | 3 | 5 | 5 |
+
+PEBBLE begins with one light of three beats on each bar (the first always on the cap beside Rock), and says HOLD ITS
+KEY over the first three until a light has once been drunk full (kept: `c->keep[0]` bit 0). A wandering light pours
+two beats on one cap and then two on a neighbour (a line along the roof shows the way): held on both as it goes over,
+it is "carried", 3 more points. With nobody playing a game ends after 13 lights in PEBBLE (about 31 s), 6 in ROCK, 4
+in CRYSTAL. Held exactly for 75 s (the tests' self-play): 550, 1,688 and 2,829 points. The 160 points that open ROCK
+and CRYSTAL take about 40 s of exact play, or a second or third game of ordinary play.
+
+**Held notes.** The open voice is `MM_VOICE` (the vowel opening from U to A over half a second, a slow sway), the hum
+`MM_TRI`; a cap holds one note at a time and changes between the two as the light comes and goes. After REC's
+question or HOME every handle is dead: the game sees `a->holding()` 0 and holds anew for each key still down. Twelve
+notes at most; a thirteenth key is silent but still drinks.
+
+**The picture and the tune** (all read from the jukebox's own clock, so it lives on while the game is held; with
+another player than the jukebox's tune only the beat is left, and everything marked * moves on that instead):
+the caps breathe with the beat*, the ground's rim thumps with the kick*, a glow runs along it where the bass is, the
+roof's teeth glint on the snare, the hanging spores glint on the hat* and sink a dot on the kick, two fireflies fly at
+the heights of the lead and the arpeggio and flare as each sounds*, and four patches of moss on the far wall are the
+tune's four chords: the one sounding is lit and swells as it comes*.
+
+**Touching the tune** (never needed to score; seven glow-worms in the roof, between the hearts and the score, light
+with `a->nudge_level`):
+
+| | nudge |
+|---|---|
+| KNOB 1, 2, 3, 4 | `MMN_BASS`, `MMN_ARP`, `MMN_LEAD`, `MMN_DRUMS`, 44 a click |
+| SELECT, ALGORITHM, PRESETS | `MMN_SPARK`, `MMN_OPEN`, `MMN_HUSH` |
+| ARP, SEQ, ENV, LFO, EDIT, SAVE | a push of 150 on `MMN_ARP`, `MMN_DRUMS`, `MMN_OPEN`, `MMN_LEAD`, `MMN_BASS`, `MMN_SPARK` |
+| SEL | one of the five parts, whichever |
+| FX, held | `MMN_HUSH`: the drums rest while it is held |
+| a key of the top row | its note an octave up, quietly, and `MMN_SPARK` 70 |
+| drinking | `MMN_OPEN`, higher with more caps drinking (56 a cap); a long light drunk: `MMN_BASS` to 140 |
+| a light drunk to the last drop | `MMN_SPARK` 110; a wandering light carried: `MMN_LEAD` 140 |
+
+OCT- and OCT+ stay the keys' octave (the firmware's).
+
+**The old best.** A PEBBLE best from version 1 or 2 carries over (the save keeps it by the machine's number). The two
+games pay about alike (the old one 10 to 20 a cap, this one about 9 a light and more as lights overlap), so an old
+best is a fair mark to beat, and nothing was done to clear it.
+
 ## 5. Testing
 
 ```sh
@@ -212,6 +281,7 @@ Test switches of `tests/run_arcave.sh` added here:
 |---|---|
 | `MZ=1` | the tune test's build. The run then reads `NUDGE=1..7` (that nudge leaned on fully at 3 s), `8` (all at once), `9` (all again and again, 3 s to 9 s), `10` (the same without HUSH), and `TAP=1` (every stamp, the place at each bar, what a reader sees of the kick) from the environment. The log says each level's rise and fall and how many notes were added. `MZ=1` alone only logs: use it under your own machine's script to see your nudges arrive (`nudge 1 up (level 128)`) |
 | `TSCORE=n` | a game of JUICE WORKS, NIGHT BLOOM or a loaded machine starts with n points (to reach what opens the modes without playing well) |
+| `GCPLAY=1` (with `MOD=1`) | GLOW CAPS holds its own caps, each exactly while its light pours (`2`: for the second half only; `3`: never letting go). `GCMODE=0..2`: its game in that mode whatever the card says. Its log on the host: `glow caps: light 3 for cap 7, 12 sixteenths long`, `light on cap 7 ran dry, 12 sixteenths of it drunk (full), 5 hearts, 25 points`, `cap 9 fell asleep`, `the light carried from cap 10 to cap 11` |
 | `MM2=1` (with `MOD=1`) | the loaded machine is HUM TEST, built for MM_API 2. `MM2=3`: a file that says MM_API 3 (refused) |
 
 The log lines the frame writes on the host: `machine 2: mode ROCK (open), its best 0` at each turn of KNOB 1,

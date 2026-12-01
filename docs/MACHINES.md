@@ -51,7 +51,7 @@ the page says so. THE SPRING is the first.
 | The instruments | `firmware/instruments/*.c` (THE SPRING: `spring.c`) |
 | Their files and the catalogue | `tools/mm_build.py` -> `build/machines/` |
 | The page's side | `web/emu/machines.js`, `web/site/machines/index.html` |
-| Tests | `tests/machines_test.mjs`, `tests/room_test.mjs` (its last part), `tests/scripts/glowcaps.txt` (`MOD=1 tests/run_arcave.sh glowcaps 4 3`), `tests/scripts/spring.txt` (`INS=2 tests/run_arcave.sh spring 4 11`) |
+| Tests | `tests/machines_test.mjs`, `tests/room_test.mjs` (its last part), `tests/scripts/glowcaps.txt` (`MOD=1 tests/run_arcave.sh glowcaps 4 3`), `tests/glow_test.sh` (GLOW CAPS' game: `GCPLAY=1` lets it hold its own caps, `GCMODE=n` sets its mode), `tests/scripts/spring.txt` (`INS=2 tests/run_arcave.sh spring 4 11`) |
 
 **The bank** is 280 KiB of the FM-1's data area from flash `0x97000`: seven slots of `0xA000`, the ledges' three and
 then the room's four places', ending at `0xDD000` (the first 128 KiB are the platform's slot area, the rest lies
@@ -85,8 +85,9 @@ A machine goes over in pieces of 1 KiB, each answered (CC 79) before the next.
 Ben, 2026-11-27: "Machines and instruments going forward should have version numbers." Every machine and instrument
 has one, in its header (`ver`, beside its number). The rule, for both (also in `mm.h` and `mi.h`):
 
-- A whole number that only goes up. 1 is the first: THE SPRING is version 1; GLOW CAPS is version 2 (2026-11-27: it
-  draws its sides in the browser's wide BIG SCREEN).
+- A whole number that only goes up. 1 is the first: THE SPRING is version 1; GLOW CAPS is version 3 (2 on 2026-11-27:
+  it draws its sides in the browser's wide BIG SCREEN; 3 on 2026-12-01: another game, the holding one, for `MM_API` 2,
+  so it needs an FM-ARCAVE with held notes: [MACHINE-MUSIC.md](MACHINE-MUSIC.md), "GLOW CAPS").
 - A new number for any change a player could see, hear or keep: its game, its picture, its sound, its words, what it
   keeps in the save, an instrument's kinds, knobs' ranges or layouts. The same number always means the same bytes:
   the MACHINES page tells a slot's file from the catalogue's by number and version.
@@ -154,8 +155,9 @@ functions go at the end of `mm_api_t`, new facts at the end of `mm_ctx_t`, nothi
 them says 2 and runs only on a firmware with `MM_API` 2 or more: an older FM-ARCAVE answers 4 ("whole but not for
 this firmware") and the MACHINES page says beforehand that the machine "needs a newer FM-ARCAVE". A machine's source
 writes `MM_API` in its header, which is the newest; one that needs less is given its API in the catalogue
-(`tools/mm_build.py`) and is compiled with that number, so its file does not change when the API grows: GLOW CAPS
-version 2 is built for `MM_API` 1 and is the same bytes it was. Whatever a machine holds, the firmware lets go when
+(`tools/mm_build.py`) and is compiled with that number, so its file does not change when the API grows (GLOW CAPS
+version 2 was built for `MM_API` 1 so; version 3 holds notes and says 2: an FM-1 with version 2 on a ledge keeps it and
+it runs as ever, and the MACHINES page offers UPDATE: VERSION 2 TO 3 once its FM-ARCAVE has `MM_API` 2). Whatever a machine holds, the firmware lets go when
 its game ends, is held or is left.
 
 **`MM_REV`, the header's own revision**, goes up for something new a machine may use that every firmware already

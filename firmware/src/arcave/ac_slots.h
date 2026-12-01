@@ -148,8 +148,8 @@ static void mb_check(uint32_t i)
 #else
     for (k = 0; k < sizeof MM_TWINS / sizeof MM_TWINS[0]; k++) if (MM_TWINS[k]->id == mb.id[i]) mb.h[i] = MM_TWINS[k];
     if (!mb.h[i]) return;
-#if defined AC_TEST_MOD && AC_TEST_MVER < 2      /* (tests: TVER=0 or 1, GLOW CAPS as it was before version 2: without
-                                                    MMF_SIDES, as every machine built before MM_REV 2) */
+#if defined AC_TEST_MOD && AC_TEST_MVER < 2      /* (tests: TVER=0 or 1, a file as from before MM_REV 2: GLOW CAPS' game with a
+                                                    header that has no flags, so no MMF_SIDES (and no modes)) */
     if (mb.h[i] == &mm_machine_glowcaps) { static mm_head_t old; old = mm_machine_glowcaps; old.flags = 0; mb.h[i] = &old; }
 #endif
 #endif

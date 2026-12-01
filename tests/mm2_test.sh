@@ -10,7 +10,8 @@
 #   c->mode reaches the machine (a key is worth 2 in ROCK); a best for each mode
 #   the nudges and the tap reach it (KNOB 1 leans on the bass: the level rises)
 #   a file that says MM_API 3 (newer than this firmware) is refused: the firmware's own machine stands on the ledge
-#   GLOW CAPS (MM_API 1) holds nothing and has no modes, as ever
+#   GLOW CAPS (version 3, for MM_API 2 as well) holds its notes and has its modes; nothing is left held when its game
+#   is over (its own test: tests/glow_test.sh)
 cd "$(dirname "$0")/.." && mkdir -p build/host || exit 1
 L=build/host/mm2.log
 MOD=1 MM2=1 TSCORE=8 MZ=1 tests/run_arcave.sh mm2 4 3 > $L 2>&1 || exit 1
@@ -38,8 +39,11 @@ grep -q 'nudge 1 back to nothing' $L || say "the nudge did not fall back"
 MOD=1 MM2=3 AS=mm2newer tests/run_arcave.sh machver 4 3 > build/host/mm2newer.log 2>&1 || exit 1
 grep -q 'chart tune 1 PEBBLE' build/host/mm2newer.log || say "a machine for a newer MM_API was not refused"
 grep -q 'machine: note' build/host/mm2newer.log && say "a machine for a newer MM_API ran"
-# GLOW CAPS, built for MM_API 1: no held notes, no modes
+# GLOW CAPS version 3, the catalogue's machine, built for MM_API 2: it holds notes (the open voice and the hum), the
+# firmware lets go what it holds at REC's question, and its game is one with modes
 MOD=1 AS=mm2caps tests/run_arcave.sh glowcaps 4 3 > build/host/mm2caps.log 2>&1 || exit 1
 grep -q 'tickets: [0-9]* paid out' build/host/mm2caps.log || say "GLOW CAPS did not play"
-grep -Eq 'machine: note|machine 3: (mode|game over)' build/host/mm2caps.log && say "GLOW CAPS (MM_API 1) held a note or had modes"
+grep -q 'machine: note [0-9]* held (handle [0-9]*, wave 17)' build/host/mm2caps.log || say "GLOW CAPS held no note"
+grep -q 'held note let go by the firmware (the game is held)' build/host/mm2caps.log || say "REC's question did not let GLOW CAPS' note go"
+grep -q 'machine 3: game over in PEBBLE' build/host/mm2caps.log || say "GLOW CAPS has no modes"
 echo "mm2_test: passed"
