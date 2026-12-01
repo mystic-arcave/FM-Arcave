@@ -50,7 +50,7 @@ static int dish_rec_screen(void) { return scene == SC_DISH && ds.stage != DS_STI
 static uint32_t ac_last_ms, save_at;
 static uint8_t ac_started, juke_track;
 static int32_t thanks_t, algo_quiet, tip_t;
-static uint8_t glo_used, was_paused, bt_seen;
+static uint8_t glo_used, was_paused, bt_seen, room_bg;
 static uint32_t pause_tick, play_saved_s;
 
 typedef struct {                                 /* the save of 0.1 and 0.2: still read, so an update keeps the story */
@@ -886,6 +886,7 @@ static void arcave_frame(void)
     if (!held && was_paused) { uint32_t d = (tr_now_q8() >> 8) - pause_tick; was_paused = 0; nb.t0 += d; gh_resume(); if (scene == SC_MACH && mc.which == MACH_MM) mm_held(d); }
     }
     mn_tele_ok = story >= 4u && scene != SC_ROOM && !tele_t;   /* (the settings offer the teleport once the tunnel is mended) */
+    room_bg = scene == SC_ROOM && (mn.on || pu.on || sh.on);   /* (the room plays on under them: room_under, below) */
     if (mn.on) {
         r = menu_tick(dt);
         if (r == MA_REPLAY) { replay = 1; scene = SC_INTRO; intro_reset(); mus_set(MUS_INTRO, 0); sy_drone_want = 0; sy_music_want = 256; }
@@ -1038,6 +1039,7 @@ static void arcave_frame(void)
             break;
         }
     }
+    if (room_bg && scene == SC_ROOM) room_under(dt);   /* (the settings, the profile or a sheet over the music room: it plays on) */
     if (scene != SC_DUO && du.on) duo_leave();   /* (out of the well some other way: the settings, a wipe) */
     switch (scene) {
     case SC_INTRO: intro_draw(); break;

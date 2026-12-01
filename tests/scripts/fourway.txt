@@ -2,7 +2,9 @@
 # four boxes and the dish; KNOB 1-4 do there what they do with that one open (tests/fourway_test.sh checks it against
 # the same turns made with THE GEODE and THE POOL open); a box stopped goes dim and grey, started it comes back; HOME
 # from inside an instrument and from the pool opens it too; HOME in it is the room. Each box is its instrument's own
-# picture at half size (Ben: more detailed), moving as it plays
+# picture at half size (Ben: more detailed), moving as it plays. From 17 s (Ben 2026-12-01): PLAY in it acts as it is let
+# go (held 0.4 s and let go: THE GEODE stops; a quick tap: it starts); held 0.6 s it opens the chosen one full screen
+# (THE GEODE, then THE POOL), and nothing starts or stops
 1500 btn 8
 2600 shot
 2800 shot
@@ -40,4 +42,17 @@
 15800 shot
 16200 btn 8
 16600 shot
-17000 end
+17000 btn 8
+17200 enc 0 -1
+17500 btndown 12
+17800 shot
+17900 btnup 12
+18300 btn 12
+18800 btndown 12
+19700 btnup 12
+20000 shot
+20400 btn 8
+20700 enc 0 1
+21000 btndown 12
+21800 btnup 12
+22500 end

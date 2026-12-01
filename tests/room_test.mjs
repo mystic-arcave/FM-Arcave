@@ -4,7 +4,7 @@
 //   node tests/room_test.mjs [DELAY]          (after web/emu/build.sh)
 // One is in its room first and changes it; the others come in one by one and are sent that room whole. Then: one each
 // on an instrument (a second player is refused), a knob, the pool's mute, the quick mix's solo from a third, REC and
-// keys onto a loop all four end up with, the host going dark without the room changing hands badly, and one player
+// keys onto a loop all four end up with, the host in the settings 8 s with the room going on, the host going dark without the room changing hands badly, and one player
 // turning TOGETHER off: their own room again, the rest undisturbed. After every step every FM-1 must hold the same room.
 // Last, two FM-1s with an instrument LOADED into a place (THE SPRING in THE GEODE's: ac_slots.h): beside friends who
 // have the firmware's own four they step out and have their own rooms, the friends undisturbed; with those gone the
@@ -128,6 +128,29 @@ if (!loop || live().some((f) => byte(f, 9000) !== loop)) fail("the loop: " + liv
 console.log(`a loop of ${loop} hits on all four`);
 const ticks = live().map((f) => f.ex.web_tick());
 if (Math.max(...ticks) - Math.min(...ticks) > 12 + DELAY / 4) fail("the clocks: " + ticks);
+// ---- the settings over the room (2026-12-01, Ben: GLO "shouldn't stop the music from playing"). A, the host, taps GLO
+// and stays in the settings 8 s, longer than a host gone dark takes to be noticed: its room and its link go on under
+// them. Nobody closes ranks, the clocks stay together and A's goes on, the room stays the same on all four
+{
+  const pulses = () => [0, 1, 2, 3].map((j) => A.ex.web_room_k(j, 0) >>> 24).join(","), seen = new Set();
+  tap(A, 7, 100);
+  for (let k = 0; k < 16; k++) {
+    for (let q = 0; q < 5; q++) { run(100); seen.add(pulses()); }
+    if (live().some((f) => st(f).np !== 4)) fail("A in the settings: the room fell apart at " + (k + 1) * 500 + " ms: " + live().map((f) => JSON.stringify(st(f))));
+  }
+  const tk = live().map((f) => f.ex.web_tick());
+  if (Math.max(...tk) - Math.min(...tk) > 12 + DELAY / 4) fail("A in the settings: the clocks " + tk);
+  if (seen.size < 20) fail("A's instruments still in the settings: " + seen.size + " different pulses in 8 s");
+  const m0 = byte(A, MIX + 6);
+  key(D, R_LOW[0]);                                         // D at the pool mutes ROOTS: A, still in the settings, has it
+  agree("D's mute, A in the settings");
+  if (byte(A, MIX + 6) === m0) fail("D's mute did not reach A in the settings");
+  key(D, R_LOW[0]); agree("D's mute again, A in the settings");
+  shot(A, "settings");
+  tap(A, 7, 400);
+  agree("A's settings");
+  console.log(`A in the settings 8 s: its instruments went on (${seen.size} different pulses), four in one room, the clocks together`);
+}
 
 // ---- watching. A, loose in the room, holds GLO and taps SEL: onto THE GEODE, which B plays, so A watches it
 A.ex.web_buttons(1 << 7); run(150); A.ex.web_buttons(1 << 7 | 1 << 3); run(80); A.ex.web_buttons(1 << 7); run(150); A.ex.web_buttons(0); run(600);

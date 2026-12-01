@@ -1,0 +1,11 @@
+# the music room plays on under the settings (Ben 2026-12-01: "Hitting GLO to go to setting while in the music room
+# shouldn't stop the music from playing"): GLO tapped mid-bar walking, inside ROOTS, in ALL FOUR and at the pool, the
+# settings up 1.5-2 s each, GLO again closes them. tests/glomusic_test.sh plays this and the same without the GLO taps
+# (glomusic0.txt, made from it) and checks the room's hits are the same, on time, through the settings and after them
+3000 shot
+4000 shot
+6000 btn 2
+9500 btn 8
+12500 btn 8
+13000 btn 4
+17000 end

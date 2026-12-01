@@ -66,6 +66,19 @@ for b in range(4):
     detail.append("%s %d/%d" % (NAMES[b], n, mv))
     need(n > 250, "%s's box shows too little (%d pixels apart from its ground): not its picture" % (NAMES[b], n))
     need(mv > 15, "%s's box still over 200 ms (%d pixels changed): not its picture as it plays" % (NAMES[b], mv))
+# PLAY in the view (Ben 2026-12-01): a tap acts as it is let go; held, the chosen one opens full screen, nothing toggled
+def run(t): return [p.split(" run")[1] for p in at(t).split(" | ")[:4]]
+r0 = run(17450)
+need(r0[1] == "1", "THE GEODE not playing before the PLAY test: %s" % r0)
+need(run(17880) == r0, "PLAY went down at 17.5 s and THE GEODE changed before it was let go: %s -> %s" % (r0, run(17880)))
+need(run(18000)[1] == "0" and run(18000)[::2] == r0[::2] and run(18000)[3] == r0[3], "PLAY let go at 17.9 s: THE GEODE alone should stop: %s -> %s" % (r0, run(18000)))
+need(run(18500) == r0, "a quick PLAY tap at 18.3 s: THE GEODE should start again: %s" % run(18500))
+held = [l for l in L if "ALL FOUR: PLAY held," in l]
+hm = [int(l.split()[0]) for l in held]
+need(len(held) == 2 and "THE GEODE full screen" in held[0] and "THE POOL full screen" in held[1], "PLAY held: not THE GEODE then THE POOL full screen: %s" % held)
+need(len(hm) == 2 and 19350 <= hm[0] <= 19500 and 21550 <= hm[1] <= 21700, "PLAY held: opened at %s ms, not 0.6 s after it went down (18.8 s, 21 s)" % hm)
+need(has("station 2 opens") and has("station 3 opens"), "PLAY held: the station did not open (station 2, station 3)")
+need(all(run(t) == r0 for t in (19000, 19600, 20300, 21300, 21900, 22400)), "PLAY held: something started or stopped: %s" % [run(t) for t in (19000, 19600, 20300, 21300, 21900, 22400)])
 for b in bad: print("FAIL fourway: " + b)
-if not bad: print("fourway: opened from the room, an instrument and the pool; SELECT round all five; KNOB 2 as with THE GEODE and THE POOL open; ROOTS's level and box %.0f/%.0f -> %.0f/%.0f stopped -> %.0f/%.0f; each box its own picture (detail/moving: %s)" % (l0, s0, l1, s1, l2, s2, ", ".join(detail)))
+if not bad: print("fourway: opened from the room, an instrument and the pool; SELECT round all five; KNOB 2 as with THE GEODE and THE POOL open; ROOTS's level and box %.0f/%.0f -> %.0f/%.0f stopped -> %.0f/%.0f; each box its own picture (detail/moving: %s); PLAY on release, held opens THE GEODE at %s and THE POOL at %s ms, nothing toggled" % (l0, s0, l1, s1, l2, s2, ", ".join(detail), hm[0], hm[1]))
 sys.exit(1 if bad else 0)
