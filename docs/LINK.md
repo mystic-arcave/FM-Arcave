@@ -440,10 +440,12 @@ More pages say hello to an FM-1 the way the PLAY page does, and let it go again 
 
 ### By Bluetooth
 
-PLAY WITH MY FM-1 (BLUETOOTH), beside it, does the same over Bluetooth LE MIDI, straight from the page (Web
+Since 2026-12-01 (Ben) there is one button, PLAY WITH MY FM-1: it opens the page's first screen at WHICH SAVE DO
+YOU WANT TO PLAY?, then USB or Bluetooth. Bluetooth does the same over Bluetooth LE MIDI, straight from the page (Web
 Bluetooth, Chrome or Edge, through `web/link/ble.js` as the Link pages use it). Bluetooth must be ON in the FM-1's
 settings (GLO; the first time, the FM-1 restarts once). The button opens the browser's list of FM-1s (`FM-ARCAVE` and
 four characters of the FM-1's own); the one chosen is connected and then asked for its save, exactly as by USB.
+(The page's FORGET THE SAVE button went the same day: ERASE EVERYTHING in the game's settings does it.)
 `remote.js`'s `bleAccess` makes the Bluetooth FM-1 look like Web MIDI to the rest. An FM-1 the computer itself has
 connected as a Bluetooth MIDI device (Audio MIDI Setup on a Mac) is a MIDI port, and the plain PLAY WITH MY FM-1 finds
 it like a USB one.

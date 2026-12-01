@@ -118,12 +118,10 @@ main{padding:28px 0 0;display:grid;gap:22px}
   <div id="status" class="status" role="status">The same code that runs on the FM-1, version @VERSION@.</div>
   <div class="bar">
     <button class="btn" id="fm1" aria-pressed="false">PLAY WITH MY FM-1</button>
-    <button class="btn" id="fm1bt" aria-pressed="false">PLAY WITH MY FM-1 (BLUETOOTH)</button>
     <button class="btn" id="layout" aria-pressed="false">COMPUTER KEYS: OFF</button>
     <button class="btn" id="big" aria-pressed="false">BIG SCREEN</button>
     <button class="btn" id="midi" aria-pressed="false">MIDI: OFF</button>
     <button class="btn" id="mute" aria-pressed="false">SOUND: ON</button>
-    <button class="btn" id="wipe">FORGET THE SAVE</button>
   </div>
   <div class="help" id="help-kbd" aria-label="Keys" hidden>
     <div><b>Keys, buttons</b><span>as written on the FM-1 above: the two bottom rows of letters are its two rows of keys</span></div>
@@ -136,7 +134,7 @@ main{padding:28px 0 0;display:grid;gap:22px}
     <div><b>Six keys of the bottom row</b><span>the mouse only: Z to / play ten of its sixteen, spread along it</span></div>
     <div><b>Touch the screen</b><span>with a finger or the mouse: tap what is drawn, push the ground to roll Rock, tap the air over him to jump, drag a knob's bar. In FULL SCREEN hold a finger on an empty place for the controls</span></div>
     <div><b>The wide screen</b><span>in a window wider than it is tall, BIG SCREEN draws the picture wider, up to 21:9: the land, the cave, the machines' and UNDERSONG's worlds go on at the left and right, menus on their own background to the edges. The middle is what an FM-1 shows, pixel for pixel, and nothing you play changes with it; an upright phone stays square</span></div>
-    <div><b>Play with your FM-1</b><span>plug it in by USB and press PLAY WITH MY FM-1, or switch its Bluetooth on (GLO, the settings) and press PLAY WITH MY FM-1 (BLUETOOTH): its save, its keys and knobs</span></div>
+    <div><b>Play with your FM-1</b><span>press PLAY WITH MY FM-1, choose whose save to play, then USB (plugged in) or Bluetooth (switched on in its settings, GLO): its keys and knobs play the game</span></div>
   </div>
   <div class="help" id="help-fm1" aria-label="Keys">
     <div><b>Roll</b><span><kbd>←</kbd> <kbd>→</kbd> turn the lit knob</span></div>
@@ -153,7 +151,7 @@ main{padding:28px 0 0;display:grid;gap:22px}
     <div><b>In menus</b><span>SELECT pages or shelves, ALGORITHM (<kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd>) up and down, PRESETS the row's options</span></div>
     <div><b>Touch the screen</b><span>with a finger or the mouse: tap what is drawn, push the ground to roll Rock, tap the air over him to jump, drag a knob's bar. In FULL SCREEN hold a finger on an empty place for the controls</span></div>
     <div><b>The wide screen</b><span>in a window wider than it is tall, BIG SCREEN draws the picture wider, up to 21:9: the land, the cave, the machines' and UNDERSONG's worlds go on at the left and right, menus on their own background to the edges. The middle is what an FM-1 shows, pixel for pixel, and nothing you play changes with it; an upright phone stays square</span></div>
-    <div><b>Play with your FM-1</b><span>plug it in by USB and press PLAY WITH MY FM-1, or switch its Bluetooth on (GLO, the settings) and press PLAY WITH MY FM-1 (BLUETOOTH): its save, its keys and knobs</span></div>
+    <div><b>Play with your FM-1</b><span>press PLAY WITH MY FM-1, choose whose save to play, then USB (plugged in) or Bluetooth (switched on in its settings, GLO): its keys and knobs play the game</span></div>
     <div><b>UNDERSONG, for two</b><span>open this page in a second window: the two are linked</span></div>
     <div><b>UNDERSONG, far away</b><span><a href="../link/online/">LINK, ONLINE</a>: a private lobby</span></div>
   </div>
@@ -296,12 +294,6 @@ async function autoBackup(bytes, from, why) {
     if (about.ok || about.newer) new Backups(localStorage).add(bytes, { from, auto: why, game: "@VERSION@", about });
   } catch (e) {}
 }
-$("wipe").addEventListener("click", async () => {
-  const b = browserSave();
-  if (b) await autoBackup(b, "browser", "before FORGET THE SAVE");
-  try { localStorage.removeItem(SAVE); } catch (e) {}
-  location.reload();
-});
 // MIDI in and out: notes are not played, but ARCAVE LINK's messages and a MIDI clock are followed, as on the FM-1
 async function getMidi() {
   if (midi) return midi;
@@ -335,13 +327,9 @@ function saveNow() {
     node.port.postMessage({ type: "save" });
   });
 }   // game: the game running is the FM-1's
-const FM1_LABEL = { usb: "PLAY WITH MY FM-1", bt: "PLAY WITH MY FM-1 (BLUETOOTH)" }, FM1_ID = { usb: "fm1", bt: "fm1bt" };
-function fm1Button(label, on) {
-  for (const v of ["usb", "bt"]) {
-    const b = $(FM1_ID[v]), mine = v === fm1.via && on;
-    b.textContent = mine ? label : FM1_LABEL[v]; b.setAttribute("aria-pressed", mine); b.disabled = on && !mine;
-  }
-}
+// (2026-12-01, Ben) one button, PLAY WITH MY FM-1: it opens the first screen at its save question, then USB or
+// Bluetooth; while an FM-1 plays it says how, and pressed again lets the FM-1 go
+function fm1Button(label, on) { const b = $("fm1"); b.textContent = on ? label : "PLAY WITH MY FM-1"; b.setAttribute("aria-pressed", on); b.disabled = false; }
 function fm1Text() {
   const base = fm1.older ? "Playing with your FM-1's save. Its FM-ARCAVE is older than this page's, so what you play here is not kept on it: update it on the INSTALL page."
     : "Playing with your FM-1's save" + (fm1.via === "bt" ? " by Bluetooth" : "") + ": its keys, knobs and buttons play here, and your progress goes back to it.";
@@ -449,7 +437,7 @@ function fm1Start(access, via) {
       else if (s === "absent") fm1Off(say("No FM-1 answered. Is it plugged in by USB and switched on? It needs this version of FM-ARCAVE (@VERSION@): see INSTALL.",
         "Your FM-1 is connected by Bluetooth but did not answer. It needs this version of FM-ARCAVE (@VERSION@): see INSTALL."));
       else if (s === "lost") fm1Off(say("Your FM-1 went quiet (unplugged?). Press PLAY WITH MY FM-1 to carry on with it: what you play meanwhile is not kept.",
-        "The Bluetooth link to your FM-1 broke (out of range, or switched off?). Press PLAY WITH MY FM-1 (BLUETOOTH) to carry on with it: what you play meanwhile is not kept."));
+        "The Bluetooth link to your FM-1 broke (out of range, or switched off?). Press PLAY WITH MY FM-1 to carry on with it: what you play meanwhile is not kept."));
     },
     onSave: async (bytes) => {
       if (ctrlOnly) {                             // (the FM-1 sends its save as it connects: left unread, the game here goes on)
@@ -530,8 +518,7 @@ async function fm1Bt() {
   fm1Start(btAcc, "bt");
 }
 // the toolbar's two buttons: the FM-1's own save, as ever (the first screen's FM-1 way, USB or Bluetooth)
-$("fm1").addEventListener("click", () => { if (fm1.on) { fm1Stop(); return; } $("choose").hidden = true; ctrlOnly = CTRL_ONLY; fm1Usb(); });
-$("fm1bt").addEventListener("click", () => { if (fm1.on) { fm1Stop(); return; } $("choose").hidden = true; ctrlOnly = CTRL_ONLY; fm1Bt(); });
+$("fm1").addEventListener("click", () => { if (fm1.on) { fm1Stop(); return; } fitChoose(); $("choose").hidden = false; stepTo("step2"); });
 // the first screen: keyboard, mouse or touch (#on: start); or the FM-1, whose save, then how it is connected. USB is
 // Web MIDI (Chrome, Edge, Opera; Firefox asks for a site permission; Safari has none), Bluetooth is Web Bluetooth
 // (Chrome and Edge on a computer or Android; not Safari, Firefox or any iPhone browser)
@@ -552,7 +539,10 @@ if (!HAS_MIDI && !HAS_BT) { $("ch-fm1").disabled = true; $("ch-fm1-why").textCon
 $("ch-fm1").addEventListener("click", () => stepTo("step2"));
 $("ch-browser").addEventListener("click", () => { ctrlOnly = true; stepTo("step3"); });
 $("ch-mine").addEventListener("click", () => { ctrlOnly = CTRL_ONLY; stepTo("step3"); });
-for (const b of document.querySelectorAll("#choose .back")) b.addEventListener("click", () => stepTo(b.dataset.back));
+for (const b of document.querySelectorAll("#choose .back")) b.addEventListener("click", () => {
+  if (b.dataset.back === "step1" && node) { $("choose").hidden = true; return; }   // (opened by PLAY WITH MY FM-1 over a game: BACK closes it)
+  stepTo(b.dataset.back);
+});
 // on a phone the drawn FM-1 is wider than the window, so the page is wider than what shows: the first screen is laid
 // over the part of the window that is seen, wherever the page is scrolled to
 function fitChoose() {

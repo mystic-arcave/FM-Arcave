@@ -346,7 +346,25 @@ export function mountFm1(host, on) {
   // Where the browser has no full screen (an iPhone), the same picture in the window, and a double tap out of it.
   const fs = document.createElement("button"); fs.className = "fm1-full"; fs.textContent = "FULL SCREEN"; host.appendChild(fs);
   const doc = document, root = doc.documentElement;
+  // (2026-12-01, Ben) going into FULL SCREEN: a short note that the touch there is not all tested, and where to tell. Once
+  // a visit (this tab: sessionStorage), gone after 7 s or at a tap on it (mine). The Patreon's address is still the FAQ's
+  // placeholder: PLACEHOLDER for Ben, FULL_NOTE_LINK is to become the Patreon page's address
+  const FULL_NOTE_LINK = "../faq/#patreon";
+  function fullNote() {
+    try { if (sessionStorage.getItem("fm1-full-note")) return; sessionStorage.setItem("fm1-full-note", "1"); } catch (e) { /* (no storage: every time) */ }
+    const n = document.createElement("div"); n.className = "fm1-fullnote"; n.setAttribute("role", "status");
+    n.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:min(560px,92vw);padding:10px 14px;"
+      + "border:1px solid #e248c8;border-radius:8px;background:rgba(10,4,12,.92);color:#fff;font:400 12px/1.45 var(--pix,monospace);letter-spacing:.05em;text-align:center;cursor:pointer";
+    n.innerHTML = "TOUCH IN FULL SCREEN IS NOT ALL TESTED YET. PLEASE REPORT BUGS AND SUGGESTIONS ON THE "
+      + `<a href="${FULL_NOTE_LINK}" target="_blank" rel="noopener" style="color:#e248c8">MYSTIC ARCAVE PATREON</a>.`;
+    const gone = () => { clearTimeout(tm); n.remove(); };
+    const tm = setTimeout(gone, 7000);
+    n.addEventListener("pointerdown", (e) => e.stopPropagation());
+    n.addEventListener("click", (e) => { if (!e.target.closest("a")) gone(); });
+    host.appendChild(n);
+  }
   function full(onOff) {
+    if (onOff && !host.classList.contains("full")) fullNote();
     host.classList.toggle("full", !!onOff);
     if (onOff && !doc.fullscreenElement && root.requestFullscreen) root.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
     if (!onOff && doc.fullscreenElement && doc.exitFullscreen) doc.exitFullscreen().catch(() => {});

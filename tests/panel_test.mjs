@@ -284,6 +284,17 @@ async function screenTouch(where) {
   console.log("the drawn screen, big screen: the mouse and two fingers at once reach the game in its 240 pixels; slid off it, still the same finger until up; teal and grey rings");
   await js("document.querySelector('.fm1-full').click(), 1"); await frame();
   if (!(await js("document.getElementById('fm').classList.contains('full')"))) fail("FULL SCREEN did not come on");
+  {   // (2026-12-01, Ben) the note on going in: touch not all tested, report on the Patreon; a tap takes it away, once a visit
+    const note = await js("(() => { const n = document.querySelector('.fm1-fullnote'); return n ? n.textContent + ' | ' + n.querySelector('a').getAttribute('href') : ''; })()");
+    if (!/NOT ALL TESTED/.test(note) || !/MYSTIC ARCAVE PATREON/.test(note)) fail("FULL SCREEN: no note that touch is not all tested, with the Patreon: " + note);
+    await shot("full-note");
+    await js("document.querySelector('.fm1-fullnote').click(), 1"); await frame();
+    if (await js("!!document.querySelector('.fm1-fullnote')")) fail("FULL SCREEN's note: a tap on it did not take it away");
+    await js("document.querySelector('.fm1-full').click(), 1"); await frame(); await js("document.querySelector('.fm1-full').click(), 1"); await frame();
+    if (await js("!!document.querySelector('.fm1-fullnote')")) fail("FULL SCREEN's note came again in the same visit");
+    if (!(await js("document.getElementById('fm').classList.contains('full')"))) fail("FULL SCREEN off and on again: not on");
+    console.log("FULL SCREEN: a note that touch there is not all tested and to report on the Patreon (" + note.split(" | ")[1] + "); a tap takes it away; once a visit");
+  }
   await screenTouch("full screen");
   const sr = await rect(".fm1-screen");
   await cdp("Input.dispatchMouseEvent", { type: "mousePressed", x: sr[0] + 50, y: sr[1] + 50, button: "left", clickCount: 2 });

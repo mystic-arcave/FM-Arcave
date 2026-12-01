@@ -88,6 +88,20 @@ for (let i = 0; i < 100 && !(await js("!!window.__fm")); i++) await wait(100);
 if (!(await js("!!window.__fm"))) fail("PLAY USING KEYBOARD, MOUSE OR TOUCH: the game did not start");
 if (await shown("choose")) fail("the game started under the first screen");
 ok("BACK, BACK; then keyboard, mouse or touch: the game starts, the first screen gone");
+// (2026-12-01, Ben) one PLAY WITH MY FM-1 button, opening the first screen at its save question; no Bluetooth button, no
+// FORGET THE SAVE
+if (await js(`!!document.getElementById("fm1bt") || !!document.getElementById("wipe")`)) fail("PLAY WITH MY FM-1 (BLUETOOTH) or FORGET THE SAVE is still on the page");
+if (await js(`[...document.querySelectorAll("button")].some((b) => /FORGET THE SAVE|\\(BLUETOOTH\\)/.test(b.textContent))`)) fail("a button still says FORGET THE SAVE or (BLUETOOTH)");
+await click("fm1");
+if (!(await shown("choose")) || !(await shown("step2")) || await shown("step1")) fail("PLAY WITH MY FM-1: not the first screen at WHICH SAVE DO YOU WANT TO PLAY?");
+await shot("fm1-button-step2");
+await click("ch-mine");
+if (!(await shown("step3"))) fail("PLAY WITH MY FM-1, your FM-1's save: not on to USB or Bluetooth");
+await click("b3");
+await click("b2");
+if (await shown("choose")) fail("PLAY WITH MY FM-1 over a game: BACK from the save question did not close the first screen");
+if (!(await js("!!window.__fm"))) fail("the game went away");
+ok("PLAY WITH MY FM-1 (the one button; no BLUETOOTH one, no FORGET THE SAVE): the first screen at the save question, then USB or Bluetooth; BACK from the save question closes it over the game");
 
 // a browser with neither Web MIDI nor Web Bluetooth (Safari, or Firefox without its MIDI permission): greyed, with why
 const noApis = await cdp("Page.addScriptToEvaluateOnNewDocument", { source: "delete Navigator.prototype.requestMIDIAccess; Object.defineProperty(Navigator.prototype, 'bluetooth', { get: () => undefined });" });
