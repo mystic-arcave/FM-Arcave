@@ -159,6 +159,7 @@ their old German and French).
 | the playable test (a810875, ring 64 / pool 256 on the FM-1) | 563,804 | 97,556 | 338,104 |
 | stages 1-3 (3a0b583) | 569,360 | 93,828 | 342,200 |
 | all four stages (d7343b8) | 573,964 | 95,396 | 342,200 |
+| with main's jukebox knobs merged (14e55b2) | 576,796 | 95,540 | 342,200 |
 
 RAM went down from the test's: the old loop's 1,538 bytes in RAM are gone, the slots are 1,538 bytes, the ring (512 x 8)
 lives in the pool section.

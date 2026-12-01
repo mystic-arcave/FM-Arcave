@@ -79,8 +79,9 @@ because the slots live in the old loop's 1,538 save bytes and the FM-1's save se
 
 ## What is untested
 
-- **A real FM-1**: nothing of this has run on one. It builds and fits (image 573,964 of 581,564 B; RAM 95,396 of 98,304 B;
-  pool 342,200 of 344,064 B), the save stays 3,532 bytes.
+- **A real FM-1**: nothing of this has run on one. It builds and fits, with main's jukebox work merged in (14e55b2): image
+  576,796 of 581,564 B (4,768 free); RAM 95,540 of 98,304 B; pool 342,200 of 344,064 B. The save is 3,560 bytes (main's
+  jukebox knobs added 28; the launcher adds none: its slots use the old loop's bytes). Suite: 326 of 326 passed.
 - **By hand**: only the scripted sessions have played it; I opened the site and checked it loads with no errors, I did
   not play it by hand. The editor's and the path's screens have been seen only as screenshots in tests.
 - **By ear**: whether 2 bars is the right default, how the stone and back feel, whether GLIDE over long water sounds
