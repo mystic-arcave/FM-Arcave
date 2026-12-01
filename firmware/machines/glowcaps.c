@@ -37,7 +37,13 @@
 #define GC_PX(len) ((len) * 12 / 256)            /* an icicle's length: twelve dots a beat */
 
 /* (tests, tests/run_arcave.sh GCPLAY=n: the game plays itself. 1: every cap held exactly while its light pours; 2: held
-   only for the second half of each light; 3: held from its light's start and never let go) */
+   only for the second half of each light; 3: held from its light's start and never let go. GCMODE=n: the game is
+   played in mode n whatever the card says) */
+#ifdef AC_TEST_GCMODE
+#define GC_TESTMODE(c) ((c)->mode = AC_TEST_GCMODE)
+#else
+#define GC_TESTMODE(c) ((void)0)
+#endif
 #if defined DINGHY_HOST && !defined MM_MODULE
 #define GC_LOG(...) printf(__VA_ARGS__)
 #else
@@ -71,7 +77,7 @@ static const int16_t GC_BREATH[3] = {384, 256, 192};   /* a cap held in the dark
 static const int16_t GC_GRACE[3] = {128, 48, 16};      /* a key that comes late is given this much of what it missed */
 static const uint8_t GC_FULL[3] = {12, 14, 15};        /* sixteenths of a light: drunk to the last drop */
 static const uint8_t GC_LOSE[3] = {4, 5, 8};           /* fewer than this: gone by, a heart */
-static const uint8_t GC_FREE[3] = {8, 2, 0};           /* the first lights of a game cost nothing */
+static const uint8_t GC_FREE[3] = {8, 2, 1};           /* the first lights of a game cost nothing */
 static const uint8_t GC_HEARTS[3] = {5, 4, 3};
 static const uint8_t GC_BACK[3] = {5, 10, 0};          /* so many full ones in a row: a heart back */
 
@@ -144,10 +150,11 @@ static void gc_add(gc_t *s, mm_ctx_t *c, int32_t cap, int32_t at, int32_t len, i
 static void gc_send(gc_t *s, mm_ctx_t *c)
 {
     int32_t f = s->flags, m = c->mode, at = s->next, k, on = 0, lng = 0, cap, len, b;
-    int32_t max = 1 + !!(f & GS_TWO) + !!(f & GS_CHORD) + !!(f & GS_LONG) + !!(f & GS_FAST);
+    int32_t max = 1 + !!(f & GS_TWO) + !!(f & GS_CHORD) + !!(f & GS_LONG) + !!(f & GS_FAST);   /* how many at once (PEBBLE: three) */
     uint32_t r = gc_rnd(s);
     s->next += f & GS_FAST ? 256 : f & GS_TWO ? 512 : 1024;
     for (k = 0; k < GC_LIVE; k++) if (s->li[k].on && s->li[k].at + s->li[k].len > at) { on++; lng |= s->li[k].len >= 1536; }
+    if (!m && max > 3) max = 3;
     if (on >= max) return;
     if (!s->sent) { gc_add(s, c, 8, at, 768, 255); return; }   /* (a game's first light: three beats, beside Rock) */
     if ((f & GS_LONG) && !lng && s->sent % 7 == 6) { gc_add(s, c, gc_pick(s, s->lastcap, 6), at, m ? 2048 : 1536, 255); return; }
@@ -183,13 +190,13 @@ static void gc_stage(gc_t *s, mm_ctx_t *c, const mm_api_t *a, int32_t quiet)
 static uint32_t gc_voice(const mm_api_t *a, int32_t key, int32_t kind)
 {
     int32_t n = a->key_note(key);
-    if (kind == 2) { a->tone(235, 30, 500, 0); a->move(48, 300, 9, 0, 0, 0); return a->hold(n, MM_VOICE, 3000, 30, 500, 210, 420, 100); }
-    return a->hold(n, MM_TRI, 1100, 50, 300, 190, 260, 40);
+    if (kind == 2) { a->tone(235, 30, 500, 0); a->move(48, 300, 9, 0, 0, 0); return a->hold(n, MM_VOICE, 4200, 30, 500, 210, 420, 100); }
+    return a->hold(n, MM_TRI, 1300, 50, 300, 190, 260, 40);
 }
 
 static void gc_start(void *st, mm_ctx_t *c, const mm_api_t *a)
 {
-    gc_t *s = st;
+    gc_t *s = (GC_TESTMODE(c), st);
     if (c->mode > MM_CRYSTAL) c->mode = MM_PEBBLE;
     s->seed = c->ms * 2654435761u + 1u; s->rock = 7; s->from = 7; s->hop_t = 1000; s->lastcap = 7;
     s->last_now = (int32_t)c->beat_q8;
@@ -198,7 +205,7 @@ static void gc_start(void *st, mm_ctx_t *c, const mm_api_t *a)
 }
 static void gc_tick(void *st, mm_ctx_t *c, const mm_api_t *a)
 {
-    gc_t *s = st;
+    gc_t *s = (GC_TESTMODE(c), st);
     int32_t now = (int32_t)c->beat_q8, dq = now - s->last_now, m = c->mode > MM_CRYSTAL ? 0 : c->mode, mult = 1 + m, k, i, ndrink = 0, lng = 0;
     uint32_t keys = c->keys, lit = 0, coming = 0, drinks = 0, p;
     s->last_now = now;
@@ -227,7 +234,7 @@ static void gc_tick(void *st, mm_ctx_t *c, const mm_api_t *a)
         for (k = 0; k < 7; k++) { int32_t e = c->enc[k] < 0 ? -c->enc[k] : c->enc[k]; if (e) a->nudge(KNOB[k], 44 * (e > 3 ? 3 : e)); }
         for (k = 0; k < 6; k++) if (c->bdown >> BTN[k][0] & 1u) a->nudge(BTN[k][1], 150);
         if (c->bdown >> MMB_SCL & 1u) a->nudge((int32_t)(gc_rnd(s) % 5u), 150);   /* SEL: one of the five parts, whichever */
-        if ((c->btn >> MMB_FX & 1u) && a->nudge_level(MMN_HUSH) < 100) a->nudge(MMN_HUSH, 30);
+        if (((c->btn | c->bdown) >> MMB_FX & 1u) && a->nudge_level(MMN_HUSH) < 100) a->nudge(MMN_HUSH, 30);
         for (k = 0; k < MM_NKEY; k++)
             if ((c->kdown >> k & 1u) && !(GC_ROW >> k & 1u)) { a->sfx(a->key_note(k) + 12, 0, 160, MM_TRI, 1300, 4, 70); a->nudge(MMN_SPARK, 70); }
     }
@@ -348,21 +355,21 @@ static void gc_light_draw(mm_ctx_t *c, const mm_api_t *a, int32_t i, int32_t d, 
         n = lead > GC_FALL ? (lead + d) * full / (lead - GC_FALL) : full;
         if (n > full) n = full;
         if (n < 1) return;
-        a->alpha(170); a->rect(x - 1, GC_TIP, 3, n, col);
+        a->alpha(150); a->rect(x - 2, GC_TIP, 5, n, col);
         a->alpha(256); a->rect(x, GC_TIP, 1, n, c->col[MMC_TEXT]);
         if (d >= -GC_FALL) { n = GC_TIP + full + (top - GC_TIP - full) * (GC_FALL + d) / GC_FALL; a->disc(x, n, 2, c->col[MMC_TEXT]); }
         return;
     }
     n = full * (len - d) / len;                  /* pouring: the icicle melts as the light is used up */
     a->alpha(256);
-    a->rect(x - 1, GC_TIP, 3, n, col); a->rect(x, GC_TIP, 1, n, c->col[MMC_TEXT]);
+    a->rect(x - 2, GC_TIP, 5, n, col); a->rect(x - 1, GC_TIP, 3, n, c->col[MMC_TEXT]);
     if (GC_TIP + n >= top) return;
     if (drunk) { a->alpha(150); a->rect(x - 1, GC_TIP + n, 3, top - GC_TIP - n, col); a->alpha(256); a->rect(x, GC_TIP + n, 1, top - GC_TIP - n, c->col[MMC_TEXT]); }
     else { a->alpha(90 + (int32_t)(c->ms >> 5 & 1u) * 50); a->rect(x, GC_TIP + n, 1, top - GC_TIP - n, c->col[MMC_TEXT]); a->alpha(256); }
 }
 static void gc_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
 {
-    gc_t *s = st;
+    gc_t *s = (GC_TESTMODE(c), st);
     int32_t now = (int32_t)c->beat_q8, i, k, m = c->mode > MM_CRYSTAL ? 0 : c->mode, play = c->state == MM_PLAY;
     int32_t x0 = MM_VX0(c), x1 = MM_VX1(c);     /* (MMF_SIDES: the picture's edges; 0 and 240 on an FM-1) */
     /* the tune (the jukebox's own clock, not the game's, which stands still while the game is held): with another
