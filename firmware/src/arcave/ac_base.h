@@ -125,7 +125,9 @@ static inline col_t mix565(col_t d, col_t s, uint32_t a)
     dd = (dd + (((ss - dd) * a) >> 5)) & 0x07E0F81Fu;
     return (col_t)(dd | dd >> 16);
 }
-static void galpha(int32_t a256) { ga = (uint32_t)iclamp((a256 + 4) >> 3, 0, 32); }
+static int32_t gam = 256;                        /* (2026-12-01) every galpha this much of itself: words fading in together */
+__attribute__((noinline)) static void galpha(int32_t a256) { ga = (uint32_t)iclamp(((a256 * gam >> 8) + 4) >> 3, 0, 32); }
+static void gamul(int32_t m) { gam = iclamp(m, 0, 256); galpha(256); }
 /* (ALL FOUR, 2026-11-30) half size into a box: while gh_on, everything drawn lands at half its size in the box
  * gh_x0..gh_x1 - 1, gh_y0..gh_y1 - 1 of the stage, the stage's (gh_sx, gh_sy) (both even) at the box's corner: an
  * instrument's own picture, small. Solid ink covers every pixel it touches (a line one pixel wide stays a line);

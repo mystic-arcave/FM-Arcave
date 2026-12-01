@@ -875,7 +875,12 @@ static int dish_tick(int32_t dt)
     } else {
         uint32_t now = tr_now_q8(), step = (now >> 8) / TICKS_STEP;
         ds.a = (int32_t)(((now >> 4) % (TICKS_BAR * 16u)) * 1608u / (TICKS_BAR * 16u));   /* the dish turns with the clock now: a bar a turn */
-        if (ds.stage == DS_LOCKED && ds.stage_t > 2200) { ds.stage = DS_WAIT; ds.stage_t = 0; }
+        if (ds.stage == DS_LOCKED && ds.stage_t > 2200) {
+            ds.stage = DS_WAIT; ds.stage_t = 0;
+#ifdef DINGHY_HOST
+            printf("%6u ms  dish: ready to record\n", fm1_ms);
+#endif
+        }
         if (BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) {   /* the keys' octave (here, not the language) */
             int32_t o = iclamp(ds.oct + (BDOWN(BTN_OCT_UP) ? 1 : -1), -2, 2);
             if (o != ds.oct) { ds.oct = o; take_voice(key_note(13) + 12 + 12 * o, 0); }
@@ -1076,6 +1081,8 @@ static void dish_bars_at(int32_t fy, uint32_t tm)   /* over the words at the foo
 /* the two lines under the bars (2026-12-01, Ben): ALGORITHM: SOUND   PRESETS: VOLUME, and SELECT: QUALITIES / FX with
    the page KNOB 1-4 are on lit, in a filled box; returns their top. Touch: the first line's halves are ALGORITHM's and
    PRESETS', dragged; QUALITIES and FX, tapped, turn SELECT that way */
+#define JK_FADE_MS 600                           /* the words under the dish fade in this long as they first appear (2026-12-01) */
+static int32_t jk_fade_in(void) { return imin(256, ds.stage_t * 256 / JK_FADE_MS); }
 static int32_t jk_help(int32_t bottom, int32_t a)
 {
     const char *sl = TR(T_JK_SELW), *q = TR(T_JK_QUAL), *f = TR(T_JK_FXW);
@@ -1226,12 +1233,14 @@ static void dish_draw(void)
         } else if (ds.stage == DS_LOCKED) {
             gblock(4, 6, 232, TR(T_DISH_LOCK), th->text, st, 1);
         } else if (ds.stage == DS_WAIT) {
+            gamul(jk_fade_in());                 /* (2026-12-01, Ben: the words fade in as they first appear) */
             gfit(120, top, 232, TR(T_TAKE1), th->text, st);
             fy = gfoot(238, TR(ds.few ? T_TAKE_FEW : T_TAKE_REC), ds.few ? th->caps[0] : th->pad, th->bg, a);
             TCH_AT(0, fy - 2, AC_W, 240 - fy, TCH_BTN, BTN_REC);   /* (touch: each line at the foot, its button) */
             if (dish_can_dub()) fy = gfoot(fy - 2, TR(T_TAKE_DUB), th->caps[2], th->bg, hint);
             TCH_AT(0, fy - 2, AC_W, gblock_h(232, TR(T_TAKE_DUB), hint) + 2, TCH_IF(dish_can_dub(), TCH_BTN), BTN_EDIT);
             fy = jk_help(fy - 2, hint);          /* (ALGORITHM, PRESETS and SELECT: two lines, 2026-12-01) */
+            gamul(256);
             dish_bars_at(fy, tm);
         } else if (ds.stage == DS_COUNT) {
             uint32_t step = (tr_now_q8() >> 8) / TICKS_STEP;
@@ -1247,11 +1256,13 @@ static void dish_draw(void)
             if ((tm / 400u) & 1u || ds.dub) gdisc(128 - gtextw(TR(id), used) / 2 - 4 - 3 * used, top + 5 * used / 2, 2 * used, HEXC(0xff453a));
             dish_bars(DB_Y, DB_H, tm);
         } else {
+            gamul(jk_fade_in());
             gfit(120, top, 232, TR(T_SONG_JUKE), th->text, st);   /* (the song just recorded: kept, it is YOUR SONG) */
             fy = gfoot(238, TR(T_TAKE_KEEP), th->pad, th->bg, a);
             TCH_AT(0, fy - 2, AC_W / 2, 240 - fy, TCH_BTN, BTN_PLAY);   /* (touch: "PLAY: KEEP" at the left, "REC: AGAIN" at the right) */
             TCH_AT(AC_W / 2, fy - 2, AC_W / 2, 240 - fy, TCH_BTN, BTN_REC);
             fy = jk_help(fy - 2, hint);          /* (EDIT: ADD A PART took turns here with the knobs' lines: now EDIT's light says it) */
+            gamul(256);
             dish_bars_at(fy, tm);
         }
         if (ds.stage != DS_STIR && ds.msg_t > 0) gfoot(DB_Y - 14, TR(ds.msg), th->caps[0], th->bg, hint);
