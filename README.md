@@ -120,8 +120,9 @@ hat with no body. The jukebox that powered the three arcade machines has gone ou
 Four rings of glass, each with a crack: KNOB 1, 2, 3, 4 turn them until the light gets out. Two neighbouring cracks
 in line lock together, and a locked ring stays put. Stuck a minute, and HOME gives a hint; stuck two, and holding HOME
 three seconds glides the rings into line. Then the dish: slide a hand along the keys to spin it at the hand's speed,
-hold a speed for eight beats, and that is your tempo. KNOB 1-3 set the song's echo, reverb and distortion,
-SELECT picks its EFFECT and KNOB 4 how much of it.
+hold a speed for eight beats, and that is your tempo. ALGORITHM picks the SOUND and PRESETS the VOLUME you play at
+(each note keeps its own). SELECT turns KNOB 1-4 between FX LEVELS (echo, reverb, distortion, SHIMMER) and SOUND
+QUALITIES (four of the SOUND chosen, docs/KNOBS.md).
 REC, and two bars of keys are your first song. The power comes back with it; PLAY at the jukebox records the song
 again the same way.
 

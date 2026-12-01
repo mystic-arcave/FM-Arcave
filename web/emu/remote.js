@@ -135,7 +135,7 @@ export class Fm1Remote {
     this.txTotal = m.length - 4; this.txStart = this.now(); this.txLen = bytes.length;
     if (this.outs().some((o) => o.backlog)) {     // Bluetooth: a newer save takes the place of one not yet all out (the
       if (!this.txq.length) this.unanswered++;    // FM-1 drops a save cut short by the next one's length: no answer to it)
-      this.txq = m; this.txData = 0; this.txTaken = 0; this.txEnd = 0; this.pump();
+      this.txq = m; this.txData = 0; this.txTaken = 0; this.txEnd = 0; this.txSync = false; this.pump();
       return;
     }
     this.unanswered++;
@@ -181,7 +181,7 @@ export class Fm1Remote {
       const b = [], most = says ? CHUNK : SLOW;
       while (this.txq.length && b.length < most * 3) {
         const [d1, d2] = this.txq[0];
-        if (d1 === DATA) { if (says && this.txData >= this.txTaken + WINDOW) break; this.txData++; }
+        if (d1 === DATA) { if (says && (!this.txSync || this.txData >= this.txTaken + WINDOW)) break; this.txData++; }
         this.txq.shift(); b.push(CH16, d1, d2 & 127);
       }
       if (!b.length) return;
@@ -210,6 +210,12 @@ export class Fm1Remote {
     }
     if (this.state === "searching") return;
     if (c === TAKEN) {                            // how much of the save going out the FM-1 has read (in sixteens, mod 128)
+      if (!this.txSync) { if (v === 0) { this.txSync = true; this.pump(); } return; }   // (2026-12-01) a new save's bytes go
+                                                  // only once the FM-1 says 0, its length read: so all that was on its way
+                                                  // before it (a save it replaced, cut short) has been read, and what the
+                                                  // FM-1 says from then on is of this one. Without it a save replaced while
+                                                  // still going out overran the FM-1's ring of 64 (10 messages lost, the
+                                                  // save taken as damaged: tests/remote_ble_test.mjs mac)
       const a = v * PER_TAKEN, read = this.txData - (((this.txData - a) % 2048) + 2048) % 2048;
       if (read > this.txTaken) { this.txTaken = read; this.pump(); }
       return;

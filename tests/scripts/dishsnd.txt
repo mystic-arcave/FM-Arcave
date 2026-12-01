@@ -1,5 +1,5 @@
-# the jukebox's take in another SOUND (ALGORITHM at the dish, one click: BELL) and with an EFFECT (SELECT, three clicks:
-# PHASER), then kept: dishrec's notes
+# the jukebox's take in another SOUND (ALGORITHM at the dish, one click: BELL) and with an EFFECT (PHASER: TAKEEFX=3, as a
+# song may have one; SELECT's three clicks turn KNOB 1-4 to FX LEVELS since 2026-12-01), then kept: dishrec's notes
 500 keys 1
 540 keys 2
 580 keys 4

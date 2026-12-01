@@ -100,6 +100,8 @@ enum {
     T_FW_HOME, T_FW_ROOM, T_FW_FOOT,
     /* (2026-12-01) ALL FOUR: PLAY held opens the chosen one full screen */
     T_FW_PLAY,
+    /* (2026-12-01) the dish's knobs: PRESETS the VOLUME, SELECT the page of KNOB 1-4 (ac_juke.h jk_help) */
+    T_JK_HELP1, T_JK_SELW, T_JK_QUAL, T_JK_FXW, T_JK_PGQ, T_JK_PGF, T_JK_VOL,
     T_N
 };
 
@@ -265,11 +267,11 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_FX_NAME1] = "ECHO",
     [T_FX_NAME2] = "REVERB",
     [T_FX_NAME3] = "DISTORTION",
-    [T_FX_NAME4] = "CHORUS",
+    [T_FX_NAME4] = "SHIMMER",
     [T_FX_1] = "KNOB 1: ECHO\nEACH NOTE COMES BACK AGAIN AND AGAIN, QUIETER EVERY TIME",
     [T_FX_2] = "KNOB 2: REVERB\nTHE NOTES RING ON, AS IN A GREAT CAVE",
     [T_FX_3] = "KNOB 3: DISTORTION\nTHE NOTES TURN ROUGH AND BUZZY",
-    [T_FX_4] = "KNOB 4: THE EFFECT'S LEVEL\nHOW MUCH OF THE EFFECT SELECT PICKED, UP TO ITS FULL SOUND",
+    [T_FX_4] = "KNOB 4: SHIMMER\nTHE NOTES RING ON IN A HALL, AN OCTAVE ABOVE THEM SHINING",
     [T_FX_5] = "TURN A KNOB UP FOR MORE, ALL THE WAY DOWN FOR NONE\nPLAY THE KEYS TO HEAR IT",
     [T_FX_6] = "OCT- OCT+: THE KEYS AN OCTAVE LOWER OR HIGHER\nEDIT: PLAY ALONG WITH YOUR SONG TO ADD A PART",
     [T_TAKE_DONE] = "RECORDED!",
@@ -684,5 +686,12 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_FW_ROOM] = "HOME: ROOM",
     [T_FW_FOOT] = "SELECT: CHOOSE  HOME: ROOM",
     [T_FW_PLAY] = "HOLD PLAY: FULL SCREEN",
+    [T_JK_HELP1] = "ALGORITHM: SOUND   PRESETS: VOLUME",
+    [T_JK_SELW] = "SELECT:",
+    [T_JK_QUAL] = "QUALITIES",
+    [T_JK_FXW] = "FX",
+    [T_JK_PGQ] = "SOUND QUALITIES",
+    [T_JK_PGF] = "FX LEVELS",
+    [T_JK_VOL] = "VOLUME",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

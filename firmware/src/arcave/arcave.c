@@ -90,7 +90,7 @@ typedef struct {                                 /* (the same as save3_t as far 
 #define SAVE4_SIZE 192                           /* (the save of 0.19: up to duo_road) */
 #define SAVE5_SIZE 200                           /* (a save of an early 0.20: up to trio_best) */
 #define SAVE_MAGIC 0x41434156u                   /* "ACAV" */
-static struct { save_t g; room_save_t room; prof_save_t prof; mach_save_t mach; inst_save_t ins; fx_save_t fx; arr_save_t arr; jk_save_t jk; } svr;   /* the game's save, then the music room's, the profile's (0.21), the ledges' slots, the room's places', FX's (0.30), the take's SOUNDs */
+static struct { save_t g; room_save_t room; prof_save_t prof; mach_save_t mach; inst_save_t ins; fx_save_t fx; arr_save_t arr; jk_save_t jk; tq_save_t tq; } svr;   /* the game's save, then the music room's, the profile's (0.21), the ledges' slots, the room's places', FX's (0.30), the take's SOUNDs, its SOUND QUALITIES (2026-12-01) */
 _Static_assert(sizeof svr.jk.es == TAKE_MAX, "a SOUND for each of the take's notes");
 #define sv svr.g
 _Static_assert(sizeof svr <= FMR_BUF, "the save no longer fits the remote's buffer (ac_remote.h)");
@@ -110,6 +110,8 @@ static void save_fill(void)                      /* the save made in svr from th
     sv.rsv[0] = (uint8_t)kb_oct; sv.rsv[1] = (uint8_t)(take_snd + 1u);
     svr.jk.ver = 2; svr.jk.rsv[0] = (uint8_t)(take_efx + 1u); svr.jk.rsv[1] = av_help_seen; svr.jk.rsv[2] = 0;   /* (ver 2: sv.fx1[3] is the
                                                     EFFECT's level, F8 stage 0; before, the chorus) */
+    svr.tq.ver = 1;
+    for (i = 0; i < TAKE_SND_N * 4u; i++) { if (!(i & 1u)) svr.tq.q[i / 2u] = 0; svr.tq.q[i / 2u] |= (uint8_t)((take_q[i / 4u][i % 4u] & 15u) << (i & 1u ? 4 : 0)); }
     for (i = 0; i < TAKE_MAX; i++) svr.jk.es[i] = take_es[i];
     svr.fx = fxk;                                /* FX's settings (ac_sheet.h) */
     {   /* THE STEPPING STONES (ac_room.h): the path, its length, whether it is what plays */
@@ -238,7 +240,7 @@ static void story_reset(void)
     uint8_t keep = cv.secrets;                   /* (starting the story over keeps what was found; wiping the save does not) */
     for (i = 0; i < sizeof cv; i++) ((uint8_t *)&cv)[i] = 0;
     cv.secrets = keep;
-    take_fx[0] = 4; take_fx[1] = take_fx[2] = 0; take_fx[TAKE_EL] = 8; take_snd = 0; take_efx = 0;
+    take_fx[0] = 4; take_fx[1] = take_fx[2] = 0; take_fx[TAKE_EL] = 8; take_snd = 0; take_efx = 0; take_vol = TK_VOL_MAX; tk_q_reset();
     for (i = 0; i < TAKE_MAX; i++) take_es[i] = 0;
     story = 0; take_n = 0; juke_track = 0; replay = 0; thanks_due = 0; dlg.on = 0;
     scene = SC_INTRO; intro_reset(); mus_set(MUS_INTRO, 0);
@@ -289,11 +291,16 @@ static void arcave_init(void)
 {
     uint32_t i;
     hat_init();
+    tk_q_reset();                                /* (the take's SOUND QUALITIES as each SOUND always was, until a save says) */
     lang_boot();                                 /* (the language place: its pack, before the save asks for a language) */
     room_sv = &svr.room;
     int have = settings_load(&svr, sizeof svr) == 0;
     save_spared = 0;
     if (have) spare_keep();
+    if (!have) {                                 /* a save from before the SOUND QUALITIES (shorter): all of it, each SOUND as it was */
+        for (i = 0; i < sizeof svr; i++) ((uint8_t *)&svr)[i] = 0;
+        have = settings_load(&svr, __builtin_offsetof(__typeof__(svr), tq)) == 0;
+    }
     if (!have) {                                 /* a save from before the take's notes had SOUNDs (shorter): each in the SOUND kept */
         for (i = 0; i < sizeof svr; i++) ((uint8_t *)&svr)[i] = 0;
         have = settings_load(&svr, __builtin_offsetof(__typeof__(svr), jk)) == 0;
@@ -367,7 +374,10 @@ static void arcave_init(void)
         play_s = play_saved_s = sv.play_s; sy_ear = sv.ear ? 1u : 0u; cv.secrets = sv.secrets & 14u; race_best_cs = sv.race_cs;
         for (i = 0; i < 4u; i++) if (sv.fx1[i]) take_fx[i] = (uint8_t)imin(sv.fx1[i] - 1, TAKE_FX_MAX);
         take_snd = (uint8_t)(sv.rsv[1] && sv.rsv[1] <= TAKE_SND_N ? sv.rsv[1] - 1u : 0u);
-        for (i = 0; i < TAKE_MAX; i++) take_es[i] = svr.jk.ver ? (uint8_t)(svr.jk.es[i] % TAKE_SND_N) : take_snd;
+        for (i = 0; i < TAKE_MAX; i++) take_es[i] = svr.jk.ver ? tk_es(tk_es_snd(svr.jk.es[i]), tk_es_vol(svr.jk.es[i])) : take_snd;   /* (a VOLUME
+                                                    from 2026-12-01; before, every note full) */
+        tk_q_reset();
+        if (svr.tq.ver == 1u) for (i = 0; i < TAKE_SND_N * 4u; i++) take_q[i / 4u][i % 4u] = (uint8_t)imin(svr.tq.q[i / 2u] >> (i & 1u ? 4 : 0) & 15u, 8);
         take_efx = (uint8_t)(svr.jk.rsv[0] && svr.jk.rsv[0] <= EF_N ? svr.jk.rsv[0] - 1u : 0u);
         av_help_seen = (uint8_t)(svr.jk.rsv[1] & 1u);   /* (F8 stage 8: the advanced dish's cards seen; 0 in older saves) */
         if (svr.jk.ver < 2u) take_old_chorus(sv.fx1[3] ? (uint32_t)imin(sv.fx1[3] - 1, TAKE_FX_MAX) : 0u);   /* (a save from
@@ -661,6 +671,28 @@ static void ac_test_hold(uint32_t now)
 {
     static uint32_t step, h[SY_NV];
     uint32_t i;
+    if (AC_TEST_HOLD == 12) {                    /* (2026-12-01, tests/dishq_level.py) the dish's VOLUME and SOUND QUALITIES: from
+                                                    1 s, 1.5 s apart, a note (A3, as the dish plays it, take_voice_s, the song's
+                                                    effects at nothing) in each SOUND at full and at VOLUME 0; then for each SOUND
+                                                    each of its four qualities at 0, at its default and at 8, the others at theirs */
+        uint32_t n = (now - 1000u) / 1500u, s, q, v, es;
+        if (now < 1000u || n < step) return;
+        take_fx[0] = take_fx[1] = take_fx[2] = take_fx[3] = 0;
+        tk_q_reset();
+        if (n < TAKE_SND_N * 2u) {
+            s = n / 2u; v = n & 1u ? 0u : TK_VOL_MAX;
+            printf("%6u ms  test: sound %s volume %u\n", fm1_ms, TK_SND_NAME[s], (unsigned)v);
+            take_voice_s(57, 0, 0, tk_es(s, v));
+        } else if (n < TAKE_SND_N * 2u + TAKE_SND_N * 12u) {
+            n -= TAKE_SND_N * 2u; s = n / 12u; q = n % 12u / 3u; v = n % 3u == 0u ? 0u : n % 3u == 1u ? tk_qdef(s, q) : 8u;
+            take_q[s][q] = (uint8_t)v; es = tk_es(s, TK_VOL_MAX);
+            printf("%6u ms  test: sound %s quality %s at %u\n", fm1_ms, TK_SND_NAME[s], TK_Q[s].n[q], (unsigned)v);
+            take_voice_s(57, 0, 0, es);
+            tk_q_reset();
+        }
+        step = (now - 1000u) / 1500u + 1u;
+        return;
+    }
     if (AC_TEST_HOLD == 7) {                     /* step 5's waves: STRING, PIPE, VOICE (A to U), SWARM, A3 held 1.2 s each, 2 s
                                                     apart from 1 s; then five strings at once at 9 s (one more than the delays) */
         static const uint8_t W[4] = {W_STRING, W_PIPE, W_VOICE, W_SWARM}, T0[4] = {230, 70, 0, 200}, T1[4] = {50, 70, 255, 200};

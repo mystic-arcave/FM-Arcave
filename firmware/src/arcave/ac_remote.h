@@ -60,7 +60,7 @@
 #define FMR_PROTO 6u
 #define FMR_ACT_MS 2500u                          /* LOADING stays this long after the last of it (the page's pauses between pieces) */
 #define FMR_DONE_MS 2500u                         /* ... and LOADED this long after it is all in */
-#define FMR_BUF 4096u                             /* the largest save taken (the game's is 3532 bytes: the room's places' slots, FX's settings, THE STEPPING STONES, the take's SOUNDs) */
+#define FMR_BUF 4096u                             /* the largest save taken (the game's is 3560 bytes: the room's places' slots, FX's settings, THE STEPPING STONES, the take's SOUNDs and QUALITIES) */
 #define FMR_LOST_MS 3000u
 
 static void fmr_game_enter(void);                 /* arcave.c: the game set aside, its save written */

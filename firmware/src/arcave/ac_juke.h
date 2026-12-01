@@ -436,21 +436,31 @@ static struct {
     int32_t intro_t, demo_t, stir_t;             /* the welcome's time; the brushing hand's; since the stirring began */
     int32_t tip_a;                               /* the words under the heading: how much they show (0..256) */
     int16_t kage[AC_NKEY];                       /* ms since the drawn hand last went over each key */
-    uint8_t stage, msg, n, few, fx_k, intro;     /* intro: the welcome is on (the first time, after the lamp) */
+    uint8_t stage, msg, n, few, fx_k, intro;     /* intro: the welcome is on (the first time, after the lamp); fx_k, what was
+                                                    just turned: 0-3 FX LEVELS' knobs, 4 the SOUND, 6 the VOLUME, 7 SELECT's
+                                                    page, 8-11 SOUND QUALITIES' knobs */
     uint8_t ev[TAKE_MAX][2], es[TAKE_MAX];       /* (es: each note's SOUND) */
     int32_t oct, oct_t;                          /* the keys' octave (OCT- OCT+), -2..+2; it was just changed: it shows */
     int32_t pop_t;                               /* the words that pop up as a take ends ("RECORDED!") */
     uint8_t dub, base, pop, full;                /* adding a part (EDIT): the song plays on, the notes it had are ev[0..base) */
 } ds;
-static struct { uint8_t again, n, bpm, fx[4], snd, efx, ev[TAKE_MAX][2], es[TAKE_MAX]; } ds_old;   /* the song there was, should this one not be kept */
+static int32_t jk_shimmer(void) { return take_efx == EF_SHIMMER ? take_fx[TAKE_EL] : 0; }   /* KNOB 4 on FX LEVELS: SHIMMER's level
+                                                    (a song with another EFFECT, from before 2026-12-01: 0 until KNOB 4 turns it) */
+static uint8_t jk_page = 1;                      /* KNOB 1-4 at the dish (2026-12-01): 1 FX LEVELS, as they always were; 0 SOUND
+                                                    QUALITIES. SELECT turns it; it stays while the game is on (mine) */
+static struct { uint8_t again, n, bpm, fx[4], snd, efx, ev[TAKE_MAX][2], es[TAKE_MAX], q[TAKE_SND_N][4]; } ds_old;   /* the song there was, should this one not be kept */
 #define DS_SLIDE 8                               /* keys a hand must cross before its speed is believed */
 
 static void dish_reset(int again)
 {
     uint32_t i;
+#ifdef DINGHY_HOST
+    if (getenv("TAKEEFX")) { take_efx = (uint8_t)(atoi(getenv("TAKEEFX")) % EF_N); printf("%6u ms  dish: the song's effect is %s (TAKEEFX)\n", fm1_ms, TK_EFX_NAME[take_efx]); }
+#endif
     ds_old.again = (uint8_t)again; ds_old.n = take_n; ds_old.bpm = take_bpm;
     for (i = 0; i < 4u; i++) ds_old.fx[i] = take_fx[i];
     ds_old.snd = take_snd; ds_old.efx = take_efx;
+    for (i = 0; i < TAKE_SND_N * 4u; i++) ds_old.q[i / 4u][i % 4u] = take_q[i / 4u][i % 4u];   /* (its SOUND QUALITIES too) */
     for (i = 0; i < TAKE_MAX; i++) { ds_old.ev[i][0] = take_ev[i][0]; ds_old.ev[i][1] = take_ev[i][1]; ds_old.es[i] = take_es[i]; }
     for (i = 0; i < sizeof ds; i++) ((uint8_t *)&ds)[i] = 0;
     ds.lastk = -1; ds.last16 = 0; ds.last4 = 0;  /* (at rest on its first beat: no "faster" before a hand has touched it) */
@@ -469,6 +479,7 @@ static void dish_abort(void)                     /* left without keeping a song:
     take_bpm = ds_old.bpm;
     for (i = 0; i < 4u; i++) take_fx[i] = ds_old.fx[i];
     take_snd = ds_old.snd; take_efx = ds_old.efx;
+    for (i = 0; i < TAKE_SND_N * 4u; i++) take_q[i / 4u][i % 4u] = ds_old.q[i / 4u][i % 4u];
     for (i = 0; i < TAKE_MAX; i++) { take_ev[i][0] = ds_old.ev[i][0]; take_ev[i][1] = ds_old.ev[i][1]; take_es[i] = ds_old.es[i]; }
     take_n = ds_old.n;
 }
@@ -912,7 +923,9 @@ static int dish_tick(int32_t dt)
                     take_n = ds.n; ds.stage = DS_REVIEW;
 #ifdef DINGHY_HOST
                     printf("%6u ms  dish: the take is %u notes:", fm1_ms, (unsigned)take_n);
-                    for (k = 0; k < take_n; k++) printf(" %s", TK_SND_NAME[take_es[k] % TAKE_SND_N]);
+                    for (k = 0; k < take_n; k++) printf(" %s", TK_SND_NAME[tk_es_snd(take_es[k])]);
+                    printf("\n%6u ms  dish: the take's volumes:", fm1_ms);
+                    for (k = 0; k < take_n; k++) printf(" %u", (unsigned)tk_es_vol(take_es[k]));
                     printf("\n");
 #endif
                     if (!ds.dub || ds.n > ds.base) { /* the words pop up, and a little run up */
@@ -928,28 +941,36 @@ static int dish_tick(int32_t dt)
                     if (in.kdown >> k & 1u) {
                         if (ds.n < TAKE_MAX) {
                             uint32_t s = (((now >> 8) + TICKS_STEP / 2u) / TICKS_STEP - ds.start_step) % 32u;
-                            ds.ev[ds.n][0] = tk_pack(s, ds.oct); ds.ev[ds.n][1] = (uint8_t)k; ds.es[ds.n] = take_snd; ds.n++;   /* (in the SOUND now) */
+                            ds.ev[ds.n][0] = tk_pack(s, ds.oct); ds.ev[ds.n][1] = (uint8_t)k; ds.es[ds.n] = tk_es(take_snd, take_vol); ds.n++;   /* (in the
+                                                    SOUND and at the VOLUME now: PRESETS turned while recording is kept note by note) */
                             if (in.keys >> k & 1u) { ds_hk_ev[k] = (uint8_t)ds.n; ds_hk_t[k] = now; }
                         } else if (!ds.full) { ds.full = 1; dish_msg(T_TAKE_FULL); }
                     }
                 }
             led_btn_want |= 1u << (ds.dub ? BTN_EDIT : BTN_REC);
         }
-        for (k = 0; k < 4; k++) {                /* the four knobs: the song's effects (KNOB 4: the EFFECT's level) */
-            int32_t d = in.enc[ENC_KNOB1 + k], v = iclamp((int32_t)take_fx[k] + d, 0, TAKE_FX_MAX);
+        for (k = 0; k < 4; k++) {                /* the four knobs: the page SELECT is on (2026-12-01, Ben): FX LEVELS, the song's
+                                                    echo, reverb, distortion and SHIMMER's level; SOUND QUALITIES, the four of the
+                                                    SOUND now */
+            int32_t d = in.enc[ENC_KNOB1 + k], v, was;
+            volatile uint8_t *q = jk_page ? &take_fx[k] : &take_q[take_snd % TAKE_SND_N][k];
             if (!d) continue;
-            ds.fx_k = (uint8_t)k; ds.fx_t = 1600; ds.oct_t = 0;
-            if (k == TAKE_EL && !take_efx) continue;   /* (no EFFECT picked: nothing to set; it says SELECT: PICK AN EFFECT) */
-            if (v != take_fx[k]) {
-                take_fx[k] = (uint8_t)v;
-                if (k == TAKE_EL) take_bus(1);   /* (at once, as SELECT does) */
+            was = jk_page && k == TAKE_EL ? jk_shimmer() : (int32_t)*q;
+            v = iclamp(was + d, 0, TAKE_FX_MAX);
+            ds.fx_k = (uint8_t)(jk_page ? k : 8 + k); ds.fx_t = 1600; ds.oct_t = 0;
+            if (jk_page && k == TAKE_EL && take_efx != EF_SHIMMER) { take_efx = EF_SHIMMER; was = -1; }   /* (KNOB 4: the song's
+                                                    EFFECT is SHIMMER from now on; another it had, kept until now, goes) */
+            if (v != was) {
+                *q = (uint8_t)v;
+                if (jk_page && k == TAKE_EL) take_bus(1);   /* (at once) */
                 take_voice(72 + SC_PEN[v % 5] + 12 * (v / 5), 0);   /* and how it sounds now */
 #ifdef DINGHY_HOST
-                if (k == TAKE_EL) printf("%6u ms  dish: the effect's level is %d\n", fm1_ms, (int)v);
+                if (jk_page) printf("%6u ms  dish: FX LEVELS KNOB %d is %d\n", fm1_ms, (int)k + 1, (int)v);
+                else printf("%6u ms  dish: %s's %s is %d\n", fm1_ms, TK_SND_NAME[take_snd % TAKE_SND_N], TK_Q[take_snd % TAKE_SND_N].n[k], (int)v);
 #endif
             }
         }
-        if (in.enc[ENC_ALGORITHM]) {             /* ALGORITHM: the song's SOUND, round the eight (and how it sounds) */
+        if (in.enc[ENC_ALGORITHM]) {             /* ALGORITHM: the song's SOUND, round the twelve (and how it sounds) */
             take_snd = (uint8_t)(((int32_t)take_snd + in.enc[ENC_ALGORITHM] % TAKE_SND_N + TAKE_SND_N) % TAKE_SND_N);
             ds.fx_k = 4; ds.fx_t = 1600; ds.oct_t = 0;
             take_voice(72, 0);
@@ -957,13 +978,22 @@ static int dish_tick(int32_t dt)
             printf("%6u ms  dish: the song's sound is %s\n", fm1_ms, TK_SND_NAME[take_snd]);
 #endif
         }
-        if (in.enc[ENC_SELECT]) {                /* SELECT: the song's EFFECT, round the ten (and how it sounds) */
-            take_efx = (uint8_t)(((int32_t)take_efx + in.enc[ENC_SELECT] % EF_N + EF_N) % EF_N);
-            ds.fx_k = 5; ds.fx_t = 1600; ds.oct_t = 0;
-            take_bus(1);                         /* (at once, the song's bus as it is now) */
-            take_voice(72, 0);
+        if (in.enc[ENC_PRESETS]) {               /* PRESETS (2026-12-01, Ben): the VOLUME of what is played now, and recorded so */
+            int32_t v = iclamp((int32_t)take_vol + in.enc[ENC_PRESETS], 0, TK_VOL_MAX);
+            ds.fx_k = 6; ds.fx_t = 1600; ds.oct_t = 0;
+            if (v != take_vol) {
+                take_vol = (uint8_t)v;
+                take_voice(72, 0);
 #ifdef DINGHY_HOST
-            printf("%6u ms  dish: the song's effect is %s\n", fm1_ms, TK_EFX_NAME[take_efx % EF_N]);
+                printf("%6u ms  dish: the volume is %d\n", fm1_ms, v);
+#endif
+            }
+        }
+        if (in.enc[ENC_SELECT]) {                /* SELECT (2026-12-01, Ben): KNOB 1-4's page, SOUND QUALITIES (left) or FX LEVELS */
+            jk_page = (uint8_t)(in.enc[ENC_SELECT] > 0);
+            ds.fx_k = 7; ds.fx_t = 1600; ds.oct_t = 0; snd_ui(jk_page ? 79 : 72);
+#ifdef DINGHY_HOST
+            printf("%6u ms  dish: SELECT, %s\n", fm1_ms, jk_page ? "FX LEVELS" : "SOUND QUALITIES");
 #endif
         }
         jk_keys_held(1);                         /* the keys: each note held while its key is */
@@ -1040,8 +1070,33 @@ static void dish_bars(int32_t y0, int32_t h, uint32_t tm)
 }
 static void dish_bars_at(int32_t fy, uint32_t tm)   /* over the words at the foot: as much room as is left (none: not drawn) */
 {
-    int32_t h = imin(DB_H, fy - 6 - 184);
+    int32_t h = imin(DB_H, fy - 6 - 172);   /* (2026-12-01: from 172, room for the knobs' two lines under it) */
     if (h >= 12) dish_bars(fy - 6 - h, h, tm);
+}
+/* the two lines under the bars (2026-12-01, Ben): ALGORITHM: SOUND   PRESETS: VOLUME, and SELECT: QUALITIES / FX with
+   the page KNOB 1-4 are on lit, in a filled box; returns their top. Touch: the first line's halves are ALGORITHM's and
+   PRESETS', dragged; QUALITIES and FX, tapped, turn SELECT that way */
+static int32_t jk_help(int32_t bottom, int32_t a)
+{
+    const char *sl = TR(T_JK_SELW), *q = TR(T_JK_QUAL), *f = TR(T_JK_FXW);
+    int32_t sw = gtextw(sl, a), qw = gtextw(q, a), fw_ = gtextw(f, a), gap = gtextw(" ", a), sep = gtextw(" / ", a);
+    int32_t lh = TLH(a), y = bottom - lh, x = 120 - (sw + gap + qw + sep + fw_) / 2, xq, xf;
+    grect(0, y - 3, AC_W, lh + 4, th->bg);
+#if AC_MX
+    if (!gfoot_framed) side_rect(y - 3, lh + 4, th->bg);
+#endif
+    xq = gtext(x, y, sl, th->mute, a) + gap;
+    xf = xq + qw + sep;
+    grect((jk_page ? xf : xq) - 2, y - 2, (jk_page ? fw_ : qw) + 4, lh + 1, th->pad);   /* (the page on: a filled box) */
+    gtext(xq, y, q, jk_page ? th->mute : th->bg, a);
+    gtext(xq + qw, y, " / ", th->mute, a);
+    gtext(xf, y, f, jk_page ? th->bg : th->mute, a);
+    TCH_AT(xq - 4, y - 3, qw + 8, lh + 4, TCH_ENC, TCHE(ENC_SELECT, 255, TCHE_NEG | TCHE_ONE | TCHE_TAP));
+    TCH_AT(xf - 4, y - 3, fw_ + 8, lh + 4, TCH_ENC, TCHE(ENC_SELECT, 255, TCHE_ONE | TCHE_TAP));
+    y = gfoot(y - 3, TR(T_JK_HELP1), th->mute, th->bg, a);
+    TCH_AT(0, y - 2, AC_W / 2, lh + 3, TCH_ENC, TCHE(ENC_ALGORITHM, 12, 0));
+    TCH_AT(AC_W / 2, y - 2, AC_W / 2, lh + 3, TCH_ENC, TCHE(ENC_PRESETS, 12, 0));
+    return y;
 }
 static void dish_draw(void)
 {
@@ -1100,11 +1155,13 @@ static void dish_draw(void)
             int32_t x = k < 2 ? 3 : 227, y0 = (k & 1) ? 128 : 76, j;
             char nb[2] = {(char)('1' + k), 0};
             col_t c = th->caps[(k + 1) % 5];
-            gtext(x + 2, y0, nb, ds.fx_t > 0 && ds.fx_k == k ? th->text : c, 1);
+            uint32_t val = jk_page ? (k == TAKE_EL ? (uint32_t)jk_shimmer() : take_fx[k]) : take_q[take_snd % TAKE_SND_N][k];   /* (the page SELECT is on) */
+            if (!jk_page) c = th->caps[(k + 3) % 5];
+            gtext(x + 2, y0, nb, ds.fx_t > 0 && ds.fx_k == (jk_page ? k : 8 + k) ? th->text : c, 1);
             TCH_AT(x - 3, y0 - 3, 16, 14 + TAKE_FX_MAX * 5, TCH_ENC, TCHE(ENC_KNOB1 + k, 6, TCHE_V));   /* (touch: its column dragged up or down) */
             for (j = 0; j < TAKE_FX_MAX; j++) {
-                galpha(j < take_fx[k] && (k != TAKE_EL || take_efx) ? 256 : 70);   /* (KNOB 4, no EFFECT: all dim) */
-                grect(x, y0 + 9 + (TAKE_FX_MAX - 1 - j) * 5, 10, 4, j < take_fx[k] ? c : th->mute);
+                galpha(j < (int32_t)val ? 256 : 70);
+                grect(x, y0 + 9 + (TAKE_FX_MAX - 1 - j) * 5, 10, 4, j < (int32_t)val ? c : th->mute);
             }
             galpha(256);
         }
@@ -1119,11 +1176,12 @@ static void dish_draw(void)
             galpha(256);
         }
         if (ds.fx_t > 0 && !ds.pop) {            /* the one just turned: its name, and how much */
-            int el = ds.fx_k == TAKE_EL, none = el && !take_efx;   /* (KNOB 4: the EFFECT's name and its level; none picked: SELECT: PICK AN EFFECT) */
-            char b[40]; const char *p = none ? TR(T_FX_PICK) : el || ds.fx_k == 5u ? TK_EFX_NAME[take_efx % EF_N] : ds.fx_k < 4u ? TR(T_FX_NAME1 + ds.fx_k) : TK_SND_NAME[take_snd % TAKE_SND_N];
-            int32_t n = 0;
-            while (*p && n < 34) b[n++] = *p++;    /* (the SOUND, ALGORITHM's, and the EFFECT, SELECT's: a name alone) */
-            if (ds.fx_k < 4u && !none) { b[n++] = ' '; b[n++] = (char)('0' + take_fx[ds.fx_k]); }
+            uint32_t fk = ds.fx_k, sn = take_snd % TAKE_SND_N;   /* (the SOUND, ALGORITHM's, and SELECT's page: a name alone) */
+            char b[40]; const char *p = fk < 4u ? TR(T_FX_NAME1 + fk) : fk == 4u ? TK_SND_NAME[sn] : fk == 6u ? TR(T_JK_VOL)
+                                         : fk == 7u ? TR(jk_page ? T_JK_PGF : T_JK_PGQ) : TK_Q[sn].n[(fk - 8u) & 3u];
+            int32_t n = 0, val = fk == TAKE_EL ? jk_shimmer() : fk < 4u ? take_fx[fk] : fk == 6u ? take_vol : fk >= 8u ? take_q[sn][(fk - 8u) & 3u] : -1;
+            while (*p && n < 34) b[n++] = *p++;
+            if (val >= 0) { b[n++] = ' '; b[n++] = (char)('0' + val); }
             b[n] = 0;
             galpha(imin(256, ds.fx_t));
             grect(30, cy - 6 - 3 * ts(2, 3), 180, 5 * ts(2, 3) + 12, th->bg);
@@ -1173,11 +1231,7 @@ static void dish_draw(void)
             TCH_AT(0, fy - 2, AC_W, 240 - fy, TCH_BTN, BTN_REC);   /* (touch: each line at the foot, its button) */
             if (dish_can_dub()) fy = gfoot(fy - 2, TR(T_TAKE_DUB), th->caps[2], th->bg, hint);
             TCH_AT(0, fy - 2, AC_W, gblock_h(232, TR(T_TAKE_DUB), hint) + 2, TCH_IF(dish_can_dub(), TCH_BTN), BTN_EDIT);
-            {                                    /* (KNOB 1-4 and HOME, then ALGORITHM and SELECT, taking turns) */
-                int id = (tm / 3000u) & 1u ? T_SND_HINT : T_FX_HINT;
-                fy = gfoot(fy - 2, TR(id), th->mute, th->bg, hint);
-                TCH_AT(0, fy - 2, AC_W, gblock_h(232, TR(id), hint) + 2, TCH_BTN, BTN_HOME);
-            }
+            fy = jk_help(fy - 2, hint);          /* (ALGORITHM, PRESETS and SELECT: two lines, 2026-12-01) */
             dish_bars_at(fy, tm);
         } else if (ds.stage == DS_COUNT) {
             uint32_t step = (tr_now_q8() >> 8) / TICKS_STEP;
@@ -1197,11 +1251,7 @@ static void dish_draw(void)
             fy = gfoot(238, TR(T_TAKE_KEEP), th->pad, th->bg, a);
             TCH_AT(0, fy - 2, AC_W / 2, 240 - fy, TCH_BTN, BTN_PLAY);   /* (touch: "PLAY: KEEP" at the left, "REC: AGAIN" at the right) */
             TCH_AT(AC_W / 2, fy - 2, AC_W / 2, 240 - fy, TCH_BTN, BTN_REC);
-            {                                    /* (taking turns, room for the strip: EDIT, the knobs, ALGORITHM and SELECT) */
-                uint32_t turn = (tm / 3000u) % 3u;
-                fy = gfoot(fy - 2, TR(turn == 1u ? T_FX_HINT : turn == 2u ? T_SND_HINT : T_TAKE_DUB), turn ? th->mute : th->caps[2], th->bg, hint);
-                TCH_AT(0, fy - 2, AC_W, gblock_h(232, TR(T_TAKE_DUB), hint) + 2, TCH_BTN, turn ? BTN_HOME : BTN_EDIT);
-            }
+            fy = jk_help(fy - 2, hint);          /* (EDIT: ADD A PART took turns here with the knobs' lines: now EDIT's light says it) */
             dish_bars_at(fy, tm);
         }
         if (ds.stage != DS_STIR && ds.msg_t > 0) gfoot(DB_Y - 14, TR(ds.msg), th->caps[0], th->bg, hint);

@@ -1,0 +1,64 @@
+# the dish's knobs (2026-12-01, Ben): PRESETS the VOLUME (down 3 before REC; up to full and then to the bottom between
+# notes, so each note keeps its own), SELECT to SOUND QUALITIES, ALGORITHM to BELL, its BRIGHT up 2 and its RING down 2,
+# then SELECT to FX LEVELS and KNOB 4, SHIMMER's level, up 3 (the song had another EFFECT: it becomes SHIMMER); kept,
+# and read back from the rock (tests/run_arcave_tests.sh)
+500 keys 1
+540 keys 2
+580 keys 4
+620 keys 8
+660 keys 16
+700 keys 0
+1000 shot
+1600 keys 1
+1640 keys 2
+1680 keys 4
+1720 keys 8
+1760 keys 16
+1800 keys 32
+1840 keys 64
+1880 keys 128
+1920 keys 256
+1960 keys 512
+2000 keys 1024
+2040 keys 2048
+2080 keys 4096
+2120 keys 8192
+2160 keys 16384
+2200 keys 32768
+2240 keys 65536
+2280 keys 131072
+2320 keys 262144
+2360 keys 524288
+2400 keys 1048576
+2440 keys 2097152
+2480 keys 4194304
+2520 keys 8388608
+2560 keys 16777216
+2600 keys 33554432
+2640 keys 67108864
+2680 keys 0
+14000 enc 6 -3
+14300 enc 0 -1
+14450 shot
+14600 enc 1 1
+14800 enc 2 2
+14850 enc 3 -2
+14950 shot
+15000 btn 13
+21000 keys 256
+21300 keys 0
+22000 enc 6 3
+22600 keys 8192
+22640 keys 0
+23200 keys 2048
+23400 keys 0
+24000 enc 6 -8
+24700 keys 8
+24740 keys 0
+26000 shot
+27000 enc 0 1
+27150 shot
+27400 enc 5 3
+27550 shot
+33000 btn 12
+36000 end

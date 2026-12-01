@@ -755,7 +755,10 @@ still has the notes.
 ### Song 1 at the move: the jukebox take
 
 Today: `take_ev[48][2]` (step 0-31 | octave << 5, key 0-26), `take_n`, `take_bpm`, `take_fx[4]` (echo, reverb,
-distortion, and since 2026-11-30 the EFFECT's level; before, the chorus; 0-8). Example: 20 notes at 90 BPM.
+distortion, and since 2026-11-30 the EFFECT's level, since 2026-12-01 SHIMMER's at the dish; before, the chorus; 0-8),
+`take_es[48]` (each note's SOUND | its VOLUME's steps below full << 4, 2026-12-01), `take_q[12][4]` (each SOUND's four
+QUALITIES, 0-8).
+Example: 20 notes at 90 BPM.
 
 | field | value | from |
 |---|---|---|
@@ -769,10 +772,10 @@ distortion, and since 2026-11-30 the EFFECT's level; before, the chorus; 0-8). E
 | part: role, instrument | 0 (melody), 1 (the jukebox's voice) | one part for each SOUND the take's notes are in (2026-11-29: a part added at the dish in another SOUND keeps it); a take all in one SOUND is one part, as before. The effects are the same in each |
 | events, bytes each, extras, layout | 20, 4, 0, 0 | |
 | level, pan | 12, 8 | |
-| settings (4 bytes, 5, 6 or 7) | echo 4, reverb 0, distortion 0, and a fourth that is written 0 (it was the chorus, two more copies of every note, until 2026-11-30, F8 stage 0; a reader that finds it above 0 has a song from before: FM-ARCAVE takes it as the EFFECT CHORUS at that level when the song has no EFFECT, and drops it when it has another); a fifth, the part's SOUND, only when it is not GLASS or there is a sixth: 0 GLASS, 1 BELL, 2 KEYS, 3 PLUCK, 4 TEAR, 5 HOLLOW, 6 CLANG, 7 BUZZ, 8 STRING, 9 PIPE, 10 CHOIR, 11 SWARM (2026-11-28, 8-11 2026-11-29; none, or one past 11: GLASS); a sixth, the song's EFFECT, only when it has one, the same in every part: 1 FLANGE, 2 CHORUS, 3 PHASER, 4 PING-PONG, 5 TAPE, 6 CRUSH, 7 SWEEP, 8 PUMP, 9 VAST, 10 RESONATE, 11 SHIMMER, 12 GRAINS, 13 REPEAT (2026-11-29, 10-13 the same day; none, or one past 13: no EFFECT); a seventh, the EFFECT's level 0-8 (KNOB 4 at the dish; 2026-11-30, F8 stage 0), only when there is an EFFECT and its level is below 8: absent, 8, the EFFECT at full as every song before it. 12 in the fifth is reserved for the ADVANCED recording's KIT (`MPJ_SOUND_KIT`); FM-ARCAVE's normal songs use 0-11 | `take_fx`, `take_es`, `take_efx` |
+| settings (4 bytes, 5, 6, 7 or 11) | echo 4, reverb 0, distortion 0, and a fourth that is written 0 (it was the chorus, two more copies of every note, until 2026-11-30, F8 stage 0; a reader that finds it above 0 has a song from before: FM-ARCAVE takes it as the EFFECT CHORUS at that level when the song has no EFFECT, and drops it when it has another); a fifth, the part's SOUND, only when it is not GLASS or there is a sixth: 0 GLASS, 1 BELL, 2 KEYS, 3 PLUCK, 4 TEAR, 5 HOLLOW, 6 CLANG, 7 BUZZ, 8 STRING, 9 PIPE, 10 CHOIR, 11 SWARM (2026-11-28, 8-11 2026-11-29; none, or one past 11: GLASS); a sixth, the song's EFFECT, only when it has one, the same in every part: 1 FLANGE, 2 CHORUS, 3 PHASER, 4 PING-PONG, 5 TAPE, 6 CRUSH, 7 SWEEP, 8 PUMP, 9 VAST, 10 RESONATE, 11 SHIMMER, 12 GRAINS, 13 REPEAT (2026-11-29, 10-13 the same day; none, or one past 13: no EFFECT); a seventh, the EFFECT's level 0-8 (KNOB 4 at the dish; 2026-11-30, F8 stage 0), only when there is an EFFECT and its level is below 8: absent, 8, the EFFECT at full as every song before it; the eighth to eleventh (2026-12-01), the part's SOUND's four QUALITIES 0-8 in KNOB 1-4's order (docs/KNOBS.md has the table), only when one is off its default: absent, each SOUND as it always was (the fifth to seventh are then written too, the sixth 0 for no EFFECT). 12 in the fifth is reserved for the ADVANCED recording's KIT (`MPJ_SOUND_KIT`); FM-ARCAVE's normal songs use 0-11 | `take_fx`, `take_es`, `take_efx` |
 | each event: tick | step × 24 | `tk_step` |
 | note | `key_note(key) + 12 + 12 × octave` | as the jukebox plays it (`ac_music.h` line 240) |
-| velocity | 100 | the jukebox has none |
+| velocity | 100 at full; below, the note's VOLUME (2026-12-01, PRESETS at the dish): 25, 30, 36, 42, 50, 59, 71, 84 for VOLUME 0-7 (-12 dB to -1.5 dB); read back to the nearest | `take_es` high four bits |
 
 Song: 24 + 12 + 4 + 20 × 4 = 120 bytes; a full take (48 notes) 232.
 
