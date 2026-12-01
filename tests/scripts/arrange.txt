@@ -1,113 +1,77 @@
-# THE STEPPING STONES (O25, docs/ARRANGE.md): ROOTS (GLO + FX) records a bar or two onto the loop; GLO + ENV: the pool;
-# SEQ: the stones (the loop repeated); PRESETS: stone 1 of ROOTS carries bar 2; PLAY lifts it, SELECT twice carries it,
-# PLAY sets it down (a swap); EDIT copies a stone on; OCT+ the path longer; SEQ round: the loop, nothing, the stones;
-# the fifth bottom key: stone 5; REC held: laid again; HOME: ALL FOUR, HOME: the room, ENV: the pool; EDIT, the menu: KEEP AS A SONG writes the stones out
-1200 btndown 7
-1400 btn 2
-1900 btnup 7
-2200 btn 13
-3000 keys 0x1
-3080 keys 0
-3250 keys 0x4
-3330 keys 0
-3700 keys 0x1
-3780 keys 0
-3950 keys 0x4
-4030 keys 0
-4400 keys 0x1
-4480 keys 0
-4650 keys 0x4
-4730 keys 0
-5100 keys 0x1
-5180 keys 0
-5350 keys 0x4
-5430 keys 0
-5800 keys 0x1
-5880 keys 0
-6050 keys 0x4
-6130 keys 0
-6500 keys 0x1
-6580 keys 0
-6750 keys 0x4
-6830 keys 0
-7200 keys 0x1
-7280 keys 0
-7450 keys 0x4
-7530 keys 0
-7900 keys 0x1
-7980 keys 0
-8150 keys 0x4
-8230 keys 0
-8600 keys 0x1
-8680 keys 0
-8850 keys 0x4
-8930 keys 0
-9300 keys 0x1
-9380 keys 0
-9550 keys 0x4
-9630 keys 0
-10000 keys 0x1
-10080 keys 0
-10250 keys 0x4
-10330 keys 0
-10700 keys 0x1
-10780 keys 0
-10950 keys 0x4
-11030 keys 0
-11200 btn 13
-11600 shot
-12000 btndown 7
-12200 btn 4
-12600 btnup 7
-13000 btn 11
-13600 shot
-14000 enc 6 1
+# THE PATH at SEQ (THE LAUNCHER stage 3, docs/LAUNCHER.md; it replaced THE STEPPING STONES of O25). HOME: ALL FOUR;
+# REC + bottom key 1: ROOTS' last 2 bars kept as a slab in its slot 1; a bar later REC + key 2: another in slot 2.
+# HOME: the room, ENV: the pool; SEQ: THE PATH (eight bars of water, it rests). PRESETS twice: bar 1 holds slot 2
+# (it plays); PLAY lifts it, SELECT twice carries it, PLAY sets it down on bar 3 (a swap); EDIT copies it onto bar 4;
+# OCT+ the path a bar longer; SEQ round: rests, plays, rests; the fifth bottom key: bar 5; REC held: cleared, all water.
+# Laid again: key 1 (bar 1), PRESETS slot 1, EDIT copies it onto bar 2, PRESETS twice more: bar 2 slot 3 (empty: water
+# when played), back once: slot 2; it plays from the next bar line, ROOTS as the stones say.
+# HOME: ALL FOUR, HOME: the room, ENV: the pool; EDIT, the menu: KEEP AS A SONG writes the path out (PLAY twice: kept
+# over a MUSIC ROOM LOOP there before)
+1000 btn 8
+9600 btn 13
+9900 keys 0x1
+10000 keys 0
+12000 btn 13
+12200 keys 0x4
+12300 keys 0
+12600 shot
+13000 btn 8
+13300 btn 4
+14000 btn 11
 14400 shot
-15000 btn 12
-15200 enc 0 1
-15400 enc 0 1
+15000 enc 6 1
+15400 enc 6 1
 15800 shot
-16000 btn 12
-16400 shot
-16800 btn 6
-17200 btn 1
-17600 shot
-18000 btn 11
-18400 btn 11
-18800 btn 11
-19200 keys 0x80
-19300 keys 0
-19600 shot
-20000 btndown 13
-21200 btnup 13
-21600 shot
-22000 enc 1 1
-22400 shot
-22800 btn 8
-23000 btn 8
-23150 btn 4
-23400 shot
-23600 btn 6
-23800 enc 0 1
-23880 enc 0 1
-23960 enc 0 1
-24040 enc 0 1
-24120 enc 0 1
-24200 enc 0 1
-24280 enc 0 1
-24360 enc 0 1
-24440 enc 0 1
-24520 enc 0 1
-24600 enc 0 1
-24680 enc 0 1
-24760 enc 0 1
-24840 enc 0 1
-24920 enc 0 1
-25000 enc 0 1
-25080 enc 0 1
-25160 enc 0 1
-25400 btn 12
-25800 shot
-26200 btn 12
-26800 shot
-27200 end
+16200 btn 12
+16400 enc 0 1
+16600 enc 0 1
+16800 shot
+17000 btn 12
+17400 shot
+17800 btn 6
+18200 btn 1
+18600 shot
+19000 btn 11
+19400 btn 11
+19800 btn 11
+20200 keys 0x80
+20300 keys 0
+20600 shot
+21000 btndown 13
+22200 btnup 13
+22600 shot
+23000 keys 0x1
+23100 keys 0
+23400 enc 6 1
+23800 btn 6
+24200 enc 6 1
+24400 enc 6 1
+24800 enc 6 -1
+25200 shot
+33000 shot
+33400 btn 8
+33600 btn 8
+33800 btn 4
+34200 shot
+34400 btn 6
+34600 enc 0 1
+34680 enc 0 1
+34760 enc 0 1
+34840 enc 0 1
+34920 enc 0 1
+35000 enc 0 1
+35080 enc 0 1
+35160 enc 0 1
+35240 enc 0 1
+35320 enc 0 1
+35400 enc 0 1
+35480 enc 0 1
+35560 enc 0 1
+35640 enc 0 1
+35720 enc 0 1
+35800 enc 0 1
+36000 shot
+36200 btn 12
+36600 btn 12
+37000 shot
+37400 end
