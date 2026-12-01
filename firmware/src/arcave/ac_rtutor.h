@@ -335,7 +335,13 @@ static const char *const RTP_POOL[7] = {"THE STONES", "LEFT AND RIGHT", "MUTE, S
 static void rtl_icons(int32_t t, int32_t dt, int a, int b, int c) { rt.icon = (uint8_t)(t < 2500 ? a : t < 5000 ? b : c); (void)dt; }
 static void rtl_keep(int32_t t, int32_t dt) { rtl_icons(t, dt, RTI_BTN + BTN_REC, RTI_PRESETS, RTI_LOW); if (RT_AT(900)) rtx_say("REC: KEEP"); if (RT_AT(5200)) rtx_say("A SLAB"); }
 static void rtl_go(int32_t t, int32_t dt) { rtl_icons(t, dt, RTI_LOW, RTI_LOW, RTI_LOW); if (RT_AT(900)) rtx_say("ON THE BAR LINE: STONE"); if (RT_AT(4500)) rtx_say("AGAIN: LIVE"); }
-static void rtl_amber(int32_t t, int32_t dt) { rtl_icons(t, dt, RTI_BTN + BTN_REC, RTI_K1, RTI_LOW); if (RT_AT(900)) rtx_say("REC TWICE: AN AMBER"); }
+static void rtl_amber(int32_t t, int32_t dt)
+{
+    rtl_icons(t, dt, RTI_BTN + BTN_REC, RTI_K1, RTI_LOW); if (RT_AT(900)) rtx_say("REC TWICE: AN AMBER");
+#if defined(DINGHY_HOST) && defined(LCH_MUT) && LCH_MUT == 10   /* (tests/rtall_test.sh --mutants: a step that never ends) */
+    if (RT_AT(3000)) for (;;) { static volatile int spin; spin++; }
+#endif
+}
 static void rtl_scene(int32_t t, int32_t dt) { rtl_icons(t, dt, RTI_TOP, RTI_TOP, RTI_TOP); if (RT_AT(900)) rtx_say("HELD: KEPT"); if (RT_AT(4000)) rtx_say("A TAP: ALL FOUR THERE"); }
 static void rtl_path(int32_t t, int32_t dt) { rtl_icons(t, dt, RTI_BTN + BTN_REC, RTI_LOW, RTI_BTN + BTN_SEQ); if (RT_AT(900)) rtx_say("REC HELD: WRITING"); }
 static void rtl_open(int32_t t, int32_t dt) { rtl_icons(t, dt, RTI_LOW, RTI_K1, RTI_BTN + BTN_PLAY); if (RT_AT(900)) rtx_say("A KEY HELD: OPENED"); }
@@ -495,7 +501,13 @@ static void rtutor_draw(void)
     AC_SIDES();                                  /* (the wide picture: the instrument's own sides, as in the room; the caption's
                                                     panel and its line on across) */
     st = &rt.steps[rt.step];
-    s = lp_step(st->tx, rt.steps == RT_SHARED || rt.steps == RT_POOL ? 0 : RD[rt.who]->name);   /* (an instrument's own lesson: by its name too) */
+#if defined(DINGHY_HOST) && defined(LCH_MUT) && LCH_MUT == 9   /* (tests/rtall_test.sh --mutants: the lookup as it was) */
+    s = lp_step(st->tx, rt.steps == RT_SHARED || rt.steps == RT_POOL ? 0 : RD[rt.who]->name);
+#else
+    s = lp_step(st->tx, rt.who < RI_N && rt.steps == RD[rt.who]->lesson ? RD[rt.who]->name : 0);   /* (an instrument's own lesson: by its
+                                                    name too; the shared ones, the pool's and THE LAUNCHER's by their English
+                                                    alone, tools/gen_lang.py SHARED_LESSONS. The pool is no RD: never RD[RI_MIX]) */
+#endif
     tw = rt.icon ? 172 : 228; k = gblock_h(tw, s, sc); nh = imin(k, 4 * TLH(sc));   /* (at most four lines: ALGORITHM scrolls the rest) */
     rt.smax = (int16_t)imax(0, k - nh); rt.scroll = (int16_t)imin(rt.scroll, rt.smax);
     h = imax(rt.icon ? 40 : 20, nh + 4) + 14;

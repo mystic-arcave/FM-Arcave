@@ -1,0 +1,152 @@
+# HOW IT WORKS, every topic of ALL FOUR's place 1 (tests/rtall_test.sh; made by tests/rtall_gen.py), with an amber kept and a slab playing (LCHOLD=1)
+1000 btn 8
+1500 enc 0 1
+2000 btn 13
+2100 btn 13
+2400 keys 512
+2500 keys 0
+3000 keys 1
+3100 keys 0
+4000 btndown 8
+5300 btnup 8
+5800 enc 0 1
+5860 enc 0 1
+5920 enc 0 1
+5980 enc 0 1
+6040 enc 0 1
+6100 enc 0 1
+6160 enc 0 1
+6220 enc 0 1
+6280 enc 0 1
+6340 enc 0 1
+6400 enc 0 1
+6460 enc 0 1
+6520 enc 0 1
+6580 enc 0 1
+6640 enc 0 1
+6700 enc 0 1
+6760 enc 0 1
+6820 enc 0 1
+6880 enc 0 1
+6940 enc 0 1
+7000 enc 0 1
+7060 enc 0 1
+7120 enc 0 1
+7180 enc 0 1
+7240 enc 0 1
+7300 enc 0 1
+7360 enc 0 1
+7420 enc 0 1
+7480 enc 0 1
+7540 enc 0 1
+7600 enc 0 -1
+7660 enc 0 -1
+7720 enc 0 -1
+8080 btn 12
+12080 shot
+12180 btn 8
+12880 enc 0 -1
+12940 enc 0 -1
+13000 enc 0 -1
+13060 enc 0 -1
+13120 enc 0 -1
+13180 enc 0 -1
+13240 enc 0 -1
+13300 enc 0 -1
+13360 enc 0 -1
+13420 enc 0 -1
+13480 enc 0 -1
+13540 enc 0 -1
+13600 enc 0 -1
+13660 enc 0 -1
+13720 enc 0 -1
+13780 enc 0 -1
+13840 enc 0 -1
+13900 enc 0 -1
+13960 enc 0 -1
+14020 enc 0 -1
+14080 enc 0 -1
+14140 enc 0 -1
+14200 enc 0 -1
+14260 enc 0 -1
+14320 enc 0 -1
+14380 enc 0 -1
+14440 enc 0 -1
+14500 enc 0 -1
+14560 enc 0 -1
+14620 enc 0 -1
+15080 btn 12
+24080 btn 12
+33080 btn 12
+42080 btn 12
+51080 btn 12
+55080 shot
+60080 btn 12
+69080 btn 12
+78080 btn 12
+87080 btn 12
+96080 btn 12
+105080 btn 12
+114080 btn 12
+123080 btn 12
+127080 shot
+132080 btn 12
+141080 btn 12
+150080 btn 12
+159080 btn 12
+168080 btn 12
+177080 btn 12
+186080 btn 12
+195080 btn 12
+199080 shot
+204080 btn 12
+213080 btn 12
+222080 btn 12
+231080 btn 12
+240080 btn 12
+249080 btn 12
+258080 btn 12
+267080 btn 12
+271080 shot
+276080 btn 12
+285080 btn 12
+294080 btn 12
+303080 btn 12
+312080 btn 12
+321080 btn 12
+330080 btn 12
+339080 btn 12
+343080 shot
+348080 btn 12
+357080 btn 12
+366080 btn 12
+375080 btn 12
+384080 btn 12
+393080 btn 12
+402080 btn 12
+411080 btn 12
+415080 shot
+420080 btn 12
+429080 btn 12
+438080 btn 12
+447080 btn 12
+456080 btn 12
+465080 btn 12
+474080 btn 12
+483080 btn 12
+487080 shot
+492080 btn 12
+501080 btn 12
+510080 btn 12
+519080 btn 12
+528080 btn 12
+537080 btn 12
+546080 btn 12
+555080 btn 12
+559080 shot
+564080 btn 12
+573080 btn 12
+582080 btn 12
+591080 btn 8
+591680 btn 8
+592580 end

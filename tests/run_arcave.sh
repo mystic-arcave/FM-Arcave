@@ -48,7 +48,7 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$HOLD" ] && D="$D -DAC_TEST_HOLD=$HOLD"   # HOLD=1..8: held notes (3: their movement, 4: the waves with a TONE, 5: the song's SOUNDs, 6: its EFFECTs, 7: step 5's waves, 8: the EFFECT's level) played over the game (tests/hold_test.sh)
 [ -n "$PACKFW" ] && D="$D -DAC_TEST_PACKFW=$PACKFW"   # PACKFW=n: with PACK, that pack as made for firmware n (2 GLOW THREAD): another firmware's
 [ -n "$RVOICE" ] && D="$D -DAC_TEST_RVOICE=1"   # RVOICE=1: in the music room, every voice of its own instruments one by one (tests/rvoice_test.sh)
-[ -n "$LPMUT" ] && D="$D -DLCH_MUT=$LPMUT"   # LPMUT=1..5: THE LAUNCHER test with one thing broken on purpose (tests/launcher_test.sh --mutants)
+[ -n "$LPMUT" ] && D="$D -DLCH_MUT=$LPMUT"   # LPMUT=1..10: THE LAUNCHER test with one thing broken on purpose (tests/launcher*_test.sh, tests/rtall_test.sh --mutants)
 mk() {   # mk BIN DEFINES: the build for those settings, made once (runs side by side with the same settings wait for it)
 B="$1"; D="$2"
 L="$B.lock"; w=0

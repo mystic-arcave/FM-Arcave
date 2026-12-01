@@ -77,11 +77,21 @@ because the slots live in the old loop's 1,538 save bytes and the FM-1's save se
   loop's link messages are ignored. Four linked FM-1s share everything they did except the loop.
 - HOW IT WORKS: six launcher topics in every list (instruments and pool).
 
+## Fixed after your first play (2026-12-01)
+
+- **THE POOL's HOW IT WORKS froze on AN AMBER** (and on every launcher topic from the pool's list). The caption looked
+  up an instrument's name for every lesson but the shared and pool ones, so THE LAUNCHER's topics in the pool read past
+  the end of the four instruments' table; the browser build stopped there ("memory access out of bounds"), which is
+  the freeze you saw. Now only an instrument's own lesson is looked up by its name. A new test,
+  `tests/rtall_test.sh`, starts every topic in every list (each instrument's and the pool's, a new room and one with an
+  amber kept and a slab playing), goes through each step to its end, and leaves AN AMBER midway with HOME; a game that
+  crashes or stops advancing for 3 s fails the run instead of hanging the suite.
+
 ## What is untested
 
 - **A real FM-1**: nothing of this has run on one. It builds and fits, with main's jukebox work merged in (14e55b2): image
   576,796 of 581,564 B (4,768 free); RAM 95,540 of 98,304 B; pool 342,200 of 344,064 B. The save is 3,560 bytes (main's
-  jukebox knobs added 28; the launcher adds none: its slots use the old loop's bytes). Suite: 326 of 326 passed.
+  jukebox knobs added 28; the launcher adds none: its slots use the old loop's bytes). Suite: 327 of 327 passed (with the new HOW IT WORKS test).
 - **By hand**: only the scripted sessions have played it; I opened the site and checked it loads with no errors, I did
   not play it by hand. The editor's and the path's screens have been seen only as screenshots in tests.
 - **By ear**: whether 2 bars is the right default, how the stone and back feel, whether GLIDE over long water sounds
