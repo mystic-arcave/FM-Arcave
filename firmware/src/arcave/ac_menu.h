@@ -12,9 +12,23 @@
  * mended and Rock is not in it already: there at once, in a beam of light (arcave.c). In the music room the first line
  * is MUSIC ROOM: the room's own settings (ac_hall.h), and the list opens on it. */
 
-enum { MI_ROOM, MI_PROFILE, MI_TELE, MI_LANG, MI_TEXT, MI_EAR, MI_LOOK, MI_LINK, MI_BT, MI_ABOUT, MI_REPLAY, MI_SKIP, MI_DUORESET, MI_FXH, MI_VER, MI_WIPE, MI_N };
+enum { MI_ROOM, MI_PROFILE, MI_TELE, MI_LANG, MI_TEXT, MI_MIX, MI_LOOK, MI_LINK, MI_BT, MI_ABOUT, MI_REPLAY, MI_SKIP, MI_DUORESET, MI_FXH, MI_VER, MI_WIPE, MI_N };
 enum { MA_NONE, MA_REPLAY, MA_DUORESET, MA_DUOWIPE, MA_CHANGED, MA_SKIP, MA_PROFILE, MA_WIPE, MA_BT, MA_TELE, MA_ROOM };
-static struct { uint8_t on, sel, about, sure; int32_t t, win, rest, hold; } mn;
+static struct { uint8_t on, sel, about, sure, mix; int32_t t, win, rest, hold; } mn;   /* (mix: the SOUND MIXER's page is up) */
+/* the SOUND MIXER (2026-12-01, Ben: "a simple game sound mixer ... 4 sliders each controlled by knob 1-4 ... JUKEBOX,
+ * UI SOUNDS, ROCK SOUNDS, MASTER LEVEL. This sub menu can also absorb the CHILD EAR PROTECTION"; in the line's place).
+ * Levels 0..8, 3 dB a step, 8 as everything always was, 0 silent (ac_synth.h sy_mxg says which sounds are which).
+ * REC held two seconds turns CHILD EAR PROTECTION on or off (mine: held, so a stray press never turns it off).
+ * Everywhere, the music room too (its own ROCK'S SOUNDS and UI SOUNDS lines are gone); kept in the save */
+enum { MXL_JUKE, MXL_UI, MXL_ROCK, MXL_MAIN };
+static uint8_t mxl[4] = {8, 8, 8, 8};
+static const uint16_t MXG[9] = {0, 23, 32, 45, 64, 90, 128, 181, 256};
+#define MX_EAR_MS 2000
+static void mx_apply(void)
+{
+    sy_mxg[MXC_JUKE] = MXG[mxl[MXL_JUKE] % 9u]; sy_mxg[MXC_UI] = MXG[mxl[MXL_UI] % 9u]; sy_mxg[MXC_ROCK] = MXG[mxl[MXL_ROCK] % 9u];
+    sy_master = MXG[mxl[MXL_MAIN] % 9u];
+}
 static uint8_t mn_tele_ok;                        /* (arcave.c, each frame: the music room can be teleported to) */
 static uint8_t mn_room_ok;                        /* (arcave.c: Rock is in the music room: its own settings are the first line) */
 static int mi_shown(int i) { return (i != MI_BT || bt_state() != BT_NONE) && (i != MI_TELE || mn_tele_ok) && (i != MI_ROOM || mn_room_ok); }
@@ -23,7 +37,7 @@ static int mi_pickable(int i) { return mi_shown(i) && i != MI_VER; }   /* (the v
 #define APP_VER "dev"
 #endif
 
-static void menu_open(void) { mn.on = 1; mn.sel = mn_room_ok ? MI_ROOM : MI_PROFILE; mn.about = 0; mn.sure = 0; mn.t = 0; mn.hold = 0; snd_ui(76); }
+static void menu_open(void) { mn.on = 1; mn.sel = mn_room_ok ? MI_ROOM : MI_PROFILE; mn.about = 0; mn.sure = 0; mn.mix = 0; mn.t = 0; mn.hold = 0; snd_ui(76); }
 static void set_look(int l) { look_i = (uint8_t)(l & 1); th = &LOOKS[look_i]; }
 
 static int menu_tick(int32_t dt)
@@ -51,7 +65,33 @@ static int menu_tick(int32_t dt)
         if (BDOWN(BTN_GLO) || BDOWN(BTN_HOME) || mv) { mn.sure = 0; snd_ui(67); }   /* (neither: back to the list) */
         return MA_NONE;
     }
-    if (BDOWN(BTN_GLO) || BDOWN(BTN_HOME)) { mn.on = 0; snd_ui(67); return MA_NONE; }   /* (arcave.c: this press does not reopen it) */
+    if (BDOWN(BTN_GLO) || BDOWN(BTN_HOME)) { mn.on = 0; mn.mix = 0; snd_ui(67); return MA_NONE; }   /* (arcave.c: this press does not reopen it) */
+    if (mn.mix) {                                /* the SOUND MIXER: KNOB 1-4 its levels; REC held, CHILD EAR PROTECTION; PLAY or
+                                                    OCT- back to the list */
+        int32_t k;
+        for (k = 0; k < 4; k++) {
+            int32_t d = in.enc[ENC_KNOB1 + k], v = iclamp(mxl[k] + d, 0, 8);
+            if (!d) continue;
+            if (v != mxl[k]) { mxl[k] = (uint8_t)v; mx_apply(); act = MA_CHANGED; }
+            if (k == MXL_UI) { ui_quiet = !mxl[MXL_UI]; snd_ui(72 + v); }   /* (each: a sound of its kind, at its new level) */
+            else { sy_cls = (uint8_t)(k == MXL_JUKE ? MXC_JUKE : k == MXL_ROCK ? MXC_ROCK : MXC_OWN); sfx(60 + 2 * v, 0, 260, k == MXL_ROCK ? W_SINE : W_TRI, 2600, 3, 60); }
+#ifdef DINGHY_HOST
+            printf("%6u ms  sound mixer: KNOB %d, level %d\n", fm1_ms, (int)k + 1, (int)v);
+#endif
+        }
+        if (BHELD(BTN_REC)) {
+            if (!mn.hold) snd_ui(60);
+            if ((mn.hold += dt) >= MX_EAR_MS && mn.hold - dt < MX_EAR_MS) {
+                sy_ear = !sy_ear; act = MA_CHANGED; snd_ui(sy_ear ? 84 : 67);
+#ifdef DINGHY_HOST
+                printf("%6u ms  sound mixer: CHILD EAR PROTECTION %s\n", fm1_ms, sy_ear ? "ON" : "OFF");
+#endif
+            }
+        } else mn.hold = 0;
+        if (ok || BDOWN(BTN_OCT_DOWN)) { mn.mix = 0; mn.hold = 0; snd_ui(67); }
+        led_btn_want |= 1u << BTN_GLO; led_breathe_want |= 1u << BTN_REC;
+        return act;
+    }
     if (mv) {                                    /* (past a line that is not shown) */
         int32_t k = mn.sel, d = mv > 0 ? 1 : -1;
         do k += d; while (k >= 0 && k < MI_N && !mi_pickable(k));
@@ -80,7 +120,7 @@ static int menu_tick(int32_t dt)
         case MI_BT: act = MA_BT; break;          /* (arcave.c turns the radio and keeps the setting) */
         case MI_LANG: if (lang_step(d) >= 0) act = MA_CHANGED; else snd_ui(76); break;   /* (English all there is here: the languages card) */
         case MI_TEXT: tsize = (uint8_t)((tsize + 3 + d) % 3); act = MA_CHANGED; break;
-        case MI_EAR: sy_ear = !sy_ear; act = MA_CHANGED; break;
+        case MI_MIX: if (ok) { mn.mix = 1; mn.hold = 0; } break;
         case MI_FXH: fx_init(); FXK_FLAGS ^= 1u; pf_dirty = 1; break;   /* FX HELPERS (ac_sheet.h) */
         case MI_LOOK: set_look(look_i + 1); act = MA_CHANGED; break;
         case MI_LINK: link_id = (uint8_t)((link_id + 5 + d) % 5); act = MA_CHANGED; break;
@@ -139,9 +179,63 @@ static __attribute__((noinline)) void lang_card_draw(void)
             if (LG_QR[i] >> j & 1u) grect(x0 + m * j, y0 + m * i, m, m, HEXC(0x000000));
     galpha(256);
 }
+/* the SOUND MIXER's page: four sliders side by side, each its name, its KNOB and its level; under them CHILD EAR
+   PROTECTION, ON or OFF, and how it is set, a bar filling while REC is held. Each text at the size set, a size smaller
+   where it does not fit (a slider's name: its longest word in its column) */
+static int32_t mx_wordw(const char *s, int32_t sc)   /* the widest word of s */
+{
+    char b[24]; int32_t w = 0, n = 0;
+    for (;; s++) {
+        if (*s && *s != ' ' && n < 23) { b[n++] = *s; continue; }
+        b[n] = 0; w = imax(w, gtextw(b, sc)); n = 0;
+        if (!*s) return w;
+    }
+}
+static __attribute__((noinline)) void mx_draw(void)
+{
+    static const uint16_t NM[4] = {T_MIX_JUKE, T_MIX_UI, T_MIX_ROCK, T_MIX_MAIN};
+    int32_t sh = ts(2, 4), sf = ts(1, 2), k, y0 = 6 + TLH(sh) + 4, lsc = sf, lh = 0, by, seg, ea = sf, hs = sf, ey, foot = 238 - TLH(sf);
+    const char *on = TR(sy_ear ? T_ON : T_OFF);
+    for (k = 0; k < 4; k++) while (lsc > 1 && mx_wordw(TR(NM[k]), lsc) > 56) lsc--;
+    for (k = 0; k < 4; k++) lh = imax(lh, gblock_h(56, TR(NM[k]), lsc));
+    while (ea > 1 && gtextw(TR(T_EAR), ea) + gtextw(" ", ea) + gtextw(on, ea) > 232) ea--;
+    while (hs > 1 && gblock_h(224, TR(T_MIX_EAR), hs) > 2 * TLH(hs)) hs--;
+    by = y0 + lh + 12;
+    seg = iclamp((foot - 4 - 9 - gblock_h(224, TR(T_MIX_EAR), hs) - TLH(ea) - 6 - 14 - by) / 8, 4, 9);   /* (the sliders as tall as there is room) */
+    grect(4, y0 - 2, 232, foot - y0, th->panel);
+    gfit(120, 6 + 2 * sh, 232, TR(T_MIX), th->text, sh);
+    for (k = 0; k < 4; k++) {
+        int32_t cx = 31 + k * 59, j, v = mxl[k];
+        col_t c = th->caps[(k + 1) % 5];
+        char nb[8] = "KNOB 1"; nb[5] = (char)('1' + k);
+        gblock(cx - 28, y0 + 2, 56, TR(NM[k]), th->text, lsc, 1);
+        gtextc(cx, by - 9, nb, th->mute, 1);
+        TCH_AT(cx - 29, by - 2, 58, 8 * seg + 14, TCH_ENC, TCHE(ENC_KNOB1 + k, 6, TCHE_V));   /* (touch: a slider dragged up or down) */
+        for (j = 0; j < 8; j++) {
+            galpha(j < v ? 256 : 70);
+            grect(cx - 12, by + (7 - j) * seg, 24, seg - 2, j < v ? c : th->mute);
+        }
+        galpha(256);
+        { char b[2] = {(char)('0' + v), 0}; gtextc(cx, by + 8 * seg + 2, b, v ? c : th->mute, 1); }
+    }
+    ey = by + 8 * seg + 14;
+    {
+        int32_t w = gtextw(TR(T_EAR), ea) + gtextw(" ", ea) + gtextw(on, ea), x = 120 - w / 2;
+        x = gtext(x, ey, TR(T_EAR), th->text, ea) + gtextw(" ", ea);
+        gtext(x, ey, on, sy_ear ? th->caps[0] : th->mute, ea);
+    }
+    ey += TLH(ea) + 2;
+    TCH_AT(4, ey - 2, 232, gblock_h(224, TR(T_MIX_EAR), hs) + 12, TCH_BTN, BTN_REC);   /* (touch: held, as REC is) */
+    gblock(8, ey, 224, TR(T_MIX_EAR), th->mute, hs, 1);
+    ey += gblock_h(224, TR(T_MIX_EAR), hs) + 2;
+    gbox(40, ey, 160, 7, th->mute);
+    grect(42, ey + 2, 156 * imin(mn.hold, MX_EAR_MS) / MX_EAR_MS, 3, th->caps[0]);
+    gfit(120, foot + 2 * sf, 232, TR(T_CLOSE), th->pad, sf);
+    TCH_AT(16, foot, 208, TLH(sf) + 2, TCH_BTN, BTN_GLO);
+}
 static __attribute__((noinline)) void menu_draw(void)   /* (its own function: inside arcave_frame it cost twice its size) */
 {
-    static const int LAB[MI_N] = {T_MR_NAME, T_PROFILE, T_TELE, T_LANGUAGE, T_TEXTSIZE, T_EAR, T_LOOK, T_LINK, T_BT, T_ABOUT, T_REPLAY, T_SKIP, T_DUO_RESET, T_FXH, T_VERSION, T_WIPE_ALL};
+    static const int LAB[MI_N] = {T_MR_NAME, T_PROFILE, T_TELE, T_LANGUAGE, T_TEXTSIZE, T_MIX, T_LOOK, T_LINK, T_BT, T_ABOUT, T_REPLAY, T_SKIP, T_DUO_RESET, T_FXH, T_VERSION, T_WIPE_ALL};
     static const int BTS[5] = {T_OFF, T_BT_START, T_BT_ADV, T_BT_CONN, T_BT_FAIL};
     int bt_up = mn.sel == MI_BT && bt_state() != BT_OFF && bt_state() != BT_NONE;   /* the radio's line, and it is doing something */
     static const int LKS[4] = {T_LINK_ALONE, T_LINK_FOLLOW, T_LINK_LEAD, T_LINK_CLOCK};
@@ -179,6 +273,7 @@ static __attribute__((noinline)) void menu_draw(void)   /* (its own function: in
         gtextr(230, 238 - TLH(sf) + 2 * sf, mn.rest ? PB " \xE2\x86\x93" : PB " \xE2\x86\x92", th->pad, sf);
         return;
     }
+    if (mn.mix) { mx_draw(); return; }
     {   /* the title, and the FM-1's battery in the top right corner (when there is one to read) */
         int32_t bp = batt_pct();
         gfit(120, 6 + 2 * sh, bp >= 0 ? 160 : 232, TR(T_SETTINGS), th->text, sh);
@@ -207,12 +302,11 @@ static __attribute__((noinline)) void menu_draw(void)   /* (its own function: in
             int32_t sc = sh;
             if (!mi_shown(i)) { vals[i] = val; scs[i] = sc; lw[i] = 216; hs[i] = 0; continue; }
             if (i == MI_PROFILE) val = pf_named() ? pf.name : "\xE2\x86\x92";
-            else if (i == MI_TELE || i == MI_ROOM) val = "\xE2\x86\x92";
+            else if (i == MI_TELE || i == MI_ROOM || i == MI_MIX) val = "\xE2\x86\x92";
             else if (i == MI_BT) val = TR(pf.flags & PF_BT ? T_ON : T_OFF);
             else if (i == MI_VER) val = APP_VER;
             else if (i == MI_LANG) val = TR(T_LANG);
             else if (i == MI_TEXT) val = TR(T_SMALL + tsize);
-            else if (i == MI_EAR) val = TR(sy_ear ? T_ON : T_OFF);
             else if (i == MI_FXH) val = TR((FXK_FLAGS & 0x81u) == 0x81u ? T_OFF : T_ON);
             else if (i == MI_LOOK) val = look_i ? "SLOW GLASS" : "BLACK OPAL";
             else if (i == MI_LINK) { if (link_id) { idb[0] = (char)('0' + link_id); idb[1] = 0; val = idb; } else val = TR(T_OFF); }

@@ -294,7 +294,7 @@ static uint32_t av_voice(uint32_t t, int32_t note, uint32_t vel, int irq, int he
         }
         if (av.set[t][6] && av_cham_on()) { if (irq) sy_bus_n(av.set[t][6]); else sfx_bus_n(av.set[t][6]); }   /* (TO THE CHAMBERS: that many eighths) */
         if (irq) h = sy_now_hold(note, w, vol, att, held ? 700 : TK_SND[sn].dur, held ? 140 : 0, held ? AV_REL[imin(av.set[t][12], 8)] : 120, TV_SEND[e], 0, pn, TV_RSND[r], TV_DRV[d]);
-        else h = sfx_hold(note, w, vol, att, held ? 700 : TK_SND[sn].dur, held ? 140 : 0, held ? AV_REL[imin(av.set[t][12], 8)] : 120, TV_SEND[e], 0, pn, TV_RSND[r], TV_DRV[d]);
+        else h = (sy_cls = MXC_JUKE, sfx_hold(note, w, vol, att, held ? 700 : TK_SND[sn].dur, held ? 140 : 0, held ? AV_REL[imin(av.set[t][12], 8)] : 120, TV_SEND[e], 0, pn, TV_RSND[r], TV_DRV[d]));
         return h;
     } else {                                     /* a hit: its material, tuned, falling, its length, its tone, its breath */
         const uint8_t *k = av.kit + 8u * ((uint32_t)note & 7u);

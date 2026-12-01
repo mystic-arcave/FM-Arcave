@@ -1,0 +1,24 @@
+# the settings' SOUND MIXER (2026-12-01, Ben; tests/mixer_check.py): in the cave, the jukebox playing; GLO, four lines
+# down to SOUND MIXER, PLAY opens it; KNOB 1 (JUKEBOX) all the way down and back up, KNOB 4 (MASTER LEVEL) the same,
+# KNOB 2 and 3 down a step; REC held (CHILD EAR PROTECTION on), PLAY back to the list, GLO closes (saved)
+600 btn 12
+4000 btn 7
+4300 enc 0 1
+4400 enc 0 1
+4500 enc 0 1
+4600 enc 0 1
+4800 btn 12
+5200 shot
+9000 enc 2 -8
+13000 enc 2 8
+17000 enc 5 -8
+21000 enc 5 8
+22000 enc 3 -1
+22200 enc 4 -1
+23000 btndown 13
+24000 shot
+25300 btnup 13
+25500 shot
+26000 btn 12
+26500 btn 7
+29000 end

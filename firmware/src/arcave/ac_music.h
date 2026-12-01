@@ -212,7 +212,7 @@ static void take_voice_s(int32_t note, int irq, uint32_t delay, uint32_t es)   /
     take_tone_p(irq, sn, &p);                    /* (one voice a note: the chorus's two copies are gone, F8 stage 0) */
     if (irq) sy_bus(); else sfx_bus();           /* (through the song's EFFECT) */
     if (irq) sy_now_fx(note, (uint32_t)p.dur, TK_SND[sn].wave, vol, (uint32_t)p.att, SEND[e], 0, 0, 0, RSND[r], DRV[d]);
-    else sfx_fx(note, delay, (uint32_t)p.dur, TK_SND[sn].wave, vol, (uint32_t)p.att, SEND[e], 0, 0, 0, RSND[r], DRV[d]);
+    else { sy_cls = MXC_JUKE; sfx_fx(note, delay, (uint32_t)p.dur, TK_SND[sn].wave, vol, (uint32_t)p.att, SEND[e], 0, 0, 0, RSND[r], DRV[d]); }
 }
 /* the same note HELD (a key held down at the dish): it falls to a little over half and stays until take_let_go. Held past
    a third of a second it starts to sing: a vibrato of 14 cents at 5.2 Hz, coming in gently (WOBBLE: its own from the
@@ -231,7 +231,7 @@ static void take_hold_s(int32_t note, uint16_t *h, int irq, uint32_t es)
     take_tone_p(irq, sn, &p);
     if (irq) sy_bus(); else sfx_bus();
     h[0] = (uint16_t)(irq ? sy_now_hold(note, w, vol, (uint32_t)p.att, (uint32_t)p.dec, 140, (uint32_t)p.rel, SEND[e], 0, 0, RSND[r], DRV[d])
-                          : sfx_hold(note, w, vol, (uint32_t)p.att, (uint32_t)p.dec, 140, (uint32_t)p.rel, SEND[e], 0, 0, RSND[r], DRV[d]));
+                          : (sy_cls = MXC_JUKE, sfx_hold(note, w, vol, (uint32_t)p.att, (uint32_t)p.dec, 140, (uint32_t)p.rel, SEND[e], 0, 0, RSND[r], DRV[d])));
 }
 /* a song or a save from before the EFFECT's level (F8 stage 0), whose fourth knob was the chorus (c, 0-8): none, the
    EFFECT at full; with no EFFECT, SELECT's CHORUS at that level (close, thinner at the top); with another EFFECT, the
@@ -595,7 +595,7 @@ static int32_t mus_note_at(uint32_t track, uint32_t ss, int32_t *pitch, int *par
 static void mus_mel_voice(int32_t p, int irq, uint32_t vol, uint32_t delay)
 {
     if (irq) { sy_now(p, 340, W_SQUARE, 2800u * vol / 256u, 2, 24, 0, 0, 0); sy_now(p + 12, 260, W_SINE, 1500u * vol / 256u, 2, 30, 0, 0, 0); }
-    else { sfx(p, delay, 340, W_SQUARE, 2800u * vol / 256u, 2, 24); sfx(p + 12, delay, 260, W_SINE, 1500u * vol / 256u, 2, 30); }
+    else { sy_cls = MXC_JUKE; sfx(p, delay, 340, W_SQUARE, 2800u * vol / 256u, 2, 24); sy_cls = MXC_JUKE; sfx(p + 12, delay, 260, W_SINE, 1500u * vol / 256u, 2, 30); }
 }
 
 static void mus_juke(uint32_t step)
@@ -799,12 +799,13 @@ static void snd_keys(uint32_t down, int32_t up12)   /* every key just pressed, i
 #endif
         }
 }
-/* the blip of a menu or a button. ui_quiet: the music room with its UI SOUNDS off (arcave.c sets it every frame) */
+/* the blip of a menu or a button. ui_quiet: the SOUND MIXER's UI SOUNDS all the way down (arcave.c sets it every frame;
+   before 2026-12-01 the music room's own UI SOUNDS OFF, in the room only) */
 static uint8_t ui_quiet;
 static void snd_ui(int32_t n)
 {
 #ifdef DINGHY_HOST
     if (ui_quiet) printf("%6u ms  ui sound %d kept quiet\n", fm1_ms, (int)n);
 #endif
-    if (!ui_quiet) sfx(n, 0, 120, W_TRI, 2600, 3, 40);
+    if (!ui_quiet) { sy_cls = MXC_UI; sfx(n, 0, 120, W_TRI, 2600, 3, 40); }
 }

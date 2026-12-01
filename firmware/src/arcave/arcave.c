@@ -110,7 +110,12 @@ static void save_fill(void)                      /* the save made in svr from th
     sv.rsv[0] = (uint8_t)kb_oct; sv.rsv[1] = (uint8_t)(take_snd + 1u);
     svr.jk.ver = 2; svr.jk.rsv[0] = (uint8_t)(take_efx + 1u); svr.jk.rsv[1] = av_help_seen; svr.jk.rsv[2] = 0;   /* (ver 2: sv.fx1[3] is the
                                                     EFFECT's level, F8 stage 0; before, the chorus) */
-    svr.tq.ver = 1;
+    svr.tq.ver = 1;                              /* (2026-12-01) the SOUND MIXER's levels in its spare bytes: rsv[0] bit 7 says
+                                                    they are there (0 in every save before: the levels from the music room's own
+                                                    settings, below), JUKEBOX in its low half; rsv[1] UI SOUNDS and ROCK SOUNDS;
+                                                    rsv[2]'s low half MASTER LEVEL */
+    svr.tq.rsv[0] = (uint8_t)(0x80u | mxl[MXL_JUKE]); svr.tq.rsv[1] = (uint8_t)(mxl[MXL_UI] | mxl[MXL_ROCK] << 4);
+    svr.tq.rsv[2] = (uint8_t)((svr.tq.rsv[2] & 0xF0u) | mxl[MXL_MAIN]);
     for (i = 0; i < TAKE_SND_N * 4u; i++) { if (!(i & 1u)) svr.tq.q[i / 2u] = 0; svr.tq.q[i / 2u] |= (uint8_t)((take_q[i / 4u][i % 4u] & 15u) << (i & 1u ? 4 : 0)); }
     for (i = 0; i < TAKE_MAX; i++) svr.jk.es[i] = take_es[i];
     svr.fx = fxk;                                /* FX's settings (ac_sheet.h) */
@@ -269,7 +274,7 @@ static void save_wipe(void)
     for (i = 0; i < DM_N; i++) trio_best[i] = 0;
     for (i = 0; i < sizeof ms.rec; i++) ((uint8_t *)ms.rec)[i] = 0;   /* (the loaded machines stay on their ledges; what was kept for them goes) */
     duo_prog = 0; kb_oct = 0;
-    link_id = 0; set_look(0); mn.on = 0; tsize = 1; sy_ear = 0; play_s = 0; play_ms = 0; sh.on = SH_NONE;
+    link_id = 0; set_look(0); mn.on = 0; tsize = 1; sy_ear = 0; mxl[0] = mxl[1] = mxl[2] = mxl[3] = 8; mx_apply(); play_s = 0; play_ms = 0; sh.on = SH_NONE;
     story_reset();
     banner_show("", TR(T_WIPED), 0);
     sfx(60, 0, 400, W_TRI, 3000, 4, 150); sfx(48, 200, 900, W_TRI, 3000, 4, 150);
@@ -376,6 +381,16 @@ static void arcave_init(void)
         for (i = 0; i < TAKE_MAX; i++) take_es[i] = svr.jk.ver ? tk_es(tk_es_snd(svr.jk.es[i]), tk_es_vol(svr.jk.es[i])) : take_snd;   /* (a VOLUME
                                                     from 2026-12-01; before, every note full) */
         tk_q_reset();
+        if (svr.tq.rsv[0] & 0x80u) {             /* the SOUND MIXER's levels (2026-12-01) */
+            mxl[MXL_JUKE] = (uint8_t)imin(svr.tq.rsv[0] & 15u, 8); mxl[MXL_UI] = (uint8_t)imin(svr.tq.rsv[1] & 15u, 8);
+            mxl[MXL_ROCK] = (uint8_t)imin(svr.tq.rsv[1] >> 4, 8); mxl[MXL_MAIN] = (uint8_t)imin(svr.tq.rsv[2] & 15u, 8);
+        } else {                                 /* (a save from before it: everything full, but what the music room's own
+                                                    settings had turned down, ROCK'S SOUNDS SOFT or OFF, UI SOUNDS OFF, as they
+                                                    were, now everywhere) */
+            uint32_t m8 = svr.room.ver == ROOM_VER ? svr.room.mixer[8] : 0u, rk = imin(m8 & 3u, 2);
+            mxl[MXL_JUKE] = mxl[MXL_MAIN] = 8; mxl[MXL_UI] = (uint8_t)(m8 >> 7 ? 0 : 8); mxl[MXL_ROCK] = (uint8_t)(rk == 2u ? 0 : rk == 1u ? 5 : 8);
+        }
+        mx_apply();
         if (svr.tq.ver == 1u) for (i = 0; i < TAKE_SND_N * 4u; i++) take_q[i / 4u][i % 4u] = (uint8_t)imin(svr.tq.q[i / 2u] >> (i & 1u ? 4 : 0) & 15u, 8);
         take_efx = (uint8_t)(svr.jk.rsv[0] && svr.jk.rsv[0] <= EF_N ? svr.jk.rsv[0] - 1u : 0u);
         av_help_seen = (uint8_t)(svr.jk.rsv[1] & 1u);   /* (F8 stage 8: the advanced dish's cards seen; 0 in older saves) */
@@ -843,7 +858,7 @@ static void arcave_frame(void)
     lang_card_input(dt);                         /* (the languages card up: it takes every press, ac_menu.h) */
     ac_leds_begin();
     mus_shared = link_id != 0;                   /* LINK on: every tune in the one shared key (ac_music.h) */
-    ui_quiet = scene == SC_ROOM && rset.uioff;   /* (the music room's UI SOUNDS: OFF keeps the menus' blips quiet in there) */
+    ui_quiet = !mxl[MXL_UI];                     /* (the SOUND MIXER's UI SOUNDS all the way down: the menus' blips quiet) */
     if (algo_quiet > 0) algo_quiet -= dt;
     {   /* YOUR SONG remixed as it goes round (ac_music.h), but at the dish, where it is heard as recorded; leaving the
            dish, the remix from its start */

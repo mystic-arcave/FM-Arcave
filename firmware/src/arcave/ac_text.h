@@ -105,6 +105,8 @@ enum {
     T_JK_HELP1, T_JK_SELW, T_JK_QUAL, T_JK_FXW, T_JK_PGQ, T_JK_PGF, T_JK_VOL,
     /* (2026-12-01) the third pair of the dish's helpers, and what OCT- or OCT+ held there did */
     T_JK_OCT1, T_JK_OCT2, T_JK_UNDO, T_JK_REDO,
+    /* (2026-12-01) the settings' SOUND MIXER (ac_menu.h): its line and title, its four levels, how CHILD EAR PROTECTION is set */
+    T_MIX, T_MIX_JUKE, T_MIX_UI, T_MIX_ROCK, T_MIX_MAIN, T_MIX_EAR,
     T_N
 };
 
@@ -700,5 +702,11 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_JK_OCT2] = "LONGPRESS OCT - / OCT +: UNDO / REDO",
     [T_JK_UNDO] = "UNDO",
     [T_JK_REDO] = "REDO",
+    [T_MIX] = "SOUND MIXER",
+    [T_MIX_JUKE] = "JUKEBOX",
+    [T_MIX_UI] = "UI SOUNDS",
+    [T_MIX_ROCK] = "ROCK SOUNDS",
+    [T_MIX_MAIN] = "MASTER LEVEL",
+    [T_MIX_EAR] = "HOLD REC TWO SECONDS TO TURN IT ON OR OFF",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

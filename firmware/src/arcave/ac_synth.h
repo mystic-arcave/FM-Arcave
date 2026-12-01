@@ -204,6 +204,14 @@ static volatile int32_t sy_rv_fb = 214, sy_rv_hold = 4200;   /* its combs' feedb
 static volatile uint8_t sy_ear;                  /* child ear protection: everything 12 dB down and capped well under full scale */
 
 static volatile int32_t sy_drone_want, sy_rumble_want, sy_rumble_pitch = 256, sy_music_want = 256;   /* 0..256 */
+/* (2026-12-01, Ben) the SOUND MIXER (the settings, ac_menu.h): each sound queued from the main loop is of a kind,
+   sy_cls (set just before it is asked for; it goes back to ROCK SOUNDS after each): ROCK SOUNDS (all the game's own
+   sounds that are none of the rest), UI SOUNDS (the menus' blips), JUKEBOX (the music: every note of a tune from the
+   interrupt, and the player's song played at the dish), or an instrument's own (the music room's, its VOLUME its own).
+   sy_mxg: each kind's level, 256 full; sy_master: everything, before CHILD EAR PROTECTION */
+enum { MXC_ROCK, MXC_UI, MXC_JUKE, MXC_OWN };
+static volatile uint8_t sy_cls;
+static volatile uint16_t sy_mxg[4] = {256, 256, 256, 256}, sy_master = 256;
 static int32_t sy_vscale = 100;                  /* % on every sound queued while it is set: the jump notes (JN_ON .. JN_OFF) */
 #ifndef AC_JUMP_VOL
 #define AC_JUMP_VOL 75                           /* the jump notes' level, % of 0.29's (Ben, 2026-11-29, by ear: 75 %) */
@@ -360,6 +368,7 @@ static void sfx_fx(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wa
     e->at = sy_t + delay_ms * 441u / 10u;
     e->note = (int8_t)iclamp(note, 0, 127); e->det = (int8_t)det; e->pan = (int8_t)pan;
     if (sy_vscale != 100) vol = (uint32_t)imin((int32_t)(vol * (uint32_t)sy_vscale / 100u), 65535);   /* (the jump notes) */
+    vol = vol * sy_mxg[sy_cls & 3u] >> 8; sy_cls = MXC_ROCK;   /* (the SOUND MIXER's level for its kind) */
     e->vol = (uint16_t)vol; e->att_ms = (uint16_t)att_ms; e->dur_ms = (uint16_t)imin((int32_t)dur_ms, 60000);
     e->wave = (uint8_t)wave; e->send = (uint8_t)send; e->sweep = (uint16_t)(sweep ? sweep : 0u);
     e->rsend = (uint8_t)rsend; e->drv = (uint8_t)drv;
@@ -426,7 +435,7 @@ static void sy_now_fx(int32_t note, uint32_t dur_ms, uint32_t wave, uint32_t vol
 {
     sy_ev_t e;
     e.at = 0; e.note = (int8_t)iclamp(note, 0, 127); e.det = (int8_t)det; e.pan = (int8_t)pan;
-    e.vol = (uint16_t)((vol * (uint32_t)sy_music) >> 8); e.att_ms = (uint16_t)att_ms; e.dur_ms = (uint16_t)dur_ms;
+    e.vol = (uint16_t)((((vol * (uint32_t)sy_music) >> 8) * sy_mxg[MXC_JUKE]) >> 8);   /* (the SOUND MIXER's JUKEBOX) */ e.att_ms = (uint16_t)att_ms; e.dur_ms = (uint16_t)dur_ms;
     e.wave = (uint8_t)wave; e.send = (uint8_t)send; e.sweep = (uint16_t)sweep; e.rsend = (uint8_t)rsend; e.drv = (uint8_t)drv;
     e.fmode = 0; e.gl = 0; e.glms8 = 0; e.kind = 0; e.hid = 0;
     sy_mv_set(&e.mv, &sy_mv_irq); sy_mv_clear(&sy_mv_irq); sy_tm_set(&e.tm, &sy_tm_irq); sy_tm_clear(&sy_tm_irq);
@@ -445,7 +454,7 @@ static uint32_t sy_now_hold(int32_t note, uint32_t wave, uint32_t vol, uint32_t 
 {
     sy_ev_t e;
     e.at = 0; e.note = (int8_t)iclamp(note, 0, 127); e.det = (int8_t)det; e.pan = (int8_t)pan;
-    e.vol = (uint16_t)((vol * (uint32_t)sy_music) >> 8); e.att_ms = (uint16_t)att_ms; e.dur_ms = (uint16_t)(att_ms + dec_ms);
+    e.vol = (uint16_t)((((vol * (uint32_t)sy_music) >> 8) * sy_mxg[MXC_JUKE]) >> 8);   /* (the SOUND MIXER's JUKEBOX) */ e.att_ms = (uint16_t)att_ms; e.dur_ms = (uint16_t)(att_ms + dec_ms);
     e.wave = (uint8_t)wave; e.send = (uint8_t)send; e.sweep = sy_sweep_irq; sy_sweep_irq = 0; e.rsend = (uint8_t)rsend; e.drv = (uint8_t)drv;
     e.fmode = 0; e.gl = 0; e.glms8 = 0; e.kind = 0;
     sy_mv_set(&e.mv, &sy_mv_irq); sy_mv_clear(&sy_mv_irq); sy_tm_set(&e.tm, &sy_tm_irq); sy_tm_clear(&sy_tm_irq);
@@ -1129,6 +1138,7 @@ static void arcave_audio(int32_t *out, uint32_t n)
             for (i = 0; i < 64u; i++) {
                 int32_t s = mix[i];
                 if (g < 32768) s = (int32_t)(((int64_t)s * g) >> 15);
+                if (sy_master != 256u) s = s * (int32_t)sy_master >> 8;   /* (the SOUND MIXER's MASTER LEVEL) */
                 if (sy_ear) { s >>= 2; s = s > 5000 ? 5000 : s < -5000 ? -5000 : s; }
                 out[2u * b + i] += s;
             }

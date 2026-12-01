@@ -477,6 +477,8 @@ EXPORT uint32_t web_peek(uint32_t i)
         for (k = 0; k < 4; k++) v |= (uint32_t)(du.emo_t[k] > 0) << (4 + k) | (uint32_t)du.emo_k[k] << (8 + k); return v; }
     case 23: return (led_key_now & 0x7FFFFFFu) | (uint32_t)(ri[rm.focus & 3u].oct + 2) << 28;
     case 12: return (uint32_t)(rmx[0].mute | rmx[1].mute << 1 | rmx[2].mute << 2 | rmx[3].mute << 3);
+    case 30: return (uint32_t)mxl[0] | (uint32_t)mxl[1] << 4 | (uint32_t)mxl[2] << 8 | (uint32_t)mxl[3] << 12 | (uint32_t)(sy_ear ? 1 : 0) << 16
+                  | (uint32_t)mn.mix << 17 | (uint32_t)story << 20 | (uint32_t)scene << 24;   /* (2026-12-01) the SOUND MIXER, the story, the scene */
     case 7: return (uint32_t)gh.hits | (uint32_t)gh_mode << 16 | (uint32_t)(mus_track % JUKE_N) << 20;
     case 8: return (uint32_t)(uint8_t)pu.buf[0] | (uint32_t)(uint8_t)pu.buf[1] << 8 | (uint32_t)(uint8_t)pu.buf[2] << 16 | (uint32_t)(uint8_t)pu.buf[3] << 24;
     case 9: return (uint32_t)rm.focus | (uint32_t)(rm.edit ? 1 : 0) << 8 | (uint32_t)ge.omega << 16;

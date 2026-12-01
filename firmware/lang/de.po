@@ -2267,6 +2267,30 @@ msgctxt "T_JK_REDO"
 msgid "REDO"
 msgstr "WIEDER"
 
+msgctxt "T_MIX"
+msgid "SOUND MIXER"
+msgstr "MISCHPULT"
+
+msgctxt "T_MIX_JUKE"
+msgid "JUKEBOX"
+msgstr ""
+
+msgctxt "T_MIX_UI"
+msgid "UI SOUNDS"
+msgstr "KLÄNGE DER MENÜS"
+
+msgctxt "T_MIX_ROCK"
+msgid "ROCK SOUNDS"
+msgstr "KLÄNGE VON ROCK"
+
+msgctxt "T_MIX_MAIN"
+msgid "MASTER LEVEL"
+msgstr "PEGEL GESAMT"
+
+msgctxt "T_MIX_EAR"
+msgid "HOLD REC TWO SECONDS TO TURN IT ON OR OFF"
+msgstr "REC ZWEI SEKUNDEN HALTEN: AN ODER AUS"
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "KNOPF 1 SETZT DIE SCHALE IN DREHUNG, UND SIE DREHT WEITER. DER STEIN DARIN LIEGT LOSE."

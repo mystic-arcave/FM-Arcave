@@ -1,11 +1,14 @@
-# the music room's settings: UI SOUNDS, under ROCK'S SOUNDS, turned OFF; from then on the menus' blips and the sound of
-# going to an instrument by its button are kept quiet (the instruments, the click and Rock are not)
+# UI SOUNDS all the way down (the settings' SOUND MIXER, KNOB 2; before 2026-12-01 the music room's own UI SOUNDS OFF):
+# from then on the menus' blips and the sound of going to an instrument by its button are kept quiet (the instruments,
+# the click and Rock are not). In the music room: the settings open on MUSIC ROOM, four lines down is the SOUND MIXER
 1000 btn 7
-1500 btn 12
-1800 enc 0 1
-2000 btn 12
+1300 enc 0 1
+1400 enc 0 1
+1500 enc 0 1
+1600 enc 0 1
+1800 btn 12
+2100 enc 3 -8
 2300 shot
-2400 enc 0 1
 2600 btn 7
 3000 btn 2
 3600 shot

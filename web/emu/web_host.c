@@ -332,7 +332,8 @@ EXPORT uint32_t web_save_part(uint32_t i)   /* (tests: where the ledges' slots, 
          : i == 2u ? (uint32_t)__builtin_offsetof(__typeof__(svr), room) : i == 3u ? (uint32_t)__builtin_offsetof(__typeof__(svr), prof)
          : i == 4u ? (uint32_t)__builtin_offsetof(room_save_t, loop_n) : i == 5u ? (uint32_t)__builtin_offsetof(room_save_t, loop)
          : i == 6u ? (uint32_t)__builtin_offsetof(room_save_t, inst) : i == 7u ? (uint32_t)sizeof(rinst_t)
-         : i == 8u ? (uint32_t)__builtin_offsetof(room_save_t, strip) : i == 9u ? (uint32_t)__builtin_offsetof(rinst_t, oct) : 0u;
+         : i == 8u ? (uint32_t)__builtin_offsetof(room_save_t, strip) : i == 9u ? (uint32_t)__builtin_offsetof(rinst_t, oct)
+         : i == 10u ? (uint32_t)__builtin_offsetof(room_save_t, mixer) : i == 11u ? (uint32_t)__builtin_offsetof(__typeof__(svr), tq) : 0u;   /* (10, 11: 2026-12-01) */
 }
 /* the game saved now, not in a second and a half (or, for the time played, a quarter of an hour): the page asks before
  * letting an FM-1 go, so what was just played is in the save the FM-1 keeps */

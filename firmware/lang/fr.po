@@ -2267,6 +2267,30 @@ msgctxt "T_JK_REDO"
 msgid "REDO"
 msgstr "RÉTABLIR"
 
+msgctxt "T_MIX"
+msgid "SOUND MIXER"
+msgstr "MIXAGE"
+
+msgctxt "T_MIX_JUKE"
+msgid "JUKEBOX"
+msgstr ""
+
+msgctxt "T_MIX_UI"
+msgid "UI SOUNDS"
+msgstr "SONS DES MENUS"
+
+msgctxt "T_MIX_ROCK"
+msgid "ROCK SOUNDS"
+msgstr "SONS DE ROCK"
+
+msgctxt "T_MIX_MAIN"
+msgid "MASTER LEVEL"
+msgstr "VOLUME GÉNÉRAL"
+
+msgctxt "T_MIX_EAR"
+msgid "HOLD REC TWO SECONDS TO TURN IT ON OR OFF"
+msgstr "MAINTIENS REC DEUX SECONDES : ACTIVER OU DÉSACTIVER"
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "LE BOUTON 1 FAIT TOURNER LA COQUE, ET ELLE CONTINUE DE TOURNER. LA PIERRE À L'INTÉRIEUR EST LIBRE."

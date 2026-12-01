@@ -167,8 +167,8 @@ static void rset_defaults(void) { int i; for (i = 0; i < (int)sizeof rset; i++) 
                                                     the lessons only on HOME held, Ben 2026-11-30) */
 static void rset_unpack(const uint8_t *m)
 {
-    rset.rock = (uint8_t)imin(m[8] & 3u, 2); rset.metro = (uint8_t)imin(m[8] >> 2 & 3u, 2); rset.countin = m[8] >> 4 & 1u;
-    rset.silent = m[8] >> 5 & 1u; rset.nolesson = m[8] >> 6 & 1u; rset.uioff = m[8] >> 7; rset.vol = (uint8_t)imin(m[9], 8); rset.alone = m[10] & 1u; rset.mine = m[10] >> 1 & 1u;
+    rset.rock = 0; rset.metro = (uint8_t)imin(m[8] >> 2 & 3u, 2); rset.countin = m[8] >> 4 & 1u;
+    rset.silent = m[8] >> 5 & 1u; rset.nolesson = m[8] >> 6 & 1u; rset.uioff = 0; rset.vol = (uint8_t)imin(m[9], 8); rset.alone = m[10] & 1u; rset.mine = m[10] >> 1 & 1u;
 }
 static void room_pack(void)
 {
@@ -797,11 +797,12 @@ static void rq_draw(int32_t y)
 /* ---------------------------------------------------------------- the room's own settings (GLO: the settings; MUSIC
  * ROOM is their first line in here). The room plays on under them, so the click can be heard being set. SELECT or
  * KNOB 1: the line; PRESETS, KNOB 2, PLAY or OCT+: change it; GLO or HOME: close. Kept with the room. */
-enum { RS_ROCK, RS_UI, RS_METRO, RS_COUNT, RS_VOL, RS_ENTER, RS_LESSON, RS_TOGETHER, RS_HEAR, RS_N };
-static const char *const RS_NAME[RS_N] = {"ROCK'S SOUNDS", "UI SOUNDS", "METRONOME", "COUNT-IN", "VOLUME", "COMING IN", "LESSONS", "TOGETHER", "I HEAR"};
+/* (2026-12-01, Ben) ROCK'S SOUNDS and UI SOUNDS were its first two lines: they are the settings' SOUND MIXER now, for the
+   whole game (ac_menu.h). rset.rock and rset.uioff are no longer read from the save (a save's are carried into the
+   SOUND MIXER once, arcave.c); rset.rock is only the room's own lessons and tests keeping Rock quiet */
+enum { RS_METRO, RS_COUNT, RS_VOL, RS_ENTER, RS_LESSON, RS_TOGETHER, RS_HEAR, RS_N };
+static const char *const RS_NAME[RS_N] = {"METRONOME", "COUNT-IN", "VOLUME", "COMING IN", "LESSONS", "TOGETHER", "I HEAR"};
 static const char *const RS_HELP[RS_N] = {
-    "THE NOTES OF THE FLOOR, THE CAPS, THE CHIMES AND THE BUBBLES AS ROCK ROLLS ABOUT THE ROOM, AND THE KEYS UNDER YOUR HANDS.",
-    "THE BLIPS OF THE MENUS AND THEIR CHOICES, AND OF GOING TO AN INSTRUMENT OR THE POOL BY ITS BUTTON.",
     "A CLICK ON EVERY BEAT, HIGHER ON THE FIRST OF THE BAR. IT IS NEVER RECORDED.",
     "REC WAITS FOR THE NEXT BAR LINE AND CLICKS YOU IN, SO A RECORDING STARTS ON THE ONE.",
     "HOW LOUD THE ROOM'S INSTRUMENTS ARE, ALL TOGETHER.",
@@ -812,11 +813,9 @@ static const char *const RS_HELP[RS_N] = {
 };
 static const char *rs_val(int row)
 {
-    static const char *const RK[3] = {"ON", "SOFT", "OFF"}, *const MT[3] = {"OFF", "ON", "REC ONLY"};
+    static const char *const MT[3] = {"OFF", "ON", "REC ONLY"};
     switch (row) {
-    case RS_ROCK: return RK[rset.rock % 3u];
     case RS_METRO: return MT[rset.metro % 3u];
-    case RS_UI: return rset.uioff ? "OFF" : "ON";
     case RS_COUNT: return rset.countin ? "ON" : "OFF";
     case RS_ENTER: return rset.silent ? "STOPPED" : "PLAYING";
     case RS_LESSON: return rset.nolesson ? "OFF" : "ON";
@@ -837,9 +836,7 @@ static void rsm_tick(void)
     if (!ch) return;
     d = ch > 0 ? 1 : -1;
     switch (rsm.row) {
-    case RS_ROCK: rset.rock = (uint8_t)((rset.rock + 3 + d) % 3); break;
     case RS_METRO: rset.metro = (uint8_t)((rset.metro + 3 + d) % 3); break;
-    case RS_UI: rset.uioff = !rset.uioff; ui_quiet = rset.uioff; break;
     case RS_COUNT: rset.countin = !rset.countin; if (!rset.countin) rm.arm = 0; break;
     case RS_VOL: rset.vol = (uint8_t)iclamp(rset.vol + d, 0, 8); break;
     case RS_ENTER: rset.silent = !rset.silent; break;

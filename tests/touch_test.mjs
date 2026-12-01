@@ -542,7 +542,7 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   // the room's settings
   g.ex.web_touch_goto(9); g.run(300);
   if (!(RM() >> 8 & 1)) fail("(the room's settings did not open)");
-  const m0 = RM() >> 25 & 3, metro = g.find(K.LINE, (p) => (p.arg & 255) === 2);
+  const m0 = RM() >> 25 & 3, metro = g.find(K.LINE, (p) => (p.arg & 255) === 0);   // (the first line since 2026-12-01)
   g.tap(...g.mid(metro)); g.run(800);
   if ((RM() >> 25 & 3) === m0) fail("the room's settings: METRONOME tapped, unchanged");
   g.shot("room-settings");

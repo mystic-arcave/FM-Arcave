@@ -181,7 +181,7 @@ agree("B's knob, the host gone");
 
 tap(D, 8, 500); tap(D, 8, 500);                            // D: out of the pool (by ALL FOUR), the settings, MUSIC ROOM, TOGETHER off
 tap(D, 7, 400); tap(D, 12, 400);
-for (let i = 0; i < 7; i++) { D.ex.web_enc(0, 1); run(120); }
+for (let i = 0; i < 5; i++) { D.ex.web_enc(0, 1); run(120); }   // (TOGETHER the sixth line: ROCK'S SOUNDS and UI SOUNDS went to the SOUND MIXER, 2026-12-01)
 const before = sum(B);
 tap(D, 12, 600);
 until("D is not alone in its own room", () => st(D).np === 1 && !st(D).guest, 4000);

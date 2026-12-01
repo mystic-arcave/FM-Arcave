@@ -277,12 +277,15 @@ static void rvo(int32_t note, uint32_t delay, int32_t dur, int wave, int32_t vol
     if (vol < 30) { sy_x.fmode = 0; sy_x.gl = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm); rc.sus = 160; rc.rel = 300; return; }
     if (rc.wet) sfx_bus();                       /* (O28 stage 2) its stone under the water: through the pool's EFFECT */
     if (rhold_cur && rc.sus > 0 && rhold_cur->n < RHO_HN && rhold_osc() < RHO_OSC) {   /* a held sound: it stays at its sustain until let go */
+        sy_cls = MXC_OWN;                        /* (an instrument: its own VOLUME, not the SOUND MIXER's) */
         uint32_t h = sfx_hold_fx(note, rc.delay + delay, (uint32_t)wave, (uint32_t)imin(vol, 30000), (uint32_t)(att + rc.att), (uint32_t)imax(20, dur * rc.len >> 8),
                                  (uint32_t)rc.sus, (uint32_t)imax(20, rc.rel * rc.len >> 8), (uint32_t)rc.send, det, iclamp(pan + rc.pan, -84, 84), BEND[rc.bend], (uint32_t)rc.rs, (uint32_t)rc.drv);
         if (h) rhold_cur->h[rhold_cur->n++] = (uint16_t)h;
-    } else
+    } else {
+        sy_cls = MXC_OWN;
         sfx_fx(note, rc.delay + delay, (uint32_t)imax(20, dur * rc.len >> 8), (uint32_t)wave, (uint32_t)imin(vol, 30000), (uint32_t)(att + rc.att),
                (uint32_t)rc.send, det, iclamp(pan + rc.pan, -84, 84), BEND[rc.bend], (uint32_t)rc.rs, (uint32_t)rc.drv);
+    }
     rc.sus = 160; rc.rel = 300;
 }
 static void rm_std(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual);
