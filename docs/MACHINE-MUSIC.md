@@ -142,6 +142,57 @@ Hooks for the two built-in machines, each in its own section of `ac_mach.h`:
 
 `mach_per_ticket()` is where a machine's points-per-ticket is (JUICE WORKS 25, NIGHT BLOOM 8).
 
+### JUICE WORKS: what it does with all this
+
+Built 2026-12-01; every choice below is a **(guess)** of the session that built it. Code: `ac_mach.h`, JUICE WORKS'
+section (`jw_env`, `jw_tune_draw`, `juice_draw`, `juice_tick`, `jw_ticket`, `jw_serve`).
+
+**Each juice is a part of the tune**: juice 1 (pink) the bass, 2 (white) the arpeggio, 3 (green) the drums, 4 (blue)
+the lead (`JW_NUDGE`).
+
+| the tap, in the picture | |
+|---|---|
+| a tank | its glow swells and its juice lifts as its part sounds (`jw_env`; the drums: kick, snare, a little of the hat) |
+| bubbles under each tap | every note of the part is a bubble in its juice's colour rising from the counter, as high as the note is (`mz_height`); the bass big, the arpeggio small, the lead a ring that widens, the kick low and big, the hat high and tiny. Twelve at once (`jw.bub`), a beat and a half each, behind the stream and the glass |
+| the main pipe | each bass note is a gulp running along it, left to right |
+| the glasses | the juice in them slops to one side on the kick (the clock's beat when the tune has no kick), the other side each beat |
+| the floor and the cellar wall | the band under the counter and the wall's slow bubbles take the chord's colour (one of the four juices) and breathe on the beat |
+| no jukebox tune to watch (`mz_live()` 0) | the four tanks take the clock's beats in turn, a bubble rises under the tank whose beat it is, the glasses slop, the pipe gulps and the wall breathes on `mz_beat()` |
+
+| the hands | the nudge | shown |
+|---|---|---|
+| a tap open (KNOB 1-4), glass or no glass | its part leaned on while it runs: a trickle keeps the level under `MZ_MORE` (96), a pour 176, a gush 255 (`JW_LEAN`); it fades after the tap is closed | a halo over the tank, thick from `MZ_MORE` |
+| a drink served | `MZN_SPARK` (100, more with a run of them); a PERFECT one `MZN_OPEN` 160 as well | glints on the wall; the sparkle and the ring at the top |
+| SELECT turned (a stir) | `MZN_OPEN`, 48 a click | a ring at the top, between the drops and the score; the floor's band brighter |
+| ARP (a shake) | `MZN_ARP` 150 and `MZN_SPARK` 70, a soft rattle | every glass slops for half a second; the halo over tank 2; glints |
+| SEQ held (a hush) | `MZN_HUSH`, for as long as it is held and half a bar after | a rest sign at the top; the tanks' glows dimmed |
+
+ARP and SEQ breathe on the FM-1 while a game is played. Nothing here scores or costs anything. ALGORITHM still
+changes the jukebox's tune, as before.
+
+**The modes.** PEBBLE is the game as it was: the same orders from the same seed, the same patience, tolerance and
+points (`juiceidle`, `juicetune` and `table` hold it there).
+
+| | PEBBLE | ROCK | CRYSTAL |
+|---|---|---|---|
+| drops | 5 | 4 | 3 |
+| drinks | one juice; two after 3 served, three after 12 | two juices from the first order (3 in 4), three after 4 served | three juices from the first order (3 in 8), nearly never one |
+| patience | 42 s falling to 20 s, +9 s a further juice; the first two mixed drinks twice that | three quarters of PEBBLE's, nothing doubled | five eighths |
+| a new order | every 8.5 s falling to 3.8 s | 7.25 s to 3.3 s | 6 s to 2.8 s |
+| a fill may be off by | 0.72 of a part | 0.53 | 0.375 |
+| new | | a drink of one or two juices may be wanted twice (one order in four): "x2" on the ticket, each glass pays, the ticket stays (with a third of its patience given back) until both are served; such a ticket waits half as long again | the same for one order in two, a single juice maybe three times ("x3"); every other order has a half part in it, its line between two marks |
+| points | 10 a juice, +10 PERFECT, up to +10 for speed, up to +10 for a run | twice | three times |
+
+With nobody playing a game ends by itself after 95 s (PEBBLE, as before), 84 s (ROCK), 62 s (CRYSTAL).
+
+**What opens ROCK and CRYSTAL** is unchanged: 100 points in PEBBLE. PEBBLE's scoring is unchanged, a first drink
+pays 26 to 30, so that is four drinks with fewer than five spills: a decent second or third game.
+
+Tests: `juicetune` (`MZ=1`: each nudge arrives), `juicerock`, `juicecrystal` (`JMODE=1|2`, a test switch of
+`tests/run_arcave.sh`: the game is played in that mode whatever is open), `juiceidle`, `juiceidle_rock`,
+`juiceidle_crystal`. The host build says each order (`juice: order 1: 2 juices, 0.1.0 of 6.6.0 half parts, x2, waits
+57375 ms`: the juices 0-3 from the bottom, their half parts), each drink served and each glass refused.
+
 ## 4. MM_API 2: what a loaded machine gains
 
 All added at the end of `mm_api_t` and `mm_ctx_t`; a machine whose header says 1 never sees them and runs as before
@@ -212,6 +263,7 @@ Test switches of `tests/run_arcave.sh` added here:
 |---|---|
 | `MZ=1` | the tune test's build. The run then reads `NUDGE=1..7` (that nudge leaned on fully at 3 s), `8` (all at once), `9` (all again and again, 3 s to 9 s), `10` (the same without HUSH), and `TAP=1` (every stamp, the place at each bar, what a reader sees of the kick) from the environment. The log says each level's rise and fall and how many notes were added. `MZ=1` alone only logs: use it under your own machine's script to see your nudges arrive (`nudge 1 up (level 128)`) |
 | `TSCORE=n` | a game of JUICE WORKS, NIGHT BLOOM or a loaded machine starts with n points (to reach what opens the modes without playing well) |
+| `JMODE=1\|2` | a game of JUICE WORKS is played in ROCK or CRYSTAL, whatever is open |
 | `MM2=1` (with `MOD=1`) | the loaded machine is HUM TEST, built for MM_API 2. `MM2=3`: a file that says MM_API 3 (refused) |
 
 The log lines the frame writes on the host: `machine 2: mode ROCK (open), its best 0` at each turn of KNOB 1,
