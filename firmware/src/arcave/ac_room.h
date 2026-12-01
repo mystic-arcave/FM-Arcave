@@ -304,6 +304,7 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
     rm.pulse[inst] = imax(rm.pulse[inst], vel);
 #ifdef DINGHY_HOST
     rm_heard++;
+    if (getenv("HITLOG")) printf("%6u ms  room hit: %d kind %d deg %d vel %d +%u\n", fm1_ms, inst, kind, (int)deg, (int)vel, (unsigned)delay);   /* (tests/glomusic_test.sh) */
     if (inst == RI_SEAM && getenv("SEAMRUN")) printf("%6u ms  seam sound: kind %d, deg %d, vel %d, size %d, qual %d\n", fm1_ms, kind, (int)deg, (int)vel, (int)size, (int)qual);   /* (docs/seam-softer) */
 #endif
     sy_who = (uint8_t)(inst + 1);                /* (each of its notes knows whose it is: the four-way view's levels) */

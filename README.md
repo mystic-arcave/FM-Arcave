@@ -165,7 +165,8 @@ lines, REC records onto the room's loop, SAVE keeps the whole room, HOME goes ba
   loop), KNOB 1-4 the levels, PLAY stops or starts everything. **FX, SEL, ENV, LFO or EDIT goes straight to that
   instrument**, from the floor or from another instrument.
 - **A tap on GLO:** the settings, whose first line here is MUSIC ROOM: Rock's sounds, the metronome, the count-in,
-  the volume, whether the instruments play when Rock comes in, the lessons, playing together, and I HEAR.
+  the volume, whether the instruments play when Rock comes in, the lessons, playing together, and I HEAR. The room
+  plays on under the settings, wherever in it GLO was tapped.
 - **HOME: ALL FOUR**, from anywhere in the room: the screen in four boxes, each an instrument's own picture at half
   size, moving as it plays, each as bright and coloured as it is loud, a thin bar for where it sits left to right; the pool's dish in the middle. SELECT chooses a
   box or the dish, and KNOB 1-4 then do what they do with that one open. A tap on PLAY starts or stops the chosen

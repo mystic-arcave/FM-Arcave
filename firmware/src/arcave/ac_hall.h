@@ -1234,6 +1234,16 @@ static void fw_draw(void)
     }
     (void)tm;
 }
+/* under the settings (GLO), the profile or a sheet the room is not ticked (arcave.c), but it plays on (Ben 2026-12-01:
+   "Hitting GLO to go to setting while in the music room shouldn't stop the music from playing"): its clock and its hits,
+   the loop, the pool, and the link to friends, as in room_tick, without the keys and the knobs (they are the menu's) */
+static void room_under(int32_t dt)
+{
+    if (!tr_follow) tr_bpm_q8 = (uint32_t)rm.bpm << 8;
+    rn_frame(dt);
+    rm_keys_up(0);                               /* (a key held into the menu: let go, as the instrument hears it) */
+    rm_frame(dt);
+}
 static int room_tick(int32_t dt)
 {
     int32_t i, knob, hx;
