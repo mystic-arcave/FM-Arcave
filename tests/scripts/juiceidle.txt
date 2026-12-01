@@ -1,0 +1,8 @@
+# JUICE WORKS with nobody playing, in each mode (JMODE=1|2: ROCK, CRYSTAL): PLAY, and nothing more. The orders come,
+# each waits its time and costs a drop; the game is over by itself: PEBBLE's five drops at 95.4 s as it always was
+# (measured on the commit before the modes), ROCK's four at 84 s, CRYSTAL's three at 62 s
+500 btn 12
+9000 shot
+30000 shot
+97000 shot
+98000 end

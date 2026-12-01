@@ -1,0 +1,24 @@
+# the three modes on a machine's cards (NIGHT BLOOM, nobody playing; TSCORE=n: a game starts with n points).
+# The start card: PEBBLE boxed, ROCK and CRYSTAL with padlocks; KNOB 1: locked, PEBBLE stays. PLAY: a game in PEBBLE,
+# over by itself (about 14 s). With TSCORE=200 (far more than the five tickets' worth that opens them): ROCK and
+# CRYSTAL open, said on the card for three seconds; KNOB 1 to ROCK, on to CRYSTAL, back to ROCK; a game in ROCK: its own
+# best. REC: back to the Arcave (saved). Without TSCORE nothing opens and KNOB 1 changes nothing.
+# (Whoever changes how long a game of NIGHT BLOOM lasts with nobody playing: move the times after 15000 to suit.
+# 2026-12-01: ROCK is a faster game now, over about 9.9 s after its PLAY at 18600 where PEBBLE takes 12.7 s.)
+300 shot
+400 enc 2 1
+600 btn 12
+1500 shot
+15500 btn 12
+17200 shot
+17600 enc 2 1
+17800 shot
+18000 enc 2 1
+18200 enc 2 -1
+18400 shot
+18600 btn 12
+19600 shot
+29200 btn 12
+31200 shot
+31700 btn 13
+33700 end

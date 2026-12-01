@@ -787,7 +787,7 @@ static const char *const RS_HELP[RS_N] = {
     "WITH A LINK PAGE OPEN, FRIENDS IN THEIR MUSIC ROOMS SHARE ONE ROOM: UP TO FOUR, AN INSTRUMENT EACH.",
     "PLAYING TOGETHER: THE WHOLE ROOM ON EVERY FM-1, OR ON EACH ONLY THE INSTRUMENT ITS PLAYER IS ON.",
 };
-static const char *rs_val(int row)
+__attribute__((noinline)) static const char *rs_val(int row)
 {
     static const char *const MT[3] = {"OFF", "ON", "REC ONLY"};
     switch (row) {

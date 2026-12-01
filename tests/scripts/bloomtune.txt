@@ -1,0 +1,28 @@
+# NIGHT BLOOM, the player's hands on the tune (MZ=1 logs each nudge): KNOB 1 leans on the bass (its petal grows a
+# layer); SELECT, whose ring has not joined, on the drums (the ring's ghost); a key: sparkle; SEQ: the hush (a moon,
+# the drums rest a bar); LFO held: the breeze; ALGORITHM the arpeggio, KNOB 2 the lead. All back to nothing by the end.
+500 btn 12
+2000 enc 2 1
+2100 enc 2 1
+2200 enc 2 1
+2300 enc 2 1
+2400 shot
+3000 enc 0 1
+3100 enc 0 1
+3200 enc 0 1
+3300 shot
+4000 keys 0x10
+4100 keys 0x30
+4200 keys 0
+4300 shot
+5000 btn 11
+5400 shot
+7500 btndown 5
+8100 shot
+8200 btnup 5
+9000 enc 1 1
+9100 enc 3 1
+9200 enc 3 1
+9300 shot
+10500 shot
+24000 end

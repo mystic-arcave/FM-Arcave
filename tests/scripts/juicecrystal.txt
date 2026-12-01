@@ -1,0 +1,35 @@
+# JUICE WORKS in CRYSTAL (JMODE=2 CATCH=1: the test's tickets). Three juices from the first order. Order 2 is two
+# parts of juice 1, two of juice 3 and one and a half of juice 2 (the half part: its line between two marks): made
+# through three bays and served, three times PEBBLE's points. Order 3 is two parts of juice 2, wanted three times
+# ("x3"): a glass with 2.45 (ROCK would take it, CRYSTAL's tolerance is three eighths of a part) is refused
+500 btn 12
+8500 keys 1
+8600 keys 0
+8700 enc 2 2
+9000 shot
+10260 enc 2 -2
+10400 keys 1
+10500 keys 0x4001
+10600 keys 0x4000
+10700 keys 0
+10900 enc 4 2
+12460 enc 4 -2
+12600 keys 0x4000
+12700 keys 0x4080
+12800 keys 0x80
+12900 keys 0
+13100 enc 3 2
+14260 enc 3 -2
+14350 shot
+14400 keys 0x80
+14500 keys 0
+14700 shot
+15000 keys 0x80
+15100 keys 0
+15200 enc 3 2
+17100 enc 3 -2
+17200 shot
+17300 keys 0x80
+17400 keys 0
+17700 shot
+18500 end

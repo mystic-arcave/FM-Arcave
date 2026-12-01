@@ -29,7 +29,18 @@
 #define MM_H
 #include <stdint.h>
 
-#define MM_API 1u
+/* MM_API 2 (2026-12-01, docs/MACHINE-MUSIC.md): held notes (a->hold, a->let, a->let_in, a->holding, with a->tone and
+ * a->move and the waves MM_FM on), the tune watched (a->tune_env, a->tune_note, a->tune_height, a->tune_stamp,
+ * a->tune_pos, a->beat) and touched (a->nudge, a->nudge_level), and three difficulties (MMF_MODES in the header's
+ * flags, c->mode). A machine that uses any of these says 2 in its header and runs only on firmware whose MM_API is 2
+ * or more; a firmware with MM_API 1 answers "not a machine for this firmware" (ac_slots.h mb_cmd: 4) and the MACHINES
+ * page says before sending that it "needs a newer FM-ARCAVE". A machine that says 1 runs as it always did.
+ * (A machine's source writes MM_API in its header and so says the newest; one that needs less is built with the
+ * number its line of the catalogue gives, tools/mm_build.py: -DMM_API=1u, which is how GLOW CAPS version 2 stays the
+ * very bytes it was.) */
+#ifndef MM_API
+#define MM_API 2u
+#endif
 /* This file's own revision, raised when it gains something a machine may use, within the same MM_API because older
  * firmware already gives the right answer for it (so a machine using it still runs on every FM-1 out there). It is never
  * in a machine's file and nothing checks it at run time; a machine's source may test it (#if MM_REV >= 2).
@@ -40,6 +51,9 @@
  *                  it (every one built before) is told 0 and kept to the 240 columns, its sides plain (MMC_BG). */
 #define MM_REV 2
 #define MMF_SIDES 1u                             /* its header's flags: it draws its own sides, MM_VX0(c) .. MM_VX1(c) - 1 */
+#define MMF_MODES 2u                             /* (MM_API 2) it has three difficulties, PEBBLE, ROCK and CRYSTAL: its start card
+                                                    shows them (KNOB 1 chooses, as on CRYSTAL ROAD), c->mode says which, and the
+                                                    firmware keeps a best score for each. Without it: no such line, c->mode 0 */
 #define MM_VX0(c) (-(int32_t)(c)->mx)            /* the left edge of the picture (0 with no sides) */
 #define MM_VX1(c) (240 + (int32_t)(c)->mx)       /* one past its right edge (240 with no sides) */
 #define MM_MAGIC 0x48434D4Du                     /* "MMCH", the first word of a machine */
@@ -58,6 +72,22 @@ enum { MMC_BG, MMC_TEXT, MMC_MUTE, MMC_PAD, MMC_PANEL, MMC_RIM, MMC_CAP0, MMC_CA
        MMC_ZONE0, MMC_ZONE1, MMC_ZONE2, MMC_ZONE3, MMC_N };
 enum { MM_TITLE, MM_PLAY, MM_OVER };             /* c->state: its start card is up, a game, the card after one */
 enum { MM_SINE, MM_TRI, MM_SQUARE, MM_SAW };     /* a->sfx's waves */
+/* (MM_API 2) more waves, for a->hold only, each with a TONE (a->tone before the hold; mi.h tells each one's): FM, a
+ * bent sine, sync, ring, fold, a saw over its sub-octave, console noise, metal, crackle, a plucked string, a reed
+ * pipe, a voice (TONE the vowel), five saws */
+enum { MM_FM = 6, MM_PD, MM_SYNC, MM_RING, MM_FOLD, MM_SUB, MM_NES, MM_METAL, MM_CRACK, MM_STRING, MM_PIPE, MM_VOICE, MM_SWARM };
+/* (MM_API 2) the parts of the jukebox's tune (a->tune_env ...), and the nudges (a->nudge): docs/MACHINE-MUSIC.md */
+enum { MMT_KICK, MMT_SNARE, MMT_HAT, MMT_BASS, MMT_ARP, MMT_LEAD, MMT_PAD, MMT_N };
+enum { MMN_BASS, MMN_ARP, MMN_DRUMS, MMN_LEAD, MMN_OPEN, MMN_HUSH, MMN_SPARK, MMN_N };
+/* a->tune_pos()'s word (0: no jukebox tune is playing) */
+#define MMT_STEP(p) ((p) & 15u)                  /* the sixteenth of the bar */
+#define MMT_BAR(p) ((p) >> 4 & 15u)              /* the bar of the tune's phrase of sixteen */
+#define MMT_CHORD(p) ((p) >> 4 & 3u)             /* which of its four chords */
+#define MMT_REST(p) ((p) >> 8 & 1u)              /* its drums are resting */
+#define MMT_TRACK(p) ((p) >> 9 & 7u)             /* which tune, 0 YOUR SONG .. 5 */
+#define MMT_LIVE(p) ((p) >> 15 & 1u)             /* it is playing */
+#define MMT_ROOT(p) ((p) >> 16 & 127u)           /* the chord's root, a MIDI note */
+enum { MM_PEBBLE, MM_ROCK, MM_CRYSTAL };         /* c->mode */
 enum { MMB_OCT_DN, MMB_OCT_UP, MMB_FX, MMB_SCL, MMB_ENV, MMB_LFO, MMB_EDIT, MMB_GLO, MMB_HOME, MMB_SAVE, MMB_ARP,
        MMB_SEQ, MMB_PLAY, MMB_REC };             /* the buttons' bits (HOME, PLAY, REC and GLO are the firmware's) */
 enum { MME_SELECT, MME_ALGORITHM, MME_KNOB1, MME_KNOB2, MME_KNOB3, MME_KNOB4, MME_PRESETS };   /* c->enc[] */
@@ -84,6 +114,9 @@ typedef struct mm_ctx {
     const mm_col_t *col;                         /* MMC_... */
     const uint8_t *zone;                         /* [MM_NKEY] the colour group 0..3 of each key */
     uint8_t *keep;                               /* eight bytes kept with the player's save for this machine */
+    /* (MM_API 2: a machine whose header says 1 must not read past here) */
+    uint8_t mode, rsv2[3];                       /* MM_PEBBLE, MM_ROCK or MM_CRYSTAL, as chosen on the start card (always
+                                                    MM_PEBBLE without MMF_MODES): what each changes is the machine's own */
 } mm_ctx_t;
 
 typedef struct mm_api {
@@ -117,6 +150,35 @@ typedef struct mm_api {
     void (*over)(void);                          /* the game is over: the card, the best score, the tickets */
     void (*say)(const char *s);                  /* a word over the game for a moment */
     void (*keep_changed)(void);                  /* c->keep was written: it goes into the save */
+    /* ---- (MM_API 2: a machine whose header says 1 must not call past here) ----
+       held notes. hold: a note that rises over attack_ms, falls over decay_ms to sustain (0..255 of vol) and stays
+       until it is let go, then fades over release_ms; wave MM_SINE..MM_SAW or MM_FM..MM_SWARM; vol up to 6000. It
+       returns a handle, or 0 when nothing sounds (twelve are held at most). let(handle) lets it go now, let_in after
+       delay_ms; holding(handle) is 1 while the note is still held. The firmware itself lets go everything a machine
+       holds when its game ends, when the game is held (REC's question, HOME's words, the settings) and when the
+       machine is left: after any of those every handle is dead (holding 0, let does nothing), so a machine that wants
+       a key that is still down to sound again asks holding() and holds anew */
+    uint32_t (*hold)(int32_t note, uint32_t wave, uint32_t vol, uint32_t attack_ms, uint32_t decay_ms, uint32_t sustain,
+                     uint32_t release_ms, uint32_t echo);
+    void (*let)(uint32_t handle);
+    void (*let_in)(uint32_t handle, uint32_t delay_ms);
+    int32_t (*holding)(uint32_t handle);
+    void (*tone)(int32_t t0, int32_t t1, int32_t ms, int32_t ratio16);   /* the next hold's TONE (the waves MM_FM on), 0..255:
+                                                    t0 at its start, settling on t1 over ms; ratio16: MM_FM's and MM_RING's
+                                                    second pitch in sixteenths of the note's (0: the same) */
+    void (*move)(int32_t rate, int32_t del_ms, int32_t vib, int32_t trem, int32_t filt, int32_t pwm);   /* the next hold
+                                                    sways: at rate tenths of a hertz, coming in after del_ms, its pitch vib
+                                                    cents, its level trem 0..255 (filt: nothing here), a square's width pwm */
+    /* the jukebox's tune, watched (read only). part: MMT_... */
+    int32_t (*tune_env)(int32_t part, int32_t ticks);   /* 256 the moment the part sounds, falling to 0 over ticks (96 a beat) */
+    int32_t (*tune_note)(int32_t part);          /* its note as it last sounded, a MIDI note (the drums: 0) */
+    int32_t (*tune_height)(int32_t part);        /* that note's height in the part's own range, 0..256 */
+    uint32_t (*tune_stamp)(int32_t part);        /* another number each time the part sounds */
+    uint32_t (*tune_pos)(void);                  /* MMT_STEP(p) ...; 0 with no jukebox tune playing */
+    int32_t (*beat)(int32_t ticks);              /* the clock's own beat as such an envelope (there whatever plays) */
+    /* ... and touched: lean on MMN_... by amount (64 lasts half a bar, 128 a bar, 255 two bars); it fades by itself */
+    void (*nudge)(int32_t which, int32_t amount);
+    int32_t (*nudge_level)(int32_t which);       /* 0..255 now */
 } mm_api_t;
 
 typedef struct mm_head {

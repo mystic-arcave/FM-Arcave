@@ -24,12 +24,85 @@ static int32_t mmh_key_note(int32_t key) { return key_play(iclamp(key, 0, AC_NKE
 static void mmh_over(void) { mb.over = 1; }
 static void mmh_say(const char *s) { mb.say = s; mc.msg = 0; mc.msg_t = 700; }
 static void mmh_keep(void) { save_dirty = 1; }
+/* ---- MM_API 2 (docs/MACHINE-MUSIC.md): held notes, the tune watched and touched */
+_Static_assert(W_FM == MM_FM && W_SWARM == MM_SWARM, "mm.h: the waves of MM_API 2");
+_Static_assert(MZ_N == MMT_N && MZ_PAD == MMT_PAD && MZN_N == MMN_N && MZN_SPARK == MMN_SPARK && GH_CRYSTAL == MM_CRYSTAL, "mm.h: the tune's parts, the nudges, the modes");
+/* the notes a loaded machine holds: the synth's handle, and the handle the machine was given (a place of the twelve
+ * and a count, so one that is dead never lets go a later note in its place). id 0 with sy set: let go by the firmware
+ * while the synth's queue was full, still owed (mm_hold_poll) */
+#define MM_NHOLD 12u
+static struct { uint16_t sy, id; } mm_holds[MM_NHOLD];
+static uint16_t mm_hold_n;
+static uint8_t mm_hold_owed;
+static int mm_hold_room(void) { return sy_qw - sy_qr < SY_QN; }
+static uint32_t mmh_hold(int32_t note, uint32_t wave, uint32_t vol, uint32_t att_ms, uint32_t dec_ms, uint32_t sus, uint32_t rel_ms, uint32_t send)
+{
+    uint32_t k, h;
+    for (k = 0; k < MM_NHOLD && mm_holds[k].sy; k++) { }
+    if (wave > MM_SAW && (wave < MM_FM || wave > MM_SWARM)) wave = MM_SINE;
+    if (k == MM_NHOLD) { sy_tm_clear(&sy_x.tm); sy_mv_clear(&sy_x.mv); return 0; }   /* (twelve held already: nothing sounds) */
+    h = sfx_hold(iclamp(note, 0, 127), wave, vol > 6000u ? 6000u : vol, att_ms, dec_ms, sus, rel_ms, send > 255u ? 255u : send, 0, 0, 0, 0);
+    if (!h) return 0;
+    if (++mm_hold_n >= 0x1000u) mm_hold_n = 1;
+    mm_holds[k].sy = (uint16_t)h; mm_holds[k].id = (uint16_t)(mm_hold_n << 4 | k);
+#ifdef DINGHY_HOST
+    printf("%6u ms  machine: note %d held (handle %u, wave %u)\n", fm1_ms, (int)note, (unsigned)mm_holds[k].id, (unsigned)wave);
+#endif
+    return mm_holds[k].id;
+}
+static int32_t mmh_holding(uint32_t id) { uint32_t k = id & 15u; return id && k < MM_NHOLD && mm_holds[k].id == id && mm_holds[k].sy; }
+static void mmh_let_in(uint32_t id, uint32_t delay_ms)
+{
+    uint32_t k = id & 15u;
+    if (!mmh_holding(id)) return;
+    mm_holds[k].id = 0;
+    if (!mm_hold_room()) { mm_hold_owed = 1; return; }   /* (the synth's queue full: owed, let go as soon as there is room) */
+    sfx_release_in(mm_holds[k].sy, delay_ms); mm_holds[k].sy = 0;
+#ifdef DINGHY_HOST
+    printf("%6u ms  machine: handle %u let go\n", fm1_ms, (unsigned)id);
+#endif
+}
+static void mmh_let(uint32_t id) { mmh_let_in(id, 0); }
+/* everything a loaded machine still holds, let go: its game is over, it is held (REC's question, HOME's words, the
+ * settings), it is left, a new game starts. Its handles are dead from here */
+static void mm_let_all(const char *why)
+{
+    uint32_t k, n = 0;
+    for (k = 0; k < MM_NHOLD; k++) {
+        if (!mm_holds[k].sy) continue;
+        n += mm_holds[k].id != 0; mm_holds[k].id = 0;
+        if (!mm_hold_room()) { mm_hold_owed = 1; continue; }
+        sfx_release(mm_holds[k].sy); mm_holds[k].sy = 0;
+    }
+#ifdef DINGHY_HOST
+    if (n) printf("%6u ms  machine: %u held note%s let go by the firmware (%s)\n", fm1_ms, (unsigned)n, n == 1u ? "" : "s", why);
+#endif
+    (void)why; (void)n;
+}
+static void mm_hold_poll(void)                   /* (every frame: a release that found the synth's queue full) */
+{
+    uint32_t k;
+    if (!mm_hold_owed) return;
+    mm_hold_owed = 0;
+    for (k = 0; k < MM_NHOLD; k++)
+        if (mm_holds[k].sy && !mm_holds[k].id) { if (!mm_hold_room()) { mm_hold_owed = 1; return; } sfx_release(mm_holds[k].sy); mm_holds[k].sy = 0; }
+}
+static void mmh_move(int32_t rate, int32_t del_ms, int32_t vib, int32_t trem, int32_t filt, int32_t pwm) { (void)filt; sfx_move(rate, del_ms, vib, trem, 0, pwm); }
+static int32_t mmh_env(int32_t part, int32_t ticks) { return mz_env((int)part, ticks); }
+static int32_t mmh_note(int32_t part) { return mz_note((int)part); }
+static int32_t mmh_height(int32_t part) { return mz_height((int)part); }
+static uint32_t mmh_stamp(int32_t part) { return mz_stamp((int)part); }
+static void mmh_nudge(int32_t which, int32_t amount) { mz_nudge((int)which, amount); }
+static int32_t mmh_level(int32_t which) { return mz_level((int)which); }
 static const mm_api_t MM_HOST = {
     MM_API,
     galpha, grect, gbox, gline, gdisc, garc, gpoly, gveil, gtext, gtextw, gfit, gblock, ts, prock_draw,
     mmh_sfx, mmh_key_note, mmh_key_voice, snd_ui,
     isin, ac_rnd, ihash,
     mmh_over, mmh_say, mmh_keep,
+    mmh_hold, mmh_let, mmh_let_in, mmh_holding, sfx_tone, mmh_move,
+    mmh_env, mmh_note, mmh_height, mmh_stamp, mz_pos, mz_beat,
+    mmh_nudge, mmh_level,
 };
 
 static void mm_fill(int32_t dt)
@@ -48,6 +121,7 @@ static void mm_fill(int32_t dt)
     for (i = 0; i < 5u; i++) mb.col[MMC_CAP0 + i] = th->caps[i];
     for (i = 0; i < 4u; i++) mb.col[MMC_ZONE0 + i] = PF_KEYCOL[i];
     c->col = mb.col; c->zone = KEY_ZONE; c->keep = ms.rec[mb.cur].keep;
+    c->mode = mc.mode;                           /* (MM_API 2: 0 for a machine without MMF_MODES) */
 #if AC_MX
     c->mx = (uint8_t)(mm_h()->flags & MMF_SIDES ? ac_mx : 0);   /* (MM_REV 2: the sides, to a machine that draws them) */
 #endif
@@ -62,9 +136,10 @@ static void mm_enter(int slot)
     best[MACH_MM] = ms.rec[slot].best;
     bank_mark(1);
 }
-static void mm_leave(void) { bank_mark(0); mb.help = 0; }
+static void mm_leave(void) { bank_mark(0); mb.help = 0; mm_let_all("left"); }
 static void mm_start(void)
 {
+    mm_let_all("a new game");
     mm_wipe();
     mc.lives = mm_h()->lives; mb.over = 0; mb.say = 0; mb.off = 0;
     mm_fill(0); mb.c.state = MM_PLAY;
@@ -78,7 +153,7 @@ static void mm_tick(int32_t dt)
     mm_h()->tick(mm_state, &mb.c, &MM_HOST);
     mc.score = mb.c.score; mc.lives = mb.c.lives;
     led_key_want |= mb.c.led_keys & ((1u << AC_NKEY) - 1u); led_key_dim_want |= mb.c.led_glow & ((1u << AC_NKEY) - 1u);
-    if (mb.over) { mb.over = 0; mach_over(); }
+    if (mb.over) { mb.over = 0; mm_let_all("the game is over"); mach_over(); }
 }
 static void mm_draw(void)
 {

@@ -8,12 +8,20 @@
  *                     of a turn, as the knob itself. Spores drift in slowly from beyond the screen; catch each on the
  *                     petal of its own colour. An arrow points off the screen to each knob as it joins, and that
  *                     ring's first spore comes in alone, ringed. Its start card is the garden in full colour.
- * The first visit to any of them (no game started there, its HOME never opened): HOME in a box over the card. */
+ * The first visit to any of them (no game started there, its HOME never opened): HOME in a box over the card.
+ *
+ * (2026-12-01, docs/MACHINE-MUSIC.md) JUICE WORKS, NIGHT BLOOM and a loaded machine that asks for them (MMF_MODES) have
+ * CRYSTAL ROAD's three difficulties: "the modes" below is that frame (the card's line, the bests, what opens ROCK and
+ * CRYSTAL); mc.mode is what a machine reads. The tune watched and touched is ac_mz.h. This file is laid out so that
+ * three people can work in it at once: the frame for all machines at the top and at the bottom, and each machine in its
+ * own section with its own start (gh_start, juice_start, bloom_start) and its own card hook (juice_card, bloom_card). */
 
 enum { MS_TITLE, MS_PLAY, MS_OVER };
-static struct { uint8_t which, state; int32_t t, score, lives, combo, msg_t, flash, ask; uint8_t msg, hb; int32_t hb_t, hb_rest, hb_al; } mc;
+static struct { uint8_t which, state; int32_t t, score, lives, combo, msg_t, flash, ask; uint8_t msg, hb, mode, unlocked; int32_t hb_t, hb_rest, hb_al; } mc;
 /* ask: REC once in a game, the box up; hb: a machine new to the player (pf_home_new), its HOME shown in a box: hb_t how
- * long, hb_rest set aside for so long yet, hb_al how much of it shows */
+ * long, hb_rest set aside for so long yet, hb_al how much of it shows; mode: the difficulty of the game (GH_PEBBLE,
+ * GH_ROCK, GH_CRYSTAL; always GH_PEBBLE on a machine without modes; CRYSTAL ROAD keeps its own, gh_mode); unlocked: the
+ * game just over opened ROCK and CRYSTAL */
 static uint32_t best[4];                         /* the firmware's three; [MACH_MM]: the loaded machine's, while it is played */
 static uint8_t save_dirty;
 /* (the wide picture, docs/WIDE.md "The machines") a machine's screen is fixed at 240: its sides continue its own
@@ -56,6 +64,93 @@ static void say_box(const char *txt, int32_t ym, int32_t a, uint32_t tm)
     galpha(256);
 }
 static void mach_msg(int id) { mc.msg = (uint8_t)id; mc.msg_t = 700; }
+static void num_str(char *b, int32_t v);
+
+/* ---------------------------------------------------------------- the modes (every machine's three difficulties)
+ * PEBBLE, ROCK and CRYSTAL, as CRYSTAL ROAD named them. One rule opens ROCK and CRYSTAL for the whole arcade (gh_flags
+ * bit 0, kept in the save): a song played to its end on CRYSTAL ROAD, or a PEBBLE game on any other machine with modes
+ * that pays five tickets or more (MODE_OPEN_TICKETS: four for its score and the one for playing: 100 points on JUICE
+ * WORKS, 32 on NIGHT BLOOM, four times its per_ticket on a loaded machine). CRYSTAL ROAD keeps its own mode and scores
+ * (gh_mode, gh_best: a best for each song); the others keep the mode last chosen and a best for each mode (mo, a part
+ * of the save: ac_slots.h; PEBBLE's best is the one best a machine always had). What ROCK and CRYSTAL change in a game
+ * is each machine's own business: it reads mc.mode (a loaded one: c->mode). */
+enum { GH_PEBBLE, GH_ROCK, GH_CRYSTAL };
+static const char *const GH_MODE[3] = {"PEBBLE", "ROCK", "CRYSTAL"};
+static uint8_t gh_flags, gh_mode;                /* bit 0: ROCK and CRYSTAL are open; CRYSTAL ROAD's mode last chosen */
+static int gh_open(void) { return gh_flags & 1u ? 3 : 1; }   /* how many modes can be chosen */
+static void gh_lock(int32_t x, int32_t y, col_t c)   /* a padlock, 7 x 9, its top left at (x, y) */
+{
+    garc(x + 3, y + 3, 2, 3, 32768, 65536, c, 0);
+    grect(x, y + 4, 7, 5, c);
+}
+#define MODE_OPEN_TICKETS 4                      /* a PEBBLE game whose score pays this many tickets opens ROCK and CRYSTAL */
+#define MODE_ROW_H 40                            /* the start card's line of modes and "KNOB 1: DIFFICULTY" under it */
+/* has the machine on the screen the three modes (CRYSTAL ROAD: its own, on its own card) */
+static int mach_modes(void) { return mc.which == 1 || mc.which == 2 || (mc.which == MACH_MM && mb.h[mb.cur] && (mb.h[mb.cur]->flags & MMF_MODES)); }
+static uint8_t *mach_mode_kept(void) { return mc.which == MACH_MM ? &mo.mmode[mb.cur] : &mo.mode[mc.which - 1]; }
+/* a point score that pays one ticket on the machine on the screen (0: its score pays none) */
+static int32_t mach_per_ticket(void) { return mc.which == MACH_MM ? mb.h[mb.cur]->per_ticket : mc.which == 1 ? 25 : 8; }
+/* the best score of the machine on the screen in mode m, and where it is kept */
+static uint32_t *mach_best_kept(int m)
+{
+    if (m <= 0 || !mach_modes()) return &best[mc.which];
+    return mc.which == MACH_MM ? &mo.mhi[mb.cur][m - 1] : &mo.hi[mc.which - 1][m - 1];
+}
+static uint32_t mach_best(int m) { return *mach_best_kept(m); }
+/* the three modes in a row at y, as on CRYSTAL ROAD's cards: the chosen one boxed, a locked one with a padlock.
+ * big: the start card's (under each open mode its best score, under the row "KNOB 1: DIFFICULTY"); else the card
+ * after a game's (one line, only the open ones). Touch: a mode tapped is chosen (KNOB 1 turned to it) */
+static void mach_modes_draw(int32_t y, int big, col_t nc)
+{
+    char b[12];
+    int32_t k;
+    for (k = 0; k < (big ? 3 : gh_open()); k++) {
+        int32_t x = 44 + k * 76, on = k < gh_open();
+        if (!big) {
+            if (k == mc.mode) gbox(x - 32, y, 64, 13, nc);
+            gfit(x, y + 4, 60, GH_MODE[k], k == mc.mode ? th->text : th->mute, 1);
+            TCH_AT(x - 36, y - 2, 72, 17, TCH_LINE, TCHL(k, k == mc.mode, ENC_KNOB1, TCH_NOENC, TCH_NOBTN, 0));
+            continue;
+        }
+        if (k == mc.mode) { grect(x - 35, y, 70, 27, th->panel); gbox(x - 35, y, 70, 27, nc); }
+        TCH_AT(x - 35, y, 70, 27, TCH_IF(on, TCH_LINE), TCHL(k, k == mc.mode, ENC_KNOB1, TCH_NOENC, TCH_NOBTN, 0));
+        gfit(x, y + 5, 64, GH_MODE[k], on ? (k == mc.mode ? th->text : th->pad) : th->mute, 1);
+        if (!on) gh_lock(x - 3, y + 15, th->mute);
+        else if (mach_best(k)) { num_str(b, (int32_t)mach_best(k)); gtextc(x, y + 16, b, k == mc.mode ? nc : th->mute, 1); }
+        else gtextc(x, y + 16, "-", th->mute, 1);
+    }
+    if (big) gfit(120, y + 31, 232, TR(T_GH_MODE), th->mute, 1);
+}
+/* the card's own control: KNOB 1 (any of the four, as on CRYSTAL ROAD) the mode, kept for this machine */
+static void mach_modes_tick(void)
+{
+    int32_t d = in.enc[ENC_KNOB1] + in.enc[ENC_KNOB2] + in.enc[ENC_KNOB3] + in.enc[ENC_KNOB4], m;
+    if (!d || mc.hb || (mc.state == MS_OVER && mc.t < 900)) return;   /* (a first visit, HOME's box over the card: no modes' line
+                                                    yet; a game just over: the knobs were the game's a moment ago) */
+    if (mc.state == MS_OVER && mc.unlocked && mc.t < 3200) mc.t = 3200;   /* (what just opened shows at once) */
+    m = iclamp(mc.mode + (d > 0 ? 1 : -1), 0, gh_open() - 1);
+    if (m != mc.mode) { mc.mode = (uint8_t)m; *mach_mode_kept() = (uint8_t)m; snd_ui(76 + m * 3); save_dirty = 1; }
+    else snd_ui(60);
+#ifdef DINGHY_HOST
+    printf("%6u ms  machine %u: mode %s (%s), its best %u\n", fm1_ms, (unsigned)mc.which, GH_MODE[mc.mode], gh_open() > 1 ? "open" : "ROCK and CRYSTAL locked", (unsigned)mach_best(mc.mode));
+#endif
+}
+/* a game is over: its score against the best of its mode; a PEBBLE game good enough opens ROCK and CRYSTAL */
+static void mach_modes_over(void)
+{
+    uint32_t *bp = mach_best_kept(mc.mode);
+    int32_t per = mach_per_ticket();
+    mc.unlocked = 0;
+    if ((uint32_t)mc.score > *bp) { *bp = (uint32_t)mc.score; save_dirty = 1; }
+    if (mach_modes() && mc.mode == GH_PEBBLE && !(gh_flags & 1u) && per > 0 && mc.score >= MODE_OPEN_TICKETS * per) {
+        gh_flags |= 1u; mc.unlocked = 1; save_dirty = 1;
+        snd_chime(1); snd_whoosh();               /* (as CRYSTAL ROAD's first song played to its end) */
+    }
+#ifdef DINGHY_HOST
+    if (mach_modes()) printf("%6u ms  machine %u: game over in %s with %d, bests %u %u %u%s\n", fm1_ms, (unsigned)mc.which, GH_MODE[mc.mode], (int)mc.score,
+                             (unsigned)mach_best(0), (unsigned)mach_best(1), (unsigned)mach_best(2), mc.unlocked ? ", ROCK and CRYSTAL open" : "");
+#endif
+}
 static void num_str(char *b, int32_t v)
 {
     char t[12]; int32_t n = 0, k = 0;
@@ -70,15 +165,18 @@ static void mach_hud(void)
     num_str(b, mc.score);
     gtextr(234, 8, b, th->text, 2);
     for (i = 0; i < imin(mc.lives, 8); i++) gtext(8 + i * 9, 8, "\xE2\x99\xA5", th->caps[0], 1);
+    if (mc.mode) gtext(mc.which == 1 ? 50 : 8, mc.which == 1 ? 8 : 18, GH_MODE[mc.mode], th->caps[0], 1);   /* (ROCK or CRYSTAL: said under the hearts, as on the Road; JUICE WORKS has a tank there: beside them) */
     if (mc.msg_t > 0) { galpha(imin(256, mc.msg_t * 256 / 300)); gfit(120, 40 - (700 - mc.msg_t) / 60, 232, mc.which == MACH_MM && mb.say ? mb.say : TR(mc.msg), mc.msg == T_MISS ? th->caps[0] : th->pad, ts(2, 4)); galpha(256); }
 }
 /* the start (and the end) of a machine: its name; PLAY starts; HOME shows how it is played; REC goes back */
 static void mach_card(const char *name, col_t c)
 {
     char b[40]; const char *p;
-    int32_t y, a = ts(1, 3), used, n = 0;
+    /* (the modes' line: not on a first visit, while HOME's box waits over the card: PLAY's line stays clear of the box) */
+    int32_t y, a = ts(1, 3), used, n = 0, modes = mach_modes() && !mc.hb, newm = modes && mc.state == MS_OVER && mc.unlocked && mc.t < 3200;
+    uint32_t bst = mach_best(mc.mode);           /* (a machine with modes: the best of the mode chosen) */
     if (mc.which == 2 && mc.state == MS_TITLE) {   /* (NIGHT BLOOM's start: its garden in colour, a shade behind the words only) */
-        int32_t sh = 14 + 2 * ts(3, 4) + 5 * (tsz() ? 3 : 2) + 4 + 2 * TLH(ts(1, 3)), yy;
+        int32_t sh = 14 + 2 * ts(3, 4) + 5 * (tsz() ? 3 : 2) + 4 + 2 * TLH(ts(1, 3)) + (modes ? MODE_ROW_H : 0), yy;
         for (yy = 0; yy < sh + 24; yy++) { galpha(yy < sh ? 150 : 150 * (sh + 24 - yy) / 24); grect(0, yy, AC_W, 1, th->bg); SIDE_RECT(yy, 1, th->bg); }
         galpha(256);
     } else gveil(th->bg, 24);
@@ -90,15 +188,25 @@ static void mach_card(const char *name, col_t c)
         y += gblock(4, y, 232, TR(T_GAMEOVER), th->caps[0], ts(2, 3), 1);
         num_str(b, mc.score); gtextc(120, y + 4, b, th->text, 4); y += 30;
     }
+    if (modes) {                                 /* the modes: KNOB 1. After the game that opened them, for three seconds: what opened */
+        if (newm) {
+            galpha(iclamp((mc.t - 700) * 256 / 300, 0, 256));
+            grect(18, y, 204, 38, th->panel); gbox(18, y, 204, 38, c);
+            gfit(120, y + 5, 196, TR(T_GH_NEWMODES), th->pad, 2);
+            gtextc(120, y + 22, "ROCK   CRYSTAL", th->text, 2);
+            galpha(256); y += 42;
+        } else if (mc.state == MS_TITLE) { mach_modes_draw(y, 1, c); y += MODE_ROW_H; }
+        else if (gh_open() > 1) { mach_modes_draw(y, 0, c); y += 18; }
+    }
     while (a > 1 && y + gblock_h(232, TR(mc.state == MS_OVER ? T_PLAY_AGAIN : T_PLAY_START), a) + gblock_h(232, TR(T_HOME_CONTROLS), a)
-           + (best[mc.which] ? TLH(a) : 0) + 12 > 238 - gblock_h(232, TR(T_REC_BACK), ts(1, 2))) a--;
+           + (bst ? TLH(a) : 0) + 12 > 238 - gblock_h(232, TR(T_REC_BACK), ts(1, 2))) a--;
     galpha(140 + ipulse((uint32_t)mc.t, 1600) * 116 / 256);
     TCH_AT(0, y - 2, AC_W, gblock_h(232, TR(mc.state == MS_OVER ? T_PLAY_AGAIN : T_PLAY_START), a) + 4, TCH_BTN, BTN_PLAY);
     y += gblock(4, y, 232, TR(mc.state == MS_OVER ? T_PLAY_AGAIN : T_PLAY_START), th->pad, a, 1) + 6;
     galpha(256);
-    if (best[mc.which]) {
+    if (bst) {
         for (p = TR(T_BEST); *p && n < 24; ) b[n++] = *p++;
-        b[n++] = ' '; num_str(b + n, (int32_t)best[mc.which]);
+        b[n++] = ' '; num_str(b + n, (int32_t)bst);
         gfit(120, y + 2 * a, 232, b, th->mute, a);
     }
     y = gfoot(238, TR(T_REC_BACK), th->mute, th->bg, ts(1, 2));   /* at the foot: HOME, and under it REC */
@@ -144,8 +252,9 @@ static void home_big_draw(uint32_t tm)
 static void mach_over(void)
 {
     mc.state = MS_OVER; mc.t = 0;
-    if ((uint32_t)mc.score > best[mc.which]) { best[mc.which] = (uint32_t)mc.score; save_dirty = 1; }
-    sfx(60, 0, 500, W_TRI, 3000, 5, 150); sfx(55, 180, 500, W_TRI, 3000, 5, 150); sfx(48, 360, 1200, W_TRI, 3000, 5, 150);
+    mz_nudge_clear();                            /* (the game's last touches on the tune go with it) */
+    mach_modes_over();                           /* (its score against the best of its mode; what a good PEBBLE game opens) */
+    if (!mc.unlocked) { sfx(60, 0, 500, W_TRI, 3000, 5, 150); sfx(55, 180, 500, W_TRI, 3000, 5, 150); sfx(48, 360, 1200, W_TRI, 3000, 5, 150); }   /* (the game that opened ROCK and CRYSTAL ends on their chime instead) */
     /* the tickets: JUICE WORKS one for every 25 points, NIGHT BLOOM one for every 8, and one for having played */
     if (mc.which == MACH_MM) {                   /* a loaded machine: its best is kept with its slot, its tickets as its header says */
         const mm_head_t *h = mb.h[mb.cur];
@@ -171,15 +280,12 @@ static void mach_over(void)
 #define GH_HW 116                                /* half the road's width at the line */
 #define GH_KB 208                                /* the top of the keyboard drawn at the foot */
 #define GH_PERFECT 9                             /* ticks either side: PERFECT (MYSTIC RUN's own figure) */
-enum { GH_PEBBLE, GH_ROCK, GH_CRYSTAL };
 /* how close a key must be to its note (ticks either side, 96 a beat): wide in PEBBLE, kind in ROCK. A note caught early
  * still sounds on its beat (the game waits for it); only PERFECT is celebrated */
 static const uint8_t GH_LANES[3] = {4, 8, 16}, GH_GROUP[3] = {4, 2, 1}, GH_WIN[3] = {40, 30, 22}, GH_HEART[3] = {0, 8, 16};
-static const char *const GH_MODE[3] = {"PEBBLE", "ROCK", "CRYSTAL"};
 static const col_t GH_ZONE[4] = {AC_RGB(255, 214, 40), AC_RGB(255, 255, 255), AC_RGB(40, 224, 96), AC_RGB(48, 112, 255)};
 static uint16_t gh_best[JUKE_N][3];              /* (kept in the save) the best of each song in each mode */
 static uint8_t gh_gem[JUKE_N];                   /* its crystals, two bits a mode */
-static uint8_t gh_flags, gh_mode;                /* bit 0: ROCK and CRYSTAL are open; the mode last chosen */
 static uint8_t gh_st[MUS_CHART_MAX];             /* each note of the song: 0 to come, 1 PERFECT, 2 GOOD, 3 missed */
 static struct {
     uint32_t t0, track;                          /* the tick of the song's step 0; the tune */
@@ -197,7 +303,6 @@ static struct {
 } gh;
 
 static void gh_demo_stop(void) { mus_demo = 0; mus_solo = 0; gh.demo_track = 255; }
-static int gh_open(void) { return gh_flags & 1u ? 3 : 1; }   /* how many modes can be chosen */
 static int gh_gems_of(int t, int m) { return gh_gem[t % JUKE_N] >> (m * 2) & 3; }
 static int32_t gh_crystals(void)                 /* crystals earned over every song and mode (of 54) */
 {
@@ -282,11 +387,6 @@ static void gh_gems(int32_t cx, int32_t y, int32_t s, int n, col_t c)
 {
     int k;
     for (k = 0; k < 3; k++) gh_gem_draw(cx + (k - 1) * (s * 2 + 4), y, s, c, k < n);
-}
-static void gh_lock(int32_t x, int32_t y, col_t c)   /* a padlock, 7 x 9, its top left at (x, y) */
-{
-    garc(x + 3, y + 3, 2, 3, 32768, 65536, c, 0);
-    grect(x, y + 4, 7, 5, c);
 }
 /* CRYSTAL ROAD's songs go slowest first: OPAL TIDE, SPORE DRIFT, ... ROLL ON (YOUR SONG where its tempo puts it) */
 static uint32_t gh_bpm(uint32_t t) { t %= JUKE_N; return t ? SONGS[t].bpm : take_bpm; }
@@ -888,25 +988,42 @@ static void gh_scores_draw(int32_t y0)
  * glass is served; held while a key under another tap is pressed, the glass moves there. Tickets hang between the
  * taps: each shows the drink to make, layer by layer, in a glass the very size and shape of the ones under the taps.
  * The first two drinks of more than one juice wait twice as long. Juice on the floor, a glass run over, a wrong drink
- * or a ticket left too long costs a drop of the five. */
+ * or a ticket left too long costs a drop of the five.
+ *
+ * The modes (mc.mode; PEBBLE is the game above, untouched): ROCK four drops, CRYSTAL three; drinks of two and three
+ * juices from the first order; less patience, orders sooner, a fill must be nearer its mark (JW_TOL); a ticket may
+ * ask for its drink twice (CRYSTAL: three times), "x2" on it; CRYSTAL also asks for half parts, between two marks.
+ * A drink pays twice as much in ROCK, three times in CRYSTAL.
+ *
+ * The music (docs/MACHINE-MUSIC.md): each juice is a part of the jukebox's tune (JW_NUDGE: bass, arpeggio, drums,
+ * lead). Its tank swells as its part sounds and each of its notes is a bubble rising under its tap, as high as the
+ * note is; an open tap leans on its part (a trickle a little, a pour or a gush fully). A drink served sparkles, a
+ * PERFECT one opens the tune; SELECT stirs (opens it too), ARP shakes the bar, SEQ held hushes the drums. With no
+ * jukebox tune to watch the four tanks take the clock's beats in turn. */
 #define JW_NTK 3
+#define JW_NB 12                                 /* bubbles of the tune on the wall at once */
 #define JW_UPX 6                                 /* px to a part, on a glass and on a ticket alike */
 #define JW_CAP 6                                 /* parts a glass holds */
 #define JW_FLOOR 204
 #define JW_X(k) (30 + (k) * 60)
 static const col_t JW_COL[4] = {AC_RGB(255, 60, 172),   /* the first juice a bright pink */
                                  AC_RGB(255, 255, 255), AC_RGB(40, 224, 96), AC_RGB(48, 112, 255)};
-#define JW_TOL 184                               /* how far off a mark still serves (Q8 parts): nearly three quarters of one */
+static const uint8_t JW_TOL[3] = {184, 136, 96};   /* how far off a mark still serves (Q8 parts): PEBBLE nearly three quarters of one, CRYSTAL three eighths */
+static const uint8_t JW_NUDGE[4] = {MZN_BASS, MZN_ARP, MZN_DRUMS, MZN_LEAD};   /* the part each juice is */
+static const uint8_t JW_LEAN[4] = {0, 96, 176, 255};   /* how far an open tap leans on its part: a trickle under MZ_MORE */
 static const uint16_t JW_RATE[4] = {0, 150, 330, 700};   /* parts (Q8) a second, by how far the tap is open */
 typedef struct { uint8_t n, c[3]; int32_t v[3]; } jw_glass_t;   /* layers from the bottom: colour, parts (Q8) */
 static struct {
     uint8_t valve[4], has[4], used[4];
     jw_glass_t g[4], out;
     int32_t puddle[4], splash[4], out_t, out_x, out_ok;
-    struct { uint8_t on, n, c[3], u[3]; int32_t t, life; } tk[JW_NTK];
+    struct { uint8_t on, n, c[3], u[3], x; int32_t t, life; } tk[JW_NTK];   /* u: half parts; x: glasses of it still wanted */
     int32_t spawn_t, served, multi;              /* multi: drinks of two juices or more asked for so far */
     int32_t hs, ht, knobbed;                     /* the first drink's hints: which is due (0 a key, 1 a knob, 2 serve, 3 none), ms waited; a knob turned yet */
     uint32_t prev_keys, seed, nseed;
+    struct { uint32_t w; uint8_t col, h, r; } bub[JW_NB];   /* the tune's bubbles: the tick << 8 it began, whose juice, how high it goes, its size (0x80: a ring) */
+    uint32_t seen[6], beat_seen, nb;             /* each part's last stamp; the last beat seen (no tune); bubbles made */
+    int32_t shake;                               /* ARP: the bar shaken, ms left */
 } jw;
 static int jw_zone(int key) { return KEY_ZONE[key]; }
 static int32_t jw_total(const jw_glass_t *g) { return (g->n > 0 ? g->v[0] : 0) + (g->n > 1 ? g->v[1] : 0) + (g->n > 2 ? g->v[2] : 0); }
@@ -919,20 +1036,34 @@ static void jw_hurt(int k)                       /* a drop lost; k: the bay it h
 }
 static void jw_ticket(void)
 {
-    uint32_t i, r, k;
+    uint32_t i, r, k, m = mc.mode, tot = 0;
     for (i = 0; i < JW_NTK; i++) if (!jw.tk[i].on) break;
     if (i == JW_NTK) return;
     r = ihash(jw.seed + jw.nseed * 7u); jw.nseed++;
     jw.tk[i].n = (uint8_t)(jw.served >= 12 && (r & 7u) < 2u ? 3 : jw.served >= 3 && (r & 7u) < 5u ? 2 : 1);
+    if (m) jw.tk[i].n = (uint8_t)((m == 2 || jw.served >= 4) && (r & 7u) < 3u ? 3 : (r & 7u) < 5u + m ? 2 : 1);   /* (mixed from the first) */
     for (k = 0; k < jw.tk[i].n; k++) {
         uint32_t c = ihash(r + k * 31u) % 4u, u;
         if (k && c == jw.tk[i].c[k - 1]) c = (c + 1u + ihash(r + k * 5u) % 3u) % 4u;   /* a layer is never its neighbour's colour */
         u = 1u + ihash(r + k * 13u + 3u) % (jw.tk[i].n == 1 ? 4u : jw.tk[i].n == 2 ? 3u : 2u);
-        jw.tk[i].c[k] = (uint8_t)c; jw.tk[i].u[k] = (uint8_t)u;
+        jw.tk[i].c[k] = (uint8_t)c; jw.tk[i].u[k] = (uint8_t)(u * 2u); tot += u * 2u;
     }
     jw.tk[i].life = imax(20000, 42000 - jw.served * 1100) + (jw.tk[i].n - 1) * 9000;
-    if (jw.tk[i].n > 1 && jw.multi++ < 2) jw.tk[i].life *= 2;   /* the first two mixed drinks: twice the time */
+    jw.tk[i].x = 1;
+    if (!m) { if (jw.tk[i].n > 1 && jw.multi++ < 2) jw.tk[i].life *= 2; }   /* the first two mixed drinks: twice the time */
+    else {                                       /* ROCK three quarters of the patience, CRYSTAL five eighths */
+        jw.tk[i].life = jw.tk[i].life * (m == 1 ? 6 : 5) / 8;
+        if (jw.tk[i].n < 3 && (r >> 8 & 3u) < m) {   /* the same drink twice (ROCK one order in four, CRYSTAL one in two; a single juice there: maybe three times) */
+            jw.tk[i].x = (uint8_t)(2u + (m == 2 && jw.tk[i].n == 1 && (r >> 10 & 1u)));
+            jw.tk[i].life += (jw.tk[i].x - 1) * jw.tk[i].life / 2;
+        }
+        if (m == 2 && (r >> 11 & 1u) && tot < 2u * JW_CAP) jw.tk[i].u[(r >> 12) % jw.tk[i].n]++;   /* CRYSTAL: half a part more, between two marks */
+    }
     jw.tk[i].t = jw.tk[i].life; jw.tk[i].on = 1;
+#ifdef DINGHY_HOST
+    printf("%6u ms  juice: order %u: %u juices, %u.%u.%u of %u.%u.%u half parts, x%u, waits %d ms\n", fm1_ms, (unsigned)jw.nseed, jw.tk[i].n, jw.tk[i].c[0], jw.tk[i].n > 1 ? jw.tk[i].c[1] : 0, jw.tk[i].n > 2 ? jw.tk[i].c[2] : 0,
+           jw.tk[i].u[0], jw.tk[i].n > 1 ? jw.tk[i].u[1] : 0, jw.tk[i].n > 2 ? jw.tk[i].u[2] : 0, jw.tk[i].x, (int)jw.tk[i].life);
+#endif
     sfx(79, 0, 120, W_SQUARE, 1400, 2, 120); sfx(86, 90, 200, W_SQUARE, 1400, 2, 120);   /* a bell: an order */
 }
 static void jw_serve(int z)
@@ -947,15 +1078,24 @@ static void jw_serve(int z)
         if (!jw.tk[i].on || jw.tk[i].n != g->n) continue;
         for (k = 0; k < g->n; k++) {
             if (jw.tk[i].c[k] != g->c[k]) break;
-            e = imax(e, iabs(g->v[k] - Q8(jw.tk[i].u[k])));
+            e = imax(e, iabs(g->v[k] - ((int32_t)jw.tk[i].u[k] << 7)));
         }
-        if (k == g->n && e <= JW_TOL && e < best_e) { best_e = e; best_i = i; }
+        if (k == g->n && e <= JW_TOL[mc.mode] && e < best_e) { best_e = e; best_i = i; }
     }
+#ifdef DINGHY_HOST
+    if (best_i < 0) printf("%6u ms  juice: a glass of %d half parts nobody asked for\n", fm1_ms, (int)(jw_total(g) >> 7));
+#endif
     if (best_i < 0) { jw_hurt(z); return; }      /* nobody asked for that */
     mc.combo++; jw.served++; jw.out_ok = 1;
-    mc.score += 10 * g->n + (best_e < 64 ? 10 : 0) + jw.tk[best_i].t * 10 / jw.tk[best_i].life + imin(mc.combo, 10);
+    mc.score += (10 * g->n + (best_e < 64 ? 10 : 0) + jw.tk[best_i].t * 10 / jw.tk[best_i].life + imin(mc.combo, 10)) * (1 + mc.mode);
     mach_msg(best_e < 64 ? T_PERFECT : T_GOOD);
-    jw.tk[best_i].on = 0;
+#ifdef DINGHY_HOST
+    printf("%6u ms  juice: served (off by %d), %d points\n", fm1_ms, (int)best_e, (int)mc.score);
+#endif
+    if (--jw.tk[best_i].x) jw.tk[best_i].t = imin(jw.tk[best_i].life, jw.tk[best_i].t + jw.tk[best_i].life / 3);   /* (wanted again: a little more patience) */
+    else jw.tk[best_i].on = 0;
+    mz_nudge(MZN_SPARK, 80 + 20 * imin(mc.combo, 5));   /* the tune: a sparkle; a PERFECT one opens it up */
+    if (best_e < 64) mz_nudge(MZN_OPEN, 160);
     for (k = 0; k < g->n; k++) sfx(72 + SC_PEN[(g->c[k] + k) % 5], (uint32_t)k * 90u, 500, W_SINE, 2600, 3, 170);
     snd_chime(best_e < 64);
 }
@@ -971,6 +1111,21 @@ static int jw_hint_bay(void)
     for (k = 0; k < 4; k++) if (jw.has[k]) return k;   /* the bay with the glass: its knob, its keys */
     return -1;
 }
+/* a game of JUICE WORKS begins (mach_start, which has set the score, the state and mc.mode; mc.lives is set here) */
+static void juice_start(void)
+{
+    uint32_t i, now = tr_now_q8() >> 8;
+    for (i = 0; i < sizeof jw; i++) ((uint8_t *)&jw)[i] = 0;
+#ifdef AC_TEST_JMODE                             /* (tests, JMODE=1|2: the game in ROCK or CRYSTAL whatever is open) */
+    mc.mode = AC_TEST_JMODE;
+#endif
+    mc.lives = 5 - mc.mode; jw.seed = now * 31u + 7u; jw.spawn_t = 1800; jw.prev_keys = in.keys;   /* (the first order once ORDER UP! goes) */
+#ifdef AC_TEST_CATCH
+    jw.seed = 1;
+#endif
+}
+/* every frame its start card or the card after a game is up (not while the tickets come out): nothing yet */
+static void juice_card(int32_t dt) { (void)dt; }
 static void juice_tick(int32_t dt)
 {
     uint32_t down = in.kdown, up = jw.prev_keys & ~in.keys, zheld = 0;
@@ -979,6 +1134,13 @@ static void juice_tick(int32_t dt)
     for (k = 0; k < 4; k++) if (in.enc[ENC_KNOB1 + k]) jw.knobbed = 1;
     if (jw.hs == 0 && down) { jw.hs = 1; jw.ht = 0; }
     if (jw.hs == 1 && jw.knobbed) { jw.hs = 2; jw.ht = 0; }
+    /* the hands on the tune besides the taps: SELECT stirs (the tune opens), ARP shakes the bar (the arpeggio answers,
+       glints), SEQ held hushes the drums (and for half a bar after) */
+    if (in.enc[ENC_SELECT]) mz_nudge(MZN_OPEN, 48 * iabs(in.enc[ENC_SELECT]));
+    if (BDOWN(BTN_ARP)) { jw.shake = 500; mz_nudge(MZN_ARP, 150); mz_nudge(MZN_SPARK, 70); sfx(96, 0, 60, W_NOISE, 500, 1, 60); }
+    if (BHELD(BTN_SEQ) && mz_level(MZN_HUSH) < 48) mz_nudge(MZN_HUSH, 24);
+    if (jw.shake > 0) jw.shake -= dt;
+    led_breathe_want |= 1u << BTN_ARP | 1u << BTN_SEQ;
     for (k = 0; k < 4; k++) {                    /* the taps */
         int32_t d = in.enc[ENC_KNOB1 + k];
         if (d) {
@@ -1012,6 +1174,7 @@ static void juice_tick(int32_t dt)
         int32_t add = (int32_t)JW_RATE[jw.valve[k]] * dt / 1000;
         if (jw.splash[k] > 0) jw.splash[k] -= dt;
         if (!add) { jw.puddle[k] = imax(0, jw.puddle[k] - dt / 8); continue; }
+        if (mz_level(JW_NUDGE[k]) < JW_LEAN[jw.valve[k]]) mz_nudge(JW_NUDGE[k], 16);   /* an open tap leans on its part of the tune */
         if (jw.has[k]) {
             jw_glass_t *g = &jw.g[k];
             int32_t was = jw_total(g), now;
@@ -1035,7 +1198,7 @@ static void juice_tick(int32_t dt)
             if (jw.tk[i].t <= 0) { jw.tk[i].on = 0; jw_hurt(-1); if (mc.state != MS_PLAY) return; }
         }
     jw.spawn_t -= dt;
-    if (jw.spawn_t <= 0) { jw_ticket(); jw.spawn_t = imax(3800, 8500 - jw.served * 260); }
+    if (jw.spawn_t <= 0) { jw_ticket(); jw.spawn_t = imax(3800 - mc.mode * 500, 8500 - mc.mode * 1250 - jw.served * 260); }
     if (jw.out_t > 0) jw.out_t -= dt;
     for (k = 0; k < AC_NKEY; k++) {              /* the keys under a glass are lit, the rest glow */
         if (jw.has[jw_zone(k)]) led_key_want |= 1u << k; else led_key_dim_want |= 1u << k;
@@ -1071,29 +1234,80 @@ static void juice_sides(uint32_t tm)
     for (x = AC_W + 23; x < vx1() + 4; x += 48) { grect(x - 1, 13, 3, 7, th->rim); grect(x, 0, 1, 13, th->mute); }
 }
 #endif
+/* a tank's part of the tune as it sounds, 0..256 (the drums: kick, snare and a little of the hat); with no jukebox
+ * tune to watch, the four tanks take the clock's beats in turn */
+static int32_t jw_env(int k)
+{
+    if (!mz_live()) return ((tr_now_q8() / (TICKS_BEAT << 8)) & 3u) == (uint32_t)k ? mz_beat(64) : 0;
+    if (k == 2) return imax(mz_env(MZ_KICK, 48), imax(mz_env(MZ_SNARE, 48), mz_env(MZ_HAT, 24) / 3));
+    return mz_env(k == 0 ? MZ_BASS : k == 1 ? MZ_ARP : MZ_LEAD, 48);
+}
+static void jw_bub(uint32_t w, int col, int32_t h, int r)
+{
+    jw.bub[jw.nb % JW_NB].w = w & ~255u; jw.bub[jw.nb % JW_NB].col = (uint8_t)col; jw.bub[jw.nb % JW_NB].h = (uint8_t)imin(h, 255); jw.bub[jw.nb % JW_NB].r = (uint8_t)r;
+    jw.nb++;
+}
+/* the tune on the wall: each note a bubble under its juice's tap, rising as high as the note is (the lead's: a ring
+ * that widens); the wall's own slow bubbles and the floor take the chord's colour and breathe on the beat */
+static void jw_tune_draw(uint32_t tm)
+{
+    static const uint8_t COL[6] = {2, 2, 2, 0, 1, 3}, DRUM[3][2] = {{40, 5}, {120, 4}, {230, 2}};   /* kick low and big, snare, hat high and tiny */
+    uint32_t now = tr_now_q8(), p = mz_pos(), ch = MZ_CHORD(p), bt = now / (TICKS_BEAT << 8);
+    int32_t k, beat = mz_beat(48), sp = mz_level(MZN_SPARK), op = mz_level(MZN_OPEN);
+    if (p) {
+        for (k = 0; k < 6; k++)
+            if (mz_new(k, &jw.seen[k])) jw_bub(jw.seen[k], COL[k], k < 3 ? DRUM[k][0] : mz_height(k), k < 3 ? DRUM[k][1] : k == MZ_LEAD ? 0x80 : k == MZ_BASS ? 6 : 3);
+    } else if (bt != jw.beat_seen) jw_bub(bt * (TICKS_BEAT << 8), (int)(bt & 3u), 60 + (int32_t)(ihash(bt) & 127u), 4);
+    jw.beat_seen = bt;
+    galpha(36 + op / 6 + beat / 16); grect(0, JW_FLOOR + 5, AC_W, AC_H - JW_FLOOR - 5, JW_COL[ch]); SIDE_RECT(JW_FLOOR + 5, AC_H - JW_FLOOR - 5, JW_COL[ch]);
+    for (k = 0; k < 10; k++) {                   /* the cellar wall: slow bubbles of the four juices */
+        int32_t q = (int32_t)((tm / 14u + (uint32_t)k * 97u) % 260u);
+        galpha(26 + beat / 16); gdisc(12 + (k * 53) % 220 + (tsin(tm, 9, k * 7000) >> 12), 250 - q, 3 + k % 4 + beat / 100, JW_COL[(k + ch) % 4]);
+    }
+    for (k = 0; k < JW_NB; k++) {
+        uint32_t a = now - jw.bub[k].w;
+        int32_t q, x, y, r = jw.bub[k].r;
+        if (!r || a >= 144u << 8) continue;      /* (a beat and a half each) */
+        q = (int32_t)(a / 144u);
+        x = JW_X(jw.bub[k].col) + (int32_t)(((jw.bub[k].w >> 8) * 5u + (uint32_t)r * 3u) % 15u) - 7;
+        y = JW_FLOOR - 6 - (30 + jw.bub[k].h * 100 / 256) * (65536 - (256 - q) * (256 - q)) / 65536;
+        galpha((256 - q) * 170 / 256);
+        if (r & 0x80) { gcirc(x, y, 2 + q * 7 / 256, JW_COL[3]); gcirc(x, y, 1 + q * 7 / 256, JW_COL[3]); }
+        else gdisc(x, y, r, JW_COL[jw.bub[k].col]);
+    }
+    for (k = 0; k < sp / 36; k++) {              /* MZN_SPARK: glints on the wall, others each sixteenth */
+        uint32_t h = ihash((uint32_t)k * 77u + now / (TICKS_STEP << 8));
+        int32_t x = 8 + (int32_t)(h % 224u), y = 66 + (int32_t)((h >> 8) % 130u);
+        galpha(90 + sp / 2); grect(x - 2, y, 5, 1, th->text); grect(x, y - 2, 1, 5, th->text);
+    }
+    galpha(256);
+}
 static void juice_draw(void)
 {
     uint32_t tm = (uint32_t)mc.t;
-    int32_t k, i;
+    int32_t k, i, slosh = imax(imax(mz_env(MZ_KICK, 48), mz_beat(48) / 2), jw.shake > 0 ? 256 : 0), hush = mz_level(MZN_HUSH), e = mz_live() ? mz_env(MZ_BASS, 96) : mz_beat(96);
     gclear(th->bg);
-    for (k = 0; k < 10; k++) {                   /* the cellar wall: slow bubbles of the four juices */
-        int32_t q = (int32_t)((tm / 14u + (uint32_t)k * 97u) % 260u);
-        galpha(26); gdisc(12 + (k * 53) % 220 + (tsin(tm, 9, k * 7000) >> 12), 250 - q, 3 + k % 4, JW_COL[k % 4]);
-    }
+    jw_tune_draw(tm);
+    ghl(0, 240, 16, th->rim);                    /* the main pipe the four tanks hang from; each bass note a gulp along it */
+    if (e) { galpha(e); grect((256 - e) * 236 / 256, 14, 9, 5, JW_COL[0]); galpha(256); }
+    /* what the hands are doing to the tune, between the drops and the score: open (a ring), a hush (a rest), a sparkle */
+    if ((i = mz_level(MZN_OPEN)) > 0) { galpha(i); gcirc(112, 8, 4, th->text); gcirc(112, 8, 2, th->text); }
+    if (hush) { galpha(imin(256, hush * 5)); grect(123, 6, 11, 4, th->text); ghl(121, 136, 12, th->text); }
+    if ((i = mz_level(MZN_SPARK)) > 0) { galpha(i); grect(142, 8, 9, 1, th->text); grect(146, 4, 1, 9, th->text); grect(144, 6, 5, 5, th->pad); }
     galpha(256);
-    ghl(0, 240, 16, th->rim);                    /* the main pipe the four tanks hang from */
 #if AC_MX
     juice_sides(tm);
 #endif
     for (k = 0; k < 4; k++) {
-        int32_t x = JW_X(k), v = jw.valve[k], top = JW_FLOOR;
+        int32_t x = JW_X(k), v = jw.valve[k], top = JW_FLOOR, pe = jw_env(k), lv = mz_level(JW_NUDGE[k]);
         col_t c = JW_COL[k];
         char nm[2] = {(char)('1' + k), 0};
         grect(x - 1, 16, 3, 6, th->rim);
-        galpha(70 + (tsin(tm, 18, k * 15000) >> 9)); gdisc(x, 36, 24, c);          /* its glow */
+        galpha((70 + (tsin(tm, 18, k * 15000) >> 9)) * (256 - hush / 2) / 256 + pe / 4); gdisc(x, 36, 24 + pe / 64, c);   /* its glow, with its part of the tune */
+        if (lv) { galpha(lv); garc(x, 39, 26, 23, 32768, 65536, c, lv >= (int32_t)MZ_MORE); }   /* leaned on: a halo over it, thick from MZ_MORE */
         galpha(256);
-        gellf(x, 40, 21, 18, th->bg, 1); grect(x - 21, 40, 43, 9, th->bg);         /* the tank: a cap of glass, juice in it */
-        galpha(190); gellf(x, 40, 19, 15, c, 1); grect(x - 19, 40, 39, 7, c); galpha(256);
+        gellf(x, 40, 21, 18, th->bg, 1); grect(x - 21, 40, 43, 9, th->bg);         /* the tank: a cap of glass, juice in it, lifted as its part sounds */
+        galpha(190); gellf(x, 40, 19, 12 + pe * 3 / 256, c, 1); grect(x - 19, 40, 39, 7, c); galpha(256);
         garc(x, 40, 21, 18, 32768, 65536, th->text, 0); gline(x - 21, 40, x - 21, 48, th->text); gline(x + 21, 40, x + 21, 48, th->text); ghl(x - 21, x + 22, 48, th->text);
         gtextc(x + 1, 33, nm, th->bg, 2);
         grect(x - 3, 49, 7, 11, th->panel); gbox(x - 3, 49, 7, 11, th->text);      /* the tap, and how far it is open */
@@ -1110,8 +1324,14 @@ static void juice_draw(void)
             galpha(150); gdisc(x, top, 3 + v + (int32_t)((tm / 60u) & 1u), c); galpha(256);
         }
         if (jw.puddle[k] > 0) { galpha(200); gellf(x, JW_FLOOR, 4 + jw.puddle[k] / 22, 2, c, 1); galpha(256); }
-        if (jw.has[k]) jw_glass_draw(x, JW_FLOOR, 13, &jw.g[k], th->text);
-        else { galpha(70); gbox(x - 13, JW_FLOOR - 4, 27, 4, th->mute); galpha(256); }   /* where a glass goes */
+        if (jw.has[k]) {
+            jw_glass_draw(x, JW_FLOOR, 13, &jw.g[k], th->text);
+            if (jw.g[k].n && top < JW_FLOOR - 3 && slosh > 60) {   /* the kick (or a shake): the juice slops to one side, the other each beat */
+                i = (int32_t)((tr_now_q8() / (TICKS_BEAT << 8) + (uint32_t)k) & 1u);
+                grect(x - 12 + i * 13, top - 1 - slosh / 128, 12, 1 + slosh / 128, JW_COL[jw.g[k].c[jw.g[k].n - 1]]);
+                grect(x + 1 - i * 13, top, 12, 1 + slosh / 128, th->bg);
+            }
+        } else { galpha(70); gbox(x - 13, JW_FLOOR - 4, 27, 4, th->mute); galpha(256); }   /* where a glass goes */
         if (jw.splash[k] > 0)
             for (i = 0; i < 7; i++) {
                 int32_t a = 34000 + i * 4700, r = (500 - jw.splash[k]) * 30 / 500 + 4;
@@ -1131,12 +1351,13 @@ static void juice_draw(void)
             x -= (x + 20) * (256 - f) / 256 * (256 - f) / 256;   /* (a new order comes along the pipe from the left) */
             jw_glass_t g;
             g.n = jw.tk[i].n;
-            for (k = 0; k < g.n; k++) { g.c[k] = jw.tk[i].c[k]; g.v[k] = Q8(jw.tk[i].u[k]); }
+            for (k = 0; k < g.n; k++) { g.c[k] = jw.tk[i].c[k]; g.v[k] = (int32_t)jw.tk[i].u[k] << 7; }
             if (left < 64 && (tm / 160u) & 1u) galpha(120);
             gline(x, 16, x + sway, 74, th->mute);   /* (the glass on it is the one under the taps: same width, same marks) */
             grect(x - 17 + sway, 74, 35, 66, th->panel); gbox(x - 17 + sway, 74, 35, 66, left < 64 ? th->caps[0] : th->text);
             grect(x - 15 + sway, 77, 31 * left / 256, 3, left < 64 ? th->caps[0] : left < 128 ? GH_ZONE[0] : JW_COL[2]);
             jw_glass_draw(x + sway, 135, 13, &g, th->text);
+            if (jw.tk[i].x > 1) { char xs[3] = {'x', (char)('0' + jw.tk[i].x), 0}; gtextc(x + sway + 1, 84, xs, th->pad, 1); }   /* (wanted more than once) */
             galpha(256);
         }
     if (jw.out_t > 0) {                          /* a glass on its way out: up and off if it was right, dropped if not */
@@ -1181,7 +1402,18 @@ static const uint8_t NB_R[4] = {26, 42, 58, 74};   /* drawn in from the frame: t
  * below), and KNOB 2 only for whoever has caught fifty */
 static const uint8_t NB_ENC[4] = {ENC_KNOB1, ENC_SELECT, ENC_ALGORITHM, ENC_KNOB2};
 static const char *const NB_KNOB[4] = {"KNOB 1", "SELECT\nKNOB", "ALGORITHM\nKNOB", "KNOB 2"};
-static const uint8_t NB_JOIN[4] = {0, 6, 28, 58};   /* spores caught before each ring joins (room to learn each knob) */
+/* (the modes, docs/MACHINE-MUSIC.md, "NIGHT BLOOM and the music") PEBBLE is the game as it always was. ROCK: the rings join sooner, a spore is
+ * six beats on its way instead of seven, the petals are a little narrower, the pace quickens sooner, and a wind turns
+ * every petal slowly, each ring's its own way (a click of its knob every two beats): none can be set and left. CRYSTAL:
+ * all of that again (five beats, a click of wind every beat and a bit), and one spore in three comes in another ring's
+ * colour, a white diamond round it, and only shows its own colour as it nears the rings. A catch is worth two and
+ * three times PEBBLE's */
+static const uint8_t NB_JOIN[3][4] = {{0, 6, 28, 58}, {0, 4, 14, 30}, {0, 3, 9, 20}};   /* spores caught before each ring joins (PEBBLE: room to learn each knob) */
+static const uint16_t NB_FLY[3] = {672, 576, 480}, NB_ARCM[3] = {7000, 6200, 5400};   /* ticks on its way in; a petal's half width */
+static const uint8_t NB_HARD[3] = {90, 60, 40}, NB_WIND[3] = {0, 14, 22};   /* caught before every beat brings one; the wind, angle units a tick */
+/* each ring is a part of the jukebox's tune: its circle glows as the part sounds, and its knob, turned, leans on that
+ * part (the bass, the drums, the arpeggio, the lead) */
+static const uint8_t NB_PART[4] = {MZ_BASS, MZ_HAT, MZ_ARP, MZ_LEAD}, NB_NUDGE[4] = {MZN_BASS, MZN_DRUMS, MZN_ARP, MZN_LEAD};
 static const col_t NB_COL[4] = {AC_RGB(255, 214, 40), AC_RGB(255, 255, 255), AC_RGB(40, 224, 96), AC_RGB(48, 112, 255)};
 /* where each knob's arrow points from (the FM-1's knobs are off the screen that way): its tip, its direction (angle
  * units), the middle of its words */
@@ -1189,11 +1421,27 @@ static const int16_t NB_TAG[4][5] = {{226, 28, -8192, 172, 46}, {14, 28, -24576,
 #define NB_TAG_MS 4200                           /* how long a joining knob's arrow stays */
 static struct {
     int32_t ang[4], hit[4];
-    struct { uint32_t born; int16_t a, curl; uint8_t c, on, past, lead; } sp[NB_MAX];   /* lead: the first of a new ring's colour */
+    struct { uint32_t born; int16_t a, curl; uint8_t c, on, past, lead; } sp[NB_MAX];   /* lead: bit 0 the first of a new ring's
+                                                    colour; bit 1 (CRYSTAL) in disguise, as the ring in bits 4-5 */
     struct { int16_t x, y; uint8_t c; } fl[48];
     uint32_t nfl, last_beat, t0;
     int32_t rings, caught, ring_t;
+    uint32_t wind_at, seen;                      /* the tick the wind last blew to; the lead's stamp (or the beat) last seen */
+    struct { uint8_t x, y; uint16_t born; } ff[8];   /* fireflies: one for each note of the lead, as high as the note (y 0: none) */
+    uint8_t nff;
 } nb;
+#ifdef AC_TEST_BDEAF                             /* (tests, BDEAF=1: drawn as with another player's song on, the beat alone) */
+#define NB_LIVE() 0
+#else
+#define NB_LIVE() mz_live()
+#endif
+/* how much ring k's part of the tune sounds now, 0..256 (the drums' ring: hat or snare). No jukebox tune (another
+ * player's song): the beat alone, going out through the rings, one a beat */
+static int32_t nb_part(int k)
+{
+    if (!NB_LIVE()) return ((tr_now_q8() >> 8) / 96u & 3u) == (uint32_t)k ? mz_beat(72) : 0;
+    return imax(mz_env(NB_PART[k], 48), k == 1 ? mz_env(MZ_SNARE, 48) : 0);
+}
 /* an arrow at (x, y) pointing along ang (bobbing toward where it points), and the words of knob k by it, centred on
  * (lx, ly), each line its own: for a new knob, here and in HOME's loop (ac_mtutor.h) */
 static void nb_tag(int32_t x, int32_t y, int32_t ang, int32_t lx, int32_t ly, int k, int32_t a, uint32_t tm, int32_t sc)
@@ -1236,6 +1484,13 @@ static void bloom_spawn(uint32_t now, uint32_t seed)
         if (!nb.sp[i].on) {
             nb.sp[i].on = 1; nb.sp[i].past = 0; nb.sp[i].lead = 0; nb.sp[i].born = now; nb.sp[i].c = (uint8_t)(ihash(seed) % (uint32_t)nb.rings);
             nb.sp[i].a = (int16_t)ihash(seed + 1u); nb.sp[i].curl = (int16_t)((int32_t)(ihash(seed + 2u) & 0x3FFFu) - 0x2000);
+            if (mc.mode == GH_CRYSTAL && nb.rings > 1 && ihash(seed + 3u) % 3u == 0u)   /* (CRYSTAL) in another ring's colour for now */
+            {
+                nb.sp[i].lead = (uint8_t)(2u | ((nb.sp[i].c + 1u + ihash(seed + 4u) % (uint32_t)(nb.rings - 1)) % (uint32_t)nb.rings) << 4);
+#ifdef DINGHY_HOST
+                printf("%6u ms  bloom: a spore of ring %d comes in ring %d's colour\n", fm1_ms, (int)nb.sp[i].c, (int)(nb.sp[i].lead >> 4));
+#endif
+            }
             return;
         }
 }
@@ -1262,19 +1517,42 @@ static void bloom_lead(uint32_t now, int c)
 #define NB_OUT 192
 static void bloom_pos(uint32_t i, uint32_t now, int32_t *rad, int32_t *ang)
 {
-    int32_t age = (int32_t)(now - nb.sp[i].born), ring = NB_R[nb.sp[i].c], q;
-    if (age <= NB_IN) { q = (NB_IN - age) * 256 / NB_IN; *rad = ring + (NB_FAR - ring) * (3 * q + q * q / 256) / 1024; }
-    else if (age <= NB_IN + NB_LINGER) *rad = ring - 3 * (age - NB_IN) / NB_LINGER;
-    else *rad = ring - 3 - (ring - 9) * imin(NB_OUT, age - NB_IN - NB_LINGER) / NB_OUT;
-    *ang = nb.sp[i].a + nb.sp[i].curl * age / NB_IN;
+    int32_t age = (int32_t)(now - nb.sp[i].born), ring = NB_R[nb.sp[i].c], q, fly = NB_FLY[mc.mode];   /* (PEBBLE: NB_IN) */
+    if (age <= fly) { q = (fly - age) * 256 / fly; *rad = ring + (NB_FAR - ring) * (3 * q + q * q / 256) / 1024; }
+    else if (age <= fly + NB_LINGER) *rad = ring - 3 * (age - fly) / NB_LINGER;
+    else *rad = ring - 3 - (ring - 9) * imin(NB_OUT, age - fly - NB_LINGER) / NB_OUT;
+    *ang = nb.sp[i].a + nb.sp[i].curl * age / fly;
 }
+/* a game of NIGHT BLOOM begins (mach_start, which has set the score, the state and mc.mode; mc.lives is set here) */
+static void bloom_start(void)
+{
+    uint32_t i, now = tr_now_q8() >> 8;
+    for (i = 0; i < sizeof nb; i++) ((uint8_t *)&nb)[i] = 0;
+#ifdef AC_TEST_BMODE                             /* (tests, BMODE=1|2: every game of NIGHT BLOOM is ROCK's or CRYSTAL's) */
+    mc.mode = AC_TEST_BMODE;
+#endif
+    mc.lives = 5; nb.t0 = (now / 96u) * 96u; nb.rings = 1; nb.ring_t = NB_TAG_MS;
+    for (i = 0; i < 4u; i++) nb.ang[i] = (int32_t)i * 16384 - 16384;
+}
+/* every frame its start card or the card after a game is up (not while the tickets come out): nothing yet */
+static void bloom_card(int32_t dt) { (void)dt; }
 static void bloom_tick(int32_t dt)
 {
     uint32_t now = (tr_now_q8() >> 8) - nb.t0, i, beat2;
-    int32_t k, hard = nb.caught >= 90;
-    if (in.kdown) snd_keys(in.kdown, 1);         /* the keys play along (in the tune's key); the knobs do the catching */
+    int32_t k, hard = nb.caught >= NB_HARD[mc.mode], fly = NB_FLY[mc.mode], wind = (int32_t)imin((int32_t)(now - nb.wind_at), 24) * NB_WIND[mc.mode];
+    /* the player's hands on the tune, all of it gentle and none of it needed to score: a key played, glints high in the
+     * tune's scale; SEQ, a hush (the drums rest a bar: the garden holds still); LFO held, a breeze (the tune opens into
+     * its echo); a knob turned leans on its ring's own part, a ring that has not joined yet too */
+    if (in.kdown) { snd_keys(in.kdown, 1); mz_nudge(MZN_SPARK, 70); }   /* the keys play along (in the tune's key); the knobs do the catching */
+    if (BDOWN(BTN_SEQ)) mz_nudge(MZN_HUSH, 128);
+    if (BHELD(BTN_LFO)) mz_nudge(MZN_OPEN, 40);
+    nb.wind_at = now;
     for (k = 0; k < 4; k++) {
-        if (k < nb.rings && in.enc[NB_ENC[k]]) nb.ang[k] += in.enc[NB_ENC[k]] * 2731;   /* a click of the knob: a twenty-fourth of a turn */
+        if (in.enc[NB_ENC[k]]) {
+            if (k < nb.rings) nb.ang[k] += in.enc[NB_ENC[k]] * 2731;   /* a click of the knob: a twenty-fourth of a turn */
+            mz_nudge(NB_NUDGE[k], 32 * iabs(in.enc[NB_ENC[k]]));
+        }
+        if (k < nb.rings) nb.ang[k] += k & 1 ? -wind : wind;   /* (ROCK, CRYSTAL) the wind */
         if (nb.hit[k] > 0) nb.hit[k] -= dt;
     }
     if (nb.ring_t > 0) nb.ring_t -= dt;
@@ -1289,8 +1567,8 @@ static void bloom_tick(int32_t dt)
         if (hard) go = !(beat2 & 1u) || r < (uint32_t)imin(36000, 4000 + (nb.caught - 90) * 600);
         else {
             static const uint16_t CAP[5] = {0, 0, 12000, 18000, 34000};
-            int32_t into = nb.caught - NB_JOIN[nb.rings - 1];   /* caught since this ring joined */
-            go = !(beat2 & 1u) || r < (uint32_t)imin(CAP[nb.rings], imax(0, into - 4) * 1500);
+            int32_t into = nb.caught - NB_JOIN[mc.mode][nb.rings - 1];   /* caught since this ring joined */
+            go = !(beat2 & 1u) || r < (uint32_t)imin(CAP[nb.rings], imax(0, into - 4) * 1500) * (2u + mc.mode) / 2u;   /* (ROCK half as many again between, CRYSTAL twice) */
         }
         if (go && (nb.rings == 1 || nb.ring_t < NB_TAG_MS - 2400)) bloom_spawn(beat2 * (hard ? 48u : 96u), beat2 * 11u + nb.t0);   /* (a breather while a new ring arrives) */
     }
@@ -1298,16 +1576,20 @@ static void bloom_tick(int32_t dt)
         int32_t age;
         if (!nb.sp[i].on) continue;
         age = (int32_t)(now - nb.sp[i].born);
-        if (!nb.sp[i].past && age >= NB_IN - NB_EARLY) {   /* it is at its ring: is the petal there? */
+        if (!nb.sp[i].past && age >= fly - NB_EARLY) {   /* it is at its ring: is the petal there? */
             int32_t rad, ang, d;
             bloom_pos(i, now, &rad, &ang);
             d = (int32_t)(int16_t)(uint16_t)(ang - nb.ang[nb.sp[i].c]);
 #ifdef AC_TEST_CATCH                             /* (tests) every spore is caught: the rings arriving one by one */
-            if (age >= NB_IN) { d = 0; nb.ang[nb.sp[i].c] = ang; }
+            if (age >= fly) { d = 0; nb.ang[nb.sp[i].c] = ang; }
 #endif
-            if (iabs(d) < NB_ARC) {
+            if (iabs(d) < (int32_t)NB_ARCM[mc.mode]) {
                 int32_t c = nb.sp[i].c;
-                nb.sp[i].on = 0; mc.combo++; mc.score += 1 + mc.combo / 5; nb.hit[c] = 220; nb.caught++;
+                nb.sp[i].on = 0; mc.combo++; mc.score += (1 + mc.combo / 5) * (1 + mc.mode); nb.hit[c] = 220; nb.caught++;
+                mz_nudge(NB_NUDGE[c], 64);       /* (the ring's own part answers a catch: half a bar of it) */
+#ifdef DINGHY_HOST
+                printf("%6u ms  bloom: caught %d on ring %d, score %d\n", fm1_ms, (int)nb.caught, (int)c, (int)mc.score);
+#endif
                 sfx_ex(60 + 12 * (c / 2) + SC_PEN[(c * 2 + ((uint32_t)ang >> 13)) % 5], 0, 700, c & 1 ? W_TRI : W_SINE, 3200, 4, 170, 0, (icos(ang) * 60) >> 14, 0);
                 if (nb.nfl < 48u) {              /* a flower opens where the garden has room */
                     uint32_t s = ihash(nb.nfl * 3u + nb.t0), e = nb.nfl % 4u;
@@ -1315,21 +1597,34 @@ static void bloom_tick(int32_t dt)
                     nb.fl[nb.nfl].y = (int16_t)(e == 0u ? 28 + (int32_t)(s & 7u) : e == 1u ? 222 + (int32_t)(s & 7u) : 40 + (int32_t)(s * 170u >> 16));
                     nb.fl[nb.nfl].c = (uint8_t)c; nb.nfl++;
                 }
-                if (nb.rings < 4 && nb.caught >= NB_JOIN[nb.rings]) {   /* enough caught: the next ring, and its knob, join in */
+                if (nb.rings < 4 && nb.caught >= NB_JOIN[mc.mode][nb.rings]) {   /* enough caught: the next ring, and its knob, join in */
                     nb.rings++; nb.ring_t = NB_TAG_MS; snd_chime(1);
+#ifdef DINGHY_HOST
+                    printf("%6u ms  bloom: ring %d joins at %d caught\n", fm1_ms, (int)nb.rings - 1, (int)nb.caught);
+#endif
                     bloom_lead(now, (int)nb.rings - 1);
                 }
                 continue;
             }
-            if (age > NB_IN + NB_LINGER) { nb.sp[i].past = 1; mc.combo = 0; }   /* gone by its ring: it will reach the flower */
+            if (age > fly + NB_LINGER) { nb.sp[i].past = 1; mc.combo = 0; }   /* gone by its ring: it will reach the flower */
         }
-        if (nb.sp[i].past && age >= NB_IN + NB_LINGER + NB_OUT) {       /* it reached the flower: a petal falls */
+        if (nb.sp[i].past && age >= fly + NB_LINGER + NB_OUT) {       /* it reached the flower: a petal falls */
             nb.sp[i].on = 0; mc.lives--; mc.flash = 300; mach_msg(T_MISS);
+#ifdef DINGHY_HOST
+            printf("%6u ms  bloom: a spore reached the flower, %d petals left\n", fm1_ms, (int)mc.lives);
+#endif
             sfx_ex(43, 0, 400, W_SAW, 3200, 2, 120, 0, 0, 65200);
-            if (mc.lives <= 0) { mach_over(); return; }
+            if (mc.lives <= 0) {
+#ifdef DINGHY_HOST
+                printf("%6u ms  bloom: over, KNOB 1's petal is %d from where it began\n", fm1_ms, (int)(nb.ang[0] + 16384));
+#endif
+                mach_over(); return;
+            }
         }
     }
     led_btn_want |= (now % 96u < 14u) ? 1u << BTN_PLAY : 0u;
+    led_btn_want |= (mz_level(MZN_HUSH) ? 1u << BTN_SEQ : 0u) | (mz_level(MZN_OPEN) ? 1u << BTN_LFO : 0u);   /* (lit while its touch lasts) */
+    led_breathe_want |= 1u << BTN_SEQ | 1u << BTN_LFO;   /* (the two buttons that touch the tune: "press me") */
     led_key_want |= in.keys;
 }
 /* NIGHT BLOOM's start card: the garden at night in all its colours (the game itself stays dark, so the spores stand
@@ -1381,7 +1676,7 @@ static void bloom_title_bg(uint32_t tm, int32_t beat)
     }
     for (k = 0; k < 4; k++) {                    /* the rings and their petals, turning slowly, each its own way */
         int32_t r = NB_R[k], pa = (int32_t)(tm * (uint32_t)(3 + k * 2)) * (k & 1 ? -1 : 1);
-        galpha(140); garc(cx, cy, r, r, 0, 65536, NB_COL[k], 1);
+        galpha(120 + nb_part(k) * 120 / 256); garc(cx, cy, r, r, 0, 65536, NB_COL[k], 1);   /* (each ring glows as its part of the tune sounds) */
         galpha(256);
         garc(cx, cy, r - 1, r - 1, pa - NB_ARC, pa + NB_ARC, NB_COL[k], 1);
         garc(cx, cy, r + 1, r + 1, pa - NB_ARC, pa + NB_ARC, NB_COL[k], 1);
@@ -1401,41 +1696,110 @@ static void bloom_title_bg(uint32_t tm, int32_t beat)
     gdisc(cx, cy, 4 + beat / 100, th->pad);
     galpha(256);
 }
+/* The garden and the music (docs/MACHINE-MUSIC.md, "NIGHT BLOOM and the music"): none of it is a rule of the game, all of it follows the transport
+ * and what the tune is heard to do, so it goes on while the game is held. A soft light in the sky for each chord; stars
+ * that glint with the hat; a firefly for each note of the lead, as high as the note; each ring's circle glowing with its
+ * own part; the garden's little flowers breathing with theirs and leaning with the bass; the flower in the middle on
+ * the beat and the bass. While the tune's drums rest (its own rest, or the player's hush) the beat's breathing holds
+ * still. With another player's song on (mz_live() 0) all of it runs on the beat alone. What the player's hands are
+ * doing to the tune shows too: a petal grows an outer layer while its knob leans on its part, the chord's light swells
+ * with the breeze, more stars glint as crosses with the keys' sparkle, a moon comes out over the hush. */
+static void bloom_music_sky(uint32_t tk, uint32_t pos, int32_t live)
+{
+    static const col_t GLOW[4] = {AC_RGB(255, 214, 40), AC_RGB(255, 80, 170), AC_RGB(40, 224, 96), AC_RGB(48, 112, 255)};
+    static const uint8_t GL[4][2] = {{36, 74}, {206, 70}, {40, 196}, {204, 190}};
+    uint32_t ch = live ? MZ_CHORD(pos) : tk / 384u & 3u, seed = live ? mz_stamp(MZ_HAT) >> 8 : tk / 96u, i;
+    int32_t open = mz_level(MZN_OPEN), spark = mz_level(MZN_SPARK), hush = mz_level(MZN_HUSH);
+    int32_t a = 10 + (live ? mz_env(MZ_PAD, 192) : mz_beat(96)) / 16 + open / 20, r = 46 + open / 6, e = live ? mz_env(MZ_HAT, 40) : mz_beat(48) / 2;
+    for (i = 0; i < 3u; i++) { galpha(a); gdisc(GL[ch][0], GL[ch][1], r * (3 - (int32_t)i) / 3, GLOW[ch]); }   /* the chord's light */
+    if (spark) e = imax(e, 60 + spark / 2);
+    for (i = 0; e > 0 && i < 4u + (uint32_t)spark / 24u; i++) {   /* the hat's stars (the keys' sparkle: more of them, as crosses) */
+        uint32_t h = ihash(seed * 7u + i);
+        int32_t x = 4 + (int32_t)(h % 232u), y = 4 + (int32_t)((h >> 8) % 232u);
+        galpha(e); gp(x, y, th->text);
+        if (spark) { galpha(e / 2); gp(x - 1, y, th->text); gp(x + 1, y, th->text); gp(x, y - 1, th->text); gp(x, y + 1, th->text); }
+    }
+    if (hush) {                                  /* the hush: a moon out, between the hearts and the score */
+        galpha(imin(256, hush * 3)); gdisc(120, 13, 7, th->pad); galpha(256); gdisc(123, 11, 6, th->bg);
+    }
+    galpha(256);
+}
+/* the lead's fireflies: a new one for each note heard (no tune: one a beat), across the screen as the bar goes, as
+ * high as the note; each rises a little and is gone in a beat and a half */
+static void bloom_fireflies(uint32_t tk, uint32_t pos, int32_t live)
+{
+    uint32_t w = live ? mz_stamp(MZ_LEAD) : tk / 96u, i;
+    if (w != nb.seen) {
+        nb.seen = w;
+        if (!live || mz_age(MZ_LEAD) < 96) {
+            uint32_t h = ihash(w), k = nb.nff++ & 7u;
+            nb.ff[k].x = (uint8_t)(live ? 10u + MZ_STEP(pos) * 14u + (h & 7u) : 20u + (tk / 96u & 3u) * 62u + (h & 15u));
+            nb.ff[k].y = (uint8_t)(214 - (live ? mz_height(MZ_LEAD) : (int32_t)(h >> 8 & 255u)) * 176 / 256);
+            nb.ff[k].born = (uint16_t)tk;
+        }
+    }
+    for (i = 0; i < 8u; i++) {
+        int32_t age = (int32_t)(uint16_t)(tk - nb.ff[i].born), x = nb.ff[i].x, y = nb.ff[i].y - age / 12;
+        if (!nb.ff[i].y) continue;
+        if (age >= 144) { nb.ff[i].y = 0; continue; }
+        galpha(256 - age * 256 / 144); gp(x, y, th->text);
+        galpha(220 - age * 220 / 144); gp(x - 1, y, HEXC(0xff50aa)); gp(x + 1, y, HEXC(0xff50aa)); gp(x, y - 1, HEXC(0xff50aa)); gp(x, y + 1, HEXC(0xff50aa));
+    }
+    galpha(256);
+}
 static void bloom_draw(void)
 {
-    uint32_t now = (tr_now_q8() >> 8) - nb.t0, i, tm = (uint32_t)mc.t;
-    int32_t cx = 120, cy = 126, k, beat = 256 - imin(256, (int32_t)(now % 96u) * 256 / 50);
+    uint32_t now = (tr_now_q8() >> 8) - nb.t0, i, tm = (uint32_t)mc.t, tk = tr_now_q8() >> 8, pos = mz_pos();
+    int32_t cx = 120, cy = 126, k, live = NB_LIVE(), beat = MZ_REST(pos) ? 0 : mz_beat(50), fly = NB_FLY[mc.mode], arc = NB_ARCM[mc.mode];
+    int32_t bass = live ? mz_env(MZ_BASS, 96) : 0, lean = ((mz_height(MZ_BASS) - 128) * bass) >> 13, part[4];
     if (mc.state == MS_TITLE) { bloom_title_bg((uint32_t)fm1_ms, 256 - imin(256, (int32_t)((tr_now_q8() >> 8) % 96u) * 256 / 50)); return; }
     sky_draw();
 #if AC_MX
     bloom_sides(tm, 0);
 #endif
-    for (i = 0; i < nb.nfl; i++) {               /* the garden so far: faint, flat little flowers (nothing like a spore's glow) */
+    bloom_music_sky(tk, pos, live);
+    for (k = 0; k < 4; k++) part[k] = nb_part(k);
+    for (i = 0; i < nb.nfl; i++) {               /* the garden so far: faint, flat little flowers (nothing like a spore's glow),
+                                                    each breathing with its ring's part of the tune, all leaning with the bass */
         col_t c = NB_COL[nb.fl[i].c];
-        int32_t x = nb.fl[i].x, y = nb.fl[i].y, s = 2 + ((tsin(tm, 20, (int32_t)i * 7000) + 16384) >> 14);
-        galpha(80);
-        gp(x - s, y, c); gp(x + s, y, c); gp(x, y - s, c); gp(x, y + s, c); gp(x, y, c);
+        int32_t e = part[nb.fl[i].c], x = nb.fl[i].x + lean, y = nb.fl[i].y, s = 2 + ((tsin(tm, 20, (int32_t)i * 7000) + 16384) >> 14) + e / 100;
+        galpha(80 + e / 3);
+        gp(x - s, y, c); gp(x + s, y, c); gp(x, y - s, c); gp(x, y + s, c); gp(nb.fl[i].x, y, c);
         galpha(256);
     }
-    for (k = 0; k < nb.rings; k++) {
+    bloom_fireflies(tk, pos, live);
+    for (k = 0; k < 4; k++) {
         col_t c = NB_COL[k];
+        int32_t lv = mz_level(NB_NUDGE[k]);      /* (the knob's lean on its part) */
         int32_t fresh = (k == nb.rings - 1 && nb.ring_t > 0) ? nb.ring_t : 0, on_ = nb.hit[k] > 0 || (fresh && (fresh / 150) % 2);
-        galpha(fresh ? 200 : 96); garc(cx, cy, NB_R[k], NB_R[k], 0, 65536, c, 1);
+        if (k >= nb.rings) {                     /* (a ring to come: only its ghost, while its knob leans on the tune) */
+            if (lv) { galpha(lv / 3); garc(cx, cy, NB_R[k], NB_R[k], 0, 65536, c, 1); galpha(256); }
+            continue;
+        }
+        galpha(fresh ? 200 : 96 + part[k] * 130 / 256); garc(cx, cy, NB_R[k], NB_R[k], 0, 65536, c, 1);
         TCH_AT(cx - NB_R[k] - 8, cy - NB_R[k] - 8, 2 * NB_R[k] + 16, 2 * NB_R[k] + 16, TCH_RING, TCHR(cx, cy, NB_R[k], NB_ENC[k], 24));   /* (touch: the ring dragged round, its petal with it) */
         galpha(256);
-        garc(cx, cy, NB_R[k] - 1, NB_R[k] - 1, nb.ang[k] - NB_ARC, nb.ang[k] + NB_ARC, on_ ? th->text : c, 1);
-        garc(cx, cy, NB_R[k] + 1, NB_R[k] + 1, nb.ang[k] - NB_ARC, nb.ang[k] + NB_ARC, on_ ? th->text : c, 1);
-        garc(cx, cy, NB_R[k] + 3, NB_R[k] + 3, nb.ang[k] - NB_ARC + 900, nb.ang[k] + NB_ARC - 900, c, 1);
+        garc(cx, cy, NB_R[k] - 1, NB_R[k] - 1, nb.ang[k] - arc, nb.ang[k] + arc, on_ ? th->text : c, 1);
+        garc(cx, cy, NB_R[k] + 1, NB_R[k] + 1, nb.ang[k] - arc, nb.ang[k] + arc, on_ ? th->text : c, 1);
+        garc(cx, cy, NB_R[k] + 3, NB_R[k] + 3, nb.ang[k] - arc + 900, nb.ang[k] + arc - 900, c, 1);
+        if (lv) {                                /* (its outer layer, while the lean lasts) */
+            galpha(imin(256, lv * 2));
+            garc(cx, cy, NB_R[k] + 5, NB_R[k] + 5, nb.ang[k] - arc + 1800, nb.ang[k] + arc - 1800, th->text, 1);
+            garc(cx, cy, NB_R[k] + 6, NB_R[k] + 6, nb.ang[k] - arc + 2600, nb.ang[k] + arc - 2600, c, 1);
+            galpha(256);
+        }
         if (nb.hit[k] > 0) { galpha(nb.hit[k]); gdisc(cx + ((NB_R[k] * icos(nb.ang[k])) >> 14), cy + ((NB_R[k] * isin(nb.ang[k])) >> 14), 9, c); galpha(256); }
     }
     for (i = 0; i < NB_MAX; i++) {
-        int32_t rad, ang, x, y;
+        int32_t rad, ang, x, y, age, mask;
         col_t c;
         if (!nb.sp[i].on) continue;
         bloom_pos(i, now, &rad, &ang);
-        c = NB_COL[nb.sp[i].c];
+        age = (int32_t)(now - nb.sp[i].born);
+        mask = (nb.sp[i].lead & 2u) && age < fly * 5 / 8;   /* (CRYSTAL) still in its disguise: its own colour five eighths of the way in */
+        c = NB_COL[mask ? nb.sp[i].lead >> 4 : nb.sp[i].c];
         x = cx + ((rad * icos(ang)) >> 14); y = cy + ((rad * isin(ang)) >> 14);
-        if (nb.sp[i].lead && !nb.sp[i].past) {   /* the new colour's first: a ring round it, pulsing, and a bigger glow */
+        if ((nb.sp[i].lead & 1u) && !nb.sp[i].past) {   /* the new colour's first: a ring round it, pulsing, and a bigger glow */
             int32_t p = ipulse(tm, 600);
             galpha(110 + p * 146 / 256); garc(x, y, 12 + p * 4 / 256, 12 + p * 4 / 256, 0, 65536, c, 1);
             galpha(60); gdisc(x, y, 10, c);
@@ -1443,16 +1807,24 @@ static void bloom_draw(void)
         galpha(nb.sp[i].past ? 50 : 130 + (tsin(tm, 50, (int32_t)i * 9000) >> 10)); gdisc(x, y, 7, c); galpha(256);
         gdisc(x, y, 3, nb.sp[i].past ? th->mute : c);
         if (!nb.sp[i].past) gp(x, y, th->text);
+        if (nb.sp[i].lead & 2u) {                /* a white diamond says "not what it seems"; as it shows its colour, a ring opens */
+            int32_t f = age - fly * 5 / 8;
+            if (mask) { gline(x - 10, y, x, y - 10, th->text); gline(x, y - 10, x + 10, y, th->text); gline(x + 10, y, x, y + 10, th->text); gline(x, y + 10, x - 10, y, th->text); }
+            else if (f < 40) { galpha(256 - f * 6); garc(x, y, 8 + f / 3, 8 + f / 3, 0, 65536, c, 1); galpha(256); }
+        }
     }
-    for (k = 0; k < 5; k++) {                    /* the flower: a petal for each life */
+    for (k = 0; k < 5; k++) {                    /* the flower: a petal for each life (out on the beat, and with the bass) */
         int32_t a = k * 13107 + (int32_t)(tm * 2u), on = k < mc.lives;
         galpha(on ? 256 : 50);
-        gdisc(cx + (((7 + beat / 64) * icos(a)) >> 14), cy + (((7 + beat / 64) * isin(a)) >> 14), 4, on ? th->caps[0] : th->mute);
+        gdisc(cx + (((7 + beat / 64 + bass / 100) * icos(a)) >> 14), cy + (((7 + beat / 64 + bass / 100) * isin(a)) >> 14), 4, on ? th->caps[0] : th->mute);
     }
     galpha(256); gdisc(cx, cy, 4 + beat / 100, th->pad);
     if (nb.ring_t > 0) {                         /* a new ring: an arrow to its knob, in the ring's own colour */
         const int16_t *t = NB_TAG[nb.rings - 1];
         nb_tag(t[0], t[1], t[2], t[3], t[4], (int)nb.rings - 1, imin(256, imin(nb.ring_t, NB_TAG_MS - nb.ring_t + 150) * 256 / 300), tm, 2);
+    }
+    if (mc.t < 9000) {                           /* the game's first seconds: what touches the tune, at the foot */
+        galpha(imin(256, imin(mc.t, 9000 - mc.t) / 3)); gfit(120, 229, 236, TR(T_BLOOM_TUNE), th->mute, 1); galpha(256);
     }
     if (mc.flash > 0 && mc.msg == T_MISS && mc.msg_t > 0) { galpha(mc.flash * 110 / 300); grect(0, 0, 240, 240, th->caps[0]); SIDE_RECT(0, AC_H, th->caps[0]); galpha(256); }
 }
@@ -1462,35 +1834,30 @@ static void bloom_draw(void)
 /* ---------------------------------------------------------------- all three, and a loaded one (mc.which == MACH_MM) */
 static void mach_start(void)
 {
-    uint32_t i, now = tr_now_q8() >> 8;
     mc.state = MS_PLAY; mc.score = 0; mc.combo = 0; mc.t = 0; mc.msg_t = 0; mc.flash = 0; mc.ask = 0; tix.on = 0;
     if (mc.which != MACH_MM) pf_home_read(mc.which);
     mc.hb = 0;                                   /* (played once: the HOME box is done with, its line back) */
+    mc.unlocked = 0; mc.mode = (uint8_t)(mach_modes() ? imin(mc.mode, gh_open() - 1) : 0);   /* (the mode the game is played in) */
+    mz_nudge_clear();
     if (mc.which == MACH_MM) mm_start();
     else if (mc.which == 0) gh_start();
-    else if (mc.which == 1) {
-        for (i = 0; i < sizeof jw; i++) ((uint8_t *)&jw)[i] = 0;
-        mc.lives = 5; jw.seed = now * 31u + 7u; jw.spawn_t = 1800; jw.prev_keys = in.keys;   /* (the first order once ORDER UP! goes) */
-#ifdef AC_TEST_CATCH
-        jw.seed = 1;
-#endif
-    } else if (mc.which == 2) {
-        for (i = 0; i < sizeof nb; i++) ((uint8_t *)&nb)[i] = 0;
-        mc.lives = 5; nb.t0 = (now / 96u) * 96u; nb.rings = 1; nb.ring_t = NB_TAG_MS;
-        for (i = 0; i < 4u; i++) nb.ang[i] = (int32_t)i * 16384 - 16384;
-    }
+    else if (mc.which == 1) juice_start();
+    else if (mc.which == 2) bloom_start();
 #ifdef AC_TEST_CATCH                             /* (tests) lives enough to see a long way in */
     if (mc.which) mc.lives = 99;
+#endif
+#ifdef AC_TEST_SCORE                             /* (tests, TSCORE=n: a game starts with n points) */
+    if (mc.which) mc.score = AC_TEST_SCORE;
 #endif
     snd_chime(0);
 }
 static void mach_enter(int which)
 {
-    uint32_t i;
     mc.which = (uint8_t)which; mc.state = MS_TITLE; mc.t = 0; mc.msg_t = 0; mc.flash = 0; mc.score = 0; mc.lives = 0; mc.ask = 0; tix.on = 0;
     mc.hb = (uint8_t)(which != MACH_MM && pf_home_new(which)); mc.hb_t = 0; mc.hb_rest = 0; mc.hb_al = 0;
+    mc.unlocked = 0; mc.mode = (uint8_t)(mach_modes() ? imin(*mach_mode_kept(), gh_open() - 1) : 0);   /* (the mode last chosen here) */
+    mz_nudge_clear();
     gh.card_track = (uint8_t)(mus_track % JUKE_N); gh.swap_t = -10000; gh.demo_track = 255;
-    (void)i;
 #ifdef AC_TEST_SCENE
     if (which == 0) gh_test_charts();
 #endif
@@ -1537,6 +1904,8 @@ static int mach_tick(int32_t dt)
             else { led_play_breathe = (uint8_t)ok; led_breathe_want |= 1u << BTN_HOME | 1u << BTN_REC; }
             return 0;
         }
+        if (mach_modes()) mach_modes_tick();     /* (KNOB 1: the difficulty, as on CRYSTAL ROAD) */
+        if (mc.which == 1) juice_card(dt); else if (mc.which == 2) bloom_card(dt);   /* (each machine's own doings while its card is up) */
         if (BDOWN(BTN_PLAY)) mach_start();
         else { led_play_breathe = 1; led_breathe_want |= 1u << BTN_HOME | 1u << BTN_REC; }
         return 0;

@@ -1,4 +1,4 @@
-# a loaded machine's version on its start card (O11): GLOW CAPS (MOD=1) shows VERSION 1; with TVER=0, a file from
+# a loaded machine's version on its start card (O11): GLOW CAPS (MOD=1) shows VERSION 3; with TVER=0, a file from
 # before versions: it loads and runs as ever and shows NO VERSION
 900 shot
 2200 btn 12

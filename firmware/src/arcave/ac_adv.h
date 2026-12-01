@@ -912,7 +912,7 @@ static const char *av_vval(uint32_t t, uint32_t r, char *b)   /* a VOICE row's v
     av_num(b, (int32_t)v, 0);
     return b;
 }
-static const char *av_kval(uint32_t h, uint32_t r, char *b)   /* THE KIT's row r for hit h, as words */
+__attribute__((noinline)) static const char *av_kval(uint32_t h, uint32_t r, char *b)   /* THE KIT's row r for hit h, as words */
 {
     const uint8_t *k = av.kit + 8u * (h & 7u);
     char n[8]; int32_t i = 0;

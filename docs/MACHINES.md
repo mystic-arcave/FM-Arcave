@@ -51,7 +51,7 @@ the page says so. THE SPRING is the first.
 | The instruments | `firmware/instruments/*.c` (THE SPRING: `spring.c`) |
 | Their files and the catalogue | `tools/mm_build.py` -> `build/machines/` |
 | The page's side | `web/emu/machines.js`, `web/site/machines/index.html` |
-| Tests | `tests/machines_test.mjs`, `tests/room_test.mjs` (its last part), `tests/scripts/glowcaps.txt` (`MOD=1 tests/run_arcave.sh glowcaps 4 3`), `tests/scripts/spring.txt` (`INS=2 tests/run_arcave.sh spring 4 11`) |
+| Tests | `tests/machines_test.mjs`, `tests/room_test.mjs` (its last part), `tests/scripts/glowcaps.txt` (`MOD=1 tests/run_arcave.sh glowcaps 4 3`), `tests/glow_test.sh` (GLOW CAPS' game: `GCPLAY=1` lets it hold its own caps, `GCMODE=n` sets its mode), `tests/scripts/spring.txt` (`INS=2 tests/run_arcave.sh spring 4 11`) |
 
 **The bank** is 280 KiB of the FM-1's data area from flash `0x97000`: seven slots of `0xA000`, the ledges' three and
 then the room's four places', ending at `0xDD000` (the first 128 KiB are the platform's slot area, the rest lies
@@ -85,8 +85,9 @@ A machine goes over in pieces of 1 KiB, each answered (CC 79) before the next.
 Ben, 2026-11-27: "Machines and instruments going forward should have version numbers." Every machine and instrument
 has one, in its header (`ver`, beside its number). The rule, for both (also in `mm.h` and `mi.h`):
 
-- A whole number that only goes up. 1 is the first: THE SPRING is version 1; GLOW CAPS is version 2 (2026-11-27: it
-  draws its sides in the browser's wide BIG SCREEN).
+- A whole number that only goes up. 1 is the first: THE SPRING is version 1; GLOW CAPS is version 3 (2 on 2026-11-27:
+  it draws its sides in the browser's wide BIG SCREEN; 3 on 2026-12-01: another game, the holding one, for `MM_API` 2,
+  so it needs an FM-ARCAVE with held notes: [MACHINE-MUSIC.md](MACHINE-MUSIC.md), "GLOW CAPS").
 - A new number for any change a player could see, hear or keep: its game, its picture, its sound, its words, what it
   keeps in the save, an instrument's kinds, knobs' ranges or layouts. The same number always means the same bytes:
   the MACHINES page tells a slot's file from the catalogue's by number and version.
@@ -136,7 +137,8 @@ The rules, all of them checked by the build or by the firmware:
 Then:
 
 1. Add it to `MM_TWINS` in `ac_slots.h` (so the browser game and the tests have it) and to `MACHINES` in
-   `tools/mm_build.py` (the catalogue: its number, name, version, a line about it).
+   `tools/mm_build.py` (the catalogue: its number, name, version, a line about it and, if it needs less than the
+   newest `MM_API`, the API it is built for).
 2. Play it on this computer: `MOD=1 tests/run_arcave.sh NAME 4 3` with a script in `tests/scripts/`, or in the browser
    build (`web/emu/build.sh`, then the MACHINES page's THE BROWSER'S GAME).
 3. `python3 tools/mm_build.py` makes `build/machines/NAME.mmach` and the catalogue (it needs the FM-1 toolchain for a
@@ -146,14 +148,27 @@ Then:
 **The API only grows.** A machine built for `MM_API` n runs on every firmware whose `MM_API` is n or more: new
 functions go at the end of `mm_api_t`, new facts at the end of `mm_ctx_t`, nothing is moved or removed.
 
+**`MM_API` 2** (2026-12-01, [MACHINE-MUSIC.md](MACHINE-MUSIC.md)) adds held notes (`a->hold`, `a->let`, `a->let_in`,
+`a->holding`, with `a->tone`, `a->move` and the waves `MM_FM` to `MM_SWARM`), the jukebox's tune watched
+(`a->tune_env`, `a->tune_note`, `a->tune_height`, `a->tune_stamp`, `a->tune_pos`, `a->beat`) and touched (`a->nudge`,
+`a->nudge_level`), and three difficulties (`MMF_MODES` in the header's flags, `c->mode`). A machine that uses any of
+them says 2 and runs only on a firmware with `MM_API` 2 or more: an older FM-ARCAVE answers 4 ("whole but not for
+this firmware") and the MACHINES page says beforehand that the machine "needs a newer FM-ARCAVE". A machine's source
+writes `MM_API` in its header, which is the newest; one that needs less is given its API in the catalogue
+(`tools/mm_build.py`) and is compiled with that number, so its file does not change when the API grows (GLOW CAPS
+version 2 was built for `MM_API` 1 so; version 3 holds notes and says 2: an FM-1 with version 2 on a ledge keeps it and
+it runs as ever, and the MACHINES page offers UPDATE: VERSION 2 TO 3 once its FM-ARCAVE has `MM_API` 2). Whatever a machine holds, the firmware lets go when
+its game ends, is held or is left.
+
 **`MM_REV`, the header's own revision**, goes up for something new a machine may use that every firmware already
 answers rightly, so no new `MM_API` is needed and the machine still runs on every FM-1 out there. `MM_REV` 2
 (2026-11-27): `c->mx` and `MMF_SIDES` took the two bytes that were spare and always 0 (`mm_ctx_t`'s after `tsize`,
-`mm_head_t`'s after `per_ticket`); an older firmware says 0 sides, which is right for an FM-1. `MM_API` stays 1 (raising
-it would have every FM-1 with 0.29 refuse new machines, and changed the FM-1's image). `MM_REV` is never in a file;
+`mm_head_t`'s after `per_ticket`); an older firmware says 0 sides, which is right for an FM-1. `MM_API` stayed 1 then
+(raising it would have had every FM-1 with 0.29 refuse new machines, and changed the FM-1's image). `MM_REV` is never in a file;
 a machine's source may test it (`#if MM_REV >= 2`).
 
-Machine numbers: 0 to 2 are the firmware's own; 16 GLOW CAPS; take the next free one for yours.
+Machine numbers: 0 to 2 are the firmware's own; 16 GLOW CAPS; take the next free one for yours. 32767 is the tests'
+own (HUM TEST, `firmware/machines/test_api2.c`: the smallest machine that uses all of `MM_API` 2, in no catalogue).
 
 ## Writing an instrument
 

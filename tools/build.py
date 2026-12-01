@@ -172,6 +172,10 @@ def build_app():
         if not re.fullmatch(r"[A-Z0-9]{1,7}", DATA_FAMILY):
             raise SystemExit("DATA_FAMILY: 1..7 of A-Z 0-9")
         flags.append(f'-DDATA_FAMILY="{DATA_FAMILY}"')
+    flags += ["-mllvm", "-inline-threshold=35"]   # (2026-12-01, 0.30: main, THE LAUNCHER and the machines' music together were 3,088 B
+                                    # over the app slot at -Os's own 50. At 35 fewer helpers are copied into their callers:
+                                    # 578,844 B. None of the synth's (sy_*) or the pixel blenders move out of line before 30;
+                                    # .ram_text is unchanged. Unmeasured on an FM-1)
     flags += os.environ.get("DINGHY_DEFS", "").split()   # (a test build: DINGHY_DEFS=-DFELUCCA_UAC=0 ./build.sh)
     cmds = [("cc", "-c", FW / "crt0.S", "-o", OUT / "crt0.o"),
             ("cc", "-c", FW / "hal" / "fm1_vec.S", "-o", OUT / "fm1_vec.o"),

@@ -1,0 +1,12 @@
+# GLOW CAPS (MOD=1), a game from PLAY on with nothing pressed by the script: with GCPLAY the game holds its own caps
+# (tests/run_arcave.sh), without it nobody plays and the hearts run out by themselves. Pictures along the way.
+700 btn 12
+4000 shot
+6000 shot
+9000 shot
+14000 shot
+20000 shot
+30000 shot
+45000 shot
+60000 shot
+75000 end

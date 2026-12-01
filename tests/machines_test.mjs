@@ -65,6 +65,10 @@ if (existsSync("build/machines/glowcaps.mmach")) {
   real = parseFile(readFileSync("build/machines/glowcaps.mmach"));
   const a = new DataView(real.img.buffer), b = new DataView(forSlot(real, 1, SLOT).buffer);
   if (real.code) {
+    // (version 3 is built for MM_API 2: an FM-1 whose FM-ARCAVE has MM_API 1 is told so before anything is sent)
+    if (real.api !== 2 || real.ver !== 3) fail("the built GLOW CAPS: MM_API " + real.api + ", version " + real.ver);
+    if (!/needs a newer FM-ARCAVE than this FM-1 has: update it on the INSTALL page first/.test(fits(real, { api: 1, slotBytes: SLOT, stateMax: 4096 }, true))) fail("fits(): the built GLOW CAPS for an FM-1 with MM_API 1");
+    if (fits(real, { api: 2, slotBytes: SLOT, stateMax: 4096 }, true) !== "") fail("fits(): the built GLOW CAPS for an FM-1 with MM_API 2: " + fits(real, { api: 2, slotBytes: SLOT, stateMax: 4096 }, true));
     if (real.id !== 16 || real.rel.length < 6) fail("the built GLOW CAPS: number " + real.id + ", " + real.rel.length + " addresses");
     for (const w of real.rel) {
       const x = a.getUint32(w, true);
@@ -130,7 +134,7 @@ const shut = () => { link.close(); run(500); link = null; };
 const F = await fm(seed());
 P = port(F); run(1200);
 let info = await open(F);
-if (info.api !== 1 || info.nslot !== 3 || info.slotBytes !== SLOT || !info.runs || !info.bank
+if (info.api !== 2 || info.nslot !== 3 || info.slotBytes !== SLOT || !info.runs || !info.bank
   || info.slots.map((s) => s.title).join() !== "CRYSTAL ROAD,JUICE WORKS,NIGHT BLOOM" || info.slots.some((s) => s.loaded || s.st !== ST.EMPTY))
   fail("a new FM-1's ledges: " + JSON.stringify(info));
 if (fits(caps, info, false) || !/no code/.test(fits(caps, info, true))) fail("fits(): the browser game's copy of a machine");
@@ -154,13 +158,12 @@ if (!mach(F).help) fail("HOME did not open the machine's own words");
 F.ex.web_buttons(1 << 8); run(60); F.ex.web_buttons(0); run(200);
 F.ex.web_buttons(1 << 12); run(60); F.ex.web_buttons(0); run(100);
 if (mach(F).state !== 1 || mach(F).help) fail("PLAY did not start GLOW CAPS: " + JSON.stringify(mach(F)));
-for (let t = 0; t < 12000 && F.ex.web_mach_score() < 60; t += 20) {
-  const lit = F.ex.web_lit_keys();
-  if (lit) { F.ex.web_keys(lit); run(20); F.ex.web_keys(0); run(100); } else run(20);
-}
+// (version 3, the holding game: a cap's key is lit for as long as its light pours, and held that long it drinks)
+for (let t = 0; t < 30000 && F.ex.web_mach_score() < 36; t += 20) { F.ex.web_keys(F.ex.web_lit_keys()); run(20); }
+F.ex.web_keys(0);
 const score = F.ex.web_mach_score();
-if (score < 60) fail("the keys the FM-1 lit, pressed as they lit, did not sing the caps: " + score);
-for (let t = 0; t < 40000 && mach(F).state === 1; t += 100) run(100);
+if (score < 36) fail("the keys the FM-1 lit, held while they were lit, did not let the caps drink: " + score);
+for (let t = 0; t < 60000 && mach(F).state === 1; t += 100) run(100);
 if (mach(F).state !== 2) fail("the hearts never ran out");
 run(4000);
 const bestAt = F.ex.web_save_part(0) + 4 + 16 * 1 + 4;
@@ -168,7 +171,7 @@ const best = (s) => new DataView(s.buffer).getUint32(bestAt, true);
 if (best(storeOf(F)) !== score) fail(`GLOW CAPS' best score is not in the save: ${best(storeOf(F))}, played ${score}`);
 for (let k = 0; k < 3 && mach(F).in; k++) { F.ex.web_buttons(1 << 13); run(60); F.ex.web_buttons(0); run(900); }   // (REC: past the tickets if they are still coming, then out)
 if (mach(F).in) fail("REC did not go back to the Arcave from GLOW CAPS");
-ok(`a game of GLOW CAPS on its ledge: HOME's page, ${score} points from the keys the FM-1 lit, the hearts gone, its best kept in the save`);
+ok(`a game of GLOW CAPS on its ledge: HOME's page, ${score} points from the keys the FM-1 lit, held while they were, the hearts gone, its best kept in the save`);
 
 // a save played where its machines are not (the browser, with PLAY WITH MY FM-1) keeps what was kept for them
 {
@@ -200,7 +203,7 @@ await settle(link.r.sendPiece(1 + 2, forSlot(caps, 2, SLOT).map((v, i) => (i ===
 r = await settle(link.r.bank(32 + 2), "checking it");
 info = await settle(link.refresh(), "the bank's state");
 if (r !== 2 || info.slots[2].st !== ST.BAD || info.slots[2].loaded || info.slots[2].title !== "NIGHT BLOOM") fail(`a machine that came whole but wrong: answer ${r}, ` + JSON.stringify(info.slots[2]));
-const newer = parseFile(file(twin(16, 2))), unknown = parseFile(file(twin(999)));
+const newer = parseFile(file(twin(16, 3))), unknown = parseFile(file(twin(999)));
 if (!/newer FM-ARCAVE/.test(fits(newer, info, false))) fail("fits(): a machine for a newer firmware");
 r = await settle(link.load(2, newer), "a machine for a newer firmware");
 if (r !== 4 || link.info.slots[2].st !== ST.OTHER || link.info.slots[2].title !== "NIGHT BLOOM") fail("a machine for a newer firmware: answer " + r);

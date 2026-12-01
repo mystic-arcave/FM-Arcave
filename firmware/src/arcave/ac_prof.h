@@ -165,7 +165,7 @@ static struct { int32_t n, t; uint8_t on; col_t col; uint32_t before; } tix;
 static int32_t tix_step_ms(void) { return iclamp(1500 / imax(1, tix.n), 26, 200); }   /* a ticket's time out of the slot */
 static int32_t tix_feed_ms(void) { return tix.n * tix_step_ms(); }
 #define TIX_TAIL 1500                            /* after the last one: the strip torn off and flown to the pocket, the sum */
-static void tix_pay(int32_t n, col_t col)
+__attribute__((noinline)) static void tix_pay(int32_t n, col_t col)
 {
     n = iclamp(n, 1, TIX_MAX);
     tix.before = pf.tickets;

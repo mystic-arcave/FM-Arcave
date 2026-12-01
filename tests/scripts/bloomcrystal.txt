@@ -1,0 +1,10 @@
+# NIGHT BLOOM in CRYSTAL with every spore caught (BMODE=2 CATCH=1): the rings join at three, nine and twenty caught;
+# a spore in another ring's colour, a white diamond round it, and the ring that opens as it shows its own
+500 btn 12
+4000 shot
+13541 shot
+13941 shot
+14141 shot
+30000 shot
+45000 shot
+46000 end

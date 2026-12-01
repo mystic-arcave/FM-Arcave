@@ -138,8 +138,8 @@ REC goes back to the Arcave. Every round ends with a strip of tickets.
 | | |
 | --- | --- |
 | **CRYSTAL ROAD** | a song's melody comes down a road as crystals and the keys play it, Rock leaping to wherever a key is pressed. Each jukebox tune has a melody written for it; SELECT, PRESETS or ALGORITHM picks the song, KNOB 1-4 the difficulty (PEBBLE, then ROCK, then CRYSTAL), and the start card plays the song as a perfect player would. Every song keeps a best score and up to three crystals in each difficulty |
-| **JUICE WORKS** | four taps of mushroom juice on KNOB 1-4; glasses put down, moved and served with the keys; tickets show the layered drink to pour. Its lesson opens at the shop's front, where a rock orders a drink from Rock the barista |
-| **NIGHT BLOOM** | KNOB 1, then SELECT, then ALGORITHM each turn a petal, and KNOB 2 joins once fifty spores are caught; catch each spore on its own colour |
+| **JUICE WORKS** | four taps of mushroom juice on KNOB 1-4; glasses put down, moved and served with the keys; tickets show the layered drink to pour. Each juice is a part of the jukebox's tune: its tank and bubbles move with it, an open tap leans on it; SELECT stirs, ARP shakes, SEQ held hushes the drums. ROCK and CRYSTAL: mixed drinks at once, less patience, exact fills, drinks wanted two or three times ([docs/MACHINE-MUSIC.md](docs/MACHINE-MUSIC.md)). Its lesson opens at the shop's front, where a rock orders a drink from Rock the barista |
+| **NIGHT BLOOM** | KNOB 1, then SELECT, then ALGORITHM each turn a petal, and KNOB 2 joins once fifty spores are caught; catch each spore on its own colour. Each ring is a part of the tune and its knob leans on it; the keys add sparkle, SEQ hushes the drums for a bar, LFO held is a breeze. ROCK and CRYSTAL (KNOB 1 on the card): faster, a wind on the petals, and in CRYSTAL spores in disguise |
 | **GLOW CAPS** | the first machine that is not built in: loaded from the MACHINES page onto a ledge ([slots](#mystic-machines-and-instruments-the-slots)) |
 
 ### The music room
@@ -403,6 +403,7 @@ workflow again). The online lobby is deployed separately: `npx wrangler deploy` 
 | --- | --- |
 | [docs/LINK.md](docs/LINK.md) | every message between FM-1s, the Link pages, Bluetooth, PLAY WITH MY FM-1 |
 | [docs/MACHINES.md](docs/MACHINES.md) | the slots, and how to write a machine or an instrument |
+| [docs/MACHINE-MUSIC.md](docs/MACHINE-MUSIC.md) | the machines and the music: the tune watched (the tap) and touched (the nudges), the three difficulties, MM_API 2 |
 | [docs/LANGUAGES.md](docs/LANGUAGES.md) | the language packs: the format, translating, adding a language, where a new text goes |
 | [docs/TOUCH.md](docs/TOUCH.md) | touch on the drawn screen in the browser: the scheme, the places each screen names, the screens still to do |
 | [docs/RULES.md](docs/RULES.md) | the chip's habits |

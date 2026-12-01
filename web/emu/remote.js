@@ -54,7 +54,7 @@ export class Fm1Remote {
     this.state = "off"; this.input = null; this.output = null;
     this.nonce = 1 + Math.floor(Math.random() * 127);
     this.btn = 0; this.keys = 0; this.lit = new Array(13).fill(-1);
-    this.rx = null; this.sendAt = 0; this.txq = []; this.txData = 0; this.txTaken = 0; this.txAt = -1e9; this.proto = 1;
+    this.rx = null; this.sendAt = 0; this.txq = []; this.txData = 0; this.txTaken = 0; this.txAt = -1e9; this.proto = 1; this.txHoldAt = 0;
     this.txTotal = 0; this.txStart = 0; this.txEnd = 0; this.txLen = 0; this.leaving = null; this.unanswered = 0; this.lastHello = 0; this.lastHere = 0; this.started = 0;
     this.rxKind = 0; this.bankWait = null; this.blobWait = null; this.pieceWait = null;
     this.onMsg = (e) => this.msg(e);

@@ -90,7 +90,7 @@ typedef struct {                                 /* (the same as save3_t as far 
 #define SAVE4_SIZE 192                           /* (the save of 0.19: up to duo_road) */
 #define SAVE5_SIZE 200                           /* (a save of an early 0.20: up to trio_best) */
 #define SAVE_MAGIC 0x41434156u                   /* "ACAV" */
-static struct { save_t g; room_save_t room; prof_save_t prof; mach_save_t mach; inst_save_t ins; fx_save_t fx; arr_save_t arr; jk_save_t jk; tq_save_t tq; } svr;   /* the game's save, then the music room's, the profile's (0.21), the ledges' slots, the room's places', FX's (0.30), the take's SOUNDs, its SOUND QUALITIES (2026-12-01) */
+static struct { save_t g; room_save_t room; prof_save_t prof; mach_save_t mach; inst_save_t ins; fx_save_t fx; arr_save_t arr; jk_save_t jk; tq_save_t tq; mode_save_t mo; } svr;   /* the game's save, then the music room's, the profile's (0.21), the ledges' slots, the room's places', FX's (0.30), the take's SOUNDs, its SOUND QUALITIES (2026-12-01) */
 _Static_assert(sizeof svr.jk.es == TAKE_MAX, "a SOUND for each of the take's notes");
 #define sv svr.g
 _Static_assert(sizeof svr <= FMR_BUF, "the save no longer fits the remote's buffer (ac_remote.h)");
@@ -135,6 +135,7 @@ static void save_fill(void)                      /* the save made in svr from th
     for (i = 0; i < DM_N; i++) sv.trio_best[i] = trio_best[i];
     for (i = 0; i < 4u; i++) sv.trio_road[i] = trio_road[i];
     svr.mach = ms; svr.ins = is_;
+    mo.ver = 1; svr.mo = mo;                     /* the machines' modes and their bests in ROCK and CRYSTAL (ac_slots.h) */
 }
 static void save_now(void)
 {
@@ -232,6 +233,7 @@ static void to_cave(int fresh)
     duo_leave();                                 /* (out of the well, if that is where Rock was: the friend is told) */
     cave_enter(fresh);
     mus_solo = 0; mus_demo = 0; gh.playing = 0;  /* (CRYSTAL ROAD's song or its demo, if one was under way, is over) */
+    mz_nudge_clear();                            /* (a machine's touches on the tune stay in the machine) */
     if (live_on) live_start();                   /* (MUSIC ROOM LIVE on: out of the room it goes on being heard) */
     else if (story >= 4) {
         if (juke_track == 0u && av_your_song()) { if (!(ps_adv && av_on)) { ps_stop(); if (ps_start(0)) mus_set(MUS_SONG, 0); } }   /* (YOUR SONG an
@@ -296,6 +298,7 @@ static void save_wipe(void)
     for (i = 0; i < 4u; i++) duo_road[i] = trio_road[i] = 0;
     for (i = 0; i < DM_N; i++) trio_best[i] = 0;
     for (i = 0; i < sizeof ms.rec; i++) ((uint8_t *)ms.rec)[i] = 0;   /* (the loaded machines stay on their ledges; what was kept for them goes) */
+    for (i = 0; i < sizeof mo; i++) ((uint8_t *)&mo)[i] = 0;   /* (every machine's mode and its bests in ROCK and CRYSTAL) */
     duo_prog = 0; kb_oct = 0;
     link_id = 0; set_look(0); mn.on = 0; tsize = 1; sy_ear = 0; mxl[0] = mxl[1] = mxl[2] = mxl[3] = 8; mx_apply(); wake_room = 0; play_s = 0; play_ms = 0; sh.on = SH_NONE;
     story_reset();
@@ -325,7 +328,11 @@ static void arcave_init(void)
     int have = settings_load(&svr, sizeof svr) == 0;
     save_spared = 0;
     if (have) spare_keep();
-    if (!have) {                                 /* a save from before the SOUND QUALITIES (shorter): all of it, each SOUND as it was */
+    if (!have) {                                 /* a save from before the machines had modes (shorter): all of it, PEBBLE everywhere */
+        for (i = 0; i < sizeof svr; i++) ((uint8_t *)&svr)[i] = 0;
+        have = settings_load(&svr, __builtin_offsetof(__typeof__(svr), mo)) == 0;
+    }
+    if (!have) {                                 /* a save from before the SOUND QUALITIES (shorter still): all of it, each SOUND as it was */
         for (i = 0; i < sizeof svr; i++) ((uint8_t *)&svr)[i] = 0;
         have = settings_load(&svr, __builtin_offsetof(__typeof__(svr), tq)) == 0;
     }
@@ -435,6 +442,7 @@ static void arcave_init(void)
     pf = svr.prof; pf_check();                   /* (no profile in the save: a new one) */
     pr_said = pr_boot();                         /* the rock from its own place (the first time: moved there from the save) */
     ms = svr.mach;                               /* the ledges' slots (none in the save: the three machines, as ever) */
+    mo = svr.mo; mo_sane(gh_flags & 1u);         /* the machines' modes (none in the save, or ROCK and CRYSTAL not open: PEBBLE) */
     is_ = svr.ins;                               /* the room's places' (none: the four instruments, as ever) */
 #ifdef AC_TEST_LANG
     set_lang(AC_TEST_LANG);                      /* (tests: start in that language, TLANG=n tests/run_arcave.sh) */
@@ -531,6 +539,7 @@ static void fmr_game_enter(void)
     if (scene == SC_ROOM) room_leave();
     if (du.on) duo_leave();
     save_dirty = 0; save_fill();
+    mm_let_all("a page plays with this FM-1");
     mus_set(MUS_OFF, 0); mus_solo = 0; mus_demo = 0; gh.playing = 0;
     sy_drone_want = 0; sy_rumble_want = 0;
 #ifdef DINGHY_HOST
@@ -697,6 +706,47 @@ static void kb_step(int d)
 
 /* every pass of the main loop (and while the screen is being sent): the link wants its messages read promptly */
 static void arcave_poll(void) { if (ac_started) { link_poll(); duo_poll(); rn_poll(); fmr_poll(); } }
+
+#ifdef AC_TEST_MZ
+/* tests/mz_test.sh (ac_mz.h; MZ=1, the host only): the tune touched and watched. What is done is read from the
+   environment, so one build serves every run.
+   NUDGE=1..7: that nudge (MZN_BASS + n - 1) leaned on once, fully, at 3 s; 8: all seven at once; 9: all seven leaned on
+   again every frame from 3 s to 9 s (a player mashing everything); 10: the same without MZN_HUSH (the loudest the
+   nudges can make the tune). Each level's rise and its fall back to nothing are said, with how many notes the nudges
+   have added; a note added while nothing is leaned on is said too (never).
+   TAP=1: the tap's hits are said where they are stamped (mz_hit); here the tune's place at each new bar, and what a
+   reader sees of the kick in the first seconds */
+static void ac_test_mz(uint32_t now)
+{
+    static uint8_t did, was[MZN_N], any, up;
+    static uint32_t base, bar = 99;
+    static int nudge;
+    uint32_t k, on = 0, p = mz_pos();
+    if (!up) { up = 1; nudge = getenv("NUDGE") ? atoi(getenv("NUDGE")) : 0; mz_test_tap = getenv("TAP") != 0; }
+    if (nudge && now >= 3000u && (!did || (nudge >= 9 && now < 9000u))) {
+        for (k = 0; k < MZN_N; k++)
+            if ((nudge >= 8 && !(nudge == 10 && k == MZN_HUSH)) || k + 1u == (uint32_t)nudge) mz_nudge((int)k, nudge >= 9 ? 60 : 255);
+        if (!did) printf("%6u ms  nudge test %d: leaned on (tune %u)\n", now, nudge, (unsigned)mus_track);
+        did = 1;
+    }
+    for (k = 0; k < MZN_N; k++) {
+        uint32_t l = mz_lv[k];
+        if (l && !was[k]) printf("%6u ms  nudge %u up (level %u)\n", now, (unsigned)k + 1u, (unsigned)l);
+        if (!l && was[k]) printf("%6u ms  nudge %u back to nothing\n", now, (unsigned)k + 1u);
+        was[k] = (uint8_t)l; on |= l | mz_ask[k];
+    }
+    if (on) any = 1;
+    else if (any) { any = 0; base = mz_added; printf("%6u ms  nudges: all back to nothing, %u notes added\n", now, (unsigned)mz_added); }
+    else if (mz_added != base) { base = mz_added; printf("%6u ms  nudges: a note added with nothing leaned on\n", now); }
+    if (!mz_test_tap) return;
+    if (MZ_LIVE(p) && MZ_BAR(p) != bar) {
+        bar = MZ_BAR(p);
+        printf("%6u ms  tap place: bar %u chord %u rest %u tune %u root %u\n", now, (unsigned)bar, (unsigned)MZ_CHORD(p), (unsigned)MZ_REST(p), (unsigned)MZ_TRACK(p), (unsigned)MZ_ROOT(p));
+    }
+    if (!MZ_LIVE(p) && bar != 99u) { bar = 99; printf("%6u ms  tap: no tune (kick env %d, age %d)\n", now, (int)mz_env(MZ_KICK, 48), (int)mz_age(MZ_KICK)); }
+    if (now < 6000u) printf("%6u ms  tap read: kick env %d age %d, beat %d, lead height %d\n", now, (int)mz_env(MZ_KICK, 48), (int)mz_age(MZ_KICK), (int)mz_beat(48), (int)mz_height(MZ_LEAD));
+}
+#endif
 
 #ifdef AC_TEST_HOLD
 /* tests/hold_test.sh: held notes, played over whatever the game sounds (the test takes the difference with a run
@@ -878,6 +928,17 @@ static void arcave_frame(void)
 #ifdef AC_TEST_HOLD
     ac_test_hold(now);
 #endif
+#ifdef AC_TEST_MZ
+    ac_test_mz(now);
+#endif
+#if defined AC_TEST_MM2 && defined DINGHY_HOST    /* (tests/mm2_test.sh) how many voices of the synth are held, whenever that changes */
+    {
+        static uint32_t held_was;
+        uint32_t i, n = 0;
+        for (i = 0; i < SY_NV; i++) n += sy_v[i].on && sy_v[i].hid && sy_v[i].stage != 4u;
+        if (n != held_was) { held_was = n; printf("%6u ms  synth: %u voices held\n", now, (unsigned)n); }
+    }
+#endif
     if (fmr.on) { fmr_frame(); return; }           /* a page plays with this FM-1: its own screen, the page's lights */
     ac_input();
     lang_card_input(dt);                         /* (the languages card up: it takes every press, ac_menu.h) */
@@ -960,7 +1021,12 @@ static void arcave_frame(void)
     /* a machine on the clock (the run, the bloom) holds still while a sheet or the settings are up: its start moves on */
     {
     int held = mn.on || sh.on || pu.on || (scene == SC_MACH && mc.state == MS_PLAY && (mc.ask || (mc.which == MACH_MM && mb.help)));   /* (and REC's box over a game, a loaded machine's HOME) */
-    if (held && !was_paused) { was_paused = 1; pause_tick = tr_now_q8() >> 8; gh_pause(); }
+    if (held && !was_paused) {
+        was_paused = 1; pause_tick = tr_now_q8() >> 8; gh_pause();
+        mz_nudge_clear();                        /* (the tune as it is while the game is held) */
+        if (scene == SC_MACH && mc.which == MACH_MM) mm_let_all("the game is held");   /* (a loaded machine never leaves a note hanging) */
+    }
+    mm_hold_poll();
     if (!held && was_paused) { uint32_t d = (tr_now_q8() >> 8) - pause_tick; was_paused = 0; nb.t0 += d; gh_resume(); if (scene == SC_MACH && mc.which == MACH_MM) mm_held(d); }
     }
     mn_tele_ok = story >= 4u && scene != SC_ROOM && !tele_t;   /* (the settings offer the teleport once the tunnel is mended) */

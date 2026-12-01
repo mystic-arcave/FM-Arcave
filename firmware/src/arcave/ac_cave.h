@@ -233,7 +233,7 @@ static int hat_pick(void)
 #endif
     return HAT_POOL[hat_line];
 }
-static void cave_enter(int fresh)
+__attribute__((noinline)) static void cave_enter(int fresh)
 {
     if (!cv.inited || fresh) { cv.x = Q8(134); cv.y = cave_floor_q8(Q8(134)) - Q8(9); cv.vx = 0; cv.vy = 0; cv.th = 0; cv.inited = 1; cv.camx = 0; cv.camy = Q8(CV_GROUND - 250); cv.psst = 0; }
     cv.fade = 256; cv.drag = 0; cv.t = 0; cv.dive = 0; cv.wl = 0; cv.low = 0; cv.zw = 256; cv.enter = 0;

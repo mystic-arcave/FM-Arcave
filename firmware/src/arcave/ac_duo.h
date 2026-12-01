@@ -1163,7 +1163,7 @@ static int32_t rd_edge_a(int32_t x)              /* how much of the land shows a
     int32_t e = x < 0 ? -x : x - AC_W + 1;
     return iclamp(e * 256 / 56, 0, 256);
 }
-static void rd_land_hl(int32_t x0, int32_t x1, int32_t y, col_t c, int32_t a)   /* x0 .. x1 - 1, in 4 px steps of fading */
+__attribute__((noinline)) static void rd_land_hl(int32_t x0, int32_t x1, int32_t y, col_t c, int32_t a)   /* x0 .. x1 - 1, in 4 px steps of fading */
 {
     int32_t x;
     for (x = x0; x < x1; x = (x + 4) & ~3) {

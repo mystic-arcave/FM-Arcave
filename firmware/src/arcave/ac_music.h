@@ -10,6 +10,7 @@ static void mus_song_tick(uint32_t tick);
 static void av_halt(void);                       /* (ac_adv.h: the ADVANCED recording's song, its own player) */
 static volatile uint8_t av_on, av_dead, av_prev;   /* (av_prev: a rhythm heard on its page, ac_adv.h) */
 static volatile uint8_t mus_mode = MUS_OFF, mus_track;
+#include "ac_mz.h"                              /* the tune watched (the tap) and touched (the nudges) by the machines */
 
 static const uint8_t SC_PEN[5] = {0, 2, 4, 7, 9}, SC_MPEN[5] = {0, 3, 5, 7, 10};
 typedef struct {
@@ -606,6 +607,7 @@ static void mus_juke(uint32_t step)
     int quiet, solo, insong;
     int32_t d;
     char c;
+    uint32_t nB = 0, nA = 0, nD = 0, nL = 0, nO = 0, nH = 0, nS = 0;   /* the nudges' levels (ac_mz.h); all 0: the tune as ever */
     step = ss;                                   /* (the tune counts its bars from mus_step0: wrapping keeps them whole) */
     if (mus_demo && mus_chart_n) {               /* the demo: the tune goes round with the song, the bar between it the tune's last */
         uint32_t c = mus_cs(ss);
@@ -615,27 +617,80 @@ static void mus_juke(uint32_t step)
     quiet = phrase >= 12u && mus_track != 0u;    /* every fourth four bars: the drums rest */
     solo = mus_charted(ss);
     insong = mus_in_song(ss) || mus_duo;                    /* (the melody is the player's: the tune's own lead rests, the arpeggio steps back) */
-    if (s == 0u && g->pad)
+    /* the nudges (ac_mz.h, docs/MACHINE-MUSIC.md): what a machine's player leans on, read here once a sixteenth. Each
+       only ever ADDS notes of the tune's own scale on the tune's own sixteenths, quieter than the part it leans on (or,
+       MZN_HUSH, rests the drums; MZN_OPEN also sends more of the arpeggio and the lead to the echo). Not while a song is
+       being played on CRYSTAL ROAD or in UNDERSONG */
+    mz_levels();
+    if (!insong && !mus_demo) { nB = mz_lv[MZN_BASS]; nA = mz_lv[MZN_ARP]; nD = mz_lv[MZN_DRUMS]; nL = mz_lv[MZN_LEAD]; nO = mz_lv[MZN_OPEN]; nH = mz_lv[MZN_HUSH]; nS = mz_lv[MZN_SPARK]; }
+    if (nH) quiet = 1;                           /* MZN_HUSH: the drums rest for as long as it lasts */
+    mz_at((step & 255u) | (uint32_t)quiet << 8 | (uint32_t)(mus_track % JUKE_N) << 9 | ((uint32_t)mus_deg(g, ch[0]) & 127u) << 16);
+    if (s == 0u && g->pad) {
         for (k = 0; k < 3u; k++) {
             uint32_t beat_ms = 60000u / (tr_bpm_q8 >> 8);
             sy_now(mus_deg(g, ch[k] + 5), beat_ms * 4u + 600u, W_SINE, g->pad * 40u, beat_ms, 40, -4, (int32_t)k * 30 - 30, 0);
             sy_now(mus_deg(g, ch[k] + 5), beat_ms * 4u + 600u, W_TRI, g->pad * 16u, beat_ms, 0, 5, 30 - (int32_t)k * 30, 0);
         }
+        mz_hit(MZ_PAD, mus_deg(g, ch[0] + 5));
+    }
+    /* MZN_OPEN: on each beat a soft high note of the chord, swelling in, nearly all of it into the echo */
+    if (nO && !(s & 3u)) MZ_NOTE(mus_deg(g, ch[(s >> 2) % 3u] + 10), 800, W_SINE, 400u + 800u * nO / 255u, 120, 200, 0, (s & 4u) ? 30 : -30, 0);
     c = g->bass[s];
-    if (c == 'o') sy_now(mus_deg(g, ch[0]) - 12, 420, W_SINE, 5200, 6, 0, 0, 0, 0);
-    else if (c == 'q') sy_now(mus_deg(g, ch[2]) - 12, 300, W_SINE, 4200, 6, 0, 0, 0, 0);
+    if (c == 'o') { sy_now(mus_deg(g, ch[0]) - 12, 420, W_SINE, 5200, 6, 0, 0, 0, 0); mz_hit(MZ_BASS, mus_deg(g, ch[0]) - 12); }
+    else if (c == 'q') { sy_now(mus_deg(g, ch[2]) - 12, 300, W_SINE, 4200, 6, 0, 0, 0, 0); mz_hit(MZ_BASS, mus_deg(g, ch[2]) - 12); }
+    /* MZN_BASS: each bass note gets its octave over it, softly (brighter); where the bass rests on the last "and" of a
+       half bar it walks to the chord's middle note and, from MZ_MORE up, on the first "and" to its top one */
+    if (nB) {
+        if (c == 'o' || c == 'q') MZ_NOTE(mus_deg(g, ch[c == 'o' ? 0 : 2]), 300, W_TRI, 600u + 1200u * nB / 255u, 4, 60, 0, 0, 0);
+        else if ((s & 7u) == 6u || (nB >= MZ_MORE && (s & 7u) == 2u)) {
+            int32_t n = mus_deg(g, ch[(s & 7u) == 6u ? 1 : 2]) - 12;
+            MZ_NOTE(n, 280, W_SINE, 2000u + 2200u * nB / 255u, 6, 0, 0, 0, 0); mz_hit(MZ_BASS, n);
+        }
+    }
     d = mus_arp_dd(g, step);
-    if (d != MUS_NONE)
-        sy_now(mus_deg(g, d) + 12, 260, g->arp_wave, (g->arp_wave == W_SQUARE ? 900u : 1700u) * (insong ? 5u : 10u) / 10u, 4, 90, 0, (s & 2u) ? 28 : -28, 0);
+    if (d != MUS_NONE) {
+        sy_now(mus_deg(g, d) + 12, 260, g->arp_wave, (g->arp_wave == W_SQUARE ? 900u : 1700u) * (insong ? 5u : 10u) / 10u, 4, 90u + nO * 100u / 255u, 0, (s & 2u) ? 28 : -28, 0);
+        mz_hit(MZ_ARP, mus_deg(g, d) + 12);
+    }
+    /* MZN_ARP: each note of the arpeggio doubled an octave up, softly, on the other side; from MZ_MORE up a note
+       answers itself a sixteenth later where the arpeggio rests. YOUR SONG has no arpeggio: the nudge plays it one,
+       the chord's notes up and down in eighths */
+    if (nA) {
+        if (d != MUS_NONE) MZ_NOTE(mus_deg(g, d) + 24, 200, W_SINE, 500u + 900u * nA / 255u, 3, 130, 0, (s & 2u) ? -34 : 34, 0);
+        else if (mus_track == 0u && !(s & 1u)) {
+            int32_t n = mus_deg(g, ch[(s >> 1 & 3u) == 3u ? 1 : s >> 1 & 3u] + 5) + 12;
+            MZ_NOTE(n, 240, W_TRI, 700u + 1000u * nA / 255u, 4, 110, 0, (s & 2u) ? 28 : -28, 0); mz_hit(MZ_ARP, n);
+        }
+        else if (nA >= MZ_MORE && (s & 1u) && (d = mus_arp_dd(g, step - 1u)) != MUS_NONE)
+            MZ_NOTE(mus_deg(g, d) + 12, 160, g->arp_wave, (g->arp_wave == W_SQUARE ? 400u : 750u), 4, 120, 0, (s & 2u) ? 28 : -28, 0);
+    }
     if (!quiet) {
-        if (g->kick[s] == 'x') sy_now(47, 230, W_SINE, 9000, 1, 0, 0, 0, 65010);
-        if (g->snare[s] == 'x') { sy_now(100, 150, W_NOISE, 2300, 1, 40, 0, 0, 0); sy_now(57, 90, W_TRI, 2000, 1, 0, 0, 0, 65200); }
-        if (g->hat[s] == 'x') sy_now(0, 45, W_HAT, (s & 3u) ? 700 : 1100, 1, 0, 0, 20, 0);
-        if (phrase == 15u && s >= 12u && mus_track != 0u) sy_now(100, 90, W_NOISE, 1500 + (s - 12u) * 400u, 1, 30, 0, 0, 0);   /* a fill */
+        if (g->kick[s] == 'x') { sy_now(47, 230, W_SINE, 9000, 1, 0, 0, 0, 65010); mz_hit(MZ_KICK, 0); }
+        if (g->snare[s] == 'x') { sy_now(100, 150, W_NOISE, 2300, 1, 40, 0, 0, 0); sy_now(57, 90, W_TRI, 2000, 1, 0, 0, 0, 65200); mz_hit(MZ_SNARE, 0); }
+        if (g->hat[s] == 'x') { sy_now(0, 45, W_HAT, (s & 3u) ? 700 : 1100, 1, 0, 0, 20, 0); mz_hit(MZ_HAT, 0); }
+        if (phrase == 15u && s >= 12u && mus_track != 0u) { sy_now(100, 90, W_NOISE, 1500 + (s - 12u) * 400u, 1, 30, 0, 0, 0); mz_hit(MZ_SNARE, 0); }   /* a fill */
+    }
+    /* MZN_DRUMS: the hat on every sixteenth it does not already play, softly (also while the tune's own drums rest);
+       from MZ_MORE up two quiet strokes close each bar. MZN_HUSH silences it too */
+    if (nD && !nH) {
+        if (quiet || g->hat[s] != 'x') { MZ_NOTE(0, 35, W_HAT, 400u + 450u * nD / 255u, 1, 0, 0, -20, 0); mz_hit(MZ_HAT, 0); }
+        if (nD >= MZ_MORE && s >= 14u) { MZ_NOTE(100, 70, W_NOISE, 700u + (s - 14u) * 400u, 1, 30, 0, 0, 0); mz_hit(MZ_SNARE, 0); }
     }
     d = mus_lead_dd(g, mus_track, step);
-    if (d != MUS_NONE && !insong)
-        sy_now(mus_deg(g, d) + 12, 520, g->lead_wave, g->lead_wave == W_SINE ? 2300 : 1000, 6, 140, 0, 0, 0);
+    if (d != MUS_NONE && !insong) {
+        sy_now(mus_deg(g, d) + 12, 520, g->lead_wave, g->lead_wave == W_SINE ? 2300 : 1000, 6, 140u + nO * 90u / 255u, 0, 0, 0);
+        mz_hit(MZ_LEAD, mus_deg(g, d) + 12);
+        /* MZN_LEAD: a second voice two steps of the scale over the lead (a third or a fourth); from MZ_MORE up its octave too */
+        if (nL) {
+            MZ_NOTE(mus_deg(g, d + 2) + 12, 480, g->lead_wave, (g->lead_wave == W_SINE ? 2300u : 1000u) * (160u + nL) / 510u, 10, 150, 0, 36, 0);
+            if (nL >= MZ_MORE) MZ_NOTE(mus_deg(g, d + 5) + 12, 400, W_SINE, 400u + 600u * nL / 255u, 10, 170, 0, -36, 0);
+        }
+    }
+    /* MZN_SPARK: glints high in the tune's scale on the sixteenths between its eighths, more of them the higher the level */
+    if (nS && (s & 1u)) {
+        uint32_t h = ihash(step * 37u + 11u);
+        if ((h & 255u) < 70u + nS * 3u / 4u) MZ_NOTE(mus_deg(g, 10 + (int32_t)(h >> 8) % 5) + 12, 170, W_SINE, 700u + 900u * nS / 255u, 2, 180, 0, (h & 0x4000u) ? 44 : -44, 0);
+    }
     if (solo && mus_demo && mus_track != 0u) {   /* the demo: the player's note, played as a perfect player would */
         int32_t p, part;
         if (mus_note_at(mus_track, mus_cs(ss), &p, &part) != MUS_NONE) mus_mel_voice(p, 1, 256, 0);   /* (solo: inside the song) */
@@ -667,7 +722,14 @@ static void mus_juke(uint32_t step)
         }
         if (rmx_on && ops) for (i = 0; i < c; i++) printf("%6u ms  remix: step %u, note %u at %d%s\n", fm1_ms, (unsigned)s32, (unsigned)o[i].k, (int)(rmx_p(o[i].k) + o[i].up), o[i].sh ? ", rung out" : "");
 #endif
-        for (i = 0; i < c; i++) if (i != first) take_play_x(o[i].k, o[i].t, o[i].up, o[i].sh, step * TICKS_STEP);
+        for (i = 0; i < c; i++) if (i != first) {
+            uint32_t rk = o[i].k;
+            int32_t kd = (int32_t)tk_key(take_ev[rk]) * 15 / 26 + 2, o12 = 12 + 12 * tk_oct(take_ev[rk]) + o[i].up;
+            take_play_x(rk, o[i].t, o[i].up, o[i].sh, step * TICKS_STEP);
+            mz_hit(MZ_LEAD, key_note((int32_t)tk_key(take_ev[rk])) + o12);   /* (the machines' tap hears the song as the remix plays it) */
+            /* MZN_LEAD on the player's own song: the same second voice, two steps of its scale over each note */
+            if (nL) MZ_NOTE(48 + SC_PEN[kd % 5] + 12 * (kd / 5) + o12, 420, W_SINE, 800u + 1400u * nL / 255u, 8, 150, 0, 36, 0);
+        }
     }
 }
 
@@ -747,6 +809,7 @@ static void mus_set(uint32_t mode, uint32_t track)
     if (mode != MUS_SONG && av_on) av_halt();     /* (another tune: the ADVANCED song's held voices let go) */
     if (mode == MUS_JUKE || mode == MUS_SONG) sy_load_reset();   /* (a song starts: the crystal's recent most emptied) */
     if (mode != mus_mode || track != mus_track) { mus_track = (uint8_t)track; mus_mode = (uint8_t)mode; rmx_restart(); }   /* (another tune: the remix from its start) */
+    mz_clear();                                  /* (the tap starts empty; no nudge outlives its tune) */
     if (!tr_follow) {
         if (mode == MUS_INTRO || mode == MUS_ROLL) tr_bpm_q8 = 120u << 8;
         else if (mode == MUS_JUKE) tr_bpm_q8 = (uint32_t)(track == 0u ? take_bpm : SONGS[track % JUKE_N].bpm) << 8;

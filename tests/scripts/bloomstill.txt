@@ -1,0 +1,7 @@
+# NIGHT BLOOM with nobody playing: a game ends by itself in every mode (BMODE=1|2: ROCK, CRYSTAL), and only ROCK's and
+# CRYSTAL's wind moves a petal nobody turns
+500 btn 12
+3000 shot
+6000 shot
+9000 shot
+20000 end

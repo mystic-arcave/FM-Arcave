@@ -107,6 +107,8 @@ enum {
     T_JK_OCT1, T_JK_OCT2, T_JK_UNDO, T_JK_REDO,
     /* (2026-12-01) the settings' SOUND MIXER (ac_menu.h): its line and title, its four levels, how CHILD EAR PROTECTION is set */
     T_MIX, T_MIX_JUKE, T_MIX_UI, T_MIX_ROCK, T_MIX_MAIN, T_MIX_EAR,
+    /* (2026-12-01) NIGHT BLOOM and the music: what touches the tune, at the foot of a game's first seconds */
+    T_BLOOM_TUNE,
     T_N
 };
 
@@ -708,5 +710,6 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_MIX_ROCK] = "ROCK SOUNDS",
     [T_MIX_MAIN] = "MASTER LEVEL",
     [T_MIX_EAR] = "HOLD REC TWO SECONDS TO TURN IT ON OR OFF",
+    [T_BLOOM_TUNE] = "KEYS: SPARKLE  SEQ: HUSH  LFO: BREEZE",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */
