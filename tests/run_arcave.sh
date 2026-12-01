@@ -55,7 +55,8 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$BDEAF" ] && D="$D -DAC_TEST_BDEAF=1"   # BDEAF=1: NIGHT BLOOM draws as with another player's song on (mz_live() 0): the beat alone
 #
 # -- GLOW CAPS:
-#
+[ -n "$GCMODE" ] && D="$D -DAC_TEST_GCMODE=$GCMODE"   # GCMODE=0|1|2: with MOD, GLOW CAPS plays in that mode whatever its card says (the frame still counts it as PEBBLE)
+[ -n "$GCPLAY" ] && D="$D -DAC_TEST_GCPLAY=$GCPLAY"   # GCPLAY=1|2|3: with MOD, GLOW CAPS plays itself (1: every cap held exactly while its light pours; 2: only for the second half of each light; 3: held from its light's start and never let go)
 #
 [ -n "$SAN" ] && D="$D -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"   # SAN=1: the address and undefined-behaviour checks (tests/adv_test.sh's EFXPAIRS)
 [ -n "$JNV" ] && D="$D -DAC_JUMP_VOL=$JNV"   # JNV=n: the jump notes at n % of 0.29's level (the game: 75)

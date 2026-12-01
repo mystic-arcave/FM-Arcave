@@ -1,0 +1,15 @@
+# GLOW CAPS (MOD=1 TSCORE=160), nobody playing: a game in PEBBLE that ends by itself (thirteen lights, about 31 s) with
+# the 160 points it began with, which open ROCK and CRYSTAL; KNOB 1: ROCK; a game in ROCK, over by itself far sooner;
+# KNOB 1: CRYSTAL, the same, sooner still
+500 shot
+700 btn 12
+36500 shot
+38000 enc 2 1
+38400 shot
+38600 btn 12
+41000 shot
+52000 enc 2 1
+52400 btn 12
+54500 shot
+64000 shot
+64500 end

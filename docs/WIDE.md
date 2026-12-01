@@ -258,7 +258,8 @@ MACHINES page offers it as an update to a slot holding 1.
 script both ways at margin 160 and reads the sides (`tests/wide_sides.py`): version 2 draws them on its own screens
 (HOME's page of words is plain); with `TVER=1` (GLOW CAPS as built before: the firmware is handed its header without
 `MMF_SIDES`, as every machine built before) every side is one colour, and the middle is the same as at margin 0. A test
-build's default loaded version is now GLOW CAPS' 2 (THE SPRING's stays 1); `machver` checks VERSION 2.
+build's default loaded version is now GLOW CAPS' 2 (THE SPRING's stays 1); `machver` checks VERSION 2. (Since 2026-12-01 GLOW CAPS is
+version 3, the holding game: the same sides, with its roof drawn on to the edges too; `machver` checks VERSION 3.)
 
 **Where the design did not fit.** The plan asked for `mm.h`'s version to be raised: that would change the FM-1's image
 and break loading on FM-1s out there, so `MM_REV` was added instead and `MM_API` kept (above). The start cards' foot (REC)

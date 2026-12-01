@@ -24,21 +24,16 @@
 #include "mi.h"
 #define MB_NSLOT (MM_NSLOT + MI_NSLOT)           /* the bank's slots: the ledges', then the room's places' */
 
-/* (tests) the version a loaded file says: TVER=n (AC_TEST_VER) for both kinds, else GLOW CAPS' (2) and THE SPRING's (1) */
+/* (tests) the version a loaded file says: TVER=n (AC_TEST_VER) for both kinds, else GLOW CAPS' (3) and THE SPRING's (1) */
 #ifdef AC_TEST_VER
 #define AC_TEST_MVER AC_TEST_VER
 #define AC_TEST_IVER AC_TEST_VER
 #else
-#define AC_TEST_MVER 2
+#define AC_TEST_MVER 3
 #define AC_TEST_IVER 1
 #endif
 #ifndef MM_XIP
-#pragma push_macro("MM_API")                    /* (GLOW CAPS version 2 is built for MM_API 1: its twin here says so too,
-                                                    as tools/mm_build.py's catalogue makes its file say) */
-#undef MM_API
-#define MM_API 1u
-#include "../../machines/glowcaps.c"
-#pragma pop_macro("MM_API")
+#include "../../machines/glowcaps.c"            /* (GLOW CAPS version 3: built for MM_API 2, the newest) */
 #ifdef AC_TEST_MM2                               /* (tests, MM2=1: a small machine built for MM_API 2, not in the catalogue) */
 #include "../../machines/test_api2.c"
 static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_test_api2};
@@ -153,8 +148,8 @@ static void mb_check(uint32_t i)
 #else
     for (k = 0; k < sizeof MM_TWINS / sizeof MM_TWINS[0]; k++) if (MM_TWINS[k]->id == mb.id[i]) mb.h[i] = MM_TWINS[k];
     if (!mb.h[i]) return;
-#if defined AC_TEST_MOD && AC_TEST_MVER < 2      /* (tests: TVER=0 or 1, GLOW CAPS as it was before version 2: without
-                                                    MMF_SIDES, as every machine built before MM_REV 2) */
+#if defined AC_TEST_MOD && AC_TEST_MVER < 2      /* (tests: TVER=0 or 1, a file as from before MM_REV 2: GLOW CAPS' game with a
+                                                    header that has no flags, so no MMF_SIDES (and no modes)) */
     if (mb.h[i] == &mm_machine_glowcaps) { static mm_head_t old; old = mm_machine_glowcaps; old.flags = 0; mb.h[i] = &old; }
 #endif
 #endif
@@ -397,7 +392,7 @@ static void mb_test_load(void)
                                                     newer than this firmware: refused, the firmware's own machine stands there) */
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, (uint8_t)(AC_TEST_MM2 > 2 ? AC_TEST_MM2 : 2), 0, 0, 0, 0xFF, 0x7F, 1, 0};
 #else
-    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 1, 0, 0, 0, 16, 0, AC_TEST_MVER, 0};   /* (GLOW CAPS: MM_API 1) */
+    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 2, 0, 0, 0, 16, 0, AC_TEST_MVER, 0};   /* (GLOW CAPS: MM_API 2) */
 #endif
     for (i = 0; i < 12u; i++) img[i] = HEAD[i];
     img[12] = sizeof img;
