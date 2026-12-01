@@ -115,7 +115,7 @@ static void save_fill(void)                      /* the save made in svr from th
                                                     settings, below), JUKEBOX in its low half; rsv[1] UI SOUNDS and ROCK SOUNDS;
                                                     rsv[2]'s low half MASTER LEVEL */
     svr.tq.rsv[0] = (uint8_t)(0x80u | mxl[MXL_JUKE]); svr.tq.rsv[1] = (uint8_t)(mxl[MXL_UI] | mxl[MXL_ROCK] << 4);
-    svr.tq.rsv[2] = (uint8_t)((svr.tq.rsv[2] & 0xF0u) | mxl[MXL_MAIN]);
+    svr.tq.rsv[2] = (uint8_t)(mxl[MXL_MAIN] | (scene == SC_ROOM ? 0x10u : 0u));   /* (bit 4: Rock is in the music room) */
     for (i = 0; i < TAKE_SND_N * 4u; i++) { if (!(i & 1u)) svr.tq.q[i / 2u] = 0; svr.tq.q[i / 2u] |= (uint8_t)((take_q[i / 4u][i % 4u] & 15u) << (i & 1u ? 4 : 0)); }
     for (i = 0; i < TAKE_MAX; i++) svr.jk.es[i] = take_es[i];
     svr.fx = fxk;                                /* FX's settings (ac_sheet.h) */
@@ -242,7 +242,8 @@ static void to_cave(int fresh)
 /* into the music room from wherever Rock is: the beam (GLO held, or TELEPORT TO MUSIC ROOM), or waking where he was when
  * the FM-1 went off (below). Behind the room's door the cave is as the story has it: the jukebox mended, the tunnel's
  * end; not yet (2026-12-01, Ben: a new game, GLO held), the Arcave's entrance as after the opening roll, the tunnel
- * still to be mended before the room can be walked to */
+ * still to be mended before the room can be walked to. Kept in the save at once (wake_room) */
+static uint8_t wake_room;                        /* the save says Rock was in the music room (its spare byte, tq.rsv[2] bit 4) */
 static void room_arrive(void)
 {
     if (scene == SC_DISH) { dish_abort(); if (story < 4u) story = 2; }   /* (from the dish mending the jukebox: no song kept, as SA_LEAVE) */
@@ -255,8 +256,8 @@ static void room_arrive(void)
         cv.x = Q8(CV_TDOOR_X - 34); cv.y = cave_tun_q8(cv.x) - rock_rad(cv.th); cv.vx = cv.vy = 0; cv.drag = 0; cv.g = 1;   /* (out of
                                                     the room again: at its door in the tunnel) */
     }
-    dlg.on = 0; sy_rumble_want = 0;
-    scene = SC_ROOM; room_enter();
+    dlg.on = 0; sy_rumble_want = 0; wake_room = 0;
+    scene = SC_ROOM; room_enter(); save_soon();
 #ifdef DINGHY_HOST
     printf("%6u ms  into the music room, the story at %u\n", fm1_ms, (unsigned)story);
 #endif
@@ -296,7 +297,7 @@ static void save_wipe(void)
     for (i = 0; i < DM_N; i++) trio_best[i] = 0;
     for (i = 0; i < sizeof ms.rec; i++) ((uint8_t *)ms.rec)[i] = 0;   /* (the loaded machines stay on their ledges; what was kept for them goes) */
     duo_prog = 0; kb_oct = 0;
-    link_id = 0; set_look(0); mn.on = 0; tsize = 1; sy_ear = 0; mxl[0] = mxl[1] = mxl[2] = mxl[3] = 8; mx_apply(); play_s = 0; play_ms = 0; sh.on = SH_NONE;
+    link_id = 0; set_look(0); mn.on = 0; tsize = 1; sy_ear = 0; mxl[0] = mxl[1] = mxl[2] = mxl[3] = 8; mx_apply(); wake_room = 0; play_s = 0; play_ms = 0; sh.on = SH_NONE;
     story_reset();
     banner_show("", TR(T_WIPED), 0);
     sfx(60, 0, 400, W_TRI, 3000, 4, 150); sfx(48, 200, 900, W_TRI, 3000, 4, 150);
@@ -413,6 +414,7 @@ static void arcave_init(void)
             mxl[MXL_JUKE] = mxl[MXL_MAIN] = 8; mxl[MXL_UI] = (uint8_t)(m8 >> 7 ? 0 : 8); mxl[MXL_ROCK] = (uint8_t)(rk == 2u ? 0 : rk == 1u ? 5 : 8);
         }
         mx_apply();
+        wake_room = (uint8_t)((svr.tq.rsv[0] & 0x80u) && (svr.tq.rsv[2] & 0x10u));   /* (2026-12-01, Ben: off in the music room, on in it) */
         if (svr.tq.ver == 1u) for (i = 0; i < TAKE_SND_N * 4u; i++) take_q[i / 4u][i % 4u] = (uint8_t)imin(svr.tq.q[i / 2u] >> (i & 1u ? 4 : 0) & 15u, 8);
         take_efx = (uint8_t)(svr.jk.rsv[0] && svr.jk.rsv[0] <= EF_N ? svr.jk.rsv[0] - 1u : 0u);
         av_help_seen = (uint8_t)(svr.jk.rsv[1] & 1u);   /* (F8 stage 8: the advanced dish's cards seen; 0 in older saves) */
@@ -1035,7 +1037,9 @@ static void arcave_frame(void)
         else if (scene == SC_INTRO && G.phase == IP_PLAY && BDOWN(BTN_HOME)) sheet_open(SH_INTRO);
         if (!sh.on && !pu.on) switch (scene) {
         case SC_INTRO:
-            if (G.phase == IP_WIDE && story >= 1u && !replay) {   /* the story is further on: straight in (a named Rock is greeted) */
+            if (G.phase == IP_WIDE && story >= 1u && !replay) {   /* the story is further on: straight in (a named Rock is greeted);
+                                                    the FM-1 went off in the music room: in there */
+                if (wake_room) room_arrive(); else
                 to_cave(0);
                 if (pf_named()) banner_show(TR(T_NAME_HELLO), pf.name, 0);
                 break;
@@ -1055,7 +1059,7 @@ static void arcave_frame(void)
                 snd_ui(79);
             }
             else if (r == CVA_DUO) { scene = SC_DUO; duo_enter(); sy_rumble_want = 0; }
-            else if (r == CVA_ROOM) { scene = SC_ROOM; room_enter(); }
+            else if (r == CVA_ROOM) { scene = SC_ROOM; room_enter(); save_soon(); }   /* (kept: a power-off in here wakes in here) */
             else if (r == CVA_SHOP) pu_open(PU_SHOP, 0);   /* the gift shop's counter: the upgrades (as EDIT, anywhere) */
             else if (r >= CVA_M1) { scene = SC_MACH; ledge_go(r - CVA_M1); sy_rumble_want = 0; }
             break;
