@@ -1,0 +1,86 @@
+# the dish's helpers (2026-12-01, Ben): three pairs, 7 s each, a dip to black between; OCT- / OCT+ tapped (the octave
+# on letting go) and held (UNDO / REDO through the takes and parts recorded here) (tests/dishhelp_check.py)
+500 keys 1
+540 keys 2
+580 keys 4
+620 keys 8
+660 keys 16
+700 keys 0
+1600 keys 1
+1640 keys 2
+1680 keys 4
+1720 keys 8
+1760 keys 16
+1800 keys 32
+1840 keys 64
+1880 keys 128
+1920 keys 256
+1960 keys 512
+2000 keys 1024
+2040 keys 2048
+2080 keys 4096
+2120 keys 8192
+2160 keys 16384
+2200 keys 32768
+2240 keys 65536
+2280 keys 131072
+2320 keys 262144
+2360 keys 524288
+2400 keys 1048576
+2440 keys 2097152
+2480 keys 4194304
+2520 keys 8388608
+2560 keys 16777216
+2600 keys 33554432
+2640 keys 67108864
+2680 keys 0
+15400 shot
+21361 shot
+22400 shot
+29400 shot
+36000 shot
+36400 btn 13
+45500 keys 256
+45560 keys 0
+45900 keys 256
+45960 keys 0
+47200 keys 256
+47260 keys 0
+48000 keys 256
+48060 keys 0
+49500 keys 256
+49560 keys 0
+52500 btn 6
+58500 keys 1024
+58560 keys 0
+59500 keys 4096
+59560 keys 0
+66000 btndown 0
+66700 shot
+66900 btnup 0
+68000 btndown 0
+68900 btnup 0
+70000 btndown 1
+70900 btnup 1
+72000 btndown 1
+72900 btnup 1
+74000 btndown 1
+74900 btnup 1
+76000 btndown 0
+76100 btnup 0
+77000 btn 13
+85000 keys 256
+85060 keys 0
+86000 keys 256
+86060 keys 0
+87000 keys 256
+87060 keys 0
+92000 btndown 0
+92900 btnup 0
+94000 btndown 1
+94900 btnup 1
+96000 btndown 0
+96900 btnup 0
+98000 btndown 0
+98900 btnup 0
+100000 end

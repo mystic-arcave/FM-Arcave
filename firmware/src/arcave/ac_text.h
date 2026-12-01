@@ -9,30 +9,30 @@
 enum { L_EN, L_DE, L_DA, L_FR, L_ES, L_TR, L_NL, L_N };   /* (the seven numbers a loaded machine or instrument has texts for: mm.h, mi.h) */
 
 enum {
-    T_LANG, T_TAGLINE, T_WAKE1, T_WAKE2, T_ROLL, T_JUMP, T_ENTER, T_PRESSPLAY, T_SIGN1, T_SIGN2, T_SIGN3, T_BONUS,
+    T_LANG, T_TAGLINE, T_WAKE1, T_WAKE2, T_RETIRED_ROLL, T_RETIRED_JUMP, T_ENTER, T_PRESSPLAY, T_SIGN1, T_SIGN2, T_SIGN3, T_BONUS,
     T_WHEEE, T_SKYHIGH,
     T_PSST, T_JUKE_BROKEN, T_NOPOWER, T_TALK, T_FIX, T_START, T_HAT,
-    T_HAT_HELLO, T_HAT_REMIND, T_HAT_THANKS, T_HAT_FREE,
-    T_LAMP1, T_LAMP2, T_LAMP_HINT, T_LAMP_TWO, T_LAMP_DONE, T_KNOBS123,
+    T_HAT_HELLO, T_HAT_REMIND, T_HAT_THANKS, T_RETIRED_HAT_FREE,
+    T_LAMP1, T_LAMP2, T_LAMP_HINT, T_LAMP_TWO, T_LAMP_DONE, T_RETIRED_KNOBS123,
     T_DISH1, T_DISH2, T_DISH_HOLD, T_DISH_FAST, T_DISH_SLOW, T_DISH_LOCK, T_TAKE1, T_TAKE_REC, T_TAKE_READY,
-    T_TAKE_RECING, T_TAKE_FEW, T_TAKE_KEEP, T_POWER, T_NOWPLAYING, T_YOURSONG,
-    T_SCORE, T_BEST, T_GAMEOVER, T_HOME_BACK, T_PLAY_START, T_PLAY_AGAIN,
+    T_TAKE_RECING, T_TAKE_FEW, T_TAKE_KEEP, T_RETIRED_POWER, T_NOWPLAYING, T_RETIRED_YOURSONG,
+    T_RETIRED_SCORE, T_BEST, T_GAMEOVER, T_RETIRED_HOME_BACK, T_PLAY_START, T_PLAY_AGAIN,
     T_ROAD_1, T_ROAD_2, T_ROAD_3, T_ROAD_4, T_GH_SONG, T_GH_MODE, T_GH_NEWMODES, T_GH_RECFIRST, T_TABLE_1, T_TABLE_2, T_TABLE_3, T_BLOOM_1, T_BLOOM_2, T_BLOOM_3,
-    T_PERFECT, T_GOOD, T_MISS, T_CLEARED,
-    T_SETTINGS, T_LANGUAGE, T_LOOK, T_LINK, T_OFF, T_ABOUT, T_REPLAY, T_DUO_RESET, T_DUO_OVER, T_DUO_R_STORY, T_DUO_R_ALL, T_DUO_SC0, T_CLOSE, T_PAUSED,
-    T_LINK_ALONE, T_LINK_FOLLOW, T_LINK_LEAD, T_LINK_CLOCK, T_MENU_HELP,
-    T_ABOUT_1, T_ABOUT_2, T_ABOUT_3, T_ABOUT_4, T_PAGE,
+    T_PERFECT, T_GOOD, T_MISS, T_RETIRED_CLEARED,
+    T_SETTINGS, T_LANGUAGE, T_LOOK, T_LINK, T_OFF, T_ABOUT, T_REPLAY, T_DUO_RESET, T_DUO_OVER, T_DUO_R_STORY, T_DUO_R_ALL, T_DUO_SC0, T_CLOSE, T_RETIRED_PAUSED,
+    T_LINK_ALONE, T_LINK_FOLLOW, T_LINK_LEAD, T_LINK_CLOCK, T_RETIRED_MENU_HELP,
+    T_ABOUT_1, T_ABOUT_2, T_ABOUT_3, T_ABOUT_4, T_RETIRED_PAGE,
     T_CHANGE_LANG, T_SECRET, T_WIPE, T_WIPED, T_SPARE, T_TEXTSIZE, T_SMALL, T_MEDIUM, T_LARGE, T_SKIP,
-    T_CTRL_TIP, T_HELP_ROLL, T_HELP_LOW, T_HELP_HIGH, T_HELP_PADS, T_HELP_RETURN, T_HELP_KNOB, T_HELP_SWAP, T_HELP_TURN, T_HINT, T_LAMP_TIP1, T_LAMP_TIP2, T_LAMP_TIP3, T_LAMP_TIP_BACK, T_LAMP_HINT_POP, T_LAMP_SKIP_POP, T_KEEP_GOING, T_HOME_CONTROLS, T_REC_BACK,
-    T_TU_WATCH, T_TU_TURN, T_TU_ALL, T_TU_SKIP, T_TU_TIP_LOW, T_TU_TIP_TOP, T_TU_TIP_KNOB, T_TU_TIP_HILL, T_SIGN_ROLL, T_DISH_LET,
+    T_CTRL_TIP, T_HELP_ROLL, T_HELP_LOW, T_HELP_HIGH, T_HELP_PADS, T_HELP_RETURN, T_RETIRED_HELP_KNOB, T_HELP_SWAP, T_HELP_TURN, T_HINT, T_LAMP_TIP1, T_LAMP_TIP2, T_LAMP_TIP3, T_LAMP_TIP_BACK, T_LAMP_HINT_POP, T_LAMP_SKIP_POP, T_KEEP_GOING, T_HOME_CONTROLS, T_REC_BACK,
+    T_TU_WATCH, T_TU_TURN, T_TU_ALL, T_TU_SKIP, T_TU_TIP_LOW, T_TU_TIP_TOP, T_TU_TIP_KNOB, T_TU_TIP_HILL, T_RETIRED_SIGN_ROLL, T_DISH_LET,
     T_EAR, T_ON, T_SCORES, T_PLAYTIME, T_SECRETS, T_SCORES_PROMPT, T_SCORES_CLOSE,
     T_EXIT, T_RACE_GO, T_RACE_START, T_FINISH, T_RACE_TIME, T_NEWBEST, T_RACE, T_CONGRATS,
-    T_NEWSONG, T_SCROLL, T_FX_HINT, T_FX_TITLE, T_FX_NAME1, T_FX_NAME2, T_FX_NAME3, T_FX_NAME4, T_FX_1, T_FX_2, T_FX_3, T_FX_4, T_FX_5, T_FX_6,
+    T_NEWSONG, T_SCROLL, T_RETIRED_FX_HINT, T_FX_TITLE, T_FX_NAME1, T_FX_NAME2, T_FX_NAME3, T_FX_NAME4, T_FX_1, T_FX_2, T_FX_3, T_FX_4, T_FX_5, T_FX_6,
     T_TAKE_DONE, T_TAKE_ADDED, T_TAKE_DUB, T_TAKE_DUBBING, T_TAKE_FULL,
     /* UNDERSONG, the game for two (ac_duo.h); S1-S4 and H1-H5 stay in this order */
     T_DU_WAIT, T_DU_CONNECT, T_DU_ABOUT, T_DU_PAGE, T_DU_JOIN, T_DU_YOU, T_DU_FRIEND, T_DU_CHOOSE, T_DU_STORY, T_DU_BOTH, T_DU_READY, 
     T_DU_S1, T_DU_S2, T_DU_S3, T_DU_S4, T_DU_H1, T_DU_H2, T_DU_H3, T_DU_H4, T_DU_H5, T_DU_FINALE, 
-    T_DU_CLEAR, T_DU_RETRY, T_DU_WIN, T_DU_LOSE, T_DU_DRAW, T_DU_GONE, T_DU_CALL, T_DU_LISTEN, T_DU_WATCH, T_DU_ECHO, T_DU_TELL,
+    T_DU_CLEAR, T_DU_RETRY, T_DU_WIN, T_DU_LOSE, T_DU_DRAW, T_RETIRED_DU_GONE, T_DU_CALL, T_DU_LISTEN, T_DU_WATCH, T_DU_ECHO, T_DU_TELL,
     T_DU_GIVE, T_DU_GETREADY, T_DU_NEXT_YOU, T_DU_NEXT_FR, T_DU_SERVE, T_DU_SKIPOPEN, T_PL_1, T_PL_2, T_PL_3, T_PL_4, T_PL_5, T_PL_6,
     T_DU_TRIO, T_DU_PLAYER, T_DU_LOSTT, T_DU_LEFT, T_DU_BUSY, T_DU_CARDA, T_DU_CARDB, T_DU_ALL, T_DU_T1, T_DU_T2, T_DU_T3, T_DU_T4, T_DU_T5,
     T_HM_HOW, T_HM_HIGH, T_HM_SHAPE, T_HM_SWAP,  /* ONE VOICE (ac_onevoice.h) */
@@ -49,7 +49,7 @@ enum {
     T_RM_TITLE, T_RM_BODY, T_RM_SAVED, T_RM_UPDATE,
     /* the Mystic Arcave profile (ac_profrec.h): the rock's own record, and the two songs kept with it */
     T_PR_PUTBACK, T_PR_FROMSAVE, T_PR_NEWER, T_PR_OTHER,
-    T_KS_TITLE, T_KS_EMPTY, T_KS_DAMAGED, T_KS_FOOT, T_KS_REPLACE, T_KS_YESNO, T_KS_KEPT, T_KS_FAIL, T_KS_HINT,
+    T_KS_TITLE, T_RETIRED_KS_EMPTY, T_RETIRED_KS_DAMAGED, T_RETIRED_KS_FOOT, T_KS_REPLACE, T_KS_YESNO, T_KS_KEPT, T_KS_FAIL, T_RETIRED_KS_HINT,
     T_SONG_JUKE, T_SONG_ROOM,                    /* (F3b) the two songs' names: their roles (T_KS_EMPTY, _DAMAGED, _FOOT: no longer shown) */
     T_TU_BACK, T_SIGN_ROLLTO,                    /* (O8) a lesson's end: the way back, stacked, @ the HOME button; the sign after it, two lines */
     T_HAT_ARCAVE,                                /* (O9) the Hat spoken to with nothing he must say: what the Arcave is (Ben's words) */
@@ -59,11 +59,11 @@ enum {
     T_GLO_TELE,                                  /* (O23) GLO held: the count to the music room */
     T_HAT_TIP1, T_HAT_TIP2, T_HAT_TIP3, T_HAT_TIP4,   /* (O23) the Hat with nothing he must say: tips (the main session's drafts, */
     T_HAT_FL1, T_HAT_FL2, T_HAT_FL3, T_HAT_FL4,       /*  for Ben to change) and flavour lines */
-    T_SND_HINT,                                  /* (2026-11-29) the dish: ALGORITHM the song's SOUND, SELECT its EFFECT */
+    T_RETIRED_SND_HINT,                                  /* (2026-11-29) the dish: ALGORITHM the song's SOUND, SELECT its EFFECT */
     T_LAMP_ARROW,                                /* (2026-11-29) the rings: the little FM-1 up 6 s, no knob 1-4 turned: an arrow, and this */
     T_LD_TITLE, T_LD_DONE, T_LD_LANG, T_LD_SAVE, T_LD_MACH, T_LD_INST, T_LD_LANG_OK, T_LD_SAVE_OK,   /* (2026-11-29) the FM-1's */
     T_PG_TITLE, T_PG_BODY,                       /*  screen while a page with no game has it: loading, loaded, connected */
-    T_FX_PICK,                                   /* (F8 stage 0) the dish: KNOB 4, the EFFECT's level, with no EFFECT picked */
+    T_RETIRED_FX_PICK,                                   /* (F8 stage 0) the dish: KNOB 4, the EFFECT's level, with no EFFECT picked */
     T_JK_NEWER,                                  /* (F8 stage 0) NOW PLAYING's second line: YOUR SONG has no part this firmware plays */
     T_AV_TITLE, T_AV_HOW, T_AV_NORMAL, T_AV_NORMAL2, T_AV_ADV, T_AV_ADV2, T_AV_FIRST, T_AV_STAYS, T_AV_EMPTY, T_AV_FROM,   /* (F8 stage 1) the */
     T_AV_CARDS_FOOT, T_AV_REC, T_AV_FOOT, T_AV_FOOT_REC, T_AV_FOOT2, T_AV_CLEARED, T_AV_UNDONE, T_AV_NOUNDO,   /*  cards, the advanced */
@@ -100,8 +100,11 @@ enum {
     T_FW_HOME, T_FW_ROOM, T_FW_FOOT,
     /* (2026-12-01) ALL FOUR: PLAY held opens the chosen one full screen */
     T_FW_PLAY,
-    /* (2026-12-01) the dish's knobs: PRESETS the VOLUME, SELECT the page of KNOB 1-4 (ac_juke.h jk_help) */
+    /* (2026-12-01) the dish's knobs: PRESETS the VOLUME, SELECT the page of KNOB 1-4 (ac_juke.h jk_help). Since Ben's
+       three pairs of helpers (later the same day) HELP1 and QUAL are the first pair's lines, SELW and FXW the second's */
     T_JK_HELP1, T_JK_SELW, T_JK_QUAL, T_JK_FXW, T_JK_PGQ, T_JK_PGF, T_JK_VOL,
+    /* (2026-12-01) the third pair of the dish's helpers, and what OCT- or OCT+ held there did */
+    T_JK_OCT1, T_JK_OCT2, T_JK_UNDO, T_JK_REDO,
     T_N
 };
 
@@ -110,8 +113,8 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_TAGLINE] = "ELECTRIC UNDERGROUND ARCADE",
     [T_WAKE1] = "PRESS " PB " TO",
     [T_WAKE2] = "WAKE UP ROCK",
-    [T_ROLL] = "TURN A KNOB TO ROLL",
-    [T_JUMP] = "JUMP WITH KEYBOARD",
+    [T_RETIRED_ROLL] = "",
+    [T_RETIRED_JUMP] = "",
     [T_ENTER] = "ENTER ARCAVE",
     [T_PRESSPLAY] = "PRESS " PB "",
     [T_SIGN1] = "ARCAVE >",
@@ -133,14 +136,14 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_HAT_REMIND] = "THE JUKEBOX, ROCK. IT IS JUST OVER THERE. PRESS " PB " WHEN YOU REACH IT.",
     [T_HAT_THANKS] = "YOU DID IT! LISTEN TO THAT. YOUR VERY OWN SONG!|THANK YOU, ROCK. THE ARCAVE IS AWAKE AGAIN.|"
         "ALL THREE MACHINES ARE YOURS. FREE PLAY, AS LONG AS YOU LIKE.|AND TURN ALGORITHM TO CHANGE THE MUSIC.",
-    [T_HAT_FREE] = "FREE PLAY, ROCK. GO ON, THE MACHINES ARE WARM.",
+    [T_RETIRED_HAT_FREE] = "",
 
     [T_LAMP1] = "FOUR RINGS OF GLASS, EACH WITH A CRACK",
     [T_LAMP2] = "LINE UP THE CRACKS",
     [T_LAMP_HINT] = "OUTER RING FIRST: KNOB 4, THEN 3, 2, 1",
     [T_LAMP_TWO] = "TWO AGREE",
     [T_LAMP_DONE] = "THE LIGHT IS BACK",
-    [T_KNOBS123] = "KNOB 1  2  3  4",
+    [T_RETIRED_KNOBS123] = "",
 
     [T_DISH1] = "STIR THE DISH",
     [T_DISH2] = "YOUR HAND'S SPEED IS THE SONG'S SPEED",
@@ -154,14 +157,14 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_TAKE_RECING] = "RECORDING",
     [T_TAKE_FEW] = "PLAY AT LEAST 3 NOTES",
     [T_TAKE_KEEP] = "" PB ": KEEP    REC: AGAIN",
-    [T_POWER] = "THE POWER IS BACK",
+    [T_RETIRED_POWER] = "",
     [T_NOWPLAYING] = "NOW PLAYING",
-    [T_YOURSONG] = "YOUR SONG",
+    [T_RETIRED_YOURSONG] = "",
 
-    [T_SCORE] = "SCORE",
+    [T_RETIRED_SCORE] = "",
     [T_BEST] = "BEST",
     [T_GAMEOVER] = "GAME OVER",
-    [T_HOME_BACK] = "HOME: BACK TO THE CAVE",
+    [T_RETIRED_HOME_BACK] = "",
     [T_PLAY_START] = "PRESS " PB " TO START",
     [T_PLAY_AGAIN] = "" PB ": AGAIN",
     [T_ROAD_1] = "WHEN A CRYSTAL REACHES THE LINE\nPRESS A KEY THAT LIGHTS UP",
@@ -181,7 +184,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_PERFECT] = "PERFECT",
     [T_GOOD] = "GOOD",
     [T_MISS] = "OUCH",
-    [T_CLEARED] = "WIPED",
+    [T_RETIRED_CLEARED] = "",
 
     [T_SETTINGS] = "SETTINGS",
     [T_LANGUAGE] = "LANGUAGE",
@@ -199,12 +202,12 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_DUO_R_ALL] = "RESET STORY AND SCORES",
     [T_DUO_SC0] = "SCORES CLEARED",
     [T_CLOSE] = "GLO: CLOSE",
-    [T_PAUSED] = "PAUSED",
+    [T_RETIRED_PAUSED] = "",
     [T_LINK_ALONE] = "ON ITS OWN CLOCK",
     [T_LINK_FOLLOW] = "IN STEP WITH THE OTHERS",
     [T_LINK_LEAD] = "LEADING THE OTHERS",
     [T_LINK_CLOCK] = "FOLLOWING A MIDI CLOCK",
-    [T_MENU_HELP] = "ALGORITHM: MOVE   PRESETS: CHANGE   " PB ": OK",
+    [T_RETIRED_MENU_HELP] = "",
     [T_ABOUT_1] = "THE MYSTIC ARCAVE IS AN ELECTRIC UNDERGROUND ARCADE: A CAVE OF GLOWING MUSHROOMS WHERE PET ROCKS ROLL, JUMP AND RACE.",
     [T_ABOUT_2] = "IT BEGAN AS AN INSTALLATION: MANY PLAYERS STEER THEIR ROCKS FROM THEIR PHONES THROUGH ONE BIG PROJECTED CAVE.",
     [T_ABOUT_3] = "FM-ARCAVE IS THE ARCAVE YOU CAN HOLD: A MUSIC GAME FOR THE FM-1. SEVERAL FM-1S CAN LINK UP AND PLAY IN TIME.",
@@ -250,7 +253,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_TU_TIP_KNOB] = "THE KEYS HOP: TURN A KNOB TO ROLL",
     [T_TU_TIP_HILL] = "ROLL ONTO THE WHITE KEYS FIRST",
     /* the sign by the start once the controls' lesson has been seen: an arrow, this word on it */
-    [T_SIGN_ROLL] = "ROLL",
+    [T_RETIRED_SIGN_ROLL] = "",
     /* the dish, while it spins: let go and it keeps its speed (it counts eight beats, then that tempo is yours) */
     [T_DISH_LET] = "STOP TOUCHING TO KEEP THIS BPM",
     [T_EAR] = "CHILD EAR PROTECTION",
@@ -260,9 +263,9 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_SECRETS] = "SECRETS",
     [T_SCORES_PROMPT] = "" PB ": SCORES",
     [T_NEWSONG] = "" PB ": RE-RECORD SONG",
-    [T_HELP_KNOB] = "ANY KNOB: NEXT OR BACK",
+    [T_RETIRED_HELP_KNOB] = "",
     [T_SCROLL] = "TURN ANY KNOB: SCROLL",
-    [T_FX_HINT] = "KNOB 1 2 3 4: EFFECTS   HOME: INFO",
+    [T_RETIRED_FX_HINT] = "",
     [T_FX_TITLE] = "SONG EFFECTS",
     [T_FX_NAME1] = "ECHO",
     [T_FX_NAME2] = "REVERB",
@@ -288,7 +291,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_NEWBEST] = "NEW BEST!",
     [T_RACE] = "RACE BACK",
     [T_SCORES_CLOSE] = "EDIT: CLOSE",
-    [T_PAGE] = "" PB ": NEXT",
+    [T_RETIRED_PAGE] = "",
     [T_DU_WAIT] = "WAITING FOR A FRIEND",
     [T_DU_CONNECT] = "CONNECT ALL THE FM-1S TO ONE COMPUTER, BY USB OR BLUETOOTH.",
     [T_DU_ABOUT] = "A GAME FOR TWO OR THREE FM-1S. WAKE THE SONG UNDER THE ARCAVE TOGETHER.",
@@ -315,7 +318,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_DU_WIN] = "YOU WIN",
     [T_DU_LOSE] = "YOUR FRIEND WINS",
     [T_DU_DRAW] = "A DRAW",
-    [T_DU_GONE] = "YOUR FRIEND LEFT",
+    [T_RETIRED_DU_GONE] = "",
     [T_DU_CALL] = "PLAY A PATH ACROSS",
     [T_DU_LISTEN] = "LISTEN",
     [T_DU_WATCH] = "WATCH YOUR FRIEND",
@@ -427,14 +430,14 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_PR_NEWER] = "A NEWER MYSTIC ARCAVE GAME SAVED THIS ROCK. UPDATE FM-ARCAVE TO PLAY AS YOUR ROCK",
     [T_PR_OTHER] = "THINGS FROM OTHER GAMES",
     [T_KS_TITLE] = "KEEP AS A SONG",
-    [T_KS_EMPTY] = "EMPTY",
-    [T_KS_DAMAGED] = "DAMAGED",
-    [T_KS_FOOT] = "" PB ": KEEP   HOME: BACK",
+    [T_RETIRED_KS_EMPTY] = "",
+    [T_RETIRED_KS_DAMAGED] = "",
+    [T_RETIRED_KS_FOOT] = "",
     [T_KS_REPLACE] = "THERE IS A SONG THERE. REPLACE IT?",
     [T_KS_YESNO] = "" PB ": YES   HOME: NO",
     [T_KS_KEPT] = "KEPT AS A SONG",
     [T_KS_FAIL] = "COULD NOT KEEP IT",
-    [T_KS_HINT] = "SAVE: KEEP AS A SONG",
+    [T_RETIRED_KS_HINT] = "",
     [T_SONG_JUKE] = "YOUR SONG",
     [T_SONG_ROOM] = "MUSIC ROOM LOOP",
     [T_TU_BACK] = "PRESS|@|TO RETURN",
@@ -451,7 +454,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_HAT_FL2] = "THE MUSHROOMS HUM WHEN NOBODY IS LISTENING. I LISTEN ANYWAY.",
     [T_HAT_FL3] = "SOME ROCKS ROLL. YOU ROCK AND ROLL.",
     [T_HAT_FL4] = "I USED TO SIT ON A HEAD. NOW I SIT ON A HUNCH.",
-    [T_SND_HINT] = "ALGORITHM: SOUND   SELECT: EFFECT",
+    [T_RETIRED_SND_HINT] = "",
     [T_LAMP_ARROW] = "TURN 4 KNOBS ON RIGHT",
     [T_LD_TITLE] = "LOADING",
     [T_LD_DONE] = "LOADED",
@@ -463,7 +466,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_LD_SAVE_OK] = "THE SAVE IS LOADED.",
     [T_PG_TITLE] = "CONNECTED",
     [T_PG_BODY] = "THIS FM-1 IS CONNECTED TO A PAGE ON THE COMPUTER.",
-    [T_FX_PICK] = "SELECT: PICK AN EFFECT",
+    [T_RETIRED_FX_PICK] = "",
     [T_JK_NEWER] = "MADE WITH A NEWER FM-ARCAVE",
     [T_AV_TITLE] = "RE-RECORD SONG",
     [T_AV_HOW] = "HOW DO YOU WANT TO RECORD?",
@@ -686,12 +689,16 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_FW_ROOM] = "HOME: ROOM",
     [T_FW_FOOT] = "SELECT: CHOOSE  HOME: ROOM",
     [T_FW_PLAY] = "HOLD PLAY: FULL SCREEN",
-    [T_JK_HELP1] = "ALGORITHM: SOUND   PRESETS: VOLUME",
-    [T_JK_SELW] = "SELECT:",
-    [T_JK_QUAL] = "QUALITIES",
-    [T_JK_FXW] = "FX",
+    [T_JK_HELP1] = "PRESETS KNOB: SOUND VOLUME",
+    [T_JK_SELW] = "SELECT KNOB:",
+    [T_JK_QUAL] = "ALGORITHM KNOB: CHOOSE SOUND",
+    [T_JK_FXW] = "KNOBS 1-4 : CHANGE VALUE",
     [T_JK_PGQ] = "SOUND QUALITIES",
-    [T_JK_PGF] = "FX LEVELS",
+    [T_JK_PGF] = "SONG FX",
     [T_JK_VOL] = "VOLUME",
+    [T_JK_OCT1] = "TAP OCT - / OCT +: CHANGE OCTAVE",
+    [T_JK_OCT2] = "LONGPRESS OCT - / OCT +: UNDO / REDO",
+    [T_JK_UNDO] = "UNDO",
+    [T_JK_REDO] = "REDO",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

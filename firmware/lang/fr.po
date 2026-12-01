@@ -22,14 +22,6 @@ msgctxt "T_WAKE2"
 msgid "WAKE UP ROCK"
 msgstr "POUR RÉVEILLER ROCK"
 
-msgctxt "T_ROLL"
-msgid "TURN A KNOB TO ROLL"
-msgstr "TOURNE UN BOUTON POUR ROULER"
-
-msgctxt "T_JUMP"
-msgid "JUMP WITH KEYBOARD"
-msgstr "SAUTE AVEC LE CLAVIER"
-
 msgctxt "T_ENTER"
 msgid "ENTER ARCAVE"
 msgstr "ENTRER DANS L'ARCAVE"
@@ -110,10 +102,6 @@ msgctxt "T_HAT_THANKS"
 msgid "YOU DID IT! LISTEN TO THAT. YOUR VERY OWN SONG!|THANK YOU, ROCK. THE ARCAVE IS AWAKE AGAIN.|ALL THREE MACHINES ARE YOURS. FREE PLAY, AS LONG AS YOU LIKE.|AND TURN ALGORITHM TO CHANGE THE MUSIC."
 msgstr "TU AS RÉUSSI ! ÉCOUTE ÇA. TA PROPRE CHANSON !|MERCI, ROCK. L'ARCAVE EST DE NOUVEAU ÉVEILLÉE.|LES TROIS BORNES SONT À TOI. PARTIES GRATUITES, TANT QUE TU VEUX.|ET TOURNE ALGORITHM POUR CHANGER DE MUSIQUE."
 
-msgctxt "T_HAT_FREE"
-msgid "FREE PLAY, ROCK. GO ON, THE MACHINES ARE WARM."
-msgstr "PARTIES GRATUITES, ROCK. VAS-Y, LES BORNES SONT CHAUDES."
-
 msgctxt "T_LAMP1"
 msgid "FOUR RINGS OF GLASS, EACH WITH A CRACK"
 msgstr "QUATRE ANNEAUX DE VERRE, CHACUN FÊLÉ"
@@ -133,10 +121,6 @@ msgstr "DEUX SONT D'ACCORD"
 msgctxt "T_LAMP_DONE"
 msgid "THE LIGHT IS BACK"
 msgstr "LA LUMIÈRE EST REVENUE"
-
-msgctxt "T_KNOBS123"
-msgid "KNOB 1  2  3  4"
-msgstr "KNOB 1  2  3  4"
 
 msgctxt "T_DISH1"
 msgid "STIR THE DISH"
@@ -187,21 +171,9 @@ msgctxt "T_TAKE_KEEP"
 msgid "[PLAY]: KEEP    REC: AGAIN"
 msgstr "[PLAY] : GARDER    REC : REFAIRE"
 
-msgctxt "T_POWER"
-msgid "THE POWER IS BACK"
-msgstr "LE COURANT EST REVENU"
-
 msgctxt "T_NOWPLAYING"
 msgid "NOW PLAYING"
 msgstr "À L'ÉCOUTE"
-
-msgctxt "T_YOURSONG"
-msgid "YOUR SONG"
-msgstr "TA CHANSON"
-
-msgctxt "T_SCORE"
-msgid "SCORE"
-msgstr "SCORE"
 
 msgctxt "T_BEST"
 msgid "BEST"
@@ -210,10 +182,6 @@ msgstr "RECORD"
 msgctxt "T_GAMEOVER"
 msgid "GAME OVER"
 msgstr "PARTIE TERMINÉE"
-
-msgctxt "T_HOME_BACK"
-msgid "HOME: BACK TO THE CAVE"
-msgstr "HOME : RETOUR À LA GROTTE"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_PLAY_START"
@@ -299,10 +267,6 @@ msgctxt "T_MISS"
 msgid "OUCH"
 msgstr "AÏE"
 
-msgctxt "T_CLEARED"
-msgid "WIPED"
-msgstr "ESSUYÉ"
-
 msgctxt "T_SETTINGS"
 msgid "SETTINGS"
 msgstr "RÉGLAGES"
@@ -355,10 +319,6 @@ msgctxt "T_CLOSE"
 msgid "GLO: CLOSE"
 msgstr "GLO : FERMER"
 
-msgctxt "T_PAUSED"
-msgid "PAUSED"
-msgstr "PAUSE"
-
 msgctxt "T_LINK_ALONE"
 msgid "ON ITS OWN CLOCK"
 msgstr "SA PROPRE HORLOGE"
@@ -375,11 +335,6 @@ msgctxt "T_LINK_CLOCK"
 msgid "FOLLOWING A MIDI CLOCK"
 msgstr "SUIT UNE HORLOGE MIDI"
 
-#. [PLAY] is the PLAY button, drawn in the line. Keep it.
-msgctxt "T_MENU_HELP"
-msgid "ALGORITHM: MOVE   PRESETS: CHANGE   [PLAY]: OK"
-msgstr "ALGORITHM : CHOISIR   PRESETS : CHANGER   [PLAY] : OK"
-
 msgctxt "T_ABOUT_1"
 msgid "THE MYSTIC ARCAVE IS AN ELECTRIC UNDERGROUND ARCADE: A CAVE OF GLOWING MUSHROOMS WHERE PET ROCKS ROLL, JUMP AND RACE."
 msgstr "THE MYSTIC ARCAVE EST UNE ARCADE ÉLECTRIQUE SOUTERRAINE : UNE GROTTE DE CHAMPIGNONS LUMINEUX OÙ DES CAILLOUX APPRIVOISÉS ROULENT, SAUTENT ET FONT LA COURSE."
@@ -395,11 +350,6 @@ msgstr "FM-ARCAVE, C'EST L'ARCAVE DANS LES MAINS : UN JEU MUSICAL POUR LE FM-1. 
 msgctxt "T_ABOUT_4"
 msgid "OPEN SOURCE, GPL-3.0. MADE BY BENJAMUELS. BUILT ON DINGHY BY ZVENSON AND FELUCCA BY LEO KUROSHITA. VERSION "
 msgstr "LOGICIEL LIBRE, GPL-3.0. PAR BENJAMUELS. CONSTRUIT SUR DINGHY DE ZVENSON ET FELUCCA DE LEO KUROSHITA. VERSION "
-
-#. [PLAY] is the PLAY button, drawn in the line. Keep it.
-msgctxt "T_PAGE"
-msgid "[PLAY]: NEXT"
-msgstr "[PLAY] : SUITE"
 
 msgctxt "T_CHANGE_LANG"
 msgid "CHANGE LANGUAGE"
@@ -468,10 +418,6 @@ msgstr "SAUTE EN ROULANT\nSUR LES TOUCHES BLANCHES"
 msgctxt "T_HELP_RETURN"
 msgid "PRESS HOME TO RETURN"
 msgstr "APPUIE SUR HOME POUR REVENIR"
-
-msgctxt "T_HELP_KNOB"
-msgid "ANY KNOB: NEXT OR BACK"
-msgstr "UN BOUTON : SUIVANT OU RETOUR"
 
 msgctxt "T_HELP_SWAP"
 msgid "OR SWAP HANDS"
@@ -554,10 +500,6 @@ msgctxt "T_TU_TIP_HILL"
 msgid "ROLL ONTO THE WHITE KEYS FIRST"
 msgstr "ROULE D'ABORD SUR LES TOUCHES BLANCHES"
 
-msgctxt "T_SIGN_ROLL"
-msgid "ROLL"
-msgstr "ROULE"
-
 msgctxt "T_DISH_LET"
 msgid "STOP TOUCHING TO KEEP THIS BPM"
 msgstr "NE TOUCHE PLUS POUR GARDER CE BPM"
@@ -632,10 +574,6 @@ msgstr "[PLAY] : RÉENREGISTRER LA CHANSON"
 msgctxt "T_SCROLL"
 msgid "TURN ANY KNOB: SCROLL"
 msgstr "TOURNE UN BOUTON : DÉFILER"
-
-msgctxt "T_FX_HINT"
-msgid "KNOB 1 2 3 4: EFFECTS   HOME: INFO"
-msgstr ""
 
 msgctxt "T_FX_TITLE"
 msgid "SONG EFFECTS"
@@ -811,10 +749,6 @@ msgstr "TON AMI GAGNE"
 msgctxt "T_DU_DRAW"
 msgid "A DRAW"
 msgstr "ÉGALITÉ"
-
-msgctxt "T_DU_GONE"
-msgid "YOUR FRIEND LEFT"
-msgstr "TON AMI EST PARTI"
 
 msgctxt "T_DU_CALL"
 msgid "PLAY A PATH ACROSS"
@@ -1255,19 +1189,6 @@ msgctxt "T_KS_TITLE"
 msgid "KEEP AS A SONG"
 msgstr "GARDER COMME CHANSON"
 
-msgctxt "T_KS_EMPTY"
-msgid "EMPTY"
-msgstr "VIDE"
-
-msgctxt "T_KS_DAMAGED"
-msgid "DAMAGED"
-msgstr "ABÎMÉE"
-
-#. [PLAY] is the PLAY button, drawn in the line. Keep it.
-msgctxt "T_KS_FOOT"
-msgid "[PLAY]: KEEP   HOME: BACK"
-msgstr "[PLAY] : GARDER   HOME : RETOUR"
-
 msgctxt "T_KS_REPLACE"
 msgid "THERE IS A SONG THERE. REPLACE IT?"
 msgstr "IL Y A DÉJÀ UNE CHANSON. LA REMPLACER ?"
@@ -1284,10 +1205,6 @@ msgstr "GARDÉE COMME CHANSON"
 msgctxt "T_KS_FAIL"
 msgid "COULD NOT KEEP IT"
 msgstr "IMPOSSIBLE DE LA GARDER"
-
-msgctxt "T_KS_HINT"
-msgid "SAVE: KEEP AS A SONG"
-msgstr "SAVE : GARDER COMME CHANSON"
 
 msgctxt "T_SONG_JUKE"
 msgid "YOUR SONG"
@@ -1361,10 +1278,6 @@ msgctxt "T_HAT_FL4"
 msgid "I USED TO SIT ON A HEAD. NOW I SIT ON A HUNCH."
 msgstr "AVANT, J'ÉTAIS SUR UNE TÊTE. MAINTENANT, JE SUIS SUR UNE IDÉE."
 
-msgctxt "T_SND_HINT"
-msgid "ALGORITHM: SOUND   SELECT: EFFECT"
-msgstr ""
-
 msgctxt "T_LAMP_ARROW"
 msgid "TURN 4 KNOBS ON RIGHT"
 msgstr "TOURNE LES 4 BOUTONS À DROITE"
@@ -1408,10 +1321,6 @@ msgstr "CONNECTÉ"
 msgctxt "T_PG_BODY"
 msgid "THIS FM-1 IS CONNECTED TO A PAGE ON THE COMPUTER."
 msgstr "CE FM-1 EST CONNECTÉ À UNE PAGE SUR L'ORDINATEUR."
-
-msgctxt "T_FX_PICK"
-msgid "SELECT: PICK AN EFFECT"
-msgstr ""
 
 msgctxt "T_JK_NEWER"
 msgid "MADE WITH A NEWER FM-ARCAVE"
@@ -2315,32 +2224,48 @@ msgid "HOLD PLAY: FULL SCREEN"
 msgstr "PLAY TENU: PLEIN ÉCRAN"
 
 msgctxt "T_JK_HELP1"
-msgid "ALGORITHM: SOUND   PRESETS: VOLUME"
-msgstr "ALGORITHM: SON   PRESETS: VOLUME"
+msgid "PRESETS KNOB: SOUND VOLUME"
+msgstr "BOUTON PRESETS : VOLUME DU SON"
 
 msgctxt "T_JK_SELW"
-msgid "SELECT:"
-msgstr ""
+msgid "SELECT KNOB:"
+msgstr "BOUTON SELECT :"
 
 msgctxt "T_JK_QUAL"
-msgid "QUALITIES"
-msgstr "QUALITÉS"
+msgid "ALGORITHM KNOB: CHOOSE SOUND"
+msgstr "BOUTON ALGO : CHOISIR LE SON"
 
 msgctxt "T_JK_FXW"
-msgid "FX"
-msgstr ""
+msgid "KNOBS 1-4 : CHANGE VALUE"
+msgstr "KNOB 1-4 : CHANGER LA VALEUR"
 
 msgctxt "T_JK_PGQ"
 msgid "SOUND QUALITIES"
 msgstr "QUALITÉS DU SON"
 
 msgctxt "T_JK_PGF"
-msgid "FX LEVELS"
-msgstr "NIVEAUX FX"
+msgid "SONG FX"
+msgstr "FX CHANSON"
 
 msgctxt "T_JK_VOL"
 msgid "VOLUME"
 msgstr ""
+
+msgctxt "T_JK_OCT1"
+msgid "TAP OCT - / OCT +: CHANGE OCTAVE"
+msgstr "TOUCHER OCT - / OCT + : CHANGER D'OCTAVE"
+
+msgctxt "T_JK_OCT2"
+msgid "LONGPRESS OCT - / OCT +: UNDO / REDO"
+msgstr "MAINTENIR OCT - / OCT + : ANNULER / RÉTABLIR"
+
+msgctxt "T_JK_UNDO"
+msgid "UNDO"
+msgstr "ANNULER"
+
+msgctxt "T_JK_REDO"
+msgid "REDO"
+msgstr "RÉTABLIR"
 
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
@@ -2782,3 +2707,79 @@ msgstr "FANTÔME"
 msgctxt "item: STAR JUMP"
 msgid "STAR JUMP"
 msgstr "SAUT ÉTOILE"
+
+#~ msgctxt "T_ROLL"
+#~ msgid "TURN A KNOB TO ROLL"
+#~ msgstr "TOURNE UN BOUTON POUR ROULER"
+
+#~ msgctxt "T_JUMP"
+#~ msgid "JUMP WITH KEYBOARD"
+#~ msgstr "SAUTE AVEC LE CLAVIER"
+
+#~ msgctxt "T_HAT_FREE"
+#~ msgid "FREE PLAY, ROCK. GO ON, THE MACHINES ARE WARM."
+#~ msgstr "PARTIES GRATUITES, ROCK. VAS-Y, LES BORNES SONT CHAUDES."
+
+#~ msgctxt "T_KNOBS123"
+#~ msgid "KNOB 1  2  3  4"
+#~ msgstr "KNOB 1  2  3  4"
+
+#~ msgctxt "T_POWER"
+#~ msgid "THE POWER IS BACK"
+#~ msgstr "LE COURANT EST REVENU"
+
+#~ msgctxt "T_YOURSONG"
+#~ msgid "YOUR SONG"
+#~ msgstr "TA CHANSON"
+
+#~ msgctxt "T_SCORE"
+#~ msgid "SCORE"
+#~ msgstr "SCORE"
+
+#~ msgctxt "T_HOME_BACK"
+#~ msgid "HOME: BACK TO THE CAVE"
+#~ msgstr "HOME : RETOUR À LA GROTTE"
+
+#~ msgctxt "T_CLEARED"
+#~ msgid "WIPED"
+#~ msgstr "ESSUYÉ"
+
+#~ msgctxt "T_PAUSED"
+#~ msgid "PAUSED"
+#~ msgstr "PAUSE"
+
+#~ msgctxt "T_MENU_HELP"
+#~ msgid "ALGORITHM: MOVE   PRESETS: CHANGE   [PLAY]: OK"
+#~ msgstr "ALGORITHM : CHOISIR   PRESETS : CHANGER   [PLAY] : OK"
+
+#~ msgctxt "T_PAGE"
+#~ msgid "[PLAY]: NEXT"
+#~ msgstr "[PLAY] : SUITE"
+
+#~ msgctxt "T_HELP_KNOB"
+#~ msgid "ANY KNOB: NEXT OR BACK"
+#~ msgstr "UN BOUTON : SUIVANT OU RETOUR"
+
+#~ msgctxt "T_SIGN_ROLL"
+#~ msgid "ROLL"
+#~ msgstr "ROULE"
+
+#~ msgctxt "T_DU_GONE"
+#~ msgid "YOUR FRIEND LEFT"
+#~ msgstr "TON AMI EST PARTI"
+
+#~ msgctxt "T_KS_EMPTY"
+#~ msgid "EMPTY"
+#~ msgstr "VIDE"
+
+#~ msgctxt "T_KS_DAMAGED"
+#~ msgid "DAMAGED"
+#~ msgstr "ABÎMÉE"
+
+#~ msgctxt "T_KS_FOOT"
+#~ msgid "[PLAY]: KEEP   HOME: BACK"
+#~ msgstr "[PLAY] : GARDER   HOME : RETOUR"
+
+#~ msgctxt "T_KS_HINT"
+#~ msgid "SAVE: KEEP AS A SONG"
+#~ msgstr "SAVE : GARDER COMME CHANSON"

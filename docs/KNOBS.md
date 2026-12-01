@@ -27,7 +27,7 @@ beside ALGORITHM: it has no pages to turn there.
 | The effects page (HOME at the dish) | any knob scrolls | unchanged (ALGORITHM among them) |
 | UNDERSONG's story and game cards | any knob moves the card; TWIN ROAD's songs any knob | unchanged (each is one list; every knob already moves it) |
 | CRYSTAL ROAD's song cards | SELECT, PRESETS or ALGORITHM turn the song | unchanged: play |
-| The jukebox (the dish), the NORMAL recorder | any knob spins the dish; KNOB 1-3 the song's echo, reverb, distortion; KNOB 4 the level of the EFFECT SELECT picked (F8 stage 0); ALGORITHM the SOUND | (2026-12-01, Ben) **ALGORITHM** the SOUND; **PRESETS** the VOLUME of what is played, kept with each note; **SELECT** turns KNOB 1-4 between two pages, **SOUND QUALITIES** (left: four of the SOUND chosen, below) and **FX LEVELS** (right, the default: echo, reverb, distortion, and KNOB 4 the level of the EFFECT SHIMMER). Turning SELECT says SOUND QUALITIES or FX LEVELS large on the dish, as the SOUND's and the effects' names are said. Under the two bars two lines: `ALGORITHM: SOUND   PRESETS: VOLUME` and `SELECT: QUALITIES / FX`, the page on in a filled box. The song's EFFECT is no longer picked (Ben: "the picker is dropped") |
+| The jukebox (the dish), the NORMAL recorder | any knob spins the dish; KNOB 1-3 the song's echo, reverb, distortion; KNOB 4 the level of the EFFECT SELECT picked (F8 stage 0); ALGORITHM the SOUND | (2026-12-01, Ben) **ALGORITHM** the SOUND; **PRESETS** the VOLUME of what is played, kept with each note; **SELECT** turns KNOB 1-4 between two pages, **SOUND QUALITIES** (left: four of the SOUND chosen, below) and **SONG FX** (right, the default: echo, reverb, distortion, and KNOB 4 the level of the EFFECT SHIMMER; called FX LEVELS until Ben's helpers named it SONG FX, later on 2026-12-01). Turning SELECT says SOUND QUALITIES or SONG FX large on the dish, as the SOUND's and the effects' names are said. Under the two bars, Ben's three pairs of helpers, 7 s each with a dip to black between (from when the words come up, which they do fading in): `PRESETS KNOB: SOUND VOLUME` / `ALGORITHM KNOB: CHOOSE SOUND`; `SELECT KNOB: SOUND QUALITIES / SONG FX` (the page on in a filled box) / `KNOBS 1-4 : CHANGE VALUE`; `TAP OCT - / OCT +: CHANGE OCTAVE` / `LONGPRESS OCT - / OCT +: UNDO / REDO`. While a take waits or is heard OCT- and OCT+ act as they are let go, and held 0.6 s are UNDO and REDO: through the take and each part added with EDIT, and past the first part back to the song there was before REC (one song back); knobs, SOUND and VOLUME are not undone. Counting in and recording, OCT acts at once. The song's EFFECT is no longer picked (Ben: "the picker is dropped") |
 | The site's MYSTIC MACHINES page | a web page, not a screen of the game | not touched |
 
 Kept as play, and why: ALGORITHM is the tempo at the pool, the layout in an instrument, the jukebox's tune in the
@@ -50,7 +50,7 @@ of each note's SOUND byte (`take_es`, steps below full, so every song before is 
 note's velocity (100 full, as every song before; 25-84 below). **Mine:** the floor, the steps, VOLUME starting at full
 at every power-on (it is how you play, not part of a song).
 
-**FX LEVELS, KNOB 4.** The level of the EFFECT named SHIMMER (Ben), 0-8, in the place the EFFECT's level had since F8
+**SONG FX (was FX LEVELS), KNOB 4.** The level of the EFFECT named SHIMMER (Ben), 0-8, in the place the EFFECT's level had since F8
 stage 0 (`take_fx[3]`, save `jk.ver` 2 unchanged, profile setting 7). Turning it makes the song's EFFECT SHIMMER; 0 is
 no EFFECT (take_bus). The other thirteen EFFECTs are no longer picked at the NORMAL dish; the ADVANCED recording keeps
 its own (untouched). **Mine:** a song that already has another EFFECT (made 2026-11-29 to 2026-12-01) keeps playing it,
@@ -89,5 +89,5 @@ measuring: PLUCK's BODY (where its TONE settles, already at 15 of 255: nothing t
 STRING's DAMP and TAIL moved its sound little against how much two of its notes differ by themselves, BOW replaced
 them; PIPE's WOBBLE was hard to hear in its breath, SHIVER replaced it.
 
-Names are English on every language, as the SOUNDs' and the EFFECTs' are. The texts around them (the two lines, SOUND
-QUALITIES, FX LEVELS, VOLUME) are in English, German and French.
+Names are English on every language, as the SOUNDs' and the EFFECTs' are. The texts around them (the helpers, SOUND
+QUALITIES, SONG FX, VOLUME, UNDO, REDO) are in English, German and French.

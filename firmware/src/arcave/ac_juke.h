@@ -443,11 +443,17 @@ static struct {
     int32_t oct, oct_t;                          /* the keys' octave (OCT- OCT+), -2..+2; it was just changed: it shows */
     int32_t pop_t;                               /* the words that pop up as a take ends ("RECORDED!") */
     uint8_t dub, base, pop, full;                /* adding a part (EDIT): the song plays on, the notes it had are ev[0..base) */
+    uint8_t oh; int32_t oht;                     /* OCT- (1) or OCT+ (2) down while a take waits or is heard, and how long */
 } ds;
 static int32_t jk_shimmer(void) { return take_efx == EF_SHIMMER ? take_fx[TAKE_EL] : 0; }   /* KNOB 4 on FX LEVELS: SHIMMER's level
                                                     (a song with another EFFECT, from before 2026-12-01: 0 until KNOB 4 turns it) */
 static uint8_t jk_page = 1;                      /* KNOB 1-4 at the dish (2026-12-01): 1 FX LEVELS, as they always were; 0 SOUND
                                                     QUALITIES. SELECT turns it; it stays while the game is on (mine) */
+#define JK_HOLD_MS 600                           /* OCT- or OCT+ held this long: UNDO or REDO (HOME's hold in the room) */
+#define JU_PARTS 8                               /* (UNDO and REDO, below) */
+typedef struct { uint8_t li, nl, lay[JU_PARTS + 1]; } ju_t;
+static ju_t ju;
+static struct { ju_t j; uint8_t ok, ahead, ev[TAKE_MAX][2], es[TAKE_MAX]; } ju_alt;
 static struct { uint8_t again, n, bpm, fx[4], snd, efx, ev[TAKE_MAX][2], es[TAKE_MAX], q[TAKE_SND_N][4]; } ds_old;   /* the song there was, should this one not be kept */
 #define DS_SLIDE 8                               /* keys a hand must cross before its speed is believed */
 
@@ -463,6 +469,8 @@ static void dish_reset(int again)
     for (i = 0; i < TAKE_SND_N * 4u; i++) ds_old.q[i / 4u][i % 4u] = take_q[i / 4u][i % 4u];   /* (its SOUND QUALITIES too) */
     for (i = 0; i < TAKE_MAX; i++) { ds_old.ev[i][0] = take_ev[i][0]; ds_old.ev[i][1] = take_ev[i][1]; ds_old.es[i] = take_es[i]; }
     for (i = 0; i < sizeof ds; i++) ((uint8_t *)&ds)[i] = 0;
+    for (i = 0; i < sizeof ju; i++) ((uint8_t *)&ju)[i] = 0;
+    ju_alt.ok = 0;
     ds.lastk = -1; ds.last16 = 0; ds.last4 = 0;  /* (at rest on its first beat: no "faster" before a hand has touched it) */
     ds.intro = (uint8_t)!again; ds.off = 5000;   /* (no hand on the keys yet: the drawn one shows at once) */
     ds.tip_a = 256;
@@ -485,6 +493,66 @@ static void dish_abort(void)                     /* left without keeping a song:
 }
 static void dish_msg(int id) { ds.msg = (uint8_t)id; ds.msg_t = 1800; }
 static int dish_can_dub(void) { return ds_old.again && ds_old.n >= 3u && !take_n; }   /* the dish again, a song there already */
+
+/* ---- UNDO and REDO (2026-12-01, Ben: "LONGPRESS OCT - / OCT +: UNDO / REDO"), on the dish while a take waits or is
+ * heard: what they step through is what was recorded here this visit. The song now is a pile of parts, ju.lay[1..nl]
+ * the notes it has with each (a take, then each part added with EDIT), li of them heard; OCT- held takes the top part
+ * off, OCT+ held puts it back. Past the first part, the song there was before REC was pressed, kept whole in ju_alt
+ * (one song back, and once gone back to it, one forward); with none, the dish as it was before the take. A new take or
+ * part forgets what was undone. Knobs, the SOUND and the VOLUME are not undone (mine) */
+static void ju_show(void)                        /* the dish as the song now is (REVIEW, or ready to record when empty) */
+{
+    uint32_t k, st = ju.li ? DS_REVIEW : DS_WAIT;
+    take_n = ju.lay[ju.li];
+    for (k = 0; k < take_n; k++) { ds.ev[k][0] = take_ev[k][0]; ds.ev[k][1] = take_ev[k][1]; ds.es[k] = take_es[k]; }
+    ds.n = take_n; ds.base = 0; ds.few = 0; ds.pop = 0; ds.full = 0;
+    if (ds.stage != st) { ds.stage = (uint8_t)st; ds.stage_t = 0; }
+}
+static void ju_swap(void)                        /* the song now and the other one change places */
+{
+    uint32_t k;
+    ju_t j = ju; ju = ju_alt.j; ju_alt.j = j;
+    for (k = 0; k < TAKE_MAX; k++) {
+        uint8_t a = take_ev[k][0], b = take_ev[k][1], c = take_es[k];
+        take_ev[k][0] = ju_alt.ev[k][0]; take_ev[k][1] = ju_alt.ev[k][1]; take_es[k] = ju_alt.es[k];
+        ju_alt.ev[k][0] = a; ju_alt.ev[k][1] = b; ju_alt.es[k] = c;
+    }
+    ju_alt.ahead ^= 1u;
+}
+static void ju_keep_old(void)                    /* REC: the song there is, kept to go back to */
+{
+    uint32_t k;
+    if (!ju.li) return;
+    ju_alt.j = ju; ju_alt.j.nl = ju.li; ju_alt.ok = 1; ju_alt.ahead = 0;
+    for (k = 0; k < TAKE_MAX; k++) { ju_alt.ev[k][0] = take_ev[k][0]; ju_alt.ev[k][1] = take_ev[k][1]; ju_alt.es[k] = take_es[k]; }
+    ju.li = ju.nl = 0;
+}
+static void ju_part(uint32_t base, uint32_t n)   /* a take (base 0) or a part kept: n notes now */
+{
+    if (ju_alt.ahead) ju_alt.ok = 0;             /* (what was undone is forgotten) */
+    if (!ju.li && base) { ju.lay[1] = (uint8_t)base; ju.li = 1; }   /* (a part over the song there was before this visit) */
+    if (ju.li >= JU_PARTS) {                     /* (the oldest two parts become one) */
+        uint32_t k;
+        for (k = 1; k < JU_PARTS; k++) ju.lay[k] = ju.lay[k + 1];
+        ju.li--;
+    }
+    ju.lay[++ju.li] = (uint8_t)n; ju.nl = ju.li;
+}
+static int ju_step(int redo)                     /* OCT- or OCT+ held: 1 done, 0 nothing to do */
+{
+    if (!redo) {
+        if (ju.li > 1u) ju.li--;
+        else if (ju_alt.ok && !ju_alt.ahead) ju_swap();
+        else if (ju.li == 1u) ju.li = 0;
+        else return 0;
+    } else {
+        if (ju.li < ju.nl) ju.li++;
+        else if (ju_alt.ok && ju_alt.ahead) ju_swap();
+        else return 0;
+    }
+    ju_show();
+    return 1;
+}
 
 /* ---- the welcome: out of the lamp's light, two large cards over the dish, then the dish is yours. PLAY or a key skips */
 #define JI_BLOOM 700                             /* the light draining away into the dish */
@@ -881,11 +949,36 @@ static int dish_tick(int32_t dt)
             printf("%6u ms  dish: ready to record\n", fm1_ms);
 #endif
         }
-        if (BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) {   /* the keys' octave (here, not the language) */
-            int32_t o = iclamp(ds.oct + (BDOWN(BTN_OCT_UP) ? 1 : -1), -2, 2);
-            if (o != ds.oct) { ds.oct = o; take_voice(key_note(13) + 12 + 12 * o, 0); }
-            else sfx(43, 0, 120, W_SQUARE, 900, 1, 90);   /* (as far as it goes) */
-            ds.oct_t = 1400; ds.fx_t = 0;
+        {   /* OCT- and OCT+: the keys' octave (here, not the language). While a take waits or is heard (2026-12-01, Ben):
+             * tapped, the octave as they are let go; held JK_HOLD_MS, UNDO (OCT-) or REDO (OCT+), once a hold. Counting
+             * in and recording: the octave at once, as always (nothing to undo there yet) */
+            int idle = ds.stage == DS_WAIT || ds.stage == DS_REVIEW, d = 0;
+            if (!idle) { if (BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) d = BDOWN(BTN_OCT_UP) ? 1 : -1; ds.oh = 0; }
+            else {
+                if (BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) { ds.oh = (uint8_t)(BDOWN(BTN_OCT_UP) ? 2 : 1); ds.oht = 0; }
+                else if (ds.oh && BHELD(ds.oh == 2 ? BTN_OCT_UP : BTN_OCT_DOWN)) {
+                    if (ds.oht < JK_HOLD_MS && (ds.oht += dt) >= JK_HOLD_MS) {   /* held: UNDO or REDO */
+                        int redo = ds.oh == 2, did = ju_step(redo);
+                        if (did) { snd_ui(redo ? 79 : 67); ds.fx_k = (uint8_t)(redo ? 13 : 12); ds.fx_t = 1200; ds.oct_t = 0; }
+                        else sfx(43, 0, 120, W_SQUARE, 900, 1, 90);   /* (nothing to undo, or to redo) */
+#ifdef DINGHY_HOST
+                        printf("%6u ms  dish: %s%s, the song %u notes in %u parts of %u\n", fm1_ms, did ? "" : "nothing to ", redo ? "REDO" : "UNDO", (unsigned)take_n, (unsigned)ju.li, (unsigned)ju.nl);
+#endif
+                    }
+                } else {
+                    if (ds.oh && ds.oht < JK_HOLD_MS) d = ds.oh == 2 ? 1 : -1;   /* (let go soon: a tap) */
+                    ds.oh = 0;
+                }
+            }
+            if (d) {
+                int32_t o = iclamp(ds.oct + d, -2, 2);
+                if (o != ds.oct) { ds.oct = o; take_voice(key_note(13) + 12 + 12 * o, 0); }
+                else sfx(43, 0, 120, W_SQUARE, 900, 1, 90);   /* (as far as it goes) */
+                ds.oct_t = 1400; ds.fx_t = 0;
+#ifdef DINGHY_HOST
+                printf("%6u ms  dish: OCT, the octave %d\n", fm1_ms, (int)ds.oct);
+#endif
+            }
         }
         if (BDOWN(BTN_EDIT) && (ds.stage == DS_REVIEW || (ds.stage == DS_WAIT && dish_can_dub()))) {   /* add a part */
             if (ds.stage == DS_WAIT) {           /* (the dish again: the song there was, at the new tempo) */
@@ -901,6 +994,7 @@ static int dish_tick(int32_t dt)
                 snd_ui(88);
             }
         } else if ((ds.stage == DS_WAIT || ds.stage == DS_REVIEW) && BDOWN(BTN_REC)) {
+            ju_keep_old();                       /* (the song there is: OCT- held brings it back) */
             take_n = 0; ds.n = 0; ds.few = 0; ds.dub = 0; ds.base = 0; ds.full = 0; ds.pop = 0;
             ds.start_step = ((step + 16u + 31u) / 32u) * 32u;
             ds.stage = DS_COUNT; ds.stage_t = 0; ds_hk_reset();
@@ -926,6 +1020,7 @@ static int dish_tick(int32_t dt)
                 else {
                     for (k = 0; k < ds.n; k++) { take_ev[k][0] = ds.ev[k][0]; take_ev[k][1] = ds.ev[k][1]; take_es[k] = ds.es[k]; }
                     take_n = ds.n; ds.stage = DS_REVIEW;
+                    if (!ds.dub || ds.n > ds.base) ju_part(ds.dub ? ds.base : 0, ds.n);   /* (a part on the pile: UNDO) */
 #ifdef DINGHY_HOST
                     printf("%6u ms  dish: the take is %u notes:", fm1_ms, (unsigned)take_n);
                     for (k = 0; k < take_n; k++) printf(" %s", TK_SND_NAME[tk_es_snd(take_es[k])]);
@@ -1078,32 +1173,57 @@ static void dish_bars_at(int32_t fy, uint32_t tm)   /* over the words at the foo
     int32_t h = imin(DB_H, fy - 6 - 172);   /* (2026-12-01: from 172, room for the knobs' two lines under it) */
     if (h >= 12) dish_bars(fy - 6 - h, h, tm);
 }
-/* the two lines under the bars (2026-12-01, Ben): ALGORITHM: SOUND   PRESETS: VOLUME, and SELECT: QUALITIES / FX with
-   the page KNOB 1-4 are on lit, in a filled box; returns their top. Touch: the first line's halves are ALGORITHM's and
-   PRESETS', dragged; QUALITIES and FX, tapped, turn SELECT that way */
+/* the helpers under the bars (2026-12-01, Ben: "three pairs of helps that change every 7 seconds with dip to black as a
+ * transition"): PRESETS KNOB / ALGORITHM KNOB; SELECT KNOB: SOUND QUALITIES / SONG FX (the page KNOB 1-4 are on in a
+ * filled box) and KNOBS 1-4; OCT- and OCT+ tapped and held. Two lines, centred, each a size smaller where it is wider
+ * than the screen; the pair from the moment the words came up, the first first. Returns their top. Touch: the first
+ * pair's lines are PRESETS and ALGORITHM, dragged; SOUND QUALITIES and SONG FX, tapped, turn SELECT that way; the third
+ * pair's halves are OCT- and OCT+ */
 #define JK_FADE_MS 600                           /* the words under the dish fade in this long as they first appear (2026-12-01) */
 static int32_t jk_fade_in(void) { return imin(256, ds.stage_t * 256 / JK_FADE_MS); }
+#define JK_PAIR_MS 7000
+#define JK_DIP_MS 250                            /* (out to black this long, and in again as long) */
+static int32_t jk_lsc(const char *s, int32_t a) { while (a > 1 && gtextw(s, a) > 236) a--; return a; }
 static int32_t jk_help(int32_t bottom, int32_t a)
 {
-    const char *sl = TR(T_JK_SELW), *q = TR(T_JK_QUAL), *f = TR(T_JK_FXW);
-    int32_t sw = gtextw(sl, a), qw = gtextw(q, a), fw_ = gtextw(f, a), gap = gtextw(" ", a), sep = gtextw(" / ", a);
-    int32_t lh = TLH(a), y = bottom - lh, x = 120 - (sw + gap + qw + sep + fw_) / 2, xq, xf;
-    grect(0, y - 3, AC_W, lh + 4, th->bg);
+    int32_t lh = TLH(a), y = bottom - 2 * lh, k, ph = ds.stage_t % JK_PAIR_MS, pair = ds.stage_t / JK_PAIR_MS % 3;
+    int32_t dip = ph < JK_DIP_MS && ds.stage_t >= JK_PAIR_MS ? ph * 256 / JK_DIP_MS : ph > JK_PAIR_MS - JK_DIP_MS ? (JK_PAIR_MS - ph) * 256 / JK_DIP_MS : 256;
+    static const uint16_t L1[3] = {T_JK_HELP1, 0, T_JK_OCT1}, L2[3] = {T_JK_QUAL, T_JK_FXW, T_JK_OCT2};
+    const char *sl = TR(T_JK_SELW), *q = TR(T_JK_PGQ), *f = TR(T_JK_PGF);
+    int32_t b = a, w, xq, xf, qw, fw_;
+    for (;;) {                                   /* (the second pair's first line: SELECT KNOB: SOUND QUALITIES / SONG FX) */
+        qw = gtextw(q, b); fw_ = gtextw(f, b);
+        w = gtextw(sl, b) + gtextw(" ", b) + qw + gtextw(" / ", b) + fw_;
+        if (w <= 232 || b == 1) break;
+        b--;
+    }
+    xq = 120 - w / 2 + gtextw(sl, b) + gtextw(" ", b); xf = xq + qw + gtextw(" / ", b);
+    grect(0, y - 3, AC_W, 2 * lh + 4, th->bg);
 #if AC_MX
-    if (!gfoot_framed) side_rect(y - 3, lh + 4, th->bg);
+    if (!gfoot_framed) side_rect(y - 3, 2 * lh + 4, th->bg);
 #endif
-    xq = gtext(x, y, sl, th->mute, a) + gap;
-    xf = xq + qw + sep;
-    grect((jk_page ? xf : xq) - 2, y - 2, (jk_page ? fw_ : qw) + 4, lh + 1, th->pad);   /* (the page on: a filled box) */
-    gtext(xq, y, q, jk_page ? th->mute : th->bg, a);
-    gtext(xq + qw, y, " / ", th->mute, a);
-    gtext(xf, y, f, jk_page ? th->bg : th->mute, a);
-    TCH_AT(xq - 4, y - 3, qw + 8, lh + 4, TCH_ENC, TCHE(ENC_SELECT, 255, TCHE_NEG | TCHE_ONE | TCHE_TAP));
-    TCH_AT(xf - 4, y - 3, fw_ + 8, lh + 4, TCH_ENC, TCHE(ENC_SELECT, 255, TCHE_ONE | TCHE_TAP));
-    y = gfoot(y - 3, TR(T_JK_HELP1), th->mute, th->bg, a);
-    TCH_AT(0, y - 2, AC_W / 2, lh + 3, TCH_ENC, TCHE(ENC_ALGORITHM, 12, 0));
-    TCH_AT(AC_W / 2, y - 2, AC_W / 2, lh + 3, TCH_ENC, TCHE(ENC_PRESETS, 12, 0));
-    return y;
+    galpha(dip);
+    for (k = 0; k < 2; k++) {
+        int32_t yy = y + k * lh + 1;
+        if (k == 0 && pair == 1) {               /* the page KNOB 1-4 are on, in its box */
+            gtext(120 - w / 2, yy, sl, th->mute, b);
+            grect((jk_page ? xf : xq) - 2, yy - 2, (jk_page ? fw_ : qw) + 4, TLH(b) - 1, th->pad);
+            gtext(xq, yy, q, jk_page ? th->mute : th->bg, b);
+            gtext(xq + qw, yy, " / ", th->mute, b);
+            gtext(xf, yy, f, jk_page ? th->bg : th->mute, b);
+        } else {
+            const char *s = TR(k ? L2[pair] : L1[pair]);
+            gtextc(120, yy, s, th->mute, jk_lsc(s, a));
+        }
+    }
+    galpha(256);
+    TCH_AT(xq - 4, y - 2, qw + 8, lh + 2, TCH_IF(pair == 1, TCH_ENC), TCHE(ENC_SELECT, 255, TCHE_NEG | TCHE_ONE | TCHE_TAP));
+    TCH_AT(xf - 4, y - 2, fw_ + 8, lh + 2, TCH_IF(pair == 1, TCH_ENC), TCHE(ENC_SELECT, 255, TCHE_ONE | TCHE_TAP));
+    TCH_AT(0, y - 1, AC_W, lh, TCH_IF(pair == 0, TCH_ENC), TCHE(ENC_PRESETS, 12, 0));
+    TCH_AT(0, y + lh - 1, AC_W, lh, TCH_IF(pair == 0, TCH_ENC), TCHE(ENC_ALGORITHM, 12, 0));
+    TCH_AT(0, y - 1, AC_W / 2, 2 * lh, TCH_IF(pair == 2, TCH_BTN), BTN_OCT_DOWN);
+    TCH_AT(AC_W / 2, y - 1, AC_W / 2, 2 * lh, TCH_IF(pair == 2, TCH_BTN), BTN_OCT_UP);
+    return y - 3;
 }
 static void dish_draw(void)
 {
@@ -1185,8 +1305,8 @@ static void dish_draw(void)
         if (ds.fx_t > 0 && !ds.pop) {            /* the one just turned: its name, and how much */
             uint32_t fk = ds.fx_k, sn = take_snd % TAKE_SND_N;   /* (the SOUND, ALGORITHM's, and SELECT's page: a name alone) */
             char b[40]; const char *p = fk < 4u ? TR(T_FX_NAME1 + fk) : fk == 4u ? TK_SND_NAME[sn] : fk == 6u ? TR(T_JK_VOL)
-                                         : fk == 7u ? TR(jk_page ? T_JK_PGF : T_JK_PGQ) : TK_Q[sn].n[(fk - 8u) & 3u];
-            int32_t n = 0, val = fk == TAKE_EL ? jk_shimmer() : fk < 4u ? take_fx[fk] : fk == 6u ? take_vol : fk >= 8u ? take_q[sn][(fk - 8u) & 3u] : -1;
+                                         : fk == 7u ? TR(jk_page ? T_JK_PGF : T_JK_PGQ) : fk >= 12u ? TR(fk == 12u ? T_JK_UNDO : T_JK_REDO) : TK_Q[sn].n[(fk - 8u) & 3u];
+            int32_t n = 0, val = fk == TAKE_EL ? jk_shimmer() : fk < 4u ? take_fx[fk] : fk == 6u ? take_vol : fk >= 8u && fk < 12u ? take_q[sn][(fk - 8u) & 3u] : -1;
             while (*p && n < 34) b[n++] = *p++;
             if (val >= 0) { b[n++] = ' '; b[n++] = (char)('0' + val); }
             b[n] = 0;
