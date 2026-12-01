@@ -236,7 +236,7 @@ static void av_from_take(void)
     av_new(take_bpm);
     av_busy = 1;
     for (k = 0; k < take_n; k++) {
-        uint32_t s = take_es[k] % TAKE_SND_N;
+        uint32_t s = tk_es_snd(take_es[k]);
         for (t = 0; t < nt && snd[t] != s; t++) { }
         if (t == nt && nt < 4u) snd[nt++] = (uint8_t)s;
     }
@@ -249,11 +249,12 @@ static void av_from_take(void)
     av.head[4] = take_efx; av.head[5] = take_efx ? take_fx[TAKE_EL] : 0;   /* chamber 1 */
     av_busy = 0;
     for (k = 0; k < take_n; k++) {
-        uint32_t s = take_es[k] % TAKE_SND_N, st = tk_step(take_ev[k]), tick = st * TICKS_STEP, len = tk_len(take_ev[k]);
+        uint32_t s = tk_es_snd(take_es[k]), st = tk_step(take_ev[k]), tick = st * TICKS_STEP, len = tk_len(take_ev[k]);
         for (t = 0; t < nt && snd[t] != s; t++) { }
         if (t >= nt) t = nt - 1u;
         av_insert(t + 1u, (tick % TICKS_BAR) | (tick / TICKS_BAR) << 9,
-                  (uint32_t)iclamp(key_note((int32_t)tk_key(take_ev[k])) + 12 + 12 * tk_oct(take_ev[k]), 0, 127), 100,
+                  (uint32_t)iclamp(key_note((int32_t)tk_key(take_ev[k])) + 12 + 12 * tk_oct(take_ev[k]), 0, 127), TK_VEL[tk_es_vol(take_es[k])],   /* (its VOLUME as its velocity) */
+                 
                   (uint32_t)imin((int32_t)(len * TICKS_STEP / 6u), 255), 0x0Fu);
     }
 #ifdef DINGHY_HOST

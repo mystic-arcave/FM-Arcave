@@ -635,7 +635,7 @@ msgstr "KNOPF DREHEN: BLÄTTERN"
 
 msgctxt "T_FX_HINT"
 msgid "KNOB 1 2 3 4: EFFECTS   HOME: INFO"
-msgstr "KNOB 1 2 3 4: EFFEKTE   HOME: INFO"
+msgstr ""
 
 msgctxt "T_FX_TITLE"
 msgid "SONG EFFECTS"
@@ -654,8 +654,8 @@ msgid "DISTORTION"
 msgstr "VERZERRUNG"
 
 msgctxt "T_FX_NAME4"
-msgid "CHORUS"
-msgstr "CHORUS"
+msgid "SHIMMER"
+msgstr "SHIMMER"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_FX_1"
@@ -674,8 +674,8 @@ msgstr "KNOB 3: VERZERRUNG\nDIE TÖNE WERDEN RAU UND SURREND"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_FX_4"
-msgid "KNOB 4: THE EFFECT'S LEVEL\nHOW MUCH OF THE EFFECT SELECT PICKED, UP TO ITS FULL SOUND"
-msgstr "KNOB 4: STÄRKE DES EFFEKTS\nWIE VIEL VOM EFFEKT, DEN SELECT GEWÄHLT HAT, BIS ZUM VOLLEN KLANG"
+msgid "KNOB 4: SHIMMER\nTHE NOTES RING ON IN A HALL, AN OCTAVE ABOVE THEM SHINING"
+msgstr "KNOB 4: SHIMMER\nDIE TÖNE KLINGEN IN EINER HALLE NACH, EINE OKTAVE DARÜBER GLÄNZEND"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_FX_5"
@@ -1363,7 +1363,7 @@ msgstr "FRÜHER SASS ICH AUF EINEM KOPF. JETZT SITZE ICH AUF EINER AHNUNG."
 
 msgctxt "T_SND_HINT"
 msgid "ALGORITHM: SOUND   SELECT: EFFECT"
-msgstr "ALGORITHM: KLANG   SELECT: EFFEKT"
+msgstr ""
 
 msgctxt "T_LAMP_ARROW"
 msgid "TURN 4 KNOBS ON RIGHT"
@@ -1411,7 +1411,7 @@ msgstr "DIESES FM-1 IST MIT EINER SEITE AUF DEM COMPUTER VERBUNDEN."
 
 msgctxt "T_FX_PICK"
 msgid "SELECT: PICK AN EFFECT"
-msgstr "SELECT: WÄHLE EINEN EFFEKT"
+msgstr ""
 
 msgctxt "T_JK_NEWER"
 msgid "MADE WITH A NEWER FM-ARCAVE"
@@ -2313,6 +2313,34 @@ msgstr "SELECT: WÄHLEN  HOME: RAUM"
 msgctxt "T_FW_PLAY"
 msgid "HOLD PLAY: FULL SCREEN"
 msgstr "PLAY HALTEN: VOLLBILD"
+
+msgctxt "T_JK_HELP1"
+msgid "ALGORITHM: SOUND   PRESETS: VOLUME"
+msgstr "ALGORITHM: KLANG   PRESETS: PEGEL"
+
+msgctxt "T_JK_SELW"
+msgid "SELECT:"
+msgstr ""
+
+msgctxt "T_JK_QUAL"
+msgid "QUALITIES"
+msgstr "EIGENSCHAFTEN"
+
+msgctxt "T_JK_FXW"
+msgid "FX"
+msgstr ""
+
+msgctxt "T_JK_PGQ"
+msgid "SOUND QUALITIES"
+msgstr "KLANGEIGENSCHAFTEN"
+
+msgctxt "T_JK_PGF"
+msgid "FX LEVELS"
+msgstr "FX-PEGEL"
+
+msgctxt "T_JK_VOL"
+msgid "VOLUME"
+msgstr "PEGEL"
 
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."

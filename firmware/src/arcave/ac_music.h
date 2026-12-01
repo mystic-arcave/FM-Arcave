@@ -66,8 +66,10 @@ static uint8_t tk_sane(uint32_t b)               /* a step byte from a save: an 
     int32_t o = (int32_t)(int8_t)(b & 0xE0u) >> 5;
     return tk_pack(b & 31u, o >= -2 && o <= 2 ? o : 0);
 }
-/* the song's four knobs, 0..8 each (KNOB 1-4 at the dish): echo, reverb, distortion, and (F8 stage 0, 2026-11-30) the
-   EFFECT's level (8: the EFFECT as it always was; it replaced a chorus of two more copies of every note) */
+/* the song's four knobs, 0..8 each (KNOB 1-4 at the dish, the FX LEVELS page): echo, reverb, distortion, and (F8 stage
+   0, 2026-11-30) the EFFECT's level (8: the EFFECT as it always was; it replaced a chorus of two more copies of every
+   note). Since 2026-12-01 (Ben: "KNOB 4 becomes the level of the effect named SHIMMER ... and the picker is dropped")
+   KNOB 4 at the dish turns the song's EFFECT to SHIMMER at that level; a song with another EFFECT keeps it until then */
 #define TAKE_FX_MAX 8
 #define TAKE_EL 3                                /* take_fx[TAKE_EL]: the EFFECT's level */
 static volatile uint8_t take_fx[4] = {4, 0, 0, 8};
@@ -88,12 +90,29 @@ static const uint16_t TV_DVOL[9] = {3000, 2600, 2300, 2050, 1850, 1700, 1580, 14
    level against GLASS (%), how long a note rings (ms) */
 #define TAKE_SND_N 12
 static volatile uint8_t take_snd;                /* the SOUND now: the keys', and every note recorded from now on */
-static uint8_t take_es[TAKE_MAX];
+static uint8_t take_es[TAKE_MAX];                /* each note's SOUND as it was recorded (low four bits: a part added in
+                                                    another SOUND plays in that one) and (2026-12-01) its VOLUME, how many
+                                                    steps below full it was played (high four bits, 0..8; 0 in every note
+                                                    made before, full) */
+/* VOLUME (PRESETS at the dish, 2026-12-01, Ben: "all the way down should still be audible and the default loudness can be
+   the max"): 0..8, from a quarter (-12 dB) to full, 1.5 dB a step; as a velocity in the rock's profile (100: full) */
+#define TK_VOL_MAX 8
+static volatile uint8_t take_vol = TK_VOL_MAX;
+static const uint16_t TK_VG[9] = {64, 76, 91, 108, 128, 152, 181, 215, 256};
+static const uint8_t TK_VEL[9] = {25, 30, 36, 42, 50, 59, 71, 84, 100};
+static uint32_t tk_es_snd(uint32_t es) { return (es & 15u) % TAKE_SND_N; }
+static uint32_t tk_es_vol(uint32_t es) { uint32_t d = es >> 4 & 15u; return d <= TK_VOL_MAX ? TK_VOL_MAX - d : TK_VOL_MAX; }
+static uint8_t tk_es(uint32_t snd, uint32_t vol) { return (uint8_t)(snd % TAKE_SND_N | (TK_VOL_MAX - (vol > TK_VOL_MAX ? TK_VOL_MAX : vol)) << 4); }
+static uint32_t tk_vel_vol(uint32_t vel)         /* a velocity (the profile) -> the nearest VOLUME */
+{
+    uint32_t v, best = TK_VOL_MAX;
+    for (v = 0; v < TK_VOL_MAX; v++) if (iabs((int32_t)TK_VEL[v] - (int32_t)vel) < iabs((int32_t)TK_VEL[best] - (int32_t)vel)) best = v;
+    return vel >= 100u ? TK_VOL_MAX : best;
+}
 /* the song's EFFECT (SELECT at the dish; 2026-11-29): on all its notes, while it plays (take_bus), EF_* in ac_synth.h */
 static volatile uint8_t take_efx;
 static const char *const TK_EFX_NAME[EF_N] = {"NO EFFECT", "FLANGE", "CHORUS", "PHASER", "PING-PONG", "TAPE", "CRUSH", "SWEEP", "PUMP", "VAST",
-                                                 "RESONATE", "SHIMMER", "GRAINS", "REPEAT"};                /* each note's own SOUND, as it was recorded (a part added in another SOUND
-                                                    plays in that one; the notes there were keep theirs) */
+                                                 "RESONATE", "SHIMMER", "GRAINS", "REPEAT"};
 static const char *const TK_SND_NAME[TAKE_SND_N] = {"GLASS", "BELL", "KEYS", "PLUCK", "TEAR", "HOLLOW", "CLANG", "BUZZ",
                                                      "STRING", "PIPE", "CHOIR", "SWARM"};
 static const struct { uint8_t wave, t0, t1, ratio; uint16_t tms; uint8_t pct; uint16_t dur; } TK_SND[TAKE_SND_N] = {
@@ -104,39 +123,114 @@ static const struct { uint8_t wave, t0, t1, ratio; uint16_t tms; uint8_t pct; ui
     {W_STRING, 230, 70, 0, 900, 117, 1500}, {W_PIPE, 60, 60, 0, 0, 255, 900}, {W_VOICE, 0, 190, 0, 800, 146, 1000},
     {W_SWARM, 180, 180, 0, 0, 230, 800},
 };
-static void take_tone(int irq, uint32_t s)       /* SOUND s's TONE, for the next note (sfx_tone / sy_tone) */
+/* SOUND QUALITIES (2026-12-01, Ben: "the 1-4 knobs set qualities of the selected sound ... pick the 4 qualities for each
+   sound"): KNOB 1-4 on the dish's SOUND QUALITIES page, four for each SOUND, 0..8 each, kept per SOUND for the whole song
+   (a song is one loop of two bars: every note in a SOUND plays with that SOUND's four as they are now). Each is one of
+   these kinds; its default step gives the SOUND exactly as it was (docs/KNOBS.md has the table):
+   QK_TONE  the TONE where it starts and where it settles, darker down, brighter up (default 4)
+   QK_TEND  only where the TONE settles (4)       QK_TMS   how long the TONE takes to settle (4)
+   QK_RATIO the FM's or the ring's second pitch, from a list (4)
+   QK_LEN   how long a note rings (and a held one's fall and its release) (4)
+   QK_ATT   how slowly a note comes in (0: at once, as before)
+   QK_VIB   a vibrato from the start (0: none; a held note still starts singing after a third of a second)
+   QK_TREM  a tremolo, the note's level shivering (0: none)
+   QK_TUP   where the TONE settles, from as it was (0) up to the brightest (8): a SOUND that settles at its darkest
+   QK_TMSUP how long the TONE takes to settle, from as it was (0) to eight times: a SOUND whose TONE settles at once */
+enum { QK_TONE, QK_TEND, QK_TMS, QK_RATIO, QK_LEN, QK_ATT, QK_VIB, QK_TREM, QK_TUP, QK_TMSUP };
+static const struct { uint8_t k[4]; const char *n[4]; } TK_Q[TAKE_SND_N] = {
+    {{QK_ATT, QK_LEN, QK_VIB, QK_TREM}, {"SWELL", "LENGTH", "WOBBLE", "SHIVER"}},        /* GLASS */
+    {{QK_TONE, QK_LEN, QK_RATIO, QK_ATT}, {"BRIGHT", "RING", "METAL", "SWELL"}},          /* BELL */
+    {{QK_TONE, QK_TMS, QK_LEN, QK_VIB}, {"BRIGHT", "BITE", "LENGTH", "WOBBLE"}},          /* KEYS */
+    {{QK_TMSUP, QK_TUP, QK_LEN, QK_VIB}, {"SNAP", "BRIGHT", "LENGTH", "WOBBLE"}},         /* PLUCK */
+    {{QK_TEND, QK_TMS, QK_ATT, QK_LEN}, {"TEAR", "SWEEP", "SWELL", "LENGTH"}},            /* TEAR */
+    {{QK_TONE, QK_TMS, QK_LEN, QK_VIB}, {"FOLD", "CLOSE", "LENGTH", "WOBBLE"}},           /* HOLLOW */
+    {{QK_RATIO, QK_LEN, QK_ATT, QK_TREM}, {"METAL", "RING", "SWELL", "SHIVER"}},          /* CLANG */
+    {{QK_TONE, QK_ATT, QK_LEN, QK_VIB}, {"GROWL", "SWELL", "LENGTH", "WOBBLE"}},          /* BUZZ */
+    {{QK_TONE, QK_ATT, QK_LEN, QK_VIB}, {"BRIGHT", "BOW", "LENGTH", "WOBBLE"}},           /* STRING */
+    {{QK_TONE, QK_ATT, QK_LEN, QK_TREM}, {"REED", "BREATH", "LENGTH", "SHIVER"}},         /* PIPE */
+    {{QK_TEND, QK_TMS, QK_ATT, QK_VIB}, {"VOWEL", "MOUTH", "SWELL", "WOBBLE"}},           /* CHOIR */
+    {{QK_TONE, QK_ATT, QK_LEN, QK_TREM}, {"SPREAD", "SWELL", "LENGTH", "SHIVER"}},        /* SWARM */
+};
+static volatile uint8_t take_q[TAKE_SND_N][4];   /* (story_reset and a save without them: tk_q_reset) */
+static uint32_t tk_qdef(uint32_t s, uint32_t i) { uint32_t k = TK_Q[s % TAKE_SND_N].k[i & 3u]; return k >= QK_ATT ? 0u : 4u; }
+static void tk_q_reset(void) { uint32_t s, i; for (s = 0; s < TAKE_SND_N; s++) for (i = 0; i < 4u; i++) take_q[s][i] = (uint8_t)tk_qdef(s, i); }
+static int tk_q_moved(uint32_t s) { uint32_t i; for (i = 0; i < 4u; i++) if (take_q[s][i] != tk_qdef(s, i)) return 1; return 0; }
+/* a SOUND as its qualities make it now: the numbers its notes are asked for with */
+typedef struct { int32_t t0, t1, tms, ratio, dur, att, vib, trem, dec, rel; } tk_shape_t;
+static const uint16_t TQ_S[9] = {64, 96, 128, 180, 256, 330, 420, 530, 680};   /* (256: as it was) */
+static const uint16_t TQ_T[9] = {32, 64, 110, 170, 256, 400, 640, 1000, 1600};   /* (QK_TMS: an eighth to six times) */
+static const uint16_t TQ_TU[9] = {256, 384, 512, 640, 768, 1024, 1280, 1664, 2048};   /* (QK_TMSUP: once to eight times) */
+static const uint16_t TQ_ATT[9] = {5, 12, 25, 45, 70, 110, 170, 260, 400};
+static const uint8_t TQ_VIB[9] = {0, 6, 11, 16, 22, 29, 37, 47, 60}, TQ_TREM[9] = {0, 25, 45, 65, 90, 115, 145, 180, 220};
+static const uint8_t TQ_RAT_BELL[9] = {24, 32, 40, 48, 56, 64, 72, 88, 112}, TQ_RAT_CLANG[9] = {19, 23, 28, 33, 37, 42, 47, 53, 61};
+static int32_t tq_tone(int32_t t, uint32_t q) { return q < 4u ? t * TQ_S[q] / 256 : t + (255 - t) * (int32_t)(q - 4u) / 4; }
+static void tk_shape(uint32_t s, tk_shape_t *p)
+{
+    uint32_t i;
+    s %= TAKE_SND_N;
+    p->t0 = TK_SND[s].t0; p->t1 = TK_SND[s].t1; p->tms = TK_SND[s].tms; p->ratio = TK_SND[s].ratio; p->dur = TK_SND[s].dur;
+    p->att = 5; p->vib = 0; p->trem = 0; p->dec = 700; p->rel = 300;
+    for (i = 0; i < 4u; i++) {
+        uint32_t q = take_q[s][i] > 8u ? 8u : take_q[s][i];
+        switch (TK_Q[s].k[i]) {
+        case QK_TONE: p->t0 = tq_tone(p->t0, q); p->t1 = tq_tone(p->t1, q); break;
+        case QK_TEND: p->t1 = tq_tone(p->t1, q); break;
+        case QK_TMS: p->tms = p->tms * TQ_T[q] / 256; break;
+        case QK_RATIO: p->ratio = s == 1u ? TQ_RAT_BELL[q] : TQ_RAT_CLANG[q]; break;
+        case QK_LEN: p->dur = iclamp(p->dur * TQ_S[q] / 256, 60, 8000); p->dec = 700 * TQ_S[q] / 256; p->rel = 300 * TQ_S[q] / 256; break;
+        case QK_ATT: p->att = TQ_ATT[q]; break;
+        case QK_VIB: p->vib = TQ_VIB[q]; break;
+        case QK_TUP: p->t1 += (255 - p->t1) * (int32_t)q / 8; break;
+        case QK_TMSUP: p->tms = p->tms * TQ_TU[q] / 256; break;
+        default: p->trem = TQ_TREM[q]; break;
+        }
+    }
+}
+static void take_tone_p(int irq, uint32_t s, const tk_shape_t *p)   /* SOUND s's TONE as its qualities make it, for the next note */
+{
+    s %= TAKE_SND_N;
+    if (TK_SND[s].wave < W_FM) return;
+    if (irq) sy_tone(p->t0, p->t1, p->tms, p->ratio);
+    else sfx_tone(p->t0, p->t1, p->tms, p->ratio);
+}
+static void take_tone(int irq, uint32_t s)       /* SOUND s's own TONE, as it always was (the ADVANCED recording's tracks) */
 {
     s %= TAKE_SND_N;
     if (TK_SND[s].wave < W_FM) return;
     if (irq) sy_tone(TK_SND[s].t0, TK_SND[s].t1, TK_SND[s].tms, TK_SND[s].ratio);
     else sfx_tone(TK_SND[s].t0, TK_SND[s].t1, TK_SND[s].tms, TK_SND[s].ratio);
 }
-static void take_voice_s(int32_t note, int irq, uint32_t delay, uint32_t sn)   /* a note in SOUND sn */
+static void take_voice_s(int32_t note, int irq, uint32_t delay, uint32_t es)   /* a note as es says: its SOUND, its VOLUME */
 {
-    uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, vol = DVOL[d];
-    sn %= TAKE_SND_N;
-    vol = vol * TK_SND[sn].pct / 100u;
+    uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, vol = DVOL[d], sn = tk_es_snd(es);
+    tk_shape_t p;
+    tk_shape(sn, &p);
+    vol = vol * TK_SND[sn].pct / 100u * TK_VG[tk_es_vol(es)] / 256u;
     if (r) vol = vol * (24u - r) / 24u;
-    take_tone(irq, sn);                          /* (one voice a note: the chorus's two copies are gone, F8 stage 0) */
+    if (p.vib || p.trem) { if (irq) sy_move(55, 0, p.vib, p.trem, 0, 0); else sfx_move(55, 0, p.vib, p.trem, 0, 0); }
+    take_tone_p(irq, sn, &p);                    /* (one voice a note: the chorus's two copies are gone, F8 stage 0) */
     if (irq) sy_bus(); else sfx_bus();           /* (through the song's EFFECT) */
-    if (irq) sy_now_fx(note, TK_SND[sn].dur, TK_SND[sn].wave, vol, 5, SEND[e], 0, 0, 0, RSND[r], DRV[d]);
-    else sfx_fx(note, delay, TK_SND[sn].dur, TK_SND[sn].wave, vol, 5, SEND[e], 0, 0, 0, RSND[r], DRV[d]);
+    if (irq) sy_now_fx(note, (uint32_t)p.dur, TK_SND[sn].wave, vol, (uint32_t)p.att, SEND[e], 0, 0, 0, RSND[r], DRV[d]);
+    else sfx_fx(note, delay, (uint32_t)p.dur, TK_SND[sn].wave, vol, (uint32_t)p.att, SEND[e], 0, 0, 0, RSND[r], DRV[d]);
 }
 /* the same note HELD (a key held down at the dish): it falls to a little over half and stays until take_let_go. Held past
-   a third of a second it starts to sing: a vibrato of 14 cents at 5.2 Hz, coming in gently. h: its handles, three (only
-   the first used since the chorus's copies went, F8 stage 0) */
-static void take_hold_s(int32_t note, uint16_t *h, int irq, uint32_t sn)
+   a third of a second it starts to sing: a vibrato of 14 cents at 5.2 Hz, coming in gently (WOBBLE: its own from the
+   start). h: its handles, three (only the first used since the chorus's copies went, F8 stage 0) */
+static void take_hold_s(int32_t note, uint16_t *h, int irq, uint32_t es)
 {
-    uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, k, vol = DVOL[d], w;
-    sn %= TAKE_SND_N; w = TK_SND[sn].wave;
-    vol = vol * TK_SND[sn].pct / 100u;
+    uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, k, vol = DVOL[d], sn = tk_es_snd(es), w;
+    int32_t vib, del;
+    tk_shape_t p;
+    tk_shape(sn, &p); w = TK_SND[sn].wave;
+    vol = vol * TK_SND[sn].pct / 100u * TK_VG[tk_es_vol(es)] / 256u;
     if (r) vol = vol * (24u - r) / 24u;
     for (k = 0; k < 3u; k++) h[k] = 0;
-    if (irq) sy_move(52, 350, 14, 0, 0, 0); else sfx_move(52, 350, 14, 0, 0, 0);
-    take_tone(irq, sn);
+    vib = p.vib ? imax(p.vib, 14) : 14; del = p.vib ? 60 : 350;
+    if (irq) sy_move(52, del, vib, p.trem, 0, 0); else sfx_move(52, del, vib, p.trem, 0, 0);
+    take_tone_p(irq, sn, &p);
     if (irq) sy_bus(); else sfx_bus();
-    h[0] = (uint16_t)(irq ? sy_now_hold(note, w, vol, 5, 700, 140, 300, SEND[e], 0, 0, RSND[r], DRV[d])
-                          : sfx_hold(note, w, vol, 5, 700, 140, 300, SEND[e], 0, 0, RSND[r], DRV[d]));
+    h[0] = (uint16_t)(irq ? sy_now_hold(note, w, vol, (uint32_t)p.att, (uint32_t)p.dec, 140, (uint32_t)p.rel, SEND[e], 0, 0, RSND[r], DRV[d])
+                          : sfx_hold(note, w, vol, (uint32_t)p.att, (uint32_t)p.dec, 140, (uint32_t)p.rel, SEND[e], 0, 0, RSND[r], DRV[d]));
 }
 /* a song or a save from before the EFFECT's level (F8 stage 0), whose fourth knob was the chorus (c, 0-8): none, the
    EFFECT at full; with no EFFECT, SELECT's CHORUS at that level (close, thinner at the top); with another EFFECT, the
@@ -146,8 +240,8 @@ static void take_old_chorus(uint32_t c)
     if (c && !take_efx) { take_efx = EF_CHORUS; take_fx[TAKE_EL] = (uint8_t)imin((int32_t)c, TAKE_FX_MAX); }
     else take_fx[TAKE_EL] = TAKE_FX_MAX;
 }
-static void take_voice_at(int32_t note, int irq, uint32_t delay) { take_voice_s(note, irq, delay, take_snd); }   /* (in the SOUND now) */
-static void take_hold(int32_t note, uint16_t *h, int irq) { take_hold_s(note, h, irq, take_snd); }
+static void take_voice_at(int32_t note, int irq, uint32_t delay) { take_voice_s(note, irq, delay, tk_es(take_snd, take_vol)); }   /* (in the SOUND and VOLUME now) */
+static void take_hold(int32_t note, uint16_t *h, int irq) { take_hold_s(note, h, irq, tk_es(take_snd, take_vol)); }
 static void take_let_go(uint16_t *h) { uint32_t k; for (k = 0; k < 3u; k++) { sfx_release(h[k]); h[k] = 0; } }
 static int32_t key_note(int32_t key);
 static void take_voice(int32_t note, int irq);
@@ -159,7 +253,7 @@ static void take_play_note(uint32_t k, uint32_t tick)
     int32_t note = key_note((int32_t)tk_key(take_ev[k])) + 12 + 12 * tk_oct(take_ev[k]);
     uint32_t j, len = tk_len(take_ev[k]);
 #ifdef DINGHY_HOST
-    if (take_es[k]) printf("%6u ms  song: note %u in %s\n", fm1_ms, (unsigned)k, TK_SND_NAME[take_es[k] % TAKE_SND_N]);
+    if (take_es[k]) printf("%6u ms  song: note %u in %s, volume %u\n", fm1_ms, (unsigned)k, TK_SND_NAME[tk_es_snd(take_es[k])], (unsigned)tk_es_vol(take_es[k]));
 #endif
     if (!len) { take_voice_s(note, 1, 0, take_es[k]); return; }   /* (each note in the SOUND it was recorded in) */
     for (j = 0; j < 3u; j++) if (take_ph[k][j]) sy_let_go(take_ph[k][j]);

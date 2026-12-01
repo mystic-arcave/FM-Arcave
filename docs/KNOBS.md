@@ -27,8 +27,67 @@ beside ALGORITHM: it has no pages to turn there.
 | The effects page (HOME at the dish) | any knob scrolls | unchanged (ALGORITHM among them) |
 | UNDERSONG's story and game cards | any knob moves the card; TWIN ROAD's songs any knob | unchanged (each is one list; every knob already moves it) |
 | CRYSTAL ROAD's song cards | SELECT, PRESETS or ALGORITHM turn the song | unchanged: play |
-| The jukebox (the dish) | any knob spins the dish; KNOB 1-3 the song's echo, reverb, distortion; KNOB 4 the level of the EFFECT SELECT picked (F8 stage 0; with none picked it says `SELECT: PICK AN EFFECT`) | unchanged: play |
+| The jukebox (the dish), the NORMAL recorder | any knob spins the dish; KNOB 1-3 the song's echo, reverb, distortion; KNOB 4 the level of the EFFECT SELECT picked (F8 stage 0); ALGORITHM the SOUND | (2026-12-01, Ben) **ALGORITHM** the SOUND; **PRESETS** the VOLUME of what is played, kept with each note; **SELECT** turns KNOB 1-4 between two pages, **SOUND QUALITIES** (left: four of the SOUND chosen, below) and **FX LEVELS** (right, the default: echo, reverb, distortion, and KNOB 4 the level of the EFFECT SHIMMER). Turning SELECT says SOUND QUALITIES or FX LEVELS large on the dish, as the SOUND's and the effects' names are said. Under the two bars two lines: `ALGORITHM: SOUND   PRESETS: VOLUME` and `SELECT: QUALITIES / FX`, the page on in a filled box. The song's EFFECT is no longer picked (Ben: "the picker is dropped") |
 | The site's MYSTIC MACHINES page | a web page, not a screen of the game | not touched |
 
 Kept as play, and why: ALGORITHM is the tempo at the pool, the layout in an instrument, the jukebox's tune in the
 Arcave and the song on CRYSTAL ROAD's cards; there the knob plays, it does not move through a list.
+
+## The jukebox's knobs (2026-12-01)
+
+Ben's words: "the PRESETS knob should change the volume of the sound you are playing a recording, but all the way down
+should still be audible and the default loudness can be the max ... the SELECT knob should move between sound
+parameters where the 1-4 knobs set qualities of the selected sound and when you turn the select knob it changes the 1-4
+knob controlling the four effects. And change the knob 4 for the effects back to being only a shimmer effect ... pick
+the 4 qualities for each sound." And, asked which shimmer: "KNOB 4 becomes the level of the effect named SHIMMER instead
+of the old chorus, and the picker is dropped. Nothing should be added to the GLO settings and ADVANCED keeps its own
+effects."
+
+**VOLUME (PRESETS).** Nine steps, 8 (full, where it starts) down to 0, 1.5 dB a step: the bottom is a quarter of full
+(-12 dB), measured in every SOUND (tests/dishq_level.py: -11.3 to -12.2 dB). Each note keeps the VOLUME it was played
+at, so a loop keeps its own level and turning PRESETS while recording is kept note by note. Where: the high four bits
+of each note's SOUND byte (`take_es`, steps below full, so every song before is full); in the rock's profile the
+note's velocity (100 full, as every song before; 25-84 below). **Mine:** the floor, the steps, VOLUME starting at full
+at every power-on (it is how you play, not part of a song).
+
+**FX LEVELS, KNOB 4.** The level of the EFFECT named SHIMMER (Ben), 0-8, in the place the EFFECT's level had since F8
+stage 0 (`take_fx[3]`, save `jk.ver` 2 unchanged, profile setting 7). Turning it makes the song's EFFECT SHIMMER; 0 is
+no EFFECT (take_bus). The other thirteen EFFECTs are no longer picked at the NORMAL dish; the ADVANCED recording keeps
+its own (untouched). **Mine:** a song that already has another EFFECT (made 2026-11-29 to 2026-12-01) keeps playing it,
+as saved, with its level; its KNOB 4 bar shows 0 (it is not SHIMMER) until KNOB 4 is turned, and then the song's
+EFFECT becomes SHIMMER from 0 up.
+
+**SOUND QUALITIES.** Four for each SOUND, 0-8 each; the default step is the SOUND exactly as it was (the jukebox's
+sound with no knob turned is byte for byte the same as before: dishrec, dishlayer, dishhold). Kept per SOUND for the
+whole song (a song is one loop of two bars), not note by note: a note's two bytes and its SOUND byte have no room for
+16 more bits, and a quality is a property of the instrument more than of a note. Where: a save part of its own
+(`tq_save_t`, 28 bytes: the save 3,532 -> 3,560 B) and, in the rock's profile, settings 8-11 of the SOUND's part
+(written only when a quality is off its default). **All mine, for Ben to review:**
+
+| SOUND | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+|---|---|---|---|---|
+| GLASS | SWELL (attack, 0 at once) | LENGTH (4) | WOBBLE (vibrato, 0 none) | SHIVER (tremolo, 0 none) |
+| BELL | BRIGHT (the FM's depth, start and end, 4) | RING (length, 4) | METAL (the FM ratio, 4: 3.5) | SWELL (0) |
+| KEYS | BRIGHT (4) | BITE (how long the brightness takes to fall, 4) | LENGTH (4) | WOBBLE (0) |
+| PLUCK | SNAP (how long its bright start lasts, 0 as it was, up to 8 times) | BRIGHT (where it settles, 0 as it was, up to a saw) | LENGTH (4) | WOBBLE (0) |
+| TEAR | TEAR (where the sync's tear ends, 4) | SWEEP (how long it takes, 4) | SWELL (0) | LENGTH (4) |
+| HOLLOW | FOLD (how hard the fold, 4) | CLOSE (how long it takes to close, 4) | LENGTH (4) | WOBBLE (0) |
+| CLANG | METAL (the ring's ratio, 4) | RING (length, 4) | SWELL (0) | SHIVER (0) |
+| BUZZ | GROWL (how loud the octave under, 4) | SWELL (0) | LENGTH (4) | WOBBLE (0) |
+| STRING | BRIGHT (4) | BOW (a slow swell, as bowed, 0 plucked) | LENGTH (4) | WOBBLE (0) |
+| PIPE | REED (4) | BREATH (attack, 0) | LENGTH (4) | SHIVER (a tremulant, 0) |
+| CHOIR | VOWEL (where the vowel ends, 4: "oh") | MOUTH (how slowly it moves, 4) | SWELL (0) | WOBBLE (0) |
+| SWARM | SPREAD (how far apart the five, 4) | SWELL (0) | LENGTH (4) | SHIVER (0) |
+
+The kinds and their ranges (`ac_music.h` `tk_shape`): a TONE 0-3 down toward a quarter, 5-8 up to 255; a settling time
+an eighth to six times (PLUCK's SNAP once to eight); LENGTH a quarter to 2.7 times (a held note's fall and release
+with it); SWELL 5 to 400 ms; WOBBLE 6 to 60 cents at 5.5 Hz from the start (a held note at 0 still starts singing
+after a third of a second, as before); SHIVER a tremolo 25-220 of 255; METAL 9 ratios round the SOUND's own. Every
+quality at 0 or 8 changes the note's loudness over time, brightness or pitch by at least 2.5 times what two equal notes
+differ by, and none takes a note more than 9 dB under its default (tests/dishq_level.py). Three were changed after
+measuring: PLUCK's BODY (where its TONE settles, already at 15 of 255: nothing to darken) became BRIGHT from 0 up;
+STRING's DAMP and TAIL moved its sound little against how much two of its notes differ by themselves, BOW replaced
+them; PIPE's WOBBLE was hard to hear in its breath, SHIVER replaced it.
+
+Names are English on every language, as the SOUNDs' and the EFFECTs' are. The texts around them (the two lines, SOUND
+QUALITIES, FX LEVELS, VOLUME) are in English, German and French.

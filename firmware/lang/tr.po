@@ -655,8 +655,10 @@ msgctxt "T_FX_NAME3"
 msgid "DISTORTION"
 msgstr "DİSTORSİYON"
 
+#, fuzzy
+#| msgid "CHORUS"
 msgctxt "T_FX_NAME4"
-msgid "CHORUS"
+msgid "SHIMMER"
 msgstr "CHORUS"
 
 #. \n starts a new line. Keep as many.
@@ -678,7 +680,7 @@ msgstr "KNOB 3: DİSTORSİYON\nNOTALAR SERT VE CIZIRTILI OLUR"
 #, fuzzy
 #| msgid "KNOB 4: CHORUS\nEVERY NOTE BECOMES THREE, A LITTLE APART: WIDE AND SHIMMERING"
 msgctxt "T_FX_4"
-msgid "KNOB 4: THE EFFECT'S LEVEL\nHOW MUCH OF THE EFFECT SELECT PICKED, UP TO ITS FULL SOUND"
+msgid "KNOB 4: SHIMMER\nTHE NOTES RING ON IN A HALL, AN OCTAVE ABOVE THEM SHINING"
 msgstr "KNOB 4: CHORUS\nHER NOTA BİRAZ ARALIKLI ÜÇ NOTA OLUR: GENİŞ VE IŞILTILI"
 
 #. \n starts a new line. Keep as many.
@@ -2320,6 +2322,34 @@ msgstr ""
 
 msgctxt "T_FW_PLAY"
 msgid "HOLD PLAY: FULL SCREEN"
+msgstr ""
+
+msgctxt "T_JK_HELP1"
+msgid "ALGORITHM: SOUND   PRESETS: VOLUME"
+msgstr ""
+
+msgctxt "T_JK_SELW"
+msgid "SELECT:"
+msgstr ""
+
+msgctxt "T_JK_QUAL"
+msgid "QUALITIES"
+msgstr ""
+
+msgctxt "T_JK_FXW"
+msgid "FX"
+msgstr ""
+
+msgctxt "T_JK_PGQ"
+msgid "SOUND QUALITIES"
+msgstr ""
+
+msgctxt "T_JK_PGF"
+msgid "FX LEVELS"
+msgstr ""
+
+msgctxt "T_JK_VOL"
+msgid "VOLUME"
 msgstr ""
 
 msgctxt "lesson: THE GEODE 1"

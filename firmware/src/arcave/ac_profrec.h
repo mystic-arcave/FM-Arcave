@@ -420,6 +420,13 @@ static void pr_put_head(uint8_t *g, uint32_t parts, uint32_t bpm, uint32_t len, 
    take all in one), each with the effects as its settings and, for a SOUND other than GLASS, the SOUND a fifth. A take
    with held notes gives each event a length (MPX_LENGTH, ticks; 0: a note that rings out by itself); one without is as
    before */
+/* how many settings a part of SOUND sn has: 4 (GLASS), 5 (another SOUND, the fifth), 6 (an EFFECT, the sixth), 7 (its level
+   below full, the seventh: absent, 8), 11 (2026-12-01: the SOUND's four QUALITIES moved from as it always was, 8th-11th) */
+static uint32_t pr_take_nset(uint32_t sn)
+{
+    if (tk_q_moved(sn)) return 11u;
+    return take_efx ? (take_fx[TAKE_EL] < TAKE_FX_MAX ? 7u : 6u) : sn ? 5u : 4u;
+}
 static int32_t pr_song_take(uint8_t *g, uint32_t max)
 {
     uint32_t at = 24u, k, s, held = 0, eb, sn, parts = 0, need = 24u;
@@ -427,15 +434,14 @@ static int32_t pr_song_take(uint8_t *g, uint32_t max)
     eb = held ? 6u : 4u;
     for (sn = 0; sn < TAKE_SND_N; sn++) {        /* (how much room: each part's head, and its notes) */
         uint32_t n = 0;
-        for (k = 0; k < take_n; k++) if (take_es[k] % TAKE_SND_N == sn) n++;
-        if (n) { parts++; need += 12u + (take_efx ? (take_fx[TAKE_EL] < TAKE_FX_MAX ? 7u : 6u) : sn ? 5u : 4u) + eb * n; }
+        for (k = 0; k < take_n; k++) if (tk_es_snd(take_es[k]) == sn) n++;
+        if (n) { parts++; need += 12u + pr_take_nset(sn) + eb * n; }
     }
     if (!take_n || need > max) return 0;
     pr_put_head(g, parts, take_bpm, 32u * TICKS_STEP, 0, 0, MPM_JUKEBOX);
     for (sn = 0; sn < TAKE_SND_N; sn++) {
-        uint32_t n = 0, nset = take_efx ? (take_fx[TAKE_EL] < TAKE_FX_MAX ? 7u : 6u) : sn ? 5u : 4u;   /* (an EFFECT: a sixth
-                                                    setting, in each part; below full, its level a seventh: absent, 8) */
-        for (k = 0; k < take_n; k++) if (take_es[k] % TAKE_SND_N == sn) n++;
+        uint32_t n = 0, nset = pr_take_nset(sn);
+        for (k = 0; k < take_n; k++) if (tk_es_snd(take_es[k]) == sn) n++;
         if (!n) continue;
         pr_put_part(g, at, MPR_MELODY, MPI_JUKEBOX, n, eb, held ? MPX_LENGTH : MPX_NONE, 12, 8, nset);
         for (k = 0; k < 3u; k++) g[at + 12 + k] = take_fx[k];
@@ -443,13 +449,14 @@ static int32_t pr_song_take(uint8_t *g, uint32_t max)
         if (nset >= 5u) g[at + 16] = (uint8_t)sn;
         if (nset >= 6u) g[at + 17] = take_efx;
         if (nset >= 7u) g[at + 18] = take_fx[TAKE_EL];
+        if (nset >= 11u) for (k = 0; k < 4u; k++) g[at + 19 + k] = take_q[sn][k];   /* (8th-11th: its SOUND QUALITIES) */
         at += 12u + nset;
         for (s = 0; s < 32u; s++)                /* (in time order) */
             for (k = 0; k < take_n; k++) {
-                if (tk_step(take_ev[k]) != s || take_es[k] % TAKE_SND_N != sn) continue;
+                if (tk_step(take_ev[k]) != s || tk_es_snd(take_es[k]) != sn) continue;
                 mp_w16(g + at, s * TICKS_STEP);
                 g[at + 2] = (uint8_t)iclamp(key_note((int32_t)tk_key(take_ev[k])) + 12 + 12 * tk_oct(take_ev[k]), 0, 127);
-                g[at + 3] = 100;
+                g[at + 3] = TK_VEL[tk_es_vol(take_es[k])];   /* (its VOLUME; 100, full, as every note before 2026-12-01) */
                 if (held) mp_w16(g + at + 4, tk_len(take_ev[k]) * TICKS_STEP);
                 at += eb;
             }
@@ -780,10 +787,12 @@ static int pr_take_from(const uint8_t *g, int apply)
 {
     uint32_t at = g[0], ne, eb, e, k, p, n = 0;
     const uint8_t *ev;
-    uint8_t ks_[TAKE_MAX][2], kss[TAKE_MAX];
+    uint8_t ks_[TAKE_MAX][2], kss[TAKE_MAX], qq[TAKE_SND_N][4];
     if (!g[1] || g[1] > TAKE_SND_N) return 0;
+    for (p = 0; p < TAKE_SND_N * 4u; p++) qq[p / 4u][p % 4u] = (uint8_t)tk_qdef(p / 4u, p % 4u);
     for (p = 0; p < g[1]; p++) {
         uint32_t sn = g[at + 10] >= 5u && g[at + 16] < TAKE_SND_N ? g[at + 16] : 0u;
+        if (g[at + 10] >= 11u) for (k = 0; k < 4u; k++) qq[sn][k] = (uint8_t)imin(g[at + 19 + k], 8);   /* (its SOUND QUALITIES) */
         if (g[at + 11] || mp_le16(g + at + 2) != MPI_JUKEBOX) return 0;
         ne = mp_le16(g + at + 4); eb = g[at + 6];
         if (!ne || n + ne > TAKE_MAX || eb < 4u) return 0;
@@ -791,7 +800,7 @@ static int pr_take_from(const uint8_t *g, int apply)
             uint32_t t = mp_le16(ev);
             int32_t oct;
             if (t % TICKS_STEP || t >= 32u * TICKS_STEP || !pr_note_key(ev[2], &ks_[n][1], &oct)) return 0;
-            ks_[n][0] = tk_pack(t / TICKS_STEP, oct); kss[n] = (uint8_t)sn;
+            ks_[n][0] = tk_pack(t / TICKS_STEP, oct); kss[n] = tk_es(sn, tk_vel_vol(ev[3]));   /* (its velocity: its VOLUME) */
             if (g[at + 7] == MPX_LENGTH && eb >= 6u) {   /* a length: held that long (to the nearest the take keeps); 0: rings out */
                 uint32_t l = mp_le16(ev + 4);
                 ks_[n][1] = (uint8_t)(ks_[n][1] | tk_lcode(l ? imax(1, (int32_t)(l + TICKS_STEP / 2u) / (int32_t)TICKS_STEP) : 0) << 5);
@@ -805,11 +814,12 @@ static int pr_take_from(const uint8_t *g, int apply)
     take_bpm = (uint8_t)iclamp((int32_t)mp_le16(g + 14) / 10, 56, 164);
     at = g[0];
     if (g[at + 10] >= 4u) for (k = 0; k < 3u; k++) take_fx[k] = (uint8_t)imin(g[at + 12 + k], TAKE_FX_MAX);
-    take_snd = kss[n - 1u];                      /* (the keys: in the last part's SOUND) */
+    take_snd = (uint8_t)tk_es_snd(kss[n - 1u]);   /* (the keys: in the last part's SOUND) */
     take_efx = (uint8_t)(g[at + 10] >= 6u && g[at + 17] < EF_N ? g[at + 17] : 0u);
     take_fx[TAKE_EL] = (uint8_t)(take_efx && g[at + 10] >= 7u ? imin(g[at + 18], TAKE_FX_MAX) : TAKE_FX_MAX);   /* (the seventh:
                                                     the EFFECT's level; absent, 8) */
     if (g[at + 10] >= 4u && g[at + 15]) take_old_chorus(g[at + 15]);   /* (a song kept before it, with the chorus up) */
+    for (k = 0; k < TAKE_SND_N * 4u; k++) take_q[k / 4u][k % 4u] = qq[k / 4u][k % 4u];
     return 1;
 }
 /* is the take YOUR SONG (the same notes, tempo and effects; the name aside)? */
@@ -833,9 +843,13 @@ static void pr_juke_boot(void)                   /* (pr_boot) YOUR SONG kept wit
         printf("%6u ms  profile: YOUR SONG is the jukebox's take again (%u notes)", fm1_ms, (unsigned)take_n);
         for (k = 0; k < take_n; k++) if (tk_len(take_ev[k])) break;
         if (k < take_n) { printf(", held"); for (k = 0; k < take_n; k++) printf(" %u", (unsigned)tk_len(take_ev[k])); }
-        for (k = 0; k < take_n; k++) if (take_es[k]) break;
-        if (k < take_n) { printf(", sounds"); for (k = 0; k < take_n; k++) printf(" %s", TK_SND_NAME[take_es[k] % TAKE_SND_N]); }
+        for (k = 0; k < take_n; k++) if (tk_es_snd(take_es[k])) break;
+        if (k < take_n) { printf(", sounds"); for (k = 0; k < take_n; k++) printf(" %s", TK_SND_NAME[tk_es_snd(take_es[k])]); }
         if (take_efx) printf(", effect %s", TK_EFX_NAME[take_efx % EF_N]);
+        if (take_efx && take_fx[TAKE_EL] < TAKE_FX_MAX) printf(", level %u", (unsigned)take_fx[TAKE_EL]);
+        for (k = 0; k < take_n; k++) if (tk_es_vol(take_es[k]) != TK_VOL_MAX) break;
+        if (k < take_n) { printf(", volumes"); for (k = 0; k < take_n; k++) printf(" %u", (unsigned)tk_es_vol(take_es[k])); }
+        for (k = 0; k < TAKE_SND_N; k++) if (tk_q_moved(k)) printf(", qualities %s %u %u %u %u", TK_SND_NAME[k], (unsigned)take_q[k][0], (unsigned)take_q[k][1], (unsigned)take_q[k][2], (unsigned)take_q[k][3]);
         printf("\n");
 #endif
     }
