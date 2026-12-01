@@ -121,7 +121,7 @@ static void save_fill(void)                      /* the save made in svr from th
     svr.fx = fxk;                                /* FX's settings (ac_sheet.h) */
     {   /* THE STEPPING STONES (ac_room.h): the path, its length, whether it is what plays */
         uint32_t l, s;
-        svr.arr.ver = 1; svr.arr.on = ar.on; svr.arr.len = ar.len; svr.arr.rsv = 0;
+        svr.arr.ver = 2; svr.arr.on = ar.on;   /* (ver 2: THE PATH, a cell a slot | AR_JUMP; 1 was THE STEPPING STONES) */ svr.arr.len = ar.len; svr.arr.rsv = 0;
         for (l = 0; l < 4u; l++) for (s = 0; s < AR_N; s++) svr.arr.st[l][s] = ar.st[l][s];
     }
     sv.play_s = play_s; sv.ear = sy_ear; sv.secrets = cv.secrets; sv.race_cs = race_best_cs;
@@ -392,12 +392,13 @@ static void arcave_init(void)
         for (i = 0; i < 3u; i++) best[i] = v->best[i];
         kb_oct = (int8_t)iclamp((int8_t)sv.rsv[0], KB_LO, KB_HI);
         fxk = svr.fx;                            /* (all 0 from a save before it: fx_init sets the defaults) */
-        if (svr.arr.ver == 1u && svr.arr.len <= AR_N) {   /* (none in a save before it: no path, the loop plays as ever) */
+        if (svr.arr.ver == 2u && svr.arr.len <= AR_N) {   /* THE PATH (ver 1, THE STEPPING STONES of the old loop's bars, or none: no path) */
             uint32_t l, s;
             ar.on = (uint8_t)(svr.arr.on ? 1u : 0u); ar.len = svr.arr.len;
-            for (l = 0; l < 4u; l++) for (s = 0; s < AR_N; s++) ar.st[l][s] = (uint8_t)(svr.arr.st[l][s] <= 8u ? svr.arr.st[l][s] : 0u);
+            for (l = 0; l < 4u; l++) for (s = 0; s < AR_N; s++) ar.st[l][s] = (uint8_t)((svr.arr.st[l][s] & 7u) <= 4u ? svr.arr.st[l][s] & (7u | AR_JUMP) : 0u);
             if (!ar.len) ar.on = 0;
-        }
+            if (ar.on) lch_path_start();
+        } else { ar.on = 0; ar.len = 0; }
         play_s = play_saved_s = sv.play_s; sy_ear = sv.ear ? 1u : 0u; cv.secrets = sv.secrets & 14u; race_best_cs = sv.race_cs;
         for (i = 0; i < 4u; i++) if (sv.fx1[i]) take_fx[i] = (uint8_t)imin(sv.fx1[i] - 1, TAKE_FX_MAX);
         take_snd = (uint8_t)(sv.rsv[1] && sv.rsv[1] <= TAKE_SND_N ? sv.rsv[1] - 1u : 0u);

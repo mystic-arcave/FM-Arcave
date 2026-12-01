@@ -470,25 +470,8 @@ static int32_t pr_song_take(uint8_t *g, uint32_t max)
 static room_save_t ar_tmp;
 static const room_save_t *ar_song_src(void)
 {
-    uint32_t s, l, k, n = 0, cut = 0;
-    if (!ar.on || !ar.len || rm.loop_off || !room_sv) return room_sv;
-    ar_tmp = *room_sv;
-    for (s = 0; s < ar.len; s++) for (l = 0; l < RI_N; l++) {
-        uint32_t v = ar.st[l][s];
-        if (!v) continue;
-        for (k = 0; k < room_sv->loop_n && k < RL_N; k++) {
-            const rev_t *e = &room_sv->loop[k];
-            if ((uint32_t)(e->ik >> 4) != l || e->t / TICKS_BAR + 1u != v) continue;
-            if (n >= RL_N) { cut++; continue; }
-            ar_tmp.loop[n] = *e; ar_tmp.loop[n].t = (uint16_t)(s * TICKS_BAR + e->t % TICKS_BAR); n++;
-        }
-    }
-    ar_tmp.loop_n = (uint16_t)n; ar_tmp.bars = ar.len;
-#ifdef DINGHY_HOST
-    printf("%6u ms  KEEP AS A SONG: the stones written out, %u bars, %u hits%s\n", fm1_ms, (unsigned)ar.len, (unsigned)n, cut ? " (some cut)" : "");
-#endif
-    if (cut) rm_say("THE STONES", "TOO MANY HITS: CUT");
-    return &ar_tmp;
+    if (!room_sv) return 0;
+    return lch_song_out(&ar_tmp, room_sv) ? &ar_tmp : 0;   /* (THE LAUNCHER: THE PATH written out, as a room of ver 3 with its loop) */
 }
 static int32_t pr_song_loop(uint8_t *g, uint32_t max, const room_save_t *s)
 {
@@ -496,7 +479,8 @@ static int32_t pr_song_loop(uint8_t *g, uint32_t max, const room_save_t *s)
                                                                                        bass, the SEAM's lead */
     uint8_t idx[RL_N];
     uint32_t i, j, k, np = 0, at = 24u, n = 0, need = 24u, held[RI_N];
-    if (!s || (s->ver != ROOM_VER && s->ver != 2u && s->ver != 1u) || !s->loop_n || s->loop_n > RL_N) return 0;   /* (a loop from before O28 still moves: its hits are kept as they were, heard in the new voices) */
+    if (!s || (s->ver != 3u && s->ver != 2u && s->ver != 1u) || !s->loop_n || s->loop_n > RL_N) return 0;   /* (a loop from before O28 still moves: its hits are kept as they were, heard in the new voices; ver 4,
+                                                    THE LAUNCHER's, only as ar_song_src writes THE PATH out) */
     for (i = 0; i < RI_N; i++) held[i] = 0;
     for (k = 0; k < s->loop_n; k++) if ((s->loop[k].ik >> 4) < RI_N && RV_LEN(&s->loop[k])) held[s->loop[k].ik >> 4] = 1;
     for (i = 0; i < RI_N; i++) {

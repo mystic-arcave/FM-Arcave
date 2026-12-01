@@ -12,7 +12,7 @@
 // the ledges' own machines chosen, the loaded one put back, a slot emptied; all of it still so after the FM-1 is off
 // and on; a save played where its machines are not keeps what was kept for them; and the browser game's own bank.
 // The music room's four places the same way: THE SPRING loaded into THE GEODE's place, played in the room (its bubbles
-// pop and sound, a knob, a part of the loop); the firmware's own instrument back with its laws as they were left and
+// pop and sound, a knob, a slab kept in ALL FOUR); the firmware's own instrument back with its laws as they were left and
 // the loaded one's kept beside it, also through a save played where the instrument is not; a machine sent to a place,
 // an instrument for a newer firmware: refused.
 import { readFileSync, existsSync } from "node:fs";
@@ -271,11 +271,12 @@ for (let t = 0; t < 6000; t += 50) { run(50); loud = Math.max(loud, rk(F, 1).pul
 if (!loud) fail("THE SPRING made no sound in six seconds");
 F.ex.web_enc(2, 2); run(200);
 if (rk(F, 1).k !== 6) fail("KNOB 1 did not turn THE SPRING's heat");
-tap(F, 13); run(5000); tap(F, 13);
-const hits = F.ex.web_room_loop(1);
-if (!hits) fail("REC took none of THE SPRING's hits onto the loop");
+tap(F, 8); run(5000); tap(F, 13);                          // THE LAUNCHER (2026-12-01; it replaced REC onto the room's loop): HOME,
+F.ex.web_keys(1 << 7); run(80); F.ex.web_keys(0); run(300);  // ALL FOUR; REC and THE GEODE's place's first slot key (the bottom row's fifth):
+const hits = F.ex.web_room_loop(1);                         // its last 2 bars kept as a slab
+if (!hits) fail("REC in ALL FOUR kept none of THE SPRING's hits in a slab");
 F.ex.web_save_now();
-ok(`THE SPRING played in the room: its bubbles pop and sound, KNOB 1 is its heat, ${hits} of its hits on the loop`);
+ok(`THE SPRING played in the room: its bubbles pop and sound, KNOB 1 is its heat, ${hits} of its hits kept in a slab`);
 
 // the save where the instrument is not: THE GEODE as it was left; and back where it is: THE SPRING as it was left
 {

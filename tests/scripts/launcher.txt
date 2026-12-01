@@ -1,0 +1,56 @@
+# THE LAUNCHER test (2026-11-30, tests/launcher_test.sh): the room plays at 110 BPM (a bar ~2.18 s). HOME opens ALL
+# FOUR. A 2-bar slab of each instrument is kept (REC, then the key of its first slot: keys 1, 5, 9, 13 of the bottom
+# row = F3, C4, G4, D5), SELECT moving to each first. They are launched one after another (stone on the next bar line)
+# and later, one by one, sent live again (the same key). Then: a full slot asked twice (kept over), a slab wiped (REC
+# held + its key), an empty slot's key (a blip only)
+1000 btn 8
+9600 btn 13
+9900 keys 1
+10000 keys 0
+10300 enc 0 1
+10500 btn 13
+10700 keys 128
+10800 keys 0
+11000 enc 0 1
+11200 enc 0 1
+11400 btn 13
+11600 keys 16384
+11700 keys 0
+11900 enc 0 1
+12100 btn 13
+12300 keys 2097152
+12400 keys 0
+13500 keys 1
+13600 keys 0
+14000 shot
+16000 shot
+17800 keys 128
+17900 keys 0
+22000 keys 16384
+22100 keys 0
+26500 keys 2097152
+26600 keys 0
+30000 shot
+33000 keys 1
+33100 keys 0
+36000 shot
+37000 keys 128
+37100 keys 0
+41500 keys 16384
+41600 keys 0
+45500 keys 2097152
+45600 keys 0
+49000 btn 13
+49100 shot
+49300 keys 1
+49400 keys 0
+49500 shot
+49600 keys 1
+49700 keys 0
+50500 btndown 13
+50700 keys 128
+50800 keys 0
+51000 btnup 13
+51500 keys 4
+51600 keys 0
+52500 end

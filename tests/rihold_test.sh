@@ -1,7 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # THE GROUNDS stage 3 (O28): each of the music room's instruments holds a sound while something rests, lets it go when it
-# leaves, and REC keeps it on the loop with its length (tests/rihold_check.py). tests/rihold_test.sh [rack geode seam roots]
+# leaves; kept in a slab in ALL FOUR with its length, the slab plays it back held as long (tests/scripts/holdtest.txt,
+# THE LAUNCHER; tests/rihold_check.py). tests/rihold_test.sh [rack geode seam roots]
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-python3}"; fail=0
 for w in ${*:-rack}; do

@@ -138,6 +138,14 @@ ok("the jukebox's list: the ADVANCED YOUR SONG played (stage 1: heard, no second
   const tap = (b) => { f.ex.web_buttons(1 << b); play(f, 60); f.ex.web_buttons(0); play(f, 60); };
   const gen = about(f, 6);
   f.ex.web_to_room(); play(f, 300); f.ex.web_room_open(4); play(f, 300);
+  // THE PATH first (THE LAUNCHER, 2026-12-01: KEEP AS A SONG writes the path out; the old room's loop came in as a
+  // slab in each instrument's slot 1): SEQ, ROOTS' slot 1 on bars 1-4 (PRESETS, EDIT copies on), ALGORITHM twice to
+  // the MUSHROOM RACK, the first bottom key (bar 1), the same; HOME (ALL FOUR) and back to the pool
+  tap(11); f.ex.web_enc(6, 1); play(f, 60); tap(6); tap(6); tap(6);
+  f.ex.web_enc(1, 1); play(f, 60); f.ex.web_enc(1, 1); play(f, 60);
+  f.ex.web_keys(1); play(f, 60); f.ex.web_keys(0); play(f, 60);
+  f.ex.web_enc(6, 1); play(f, 60); tap(6); tap(6); tap(6);
+  tap(8); play(f, 300); f.ex.web_room_open(4); play(f, 300);
   tap(6);
   for (let i = 0; i < 25; i++) { f.ex.web_enc(0, 1); play(f, 50); }
   for (let i = 0; i < 2; i++) { f.ex.web_enc(0, -1); play(f, 50); }

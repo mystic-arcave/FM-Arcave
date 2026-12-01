@@ -1,0 +1,2700 @@
+# THE LAUNCHER test, the scripted session (tests/scripts/launcher.txt): every sound the room sent out (RV: live =
+# an instrument's world, slab = a slab playing, other = Rock/UI) and the launcher's own lines. tick: 384 a bar, 110 BPM
+241 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 41
+281 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 49
+321 ms  RV live 1 kind 0 deg 0 vel 60 size 3 qual 3 tick 59
+321 ms  RV live 0 kind 7 deg 0 vel 68 size 2 qual 3 tick 61
+321 ms  RV live 0 kind 7 deg 0 vel 81 size 1 qual 6 tick 61
+401 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 72
+401 ms  RV live 2 kind 3 deg 0 vel 206 size 3 qual 4 tick 72
+401 ms  RV live 0 kind 7 deg 0 vel 173 size 1 qual 6 tick 75
+401 ms  RV live 0 kind 11 deg 2 vel 108 size 4 qual 3 tick 75
+481 ms  RV live 1 kind 3 deg 3 vel 57 size 5 qual 5 tick 83
+521 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 96
+681 ms  RV live 2 kind 7 deg 0 vel 100 size 3 qual 3 tick 121
+801 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 145
+801 ms  RV live 2 kind 3 deg 5 vel 126 size 3 qual 6 tick 145
+841 ms  RV live 0 kind 7 deg 0 vel 117 size 2 qual 3 tick 148
+841 ms  RV live 0 kind 8 deg 4 vel 100 size 3 qual 4 tick 148
+961 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 168
+961 ms  RV live 3 kind 12 deg 7 vel 181 size 1 qual 3 tick 168
+961 ms  RV live 3 kind 7 deg 7 vel 181 size 1 qual 3 tick 168
+961 ms  RV live 3 kind 2 deg 9 vel 154 size 1 qual 3 tick 168
+961 ms  RV live 0 kind 8 deg 4 vel 186 size 3 qual 4 tick 170
+961 ms  RV live 0 kind 10 deg 0 vel 145 size 5 qual 2 tick 170
+1001 ms  RV live 0 kind 7 deg 0 vel 63 size 1 qual 6 tick 179
+1001 ms  RV live 0 kind 8 deg 6 vel 52 size 2 qual 4 tick 179
+1001 ms  ALL FOUR: open from the room, ROOTS chosen
+1041 ms  RV live 3 kind 4 deg 4 vel 64 size 5 qual 0 tick 184
+1041 ms  RV live 3 kind 4 deg 2 vel 64 size 2 qual 0 tick 186
+1081 ms  RV live 0 kind 10 deg 0 vel 55 size 5 qual 2 tick 191
+1081 ms  RV live 0 kind 10 deg 3 vel 70 size 3 qual 4 tick 191
+1081 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 193
+1081 ms  RV live 2 kind 8 deg 0 vel 111 size 3 qual 5 tick 193
+1121 ms  RV live 1 kind 3 deg 0 vel 255 size 3 qual 4 tick 202
+1201 ms  RV live 3 kind 4 deg 7 vel 64 size 2 qual 0 tick 212
+1241 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 217
+1241 ms  RV live 3 kind 2 deg 2 vel 163 size 2 qual 3 tick 217
+1241 ms  RV live 3 kind 2 deg 7 vel 165 size 2 qual 3 tick 217
+1241 ms  RV live 3 kind 12 deg 10 vel 181 size 2 qual 3 tick 217
+1241 ms  RV live 3 kind 7 deg 10 vel 60 size 2 qual 3 tick 217
+1241 ms  RV live 0 kind 10 deg 3 vel 112 size 3 qual 4 tick 222
+1241 ms  RV live 0 kind 7 deg 0 vel 131 size 2 qual 4 tick 222
+1321 ms  RV live 3 kind 14 deg 4 vel 94 size 2 qual 0 tick 237
+1361 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 240
+1401 ms  RV live 1 kind 5 deg 7 vel 255 size 3 qual 4 tick 251
+1441 ms  RV live 3 kind 4 deg 5 vel 64 size 3 qual 0 tick 255
+1481 ms  RV live 2 kind 3 deg 0 vel 146 size 3 qual 4 tick 264
+1521 ms  RV live 3 kind 4 deg 7 vel 64 size 2 qual 0 tick 269
+1521 ms  RV live 3 kind 4 deg 2 vel 64 size 2 qual 0 tick 271
+1521 ms  RV live 3 kind 14 deg 5 vel 123 size 1 qual 0 tick 271
+1601 ms  RV live 3 kind 14 deg 4 vel 84 size 2 qual 0 tick 282
+1641 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 288
+1721 ms  RV live 0 kind 7 deg 0 vel 134 size 1 qual 6 tick 302
+1721 ms  RV live 0 kind 11 deg 2 vel 83 size 4 qual 3 tick 302
+1721 ms  RV live 3 kind 14 deg 1 vel 129 size 3 qual 0 tick 305
+1721 ms  RV live 3 kind 14 deg 4 vel 100 size 2 qual 0 tick 305
+1761 ms  RV live 1 kind 3 deg 0 vel 70 size 3 qual 4 tick 309
+1761 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 313
+1761 ms  RV live 2 kind 7 deg 4 vel 165 size 3 qual 5 tick 313
+1761 ms  RV live 3 kind 12 deg 7 vel 184 size 1 qual 3 tick 313
+1761 ms  RV live 3 kind 7 deg 7 vel 184 size 1 qual 3 tick 313
+1761 ms  RV live 3 kind 2 deg 5 vel 187 size 3 qual 4 tick 313
+1801 ms  RV live 0 kind 7 deg 0 vel 147 size 1 qual 6 tick 316
+1801 ms  RV live 0 kind 8 deg 6 vel 122 size 2 qual 4 tick 316
+1881 ms  RV live 3 kind 2 deg 9 vel 152 size 1 qual 3 tick 331
+1881 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 336
+1881 ms  RV live 2 kind 3 deg 5 vel 60 size 3 qual 5 tick 336
+1921 ms  RV live 0 kind 8 deg 6 vel 142 size 2 qual 4 tick 337
+1921 ms  RV live 0 kind 9 deg 4 vel 142 size 2 qual 2 tick 337
+2001 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 356
+2041 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 360
+2041 ms  RV live 3 kind 14 deg 9 vel 61 size 0 qual 0 tick 360
+2081 ms  RV live 3 kind 14 deg 4 vel 139 size 2 qual 0 tick 367
+2081 ms  RV live 3 kind 14 deg 2 vel 60 size 1 qual 0 tick 369
+2081 ms  RV live 3 kind 14 deg 4 vel 150 size 2 qual 0 tick 371
+2161 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 385
+2161 ms  RV live 2 kind 8 deg 3 vel 107 size 3 qual 4 tick 385
+2161 ms  RV live 3 kind 14 deg 2 vel 69 size 1 qual 0 tick 385
+2201 ms  RV live 3 kind 14 deg 4 vel 79 size 2 qual 0 tick 392
+2241 ms  RV live 1 kind 3 deg 3 vel 133 size 5 qual 5 tick 394
+2281 ms  RV live 3 kind 2 deg 4 vel 166 size 4 qual 3 tick 400
+2361 ms  RV live 3 kind 2 deg 0 vel 165 size 4 qual 3 tick 418
+2401 ms  RV live 0 kind 8 deg 6 vel 69 size 2 qual 4 tick 425
+2401 ms  RV live 0 kind 9 deg 4 vel 69 size 2 qual 2 tick 425
+2441 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 432
+2441 ms  RV live 0 kind 7 deg 0 vel 100 size 2 qual 3 tick 434
+2441 ms  RV live 0 kind 7 deg 0 vel 120 size 1 qual 6 tick 434
+2441 ms  RV live 3 kind 14 deg 4 vel 107 size 2 qual 0 tick 434
+2481 ms  RV live 0 kind 7 deg 0 vel 114 size 1 qual 6 tick 441
+2481 ms  RV live 0 kind 11 deg 2 vel 71 size 4 qual 3 tick 441
+2521 ms  RV live 3 kind 2 deg 2 vel 210 size 2 qual 3 tick 445
+2561 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 455
+2601 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 457
+2601 ms  RV live 2 kind 3 deg 0 vel 216 size 3 qual 6 tick 457
+2601 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 459
+2641 ms  RV live 0 kind 7 deg 0 vel 83 size 1 qual 6 tick 467
+2641 ms  RV live 0 kind 11 deg 2 vel 52 size 4 qual 3 tick 467
+2681 ms  RV live 3 kind 12 deg 7 vel 196 size 1 qual 3 tick 472
+2681 ms  RV live 3 kind 7 deg 7 vel 142 size 1 qual 3 tick 472
+2721 ms  RV live 1 kind 3 deg 3 vel 75 size 5 qual 5 tick 479
+2721 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 481
+2761 ms  RV live 0 kind 11 deg 2 vel 42 size 4 qual 4 tick 485
+2761 ms  RV live 0 kind 7 deg 0 vel 67 size 1 qual 6 tick 485
+2761 ms  RV live 3 kind 2 deg 9 vel 191 size 1 qual 3 tick 490
+2841 ms  RV live 2 kind 7 deg 0 vel 100 size 3 qual 3 tick 504
+2881 ms  RV live 3 kind 12 deg 10 vel 210 size 2 qual 3 tick 508
+2881 ms  RV live 3 kind 7 deg 10 vel 156 size 2 qual 3 tick 508
+2961 ms  RV live 3 kind 14 deg 4 vel 56 size 2 qual 0 tick 521
+2961 ms  RV live 1 kind 0 deg 2 vel 127 size 3 qual 3 tick 526
+3001 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 528
+3001 ms  RV live 2 kind 4 deg 7 vel 53 size 3 qual 5 tick 528 held
+3001 ms  RV live 0 kind 7 deg 0 vel 146 size 2 qual 3 tick 530
+3001 ms  RV live 0 kind 8 deg 4 vel 125 size 3 qual 4 tick 530
+3081 ms  RV live 3 kind 14 deg 4 vel 57 size 2 qual 0 tick 543
+3081 ms  RV live 0 kind 8 deg 4 vel 63 size 3 qual 4 tick 546
+3081 ms  RV live 0 kind 10 deg 0 vel 49 size 5 qual 2 tick 546
+3121 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 552
+3121 ms  RV live 3 kind 14 deg 4 vel 91 size 2 qual 0 tick 552
+3201 ms  RV live 3 kind 14 deg 1 vel 104 size 3 qual 0 tick 562
+3201 ms  RV live 3 kind 14 deg 7 vel 150 size 0 qual 0 tick 564
+3201 ms  RV live 3 kind 14 deg 5 vel 100 size 1 qual 0 tick 566
+3241 ms  RV live 0 kind 10 deg 0 vel 50 size 5 qual 2 tick 570
+3241 ms  RV live 0 kind 10 deg 3 vel 65 size 3 qual 4 tick 570
+3241 ms  RV live 1 kind 3 deg 0 vel 173 size 3 qual 4 tick 570
+3241 ms  RV live 3 kind 14 deg 4 vel 121 size 2 qual 0 tick 570
+3281 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 577
+3281 ms  RV live 3 kind 14 deg 1 vel 133 size 3 qual 0 tick 579
+3321 ms  RV live 3 kind 14 deg 7 vel 150 size 1 qual 0 tick 587
+3401 ms  RV live 0 kind 10 deg 3 vel 60 size 3 qual 4 tick 599
+3401 ms  RV live 0 kind 7 deg 0 vel 71 size 2 qual 4 tick 599
+3401 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 601
+3441 ms  RV live 0 kind 7 deg 0 vel 68 size 2 qual 3 tick 604
+3441 ms  RV live 0 kind 8 deg 4 vel 59 size 3 qual 4 tick 604
+3441 ms  RV live 3 kind 9 deg 4 vel 210 size 5 qual 3 tick 604
+3441 ms  RV live 3 kind 7 deg 4 vel 210 size 5 qual 3 tick 604
+3441 ms  RV live 1 kind 0 deg 2 vel 127 size 3 qual 3 tick 608
+3521 ms  RV live 3 kind 12 deg 7 vel 167 size 1 qual 3 tick 622
+3521 ms  RV live 3 kind 7 deg 7 vel 167 size 1 qual 3 tick 622
+3521 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 624
+3601 ms  RV live 3 kind 14 deg 4 vel 142 size 2 qual 0 tick 638
+3681 ms  RV live 1 kind 3 deg 0 vel 53 size 3 qual 4 tick 647
+3681 ms  RV live 2 kind 8 deg 5 vel 142 size 3 qual 7 tick 649
+3681 ms  RV live 3 kind 2 deg 2 vel 174 size 2 qual 3 tick 649
+3721 ms  RV live 3 kind 14 deg 4 vel 52 size 2 qual 0 tick 660
+3761 ms  RV live 3 kind 14 deg 4 vel 112 size 2 qual 0 tick 666
+3801 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 673
+3881 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 684
+3961 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 696
+3961 ms  RV live 0 kind 7 deg 0 vel 157 size 1 qual 6 tick 698
+3961 ms  RV live 0 kind 8 deg 6 vel 130 size 2 qual 4 tick 698
+3961 ms  RV live 3 kind 14 deg 4 vel 112 size 2 qual 0 tick 698
+4001 ms  RV live 3 kind 14 deg 4 vel 101 size 2 qual 0 tick 703
+4001 ms  RV live 0 kind 8 deg 6 vel 90 size 2 qual 4 tick 709
+4001 ms  RV live 0 kind 9 deg 4 vel 90 size 2 qual 2 tick 709
+4081 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 720
+4081 ms  RV live 2 kind 3 deg 0 vel 151 size 3 qual 4 tick 720
+4081 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 720
+4081 ms  RV live 0 kind 8 deg 6 vel 104 size 2 qual 4 tick 721
+4081 ms  RV live 0 kind 9 deg 4 vel 104 size 2 qual 2 tick 721
+4081 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 723
+4121 ms  RV live 3 kind 14 deg 4 vel 114 size 2 qual 0 tick 729
+4241 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 745
+4241 ms  RV live 3 kind 13 deg 2 vel 210 size 5 qual 4 tick 745
+4241 ms  RV live 3 kind 7 deg 2 vel 210 size 5 qual 4 tick 745
+4241 ms  RV live 1 kind 0 deg 0 vel 79 size 3 qual 3 tick 749
+4281 ms  RV live 3 kind 14 deg 7 vel 150 size 1 qual 0 tick 756
+4361 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 769
+4361 ms  RV live 2 kind 7 deg 2 vel 100 size 3 qual 3 tick 769
+4361 ms  RV live 3 kind 12 deg 7 vel 202 size 1 qual 3 tick 772
+4361 ms  RV live 3 kind 7 deg 7 vel 202 size 1 qual 3 tick 772
+4441 ms  RV live 0 kind 8 deg 4 vel 61 size 3 qual 4 tick 783
+4441 ms  RV live 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 783
+4441 ms  RV live 0 kind 7 deg 0 vel 45 size 2 qual 3 tick 785
+4441 ms  RV live 0 kind 8 deg 4 vel 38 size 3 qual 4 tick 785
+4481 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 789
+4481 ms  RV live 2 kind 3 deg 4 vel 126 size 3 qual 7 tick 793
+4561 ms  RV live 3 kind 9 deg 1 vel 210 size 6 qual 4 tick 807
+4561 ms  RV live 3 kind 7 deg 1 vel 210 size 6 qual 4 tick 807
+4641 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 816
+4641 ms  RV live 0 kind 7 deg 0 vel 103 size 2 qual 3 tick 821
+4641 ms  RV live 0 kind 7 deg 0 vel 124 size 1 qual 6 tick 821
+4641 ms  RV live 3 kind 8 deg 0 vel 141 size 3 qual 3 tick 821
+4681 ms  RV live 0 kind 8 deg 6 vel 58 size 2 qual 4 tick 825
+4681 ms  RV live 0 kind 9 deg 4 vel 58 size 2 qual 2 tick 825
+4681 ms  RV live 0 kind 7 deg 0 vel 108 size 1 qual 6 tick 827
+4681 ms  RV live 0 kind 11 deg 2 vel 67 size 4 qual 3 tick 827
+4721 ms  RV live 3 kind 2 deg 0 vel 173 size 4 qual 3 tick 834
+4761 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 841
+4761 ms  RV live 2 kind 8 deg 0 vel 111 size 3 qual 4 tick 841
+4761 ms  RV live 3 kind 14 deg 4 vel 89 size 2 qual 0 tick 843
+4801 ms  RV live 1 kind 0 deg 4 vel 30 size 3 qual 3 tick 844
+4841 ms  RV live 0 kind 7 deg 0 vel 77 size 1 qual 6 tick 851
+4841 ms  RV live 0 kind 11 deg 2 vel 48 size 4 qual 3 tick 851
+4841 ms  RV live 3 kind 14 deg 7 vel 66 size 0 qual 0 tick 851
+4881 ms  RV live 3 kind 14 deg 9 vel 150 size 0 qual 0 tick 863
+4921 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 865
+4921 ms  RV live 1 kind 3 deg 3 vel 62 size 5 qual 5 tick 867
+4921 ms  RV live 3 kind 14 deg 4 vel 103 size 2 qual 0 tick 868
+5001 ms  RV live 3 kind 14 deg 7 vel 81 size 1 qual 0 tick 879
+5041 ms  RV live 3 kind 14 deg 4 vel 150 size 2 qual 0 tick 888
+5081 ms  RV live 3 kind 14 deg 10 vel 114 size 1 qual 0 tick 897
+5121 ms  RV live 3 kind 2 deg 2 vel 210 size 2 qual 3 tick 906
+5161 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 913
+5161 ms  RV live 2 kind 3 deg 0 vel 146 size 3 qual 4 tick 913
+5201 ms  RV live 0 kind 7 deg 0 vel 140 size 2 qual 3 tick 916
+5201 ms  RV live 0 kind 8 deg 4 vel 120 size 3 qual 4 tick 916
+5201 ms  RV live 1 kind 3 deg 0 vel 255 size 3 qual 4 tick 917
+5241 ms  RV live 0 kind 8 deg 4 vel 96 size 3 qual 4 tick 921
+5241 ms  RV live 0 kind 10 deg 0 vel 75 size 5 qual 2 tick 921
+5241 ms  RV live 3 kind 14 deg 4 vel 88 size 2 qual 0 tick 921
+5281 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 932
+5321 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 937
+5361 ms  RV live 0 kind 8 deg 4 vel 76 size 3 qual 4 tick 944
+5361 ms  RV live 0 kind 10 deg 0 vel 59 size 5 qual 2 tick 944
+5361 ms  RV live 0 kind 8 deg 6 vel 73 size 2 qual 4 tick 944
+5361 ms  RV live 0 kind 9 deg 4 vel 73 size 2 qual 2 tick 944
+5401 ms  RV live 0 kind 7 deg 0 vel 65 size 1 qual 6 tick 950
+5401 ms  RV live 0 kind 8 deg 6 vel 54 size 2 qual 4 tick 950
+5401 ms  RV live 3 kind 12 deg 7 vel 205 size 1 qual 3 tick 950
+5401 ms  RV live 3 kind 7 deg 7 vel 205 size 1 qual 3 tick 950
+5401 ms  RV live 0 kind 10 deg 0 vel 53 size 5 qual 2 tick 955
+5401 ms  RV live 0 kind 10 deg 3 vel 68 size 3 qual 4 tick 955
+5441 ms  RV live 3 kind 14 deg 10 vel 104 size 1 qual 0 tick 959
+5441 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 960
+5441 ms  RV live 2 kind 7 deg 0 vel 170 size 3 qual 5 tick 960
+5521 ms  RV live 1 kind 0 deg 4 vel 127 size 3 qual 3 tick 973
+5521 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 976
+5601 ms  RV live 0 kind 7 deg 0 vel 54 size 1 qual 6 tick 984
+5601 ms  RV live 0 kind 11 deg 2 vel 33 size 4 qual 3 tick 984
+5601 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 984
+5601 ms  RV live 2 kind 3 deg 5 vel 56 size 3 qual 4 tick 984
+5601 ms  RV live 3 kind 14 deg 2 vel 150 size 1 qual 0 tick 990
+5641 ms  RV live 0 kind 10 deg 3 vel 72 size 3 qual 4 tick 993
+5641 ms  RV live 0 kind 7 deg 0 vel 84 size 2 qual 4 tick 993
+5641 ms  RV live 3 kind 14 deg 5 vel 150 size 1 qual 0 tick 995
+5721 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 1008
+5721 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 1011
+5761 ms  RV live 1 kind 3 deg 0 vel 179 size 3 qual 4 tick 1015
+5801 ms  RV live 3 kind 14 deg 4 vel 79 size 2 qual 0 tick 1025
+5841 ms  RV live 2 kind 8 deg 0 vel 110 size 3 qual 5 tick 1033
+5881 ms  RV live 3 kind 9 deg 4 vel 140 size 5 qual 3 tick 1038
+5881 ms  RV live 3 kind 7 deg 4 vel 140 size 5 qual 3 tick 1038
+5961 ms  RV live 3 kind 14 deg 2 vel 150 size 2 qual 0 tick 1050
+6001 ms  RV live 1 kind 1 deg 4 vel 255 size 2 qual 3 tick 1055
+6001 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 1057
+6041 ms  RV live 3 kind 8 deg 0 vel 68 size 3 qual 3 tick 1062
+6081 ms  RV live 0 kind 7 deg 0 vel 144 size 1 qual 6 tick 1071
+6081 ms  RV live 0 kind 11 deg 2 vel 90 size 4 qual 3 tick 1071
+6081 ms  RV live 3 kind 12 deg 10 vel 210 size 2 qual 3 tick 1073
+6081 ms  RV live 3 kind 7 deg 10 vel 210 size 2 qual 3 tick 1073
+6121 ms  RV live 0 kind 7 deg 0 vel 66 size 1 qual 6 tick 1076
+6121 ms  RV live 0 kind 8 deg 6 vel 55 size 2 qual 4 tick 1076
+6121 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 1080
+6161 ms  RV live 3 kind 14 deg 4 vel 150 size 2 qual 0 tick 1085
+6201 ms  RV live 3 kind 14 deg 5 vel 122 size 1 qual 0 tick 1092
+6201 ms  RV live 1 kind 0 deg 0 vel 98 size 3 qual 3 tick 1096
+6281 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 1105
+6281 ms  RV live 2 kind 3 deg 0 vel 216 size 3 qual 6 tick 1105
+6281 ms  RV live 0 kind 8 deg 6 vel 122 size 2 qual 4 tick 1109
+6281 ms  RV live 0 kind 9 deg 4 vel 122 size 2 qual 2 tick 1109
+6281 ms  RV live 3 kind 2 deg 2 vel 187 size 2 qual 3 tick 1109
+6361 ms  RV live 3 kind 8 deg 0 vel 127 size 3 qual 3 tick 1120
+6401 ms  RV live 1 kind 0 deg 0 vel 36 size 3 qual 3 tick 1125
+6401 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 1129
+6441 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 1134
+6441 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 1134
+6521 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 1152
+6521 ms  RV live 2 kind 7 deg 4 vel 95 size 3 qual 3 tick 1152
+6521 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 1152
+6561 ms  RV live 0 kind 10 deg 0 vel 76 size 5 qual 2 tick 1158
+6561 ms  RV live 0 kind 10 deg 3 vel 97 size 3 qual 4 tick 1158
+6561 ms  RV live 0 kind 7 deg 0 vel 49 size 2 qual 3 tick 1159
+6561 ms  RV live 0 kind 8 deg 4 vel 42 size 3 qual 4 tick 1159
+6601 ms  RV live 3 kind 14 deg 9 vel 150 size 0 qual 0 tick 1161
+6641 ms  RV live 0 kind 8 deg 4 vel 88 size 3 qual 4 tick 1170
+6641 ms  RV live 0 kind 10 deg 0 vel 69 size 5 qual 2 tick 1170
+6641 ms  RV live 0 kind 7 deg 0 vel 45 size 2 qual 3 tick 1174
+6641 ms  RV live 0 kind 8 deg 4 vel 38 size 3 qual 4 tick 1174
+6641 ms  RV live 0 kind 10 deg 0 vel 49 size 5 qual 2 tick 1174
+6641 ms  RV live 0 kind 10 deg 3 vel 63 size 3 qual 4 tick 1174
+6681 ms  RV live 2 kind 3 deg 5 vel 60 size 3 qual 5 tick 1176
+6681 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 1178
+6761 ms  RV live 3 kind 14 deg 4 vel 101 size 2 qual 0 tick 1189
+6801 ms  RV live 3 kind 14 deg 5 vel 48 size 1 qual 0 tick 1196
+6801 ms  RV live 0 kind 8 deg 6 vel 67 size 2 qual 4 tick 1201
+6801 ms  RV live 0 kind 9 deg 4 vel 67 size 2 qual 2 tick 1201
+6801 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 1201
+6841 ms  RV live 0 kind 7 deg 0 vel 109 size 2 qual 3 tick 1205
+6841 ms  RV live 0 kind 7 deg 0 vel 130 size 1 qual 6 tick 1205
+6841 ms  RV live 3 kind 14 deg 4 vel 66 size 2 qual 0 tick 1205
+6881 ms  RV live 0 kind 7 deg 0 vel 114 size 1 qual 6 tick 1212
+6881 ms  RV live 0 kind 11 deg 2 vel 71 size 4 qual 3 tick 1212
+6921 ms  RV live 1 kind 0 deg 4 vel 31 size 3 qual 3 tick 1221
+6921 ms  RV live 3 kind 2 deg 4 vel 210 size 4 qual 3 tick 1223
+6961 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 1225
+6961 ms  RV live 2 kind 8 deg 3 vel 174 size 3 qual 6 tick 1225
+7001 ms  RV live 0 kind 7 deg 0 vel 83 size 1 qual 6 tick 1233
+7001 ms  RV live 0 kind 11 deg 2 vel 52 size 4 qual 3 tick 1233
+7041 ms  RV live 3 kind 14 deg 7 vel 133 size 0 qual 0 tick 1238
+7041 ms  RV live 3 kind 14 deg 5 vel 139 size 1 qual 0 tick 1243
+7081 ms  RV live 1 kind 3 deg 3 vel 63 size 5 qual 5 tick 1245
+7081 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 1248
+7121 ms  RV live 3 kind 2 deg 0 vel 210 size 4 qual 3 tick 1257
+7201 ms  RV live 3 kind 14 deg 1 vel 127 size 3 qual 0 tick 1266
+7281 ms  RV live 3 kind 13 deg 2 vel 133 size 5 qual 4 tick 1284
+7281 ms  RV live 3 kind 7 deg 2 vel 133 size 5 qual 4 tick 1284
+7361 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 1297
+7361 ms  RV live 2 kind 3 deg 0 vel 145 size 3 qual 4 tick 1297
+7361 ms  RV live 0 kind 7 deg 0 vel 144 size 2 qual 3 tick 1299
+7361 ms  RV live 0 kind 8 deg 4 vel 123 size 3 qual 4 tick 1299
+7401 ms  RV live 1 kind 3 deg 0 vel 255 size 3 qual 4 tick 1301
+7401 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 1301
+7401 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 1301
+7401 ms  RV live 0 kind 8 deg 4 vel 105 size 3 qual 4 tick 1306
+7401 ms  RV live 0 kind 10 deg 0 vel 82 size 5 qual 2 tick 1306
+7481 ms  RV live 3 kind 14 deg 4 vel 150 size 2 qual 0 tick 1317
+7481 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 1321
+7521 ms  RV live 0 kind 8 deg 4 vel 113 size 3 qual 4 tick 1324
+7521 ms  RV live 0 kind 10 deg 0 vel 88 size 5 qual 2 tick 1324
+7521 ms  RV live 3 kind 14 deg 5 vel 113 size 1 qual 0 tick 1326
+7561 ms  RV live 0 kind 10 deg 0 vel 97 size 5 qual 2 tick 1330
+7561 ms  RV live 0 kind 10 deg 3 vel 124 size 3 qual 4 tick 1330
+7561 ms  RV live 0 kind 8 deg 6 vel 54 size 2 qual 4 tick 1333
+7561 ms  RV live 0 kind 9 deg 4 vel 54 size 2 qual 2 tick 1333
+7601 ms  RV live 3 kind 2 deg 2 vel 195 size 2 qual 3 tick 1337
+7601 ms  RV live 0 kind 7 deg 0 vel 61 size 1 qual 6 tick 1340
+7601 ms  RV live 0 kind 8 deg 6 vel 50 size 2 qual 4 tick 1340
+7641 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 1344
+7641 ms  RV live 2 kind 7 deg 0 vel 100 size 3 qual 3 tick 1344
+7641 ms  RV live 3 kind 14 deg 10 vel 105 size 1 qual 0 tick 1348
+7681 ms  RV live 1 kind 5 deg 7 vel 255 size 3 qual 4 tick 1351
+7681 ms  RV live 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 1355
+7681 ms  RV live 0 kind 10 deg 3 vel 61 size 3 qual 4 tick 1355
+7681 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 1357
+7761 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 1368
+7761 ms  RV live 2 kind 4 deg 7 vel 126 size 3 qual 7 tick 1368 held
+7801 ms  RV live 0 kind 10 deg 3 vel 104 size 3 qual 4 tick 1372
+7801 ms  RV live 0 kind 7 deg 0 vel 121 size 2 qual 4 tick 1372
+7801 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 1373
+7881 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 1391
+7921 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 1393
+7961 ms  RV live 3 kind 14 deg 5 vel 150 size 1 qual 0 tick 1406
+8001 ms  RV live 3 kind 14 deg 10 vel 122 size 1 qual 0 tick 1411
+8041 ms  RV live 3 kind 8 deg 0 vel 150 size 3 qual 3 tick 1420
+8161 ms  RV live 3 kind 12 deg 10 vel 210 size 2 qual 3 tick 1435
+8161 ms  RV live 3 kind 7 deg 10 vel 210 size 2 qual 3 tick 1435
+8161 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 1440
+8201 ms  RV live 0 kind 7 deg 0 vel 86 size 1 qual 6 tick 1446
+8201 ms  RV live 0 kind 11 deg 2 vel 53 size 4 qual 3 tick 1446
+8241 ms  RV live 3 kind 14 deg 4 vel 50 size 2 qual 0 tick 1449
+8281 ms  RV live 3 kind 14 deg 4 vel 125 size 2 qual 0 tick 1458
+8321 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 1464
+8361 ms  RV live 0 kind 7 deg 0 vel 99 size 1 qual 6 tick 1471
+8361 ms  RV live 0 kind 8 deg 6 vel 82 size 2 qual 4 tick 1471
+8361 ms  RV live 3 kind 12 deg 7 vel 209 size 1 qual 3 tick 1471
+8361 ms  RV live 3 kind 7 deg 7 vel 209 size 1 qual 3 tick 1471
+8361 ms  RV live 1 kind 3 deg 0 vel 50 size 3 qual 4 tick 1474
+8401 ms  RV live 3 kind 14 deg 5 vel 148 size 1 qual 0 tick 1481
+8441 ms  RV live 0 kind 11 deg 2 vel 32 size 4 qual 4 tick 1487
+8441 ms  RV live 0 kind 7 deg 0 vel 51 size 1 qual 6 tick 1487
+8441 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 1489
+8441 ms  RV live 2 kind 8 deg 5 vel 72 size 3 qual 6 tick 1489
+8441 ms  RV live 3 kind 8 deg 0 vel 96 size 3 qual 3 tick 1489
+8481 ms  RV live 0 kind 8 deg 6 vel 118 size 2 qual 4 tick 1493
+8481 ms  RV live 0 kind 9 deg 4 vel 118 size 2 qual 2 tick 1493
+8561 ms  RV live 3 kind 9 deg 1 vel 140 size 6 qual 4 tick 1506
+8561 ms  RV live 3 kind 7 deg 1 vel 140 size 6 qual 4 tick 1506
+8601 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 1513
+8601 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 1514
+8601 ms  RV live 3 kind 14 deg 4 vel 58 size 2 qual 0 tick 1516
+8681 ms  RV live 3 kind 14 deg 4 vel 150 size 2 qual 0 tick 1527
+8721 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 1536
+8761 ms  RV live 3 kind 2 deg 2 vel 174 size 2 qual 3 tick 1541
+8761 ms  RV live 1 kind 3 deg 3 vel 78 size 5 qual 5 tick 1543
+8761 ms  RV live 0 kind 7 deg 0 vel 60 size 2 qual 3 tick 1545
+8761 ms  RV live 0 kind 8 deg 4 vel 51 size 3 qual 4 tick 1545
+8801 ms  RV live 3 kind 14 deg 4 vel 125 size 2 qual 0 tick 1550
+8841 ms  RV live 0 kind 8 deg 4 vel 65 size 3 qual 4 tick 1559
+8841 ms  RV live 0 kind 10 deg 0 vel 50 size 5 qual 2 tick 1559
+8841 ms  RV live 2 kind 3 deg 0 vel 151 size 3 qual 4 tick 1561
+8881 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 1567
+8961 ms  RV live 3 kind 14 deg 7 vel 108 size 1 qual 0 tick 1576
+9001 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 1585
+9041 ms  RV live 0 kind 8 deg 6 vel 59 size 2 qual 4 tick 1590
+9041 ms  RV live 0 kind 9 deg 4 vel 59 size 2 qual 2 tick 1590
+9041 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 1594
+9041 ms  RV live 0 kind 7 deg 0 vel 123 size 2 qual 3 tick 1596
+9041 ms  RV live 0 kind 7 deg 0 vel 148 size 1 qual 6 tick 1596
+9081 ms  RV live 0 kind 7 deg 0 vel 115 size 1 qual 6 tick 1601
+9081 ms  RV live 0 kind 11 deg 2 vel 72 size 4 qual 3 tick 1601
+9121 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 1608
+9121 ms  RV live 2 kind 7 deg 2 vel 170 size 3 qual 5 tick 1608
+9161 ms  RV live 3 kind 2 deg 4 vel 210 size 4 qual 3 tick 1612
+9161 ms  RV live 0 kind 7 deg 0 vel 75 size 1 qual 6 tick 1615
+9161 ms  RV live 0 kind 11 deg 2 vel 46 size 4 qual 3 tick 1615
+9161 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 1617
+9241 ms  RV live 3 kind 9 deg 4 vel 207 size 5 qual 3 tick 1629
+9241 ms  RV live 3 kind 7 deg 4 vel 207 size 5 qual 3 tick 1629
+9281 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 1632
+9281 ms  RV live 2 kind 3 deg 4 vel 59 size 3 qual 5 tick 1632
+9321 ms  RV live 1 kind 3 deg 3 vel 117 size 5 qual 5 tick 1639
+9321 ms  RV live 3 kind 14 deg 5 vel 120 size 1 qual 0 tick 1645
+9401 ms  RV live 0 kind 11 deg 2 vel 35 size 4 qual 4 tick 1654
+9401 ms  RV live 0 kind 7 deg 0 vel 56 size 1 qual 6 tick 1654
+9401 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 1655
+9401 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 1655
+9481 ms  RV live 1 kind 5 deg 7 vel 255 size 3 qual 4 tick 1673
+9481 ms  RV live 3 kind 2 deg 0 vel 175 size 4 qual 3 tick 1673
+9521 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 1680
+9521 ms  RV live 2 kind 8 deg 0 vel 110 size 3 qual 4 tick 1680
+9561 ms  RV live 0 kind 7 deg 0 vel 146 size 2 qual 3 tick 1682
+9561 ms  RV live 0 kind 8 deg 4 vel 125 size 3 qual 4 tick 1682
+9561 ms  RV live 3 kind 14 deg 5 vel 150 size 1 qual 0 tick 1684
+9601 ms  RV live 3 kind 14 deg 10 vel 125 size 1 qual 0 tick 1690
+9641 ms  RV live 0 kind 8 deg 4 vel 91 size 3 qual 4 tick 1697
+9641 ms  RV live 0 kind 10 deg 0 vel 70 size 5 qual 2 tick 1697
+9681 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 1704
+9681 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 1708
+9721 ms  RV live 0 kind 8 deg 6 vel 45 size 2 qual 4 tick 1713
+9721 ms  RV live 0 kind 9 deg 4 vel 45 size 2 qual 2 tick 1713
+9761 ms  RV live 0 kind 7 deg 0 vel 88 size 1 qual 6 tick 1717
+9761 ms  RV live 0 kind 8 deg 6 vel 73 size 2 qual 4 tick 1717
+9761 ms  RV live 3 kind 14 deg 10 vel 141 size 1 qual 0 tick 1719
+9761 ms  RV live 0 kind 10 deg 0 vel 49 size 5 qual 2 tick 1721
+9761 ms  RV live 0 kind 10 deg 3 vel 64 size 3 qual 4 tick 1721
+9801 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 1728
+9801 ms  RV live 3 kind 14 deg 2 vel 128 size 2 qual 0 tick 1729
+9841 ms  RV live 0 kind 7 deg 0 vel 43 size 1 qual 6 tick 1731
+9841 ms  RV live 0 kind 8 deg 6 vel 36 size 2 qual 4 tick 1731
+9841 ms  RV live 3 kind 14 deg 4 vel 105 size 2 qual 0 tick 1737
+9961 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 1752
+9961 ms  RV live 2 kind 3 deg 0 vel 216 size 3 qual 6 tick 1752
+9961 ms  RV live 3 kind 2 deg 2 vel 180 size 2 qual 3 tick 1752
+9961 ms  RV live 0 kind 10 deg 3 vel 134 size 3 qual 4 tick 1753
+9961 ms  RV live 0 kind 7 deg 0 vel 157 size 2 qual 4 tick 1753
+10001 ms  RV live 3 kind 8 deg 0 vel 147 size 3 qual 3 tick 1762
+10001 ms  LP kept ROOTS slot 1 at tick 1764: 2 bars, ticks 768..1536, 102 hits, 954 B free
+10001 ms  LP slab 0 1: off 1 kind 10 deg 0 vel 172 size 6 qual 3 len 0
+10001 ms  LP slab 0 1: off 15 kind 8 deg 4 vel 60 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 15 kind 10 deg 0 vel 48 size 5 qual 2 len 0
+10001 ms  LP slab 0 1: off 17 kind 7 deg 0 vel 44 size 2 qual 3 len 0
+10001 ms  LP slab 0 1: off 17 kind 8 deg 4 vel 40 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 48 kind 7 deg 0 vel 172 size 2 qual 3 len 0
+10001 ms  LP slab 0 1: off 53 kind 7 deg 0 vel 104 size 2 qual 3 len 0
+10001 ms  LP slab 0 1: off 53 kind 7 deg 0 vel 124 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 57 kind 8 deg 6 vel 60 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 57 kind 9 deg 4 vel 60 size 2 qual 2 len 0
+10001 ms  LP slab 0 1: off 59 kind 7 deg 0 vel 108 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 59 kind 11 deg 2 vel 68 size 4 qual 3 len 0
+10001 ms  LP slab 0 1: off 73 kind 7 deg 0 vel 172 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 83 kind 7 deg 0 vel 76 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 83 kind 11 deg 2 vel 48 size 4 qual 3 len 0
+10001 ms  LP slab 0 1: off 97 kind 11 deg 2 vel 172 size 4 qual 3 len 0
+10001 ms  LP slab 0 1: off 145 kind 7 deg 0 vel 172 size 2 qual 3 len 0
+10001 ms  LP slab 0 1: off 148 kind 7 deg 0 vel 140 size 2 qual 3 len 0
+10001 ms  LP slab 0 1: off 148 kind 8 deg 4 vel 120 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 153 kind 8 deg 4 vel 96 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 153 kind 10 deg 0 vel 76 size 5 qual 2 len 0
+10001 ms  LP slab 0 1: off 169 kind 8 deg 4 vel 172 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 176 kind 8 deg 4 vel 76 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 176 kind 10 deg 0 vel 60 size 5 qual 2 len 0
+10001 ms  LP slab 0 1: off 176 kind 8 deg 6 vel 72 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 176 kind 9 deg 4 vel 72 size 2 qual 2 len 0
+10001 ms  LP slab 0 1: off 182 kind 7 deg 0 vel 64 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 182 kind 8 deg 6 vel 56 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 187 kind 10 deg 0 vel 52 size 5 qual 2 len 0
+10001 ms  LP slab 0 1: off 187 kind 10 deg 3 vel 68 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 192 kind 10 deg 0 vel 172 size 5 qual 2 len 0
+10001 ms  LP slab 0 1: off 216 kind 7 deg 0 vel 56 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 216 kind 11 deg 2 vel 32 size 4 qual 3 len 0
+10001 ms  LP slab 0 1: off 216 kind 10 deg 3 vel 172 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 225 kind 10 deg 3 vel 72 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 225 kind 7 deg 0 vel 84 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 240 kind 7 deg 0 vel 172 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 289 kind 11 deg 2 vel 172 size 4 qual 4 len 0
+10001 ms  LP slab 0 1: off 303 kind 7 deg 0 vel 144 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 303 kind 11 deg 2 vel 92 size 4 qual 3 len 0
+10001 ms  LP slab 0 1: off 308 kind 7 deg 0 vel 68 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 308 kind 8 deg 6 vel 56 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 312 kind 7 deg 0 vel 172 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 337 kind 8 deg 6 vel 172 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 341 kind 8 deg 6 vel 124 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 341 kind 9 deg 4 vel 124 size 2 qual 2 len 0
+10001 ms  LP slab 0 1: off 361 kind 9 deg 4 vel 172 size 2 qual 2 len 0
+10001 ms  LP slab 0 1: off 384 kind 10 deg 0 vel 172 size 6 qual 3 len 0
+10001 ms  LP slab 0 1: off 390 kind 10 deg 0 vel 76 size 5 qual 2 len 0
+10001 ms  LP slab 0 1: off 390 kind 10 deg 3 vel 96 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 391 kind 7 deg 0 vel 48 size 2 qual 3 len 0
+10001 ms  LP slab 0 1: off 391 kind 8 deg 4 vel 44 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 402 kind 8 deg 4 vel 88 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 402 kind 10 deg 0 vel 68 size 5 qual 2 len 0
+10001 ms  LP slab 0 1: off 406 kind 7 deg 0 vel 44 size 2 qual 3 len 0
+10001 ms  LP slab 0 1: off 406 kind 8 deg 4 vel 40 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 406 kind 10 deg 0 vel 48 size 5 qual 2 len 0
+10001 ms  LP slab 0 1: off 406 kind 10 deg 3 vel 64 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 433 kind 8 deg 6 vel 68 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 433 kind 9 deg 4 vel 68 size 2 qual 2 len 0
+10001 ms  LP slab 0 1: off 433 kind 7 deg 0 vel 172 size 2 qual 3 len 0
+10001 ms  LP slab 0 1: off 437 kind 7 deg 0 vel 108 size 2 qual 3 len 0
+10001 ms  LP slab 0 1: off 437 kind 7 deg 0 vel 132 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 444 kind 7 deg 0 vel 116 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 444 kind 11 deg 2 vel 72 size 4 qual 3 len 0
+10001 ms  LP slab 0 1: off 457 kind 7 deg 0 vel 172 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 465 kind 7 deg 0 vel 84 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 465 kind 11 deg 2 vel 52 size 4 qual 3 len 0
+10001 ms  LP slab 0 1: off 480 kind 11 deg 2 vel 172 size 4 qual 3 len 0
+10001 ms  LP slab 0 1: off 529 kind 7 deg 0 vel 172 size 2 qual 3 len 0
+10001 ms  LP slab 0 1: off 531 kind 7 deg 0 vel 144 size 2 qual 3 len 0
+10001 ms  LP slab 0 1: off 531 kind 8 deg 4 vel 124 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 538 kind 8 deg 4 vel 104 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 538 kind 10 deg 0 vel 84 size 5 qual 2 len 0
+10001 ms  LP slab 0 1: off 553 kind 8 deg 4 vel 172 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 556 kind 8 deg 4 vel 112 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 556 kind 10 deg 0 vel 88 size 5 qual 2 len 0
+10001 ms  LP slab 0 1: off 562 kind 10 deg 0 vel 96 size 5 qual 2 len 0
+10001 ms  LP slab 0 1: off 562 kind 10 deg 3 vel 124 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 565 kind 8 deg 6 vel 56 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 565 kind 9 deg 4 vel 56 size 2 qual 2 len 0
+10001 ms  LP slab 0 1: off 572 kind 7 deg 0 vel 60 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 572 kind 8 deg 6 vel 52 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 576 kind 10 deg 0 vel 172 size 5 qual 2 len 0
+10001 ms  LP slab 0 1: off 587 kind 10 deg 0 vel 48 size 5 qual 2 len 0
+10001 ms  LP slab 0 1: off 587 kind 10 deg 3 vel 60 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 600 kind 10 deg 3 vel 172 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 604 kind 10 deg 3 vel 104 size 3 qual 4 len 0
+10001 ms  LP slab 0 1: off 604 kind 7 deg 0 vel 120 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 625 kind 7 deg 0 vel 172 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 672 kind 11 deg 2 vel 172 size 4 qual 4 len 0
+10001 ms  LP slab 0 1: off 678 kind 7 deg 0 vel 88 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 678 kind 11 deg 2 vel 52 size 4 qual 3 len 0
+10001 ms  LP slab 0 1: off 696 kind 7 deg 0 vel 172 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 703 kind 7 deg 0 vel 100 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 703 kind 8 deg 6 vel 84 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 719 kind 11 deg 2 vel 32 size 4 qual 4 len 0
+10001 ms  LP slab 0 1: off 719 kind 7 deg 0 vel 52 size 1 qual 6 len 0
+10001 ms  LP slab 0 1: off 721 kind 8 deg 6 vel 172 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 725 kind 8 deg 6 vel 120 size 2 qual 4 len 0
+10001 ms  LP slab 0 1: off 725 kind 9 deg 4 vel 120 size 2 qual 2 len 0
+10001 ms  LP slab 0 1: off 745 kind 9 deg 4 vel 172 size 2 qual 2 len 0
+10081 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 1777
+10081 ms  RV live 3 kind 13 deg 2 vel 140 size 5 qual 4 tick 1778
+10081 ms  RV live 3 kind 7 deg 2 vel 140 size 5 qual 4 tick 1778
+10161 ms  RV live 3 kind 14 deg 7 vel 48 size 0 qual 0 tick 1789
+10201 ms  RV live 2 kind 7 deg 0 vel 104 size 3 qual 3 tick 1800
+10241 ms  RV live 3 kind 12 deg 7 vel 208 size 1 qual 3 tick 1805
+10241 ms  RV live 3 kind 7 deg 7 vel 208 size 1 qual 3 tick 1805
+10321 ms  RV live 3 kind 2 deg 7 vel 194 size 2 qual 3 tick 1815
+10321 ms  ALL FOUR: SELECT, THE GEODE
+10361 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 1824
+10361 ms  RV live 2 kind 3 deg 5 vel 56 size 3 qual 4 tick 1824
+10401 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 1833
+10401 ms  RV live 0 kind 7 deg 0 vel 87 size 1 qual 6 tick 1835
+10401 ms  RV live 0 kind 11 deg 2 vel 54 size 4 qual 3 tick 1835
+10481 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 1849
+10481 ms  RV live 3 kind 14 deg 7 vel 150 size 1 qual 0 tick 1849
+10561 ms  RV live 0 kind 7 deg 0 vel 99 size 1 qual 6 tick 1860
+10561 ms  RV live 0 kind 8 deg 6 vel 82 size 2 qual 4 tick 1860
+10561 ms  RV live 1 kind 3 deg 0 vel 50 size 3 qual 4 tick 1860
+10561 ms  RV live 3 kind 12 deg 10 vel 210 size 2 qual 3 tick 1860
+10561 ms  RV live 3 kind 7 deg 10 vel 210 size 2 qual 3 tick 1860
+10601 ms  RV live 0 kind 8 deg 6 vel 59 size 2 qual 4 tick 1865
+10601 ms  RV live 0 kind 9 deg 4 vel 59 size 2 qual 2 tick 1865
+10641 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 1872
+10641 ms  RV live 2 kind 8 deg 0 vel 180 size 3 qual 7 tick 1872
+10641 ms  RV live 3 kind 14 deg 4 vel 89 size 2 qual 0 tick 1874
+10721 ms  RV live 3 kind 14 deg 5 vel 143 size 1 qual 0 tick 1889
+10761 ms  RV live 3 kind 14 deg 4 vel 96 size 2 qual 0 tick 1893
+10761 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 1896
+10801 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 1902
+10801 ms  LP kept THE GEODE slot 1 at tick 1905: 2 bars, ticks 768..1536, 14 hits, 884 B free
+10801 ms  LP slab 1 1: off 76 kind 0 deg 4 vel 32 size 3 qual 3 len 0
+10801 ms  LP slab 1 1: off 99 kind 3 deg 3 vel 64 size 5 qual 5 len 0
+10801 ms  LP slab 1 1: off 149 kind 3 deg 0 vel 252 size 3 qual 4 len 0
+10801 ms  LP slab 1 1: off 205 kind 0 deg 4 vel 128 size 3 qual 3 len 0
+10801 ms  LP slab 1 1: off 247 kind 3 deg 0 vel 180 size 3 qual 4 len 0
+10801 ms  LP slab 1 1: off 287 kind 1 deg 4 vel 252 size 2 qual 3 len 0
+10801 ms  LP slab 1 1: off 328 kind 0 deg 0 vel 100 size 3 qual 3 len 0
+10801 ms  LP slab 1 1: off 357 kind 0 deg 0 vel 36 size 3 qual 3 len 0
+10801 ms  LP slab 1 1: off 453 kind 0 deg 4 vel 32 size 3 qual 3 len 0
+10801 ms  LP slab 1 1: off 477 kind 3 deg 3 vel 64 size 5 qual 5 len 0
+10801 ms  LP slab 1 1: off 533 kind 3 deg 0 vel 252 size 3 qual 4 len 0
+10801 ms  LP slab 1 1: off 583 kind 5 deg 7 vel 252 size 3 qual 4 len 0
+10801 ms  LP slab 1 1: off 706 kind 3 deg 0 vel 52 size 3 qual 4 len 0
+10801 ms  LP slab 1 1: off 746 kind 0 deg 0 vel 128 size 3 qual 3 len 0
+10841 ms  RV live 3 kind 8 deg 0 vel 104 size 3 qual 3 tick 1907
+10841 ms  RV live 0 kind 7 deg 0 vel 87 size 2 qual 3 tick 1912
+10841 ms  RV live 0 kind 8 deg 4 vel 74 size 3 qual 4 tick 1912
+10881 ms  RV live 3 kind 14 deg 5 vel 85 size 1 qual 0 tick 1919
+10921 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 1921
+10921 ms  RV live 0 kind 8 deg 4 vel 65 size 3 qual 4 tick 1925
+10921 ms  RV live 0 kind 10 deg 0 vel 50 size 5 qual 2 tick 1925
+10921 ms  RV live 3 kind 14 deg 2 vel 49 size 1 qual 0 tick 1925
+10961 ms  RV live 1 kind 3 deg 3 vel 54 size 5 qual 5 tick 1928
+10961 ms  RV live 3 kind 14 deg 9 vel 103 size 0 qual 0 tick 1928
+11001 ms  RV live 3 kind 14 deg 1 vel 134 size 3 qual 0 tick 1939
+11001 ms  RV live 3 kind 14 deg 4 vel 48 size 2 qual 0 tick 1941
+11001 ms  ALL FOUR: SELECT, THE POOL
+11041 ms  RV live 2 kind 3 deg 0 vel 145 size 3 qual 4 tick 1944
+11041 ms  RV live 0 kind 10 deg 0 vel 45 size 5 qual 2 tick 1945
+11041 ms  RV live 0 kind 10 deg 3 vel 58 size 3 qual 4 tick 1945
+11121 ms  RV live 3 kind 2 deg 2 vel 191 size 2 qual 3 tick 1956
+11161 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 1969
+11201 ms  RV live 0 kind 8 deg 6 vel 66 size 2 qual 4 tick 1970
+11201 ms  RV live 0 kind 9 deg 4 vel 66 size 2 qual 2 tick 1970
+11201 ms  RV live 0 kind 7 deg 0 vel 116 size 2 qual 3 tick 1972
+11201 ms  RV live 0 kind 7 deg 0 vel 139 size 1 qual 6 tick 1972
+11201 ms  RV live 3 kind 12 deg 7 vel 199 size 1 qual 3 tick 1974
+11201 ms  RV live 3 kind 7 deg 7 vel 199 size 1 qual 3 tick 1974
+11201 ms  ALL FOUR: SELECT, MUSHROOM RACK
+11241 ms  RV live 0 kind 7 deg 0 vel 128 size 1 qual 6 tick 1983
+11241 ms  RV live 0 kind 11 deg 2 vel 80 size 4 qual 3 tick 1983
+11241 ms  RV live 3 kind 14 deg 4 vel 150 size 2 qual 0 tick 1983
+11321 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 1992
+11321 ms  RV live 2 kind 7 deg 4 vel 98 size 3 qual 3 tick 1992
+11321 ms  RV live 3 kind 14 deg 9 vel 139 size 0 qual 0 tick 1992
+11321 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 1997
+11361 ms  RV live 0 kind 7 deg 0 vel 93 size 1 qual 6 tick 1999
+11361 ms  RV live 0 kind 11 deg 2 vel 58 size 4 qual 3 tick 1999
+11401 ms  RV live 3 kind 14 deg 4 vel 53 size 2 qual 0 tick 2008
+11441 ms  RV live 0 kind 11 deg 2 vel 67 size 4 qual 4 tick 2012
+11441 ms  RV live 0 kind 7 deg 0 vel 108 size 1 qual 6 tick 2012
+11441 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 2016
+11441 ms  RV live 2 kind 3 deg 5 vel 130 size 3 qual 7 tick 2016
+11441 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 2018
+11481 ms  RV live 1 kind 3 deg 3 vel 146 size 5 qual 5 tick 2025
+11521 ms  RV live 3 kind 14 deg 4 vel 97 size 2 qual 0 tick 2028
+11601 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 2044
+11681 ms  RV live 0 kind 7 deg 0 vel 54 size 2 qual 3 tick 2055
+11681 ms  RV live 0 kind 8 deg 4 vel 47 size 3 qual 4 tick 2055
+11681 ms  RV live 1 kind 5 deg 7 vel 255 size 3 qual 4 tick 2057
+11721 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 2062
+11721 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 2064
+11721 ms  RV live 2 kind 8 deg 3 vel 104 size 3 qual 4 tick 2064
+11721 ms  LP kept MUSHROOM RACK slot 1 at tick 2068: 2 bars, ticks 1152..1920, 15 hits, 809 B free
+11721 ms  LP slab 2 1: off 0 kind 7 deg 4 vel 96 size 3 qual 3 len 0
+11721 ms  LP slab 2 1: off 24 kind 3 deg 5 vel 60 size 3 qual 5 len 0
+11721 ms  LP slab 2 1: off 73 kind 8 deg 3 vel 176 size 3 qual 6 len 0
+11721 ms  LP slab 2 1: off 145 kind 3 deg 0 vel 144 size 3 qual 4 len 0
+11721 ms  LP slab 2 1: off 192 kind 7 deg 0 vel 100 size 3 qual 3 len 0
+11721 ms  LP slab 2 1: off 216 kind 4 deg 7 vel 128 size 3 qual 7 len 96
+11721 ms  LP slab 2 1: off 337 kind 8 deg 5 vel 72 size 3 qual 6 len 0
+11721 ms  LP slab 2 1: off 409 kind 3 deg 0 vel 152 size 3 qual 4 len 0
+11721 ms  LP slab 2 1: off 456 kind 7 deg 2 vel 172 size 3 qual 5 len 0
+11721 ms  LP slab 2 1: off 480 kind 3 deg 4 vel 60 size 3 qual 5 len 0
+11721 ms  LP slab 2 1: off 528 kind 8 deg 0 vel 112 size 3 qual 4 len 0
+11721 ms  LP slab 2 1: off 600 kind 3 deg 0 vel 216 size 3 qual 6 len 0
+11721 ms  LP slab 2 1: off 648 kind 7 deg 0 vel 104 size 3 qual 3 len 0
+11721 ms  LP slab 2 1: off 672 kind 3 deg 5 vel 56 size 3 qual 4 len 0
+11721 ms  LP slab 2 1: off 720 kind 8 deg 0 vel 180 size 3 qual 7 len 0
+11761 ms  RV live 3 kind 14 deg 5 vel 122 size 1 qual 0 tick 2073
+11841 ms  RV live 0 kind 8 deg 4 vel 52 size 3 qual 4 tick 2086
+11841 ms  RV live 0 kind 10 deg 0 vel 41 size 5 qual 2 tick 2086
+11841 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 2088
+11841 ms  RV live 3 kind 2 deg 0 vel 210 size 4 qual 3 tick 2088
+11921 ms  ALL FOUR: SELECT, CRYSTAL SEAM
+11961 ms  RV live 3 kind 14 deg 4 vel 50 size 2 qual 0 tick 2104
+11961 ms  RV live 0 kind 10 deg 0 vel 43 size 5 qual 2 tick 2108
+11961 ms  RV live 0 kind 10 deg 3 vel 56 size 3 qual 4 tick 2108
+12001 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 2113
+12001 ms  RV live 0 kind 8 deg 6 vel 47 size 2 qual 4 tick 2115
+12001 ms  RV live 0 kind 9 deg 4 vel 47 size 2 qual 2 tick 2115
+12001 ms  RV live 3 kind 12 deg 10 vel 210 size 2 qual 3 tick 2115
+12001 ms  RV live 3 kind 7 deg 10 vel 210 size 2 qual 3 tick 2115
+12041 ms  RV live 0 kind 11 deg 2 vel 42 size 4 qual 4 tick 2122
+12041 ms  RV live 0 kind 7 deg 0 vel 67 size 1 qual 6 tick 2122
+12041 ms  RV live 3 kind 14 deg 7 vel 150 size 0 qual 0 tick 2124
+12121 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 2136
+12121 ms  RV live 2 kind 3 deg 0 vel 145 size 3 qual 4 tick 2136
+12161 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 2141
+12161 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 2141
+12161 ms  RV live 0 kind 10 deg 3 vel 104 size 3 qual 4 tick 2142
+12161 ms  RV live 0 kind 7 deg 0 vel 121 size 2 qual 4 tick 2142
+12201 ms  RV live 3 kind 8 deg 0 vel 99 size 3 qual 3 tick 2150
+12241 ms  RV live 3 kind 14 deg 1 vel 94 size 3 qual 0 tick 2159
+12281 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 2160
+12321 ms  RV live 3 kind 14 deg 9 vel 150 size 0 qual 0 tick 2168
+12361 ms  RV live 3 kind 14 deg 2 vel 44 size 1 qual 0 tick 2178
+12401 ms  RV live 2 kind 7 deg 0 vel 170 size 3 qual 5 tick 2184
+12401 ms  LP kept CRYSTAL SEAM slot 1 at tick 2187: 2 bars, ticks 1152..1920, 72 hits, 449 B free
+12401 ms  LP slab 3 1: off 0 kind 2 deg 7 vel 212 size 2 qual 3 len 0
+12401 ms  LP slab 3 1: off 9 kind 14 deg 9 vel 152 size 0 qual 0 len 0
+12401 ms  LP slab 3 1: off 26 kind 2 deg 9 vel 212 size 1 qual 3 len 0
+12401 ms  LP slab 3 1: off 37 kind 14 deg 4 vel 100 size 2 qual 0 len 0
+12401 ms  LP slab 3 1: off 44 kind 14 deg 5 vel 48 size 1 qual 0 len 0
+12401 ms  LP slab 3 1: off 53 kind 14 deg 4 vel 68 size 2 qual 0 len 0
+12401 ms  LP slab 3 1: off 71 kind 2 deg 4 vel 212 size 4 qual 3 len 0
+12401 ms  LP slab 3 1: off 86 kind 14 deg 7 vel 132 size 0 qual 0 len 0
+12401 ms  LP slab 3 1: off 91 kind 14 deg 5 vel 140 size 1 qual 0 len 0
+12401 ms  LP slab 3 1: off 105 kind 2 deg 0 vel 212 size 4 qual 3 len 0
+12401 ms  LP slab 3 1: off 114 kind 14 deg 1 vel 128 size 3 qual 0 len 0
+12401 ms  LP slab 3 1: off 132 kind 13 deg 2 vel 132 size 5 qual 4 len 0
+12401 ms  LP slab 3 1: off 132 kind 7 deg 2 vel 132 size 5 qual 4 len 0
+12401 ms  LP slab 3 1: off 149 kind 12 deg 7 vel 212 size 1 qual 3 len 0
+12401 ms  LP slab 3 1: off 149 kind 7 deg 7 vel 212 size 1 qual 3 len 0
+12401 ms  LP slab 3 1: off 165 kind 14 deg 4 vel 152 size 2 qual 0 len 0
+12401 ms  LP slab 3 1: off 174 kind 14 deg 5 vel 112 size 1 qual 0 len 0
+12401 ms  LP slab 3 1: off 185 kind 2 deg 2 vel 196 size 2 qual 3 len 0
+12401 ms  LP slab 3 1: off 196 kind 14 deg 10 vel 104 size 1 qual 0 len 0
+12401 ms  LP slab 3 1: off 205 kind 2 deg 5 vel 212 size 3 qual 4 len 0
+12401 ms  LP slab 3 1: off 221 kind 2 deg 7 vel 212 size 2 qual 3 len 0
+12401 ms  LP slab 3 1: off 239 kind 2 deg 9 vel 212 size 1 qual 3 len 0
+12401 ms  LP slab 3 1: off 254 kind 14 deg 5 vel 152 size 1 qual 0 len 0
+12401 ms  LP slab 3 1: off 259 kind 14 deg 10 vel 124 size 1 qual 0 len 0
+12401 ms  LP slab 3 1: off 268 kind 8 deg 0 vel 152 size 3 qual 3 len 0
+12401 ms  LP slab 3 1: off 283 kind 12 deg 10 vel 212 size 2 qual 3 len 0
+12401 ms  LP slab 3 1: off 283 kind 7 deg 10 vel 212 size 2 qual 3 len 0
+12401 ms  LP slab 3 1: off 297 kind 14 deg 4 vel 52 size 2 qual 0 len 0
+12401 ms  LP slab 3 1: off 306 kind 14 deg 4 vel 124 size 2 qual 0 len 0
+12401 ms  LP slab 3 1: off 319 kind 12 deg 7 vel 208 size 1 qual 3 len 0
+12401 ms  LP slab 3 1: off 319 kind 7 deg 7 vel 208 size 1 qual 3 len 0
+12401 ms  LP slab 3 1: off 329 kind 14 deg 5 vel 148 size 1 qual 0 len 0
+12401 ms  LP slab 3 1: off 337 kind 8 deg 0 vel 96 size 3 qual 3 len 0
+12401 ms  LP slab 3 1: off 354 kind 9 deg 1 vel 140 size 6 qual 4 len 0
+12401 ms  LP slab 3 1: off 354 kind 7 deg 1 vel 140 size 6 qual 4 len 0
+12401 ms  LP slab 3 1: off 364 kind 14 deg 4 vel 60 size 2 qual 0 len 0
+12401 ms  LP slab 3 1: off 375 kind 14 deg 4 vel 152 size 2 qual 0 len 0
+12401 ms  LP slab 3 1: off 389 kind 2 deg 2 vel 176 size 2 qual 3 len 0
+12401 ms  LP slab 3 1: off 398 kind 14 deg 4 vel 124 size 2 qual 0 len 0
+12401 ms  LP slab 3 1: off 415 kind 2 deg 9 vel 212 size 1 qual 3 len 0
+12401 ms  LP slab 3 1: off 424 kind 14 deg 7 vel 108 size 1 qual 0 len 0
+12401 ms  LP slab 3 1: off 442 kind 2 deg 7 vel 212 size 2 qual 3 len 0
+12401 ms  LP slab 3 1: off 460 kind 2 deg 4 vel 212 size 4 qual 3 len 0
+12401 ms  LP slab 3 1: off 477 kind 9 deg 4 vel 208 size 5 qual 3 len 0
+12401 ms  LP slab 3 1: off 477 kind 7 deg 4 vel 208 size 5 qual 3 len 0
+12401 ms  LP slab 3 1: off 493 kind 14 deg 5 vel 120 size 1 qual 0 len 0
+12401 ms  LP slab 3 1: off 503 kind 12 deg 7 vel 212 size 1 qual 3 len 0
+12401 ms  LP slab 3 1: off 503 kind 7 deg 7 vel 212 size 1 qual 3 len 0
+12401 ms  LP slab 3 1: off 521 kind 2 deg 0 vel 176 size 4 qual 3 len 0
+12401 ms  LP slab 3 1: off 532 kind 14 deg 5 vel 152 size 1 qual 0 len 0
+12401 ms  LP slab 3 1: off 538 kind 14 deg 10 vel 124 size 1 qual 0 len 0
+12401 ms  LP slab 3 1: off 556 kind 2 deg 5 vel 212 size 3 qual 4 len 0
+12401 ms  LP slab 3 1: off 567 kind 14 deg 10 vel 140 size 1 qual 0 len 0
+12401 ms  LP slab 3 1: off 577 kind 14 deg 2 vel 128 size 2 qual 0 len 0
+12401 ms  LP slab 3 1: off 585 kind 14 deg 4 vel 104 size 2 qual 0 len 0
+12401 ms  LP slab 3 1: off 600 kind 2 deg 2 vel 180 size 2 qual 3 len 0
+12401 ms  LP slab 3 1: off 610 kind 8 deg 0 vel 148 size 3 qual 3 len 0
+12401 ms  LP slab 3 1: off 626 kind 13 deg 2 vel 140 size 5 qual 4 len 0
+12401 ms  LP slab 3 1: off 626 kind 7 deg 2 vel 140 size 5 qual 4 len 0
+12401 ms  LP slab 3 1: off 637 kind 14 deg 7 vel 48 size 0 qual 0 len 0
+12401 ms  LP slab 3 1: off 653 kind 12 deg 7 vel 208 size 1 qual 3 len 0
+12401 ms  LP slab 3 1: off 653 kind 7 deg 7 vel 208 size 1 qual 3 len 0
+12401 ms  LP slab 3 1: off 663 kind 2 deg 7 vel 196 size 2 qual 3 len 0
+12401 ms  LP slab 3 1: off 681 kind 2 deg 9 vel 212 size 1 qual 3 len 0
+12401 ms  LP slab 3 1: off 697 kind 14 deg 7 vel 152 size 1 qual 0 len 0
+12401 ms  LP slab 3 1: off 708 kind 12 deg 10 vel 212 size 2 qual 3 len 0
+12401 ms  LP slab 3 1: off 708 kind 7 deg 10 vel 212 size 2 qual 3 len 0
+12401 ms  LP slab 3 1: off 722 kind 14 deg 4 vel 88 size 2 qual 0 len 0
+12401 ms  LP slab 3 1: off 737 kind 14 deg 5 vel 144 size 1 qual 0 len 0
+12401 ms  LP slab 3 1: off 741 kind 14 deg 4 vel 96 size 2 qual 0 len 0
+12401 ms  LP slab 3 1: off 755 kind 8 deg 0 vel 104 size 3 qual 3 len 0
+12401 ms  LP slab 3 1: off 0 kind 14 deg 5 vel 84 size 1 qual 0 len 0
+12441 ms  RV live 3 kind 14 deg 4 vel 53 size 2 qual 0 tick 2191
+12481 ms  RV live 3 kind 14 deg 4 vel 150 size 2 qual 0 tick 2201
+12521 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 2208
+12521 ms  RV live 2 kind 4 deg 7 vel 56 size 3 qual 5 tick 2208 held
+12561 ms  RV live 0 kind 7 deg 0 vel 105 size 1 qual 6 tick 2211
+12561 ms  RV live 0 kind 11 deg 2 vel 66 size 4 qual 3 tick 2211
+12561 ms  RV live 3 kind 2 deg 2 vel 210 size 2 qual 3 tick 2211
+12641 ms  RV live 3 kind 14 deg 1 vel 61 size 3 qual 0 tick 2227
+12641 ms  RV live 3 kind 14 deg 4 vel 100 size 2 qual 0 tick 2229
+12681 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 2233
+12681 ms  RV live 0 kind 7 deg 0 vel 158 size 1 qual 6 tick 2234
+12681 ms  RV live 0 kind 8 deg 6 vel 131 size 2 qual 4 tick 2234
+12721 ms  RV live 1 kind 3 deg 0 vel 50 size 3 qual 4 tick 2243
+12761 ms  RV live 3 kind 9 deg 4 vel 210 size 5 qual 3 tick 2247
+12761 ms  RV live 3 kind 7 deg 4 vel 210 size 5 qual 3 tick 2247
+12801 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 2256
+12801 ms  RV live 0 kind 11 deg 2 vel 47 size 4 qual 4 tick 2258
+12801 ms  RV live 0 kind 7 deg 0 vel 76 size 1 qual 6 tick 2258
+12801 ms  RV live 0 kind 8 deg 6 vel 152 size 2 qual 4 tick 2258
+12801 ms  RV live 0 kind 9 deg 4 vel 152 size 2 qual 2 tick 2258
+12801 ms  RV live 3 kind 2 deg 7 vel 157 size 2 qual 3 tick 2258
+12881 ms  RV live 3 kind 14 deg 9 vel 53 size 0 qual 0 tick 2267
+12961 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 2280
+12961 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 2283
+12961 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 2283
+13041 ms  RV live 0 kind 7 deg 0 vel 82 size 2 qual 3 tick 2294
+13041 ms  RV live 0 kind 8 deg 4 vel 71 size 3 qual 4 tick 2294
+13081 ms  RV live 3 kind 9 deg 1 vel 210 size 6 qual 4 tick 2301
+13081 ms  RV live 3 kind 7 deg 1 vel 210 size 6 qual 4 tick 2301
+13081 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 2305
+13081 ms  RV live 0 kind 8 deg 4 vel 85 size 3 qual 4 tick 2307
+13081 ms  RV live 0 kind 10 deg 0 vel 66 size 5 qual 2 tick 2307
+13121 ms  RV live 1 kind 3 deg 3 vel 66 size 5 qual 5 tick 2310
+13161 ms  RV live 3 kind 14 deg 2 vel 137 size 2 qual 0 tick 2317
+13201 ms  RV live 2 kind 8 deg 5 vel 72 size 3 qual 6 tick 2328
+13201 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 2328
+13201 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 2328
+13321 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 2345
+13361 ms  RV live 0 kind 8 deg 6 vel 67 size 2 qual 4 tick 2350
+13361 ms  RV live 0 kind 9 deg 4 vel 67 size 2 qual 2 tick 2350
+13361 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 2352
+13401 ms  RV live 0 kind 7 deg 0 vel 113 size 2 qual 3 tick 2361
+13401 ms  RV live 0 kind 7 deg 0 vel 136 size 1 qual 6 tick 2361
+13401 ms  RV live 0 kind 7 deg 0 vel 115 size 1 qual 6 tick 2363
+13401 ms  RV live 0 kind 11 deg 2 vel 72 size 4 qual 3 tick 2363
+13401 ms  RV live 3 kind 13 deg 2 vel 210 size 5 qual 4 tick 2363
+13401 ms  RV live 3 kind 7 deg 2 vel 210 size 5 qual 4 tick 2363
+13481 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 2377
+13521 ms  RV live 3 kind 12 deg 10 vel 210 size 2 qual 3 tick 2381
+13521 ms  RV live 3 kind 7 deg 10 vel 210 size 2 qual 3 tick 2381
+13561 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 2386
+13561 ms  RV live 0 kind 7 deg 0 vel 62 size 1 qual 6 tick 2390
+13561 ms  RV live 0 kind 11 deg 2 vel 39 size 4 qual 3 tick 2390
+13561 ms  RV live 3 kind 14 deg 2 vel 150 size 2 qual 0 tick 2390
+13601 ms  RV live 0 kind 11 deg 2 vel 63 size 4 qual 4 tick 2394
+13601 ms  RV live 0 kind 7 deg 0 vel 102 size 1 qual 6 tick 2394
+13601 ms  RV live 3 kind 14 deg 9 vel 143 size 0 qual 0 tick 2398
+13601 ms  LP key 1: ROOTS slot 1 waits for the bar line
+13641 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 2400
+13641 ms  RV live 2 kind 3 deg 0 vel 218 size 3 qual 6 tick 2400
+13681 ms  RV live 1 kind 3 deg 3 vel 124 size 5 qual 5 tick 2408
+13681 ms  RV live 3 kind 14 deg 4 vel 98 size 2 qual 0 tick 2412
+13721 ms  RV live 3 kind 8 deg 0 vel 75 size 3 qual 3 tick 2417
+13761 ms  RV live 3 kind 14 deg 10 vel 150 size 1 qual 0 tick 2426
+13841 ms  RV live 1 kind 5 deg 7 vel 255 size 3 qual 4 tick 2441
+13881 ms  RV live 3 kind 2 deg 2 vel 173 size 2 qual 3 tick 2442
+13881 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 2448
+13881 ms  RV live 2 kind 7 deg 2 vel 98 size 3 qual 3 tick 2448
+13921 ms  RV live 3 kind 14 deg 4 vel 48 size 2 qual 0 tick 2453
+13961 ms  RV live 0 kind 7 deg 0 vel 96 size 2 qual 3 tick 2457
+13961 ms  RV live 0 kind 8 deg 4 vel 83 size 3 qual 4 tick 2457
+14001 ms  RV live 3 kind 2 deg 7 vel 196 size 2 qual 3 tick 2468
+14041 ms  RV live 0 kind 8 deg 4 vel 52 size 3 qual 4 tick 2470
+14041 ms  RV live 0 kind 10 deg 0 vel 41 size 5 qual 2 tick 2470
+14041 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 2472
+14041 ms  RV live 2 kind 3 deg 4 vel 59 size 3 qual 5 tick 2472
+14081 ms  RV live 3 kind 14 deg 4 vel 63 size 2 qual 0 tick 2477
+14121 ms  RV live 3 kind 14 deg 2 vel 75 size 2 qual 0 tick 2486
+14121 ms  RV live 0 kind 10 deg 0 vel 58 size 5 qual 2 tick 2488
+14121 ms  RV live 0 kind 10 deg 3 vel 75 size 3 qual 4 tick 2488
+14161 ms  RV live 0 kind 8 deg 6 vel 51 size 2 qual 4 tick 2491
+14161 ms  RV live 0 kind 9 deg 4 vel 51 size 2 qual 2 tick 2491
+14161 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 2497
+14161 ms  RV live 3 kind 14 deg 9 vel 150 size 0 qual 0 tick 2497
+14201 ms  RV live 0 kind 10 deg 0 vel 71 size 5 qual 2 tick 2500
+14201 ms  RV live 0 kind 10 deg 3 vel 92 size 3 qual 4 tick 2500
+14281 ms  RV live 3 kind 2 deg 0 vel 210 size 4 qual 3 tick 2513
+14321 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 2520
+14321 ms  RV live 2 kind 8 deg 0 vel 180 size 3 qual 6 tick 2520
+14321 ms  RV live 0 kind 10 deg 3 vel 126 size 3 qual 4 tick 2522
+14321 ms  RV live 0 kind 7 deg 0 vel 147 size 2 qual 4 tick 2522
+14321 ms  RV live 3 kind 14 deg 4 vel 51 size 2 qual 0 tick 2522
+14361 ms  RV live 3 kind 14 deg 10 vel 48 size 1 qual 0 tick 2531
+14441 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 2544
+14481 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 2548
+14481 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 2548
+14521 ms  RV live 3 kind 14 deg 4 vel 116 size 2 qual 0 tick 2560
+14561 ms  RV live 3 kind 14 deg 5 vel 142 size 1 qual 0 tick 2567
+14641 ms  RV live 3 kind 14 deg 7 vel 150 size 1 qual 0 tick 2582
+14721 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 2591
+14721 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 2593
+14721 ms  RV live 2 kind 3 deg 0 vel 145 size 3 qual 4 tick 2593
+14761 ms  RV live 3 kind 14 deg 4 vel 76 size 2 qual 0 tick 2602
+14801 ms  RV live 3 kind 14 deg 10 vel 109 size 1 qual 0 tick 2609
+14841 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 2616
+14881 ms  RV live 0 kind 7 deg 0 vel 181 size 1 qual 6 tick 2618
+14881 ms  RV live 0 kind 8 deg 6 vel 150 size 2 qual 4 tick 2618
+14921 ms  RV live 1 kind 3 deg 0 vel 50 size 3 qual 4 tick 2627
+14921 ms  RV live 3 kind 12 deg 10 vel 210 size 2 qual 3 tick 2627
+14921 ms  RV live 3 kind 7 deg 10 vel 210 size 2 qual 3 tick 2627
+14961 ms  RV live 0 kind 8 deg 6 vel 71 size 2 qual 4 tick 2636
+14961 ms  RV live 0 kind 9 deg 4 vel 71 size 2 qual 2 tick 2636
+15001 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 2640
+15001 ms  RV live 2 kind 7 deg 0 vel 104 size 3 qual 3 tick 2640
+15001 ms  RV live 3 kind 14 deg 4 vel 63 size 2 qual 0 tick 2640
+15041 ms  RV live 3 kind 14 deg 5 vel 89 size 1 qual 0 tick 2647
+15081 ms  RV live 3 kind 14 deg 7 vel 50 size 0 qual 0 tick 2655
+15121 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 2664
+15121 ms  RV live 2 kind 3 deg 5 vel 126 size 3 qual 6 tick 2664
+15161 ms  RV live 3 kind 14 deg 2 vel 150 size 1 qual 0 tick 2667
+15161 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 2669
+15201 ms  RV live 3 kind 2 deg 2 vel 210 size 2 qual 3 tick 2680
+15281 ms  LP state: ROOTS plays slab at tick 2688 (bar line 7), world steps 1524
+15281 ms  LP slab is slot 1
+15281 ms  RV slab 0 kind 10 deg 0 vel 172 size 6 qual 3 tick 2689
+15321 ms  RV live 1 kind 3 deg 3 vel 60 size 5 qual 5 tick 2696
+15321 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 2698
+15361 ms  RV slab 0 kind 8 deg 4 vel 60 size 3 qual 4 tick 2703
+15361 ms  RV slab 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 2703
+15361 ms  RV slab 0 kind 7 deg 0 vel 44 size 2 qual 3 tick 2705
+15361 ms  RV slab 0 kind 8 deg 4 vel 40 size 3 qual 4 tick 2705
+15361 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 2708
+15401 ms  RV live 2 kind 8 deg 0 vel 110 size 3 qual 5 tick 2712
+15481 ms  RV live 3 kind 12 deg 7 vel 207 size 1 qual 3 tick 2725
+15481 ms  RV live 3 kind 7 deg 7 vel 150 size 1 qual 3 tick 2725
+15521 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 2736
+15561 ms  RV slab 0 kind 7 deg 0 vel 104 size 2 qual 3 tick 2741
+15561 ms  RV slab 0 kind 7 deg 0 vel 124 size 1 qual 6 tick 2741
+15561 ms  RV live 3 kind 2 deg 9 vel 161 size 1 qual 3 tick 2743
+15601 ms  RV slab 0 kind 8 deg 6 vel 60 size 2 qual 4 tick 2745
+15601 ms  RV slab 0 kind 9 deg 4 vel 60 size 2 qual 2 tick 2745
+15601 ms  RV slab 0 kind 7 deg 0 vel 108 size 1 qual 6 tick 2747
+15601 ms  RV slab 0 kind 11 deg 2 vel 68 size 4 qual 3 tick 2747
+15641 ms  RV live 3 kind 14 deg 2 vel 67 size 1 qual 0 tick 2752
+15681 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 2761
+15721 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 2766
+15721 ms  RV live 3 kind 14 deg 4 vel 57 size 2 qual 0 tick 2766
+15721 ms  RV slab 0 kind 7 deg 0 vel 76 size 1 qual 6 tick 2772
+15721 ms  RV slab 0 kind 11 deg 2 vel 48 size 4 qual 3 tick 2772
+15761 ms  RV live 3 kind 14 deg 4 vel 52 size 2 qual 0 tick 2775
+15801 ms  RV live 3 kind 14 deg 7 vel 127 size 0 qual 0 tick 2783
+15801 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 3 tick 2785
+15801 ms  RV live 2 kind 3 deg 0 vel 145 size 3 qual 4 tick 2785
+15841 ms  RV live 3 kind 14 deg 4 vel 70 size 2 qual 0 tick 2790
+15841 ms  RV live 1 kind 3 deg 3 vel 136 size 5 qual 5 tick 2792
+15921 ms  RV live 3 kind 2 deg 4 vel 210 size 4 qual 3 tick 2805
+16001 ms  RV live 3 kind 14 deg 5 vel 150 size 1 qual 0 tick 2821
+16041 ms  RV live 1 kind 5 deg 7 vel 255 size 3 qual 4 tick 2826
+16081 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 2833
+16081 ms  RV live 2 kind 7 deg 4 vel 162 size 3 qual 5 tick 2833
+16081 ms  RV live 3 kind 9 deg 4 vel 210 size 5 qual 3 tick 2833
+16081 ms  RV live 3 kind 7 deg 4 vel 210 size 5 qual 3 tick 2833
+16121 ms  RV slab 0 kind 7 deg 0 vel 140 size 2 qual 3 tick 2837
+16121 ms  RV slab 0 kind 8 deg 4 vel 120 size 3 qual 4 tick 2837
+16121 ms  RV slab 0 kind 8 deg 4 vel 96 size 3 qual 4 tick 2842
+16121 ms  RV slab 0 kind 10 deg 0 vel 76 size 5 qual 2 tick 2842
+16121 ms  RV live 3 kind 14 deg 7 vel 150 size 1 qual 0 tick 2842
+16161 ms  RV live 3 kind 14 deg 1 vel 103 size 3 qual 0 tick 2848
+16241 ms  RV slab 0 kind 8 deg 4 vel 172 size 3 qual 4 tick 2857
+16241 ms  RV live 2 kind 3 deg 5 vel 56 size 3 qual 5 tick 2857
+16241 ms  RV live 3 kind 14 deg 7 vel 47 size 0 qual 0 tick 2859
+16281 ms  RV slab 0 kind 8 deg 4 vel 76 size 3 qual 4 tick 2864
+16281 ms  RV slab 0 kind 10 deg 0 vel 60 size 5 qual 2 tick 2864
+16281 ms  RV slab 0 kind 8 deg 6 vel 72 size 2 qual 4 tick 2864
+16281 ms  RV slab 0 kind 9 deg 4 vel 72 size 2 qual 2 tick 2864
+16281 ms  RV slab 0 kind 7 deg 0 vel 64 size 1 qual 6 tick 2870
+16281 ms  RV slab 0 kind 8 deg 6 vel 56 size 2 qual 4 tick 2870
+16321 ms  RV slab 0 kind 10 deg 0 vel 52 size 5 qual 2 tick 2875
+16321 ms  RV slab 0 kind 10 deg 3 vel 68 size 3 qual 4 tick 2875
+16321 ms  RV live 3 kind 12 deg 7 vel 175 size 1 qual 3 tick 2875
+16321 ms  RV live 3 kind 7 deg 7 vel 175 size 1 qual 3 tick 2875
+16361 ms  RV slab 0 kind 10 deg 0 vel 172 size 5 qual 2 tick 2880
+16441 ms  RV live 3 kind 2 deg 2 vel 193 size 2 qual 3 tick 2893
+16481 ms  RV live 3 kind 8 deg 0 vel 95 size 3 qual 3 tick 2902
+16481 ms  RV slab 0 kind 7 deg 0 vel 56 size 1 qual 6 tick 2904
+16481 ms  RV slab 0 kind 11 deg 2 vel 32 size 4 qual 3 tick 2904
+16481 ms  RV slab 0 kind 10 deg 3 vel 172 size 3 qual 4 tick 2904
+16481 ms  RV live 2 kind 8 deg 3 vel 104 size 3 qual 4 tick 2904
+16521 ms  RV slab 0 kind 10 deg 3 vel 72 size 3 qual 4 tick 2913
+16521 ms  RV slab 0 kind 7 deg 0 vel 84 size 2 qual 4 tick 2913
+16521 ms  RV live 3 kind 14 deg 2 vel 77 size 2 qual 0 tick 2913
+16601 ms  RV live 3 kind 14 deg 10 vel 106 size 1 qual 0 tick 2921
+16641 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 4 tick 2928
+16681 ms  RV live 3 kind 2 deg 0 vel 210 size 4 qual 3 tick 2937
+16761 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 2954
+16841 ms  RV live 3 kind 14 deg 5 vel 104 size 1 qual 0 tick 2965
+16881 ms  RV live 2 kind 3 deg 0 vel 216 size 3 qual 6 tick 2976
+16921 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 4 tick 2977
+16921 ms  RV live 3 kind 13 deg 2 vel 210 size 5 qual 4 tick 2980
+16921 ms  RV live 3 kind 7 deg 2 vel 210 size 5 qual 4 tick 2980
+16961 ms  RV live 3 kind 14 deg 4 vel 49 size 2 qual 0 tick 2989
+17001 ms  RV slab 0 kind 7 deg 0 vel 144 size 1 qual 6 tick 2991
+17001 ms  RV slab 0 kind 11 deg 2 vel 92 size 4 qual 3 tick 2991
+17001 ms  RV slab 0 kind 7 deg 0 vel 68 size 1 qual 6 tick 2996
+17001 ms  RV slab 0 kind 8 deg 6 vel 56 size 2 qual 4 tick 2996
+17041 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 3000
+17041 ms  RV live 3 kind 14 deg 5 vel 57 size 1 qual 0 tick 3002
+17081 ms  RV live 1 kind 3 deg 0 vel 50 size 3 qual 4 tick 3011
+17121 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 3016
+17161 ms  RV slab 0 kind 8 deg 6 vel 172 size 2 qual 4 tick 3025
+17161 ms  RV live 2 kind 7 deg 0 vel 100 size 3 qual 3 tick 3025
+17161 ms  RV live 3 kind 14 deg 7 vel 150 size 1 qual 0 tick 3025
+17201 ms  RV slab 0 kind 8 deg 6 vel 124 size 2 qual 4 tick 3029
+17201 ms  RV slab 0 kind 9 deg 4 vel 124 size 2 qual 2 tick 3029
+17281 ms  RV live 3 kind 12 deg 7 vel 204 size 1 qual 3 tick 3042
+17281 ms  RV live 3 kind 7 deg 7 vel 204 size 1 qual 3 tick 3042
+17321 ms  RV slab 0 kind 9 deg 4 vel 172 size 2 qual 2 tick 3049
+17321 ms  RV live 2 kind 4 deg 7 vel 56 size 3 qual 5 tick 3049 held
+17321 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 3053
+17361 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 3060
+17441 ms  RV slab 0 kind 10 deg 0 vel 172 size 6 qual 3 tick 3072
+17481 ms  RV slab 0 kind 10 deg 0 vel 76 size 5 qual 2 tick 3078
+17481 ms  RV slab 0 kind 10 deg 3 vel 96 size 3 qual 4 tick 3078
+17481 ms  RV live 3 kind 9 deg 1 vel 210 size 6 qual 4 tick 3078
+17481 ms  RV live 3 kind 7 deg 1 vel 210 size 6 qual 4 tick 3078
+17481 ms  RV slab 0 kind 7 deg 0 vel 48 size 2 qual 3 tick 3079
+17481 ms  RV slab 0 kind 8 deg 4 vel 44 size 3 qual 4 tick 3079
+17481 ms  RV live 1 kind 3 deg 3 vel 56 size 5 qual 5 tick 3079
+17561 ms  RV slab 0 kind 8 deg 4 vel 88 size 3 qual 4 tick 3090
+17561 ms  RV slab 0 kind 10 deg 0 vel 68 size 5 qual 2 tick 3090
+17561 ms  RV slab 0 kind 7 deg 0 vel 44 size 2 qual 3 tick 3094
+17561 ms  RV slab 0 kind 8 deg 4 vel 40 size 3 qual 4 tick 3094
+17561 ms  RV slab 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 3094
+17561 ms  RV slab 0 kind 10 deg 3 vel 64 size 3 qual 4 tick 3094
+17561 ms  RV live 3 kind 14 deg 9 vel 149 size 0 qual 0 tick 3094
+17641 ms  RV live 3 kind 2 deg 2 vel 176 size 2 qual 3 tick 3103
+17721 ms  RV live 3 kind 14 deg 2 vel 112 size 2 qual 0 tick 3118
+17721 ms  RV slab 0 kind 8 deg 6 vel 68 size 2 qual 4 tick 3121
+17721 ms  RV slab 0 kind 9 deg 4 vel 68 size 2 qual 2 tick 3121
+17721 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 3121
+17721 ms  RV live 3 kind 14 deg 4 vel 150 size 2 qual 0 tick 3123
+17761 ms  RV slab 0 kind 7 deg 0 vel 108 size 2 qual 3 tick 3125
+17761 ms  RV slab 0 kind 7 deg 0 vel 132 size 1 qual 6 tick 3125
+17801 ms  RV slab 0 kind 7 deg 0 vel 116 size 1 qual 6 tick 3132
+17801 ms  RV slab 0 kind 11 deg 2 vel 72 size 4 qual 3 tick 3132
+17841 ms  RV live 3 kind 12 deg 10 vel 210 size 2 qual 3 tick 3139
+17841 ms  RV live 3 kind 7 deg 10 vel 210 size 2 qual 3 tick 3139
+17841 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 3145
+17881 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 3148
+17881 ms  RV live 3 kind 14 deg 7 vel 139 size 1 qual 0 tick 3148
+17921 ms  RV slab 0 kind 7 deg 0 vel 84 size 1 qual 6 tick 3154
+17921 ms  RV slab 0 kind 11 deg 2 vel 52 size 4 qual 3 tick 3154
+17921 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 3159
+17921 ms  LP key 5: THE GEODE slot 1 waits for the bar line
+18001 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 3 tick 3169
+18001 ms  RV live 2 kind 8 deg 5 vel 139 size 3 qual 7 tick 3169
+18041 ms  RV live 1 kind 3 deg 3 vel 146 size 5 qual 5 tick 3176
+18041 ms  RV live 3 kind 14 deg 4 vel 111 size 2 qual 0 tick 3176
+18081 ms  RV live 3 kind 14 deg 4 vel 49 size 2 qual 0 tick 3181
+18081 ms  RV live 3 kind 14 deg 2 vel 131 size 2 qual 0 tick 3185
+18201 ms  RV live 3 kind 12 deg 7 vel 196 size 1 qual 3 tick 3203
+18201 ms  RV live 3 kind 7 deg 7 vel 196 size 1 qual 3 tick 3203
+18201 ms  RV live 1 kind 5 deg 7 vel 255 size 3 qual 4 tick 3208
+18281 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 3217
+18281 ms  RV slab 0 kind 7 deg 0 vel 144 size 2 qual 3 tick 3219
+18281 ms  RV slab 0 kind 8 deg 4 vel 124 size 3 qual 4 tick 3219
+18281 ms  RV live 3 kind 2 deg 9 vel 184 size 1 qual 3 tick 3220
+18321 ms  RV slab 0 kind 8 deg 4 vel 104 size 3 qual 4 tick 3226
+18321 ms  RV slab 0 kind 10 deg 0 vel 84 size 5 qual 2 tick 3226
+18361 ms  RV live 3 kind 14 deg 1 vel 78 size 3 qual 0 tick 3232
+18401 ms  RV slab 0 kind 8 deg 4 vel 172 size 3 qual 4 tick 3241
+18401 ms  RV live 2 kind 3 deg 0 vel 151 size 3 qual 4 tick 3241
+18401 ms  RV live 3 kind 14 deg 5 vel 145 size 1 qual 0 tick 3241
+18441 ms  RV slab 0 kind 8 deg 4 vel 112 size 3 qual 4 tick 3244
+18441 ms  RV slab 0 kind 10 deg 0 vel 88 size 5 qual 2 tick 3244
+18441 ms  RV slab 0 kind 10 deg 0 vel 96 size 5 qual 2 tick 3250
+18441 ms  RV slab 0 kind 10 deg 3 vel 124 size 3 qual 4 tick 3250
+18481 ms  RV live 3 kind 8 deg 0 vel 150 size 3 qual 3 tick 3252
+18481 ms  RV slab 0 kind 8 deg 6 vel 56 size 2 qual 4 tick 3253
+18481 ms  RV slab 0 kind 9 deg 4 vel 56 size 2 qual 2 tick 3253
+18521 ms  RV slab 0 kind 7 deg 0 vel 60 size 1 qual 6 tick 3261
+18521 ms  RV slab 0 kind 8 deg 6 vel 52 size 2 qual 4 tick 3261
+18521 ms  RV slab 0 kind 10 deg 0 vel 172 size 5 qual 2 tick 3264
+18521 ms  RV live 3 kind 2 deg 4 vel 210 size 4 qual 3 tick 3264
+18601 ms  RV slab 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 3275
+18601 ms  RV slab 0 kind 10 deg 3 vel 60 size 3 qual 4 tick 3275
+18601 ms  RV live 3 kind 14 deg 10 vel 48 size 1 qual 0 tick 3277
+18641 ms  RV live 3 kind 14 deg 4 vel 96 size 2 qual 0 tick 3282
+18681 ms  RV slab 0 kind 10 deg 3 vel 172 size 3 qual 4 tick 3289
+18681 ms  RV live 2 kind 7 deg 2 vel 98 size 3 qual 3 tick 3289
+18681 ms  RV live 3 kind 14 deg 2 vel 132 size 2 qual 0 tick 3291
+18681 ms  RV slab 0 kind 10 deg 3 vel 104 size 3 qual 4 tick 3293
+18681 ms  RV slab 0 kind 7 deg 0 vel 120 size 2 qual 4 tick 3293
+18801 ms  RV live 3 kind 9 deg 4 vel 140 size 5 qual 3 tick 3308
+18801 ms  RV live 3 kind 7 deg 4 vel 140 size 5 qual 3 tick 3308
+18801 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 4 tick 3313
+18801 ms  RV live 2 kind 3 deg 4 vel 129 size 3 qual 7 tick 3313
+18881 ms  RV live 3 kind 2 deg 2 vel 173 size 2 qual 3 tick 3326
+18961 ms  RV live 3 kind 14 deg 7 vel 59 size 1 qual 0 tick 3340
+19041 ms  RV live 3 kind 14 deg 10 vel 127 size 1 qual 0 tick 3351
+19081 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 4 tick 3360
+19081 ms  RV live 2 kind 8 deg 0 vel 111 size 3 qual 4 tick 3360
+19081 ms  RV live 3 kind 2 deg 0 vel 210 size 4 qual 3 tick 3361
+19121 ms  RV slab 0 kind 7 deg 0 vel 88 size 1 qual 6 tick 3366
+19121 ms  RV slab 0 kind 11 deg 2 vel 52 size 4 qual 3 tick 3366
+19161 ms  RV live 3 kind 14 deg 10 vel 144 size 1 qual 0 tick 3376
+19201 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 3384
+19241 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 3387
+19241 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 3387
+19241 ms  RV slab 0 kind 7 deg 0 vel 100 size 1 qual 6 tick 3391
+19241 ms  RV slab 0 kind 8 deg 6 vel 84 size 2 qual 4 tick 3391
+19281 ms  RV live 1 kind 3 deg 0 vel 50 size 3 qual 4 tick 3394
+19321 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 3405
+19361 ms  RV slab 0 kind 11 deg 2 vel 32 size 4 qual 4 tick 3407
+19361 ms  RV slab 0 kind 7 deg 0 vel 52 size 1 qual 6 tick 3407
+19361 ms  RV slab 0 kind 8 deg 6 vel 172 size 2 qual 4 tick 3409
+19401 ms  RV slab 0 kind 8 deg 6 vel 120 size 2 qual 4 tick 3414
+19401 ms  RV slab 0 kind 9 deg 4 vel 120 size 2 qual 2 tick 3414
+19441 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 3423
+19481 ms  RV slab 0 kind 9 deg 4 vel 172 size 2 qual 2 tick 3433
+19481 ms  RV live 2 kind 3 deg 0 vel 145 size 3 qual 4 tick 3433
+19521 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 3435
+19521 ms  RV live 3 kind 13 deg 2 vel 140 size 5 qual 4 tick 3440
+19521 ms  RV live 3 kind 7 deg 2 vel 140 size 5 qual 4 tick 3440
+19601 ms  RV live 3 kind 8 deg 0 vel 145 size 3 qual 3 tick 3449
+19641 ms  LP state: THE GEODE plays slab at tick 3456 (bar line 9), world steps 1960
+19641 ms  LP slab is slot 1
+19641 ms  RV slab 0 kind 10 deg 0 vel 172 size 6 qual 3 tick 3458
+19641 ms  RV live 3 kind 14 deg 5 vel 149 size 1 qual 0 tick 3458
+19681 ms  RV live 3 kind 14 deg 4 vel 49 size 2 qual 0 tick 3467
+19721 ms  RV slab 0 kind 8 deg 4 vel 60 size 3 qual 4 tick 3472
+19721 ms  RV slab 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 3472
+19721 ms  RV slab 0 kind 7 deg 0 vel 44 size 2 qual 3 tick 3474
+19721 ms  RV slab 0 kind 8 deg 4 vel 40 size 3 qual 4 tick 3474
+19761 ms  RV live 2 kind 7 deg 0 vel 174 size 3 qual 5 tick 3481
+19801 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 3485
+19881 ms  RV live 3 kind 12 deg 10 vel 210 size 2 qual 3 tick 3501
+19881 ms  RV live 3 kind 7 deg 10 vel 210 size 2 qual 3 tick 3501
+19921 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 3505
+19921 ms  RV live 2 kind 3 deg 5 vel 56 size 3 qual 4 tick 3505
+19921 ms  RV slab 0 kind 7 deg 0 vel 104 size 2 qual 3 tick 3509
+19921 ms  RV slab 0 kind 7 deg 0 vel 124 size 1 qual 6 tick 3509
+19961 ms  RV slab 0 kind 8 deg 6 vel 60 size 2 qual 4 tick 3514
+19961 ms  RV slab 0 kind 9 deg 4 vel 60 size 2 qual 2 tick 3514
+19961 ms  RV slab 0 kind 7 deg 0 vel 108 size 1 qual 6 tick 3516
+19961 ms  RV slab 0 kind 11 deg 2 vel 68 size 4 qual 3 tick 3516
+20001 ms  RV live 3 kind 14 deg 5 vel 83 size 1 qual 0 tick 3521
+20001 ms  RV live 3 kind 14 deg 4 vel 49 size 2 qual 0 tick 3523
+20041 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 3530
+20041 ms  RV live 3 kind 14 deg 1 vel 147 size 3 qual 0 tick 3530
+20041 ms  RV slab 1 kind 0 deg 4 vel 32 size 3 qual 3 tick 3532
+20081 ms  RV slab 0 kind 7 deg 0 vel 76 size 1 qual 6 tick 3539
+20081 ms  RV slab 0 kind 11 deg 2 vel 48 size 4 qual 3 tick 3539
+20121 ms  RV live 3 kind 14 deg 5 vel 150 size 1 qual 0 tick 3541
+20161 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 3 tick 3553
+20161 ms  RV live 2 kind 8 deg 0 vel 110 size 3 qual 5 tick 3553
+20201 ms  RV live 3 kind 2 deg 2 vel 210 size 2 qual 3 tick 3554
+20201 ms  RV slab 1 kind 3 deg 3 vel 64 size 5 qual 5 tick 3556
+20281 ms  RV live 3 kind 12 deg 7 vel 207 size 1 qual 3 tick 3572
+20281 ms  RV live 3 kind 7 deg 7 vel 207 size 1 qual 3 tick 3572
+20441 ms  RV live 3 kind 14 deg 1 vel 61 size 3 qual 0 tick 3599
+20441 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 3602
+20481 ms  RV slab 0 kind 7 deg 0 vel 140 size 2 qual 3 tick 3604
+20481 ms  RV slab 0 kind 8 deg 4 vel 120 size 3 qual 4 tick 3604
+20481 ms  RV slab 1 kind 3 deg 0 vel 252 size 3 qual 4 tick 3606
+20481 ms  RV slab 0 kind 8 deg 4 vel 96 size 3 qual 4 tick 3609
+20481 ms  RV slab 0 kind 10 deg 0 vel 76 size 5 qual 2 tick 3609
+20561 ms  RV live 3 kind 14 deg 1 vel 130 size 3 qual 0 tick 3621
+20561 ms  RV live 3 kind 14 deg 7 vel 95 size 0 qual 0 tick 3623
+20601 ms  RV slab 0 kind 8 deg 4 vel 172 size 3 qual 4 tick 3625
+20601 ms  RV live 2 kind 3 deg 0 vel 212 size 3 qual 6 tick 3625
+20601 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 3625
+20601 ms  RV live 3 kind 14 deg 4 vel 73 size 2 qual 0 tick 3628
+20641 ms  RV slab 0 kind 8 deg 4 vel 76 size 3 qual 4 tick 3632
+20641 ms  RV slab 0 kind 10 deg 0 vel 60 size 5 qual 2 tick 3632
+20641 ms  RV slab 0 kind 8 deg 6 vel 72 size 2 qual 4 tick 3632
+20641 ms  RV slab 0 kind 9 deg 4 vel 72 size 2 qual 2 tick 3632
+20641 ms  RV live 3 kind 8 deg 0 vel 99 size 3 qual 3 tick 3635
+20681 ms  RV slab 0 kind 7 deg 0 vel 64 size 1 qual 6 tick 3639
+20681 ms  RV slab 0 kind 8 deg 6 vel 56 size 2 qual 4 tick 3639
+20681 ms  RV live 3 kind 14 deg 4 vel 53 size 2 qual 0 tick 3639
+20681 ms  RV slab 0 kind 10 deg 0 vel 52 size 5 qual 2 tick 3644
+20681 ms  RV slab 0 kind 10 deg 3 vel 68 size 3 qual 4 tick 3644
+20681 ms  RV live 3 kind 14 deg 4 vel 89 size 2 qual 0 tick 3644
+20721 ms  RV slab 0 kind 10 deg 0 vel 172 size 5 qual 2 tick 3648
+20761 ms  RV live 3 kind 14 deg 4 vel 60 size 2 qual 0 tick 3658
+20801 ms  RV slab 1 kind 0 deg 4 vel 128 size 3 qual 3 tick 3662
+20841 ms  RV live 3 kind 14 deg 4 vel 122 size 2 qual 0 tick 3667
+20841 ms  RV live 3 kind 14 deg 5 vel 128 size 1 qual 0 tick 3671
+20841 ms  RV slab 0 kind 7 deg 0 vel 56 size 1 qual 6 tick 3673
+20841 ms  RV slab 0 kind 11 deg 2 vel 32 size 4 qual 3 tick 3673
+20841 ms  RV slab 0 kind 10 deg 3 vel 172 size 3 qual 4 tick 3673
+20841 ms  RV live 2 kind 7 deg 4 vel 98 size 3 qual 3 tick 3673
+20921 ms  RV slab 0 kind 10 deg 3 vel 72 size 3 qual 4 tick 3681
+20921 ms  RV slab 0 kind 7 deg 0 vel 84 size 2 qual 4 tick 3681
+20921 ms  RV live 3 kind 14 deg 9 vel 50 size 0 qual 0 tick 3686
+21001 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 4 tick 3697
+21001 ms  RV live 2 kind 3 deg 5 vel 56 size 3 qual 5 tick 3697
+21001 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 3697
+21041 ms  RV slab 1 kind 3 deg 0 vel 180 size 3 qual 4 tick 3704
+21081 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 3715
+21201 ms  RV live 3 kind 14 deg 1 vel 121 size 3 qual 0 tick 3731
+21241 ms  RV live 3 kind 12 deg 7 vel 204 size 1 qual 3 tick 3741
+21241 ms  RV live 3 kind 7 deg 7 vel 204 size 1 qual 3 tick 3741
+21241 ms  RV slab 1 kind 1 deg 4 vel 252 size 2 qual 3 tick 3743
+21281 ms  RV live 2 kind 8 deg 3 vel 174 size 3 qual 6 tick 3744
+21281 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 4 tick 3746
+21281 ms  RV live 3 kind 14 deg 2 vel 125 size 2 qual 0 tick 3749
+21361 ms  RV slab 0 kind 7 deg 0 vel 144 size 1 qual 6 tick 3760
+21361 ms  RV slab 0 kind 11 deg 2 vel 92 size 4 qual 3 tick 3760
+21361 ms  RV slab 0 kind 7 deg 0 vel 68 size 1 qual 6 tick 3764
+21361 ms  RV slab 0 kind 8 deg 6 vel 56 size 2 qual 4 tick 3764
+21401 ms  RV live 3 kind 2 deg 0 vel 179 size 4 qual 3 tick 3767
+21401 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 3769
+21441 ms  RV live 3 kind 14 deg 2 vel 44 size 1 qual 0 tick 3776
+21481 ms  RV slab 1 kind 0 deg 0 vel 100 size 3 qual 3 tick 3785
+21521 ms  RV live 3 kind 14 deg 4 vel 94 size 2 qual 0 tick 3787
+21561 ms  RV slab 0 kind 8 deg 6 vel 172 size 2 qual 4 tick 3794
+21561 ms  RV slab 0 kind 8 deg 6 vel 124 size 2 qual 4 tick 3798
+21561 ms  RV slab 0 kind 9 deg 4 vel 124 size 2 qual 2 tick 3798
+21601 ms  RV live 3 kind 2 deg 2 vel 210 size 2 qual 3 tick 3803
+21641 ms  RV slab 1 kind 0 deg 0 vel 36 size 3 qual 3 tick 3814
+21681 ms  RV live 3 kind 14 deg 7 vel 125 size 1 qual 0 tick 3815
+21681 ms  RV live 2 kind 3 deg 0 vel 149 size 3 qual 4 tick 3816
+21681 ms  RV slab 0 kind 9 deg 4 vel 172 size 2 qual 2 tick 3818
+21721 ms  RV live 3 kind 14 deg 4 vel 87 size 2 qual 0 tick 3825
+21761 ms  RV live 3 kind 14 deg 7 vel 99 size 0 qual 0 tick 3829
+21801 ms  RV slab 0 kind 10 deg 0 vel 172 size 6 qual 3 tick 3840
+21841 ms  RV slab 0 kind 10 deg 0 vel 76 size 5 qual 2 tick 3847
+21841 ms  RV slab 0 kind 10 deg 3 vel 96 size 3 qual 4 tick 3847
+21841 ms  RV slab 0 kind 7 deg 0 vel 48 size 2 qual 3 tick 3847
+21841 ms  RV slab 0 kind 8 deg 4 vel 44 size 3 qual 4 tick 3847
+21841 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 3847
+21921 ms  RV slab 0 kind 8 deg 4 vel 88 size 3 qual 4 tick 3859
+21921 ms  RV slab 0 kind 10 deg 0 vel 68 size 5 qual 2 tick 3859
+21921 ms  RV slab 0 kind 7 deg 0 vel 44 size 2 qual 3 tick 3863
+21921 ms  RV slab 0 kind 8 deg 4 vel 40 size 3 qual 4 tick 3863
+21921 ms  RV slab 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 3863
+21921 ms  RV slab 0 kind 10 deg 3 vel 64 size 3 qual 4 tick 3863
+21961 ms  RV live 2 kind 7 deg 0 vel 104 size 3 qual 3 tick 3865
+21961 ms  RV live 3 kind 2 deg 9 vel 175 size 1 qual 3 tick 3865
+22041 ms  RV live 3 kind 9 deg 1 vel 210 size 6 qual 4 tick 3881
+22041 ms  RV live 3 kind 7 deg 1 vel 210 size 6 qual 4 tick 3881
+22081 ms  RV slab 0 kind 8 deg 6 vel 68 size 2 qual 4 tick 3889
+22081 ms  RV slab 0 kind 9 deg 4 vel 68 size 2 qual 2 tick 3889
+22081 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 3889
+22081 ms  RV live 2 kind 4 deg 7 vel 126 size 3 qual 7 tick 3889 held
+22121 ms  RV slab 0 kind 7 deg 0 vel 108 size 2 qual 3 tick 3894
+22121 ms  RV slab 0 kind 7 deg 0 vel 132 size 1 qual 6 tick 3894
+22121 ms  RV live 3 kind 14 deg 2 vel 102 size 2 qual 0 tick 3896
+22121 ms  LP key 9: MUSHROOM RACK slot 1 waits for the bar line
+22161 ms  RV slab 0 kind 7 deg 0 vel 116 size 1 qual 6 tick 3901
+22161 ms  RV slab 0 kind 11 deg 2 vel 72 size 4 qual 3 tick 3901
+22161 ms  RV live 3 kind 8 deg 0 vel 51 size 3 qual 3 tick 3903
+22201 ms  RV slab 1 kind 0 deg 4 vel 32 size 3 qual 3 tick 3910
+22241 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 3914
+22241 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 3917
+22241 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 3917
+22281 ms  RV slab 0 kind 7 deg 0 vel 84 size 1 qual 6 tick 3921
+22281 ms  RV slab 0 kind 11 deg 2 vel 52 size 4 qual 3 tick 3921
+22321 ms  RV live 3 kind 14 deg 2 vel 150 size 1 qual 0 tick 3932
+22321 ms  RV slab 1 kind 3 deg 3 vel 64 size 5 qual 5 tick 3933
+22361 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 3 tick 3937
+22361 ms  RV live 3 kind 14 deg 5 vel 136 size 1 qual 0 tick 3937
+22441 ms  RV live 3 kind 9 deg 4 vel 210 size 5 qual 3 tick 3952
+22441 ms  RV live 3 kind 7 deg 4 vel 210 size 5 qual 3 tick 3952
+22521 ms  RV live 3 kind 14 deg 1 vel 105 size 3 qual 0 tick 3966
+22561 ms  RV live 3 kind 8 deg 0 vel 123 size 3 qual 3 tick 3972
+22641 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 3986
+22641 ms  RV slab 0 kind 7 deg 0 vel 144 size 2 qual 3 tick 3988
+22641 ms  RV slab 0 kind 8 deg 4 vel 124 size 3 qual 4 tick 3988
+22641 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 3988
+22641 ms  RV slab 1 kind 3 deg 0 vel 252 size 3 qual 4 tick 3989
+22681 ms  RV slab 0 kind 8 deg 4 vel 104 size 3 qual 4 tick 3995
+22681 ms  RV slab 0 kind 10 deg 0 vel 84 size 5 qual 2 tick 3995
+22721 ms  RV live 3 kind 14 deg 2 vel 114 size 2 qual 0 tick 3998
+22761 ms  RV live 3 kind 14 deg 4 vel 111 size 2 qual 0 tick 4005
+22761 ms  RV live 2 kind 8 deg 5 vel 69 size 3 qual 6 tick 4008
+22761 ms  RV slab 0 kind 8 deg 4 vel 172 size 3 qual 4 tick 4010
+22801 ms  RV slab 0 kind 8 deg 4 vel 112 size 3 qual 4 tick 4012
+22801 ms  RV slab 0 kind 10 deg 0 vel 88 size 5 qual 2 tick 4012
+22841 ms  RV slab 0 kind 10 deg 0 vel 96 size 5 qual 2 tick 4019
+22841 ms  RV slab 0 kind 10 deg 3 vel 124 size 3 qual 4 tick 4019
+22841 ms  RV slab 0 kind 8 deg 6 vel 56 size 2 qual 4 tick 4021
+22841 ms  RV slab 0 kind 9 deg 4 vel 56 size 2 qual 2 tick 4021
+22841 ms  RV live 3 kind 14 deg 2 vel 67 size 2 qual 0 tick 4021
+22881 ms  RV live 3 kind 14 deg 7 vel 121 size 1 qual 0 tick 4026
+22881 ms  RV slab 0 kind 7 deg 0 vel 60 size 1 qual 6 tick 4028
+22881 ms  RV slab 0 kind 8 deg 6 vel 52 size 2 qual 4 tick 4028
+22921 ms  RV slab 0 kind 10 deg 0 vel 172 size 5 qual 2 tick 4033
+22921 ms  RV live 3 kind 8 deg 0 vel 120 size 3 qual 3 tick 4035
+22921 ms  RV slab 1 kind 5 deg 7 vel 252 size 3 qual 4 tick 4039
+22961 ms  RV slab 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 4044
+22961 ms  RV slab 0 kind 10 deg 3 vel 60 size 3 qual 4 tick 4044
+23001 ms  RV live 3 kind 14 deg 1 vel 135 size 3 qual 0 tick 4048
+23001 ms  RV live 3 kind 14 deg 4 vel 49 size 2 qual 0 tick 4049
+23041 ms  RV slab 0 kind 10 deg 3 vel 172 size 3 qual 4 tick 4056
+23041 ms  RV slab 0 kind 10 deg 3 vel 104 size 3 qual 4 tick 4060
+23041 ms  RV slab 0 kind 7 deg 0 vel 120 size 2 qual 4 tick 4060
+23041 ms  RV live 3 kind 2 deg 2 vel 210 size 2 qual 3 tick 4060
+23161 ms  RV live 3 kind 2 deg 7 vel 186 size 2 qual 3 tick 4077
+23161 ms  RV live 2 kind 3 deg 0 vel 151 size 3 qual 4 tick 4080
+23201 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 4 tick 4082
+23241 ms  RV live 3 kind 12 deg 7 vel 200 size 1 qual 3 tick 4095
+23241 ms  RV live 3 kind 7 deg 7 vel 200 size 1 qual 3 tick 4095
+23361 ms  RV live 3 kind 13 deg 2 vel 210 size 5 qual 4 tick 4113
+23361 ms  RV live 3 kind 7 deg 2 vel 210 size 5 qual 4 tick 4113
+23441 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 4 tick 4129
+23441 ms  RV live 2 kind 7 deg 2 vel 168 size 3 qual 5 tick 4129
+23441 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 4130
+23481 ms  RV slab 0 kind 7 deg 0 vel 88 size 1 qual 6 tick 4135
+23481 ms  RV slab 0 kind 11 deg 2 vel 52 size 4 qual 3 tick 4135
+23561 ms  RV live 3 kind 12 deg 10 vel 210 size 2 qual 3 tick 4147
+23561 ms  RV live 3 kind 7 deg 10 vel 210 size 2 qual 3 tick 4147
+23601 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 4153
+23601 ms  RV live 2 kind 3 deg 4 vel 59 size 3 qual 5 tick 4153
+23641 ms  RV slab 0 kind 7 deg 0 vel 100 size 1 qual 6 tick 4160
+23641 ms  RV slab 0 kind 8 deg 6 vel 84 size 2 qual 4 tick 4160
+23641 ms  RV slab 1 kind 3 deg 0 vel 52 size 3 qual 4 tick 4162
+23641 ms  RV live 3 kind 2 deg 0 vel 171 size 4 qual 3 tick 4165
+23721 ms  RV slab 0 kind 11 deg 2 vel 32 size 4 qual 4 tick 4176
+23721 ms  RV slab 0 kind 7 deg 0 vel 52 size 1 qual 6 tick 4176
+23721 ms  RV live 3 kind 14 deg 4 vel 100 size 2 qual 0 tick 4176
+23721 ms  RV slab 0 kind 8 deg 6 vel 172 size 2 qual 4 tick 4178
+23761 ms  RV slab 0 kind 8 deg 6 vel 120 size 2 qual 4 tick 4181
+23761 ms  RV slab 0 kind 9 deg 4 vel 120 size 2 qual 2 tick 4181
+23801 ms  RV live 3 kind 2 deg 4 vel 210 size 4 qual 3 tick 4192
+23841 ms  RV live 2 kind 8 deg 0 vel 112 size 3 qual 4 tick 4200
+23881 ms  RV slab 0 kind 9 deg 4 vel 172 size 2 qual 2 tick 4202
+23881 ms  RV slab 1 kind 0 deg 0 vel 128 size 3 qual 3 tick 4202
+23881 ms  RV live 3 kind 14 deg 5 vel 150 size 1 qual 0 tick 4207
+23921 ms  RV live 3 kind 14 deg 2 vel 138 size 2 qual 0 tick 4209
+24001 ms  RV slab 0 kind 10 deg 0 vel 172 size 6 qual 3 tick 4225
+24001 ms  LP state: MUSHROOM RACK plays slab at tick 4224 (bar line 11), world steps 2397
+24001 ms  LP slab is slot 1
+24001 ms  RV slab 2 kind 7 deg 4 vel 96 size 3 qual 3 tick 4225
+24001 ms  RV live 3 kind 14 deg 4 vel 63 size 2 qual 0 tick 4229
+24081 ms  RV live 3 kind 8 deg 0 vel 142 size 3 qual 3 tick 4238
+24081 ms  RV live 3 kind 14 deg 7 vel 48 size 0 qual 0 tick 4238
+24081 ms  RV slab 0 kind 8 deg 4 vel 60 size 3 qual 4 tick 4239
+24081 ms  RV slab 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 4239
+24081 ms  RV slab 0 kind 7 deg 0 vel 44 size 2 qual 3 tick 4241
+24081 ms  RV slab 0 kind 8 deg 4 vel 40 size 3 qual 4 tick 4241
+24121 ms  RV live 3 kind 14 deg 4 vel 120 size 2 qual 0 tick 4245
+24121 ms  RV slab 2 kind 3 deg 5 vel 60 size 3 qual 5 tick 4248
+24201 ms  RV live 3 kind 12 deg 7 vel 205 size 1 qual 3 tick 4263
+24201 ms  RV live 3 kind 7 deg 7 vel 205 size 1 qual 3 tick 4263
+24281 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 4272
+24281 ms  RV live 3 kind 14 deg 10 vel 71 size 1 qual 0 tick 4272
+24281 ms  RV slab 0 kind 7 deg 0 vel 104 size 2 qual 3 tick 4278
+24281 ms  RV slab 0 kind 7 deg 0 vel 124 size 1 qual 6 tick 4278
+24321 ms  RV slab 0 kind 8 deg 6 vel 60 size 2 qual 4 tick 4281
+24321 ms  RV slab 0 kind 9 deg 4 vel 60 size 2 qual 2 tick 4281
+24321 ms  RV live 3 kind 8 deg 0 vel 84 size 3 qual 3 tick 4281
+24321 ms  RV slab 0 kind 7 deg 0 vel 108 size 1 qual 6 tick 4283
+24321 ms  RV slab 0 kind 11 deg 2 vel 68 size 4 qual 3 tick 4283
+24361 ms  RV live 3 kind 14 deg 9 vel 104 size 0 qual 0 tick 4292
+24401 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 4297
+24401 ms  RV slab 2 kind 8 deg 3 vel 176 size 3 qual 6 tick 4297
+24441 ms  RV slab 1 kind 0 deg 4 vel 32 size 3 qual 3 tick 4301
+24441 ms  RV live 3 kind 14 deg 2 vel 144 size 1 qual 0 tick 4303
+24481 ms  RV slab 0 kind 7 deg 0 vel 76 size 1 qual 6 tick 4308
+24481 ms  RV slab 0 kind 11 deg 2 vel 48 size 4 qual 3 tick 4308
+24521 ms  RV live 3 kind 2 deg 2 vel 210 size 2 qual 3 tick 4315
+24561 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 3 tick 4322
+24561 ms  RV slab 1 kind 3 deg 3 vel 64 size 5 qual 5 tick 4324
+24601 ms  RV live 3 kind 14 deg 4 vel 87 size 2 qual 0 tick 4330
+24641 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 4341
+24761 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 4359
+24801 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 4370
+24801 ms  RV slab 2 kind 3 deg 0 vel 144 size 3 qual 4 tick 4370
+24841 ms  RV slab 0 kind 7 deg 0 vel 140 size 2 qual 3 tick 4373
+24841 ms  RV slab 0 kind 8 deg 4 vel 120 size 3 qual 4 tick 4373
+24841 ms  RV slab 1 kind 3 deg 0 vel 252 size 3 qual 4 tick 4373
+24841 ms  RV slab 0 kind 8 deg 4 vel 96 size 3 qual 4 tick 4377
+24841 ms  RV slab 0 kind 10 deg 0 vel 76 size 5 qual 2 tick 4377
+24841 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 4377
+24921 ms  RV live 3 kind 14 deg 2 vel 64 size 1 qual 0 tick 4391
+24961 ms  RV slab 0 kind 8 deg 4 vel 172 size 3 qual 4 tick 4394
+24961 ms  RV live 3 kind 8 deg 0 vel 123 size 3 qual 3 tick 4394
+25001 ms  RV slab 0 kind 8 deg 4 vel 76 size 3 qual 4 tick 4401
+25001 ms  RV slab 0 kind 10 deg 0 vel 60 size 5 qual 2 tick 4401
+25001 ms  RV slab 0 kind 8 deg 6 vel 72 size 2 qual 4 tick 4401
+25001 ms  RV slab 0 kind 9 deg 4 vel 72 size 2 qual 2 tick 4401
+25041 ms  RV slab 0 kind 7 deg 0 vel 64 size 1 qual 6 tick 4406
+25041 ms  RV slab 0 kind 8 deg 6 vel 56 size 2 qual 4 tick 4406
+25041 ms  RV live 3 kind 14 deg 7 vel 68 size 0 qual 0 tick 4408
+25041 ms  RV slab 0 kind 10 deg 0 vel 52 size 5 qual 2 tick 4411
+25041 ms  RV slab 0 kind 10 deg 3 vel 68 size 3 qual 4 tick 4411
+25081 ms  RV slab 0 kind 10 deg 0 vel 172 size 5 qual 2 tick 4417
+25081 ms  RV slab 2 kind 7 deg 0 vel 100 size 3 qual 3 tick 4417
+25121 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 4420
+25121 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 4420
+25161 ms  RV slab 1 kind 0 deg 4 vel 128 size 3 qual 3 tick 4429
+25161 ms  RV live 3 kind 14 deg 2 vel 100 size 1 qual 0 tick 4431
+25201 ms  RV slab 0 kind 7 deg 0 vel 56 size 1 qual 6 tick 4440
+25201 ms  RV slab 0 kind 11 deg 2 vel 32 size 4 qual 3 tick 4440
+25201 ms  RV slab 0 kind 10 deg 3 vel 172 size 3 qual 4 tick 4440
+25201 ms  RV slab 2 kind 4 deg 7 vel 128 size 3 qual 7 tick 4440 held
+25241 ms  RV live 3 kind 12 deg 10 vel 210 size 2 qual 3 tick 4447
+25241 ms  RV live 3 kind 7 deg 10 vel 210 size 2 qual 3 tick 4447
+25281 ms  RV slab 0 kind 10 deg 3 vel 72 size 3 qual 4 tick 4449
+25281 ms  RV slab 0 kind 7 deg 0 vel 84 size 2 qual 4 tick 4449
+25361 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 4 tick 4464
+25361 ms  RV live 3 kind 14 deg 4 vel 55 size 2 qual 0 tick 4466
+25401 ms  RV slab 1 kind 3 deg 0 vel 180 size 3 qual 4 tick 4471
+25401 ms  RV live 3 kind 14 deg 5 vel 150 size 1 qual 0 tick 4471
+25441 ms  RV live 3 kind 14 deg 9 vel 150 size 0 qual 0 tick 4480
+25481 ms  RV live 3 kind 8 deg 0 vel 121 size 3 qual 3 tick 4487
+25561 ms  RV live 3 kind 14 deg 2 vel 49 size 1 qual 0 tick 4498
+25561 ms  RV live 3 kind 14 deg 2 vel 150 size 2 qual 0 tick 4502
+25601 ms  RV live 3 kind 14 deg 4 vel 107 size 2 qual 0 tick 4509
+25601 ms  RV slab 1 kind 1 deg 4 vel 252 size 2 qual 3 tick 4511
+25641 ms  RV live 3 kind 14 deg 4 vel 88 size 2 qual 0 tick 4512
+25641 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 4 tick 4514
+25681 ms  RV live 3 kind 14 deg 1 vel 60 size 3 qual 0 tick 4524
+25721 ms  RV slab 0 kind 7 deg 0 vel 144 size 1 qual 6 tick 4527
+25721 ms  RV slab 0 kind 11 deg 2 vel 92 size 4 qual 3 tick 4527
+25761 ms  RV slab 0 kind 7 deg 0 vel 68 size 1 qual 6 tick 4533
+25761 ms  RV slab 0 kind 8 deg 6 vel 56 size 2 qual 4 tick 4533
+25761 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 4536
+25761 ms  RV live 3 kind 2 deg 2 vel 210 size 2 qual 3 tick 4536
+25841 ms  RV slab 1 kind 0 deg 0 vel 100 size 3 qual 3 tick 4552
+25881 ms  RV live 3 kind 9 deg 4 vel 210 size 5 qual 3 tick 4554
+25881 ms  RV live 3 kind 7 deg 4 vel 210 size 5 qual 3 tick 4554
+25921 ms  RV slab 0 kind 8 deg 6 vel 172 size 2 qual 4 tick 4561
+25921 ms  RV slab 2 kind 8 deg 5 vel 72 size 3 qual 6 tick 4561
+25921 ms  RV slab 0 kind 8 deg 6 vel 124 size 2 qual 4 tick 4565
+25921 ms  RV slab 0 kind 9 deg 4 vel 124 size 2 qual 2 tick 4565
+25921 ms  RV live 3 kind 8 deg 0 vel 108 size 3 qual 3 tick 4567
+26001 ms  RV slab 1 kind 0 deg 0 vel 36 size 3 qual 3 tick 4581
+26001 ms  RV live 3 kind 2 deg 0 vel 176 size 4 qual 3 tick 4581
+26041 ms  RV slab 0 kind 9 deg 4 vel 172 size 2 qual 2 tick 4585
+26081 ms  RV live 3 kind 14 deg 1 vel 51 size 3 qual 0 tick 4589
+26121 ms  RV live 3 kind 14 deg 4 vel 51 size 2 qual 0 tick 4601
+26161 ms  RV slab 0 kind 10 deg 0 vel 172 size 6 qual 3 tick 4609
+26201 ms  RV slab 0 kind 10 deg 0 vel 76 size 5 qual 2 tick 4614
+26201 ms  RV slab 0 kind 10 deg 3 vel 96 size 3 qual 4 tick 4614
+26201 ms  RV slab 0 kind 7 deg 0 vel 48 size 2 qual 3 tick 4616
+26201 ms  RV slab 0 kind 8 deg 4 vel 44 size 3 qual 4 tick 4616
+26201 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 4616
+26201 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 4616
+26281 ms  RV slab 0 kind 8 deg 4 vel 88 size 3 qual 4 tick 4627
+26281 ms  RV slab 0 kind 10 deg 0 vel 68 size 5 qual 2 tick 4627
+26281 ms  RV slab 0 kind 7 deg 0 vel 44 size 2 qual 3 tick 4630
+26281 ms  RV slab 0 kind 8 deg 4 vel 40 size 3 qual 4 tick 4630
+26281 ms  RV slab 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 4630
+26281 ms  RV slab 0 kind 10 deg 3 vel 64 size 3 qual 4 tick 4630
+26321 ms  RV slab 2 kind 3 deg 0 vel 152 size 3 qual 4 tick 4634
+26321 ms  RV live 3 kind 2 deg 5 vel 193 size 3 qual 4 tick 4634
+26401 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 4651
+26441 ms  RV slab 0 kind 8 deg 6 vel 68 size 2 qual 4 tick 4658
+26441 ms  RV slab 0 kind 9 deg 4 vel 68 size 2 qual 2 tick 4658
+26441 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 4658
+26481 ms  RV slab 0 kind 7 deg 0 vel 108 size 2 qual 3 tick 4661
+26481 ms  RV slab 0 kind 7 deg 0 vel 132 size 1 qual 6 tick 4661
+26521 ms  RV slab 0 kind 7 deg 0 vel 116 size 1 qual 6 tick 4668
+26521 ms  RV slab 0 kind 11 deg 2 vel 72 size 4 qual 3 tick 4668
+26521 ms  RV live 3 kind 13 deg 2 vel 131 size 5 qual 4 tick 4668
+26521 ms  RV live 3 kind 7 deg 2 vel 131 size 5 qual 4 tick 4668
+26561 ms  RV slab 1 kind 0 deg 4 vel 32 size 3 qual 3 tick 4677
+26601 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 4681
+26601 ms  RV slab 2 kind 7 deg 2 vel 172 size 3 qual 5 tick 4681
+26601 ms  RV live 3 kind 14 deg 4 vel 144 size 2 qual 0 tick 4683
+26601 ms  LP key 13: CRYSTAL SEAM slot 1 waits for the bar line
+26641 ms  RV slab 0 kind 7 deg 0 vel 84 size 1 qual 6 tick 4690
+26641 ms  RV slab 0 kind 11 deg 2 vel 52 size 4 qual 3 tick 4690
+26681 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 4695
+26681 ms  RV slab 1 kind 3 deg 3 vel 64 size 5 qual 5 tick 4701
+26721 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 3 tick 4704
+26721 ms  RV slab 2 kind 3 deg 4 vel 60 size 3 qual 5 tick 4704
+26721 ms  RV live 3 kind 14 deg 7 vel 150 size 1 qual 0 tick 4708
+26761 ms  RV live 3 kind 14 deg 1 vel 150 size 3 qual 0 tick 4713
+26841 ms  RV live 3 kind 14 deg 5 vel 150 size 1 qual 0 tick 4723
+26921 ms  RV live 3 kind 2 deg 2 vel 193 size 2 qual 3 tick 4739
+27001 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 4753
+27001 ms  RV slab 2 kind 8 deg 0 vel 112 size 3 qual 4 tick 4753
+27001 ms  RV slab 0 kind 7 deg 0 vel 144 size 2 qual 3 tick 4755
+27001 ms  RV slab 0 kind 8 deg 4 vel 124 size 3 qual 4 tick 4755
+27001 ms  RV live 3 kind 14 deg 4 vel 48 size 2 qual 0 tick 4755
+27001 ms  RV slab 1 kind 3 deg 0 vel 252 size 3 qual 4 tick 4757
+27001 ms  RV live 3 kind 14 deg 1 vel 137 size 3 qual 0 tick 4757
+27041 ms  RV slab 0 kind 8 deg 4 vel 104 size 3 qual 4 tick 4762
+27041 ms  RV slab 0 kind 10 deg 0 vel 84 size 5 qual 2 tick 4762
+27081 ms  RV live 3 kind 14 deg 10 vel 63 size 1 qual 0 tick 4771
+27121 ms  RV live 3 kind 14 deg 1 vel 146 size 3 qual 0 tick 4775
+27121 ms  RV slab 0 kind 8 deg 4 vel 172 size 3 qual 4 tick 4778
+27161 ms  RV slab 0 kind 8 deg 4 vel 112 size 3 qual 4 tick 4781
+27161 ms  RV slab 0 kind 10 deg 0 vel 88 size 5 qual 2 tick 4781
+27201 ms  RV slab 0 kind 10 deg 0 vel 96 size 5 qual 2 tick 4786
+27201 ms  RV slab 0 kind 10 deg 3 vel 124 size 3 qual 4 tick 4786
+27201 ms  RV slab 0 kind 8 deg 6 vel 56 size 2 qual 4 tick 4790
+27201 ms  RV slab 0 kind 9 deg 4 vel 56 size 2 qual 2 tick 4790
+27201 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 4792
+27201 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 4792
+27241 ms  RV slab 0 kind 7 deg 0 vel 60 size 1 qual 6 tick 4797
+27241 ms  RV slab 0 kind 8 deg 6 vel 52 size 2 qual 4 tick 4797
+27281 ms  RV slab 0 kind 10 deg 0 vel 172 size 5 qual 2 tick 4801
+27281 ms  RV live 3 kind 14 deg 2 vel 150 size 2 qual 0 tick 4804
+27321 ms  RV slab 1 kind 5 deg 7 vel 252 size 3 qual 4 tick 4808
+27321 ms  RV slab 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 4811
+27321 ms  RV slab 0 kind 10 deg 3 vel 60 size 3 qual 4 tick 4811
+27321 ms  RV live 3 kind 8 deg 0 vel 101 size 3 qual 3 tick 4813
+27401 ms  RV slab 0 kind 10 deg 3 vel 172 size 3 qual 4 tick 4824
+27401 ms  RV slab 2 kind 3 deg 0 vel 216 size 3 qual 6 tick 4824
+27401 ms  RV live 3 kind 14 deg 7 vel 127 size 0 qual 0 tick 4826
+27441 ms  RV slab 0 kind 10 deg 3 vel 104 size 3 qual 4 tick 4829
+27441 ms  RV slab 0 kind 7 deg 0 vel 120 size 2 qual 4 tick 4829
+27481 ms  RV live 3 kind 9 deg 1 vel 210 size 6 qual 4 tick 4836
+27481 ms  RV live 3 kind 7 deg 1 vel 210 size 6 qual 4 tick 4836
+27561 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 4 tick 4850
+27561 ms  RV live 3 kind 14 deg 4 vel 84 size 2 qual 0 tick 4851
+27601 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 4862
+27681 ms  RV slab 2 kind 7 deg 0 vel 104 size 3 qual 3 tick 4873
+27681 ms  RV live 3 kind 14 deg 7 vel 136 size 0 qual 0 tick 4873
+27721 ms  RV live 3 kind 14 deg 4 vel 92 size 2 qual 0 tick 4880
+27801 ms  RV live 3 kind 14 deg 9 vel 48 size 0 qual 0 tick 4894
+27801 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 4 tick 4896
+27801 ms  RV slab 2 kind 3 deg 5 vel 56 size 3 qual 4 tick 4896
+27801 ms  RV live 3 kind 14 deg 5 vel 86 size 1 qual 0 tick 4898
+27841 ms  RV slab 0 kind 7 deg 0 vel 88 size 1 qual 6 tick 4903
+27841 ms  RV slab 0 kind 11 deg 2 vel 52 size 4 qual 3 tick 4903
+27881 ms  RV live 3 kind 14 deg 7 vel 47 size 0 qual 0 tick 4911
+27921 ms  RV live 3 kind 14 deg 5 vel 59 size 1 qual 0 tick 4916
+27961 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 4920
+28001 ms  RV slab 0 kind 7 deg 0 vel 100 size 1 qual 6 tick 4927
+28001 ms  RV slab 0 kind 8 deg 6 vel 84 size 2 qual 4 tick 4927
+28001 ms  RV slab 1 kind 3 deg 0 vel 52 size 3 qual 4 tick 4931
+28001 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 4933
+28081 ms  RV slab 0 kind 11 deg 2 vel 32 size 4 qual 4 tick 4943
+28081 ms  RV slab 0 kind 7 deg 0 vel 52 size 1 qual 6 tick 4943
+28081 ms  RV slab 0 kind 8 deg 6 vel 172 size 2 qual 4 tick 4945
+28081 ms  RV slab 2 kind 8 deg 0 vel 180 size 3 qual 7 tick 4945
+28121 ms  RV slab 0 kind 8 deg 6 vel 120 size 2 qual 4 tick 4949
+28121 ms  RV slab 0 kind 9 deg 4 vel 120 size 2 qual 2 tick 4949
+28121 ms  RV live 3 kind 2 deg 2 vel 166 size 2 qual 3 tick 4950
+28161 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 4961
+28161 ms  RV live 3 kind 7 deg 7 vel 151 size 1 qual 3 tick 4961
+28241 ms  RV slab 0 kind 9 deg 4 vel 172 size 2 qual 2 tick 4969
+28241 ms  RV slab 1 kind 0 deg 0 vel 128 size 3 qual 3 tick 4971
+28281 ms  RV live 3 kind 2 deg 0 vel 179 size 4 qual 3 tick 4978
+28361 ms  RV slab 2 kind 7 deg 4 vel 96 size 3 qual 3 tick 4992
+28361 ms  LP state: CRYSTAL SEAM plays slab at tick 4992 (bar line 13), world steps 2833
+28361 ms  LP slab is slot 1
+28361 ms  RV slab 3 kind 2 deg 7 vel 212 size 2 qual 3 tick 4992
+28361 ms  RV slab 3 kind 14 deg 5 vel 84 size 1 qual 0 tick 4992
+28361 ms  RV slab 0 kind 10 deg 0 vel 172 size 6 qual 3 tick 4994
+28401 ms  RV slab 3 kind 14 deg 9 vel 152 size 0 qual 0 tick 5001
+28441 ms  RV slab 0 kind 8 deg 4 vel 60 size 3 qual 4 tick 5007
+28441 ms  RV slab 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 5007
+28441 ms  RV slab 0 kind 7 deg 0 vel 44 size 2 qual 3 tick 5010
+28441 ms  RV slab 0 kind 8 deg 4 vel 40 size 3 qual 4 tick 5010
+28481 ms  RV slab 2 kind 3 deg 5 vel 60 size 3 qual 5 tick 5016
+28521 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 5019
+28561 ms  RV slab 3 kind 14 deg 4 vel 100 size 2 qual 0 tick 5030
+28601 ms  RV slab 3 kind 14 deg 5 vel 48 size 1 qual 0 tick 5036
+28641 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 5040
+28641 ms  RV slab 0 kind 7 deg 0 vel 104 size 2 qual 3 tick 5045
+28641 ms  RV slab 0 kind 7 deg 0 vel 124 size 1 qual 6 tick 5045
+28641 ms  RV slab 3 kind 14 deg 4 vel 68 size 2 qual 0 tick 5045
+28681 ms  RV slab 0 kind 8 deg 6 vel 60 size 2 qual 4 tick 5049
+28681 ms  RV slab 0 kind 9 deg 4 vel 60 size 2 qual 2 tick 5049
+28681 ms  RV slab 0 kind 7 deg 0 vel 108 size 1 qual 6 tick 5052
+28681 ms  RV slab 0 kind 11 deg 2 vel 68 size 4 qual 3 tick 5052
+28761 ms  RV slab 3 kind 2 deg 4 vel 212 size 4 qual 3 tick 5063
+28761 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 5065
+28761 ms  RV slab 2 kind 8 deg 3 vel 176 size 3 qual 6 tick 5065
+28801 ms  RV slab 1 kind 0 deg 4 vel 32 size 3 qual 3 tick 5068
+28841 ms  RV slab 0 kind 7 deg 0 vel 76 size 1 qual 6 tick 5075
+28841 ms  RV slab 0 kind 11 deg 2 vel 48 size 4 qual 3 tick 5075
+28841 ms  RV slab 3 kind 14 deg 7 vel 132 size 0 qual 0 tick 5079
+28881 ms  RV slab 3 kind 14 deg 5 vel 140 size 1 qual 0 tick 5083
+28921 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 3 tick 5090
+28921 ms  RV slab 1 kind 3 deg 3 vel 64 size 5 qual 5 tick 5091
+28961 ms  RV slab 3 kind 2 deg 0 vel 212 size 4 qual 3 tick 5098
+29001 ms  RV slab 3 kind 14 deg 1 vel 128 size 3 qual 0 tick 5106
+29121 ms  RV slab 3 kind 13 deg 2 vel 132 size 5 qual 4 tick 5124
+29121 ms  RV slab 3 kind 7 deg 2 vel 132 size 5 qual 4 tick 5124
+29161 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 5137
+29161 ms  RV slab 2 kind 3 deg 0 vel 144 size 3 qual 4 tick 5137
+29201 ms  RV slab 0 kind 7 deg 0 vel 140 size 2 qual 3 tick 5140
+29201 ms  RV slab 0 kind 8 deg 4 vel 120 size 3 qual 4 tick 5140
+29201 ms  RV slab 1 kind 3 deg 0 vel 252 size 3 qual 4 tick 5142
+29201 ms  RV slab 3 kind 12 deg 7 vel 212 size 1 qual 3 tick 5142
+29201 ms  RV slab 3 kind 7 deg 7 vel 212 size 1 qual 3 tick 5142
+29241 ms  RV slab 0 kind 8 deg 4 vel 96 size 3 qual 4 tick 5146
+29241 ms  RV slab 0 kind 10 deg 0 vel 76 size 5 qual 2 tick 5146
+29281 ms  RV slab 3 kind 14 deg 4 vel 152 size 2 qual 0 tick 5157
+29321 ms  RV slab 0 kind 8 deg 4 vel 172 size 3 qual 4 tick 5162
+29361 ms  RV slab 3 kind 14 deg 5 vel 112 size 1 qual 0 tick 5166
+29361 ms  RV slab 0 kind 8 deg 4 vel 76 size 3 qual 4 tick 5168
+29361 ms  RV slab 0 kind 10 deg 0 vel 60 size 5 qual 2 tick 5168
+29361 ms  RV slab 0 kind 8 deg 6 vel 72 size 2 qual 4 tick 5168
+29361 ms  RV slab 0 kind 9 deg 4 vel 72 size 2 qual 2 tick 5168
+29401 ms  RV slab 0 kind 7 deg 0 vel 64 size 1 qual 6 tick 5175
+29401 ms  RV slab 0 kind 8 deg 6 vel 56 size 2 qual 4 tick 5175
+29401 ms  RV slab 3 kind 2 deg 2 vel 196 size 2 qual 3 tick 5177
+29401 ms  RV slab 0 kind 10 deg 0 vel 52 size 5 qual 2 tick 5179
+29401 ms  RV slab 0 kind 10 deg 3 vel 68 size 3 qual 4 tick 5179
+29441 ms  RV slab 0 kind 10 deg 0 vel 172 size 5 qual 2 tick 5184
+29441 ms  RV slab 2 kind 7 deg 0 vel 100 size 3 qual 3 tick 5184
+29481 ms  RV slab 3 kind 14 deg 10 vel 104 size 1 qual 0 tick 5188
+29521 ms  RV slab 1 kind 0 deg 4 vel 128 size 3 qual 3 tick 5197
+29521 ms  RV slab 3 kind 2 deg 5 vel 212 size 3 qual 4 tick 5197
+29601 ms  RV slab 0 kind 7 deg 0 vel 56 size 1 qual 6 tick 5209
+29601 ms  RV slab 0 kind 11 deg 2 vel 32 size 4 qual 3 tick 5209
+29601 ms  RV slab 0 kind 10 deg 3 vel 172 size 3 qual 4 tick 5209
+29601 ms  RV slab 2 kind 4 deg 7 vel 128 size 3 qual 7 tick 5209 held
+29601 ms  RV slab 3 kind 2 deg 7 vel 212 size 2 qual 3 tick 5213
+29641 ms  RV slab 0 kind 10 deg 3 vel 72 size 3 qual 4 tick 5218
+29641 ms  RV slab 0 kind 7 deg 0 vel 84 size 2 qual 4 tick 5218
+29721 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 5231
+29721 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 4 tick 5233
+29761 ms  RV slab 1 kind 3 deg 0 vel 180 size 3 qual 4 tick 5239
+29801 ms  RV slab 3 kind 14 deg 5 vel 152 size 1 qual 0 tick 5246
+29841 ms  RV slab 3 kind 14 deg 10 vel 124 size 1 qual 0 tick 5251
+29881 ms  RV slab 3 kind 8 deg 0 vel 152 size 3 qual 3 tick 5260
+29961 ms  RV slab 3 kind 12 deg 10 vel 212 size 2 qual 3 tick 5276
+29961 ms  RV slab 3 kind 7 deg 10 vel 212 size 2 qual 3 tick 5276
+30001 ms  RV slab 1 kind 1 deg 4 vel 252 size 2 qual 3 tick 5280
+30001 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 4 tick 5281
+30041 ms  RV slab 3 kind 14 deg 4 vel 52 size 2 qual 0 tick 5289
+30081 ms  RV slab 0 kind 7 deg 0 vel 144 size 1 qual 6 tick 5295
+30081 ms  RV slab 0 kind 11 deg 2 vel 92 size 4 qual 3 tick 5295
+30081 ms  RV slab 3 kind 14 deg 4 vel 124 size 2 qual 0 tick 5298
+30121 ms  RV slab 0 kind 7 deg 0 vel 68 size 1 qual 6 tick 5300
+30121 ms  RV slab 0 kind 8 deg 6 vel 56 size 2 qual 4 tick 5300
+30121 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 5304
+30161 ms  RV slab 3 kind 12 deg 7 vel 208 size 1 qual 3 tick 5311
+30161 ms  RV slab 3 kind 7 deg 7 vel 208 size 1 qual 3 tick 5311
+30201 ms  RV slab 1 kind 0 deg 0 vel 100 size 3 qual 3 tick 5320
+30241 ms  RV slab 3 kind 14 deg 5 vel 148 size 1 qual 0 tick 5322
+30281 ms  RV slab 0 kind 8 deg 6 vel 172 size 2 qual 4 tick 5329
+30281 ms  RV slab 2 kind 8 deg 5 vel 72 size 3 qual 6 tick 5329
+30281 ms  RV slab 3 kind 8 deg 0 vel 96 size 3 qual 3 tick 5329
+30281 ms  RV slab 0 kind 8 deg 6 vel 124 size 2 qual 4 tick 5334
+30281 ms  RV slab 0 kind 9 deg 4 vel 124 size 2 qual 2 tick 5334
+30361 ms  RV slab 3 kind 9 deg 1 vel 140 size 6 qual 4 tick 5347
+30361 ms  RV slab 3 kind 7 deg 1 vel 140 size 6 qual 4 tick 5347
+30401 ms  RV slab 1 kind 0 deg 0 vel 36 size 3 qual 3 tick 5350
+30401 ms  RV slab 0 kind 9 deg 4 vel 172 size 2 qual 2 tick 5354
+30441 ms  RV slab 3 kind 14 deg 4 vel 60 size 2 qual 0 tick 5356
+30481 ms  RV slab 3 kind 14 deg 4 vel 152 size 2 qual 0 tick 5367
+30521 ms  RV slab 0 kind 10 deg 0 vel 172 size 6 qual 3 tick 5376
+30561 ms  RV slab 3 kind 2 deg 2 vel 176 size 2 qual 3 tick 5381
+30561 ms  RV slab 0 kind 10 deg 0 vel 76 size 5 qual 2 tick 5383
+30561 ms  RV slab 0 kind 10 deg 3 vel 96 size 3 qual 4 tick 5383
+30561 ms  RV slab 0 kind 7 deg 0 vel 48 size 2 qual 3 tick 5383
+30561 ms  RV slab 0 kind 8 deg 4 vel 44 size 3 qual 4 tick 5383
+30601 ms  RV slab 3 kind 14 deg 4 vel 124 size 2 qual 0 tick 5390
+30641 ms  RV slab 0 kind 8 deg 4 vel 88 size 3 qual 4 tick 5394
+30641 ms  RV slab 0 kind 10 deg 0 vel 68 size 5 qual 2 tick 5394
+30681 ms  RV slab 0 kind 7 deg 0 vel 44 size 2 qual 3 tick 5399
+30681 ms  RV slab 0 kind 8 deg 4 vel 40 size 3 qual 4 tick 5399
+30681 ms  RV slab 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 5399
+30681 ms  RV slab 0 kind 10 deg 3 vel 64 size 3 qual 4 tick 5399
+30681 ms  RV slab 2 kind 3 deg 0 vel 152 size 3 qual 4 tick 5401
+30721 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 5408
+30761 ms  RV slab 3 kind 14 deg 7 vel 108 size 1 qual 0 tick 5417
+30801 ms  RV slab 0 kind 8 deg 6 vel 68 size 2 qual 4 tick 5425
+30801 ms  RV slab 0 kind 9 deg 4 vel 68 size 2 qual 2 tick 5425
+30801 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 5425
+30841 ms  RV slab 0 kind 7 deg 0 vel 108 size 2 qual 3 tick 5429
+30841 ms  RV slab 0 kind 7 deg 0 vel 132 size 1 qual 6 tick 5429
+30881 ms  RV slab 3 kind 2 deg 7 vel 212 size 2 qual 3 tick 5434
+30881 ms  RV slab 0 kind 7 deg 0 vel 116 size 1 qual 6 tick 5436
+30881 ms  RV slab 0 kind 11 deg 2 vel 72 size 4 qual 3 tick 5436
+30921 ms  RV slab 1 kind 0 deg 4 vel 32 size 3 qual 3 tick 5445
+30961 ms  RV slab 2 kind 7 deg 2 vel 172 size 3 qual 5 tick 5448
+30961 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 5450
+30961 ms  RV slab 3 kind 2 deg 4 vel 212 size 4 qual 3 tick 5452
+31001 ms  RV slab 0 kind 7 deg 0 vel 84 size 1 qual 6 tick 5457
+31001 ms  RV slab 0 kind 11 deg 2 vel 52 size 4 qual 3 tick 5457
+31081 ms  RV slab 1 kind 3 deg 3 vel 64 size 5 qual 5 tick 5470
+31081 ms  RV slab 3 kind 9 deg 4 vel 208 size 5 qual 3 tick 5470
+31081 ms  RV slab 3 kind 7 deg 4 vel 208 size 5 qual 3 tick 5470
+31081 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 3 tick 5472
+31081 ms  RV slab 2 kind 3 deg 4 vel 60 size 3 qual 5 tick 5472
+31161 ms  RV slab 3 kind 14 deg 5 vel 120 size 1 qual 0 tick 5485
+31201 ms  RV slab 3 kind 12 deg 7 vel 212 size 1 qual 3 tick 5495
+31201 ms  RV slab 3 kind 7 deg 7 vel 212 size 1 qual 3 tick 5495
+31321 ms  RV slab 3 kind 2 deg 0 vel 176 size 4 qual 3 tick 5513
+31361 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 5521
+31361 ms  RV slab 2 kind 8 deg 0 vel 112 size 3 qual 4 tick 5521
+31361 ms  RV slab 0 kind 7 deg 0 vel 144 size 2 qual 3 tick 5524
+31361 ms  RV slab 0 kind 8 deg 4 vel 124 size 3 qual 4 tick 5524
+31361 ms  RV slab 3 kind 14 deg 5 vel 152 size 1 qual 0 tick 5524
+31401 ms  RV slab 1 kind 3 deg 0 vel 252 size 3 qual 4 tick 5526
+31401 ms  RV slab 0 kind 8 deg 4 vel 104 size 3 qual 4 tick 5531
+31401 ms  RV slab 0 kind 10 deg 0 vel 84 size 5 qual 2 tick 5531
+31401 ms  RV slab 3 kind 14 deg 10 vel 124 size 1 qual 0 tick 5531
+31481 ms  RV slab 0 kind 8 deg 4 vel 172 size 3 qual 4 tick 5546
+31521 ms  RV slab 0 kind 8 deg 4 vel 112 size 3 qual 4 tick 5548
+31521 ms  RV slab 0 kind 10 deg 0 vel 88 size 5 qual 2 tick 5548
+31521 ms  RV slab 3 kind 2 deg 5 vel 212 size 3 qual 4 tick 5548
+31561 ms  RV slab 0 kind 10 deg 0 vel 96 size 5 qual 2 tick 5554
+31561 ms  RV slab 0 kind 10 deg 3 vel 124 size 3 qual 4 tick 5554
+31561 ms  RV slab 0 kind 8 deg 6 vel 56 size 2 qual 4 tick 5557
+31561 ms  RV slab 0 kind 9 deg 4 vel 56 size 2 qual 2 tick 5557
+31561 ms  RV slab 3 kind 14 deg 10 vel 140 size 1 qual 0 tick 5559
+31601 ms  RV slab 0 kind 7 deg 0 vel 60 size 1 qual 6 tick 5564
+31601 ms  RV slab 0 kind 8 deg 6 vel 52 size 2 qual 4 tick 5564
+31641 ms  RV slab 0 kind 10 deg 0 vel 172 size 5 qual 2 tick 5568
+31641 ms  RV slab 3 kind 14 deg 2 vel 128 size 2 qual 0 tick 5570
+31681 ms  RV slab 1 kind 5 deg 7 vel 252 size 3 qual 4 tick 5575
+31681 ms  RV slab 3 kind 14 deg 4 vel 104 size 2 qual 0 tick 5577
+31681 ms  RV slab 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 5579
+31681 ms  RV slab 0 kind 10 deg 3 vel 60 size 3 qual 4 tick 5579
+31761 ms  RV slab 0 kind 10 deg 3 vel 172 size 3 qual 4 tick 5593
+31761 ms  RV slab 2 kind 3 deg 0 vel 216 size 3 qual 6 tick 5593
+31761 ms  RV slab 3 kind 2 deg 2 vel 180 size 2 qual 3 tick 5593
+31801 ms  RV slab 0 kind 10 deg 3 vel 104 size 3 qual 4 tick 5596
+31801 ms  RV slab 0 kind 7 deg 0 vel 120 size 2 qual 4 tick 5596
+31801 ms  RV slab 3 kind 8 deg 0 vel 148 size 3 qual 3 tick 5602
+31921 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 4 tick 5617
+31921 ms  RV slab 3 kind 13 deg 2 vel 140 size 5 qual 4 tick 5619
+31921 ms  RV slab 3 kind 7 deg 2 vel 140 size 5 qual 4 tick 5619
+31961 ms  RV slab 3 kind 14 deg 7 vel 48 size 0 qual 0 tick 5629
+32041 ms  RV slab 2 kind 7 deg 0 vel 104 size 3 qual 3 tick 5640
+32081 ms  RV slab 3 kind 12 deg 7 vel 208 size 1 qual 3 tick 5645
+32081 ms  RV slab 3 kind 7 deg 7 vel 208 size 1 qual 3 tick 5645
+32121 ms  RV slab 3 kind 2 deg 7 vel 196 size 2 qual 3 tick 5656
+32161 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 4 tick 5665
+32161 ms  RV slab 2 kind 3 deg 5 vel 56 size 3 qual 4 tick 5665
+32201 ms  RV slab 0 kind 7 deg 0 vel 88 size 1 qual 6 tick 5670
+32201 ms  RV slab 0 kind 11 deg 2 vel 52 size 4 qual 3 tick 5670
+32241 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 5674
+32321 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 5689
+32321 ms  RV slab 3 kind 14 deg 7 vel 152 size 1 qual 0 tick 5689
+32361 ms  RV slab 0 kind 7 deg 0 vel 100 size 1 qual 6 tick 5695
+32361 ms  RV slab 0 kind 8 deg 6 vel 84 size 2 qual 4 tick 5695
+32361 ms  RV slab 1 kind 3 deg 0 vel 52 size 3 qual 4 tick 5698
+32361 ms  RV slab 3 kind 12 deg 10 vel 212 size 2 qual 3 tick 5700
+32361 ms  RV slab 3 kind 7 deg 10 vel 212 size 2 qual 3 tick 5700
+32441 ms  RV slab 0 kind 11 deg 2 vel 32 size 4 qual 4 tick 5711
+32441 ms  RV slab 0 kind 7 deg 0 vel 52 size 1 qual 6 tick 5711
+32441 ms  RV slab 2 kind 8 deg 0 vel 180 size 3 qual 7 tick 5712
+32441 ms  RV slab 0 kind 8 deg 6 vel 172 size 2 qual 4 tick 5714
+32441 ms  RV slab 3 kind 14 deg 4 vel 88 size 2 qual 0 tick 5714
+32481 ms  RV slab 0 kind 8 deg 6 vel 120 size 2 qual 4 tick 5718
+32481 ms  RV slab 0 kind 9 deg 4 vel 120 size 2 qual 2 tick 5718
+32561 ms  RV slab 3 kind 14 deg 5 vel 144 size 1 qual 0 tick 5730
+32561 ms  RV slab 3 kind 14 deg 4 vel 96 size 2 qual 0 tick 5734
+32601 ms  RV slab 0 kind 9 deg 4 vel 172 size 2 qual 2 tick 5737
+32601 ms  RV slab 1 kind 0 deg 0 vel 128 size 3 qual 3 tick 5739
+32641 ms  RV slab 3 kind 8 deg 0 vel 104 size 3 qual 3 tick 5747
+32721 ms  RV slab 2 kind 7 deg 4 vel 96 size 3 qual 3 tick 5760
+32721 ms  RV slab 3 kind 2 deg 7 vel 212 size 2 qual 3 tick 5760
+32721 ms  RV slab 3 kind 14 deg 5 vel 84 size 1 qual 0 tick 5760
+32721 ms  RV slab 0 kind 10 deg 0 vel 172 size 6 qual 3 tick 5761
+32761 ms  RV slab 3 kind 14 deg 9 vel 152 size 0 qual 0 tick 5769
+32801 ms  RV slab 0 kind 8 deg 4 vel 60 size 3 qual 4 tick 5776
+32801 ms  RV slab 0 kind 10 deg 0 vel 48 size 5 qual 2 tick 5776
+32801 ms  RV slab 0 kind 7 deg 0 vel 44 size 2 qual 3 tick 5777
+32801 ms  RV slab 0 kind 8 deg 4 vel 40 size 3 qual 4 tick 5777
+32841 ms  RV slab 2 kind 3 deg 5 vel 60 size 3 qual 5 tick 5785
+32881 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 5786
+32921 ms  RV slab 3 kind 14 deg 4 vel 100 size 2 qual 0 tick 5797
+32961 ms  RV slab 3 kind 14 deg 5 vel 48 size 1 qual 0 tick 5804
+33001 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 5809
+33041 ms  RV slab 0 kind 7 deg 0 vel 104 size 2 qual 3 tick 5814
+33041 ms  RV slab 0 kind 7 deg 0 vel 124 size 1 qual 6 tick 5814
+33041 ms  RV slab 3 kind 14 deg 4 vel 68 size 2 qual 0 tick 5814
+33041 ms  RV slab 0 kind 8 deg 6 vel 60 size 2 qual 4 tick 5818
+33041 ms  RV slab 0 kind 9 deg 4 vel 60 size 2 qual 2 tick 5818
+33041 ms  RV slab 0 kind 7 deg 0 vel 108 size 1 qual 6 tick 5819
+33041 ms  RV slab 0 kind 11 deg 2 vel 68 size 4 qual 3 tick 5819
+33121 ms  RV slab 3 kind 2 deg 4 vel 212 size 4 qual 3 tick 5832
+33121 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 5834
+33121 ms  RV slab 2 kind 8 deg 3 vel 176 size 3 qual 6 tick 5834
+33121 ms  LP key 1: ROOTS slot 1 waits for the bar line
+33161 ms  RV slab 1 kind 0 deg 4 vel 32 size 3 qual 3 tick 5836
+33201 ms  RV slab 0 kind 7 deg 0 vel 76 size 1 qual 6 tick 5843
+33201 ms  RV slab 0 kind 11 deg 2 vel 48 size 4 qual 3 tick 5843
+33201 ms  RV slab 3 kind 14 deg 7 vel 132 size 0 qual 0 tick 5846
+33241 ms  RV slab 3 kind 14 deg 5 vel 140 size 1 qual 0 tick 5852
+33281 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 3 tick 5857
+33281 ms  RV slab 1 kind 3 deg 3 vel 64 size 5 qual 5 tick 5859
+33321 ms  RV slab 3 kind 2 deg 0 vel 212 size 4 qual 3 tick 5866
+33361 ms  RV slab 3 kind 14 deg 1 vel 128 size 3 qual 0 tick 5874
+33481 ms  RV slab 3 kind 13 deg 2 vel 132 size 5 qual 4 tick 5892
+33481 ms  RV slab 3 kind 7 deg 2 vel 132 size 5 qual 4 tick 5892
+33561 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 3 tick 5906
+33561 ms  RV slab 2 kind 3 deg 0 vel 144 size 3 qual 4 tick 5906
+33561 ms  RV slab 0 kind 7 deg 0 vel 140 size 2 qual 3 tick 5908
+33561 ms  RV slab 0 kind 8 deg 4 vel 120 size 3 qual 4 tick 5908
+33561 ms  RV slab 1 kind 3 deg 0 vel 252 size 3 qual 4 tick 5910
+33561 ms  RV slab 3 kind 12 deg 7 vel 212 size 1 qual 3 tick 5910
+33561 ms  RV slab 3 kind 7 deg 7 vel 212 size 1 qual 3 tick 5910
+33601 ms  RV slab 0 kind 8 deg 4 vel 96 size 3 qual 4 tick 5913
+33601 ms  RV slab 0 kind 10 deg 0 vel 76 size 5 qual 2 tick 5913
+33641 ms  RV slab 3 kind 14 deg 4 vel 152 size 2 qual 0 tick 5926
+33681 ms  RV slab 0 kind 8 deg 4 vel 172 size 3 qual 4 tick 5929
+33721 ms  RV slab 3 kind 14 deg 5 vel 112 size 1 qual 0 tick 5934
+33721 ms  RV slab 0 kind 8 deg 4 vel 76 size 3 qual 4 tick 5937
+33721 ms  RV slab 0 kind 10 deg 0 vel 60 size 5 qual 2 tick 5937
+33721 ms  RV slab 0 kind 8 deg 6 vel 72 size 2 qual 4 tick 5937
+33721 ms  RV slab 0 kind 9 deg 4 vel 72 size 2 qual 2 tick 5937
+33761 ms  RV slab 0 kind 7 deg 0 vel 64 size 1 qual 6 tick 5943
+33761 ms  RV slab 0 kind 8 deg 6 vel 56 size 2 qual 4 tick 5943
+33761 ms  RV slab 3 kind 2 deg 2 vel 196 size 2 qual 3 tick 5946
+33801 ms  RV slab 0 kind 10 deg 0 vel 52 size 5 qual 2 tick 5948
+33801 ms  RV slab 0 kind 10 deg 3 vel 68 size 3 qual 4 tick 5948
+33801 ms  RV slab 0 kind 10 deg 0 vel 172 size 5 qual 2 tick 5953
+33801 ms  RV slab 2 kind 7 deg 0 vel 100 size 3 qual 3 tick 5953
+33841 ms  RV slab 3 kind 14 deg 10 vel 104 size 1 qual 0 tick 5957
+33881 ms  RV slab 1 kind 0 deg 4 vel 128 size 3 qual 3 tick 5966
+33881 ms  RV slab 3 kind 2 deg 5 vel 212 size 3 qual 4 tick 5966
+33961 ms  RV slab 0 kind 7 deg 0 vel 56 size 1 qual 6 tick 5977
+33961 ms  RV slab 0 kind 11 deg 2 vel 32 size 4 qual 3 tick 5977
+33961 ms  RV slab 0 kind 10 deg 3 vel 172 size 3 qual 4 tick 5977
+33961 ms  RV slab 2 kind 4 deg 7 vel 128 size 3 qual 7 tick 5977 held
+33961 ms  RV slab 3 kind 2 deg 7 vel 212 size 2 qual 3 tick 5982
+34001 ms  RV slab 0 kind 10 deg 3 vel 72 size 3 qual 4 tick 5985
+34001 ms  RV slab 0 kind 7 deg 0 vel 84 size 2 qual 4 tick 5985
+34081 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 5999
+34081 ms  RV slab 0 kind 7 deg 0 vel 172 size 2 qual 4 tick 6000
+34121 ms  RV slab 1 kind 3 deg 0 vel 180 size 3 qual 4 tick 6008
+34161 ms  RV slab 3 kind 14 deg 5 vel 152 size 1 qual 0 tick 6015
+34201 ms  RV slab 3 kind 14 deg 10 vel 124 size 1 qual 0 tick 6020
+34241 ms  RV slab 3 kind 8 deg 0 vel 152 size 3 qual 3 tick 6029
+34321 ms  RV slab 3 kind 12 deg 10 vel 212 size 2 qual 3 tick 6043
+34321 ms  RV slab 3 kind 7 deg 10 vel 212 size 2 qual 3 tick 6043
+34361 ms  RV slab 1 kind 1 deg 4 vel 252 size 2 qual 3 tick 6047
+34361 ms  RV slab 0 kind 11 deg 2 vel 172 size 4 qual 4 tick 6049
+34401 ms  RV slab 3 kind 14 deg 4 vel 52 size 2 qual 0 tick 6058
+34441 ms  RV slab 0 kind 7 deg 0 vel 144 size 1 qual 6 tick 6063
+34441 ms  RV slab 0 kind 11 deg 2 vel 92 size 4 qual 3 tick 6063
+34441 ms  RV slab 3 kind 14 deg 4 vel 124 size 2 qual 0 tick 6067
+34481 ms  RV slab 0 kind 7 deg 0 vel 68 size 1 qual 6 tick 6069
+34481 ms  RV slab 0 kind 8 deg 6 vel 56 size 2 qual 4 tick 6069
+34481 ms  RV slab 0 kind 7 deg 0 vel 172 size 1 qual 6 tick 6073
+34521 ms  RV slab 3 kind 12 deg 7 vel 208 size 1 qual 3 tick 6080
+34521 ms  RV slab 3 kind 7 deg 7 vel 208 size 1 qual 3 tick 6080
+34601 ms  RV slab 1 kind 0 deg 0 vel 100 size 3 qual 3 tick 6089
+34601 ms  RV slab 3 kind 14 deg 5 vel 148 size 1 qual 0 tick 6089
+34641 ms  RV slab 0 kind 8 deg 6 vel 172 size 2 qual 4 tick 6098
+34641 ms  RV slab 2 kind 8 deg 5 vel 72 size 3 qual 6 tick 6098
+34641 ms  RV slab 3 kind 8 deg 0 vel 96 size 3 qual 3 tick 6098
+34641 ms  RV slab 0 kind 8 deg 6 vel 124 size 2 qual 4 tick 6101
+34641 ms  RV slab 0 kind 9 deg 4 vel 124 size 2 qual 2 tick 6101
+34721 ms  RV slab 3 kind 9 deg 1 vel 140 size 6 qual 4 tick 6114
+34721 ms  RV slab 3 kind 7 deg 1 vel 140 size 6 qual 4 tick 6114
+34761 ms  RV slab 1 kind 0 deg 0 vel 36 size 3 qual 3 tick 6118
+34761 ms  RV slab 0 kind 9 deg 4 vel 172 size 2 qual 2 tick 6121
+34801 ms  RV slab 3 kind 14 deg 4 vel 60 size 2 qual 0 tick 6125
+34841 ms  RV slab 3 kind 14 deg 4 vel 152 size 2 qual 0 tick 6136
+34921 ms  LP state: ROOTS live at tick 6144 (bar line 16), world steps 1524
+34921 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 6145
+34921 ms  RV slab 3 kind 2 deg 2 vel 176 size 2 qual 3 tick 6149
+34921 ms  RV live 0 kind 10 deg 0 vel 71 size 5 qual 2 tick 6150
+34921 ms  RV live 0 kind 10 deg 3 vel 92 size 3 qual 4 tick 6150
+34961 ms  RV slab 3 kind 14 deg 4 vel 124 size 2 qual 0 tick 6158
+34961 ms  RV live 0 kind 8 deg 4 vel 88 size 3 qual 4 tick 6158
+34961 ms  RV live 0 kind 10 deg 0 vel 69 size 5 qual 2 tick 6158
+35001 ms  RV live 0 kind 10 deg 0 vel 40 size 5 qual 2 tick 6163
+35001 ms  RV live 0 kind 10 deg 3 vel 51 size 3 qual 4 tick 6163
+35001 ms  RV live 0 kind 7 deg 0 vel 88 size 1 qual 6 tick 6163
+35001 ms  RV live 0 kind 8 deg 6 vel 73 size 2 qual 4 tick 6163
+35041 ms  RV slab 2 kind 3 deg 0 vel 152 size 3 qual 4 tick 6170
+35081 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 6175
+35121 ms  RV slab 3 kind 14 deg 7 vel 108 size 1 qual 0 tick 6184
+35161 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 6192
+35161 ms  RV live 0 kind 8 deg 6 vel 69 size 2 qual 4 tick 6193
+35161 ms  RV live 0 kind 9 deg 4 vel 69 size 2 qual 2 tick 6193
+35241 ms  RV live 0 kind 7 deg 0 vel 112 size 2 qual 3 tick 6201
+35241 ms  RV live 0 kind 7 deg 0 vel 135 size 1 qual 6 tick 6201
+35241 ms  RV slab 3 kind 2 deg 7 vel 212 size 2 qual 3 tick 6203
+35281 ms  RV slab 1 kind 0 deg 4 vel 32 size 3 qual 3 tick 6214
+35321 ms  RV slab 2 kind 7 deg 2 vel 172 size 3 qual 5 tick 6216
+35321 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 6216
+35321 ms  RV live 0 kind 7 deg 0 vel 166 size 1 qual 6 tick 6217
+35321 ms  RV live 0 kind 11 deg 2 vel 103 size 4 qual 3 tick 6217
+35321 ms  RV slab 3 kind 2 deg 4 vel 212 size 4 qual 3 tick 6221
+35401 ms  RV live 0 kind 11 deg 2 vel 63 size 4 qual 4 tick 6235
+35401 ms  RV live 0 kind 7 deg 0 vel 102 size 1 qual 6 tick 6235
+35441 ms  RV slab 1 kind 3 deg 3 vel 64 size 5 qual 5 tick 6237
+35441 ms  RV slab 3 kind 9 deg 4 vel 208 size 5 qual 3 tick 6237
+35441 ms  RV slab 3 kind 7 deg 4 vel 208 size 5 qual 3 tick 6237
+35441 ms  RV slab 2 kind 3 deg 4 vel 60 size 3 qual 5 tick 6241
+35441 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 6241
+35521 ms  RV slab 3 kind 14 deg 5 vel 120 size 1 qual 0 tick 6253
+35561 ms  RV slab 3 kind 12 deg 7 vel 212 size 1 qual 3 tick 6263
+35561 ms  RV slab 3 kind 7 deg 7 vel 212 size 1 qual 3 tick 6263
+35641 ms  RV live 0 kind 7 deg 0 vel 71 size 2 qual 3 tick 6272
+35641 ms  RV live 0 kind 8 deg 4 vel 60 size 3 qual 4 tick 6272
+35681 ms  RV slab 3 kind 2 deg 0 vel 176 size 4 qual 3 tick 6281
+35721 ms  RV slab 2 kind 8 deg 0 vel 112 size 3 qual 4 tick 6288
+35721 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 6288
+35721 ms  RV live 0 kind 7 deg 0 vel 98 size 2 qual 3 tick 6291
+35721 ms  RV live 0 kind 8 deg 4 vel 84 size 3 qual 4 tick 6291
+35761 ms  RV slab 1 kind 3 deg 0 vel 252 size 3 qual 4 tick 6293
+35761 ms  RV slab 3 kind 14 deg 5 vel 152 size 1 qual 0 tick 6293
+35761 ms  RV slab 3 kind 14 deg 10 vel 124 size 1 qual 0 tick 6299
+35801 ms  RV live 0 kind 8 deg 4 vel 87 size 3 qual 4 tick 6302
+35801 ms  RV live 0 kind 10 deg 0 vel 68 size 5 qual 2 tick 6302
+35841 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 6313
+35881 ms  RV slab 3 kind 2 deg 5 vel 212 size 3 qual 4 tick 6316
+35881 ms  RV live 0 kind 8 deg 4 vel 112 size 3 qual 4 tick 6316
+35881 ms  RV live 0 kind 10 deg 0 vel 87 size 5 qual 2 tick 6316
+35921 ms  RV live 0 kind 10 deg 0 vel 67 size 5 qual 2 tick 6324
+35921 ms  RV live 0 kind 10 deg 3 vel 86 size 3 qual 4 tick 6324
+35921 ms  RV live 0 kind 8 deg 6 vel 62 size 2 qual 4 tick 6326
+35921 ms  RV live 0 kind 9 deg 4 vel 62 size 2 qual 2 tick 6326
+35961 ms  RV slab 3 kind 14 deg 10 vel 140 size 1 qual 0 tick 6328
+36001 ms  RV slab 3 kind 14 deg 2 vel 128 size 2 qual 0 tick 6337
+36001 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 6337
+36041 ms  RV slab 1 kind 5 deg 7 vel 252 size 3 qual 4 tick 6344
+36041 ms  RV live 0 kind 10 deg 0 vel 54 size 5 qual 2 tick 6344
+36041 ms  RV live 0 kind 10 deg 3 vel 69 size 3 qual 4 tick 6344
+36041 ms  RV slab 3 kind 14 deg 4 vel 104 size 2 qual 0 tick 6346
+36041 ms  RV live 0 kind 7 deg 0 vel 43 size 1 qual 6 tick 6346
+36041 ms  RV live 0 kind 8 deg 6 vel 36 size 2 qual 4 tick 6346
+36121 ms  RV slab 2 kind 3 deg 0 vel 216 size 3 qual 6 tick 6360
+36121 ms  RV slab 3 kind 2 deg 2 vel 180 size 2 qual 3 tick 6360
+36121 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 6360
+36201 ms  RV slab 3 kind 8 deg 0 vel 148 size 3 qual 3 tick 6371
+36241 ms  RV live 0 kind 10 deg 3 vel 60 size 3 qual 4 tick 6378
+36241 ms  RV live 0 kind 7 deg 0 vel 71 size 2 qual 4 tick 6378
+36281 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 6384
+36281 ms  RV slab 3 kind 13 deg 2 vel 140 size 5 qual 4 tick 6386
+36281 ms  RV slab 3 kind 7 deg 2 vel 140 size 5 qual 4 tick 6386
+36321 ms  RV slab 3 kind 14 deg 7 vel 48 size 0 qual 0 tick 6397
+36401 ms  RV slab 2 kind 7 deg 0 vel 104 size 3 qual 3 tick 6409
+36441 ms  RV slab 3 kind 12 deg 7 vel 208 size 1 qual 3 tick 6413
+36441 ms  RV slab 3 kind 7 deg 7 vel 208 size 1 qual 3 tick 6413
+36481 ms  RV slab 3 kind 2 deg 7 vel 196 size 2 qual 3 tick 6423
+36521 ms  RV slab 2 kind 3 deg 5 vel 56 size 3 qual 4 tick 6432
+36521 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 6432
+36601 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 6441
+36641 ms  RV live 0 kind 7 deg 0 vel 54 size 1 qual 6 tick 6449
+36641 ms  RV live 0 kind 11 deg 2 vel 33 size 4 qual 3 tick 6449
+36681 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 6456
+36681 ms  RV slab 3 kind 14 deg 7 vel 152 size 1 qual 0 tick 6458
+36721 ms  RV slab 1 kind 3 deg 0 vel 52 size 3 qual 4 tick 6467
+36721 ms  RV live 0 kind 7 deg 0 vel 99 size 1 qual 6 tick 6467
+36721 ms  RV live 0 kind 8 deg 6 vel 82 size 2 qual 4 tick 6467
+36761 ms  RV slab 3 kind 12 deg 10 vel 212 size 2 qual 3 tick 6469
+36761 ms  RV slab 3 kind 7 deg 10 vel 212 size 2 qual 3 tick 6469
+36801 ms  RV slab 2 kind 8 deg 0 vel 180 size 3 qual 7 tick 6480
+36801 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 6480
+36801 ms  RV live 0 kind 8 deg 6 vel 122 size 2 qual 4 tick 6481
+36801 ms  RV live 0 kind 9 deg 4 vel 122 size 2 qual 2 tick 6481
+36841 ms  RV slab 3 kind 14 deg 4 vel 88 size 2 qual 0 tick 6483
+36921 ms  RV slab 3 kind 14 deg 5 vel 144 size 1 qual 0 tick 6498
+36921 ms  RV slab 3 kind 14 deg 4 vel 96 size 2 qual 0 tick 6501
+36961 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 6505
+36961 ms  RV slab 1 kind 0 deg 0 vel 128 size 3 qual 3 tick 6507
+37001 ms  RV slab 3 kind 8 deg 0 vel 104 size 3 qual 3 tick 6515
+37041 ms  RV live 0 kind 7 deg 0 vel 72 size 2 qual 3 tick 6522
+37041 ms  RV live 0 kind 8 deg 4 vel 61 size 3 qual 4 tick 6522
+37081 ms  RV live 0 kind 8 deg 4 vel 97 size 3 qual 4 tick 6527
+37081 ms  RV live 0 kind 10 deg 0 vel 76 size 5 qual 2 tick 6527
+37081 ms  RV slab 2 kind 7 deg 4 vel 96 size 3 qual 3 tick 6529
+37081 ms  RV slab 3 kind 2 deg 7 vel 212 size 2 qual 3 tick 6529
+37081 ms  RV slab 3 kind 14 deg 5 vel 84 size 1 qual 0 tick 6529
+37081 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 6529
+37121 ms  RV slab 3 kind 14 deg 9 vel 152 size 0 qual 0 tick 6538
+37121 ms  LP key 5: THE GEODE slot 1 waits for the bar line
+37161 ms  RV live 0 kind 10 deg 0 vel 40 size 5 qual 2 tick 6545
+37161 ms  RV live 0 kind 10 deg 3 vel 51 size 3 qual 4 tick 6545
+37201 ms  RV slab 2 kind 3 deg 5 vel 60 size 3 qual 5 tick 6552
+37241 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 6554
+37281 ms  RV slab 3 kind 14 deg 4 vel 100 size 2 qual 0 tick 6566
+37321 ms  RV slab 3 kind 14 deg 5 vel 48 size 1 qual 0 tick 6572
+37361 ms  RV live 0 kind 8 deg 6 vel 71 size 2 qual 4 tick 6575
+37361 ms  RV live 0 kind 9 deg 4 vel 71 size 2 qual 2 tick 6575
+37361 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 6577
+37361 ms  RV slab 3 kind 14 deg 4 vel 68 size 2 qual 0 tick 6581
+37441 ms  RV live 0 kind 7 deg 0 vel 88 size 2 qual 3 tick 6589
+37441 ms  RV live 0 kind 7 deg 0 vel 105 size 1 qual 6 tick 6589
+37481 ms  RV slab 3 kind 2 deg 4 vel 212 size 4 qual 3 tick 6599
+37481 ms  RV live 0 kind 7 deg 0 vel 92 size 1 qual 6 tick 6599
+37481 ms  RV live 0 kind 11 deg 2 vel 57 size 4 qual 3 tick 6599
+37481 ms  RV slab 2 kind 8 deg 3 vel 176 size 3 qual 6 tick 6601
+37481 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 6601
+37521 ms  RV slab 1 kind 0 deg 4 vel 32 size 3 qual 3 tick 6605
+37561 ms  RV slab 3 kind 14 deg 7 vel 132 size 0 qual 0 tick 6614
+37601 ms  RV slab 3 kind 14 deg 5 vel 140 size 1 qual 0 tick 6619
+37641 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 6624
+37641 ms  RV slab 1 kind 3 deg 3 vel 64 size 5 qual 5 tick 6628
+37681 ms  RV slab 3 kind 2 deg 0 vel 212 size 4 qual 3 tick 6633
+37721 ms  RV slab 3 kind 14 deg 1 vel 128 size 3 qual 0 tick 6642
+37841 ms  RV slab 3 kind 13 deg 2 vel 132 size 5 qual 4 tick 6661
+37841 ms  RV slab 3 kind 7 deg 2 vel 132 size 5 qual 4 tick 6661
+37881 ms  RV live 0 kind 7 deg 0 vel 56 size 2 qual 3 tick 6666
+37881 ms  RV live 0 kind 8 deg 4 vel 48 size 3 qual 4 tick 6666
+37921 ms  RV slab 2 kind 3 deg 0 vel 144 size 3 qual 4 tick 6673
+37921 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 6673
+37921 ms  RV slab 1 kind 3 deg 0 vel 252 size 3 qual 4 tick 6677
+37921 ms  RV slab 3 kind 12 deg 7 vel 212 size 1 qual 3 tick 6677
+37921 ms  RV slab 3 kind 7 deg 7 vel 212 size 1 qual 3 tick 6677
+37961 ms  RV live 0 kind 8 deg 4 vel 93 size 3 qual 4 tick 6684
+37961 ms  RV live 0 kind 10 deg 0 vel 72 size 5 qual 2 tick 6684
+38001 ms  RV slab 3 kind 14 deg 4 vel 152 size 2 qual 0 tick 6693
+38041 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 6697
+38041 ms  RV live 0 kind 8 deg 4 vel 110 size 3 qual 4 tick 6700
+38041 ms  RV live 0 kind 10 deg 0 vel 85 size 5 qual 2 tick 6700
+38081 ms  RV slab 3 kind 14 deg 5 vel 112 size 1 qual 0 tick 6702
+38081 ms  RV live 0 kind 8 deg 6 vel 72 size 2 qual 4 tick 6707
+38081 ms  RV live 0 kind 9 deg 4 vel 72 size 2 qual 2 tick 6707
+38121 ms  RV live 0 kind 10 deg 0 vel 54 size 5 qual 2 tick 6710
+38121 ms  RV live 0 kind 10 deg 3 vel 69 size 3 qual 4 tick 6710
+38121 ms  RV slab 3 kind 2 deg 2 vel 196 size 2 qual 3 tick 6713
+38161 ms  RV slab 2 kind 7 deg 0 vel 100 size 3 qual 3 tick 6721
+38161 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 6721
+38201 ms  RV slab 3 kind 14 deg 10 vel 104 size 1 qual 0 tick 6724
+38201 ms  RV live 0 kind 10 deg 0 vel 83 size 5 qual 2 tick 6724
+38201 ms  RV live 0 kind 10 deg 3 vel 106 size 3 qual 4 tick 6724
+38241 ms  RV slab 1 kind 0 deg 4 vel 128 size 3 qual 3 tick 6733
+38241 ms  RV slab 3 kind 2 deg 5 vel 212 size 3 qual 4 tick 6733
+38321 ms  RV slab 2 kind 4 deg 7 vel 128 size 3 qual 7 tick 6744 held
+38321 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 6744
+38321 ms  RV slab 3 kind 2 deg 7 vel 212 size 2 qual 3 tick 6749
+38401 ms  RV live 0 kind 10 deg 3 vel 60 size 3 qual 4 tick 6758
+38401 ms  RV live 0 kind 7 deg 0 vel 71 size 2 qual 4 tick 6758
+38441 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 6767
+38441 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 6769
+38481 ms  RV slab 1 kind 3 deg 0 vel 180 size 3 qual 4 tick 6775
+38521 ms  RV slab 3 kind 14 deg 5 vel 152 size 1 qual 0 tick 6782
+38561 ms  RV slab 3 kind 14 deg 10 vel 124 size 1 qual 0 tick 6787
+38601 ms  RV slab 3 kind 8 deg 0 vel 152 size 3 qual 3 tick 6796
+38681 ms  RV slab 3 kind 12 deg 10 vel 212 size 2 qual 3 tick 6811
+38681 ms  RV slab 3 kind 7 deg 10 vel 212 size 2 qual 3 tick 6811
+38721 ms  RV slab 1 kind 1 deg 4 vel 252 size 2 qual 3 tick 6816
+38721 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 6816
+38761 ms  RV slab 3 kind 14 deg 4 vel 52 size 2 qual 0 tick 6825
+38801 ms  RV live 0 kind 7 deg 0 vel 88 size 1 qual 6 tick 6829
+38801 ms  RV live 0 kind 11 deg 2 vel 55 size 4 qual 3 tick 6829
+38801 ms  RV slab 3 kind 14 deg 4 vel 124 size 2 qual 0 tick 6834
+38841 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 6840
+38881 ms  RV slab 3 kind 12 deg 7 vel 208 size 1 qual 3 tick 6847
+38881 ms  RV slab 3 kind 7 deg 7 vel 208 size 1 qual 3 tick 6847
+38961 ms  RV slab 1 kind 0 deg 0 vel 100 size 3 qual 3 tick 6856
+38961 ms  RV slab 3 kind 14 deg 5 vel 148 size 1 qual 0 tick 6858
+38961 ms  RV live 0 kind 7 deg 0 vel 90 size 1 qual 6 tick 6858
+38961 ms  RV live 0 kind 8 deg 6 vel 75 size 2 qual 4 tick 6858
+39001 ms  RV slab 2 kind 8 deg 5 vel 72 size 3 qual 6 tick 6865
+39001 ms  RV slab 3 kind 8 deg 0 vel 96 size 3 qual 3 tick 6865
+39001 ms  RV live 0 kind 8 deg 6 vel 46 size 2 qual 4 tick 6865
+39001 ms  RV live 0 kind 9 deg 4 vel 46 size 2 qual 2 tick 6865
+39001 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 6865
+39081 ms  RV slab 3 kind 9 deg 1 vel 140 size 6 qual 4 tick 6883
+39081 ms  RV slab 3 kind 7 deg 1 vel 140 size 6 qual 4 tick 6883
+39121 ms  RV slab 1 kind 0 deg 0 vel 36 size 3 qual 3 tick 6885
+39121 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 6888
+39161 ms  RV slab 3 kind 14 deg 4 vel 60 size 2 qual 0 tick 6892
+39201 ms  RV slab 3 kind 14 deg 4 vel 152 size 2 qual 0 tick 6903
+39241 ms  RV live 0 kind 10 deg 0 vel 74 size 5 qual 2 tick 6911
+39241 ms  RV live 0 kind 10 deg 3 vel 95 size 3 qual 4 tick 6911
+39281 ms  LP state: THE GEODE live at tick 6912 (bar line 18), world steps 1960
+39281 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 6912
+39281 ms  RV slab 3 kind 2 deg 2 vel 176 size 2 qual 3 tick 6918
+39281 ms  RV live 1 kind 3 deg 3 vel 73 size 5 qual 5 tick 6918
+39361 ms  RV slab 3 kind 14 deg 4 vel 124 size 2 qual 0 tick 6927
+39401 ms  RV slab 2 kind 3 deg 0 vel 152 size 3 qual 4 tick 6937
+39441 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 6943
+39481 ms  RV slab 3 kind 14 deg 7 vel 108 size 1 qual 0 tick 6952
+39521 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 6961
+39561 ms  RV live 0 kind 8 deg 6 vel 62 size 2 qual 4 tick 6962
+39561 ms  RV live 0 kind 9 deg 4 vel 62 size 2 qual 2 tick 6962
+39601 ms  RV live 0 kind 7 deg 0 vel 98 size 2 qual 3 tick 6969
+39601 ms  RV live 0 kind 7 deg 0 vel 117 size 1 qual 6 tick 6969
+39601 ms  RV slab 3 kind 2 deg 7 vel 212 size 2 qual 3 tick 6970
+39681 ms  RV slab 2 kind 7 deg 2 vel 172 size 3 qual 5 tick 6985
+39681 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 6985
+39681 ms  RV live 0 kind 7 deg 0 vel 120 size 1 qual 6 tick 6986
+39681 ms  RV live 0 kind 11 deg 2 vel 75 size 4 qual 3 tick 6986
+39681 ms  RV slab 3 kind 2 deg 4 vel 212 size 4 qual 3 tick 6988
+39761 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 6997
+39801 ms  RV slab 3 kind 9 deg 4 vel 208 size 5 qual 3 tick 7006
+39801 ms  RV slab 3 kind 7 deg 4 vel 208 size 5 qual 3 tick 7006
+39801 ms  RV slab 2 kind 3 deg 4 vel 60 size 3 qual 5 tick 7008
+39801 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 7008
+39841 ms  RV live 1 kind 3 deg 3 vel 103 size 5 qual 5 tick 7017
+39881 ms  RV slab 3 kind 14 deg 5 vel 120 size 1 qual 0 tick 7022
+39921 ms  RV slab 3 kind 12 deg 7 vel 212 size 1 qual 3 tick 7031
+39921 ms  RV slab 3 kind 7 deg 7 vel 212 size 1 qual 3 tick 7031
+40041 ms  RV live 0 kind 7 deg 0 vel 60 size 2 qual 3 tick 7046
+40041 ms  RV live 0 kind 8 deg 4 vel 51 size 3 qual 4 tick 7046
+40041 ms  RV slab 3 kind 2 deg 0 vel 176 size 4 qual 3 tick 7050
+40041 ms  RV live 1 kind 5 deg 7 vel 255 size 3 qual 4 tick 7050
+40081 ms  RV slab 2 kind 8 deg 0 vel 112 size 3 qual 4 tick 7057
+40081 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 7057
+40121 ms  RV slab 3 kind 14 deg 5 vel 152 size 1 qual 0 tick 7061
+40121 ms  RV live 0 kind 7 deg 0 vel 100 size 2 qual 3 tick 7061
+40121 ms  RV live 0 kind 8 deg 4 vel 85 size 3 qual 4 tick 7061
+40121 ms  RV slab 3 kind 14 deg 10 vel 124 size 1 qual 0 tick 7066
+40201 ms  RV live 0 kind 8 deg 4 vel 77 size 3 qual 4 tick 7078
+40201 ms  RV live 0 kind 10 deg 0 vel 60 size 5 qual 2 tick 7078
+40201 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 7080
+40241 ms  RV slab 3 kind 2 deg 5 vel 212 size 3 qual 4 tick 7084
+40321 ms  RV slab 3 kind 14 deg 10 vel 140 size 1 qual 0 tick 7095
+40321 ms  RV live 0 kind 8 deg 6 vel 46 size 2 qual 4 tick 7095
+40321 ms  RV live 0 kind 9 deg 4 vel 46 size 2 qual 2 tick 7095
+40321 ms  RV live 0 kind 7 deg 0 vel 66 size 1 qual 6 tick 7099
+40321 ms  RV live 0 kind 8 deg 6 vel 55 size 2 qual 4 tick 7099
+40321 ms  RV live 0 kind 10 deg 0 vel 56 size 5 qual 2 tick 7101
+40321 ms  RV live 0 kind 10 deg 3 vel 73 size 3 qual 4 tick 7101
+40361 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 7104
+40361 ms  RV slab 3 kind 14 deg 2 vel 128 size 2 qual 0 tick 7106
+40401 ms  RV slab 3 kind 14 deg 4 vel 104 size 2 qual 0 tick 7113
+40481 ms  RV slab 2 kind 3 deg 0 vel 216 size 3 qual 6 tick 7129
+40481 ms  RV slab 3 kind 2 deg 2 vel 180 size 2 qual 3 tick 7129
+40481 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 7129
+40561 ms  RV slab 3 kind 8 deg 0 vel 148 size 3 qual 3 tick 7138
+40561 ms  RV live 0 kind 10 deg 3 vel 72 size 3 qual 4 tick 7142
+40561 ms  RV live 0 kind 7 deg 0 vel 84 size 2 qual 4 tick 7142
+40641 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 7153
+40641 ms  RV slab 3 kind 13 deg 2 vel 140 size 5 qual 4 tick 7154
+40641 ms  RV slab 3 kind 7 deg 2 vel 140 size 5 qual 4 tick 7154
+40721 ms  RV slab 3 kind 14 deg 7 vel 48 size 0 qual 0 tick 7166
+40761 ms  RV slab 2 kind 7 deg 0 vel 104 size 3 qual 3 tick 7176
+40801 ms  RV slab 3 kind 12 deg 7 vel 208 size 1 qual 3 tick 7182
+40801 ms  RV slab 3 kind 7 deg 7 vel 208 size 1 qual 3 tick 7182
+40841 ms  RV slab 3 kind 2 deg 7 vel 196 size 2 qual 3 tick 7191
+40881 ms  RV slab 2 kind 3 deg 5 vel 56 size 3 qual 4 tick 7200
+40881 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 7200
+40921 ms  RV live 0 kind 7 deg 0 vel 70 size 1 qual 6 tick 7205
+40921 ms  RV live 0 kind 11 deg 2 vel 43 size 4 qual 3 tick 7205
+40961 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 7209
+41041 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 7224
+41041 ms  RV slab 3 kind 14 deg 7 vel 152 size 1 qual 0 tick 7226
+41081 ms  RV live 1 kind 3 deg 0 vel 50 size 3 qual 4 tick 7229
+41121 ms  RV slab 3 kind 12 deg 10 vel 212 size 2 qual 3 tick 7236
+41121 ms  RV slab 3 kind 7 deg 10 vel 212 size 2 qual 3 tick 7236
+41161 ms  RV live 0 kind 7 deg 0 vel 92 size 1 qual 6 tick 7243
+41161 ms  RV live 0 kind 8 deg 6 vel 77 size 2 qual 4 tick 7243
+41161 ms  RV slab 2 kind 8 deg 0 vel 180 size 3 qual 7 tick 7249
+41161 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 7249
+41201 ms  RV slab 3 kind 14 deg 4 vel 88 size 2 qual 0 tick 7251
+41201 ms  RV live 0 kind 8 deg 6 vel 112 size 2 qual 4 tick 7254
+41201 ms  RV live 0 kind 9 deg 4 vel 112 size 2 qual 2 tick 7254
+41281 ms  RV slab 3 kind 14 deg 5 vel 144 size 1 qual 0 tick 7265
+41281 ms  RV slab 3 kind 14 deg 4 vel 96 size 2 qual 0 tick 7270
+41321 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 7272
+41321 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 7274
+41361 ms  RV slab 3 kind 8 deg 0 vel 104 size 3 qual 3 tick 7283
+41441 ms  RV slab 2 kind 7 deg 4 vel 96 size 3 qual 3 tick 7296
+41441 ms  RV slab 3 kind 2 deg 7 vel 212 size 2 qual 3 tick 7296
+41441 ms  RV slab 3 kind 14 deg 5 vel 84 size 1 qual 0 tick 7296
+41441 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 7296
+41481 ms  RV live 1 kind 3 deg 3 vel 86 size 5 qual 5 tick 7303
+41481 ms  RV slab 3 kind 14 deg 9 vel 152 size 0 qual 0 tick 7305
+41521 ms  RV live 0 kind 10 deg 0 vel 47 size 5 qual 2 tick 7312
+41521 ms  RV live 0 kind 10 deg 3 vel 60 size 3 qual 4 tick 7312
+41601 ms  RV slab 2 kind 3 deg 5 vel 60 size 3 qual 5 tick 7321
+41601 ms  RV live 0 kind 8 deg 4 vel 68 size 3 qual 4 tick 7321
+41601 ms  RV live 0 kind 10 deg 0 vel 53 size 5 qual 2 tick 7321
+41601 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 7323
+41601 ms  LP key 9: MUSHROOM RACK slot 1 waits for the bar line
+41641 ms  RV slab 3 kind 14 deg 4 vel 100 size 2 qual 0 tick 7334
+41681 ms  RV slab 3 kind 14 deg 5 vel 48 size 1 qual 0 tick 7341
+41721 ms  RV live 0 kind 8 deg 6 vel 58 size 2 qual 4 tick 7344
+41721 ms  RV live 0 kind 9 deg 4 vel 58 size 2 qual 2 tick 7344
+41721 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 7344
+41761 ms  RV slab 3 kind 14 deg 4 vel 68 size 2 qual 0 tick 7349
+41761 ms  RV live 0 kind 7 deg 0 vel 104 size 2 qual 3 tick 7350
+41761 ms  RV live 0 kind 7 deg 0 vel 125 size 1 qual 6 tick 7350
+41801 ms  RV live 0 kind 7 deg 0 vel 88 size 1 qual 6 tick 7358
+41801 ms  RV live 0 kind 11 deg 2 vel 55 size 4 qual 3 tick 7358
+41841 ms  RV slab 3 kind 2 deg 4 vel 212 size 4 qual 3 tick 7367
+41841 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 7368
+41881 ms  RV slab 2 kind 8 deg 3 vel 176 size 3 qual 6 tick 7370
+41881 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 7372
+41881 ms  RV live 0 kind 7 deg 0 vel 83 size 1 qual 6 tick 7375
+41881 ms  RV live 0 kind 11 deg 2 vel 52 size 4 qual 3 tick 7375
+41921 ms  RV slab 3 kind 14 deg 7 vel 132 size 0 qual 0 tick 7383
+41961 ms  RV slab 3 kind 14 deg 5 vel 140 size 1 qual 0 tick 7388
+42001 ms  RV live 0 kind 11 deg 2 vel 57 size 4 qual 4 tick 7392
+42001 ms  RV live 0 kind 7 deg 0 vel 92 size 1 qual 6 tick 7392
+42001 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 7392
+42001 ms  RV live 1 kind 3 deg 3 vel 110 size 5 qual 5 tick 7397
+42041 ms  RV slab 3 kind 2 deg 0 vel 212 size 4 qual 3 tick 7401
+42081 ms  RV slab 3 kind 14 deg 1 vel 128 size 3 qual 0 tick 7411
+42201 ms  RV slab 3 kind 13 deg 2 vel 132 size 5 qual 4 tick 7428
+42201 ms  RV slab 3 kind 7 deg 2 vel 132 size 5 qual 4 tick 7428
+42241 ms  RV live 1 kind 5 deg 7 vel 255 size 3 qual 4 tick 7433
+42281 ms  RV slab 2 kind 3 deg 0 vel 144 size 3 qual 4 tick 7441
+42281 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 7441
+42281 ms  RV live 0 kind 7 deg 0 vel 129 size 2 qual 3 tick 7442
+42281 ms  RV live 0 kind 8 deg 4 vel 110 size 3 qual 4 tick 7442
+42281 ms  RV slab 3 kind 12 deg 7 vel 212 size 1 qual 3 tick 7446
+42281 ms  RV slab 3 kind 7 deg 7 vel 212 size 1 qual 3 tick 7446
+42361 ms  RV live 0 kind 8 deg 4 vel 104 size 3 qual 4 tick 7460
+42361 ms  RV live 0 kind 10 deg 0 vel 81 size 5 qual 2 tick 7460
+42401 ms  RV slab 3 kind 14 deg 4 vel 152 size 2 qual 0 tick 7462
+42401 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 7464
+42441 ms  RV slab 3 kind 14 deg 5 vel 112 size 1 qual 0 tick 7471
+42441 ms  RV live 0 kind 10 deg 0 vel 72 size 5 qual 2 tick 7475
+42441 ms  RV live 0 kind 10 deg 3 vel 93 size 3 qual 4 tick 7475
+42481 ms  RV live 0 kind 8 deg 6 vel 50 size 2 qual 4 tick 7478
+42481 ms  RV live 0 kind 9 deg 4 vel 50 size 2 qual 2 tick 7478
+42481 ms  RV slab 3 kind 2 deg 2 vel 196 size 2 qual 3 tick 7482
+42521 ms  RV live 0 kind 7 deg 0 vel 70 size 1 qual 6 tick 7483
+42521 ms  RV live 0 kind 8 deg 6 vel 59 size 2 qual 4 tick 7483
+42521 ms  RV slab 2 kind 7 deg 0 vel 100 size 3 qual 3 tick 7488
+42521 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 7488
+42561 ms  RV slab 3 kind 14 deg 10 vel 104 size 1 qual 0 tick 7493
+42601 ms  RV slab 3 kind 2 deg 5 vel 212 size 3 qual 4 tick 7502
+42681 ms  RV live 0 kind 7 deg 0 vel 80 size 2 qual 3 tick 7511
+42681 ms  RV live 0 kind 8 deg 4 vel 69 size 3 qual 4 tick 7511
+42681 ms  RV slab 2 kind 4 deg 7 vel 128 size 3 qual 7 tick 7513 held
+42681 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 7513
+42681 ms  RV live 0 kind 10 deg 3 vel 130 size 3 qual 4 tick 7516
+42681 ms  RV live 0 kind 7 deg 0 vel 151 size 2 qual 4 tick 7516
+42721 ms  RV slab 3 kind 2 deg 7 vel 212 size 2 qual 3 tick 7518
+42801 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 7536
+42801 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 7536
+42881 ms  RV slab 3 kind 14 deg 5 vel 152 size 1 qual 0 tick 7551
+42921 ms  RV slab 3 kind 14 deg 10 vel 124 size 1 qual 0 tick 7555
+42961 ms  RV slab 3 kind 8 deg 0 vel 152 size 3 qual 3 tick 7564
+43041 ms  RV slab 3 kind 12 deg 10 vel 212 size 2 qual 3 tick 7580
+43041 ms  RV slab 3 kind 7 deg 10 vel 212 size 2 qual 3 tick 7580
+43081 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 7585
+43081 ms  RV live 0 kind 7 deg 0 vel 80 size 1 qual 6 tick 7587
+43081 ms  RV live 0 kind 11 deg 2 vel 50 size 4 qual 3 tick 7587
+43121 ms  RV slab 3 kind 14 deg 4 vel 52 size 2 qual 0 tick 7594
+43201 ms  RV slab 3 kind 14 deg 4 vel 124 size 2 qual 0 tick 7603
+43201 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 7608
+43241 ms  RV live 1 kind 3 deg 0 vel 50 size 3 qual 4 tick 7613
+43241 ms  RV slab 3 kind 12 deg 7 vel 208 size 1 qual 3 tick 7615
+43241 ms  RV slab 3 kind 7 deg 7 vel 208 size 1 qual 3 tick 7615
+43281 ms  RV live 0 kind 7 deg 0 vel 98 size 1 qual 6 tick 7620
+43281 ms  RV live 0 kind 8 deg 6 vel 81 size 2 qual 4 tick 7620
+43321 ms  RV slab 3 kind 14 deg 5 vel 148 size 1 qual 0 tick 7625
+43321 ms  RV live 0 kind 7 deg 0 vel 62 size 2 qual 3 tick 7625
+43321 ms  RV live 0 kind 8 deg 4 vel 53 size 3 qual 4 tick 7625
+43361 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 7632
+43361 ms  RV slab 2 kind 8 deg 5 vel 72 size 3 qual 6 tick 7634
+43361 ms  RV slab 3 kind 8 deg 0 vel 96 size 3 qual 3 tick 7634
+43361 ms  RV live 0 kind 8 deg 6 vel 129 size 2 qual 4 tick 7634
+43361 ms  RV live 0 kind 9 deg 4 vel 129 size 2 qual 2 tick 7634
+43441 ms  RV slab 3 kind 9 deg 1 vel 140 size 6 qual 4 tick 7650
+43441 ms  RV slab 3 kind 7 deg 1 vel 140 size 6 qual 4 tick 7650
+43481 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 7656
+43481 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 7657
+43521 ms  RV slab 3 kind 14 deg 4 vel 60 size 2 qual 0 tick 7661
+43561 ms  RV slab 3 kind 14 deg 4 vel 152 size 2 qual 0 tick 7672
+43641 ms  LP state: MUSHROOM RACK live at tick 7680 (bar line 20), world steps 2397
+43641 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 7680
+43641 ms  RV live 0 kind 8 deg 4 vel 69 size 3 qual 4 tick 7683
+43641 ms  RV live 0 kind 10 deg 0 vel 54 size 5 qual 2 tick 7683
+43641 ms  RV slab 3 kind 2 deg 2 vel 176 size 2 qual 3 tick 7685
+43681 ms  RV live 1 kind 3 deg 3 vel 88 size 5 qual 5 tick 7687
+43721 ms  RV slab 3 kind 14 deg 4 vel 124 size 2 qual 0 tick 7694
+43761 ms  RV live 0 kind 10 deg 0 vel 45 size 5 qual 2 tick 7703
+43761 ms  RV live 0 kind 10 deg 3 vel 58 size 3 qual 4 tick 7703
+43801 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 7712
+43841 ms  RV slab 3 kind 14 deg 7 vel 108 size 1 qual 0 tick 7721
+43881 ms  RV live 0 kind 8 deg 6 vel 67 size 2 qual 4 tick 7728
+43881 ms  RV live 0 kind 9 deg 4 vel 67 size 2 qual 2 tick 7728
+43881 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 7728
+43881 ms  RV live 2 kind 3 deg 0 vel 213 size 3 qual 6 tick 7728
+43921 ms  RV live 0 kind 7 deg 0 vel 110 size 2 qual 3 tick 7732
+43921 ms  RV live 0 kind 7 deg 0 vel 133 size 1 qual 6 tick 7732
+43921 ms  RV live 0 kind 7 deg 0 vel 116 size 1 qual 6 tick 7733
+43921 ms  RV live 0 kind 11 deg 2 vel 73 size 4 qual 3 tick 7733
+43961 ms  RV slab 3 kind 2 deg 7 vel 212 size 2 qual 3 tick 7738
+44041 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 7752
+44081 ms  RV slab 3 kind 2 deg 4 vel 212 size 4 qual 3 tick 7757
+44081 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 7757
+44161 ms  RV slab 3 kind 9 deg 4 vel 208 size 5 qual 3 tick 7773
+44161 ms  RV slab 3 kind 7 deg 4 vel 208 size 5 qual 3 tick 7773
+44161 ms  RV live 0 kind 7 deg 0 vel 51 size 1 qual 6 tick 7773
+44161 ms  RV live 0 kind 11 deg 2 vel 32 size 4 qual 3 tick 7773
+44161 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 7777
+44161 ms  RV live 2 kind 7 deg 0 vel 100 size 3 qual 3 tick 7777
+44201 ms  RV live 1 kind 3 deg 3 vel 99 size 5 qual 5 tick 7781
+44201 ms  RV live 0 kind 11 deg 2 vel 33 size 4 qual 4 tick 7784
+44201 ms  RV live 0 kind 7 deg 0 vel 54 size 1 qual 6 tick 7784
+44241 ms  RV slab 3 kind 14 deg 5 vel 120 size 1 qual 0 tick 7789
+44321 ms  RV slab 3 kind 12 deg 7 vel 212 size 1 qual 3 tick 7799
+44321 ms  RV slab 3 kind 7 deg 7 vel 212 size 1 qual 3 tick 7799
+44321 ms  RV live 2 kind 3 deg 5 vel 52 size 3 qual 4 tick 7801
+44401 ms  RV slab 3 kind 2 deg 0 vel 176 size 4 qual 3 tick 7817
+44401 ms  RV live 1 kind 5 deg 7 vel 255 size 3 qual 4 tick 7817
+44441 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 7824
+44481 ms  RV slab 3 kind 14 deg 5 vel 152 size 1 qual 0 tick 7828
+44481 ms  RV live 0 kind 7 deg 0 vel 127 size 2 qual 3 tick 7830
+44481 ms  RV live 0 kind 8 deg 4 vel 108 size 3 qual 4 tick 7830
+44521 ms  RV slab 3 kind 14 deg 10 vel 124 size 1 qual 0 tick 7835
+44521 ms  RV live 1 kind 0 deg 2 vel 70 size 3 qual 3 tick 7835
+44601 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 7849
+44601 ms  RV live 2 kind 8 deg 0 vel 180 size 3 qual 7 tick 7849
+44601 ms  RV live 0 kind 8 deg 4 vel 168 size 3 qual 4 tick 7851
+44601 ms  RV live 0 kind 10 deg 0 vel 131 size 5 qual 2 tick 7851
+44601 ms  RV slab 3 kind 2 deg 5 vel 212 size 3 qual 4 tick 7853
+44641 ms  RV live 0 kind 8 deg 6 vel 66 size 2 qual 4 tick 7860
+44641 ms  RV live 0 kind 9 deg 4 vel 66 size 2 qual 2 tick 7860
+44681 ms  RV slab 3 kind 14 deg 10 vel 140 size 1 qual 0 tick 7864
+44681 ms  RV live 0 kind 10 deg 0 vel 52 size 5 qual 2 tick 7865
+44681 ms  RV live 0 kind 10 deg 3 vel 67 size 3 qual 4 tick 7865
+44681 ms  RV live 0 kind 7 deg 0 vel 60 size 1 qual 6 tick 7867
+44681 ms  RV live 0 kind 8 deg 6 vel 50 size 2 qual 4 tick 7867
+44721 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 7872
+44721 ms  RV slab 3 kind 14 deg 2 vel 128 size 2 qual 0 tick 7873
+44761 ms  RV live 0 kind 7 deg 0 vel 48 size 1 qual 6 tick 7880
+44761 ms  RV live 0 kind 8 deg 6 vel 40 size 2 qual 4 tick 7880
+44761 ms  RV slab 3 kind 14 deg 4 vel 104 size 2 qual 0 tick 7882
+44841 ms  RV slab 3 kind 2 deg 2 vel 180 size 2 qual 3 tick 7896
+44841 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 7896
+44881 ms  RV live 0 kind 10 deg 3 vel 110 size 3 qual 4 tick 7900
+44881 ms  RV live 0 kind 7 deg 0 vel 129 size 2 qual 4 tick 7900
+44921 ms  RV slab 3 kind 8 deg 0 vel 148 size 3 qual 3 tick 7906
+45001 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 7920
+45001 ms  RV live 2 kind 3 deg 0 vel 145 size 3 qual 4 tick 7920
+45001 ms  RV slab 3 kind 13 deg 2 vel 140 size 5 qual 4 tick 7922
+45001 ms  RV slab 3 kind 7 deg 2 vel 140 size 5 qual 4 tick 7922
+45081 ms  RV slab 3 kind 14 deg 7 vel 48 size 0 qual 0 tick 7933
+45121 ms  RV live 1 kind 3 deg 0 vel 70 size 3 qual 4 tick 7944
+45161 ms  RV slab 3 kind 12 deg 7 vel 208 size 1 qual 3 tick 7949
+45161 ms  RV slab 3 kind 7 deg 7 vel 208 size 1 qual 3 tick 7949
+45201 ms  RV slab 3 kind 2 deg 7 vel 196 size 2 qual 3 tick 7960
+45241 ms  RV live 0 kind 7 deg 0 vel 96 size 1 qual 6 tick 7965
+45241 ms  RV live 0 kind 11 deg 2 vel 60 size 4 qual 3 tick 7965
+45281 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 7969
+45281 ms  RV live 2 kind 7 deg 4 vel 95 size 3 qual 3 tick 7969
+45321 ms  RV slab 3 kind 2 deg 9 vel 212 size 1 qual 3 tick 7978
+45401 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 7992
+45401 ms  RV live 2 kind 3 deg 5 vel 130 size 3 qual 7 tick 7992
+45401 ms  RV slab 3 kind 14 deg 7 vel 152 size 1 qual 0 tick 7994
+45401 ms  RV live 0 kind 7 deg 0 vel 42 size 2 qual 3 tick 7994
+45401 ms  RV live 0 kind 7 deg 0 vel 51 size 1 qual 6 tick 7994
+45441 ms  RV live 0 kind 7 deg 0 vel 109 size 1 qual 6 tick 8002
+45441 ms  RV live 0 kind 8 deg 6 vel 90 size 2 qual 4 tick 8002
+45481 ms  RV slab 3 kind 12 deg 10 vel 212 size 2 qual 3 tick 8004
+45481 ms  RV slab 3 kind 7 deg 10 vel 212 size 2 qual 3 tick 8004
+45521 ms  RV live 0 kind 8 deg 6 vel 63 size 2 qual 4 tick 8013
+45521 ms  RV live 0 kind 9 deg 4 vel 63 size 2 qual 2 tick 8013
+45521 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 8016
+45521 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 8016
+45561 ms  RV slab 3 kind 14 deg 4 vel 88 size 2 qual 0 tick 8018
+45601 ms  LP key 13: CRYSTAL SEAM slot 1 waits for the bar line
+45641 ms  RV slab 3 kind 14 deg 5 vel 144 size 1 qual 0 tick 8034
+45641 ms  RV slab 3 kind 14 deg 4 vel 96 size 2 qual 0 tick 8037
+45681 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 8041
+45681 ms  RV live 2 kind 8 deg 3 vel 107 size 3 qual 4 tick 8041
+45681 ms  RV live 1 kind 0 deg 0 vel 77 size 3 qual 3 tick 8045
+45721 ms  RV slab 3 kind 8 deg 0 vel 104 size 3 qual 3 tick 8052
+45801 ms  RV live 0 kind 8 deg 4 vel 103 size 3 qual 4 tick 8063
+45801 ms  RV live 0 kind 10 deg 0 vel 80 size 5 qual 2 tick 8063
+45801 ms  LP state: CRYSTAL SEAM live at tick 8064 (bar line 21), world steps 2833
+45801 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 8065
+45841 ms  RV live 3 kind 9 deg 4 vel 140 size 5 qual 3 tick 8069
+45841 ms  RV live 3 kind 7 deg 4 vel 102 size 5 qual 3 tick 8069
+45921 ms  RV live 3 kind 14 deg 4 vel 150 size 2 qual 0 tick 8085
+46001 ms  RV live 0 kind 7 deg 0 vel 75 size 1 qual 6 tick 8096
+46001 ms  RV live 0 kind 11 deg 2 vel 46 size 4 qual 3 tick 8096
+46001 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 8096
+46081 ms  RV live 0 kind 8 deg 6 vel 70 size 2 qual 4 tick 8110
+46081 ms  RV live 0 kind 9 deg 4 vel 70 size 2 qual 2 tick 8110
+46081 ms  RV live 3 kind 14 deg 2 vel 150 size 2 qual 0 tick 8110
+46081 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 8112
+46081 ms  RV live 2 kind 3 deg 0 vel 145 size 3 qual 4 tick 8112
+46121 ms  RV live 0 kind 7 deg 0 vel 127 size 2 qual 3 tick 8121
+46121 ms  RV live 0 kind 7 deg 0 vel 152 size 1 qual 6 tick 8121
+46121 ms  RV live 3 kind 12 deg 10 vel 210 size 2 qual 3 tick 8122
+46121 ms  RV live 3 kind 7 deg 10 vel 210 size 2 qual 3 tick 8122
+46161 ms  RV live 0 kind 7 deg 0 vel 88 size 1 qual 6 tick 8128
+46161 ms  RV live 0 kind 11 deg 2 vel 55 size 4 qual 3 tick 8128
+46201 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 8136
+46241 ms  RV live 1 kind 0 deg 4 vel 31 size 3 qual 3 tick 8137
+46241 ms  RV live 3 kind 2 deg 7 vel 174 size 2 qual 3 tick 8139
+46241 ms  RV live 0 kind 7 deg 0 vel 80 size 1 qual 6 tick 8141
+46241 ms  RV live 0 kind 11 deg 2 vel 50 size 4 qual 3 tick 8141
+46321 ms  RV live 3 kind 14 deg 2 vel 150 size 2 qual 0 tick 8155
+46321 ms  RV live 3 kind 14 deg 4 vel 142 size 2 qual 0 tick 8157
+46361 ms  RV live 0 kind 11 deg 2 vel 60 size 4 qual 4 tick 8159
+46361 ms  RV live 0 kind 7 deg 0 vel 96 size 1 qual 6 tick 8159
+46361 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 8161
+46361 ms  RV live 2 kind 7 deg 0 vel 170 size 3 qual 5 tick 8161
+46361 ms  RV live 1 kind 3 deg 3 vel 69 size 5 qual 5 tick 8162
+46441 ms  RV live 3 kind 2 deg 4 vel 210 size 4 qual 3 tick 8175
+46481 ms  RV live 2 kind 4 deg 7 vel 53 size 3 qual 5 tick 8184 held
+46521 ms  RV live 3 kind 12 deg 7 vel 202 size 1 qual 3 tick 8192
+46521 ms  RV live 3 kind 7 deg 7 vel 202 size 1 qual 3 tick 8192
+46601 ms  RV live 3 kind 14 deg 5 vel 60 size 1 qual 0 tick 8203
+46641 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 8208
+46641 ms  RV live 0 kind 7 deg 0 vel 131 size 2 qual 3 tick 8211
+46641 ms  RV live 0 kind 8 deg 4 vel 112 size 3 qual 4 tick 8211
+46681 ms  RV live 1 kind 3 deg 0 vel 255 size 3 qual 4 tick 8215
+46681 ms  RV live 3 kind 13 deg 2 vel 133 size 5 qual 4 tick 8219
+46681 ms  RV live 3 kind 7 deg 2 vel 133 size 5 qual 4 tick 8219
+46721 ms  RV live 0 kind 8 deg 4 vel 78 size 3 qual 4 tick 8226
+46721 ms  RV live 0 kind 10 deg 0 vel 61 size 5 qual 2 tick 8226
+46761 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 8233
+46801 ms  RV live 3 kind 2 deg 2 vel 189 size 2 qual 3 tick 8237
+46881 ms  RV live 0 kind 10 deg 0 vel 40 size 5 qual 2 tick 8250
+46881 ms  RV live 0 kind 10 deg 3 vel 51 size 3 qual 4 tick 8250
+46921 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 8257
+46921 ms  RV live 3 kind 2 deg 9 vel 180 size 1 qual 3 tick 8257
+46921 ms  RV live 0 kind 7 deg 0 vel 51 size 1 qual 6 tick 8261
+46921 ms  RV live 0 kind 8 deg 6 vel 42 size 2 qual 4 tick 8261
+46921 ms  RV live 3 kind 14 deg 4 vel 51 size 2 qual 0 tick 8262
+46961 ms  RV live 1 kind 0 deg 4 vel 127 size 3 qual 3 tick 8269
+47001 ms  RV live 3 kind 14 deg 2 vel 86 size 1 qual 0 tick 8271
+47041 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 8280
+47041 ms  RV live 0 kind 10 deg 3 vel 126 size 3 qual 4 tick 8284
+47041 ms  RV live 0 kind 7 deg 0 vel 147 size 2 qual 4 tick 8284
+47161 ms  RV live 3 kind 14 deg 1 vel 150 size 3 qual 0 tick 8300
+47161 ms  RV live 3 kind 14 deg 9 vel 126 size 0 qual 0 tick 8302
+47161 ms  RV live 3 kind 14 deg 5 vel 72 size 1 qual 0 tick 8303
+47161 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 8305
+47161 ms  RV live 2 kind 8 deg 5 vel 72 size 3 qual 6 tick 8305
+47201 ms  RV live 1 kind 3 deg 0 vel 174 size 3 qual 4 tick 8312
+47241 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 8316
+47321 ms  RV live 3 kind 2 deg 7 vel 191 size 2 qual 3 tick 8333
+47401 ms  RV live 3 kind 14 deg 5 vel 56 size 1 qual 0 tick 8342
+47441 ms  RV live 0 kind 7 deg 0 vel 88 size 1 qual 6 tick 8351
+47441 ms  RV live 0 kind 11 deg 2 vel 55 size 4 qual 3 tick 8351
+47441 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 8352
+47481 ms  RV live 1 kind 1 deg 4 vel 255 size 2 qual 3 tick 8356
+47481 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 8360
+47481 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 8360
+47561 ms  RV live 0 kind 11 deg 2 vel 60 size 4 qual 4 tick 8372
+47561 ms  RV live 0 kind 7 deg 0 vel 97 size 1 qual 6 tick 8372
+47561 ms  RV live 3 kind 14 deg 4 vel 130 size 2 qual 0 tick 8374
+47561 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 8376
+47561 ms  RV live 2 kind 3 deg 0 vel 221 size 3 qual 6 tick 8376
+47641 ms  RV live 3 kind 12 deg 10 vel 210 size 2 qual 3 tick 8385
+47641 ms  RV live 3 kind 7 deg 10 vel 210 size 2 qual 3 tick 8385
+47681 ms  RV live 0 kind 7 deg 0 vel 96 size 1 qual 6 tick 8393
+47681 ms  RV live 0 kind 8 deg 6 vel 80 size 2 qual 4 tick 8393
+47681 ms  RV live 0 kind 8 deg 6 vel 77 size 2 qual 4 tick 8394
+47681 ms  RV live 0 kind 9 deg 4 vel 77 size 2 qual 2 tick 8394
+47721 ms  RV live 1 kind 0 deg 0 vel 101 size 3 qual 3 tick 8398
+47721 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 8400
+47721 ms  RV live 3 kind 14 deg 2 vel 150 size 2 qual 0 tick 8400
+47761 ms  RV live 3 kind 14 deg 4 vel 67 size 2 qual 0 tick 8410
+47841 ms  RV live 1 kind 0 deg 0 vel 35 size 3 qual 3 tick 8421
+47841 ms  RV live 3 kind 2 deg 9 vel 178 size 1 qual 3 tick 8421
+47841 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 8425
+47841 ms  RV live 2 kind 7 deg 2 vel 100 size 3 qual 3 tick 8425
+47921 ms  RV live 3 kind 14 deg 1 vel 92 size 3 qual 0 tick 8439
+47961 ms  RV live 3 kind 14 deg 4 vel 88 size 2 qual 0 tick 8443
+48001 ms  RV live 0 kind 8 deg 4 vel 93 size 3 qual 4 tick 8449
+48001 ms  RV live 0 kind 10 deg 0 vel 72 size 5 qual 2 tick 8449
+48001 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 8449
+48001 ms  RV live 2 kind 3 deg 4 vel 56 size 3 qual 5 tick 8449
+48001 ms  RV live 0 kind 7 deg 0 vel 70 size 2 qual 3 tick 8451
+48001 ms  RV live 0 kind 8 deg 4 vel 60 size 3 qual 4 tick 8451
+48001 ms  RV live 3 kind 8 deg 0 vel 99 size 3 qual 3 tick 8452
+48041 ms  RV live 3 kind 14 deg 1 vel 131 size 3 qual 0 tick 8456
+48041 ms  RV live 0 kind 10 deg 0 vel 79 size 5 qual 2 tick 8459
+48041 ms  RV live 0 kind 10 deg 3 vel 102 size 3 qual 4 tick 8459
+48081 ms  RV live 0 kind 8 deg 4 vel 73 size 3 qual 4 tick 8461
+48081 ms  RV live 0 kind 10 deg 0 vel 56 size 5 qual 2 tick 8461
+48081 ms  RV live 0 kind 7 deg 0 vel 47 size 2 qual 3 tick 8463
+48081 ms  RV live 0 kind 8 deg 4 vel 40 size 3 qual 4 tick 8463
+48081 ms  RV live 3 kind 14 deg 4 vel 90 size 2 qual 0 tick 8465
+48201 ms  RV live 3 kind 2 deg 0 vel 210 size 4 qual 3 tick 8483
+48241 ms  RV live 3 kind 2 deg 2 vel 210 size 2 qual 3 tick 8493
+48281 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 8497
+48281 ms  RV live 2 kind 8 deg 0 vel 180 size 3 qual 6 tick 8497
+48321 ms  RV live 0 kind 7 deg 0 vel 116 size 2 qual 3 tick 8506
+48321 ms  RV live 0 kind 7 deg 0 vel 139 size 1 qual 6 tick 8506
+48321 ms  RV live 0 kind 8 deg 6 vel 59 size 2 qual 4 tick 8508
+48321 ms  RV live 0 kind 9 deg 4 vel 59 size 2 qual 2 tick 8508
+48361 ms  RV live 0 kind 7 deg 0 vel 83 size 1 qual 6 tick 8514
+48361 ms  RV live 0 kind 11 deg 2 vel 52 size 4 qual 3 tick 8514
+48361 ms  RV live 1 kind 0 deg 4 vel 32 size 3 qual 3 tick 8516
+48401 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 8521
+48401 ms  RV live 3 kind 12 deg 7 vel 192 size 1 qual 3 tick 8521
+48401 ms  RV live 3 kind 7 deg 7 vel 192 size 1 qual 3 tick 8521
+48441 ms  RV live 3 kind 14 deg 4 vel 114 size 2 qual 0 tick 8525
+48441 ms  RV live 0 kind 7 deg 0 vel 87 size 1 qual 6 tick 8526
+48441 ms  RV live 0 kind 11 deg 2 vel 54 size 4 qual 3 tick 8526
+48441 ms  RV live 3 kind 14 deg 1 vel 115 size 3 qual 0 tick 8530
+48521 ms  RV live 1 kind 3 deg 3 vel 64 size 5 qual 5 tick 8541
+48521 ms  RV live 3 kind 14 deg 2 vel 51 size 2 qual 0 tick 8543
+48521 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 8544
+48561 ms  RV live 3 kind 14 deg 10 vel 115 size 1 qual 0 tick 8548
+48601 ms  RV live 3 kind 14 deg 4 vel 124 size 2 qual 0 tick 8559
+48641 ms  RV live 3 kind 14 deg 4 vel 55 size 2 qual 0 tick 8564
+48681 ms  RV live 2 kind 3 deg 0 vel 145 size 3 qual 4 tick 8568
+48761 ms  RV live 0 kind 7 deg 0 vel 63 size 2 qual 3 tick 8581
+48761 ms  RV live 0 kind 8 deg 4 vel 54 size 3 qual 4 tick 8581
+48761 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 8581
+48801 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 8592
+48801 ms  RV live 0 kind 7 deg 0 vel 112 size 2 qual 3 tick 8593
+48801 ms  RV live 0 kind 8 deg 4 vel 96 size 3 qual 4 tick 8593
+48841 ms  RV live 1 kind 3 deg 0 vel 255 size 3 qual 4 tick 8599
+48841 ms  RV live 3 kind 13 deg 2 vel 130 size 5 qual 4 tick 8599
+48841 ms  RV live 3 kind 7 deg 2 vel 130 size 5 qual 4 tick 8599
+48881 ms  RV live 0 kind 8 deg 4 vel 86 size 3 qual 4 tick 8606
+48881 ms  RV live 0 kind 10 deg 0 vel 67 size 5 qual 2 tick 8606
+48921 ms  RV live 3 kind 14 deg 1 vel 51 size 3 qual 0 tick 8613
+48961 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 8617
+48961 ms  RV live 2 kind 7 deg 0 vel 100 size 3 qual 3 tick 8617
+48961 ms  RV live 0 kind 8 deg 4 vel 114 size 3 qual 4 tick 8620
+48961 ms  RV live 0 kind 10 deg 0 vel 89 size 5 qual 2 tick 8620
+48961 ms  RV live 3 kind 14 deg 7 vel 131 size 0 qual 0 tick 8622
+49001 ms  RV live 0 kind 8 deg 6 vel 79 size 2 qual 4 tick 8626
+49001 ms  RV live 0 kind 9 deg 4 vel 79 size 2 qual 2 tick 8626
+49001 ms  RV live 3 kind 14 deg 2 vel 145 size 1 qual 0 tick 8626
+49001 ms  RV live 0 kind 10 deg 0 vel 67 size 5 qual 2 tick 8629
+49001 ms  RV live 0 kind 10 deg 3 vel 86 size 3 qual 4 tick 8629
+49041 ms  RV live 3 kind 14 deg 4 vel 148 size 2 qual 0 tick 8634
+49081 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 8641
+49081 ms  RV live 2 kind 3 deg 5 vel 122 size 3 qual 6 tick 8641
+49121 ms  RV live 1 kind 5 deg 7 vel 255 size 3 qual 4 tick 8646
+49121 ms  RV live 0 kind 10 deg 0 vel 45 size 5 qual 2 tick 8648
+49121 ms  RV live 0 kind 10 deg 3 vel 58 size 3 qual 4 tick 8648
+49121 ms  RV live 3 kind 14 deg 7 vel 46 size 0 qual 0 tick 8648
+49201 ms  RV live 3 kind 9 deg 4 vel 210 size 5 qual 3 tick 8660
+49201 ms  RV live 3 kind 7 deg 4 vel 210 size 5 qual 3 tick 8660
+49201 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 8664
+49241 ms  RV live 0 kind 10 deg 3 vel 105 size 3 qual 4 tick 8667
+49241 ms  RV live 0 kind 7 deg 0 vel 122 size 2 qual 4 tick 8667
+49281 ms  RV live 3 kind 14 deg 7 vel 49 size 0 qual 0 tick 8675
+49361 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 8687
+49361 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 8687
+49361 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 8689
+49361 ms  RV live 2 kind 8 deg 0 vel 110 size 3 qual 5 tick 8689
+49401 ms  LP key 1: ROOTS slot 1 is full, asked
+49441 ms  RV live 3 kind 2 deg 2 vel 201 size 2 qual 3 tick 8704
+49521 ms  RV live 3 kind 14 deg 2 vel 150 size 2 qual 0 tick 8716
+49601 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 8731
+49641 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 8736
+49681 ms  RV live 3 kind 14 deg 9 vel 150 size 0 qual 0 tick 8745
+49681 ms  RV live 3 kind 14 deg 4 vel 150 size 2 qual 0 tick 8749
+49721 ms  RV live 0 kind 7 deg 0 vel 129 size 1 qual 6 tick 8750
+49721 ms  RV live 0 kind 11 deg 2 vel 80 size 4 qual 3 tick 8750
+49721 ms  LP kept ROOTS slot 1 at tick 8756: 2 bars, ticks 7680..8448, 94 hits, 489 B free
+49721 ms  LP slab 0 1: off 0 kind 10 deg 0 vel 172 size 6 qual 3 len 0
+49721 ms  LP slab 0 1: off 3 kind 8 deg 4 vel 68 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 3 kind 10 deg 0 vel 56 size 5 qual 2 len 0
+49721 ms  LP slab 0 1: off 23 kind 10 deg 0 vel 44 size 5 qual 2 len 0
+49721 ms  LP slab 0 1: off 23 kind 10 deg 3 vel 60 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 48 kind 8 deg 6 vel 68 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 48 kind 9 deg 4 vel 68 size 2 qual 2 len 0
+49721 ms  LP slab 0 1: off 48 kind 7 deg 0 vel 172 size 2 qual 3 len 0
+49721 ms  LP slab 0 1: off 52 kind 7 deg 0 vel 112 size 2 qual 3 len 0
+49721 ms  LP slab 0 1: off 52 kind 7 deg 0 vel 132 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 53 kind 7 deg 0 vel 116 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 53 kind 11 deg 2 vel 72 size 4 qual 3 len 0
+49721 ms  LP slab 0 1: off 72 kind 7 deg 0 vel 172 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 93 kind 7 deg 0 vel 52 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 93 kind 11 deg 2 vel 32 size 4 qual 3 len 0
+49721 ms  LP slab 0 1: off 97 kind 11 deg 2 vel 172 size 4 qual 3 len 0
+49721 ms  LP slab 0 1: off 104 kind 11 deg 2 vel 32 size 4 qual 4 len 0
+49721 ms  LP slab 0 1: off 104 kind 7 deg 0 vel 56 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 144 kind 7 deg 0 vel 172 size 2 qual 3 len 0
+49721 ms  LP slab 0 1: off 150 kind 7 deg 0 vel 128 size 2 qual 3 len 0
+49721 ms  LP slab 0 1: off 150 kind 8 deg 4 vel 108 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 169 kind 8 deg 4 vel 172 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 171 kind 8 deg 4 vel 168 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 171 kind 10 deg 0 vel 132 size 5 qual 2 len 0
+49721 ms  LP slab 0 1: off 180 kind 8 deg 6 vel 68 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 180 kind 9 deg 4 vel 68 size 2 qual 2 len 0
+49721 ms  LP slab 0 1: off 185 kind 10 deg 0 vel 52 size 5 qual 2 len 0
+49721 ms  LP slab 0 1: off 185 kind 10 deg 3 vel 68 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 187 kind 7 deg 0 vel 60 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 187 kind 8 deg 6 vel 52 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 192 kind 10 deg 0 vel 172 size 5 qual 2 len 0
+49721 ms  LP slab 0 1: off 200 kind 7 deg 0 vel 48 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 200 kind 8 deg 6 vel 40 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 216 kind 10 deg 3 vel 172 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 220 kind 10 deg 3 vel 112 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 220 kind 7 deg 0 vel 128 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 240 kind 7 deg 0 vel 172 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 285 kind 7 deg 0 vel 96 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 285 kind 11 deg 2 vel 60 size 4 qual 3 len 0
+49721 ms  LP slab 0 1: off 289 kind 11 deg 2 vel 172 size 4 qual 4 len 0
+49721 ms  LP slab 0 1: off 312 kind 7 deg 0 vel 172 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 314 kind 7 deg 0 vel 44 size 2 qual 3 len 0
+49721 ms  LP slab 0 1: off 314 kind 7 deg 0 vel 52 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 322 kind 7 deg 0 vel 108 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 322 kind 8 deg 6 vel 92 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 333 kind 8 deg 6 vel 64 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 333 kind 9 deg 4 vel 64 size 2 qual 2 len 0
+49721 ms  LP slab 0 1: off 336 kind 8 deg 6 vel 172 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 361 kind 9 deg 4 vel 172 size 2 qual 2 len 0
+49721 ms  LP slab 0 1: off 383 kind 8 deg 4 vel 104 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 383 kind 10 deg 0 vel 80 size 5 qual 2 len 0
+49721 ms  LP slab 0 1: off 385 kind 10 deg 0 vel 172 size 6 qual 3 len 0
+49721 ms  LP slab 0 1: off 416 kind 7 deg 0 vel 76 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 416 kind 11 deg 2 vel 48 size 4 qual 3 len 0
+49721 ms  LP slab 0 1: off 430 kind 8 deg 6 vel 72 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 430 kind 9 deg 4 vel 72 size 2 qual 2 len 0
+49721 ms  LP slab 0 1: off 432 kind 7 deg 0 vel 172 size 2 qual 3 len 0
+49721 ms  LP slab 0 1: off 441 kind 7 deg 0 vel 128 size 2 qual 3 len 0
+49721 ms  LP slab 0 1: off 441 kind 7 deg 0 vel 152 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 448 kind 7 deg 0 vel 88 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 448 kind 11 deg 2 vel 56 size 4 qual 3 len 0
+49721 ms  LP slab 0 1: off 456 kind 7 deg 0 vel 172 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 461 kind 7 deg 0 vel 80 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 461 kind 11 deg 2 vel 52 size 4 qual 3 len 0
+49721 ms  LP slab 0 1: off 479 kind 11 deg 2 vel 60 size 4 qual 4 len 0
+49721 ms  LP slab 0 1: off 479 kind 7 deg 0 vel 96 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 481 kind 11 deg 2 vel 172 size 4 qual 3 len 0
+49721 ms  LP slab 0 1: off 528 kind 7 deg 0 vel 172 size 2 qual 3 len 0
+49721 ms  LP slab 0 1: off 531 kind 7 deg 0 vel 132 size 2 qual 3 len 0
+49721 ms  LP slab 0 1: off 531 kind 8 deg 4 vel 112 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 546 kind 8 deg 4 vel 80 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 546 kind 10 deg 0 vel 60 size 5 qual 2 len 0
+49721 ms  LP slab 0 1: off 553 kind 8 deg 4 vel 172 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 570 kind 10 deg 0 vel 40 size 5 qual 2 len 0
+49721 ms  LP slab 0 1: off 570 kind 10 deg 3 vel 52 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 577 kind 10 deg 0 vel 172 size 5 qual 2 len 0
+49721 ms  LP slab 0 1: off 581 kind 7 deg 0 vel 52 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 581 kind 8 deg 6 vel 44 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 600 kind 10 deg 3 vel 172 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 604 kind 10 deg 3 vel 128 size 3 qual 4 len 0
+49721 ms  LP slab 0 1: off 604 kind 7 deg 0 vel 148 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 625 kind 7 deg 0 vel 172 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 671 kind 7 deg 0 vel 88 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 671 kind 11 deg 2 vel 56 size 4 qual 3 len 0
+49721 ms  LP slab 0 1: off 672 kind 11 deg 2 vel 172 size 4 qual 4 len 0
+49721 ms  LP slab 0 1: off 692 kind 11 deg 2 vel 60 size 4 qual 4 len 0
+49721 ms  LP slab 0 1: off 692 kind 7 deg 0 vel 96 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 696 kind 7 deg 0 vel 172 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 713 kind 7 deg 0 vel 96 size 1 qual 6 len 0
+49721 ms  LP slab 0 1: off 713 kind 8 deg 6 vel 80 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 714 kind 8 deg 6 vel 76 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 714 kind 9 deg 4 vel 76 size 2 qual 2 len 0
+49721 ms  LP slab 0 1: off 720 kind 8 deg 6 vel 172 size 2 qual 4 len 0
+49721 ms  LP slab 0 1: off 745 kind 9 deg 4 vel 172 size 2 qual 2 len 0
+49761 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 8761
+49761 ms  RV live 2 kind 3 deg 0 vel 145 size 3 qual 4 tick 8761
+49761 ms  RV live 3 kind 14 deg 5 vel 149 size 1 qual 0 tick 8761
+49841 ms  RV live 0 kind 7 deg 0 vel 112 size 1 qual 6 tick 8771
+49841 ms  RV live 0 kind 8 deg 6 vel 93 size 2 qual 4 tick 8771
+49841 ms  RV live 1 kind 3 deg 0 vel 50 size 3 qual 4 tick 8771
+49841 ms  RV live 3 kind 14 deg 4 vel 102 size 2 qual 0 tick 8771
+49881 ms  RV live 3 kind 14 deg 5 vel 121 size 1 qual 0 tick 8780
+49921 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 8785
+49921 ms  RV live 0 kind 8 deg 6 vel 118 size 2 qual 4 tick 8790
+49921 ms  RV live 0 kind 9 deg 4 vel 118 size 2 qual 2 tick 8790
+49961 ms  RV live 3 kind 2 deg 7 vel 196 size 2 qual 3 tick 8792
+50041 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 8808
+50041 ms  RV live 2 kind 7 deg 4 vel 165 size 3 qual 5 tick 8808
+50041 ms  RV live 3 kind 14 deg 5 vel 55 size 1 qual 0 tick 8808
+50081 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 8814
+50081 ms  RV live 3 kind 14 deg 7 vel 52 size 0 qual 0 tick 8816
+50121 ms  RV live 0 kind 7 deg 0 vel 65 size 2 qual 3 tick 8821
+50121 ms  RV live 0 kind 8 deg 4 vel 56 size 3 qual 4 tick 8821
+50161 ms  RV live 3 kind 2 deg 9 vel 210 size 1 qual 3 tick 8828
+50161 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 8832
+50161 ms  RV live 2 kind 3 deg 5 vel 60 size 3 qual 5 tick 8832
+50201 ms  RV live 1 kind 3 deg 3 vel 60 size 5 qual 5 tick 8840
+50241 ms  RV live 0 kind 8 deg 4 vel 81 size 3 qual 4 tick 8843
+50241 ms  RV live 0 kind 10 deg 0 vel 63 size 5 qual 2 tick 8843
+50241 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 8845
+50241 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 8845
+50281 ms  RV live 3 kind 14 deg 5 vel 150 size 1 qual 0 tick 8854
+50321 ms  RV live 0 kind 7 deg 0 vel 56 size 1 qual 6 tick 8859
+50321 ms  RV live 0 kind 8 deg 6 vel 47 size 2 qual 4 tick 8859
+50401 ms  RV live 3 kind 9 deg 1 vel 210 size 6 qual 4 tick 8872
+50401 ms  RV live 3 kind 7 deg 1 vel 210 size 6 qual 4 tick 8872
+50441 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 8881
+50441 ms  RV live 2 kind 8 deg 3 vel 107 size 3 qual 4 tick 8881
+50441 ms  RV live 0 kind 7 deg 0 vel 103 size 2 qual 3 tick 8882
+50441 ms  RV live 0 kind 7 deg 0 vel 124 size 1 qual 6 tick 8882
+50441 ms  RV live 0 kind 8 deg 6 vel 68 size 2 qual 4 tick 8882
+50441 ms  RV live 0 kind 9 deg 4 vel 68 size 2 qual 2 tick 8882
+50481 ms  RV live 3 kind 14 deg 2 vel 150 size 2 qual 0 tick 8884
+50521 ms  RV live 0 kind 7 deg 0 vel 116 size 1 qual 6 tick 8893
+50521 ms  RV live 0 kind 11 deg 2 vel 73 size 4 qual 3 tick 8893
+50521 ms  RV live 3 kind 14 deg 7 vel 150 size 1 qual 0 tick 8893
+50601 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 8905
+50601 ms  RV live 3 kind 2 deg 0 vel 210 size 4 qual 3 tick 8907
+50601 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 8910
+50641 ms  RV live 0 kind 7 deg 0 vel 89 size 1 qual 6 tick 8914
+50641 ms  RV live 0 kind 11 deg 2 vel 56 size 4 qual 3 tick 8914
+50641 ms  RV live 3 kind 14 deg 9 vel 137 size 0 qual 0 tick 8915
+50721 ms  RV live 0 kind 11 deg 2 vel 50 size 4 qual 4 tick 8926
+50721 ms  RV live 0 kind 7 deg 0 vel 80 size 1 qual 6 tick 8926
+50721 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 3 tick 8928
+50721 ms  RV live 3 kind 14 deg 4 vel 93 size 2 qual 0 tick 8928
+50721 ms  LP wiped THE GEODE slot 1
+50761 ms  RV live 3 kind 14 deg 9 vel 146 size 0 qual 0 tick 8933
+50761 ms  RV live 1 kind 3 deg 3 vel 136 size 5 qual 5 tick 8937
+50761 ms  RV live 3 kind 14 deg 5 vel 41 size 1 qual 0 tick 8937
+50841 ms  RV live 2 kind 3 deg 0 vel 216 size 3 qual 6 tick 8953
+50841 ms  RV live 3 kind 2 deg 2 vel 210 size 2 qual 3 tick 8953
+50921 ms  RV live 3 kind 14 deg 7 vel 46 size 0 qual 0 tick 8964
+50961 ms  RV live 0 kind 7 deg 0 vel 45 size 1 qual 6 tick 8968
+50961 ms  RV live 0 kind 8 deg 6 vel 38 size 2 qual 4 tick 8968
+50961 ms  RV live 1 kind 5 deg 7 vel 255 size 3 qual 4 tick 8968
+50961 ms  RV live 3 kind 14 deg 5 vel 59 size 1 qual 0 tick 8973
+51001 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 3 tick 8977
+51001 ms  RV live 0 kind 7 deg 0 vel 112 size 2 qual 3 tick 8981
+51001 ms  RV live 0 kind 8 deg 4 vel 96 size 3 qual 4 tick 8981
+51041 ms  RV live 3 kind 14 deg 9 vel 109 size 0 qual 0 tick 8982
+51041 ms  RV live 0 kind 8 deg 4 vel 76 size 3 qual 4 tick 8986
+51041 ms  RV live 0 kind 10 deg 0 vel 59 size 5 qual 2 tick 8986
+51121 ms  RV live 3 kind 2 deg 9 vel 201 size 1 qual 3 tick 8997
+51121 ms  RV live 0 kind 8 deg 4 vel 170 size 3 qual 4 tick 9000
+51121 ms  RV live 2 kind 7 deg 0 vel 100 size 3 qual 3 tick 9000
+51161 ms  RV live 0 kind 8 deg 4 vel 74 size 3 qual 4 tick 9007
+51161 ms  RV live 0 kind 10 deg 0 vel 57 size 5 qual 2 tick 9007
+51201 ms  RV live 3 kind 14 deg 4 vel 57 size 2 qual 0 tick 9011
+51201 ms  RV live 0 kind 8 deg 6 vel 62 size 2 qual 4 tick 9013
+51201 ms  RV live 0 kind 9 deg 4 vel 62 size 2 qual 2 tick 9013
+51201 ms  RV live 0 kind 10 deg 0 vel 73 size 5 qual 2 tick 9015
+51201 ms  RV live 0 kind 10 deg 3 vel 94 size 3 qual 4 tick 9015
+51241 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 9023
+51241 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 9023
+51281 ms  RV live 0 kind 10 deg 0 vel 170 size 5 qual 2 tick 9024
+51281 ms  RV live 2 kind 4 deg 7 vel 53 size 3 qual 5 tick 9024 held
+51361 ms  RV live 3 kind 2 deg 5 vel 210 size 3 qual 4 tick 9040
+51401 ms  RV live 0 kind 10 deg 3 vel 170 size 3 qual 4 tick 9048
+51401 ms  RV live 0 kind 10 deg 3 vel 124 size 3 qual 4 tick 9049
+51401 ms  RV live 0 kind 7 deg 0 vel 145 size 2 qual 4 tick 9049
+51441 ms  RV live 3 kind 2 deg 7 vel 210 size 2 qual 3 tick 9058
+51521 ms  RV live 0 kind 7 deg 0 vel 170 size 2 qual 4 tick 9072
+51561 ms  RV live 3 kind 13 deg 2 vel 136 size 5 qual 4 tick 9076
+51561 ms  RV live 3 kind 7 deg 2 vel 136 size 5 qual 4 tick 9076
+51601 ms  RV live 3 kind 14 deg 4 vel 68 size 2 qual 0 tick 9085
+51601 ms  LP key 2: ROOTS slot 2 is empty, a blip
+51721 ms  RV live 3 kind 12 deg 10 vel 210 size 2 qual 3 tick 9102
+51721 ms  RV live 3 kind 7 deg 10 vel 210 size 2 qual 3 tick 9102
+51761 ms  RV live 3 kind 14 deg 4 vel 98 size 2 qual 0 tick 9111
+51801 ms  RV live 0 kind 11 deg 2 vel 170 size 4 qual 4 tick 9120
+51801 ms  RV live 0 kind 7 deg 0 vel 58 size 2 qual 3 tick 9122
+51801 ms  RV live 0 kind 7 deg 0 vel 69 size 1 qual 6 tick 9122
+51841 ms  RV live 3 kind 2 deg 4 vel 210 size 4 qual 3 tick 9129
+51921 ms  RV live 0 kind 11 deg 2 vel 63 size 4 qual 4 tick 9139
+51921 ms  RV live 0 kind 7 deg 0 vel 102 size 1 qual 6 tick 9139
+51961 ms  RV live 0 kind 7 deg 0 vel 170 size 1 qual 6 tick 9145
+51961 ms  RV live 2 kind 8 deg 5 vel 142 size 3 qual 7 tick 9145
+51961 ms  RV live 3 kind 2 deg 2 vel 183 size 2 qual 3 tick 9147
+52001 ms  RV live 0 kind 7 deg 0 vel 122 size 1 qual 6 tick 9153
+52001 ms  RV live 0 kind 8 deg 6 vel 101 size 2 qual 4 tick 9153
+52001 ms  RV live 1 kind 3 deg 0 vel 50 size 3 qual 4 tick 9155
+52041 ms  RV live 3 kind 14 deg 4 vel 103 size 2 qual 0 tick 9160
+52081 ms  RV live 3 kind 14 deg 7 vel 51 size 0 qual 0 tick 9165
+52081 ms  RV live 0 kind 8 deg 6 vel 170 size 2 qual 4 tick 9169
+52121 ms  RV live 0 kind 8 deg 6 vel 131 size 2 qual 4 tick 9172
+52121 ms  RV live 0 kind 9 deg 4 vel 131 size 2 qual 2 tick 9172
+52161 ms  RV live 3 kind 12 deg 7 vel 210 size 1 qual 3 tick 9181
+52161 ms  RV live 3 kind 7 deg 7 vel 210 size 1 qual 3 tick 9181
+52201 ms  RV live 3 kind 14 deg 2 vel 136 size 2 qual 0 tick 9190
+52201 ms  RV live 0 kind 9 deg 4 vel 170 size 2 qual 2 tick 9192
+52241 ms  RV live 1 kind 0 deg 0 vel 127 size 3 qual 3 tick 9197
+52281 ms  RV live 3 kind 8 deg 0 vel 150 size 3 qual 3 tick 9203
+52321 ms  RV live 0 kind 7 deg 0 vel 100 size 2 qual 3 tick 9210
+52321 ms  RV live 0 kind 8 deg 4 vel 85 size 3 qual 4 tick 9210
+52321 ms  RV live 3 kind 14 deg 10 vel 150 size 1 qual 0 tick 9212
+52361 ms  RV live 0 kind 10 deg 0 vel 170 size 6 qual 3 tick 9217
+52361 ms  RV live 2 kind 3 deg 0 vel 151 size 3 qual 4 tick 9217
+52361 ms  RV live 3 kind 14 deg 4 vel 52 size 2 qual 0 tick 9217
+52361 ms  RV live 0 kind 8 deg 4 vel 96 size 3 qual 4 tick 9221
+52361 ms  RV live 0 kind 10 deg 0 vel 75 size 5 qual 2 tick 9221
+52401 ms  RV live 1 kind 3 deg 3 vel 63 size 5 qual 5 tick 9223
+52441 ms  RV live 3 kind 14 deg 4 vel 150 size 2 qual 0 tick 9229
+52481 ms  RV live 3 kind 14 deg 2 vel 50 size 2 qual 0 tick 9241

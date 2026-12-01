@@ -1,5 +1,9 @@
 # THE STEPPING STONES: arranging the music room's loop
 
+> **Replaced (2026-12-01) by THE LAUNCHER and THE PATH: see [LAUNCHER.md](LAUNCHER.md).** The room's one shared loop is
+> gone, and SEQ at THE POOL now opens THE PATH, which keeps this page's screen and controls but holds slots (slabs and
+> ambers) instead of the loop's bars. A save's stepping stones (ver 1) load as no path. This page stays as the record of O25.
+
 Ben (2026-11-27, O25): "The music room needs an editor for the loop. I want to be able to move around sections of
 loops taken from the individual instruments. This should be a whole separate menu for creating loop arrangements when
 you press the SEQ button from THE POOL."

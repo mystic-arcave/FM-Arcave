@@ -3,8 +3,10 @@
 // as the Link page wires FM-1s (what web/link/undersong.js gathers from one, the others get; DELAY ms each way).
 //   node tests/room_test.mjs [DELAY]          (after web/emu/build.sh)
 // One is in its room first and changes it; the others come in one by one and are sent that room whole. Then: one each
-// on an instrument (a second player is refused), a knob, the pool's mute, the quick mix's solo from a third, REC and
-// keys onto a loop all four end up with, the host in the settings 8 s with the room going on, the host going dark without the room changing hands badly, and one player
+// on an instrument (a second player is refused), a knob, the pool's mute, the quick mix's solo from a third; THE
+// LAUNCHER resting while together (each FM-1's slots its own: A's slab kept alone stays A's, nobody keeps or launches,
+// nothing of it sent), the host in the settings 8 s with the room going on, the host going dark without the room
+// changing hands badly, and one player
 // turning TOGETHER off: their own room again, the rest undisturbed. After every step every FM-1 must hold the same room.
 // Last, two FM-1s with an instrument LOADED into a place (THE SPRING in THE GEODE's: ac_slots.h): beside friends who
 // have the firmware's own four they step out and have their own rooms, the friends undisturbed; with those gone the
@@ -70,7 +72,11 @@ if (st(A).np !== 1 || st(A).tuning || st(A).guest) fail("alone, A is not simply 
 const REP = byte(A, 9001), N = byte(A, 9002), MIX = 4 * REP;
 open(A, 2, 0);                                              // A, alone: ROOTS, the wind up, back; the geode muted in the quick mix
 A.ex.web_enc(2, 3); run(300);
-tap(A, 8, 500); tap(A, 8, 500);                            // (HOME: ALL FOUR, HOME again: the room)
+tap(A, 8, 500);                                             // HOME: ALL FOUR. Alone, THE LAUNCHER is on: REC and ROOTS'
+run(4500); tap(A, 13, 200); key(A, R_LOW[0], 300);          // first slot key keep its last 2 bars as a slab (not launched)
+const slabA = A.ex.web_room_loop(0), usedA = byte(A, 9000);
+if (!slabA) fail("A, alone, kept no slab of ROOTS in ALL FOUR");
+tap(A, 8, 500);                                             // (HOME again: the room)
 A.ex.web_buttons(1 << 7); run(200); key(A, R_LOW[4]); A.ex.web_buttons(0); run(300);
 if (!byte(A, MIX + 8 + 6)) fail("the quick mix did not mute the geode on A");
 const wind = byte(A, 128);
@@ -117,15 +123,27 @@ agree("D's water");
 if (live().some((f) => byte(f, N - 2) !== 9 || byte(f, N - 1) !== 4)) fail("D's water: " + live().map((f) => byte(f, N - 2) + "/" + byte(f, N - 1)));
 console.log("D put the rack under the water, DEEP, on all four");
 
-tap(B, 13, 300);                                            // B: REC, a few of the geode's parts by hand, REC
-until("REC did not reach everyone", () => live().every((f) => byte(f, N - 3) === 1), 3000);   // (the room's row: ..., REC, THE WATER, what is wet)
+// ---- THE LAUNCHER rests while together (2026-12-01: the one shared loop is gone; each FM-1's slots are its own and
+// nothing of them is sent). B plays some of the geode's parts by hand, REC (in an instrument: it rests), HOME: ALL FOUR,
+// REC and its first slot key a bar on, the key again; A, loose, in ALL FOUR: its slab's key twice. Nothing is kept or
+// launched anywhere, A's slab stays A's alone, the room stays one, and all four instruments go on live on every FM-1
+const used0 = byte(B, 9000);                                // (no slots: what empty slots take)
+if (live().some((f) => f !== A && (byte(f, 9000) !== used0 || [0, 1, 2, 3].some((j) => f.ex.web_room_loop(j)))) || used0 >= usedA)
+  fail("A's slab was sent to the friends: " + live().map((f) => f.name + " " + byte(f, 9000) + "/" + [0, 1, 2, 3].map((j) => f.ex.web_room_loop(j))));
 for (const k of [5, 6, 7, 8, 9]) key(B, R_LOW[k], 250);
-run(2500);
-tap(B, 13, 300);
-agree("the recording", 6000);
-const loop = byte(A, 9000);
-if (!loop || live().some((f) => byte(f, 9000) !== loop)) fail("the loop: " + live().map((f) => byte(f, 9000)));
-console.log(`a loop of ${loop} hits on all four`);
+tap(B, 13, 300); tap(B, 8, 500);
+tap(A, 8, 500);
+tap(B, 13, 200); run(2500); key(B, R_LOW[4], 300); key(A, R_LOW[0], 300);
+const pulsesAll = (f) => [0, 1, 2, 3].map((j) => f.ex.web_room_k(j, 0) >>> 24), heard = live().map(() => [new Set(), new Set(), new Set(), new Set()]);
+for (let q = 0; q < 30; q++) { run(100); live().forEach((f, n) => pulsesAll(f).forEach((p, j) => heard[n][j].add(p))); if (q === 10) { key(B, R_LOW[4], 300); key(A, R_LOW[0], 300); } }
+agree("the launcher's keys, together", 6000);
+if (A.ex.web_room_loop(0) !== slabA || byte(A, 9000) !== usedA || [1, 2, 3].some((j) => A.ex.web_room_loop(j))) fail("A's slots changed while together: " + byte(A, 9000) + "/" + [0, 1, 2, 3].map((j) => A.ex.web_room_loop(j)));
+if (live().some((f) => f !== A && (byte(f, 9000) !== used0 || [0, 1, 2, 3].some((j) => f.ex.web_room_loop(j))))) fail("a slab kept while together: " + live().map((f) => f.name + " " + byte(f, 9000) + "/" + [0, 1, 2, 3].map((j) => f.ex.web_room_loop(j))));
+if (heard.some((h) => h.some((s) => s.size < 4))) fail("an instrument not live on every FM-1 (different pulses in 3 s): " + heard.map((h) => h.map((s) => s.size).join("/")));
+tap(A, 8, 400); tap(B, 8, 400); tap(B, 3, 600);             // (A back in the room; B back on THE GEODE, by the room)
+if (st(B).focus !== 1) fail("B is not on THE GEODE again: " + JSON.stringify(st(B)));
+agree("A and B out of ALL FOUR");
+console.log(`THE LAUNCHER rested while together: A's slab (${slabA} hits) A's alone, nothing kept or launched, all four live on all four`);
 const ticks = live().map((f) => f.ex.web_tick());
 if (Math.max(...ticks) - Math.min(...ticks) > 12 + DELAY / 4) fail("the clocks: " + ticks);
 // ---- the settings over the room (2026-12-01, Ben: GLO "shouldn't stop the music from playing"). A, the host, taps GLO
@@ -181,7 +199,7 @@ agree("B's knob, the host gone");
 
 tap(D, 8, 500); tap(D, 8, 500);                            // D: out of the pool (by ALL FOUR), the settings, MUSIC ROOM, TOGETHER off
 tap(D, 7, 400); tap(D, 12, 400);
-for (let i = 0; i < 5; i++) { D.ex.web_enc(0, 1); run(120); }   // (TOGETHER the sixth line: ROCK'S SOUNDS and UI SOUNDS went to the SOUND MIXER, 2026-12-01)
+for (let i = 0; i < 6; i++) { D.ex.web_enc(0, 1); run(120); }   // (TOGETHER the seventh line, after WHEN TO SWITCH: ROCK'S SOUNDS and UI SOUNDS went to the SOUND MIXER, 2026-12-01)
 const before = sum(B);
 tap(D, 12, 600);
 until("D is not alone in its own room", () => st(D).np === 1 && !st(D).guest, 4000);

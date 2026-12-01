@@ -1,1 +1,34 @@
+# THE GROUNDS stage 3 (O28) held sounds, with HOLDTEST=rack|geode|seam|seamkin|roots (tests/rihold_test.sh): the room is
+# still, from 4 s the one instrument runs set up to hold (ac_hall.h). HOME: ALL FOUR. At 9.4 s REC, then each
+# instrument's first slot key: the one running keeps its last 2 whole bars as a slab, its held sounds in it with their
+# lengths (the ones before it: nothing heard; after it, keeping done: empty slots, blips). At 10 s the four keys
+# again: the running one plays its slab from the next bar line, once through. At 14.2 s the keys once more: live again on the next
+# bar line, so at 16 s it is stopped while its own world holds a sound (THE LAUNCHER, 2026-12-01: it replaced REC onto
+# the room's loop)
+1000 btn 8
+9400 btn 13
+9500 keys 0x1
+9550 keys 0
+9600 keys 0x80
+9650 keys 0
+9700 keys 0x4000
+9750 keys 0
+9800 keys 0x200000
+9850 keys 0
+10000 keys 0x1
+10050 keys 0
+10100 keys 0x80
+10150 keys 0
+10200 keys 0x4000
+10250 keys 0
+10300 keys 0x200000
+10350 keys 0
+14200 keys 0x1
+14250 keys 0
+14300 keys 0x80
+14350 keys 0
+14400 keys 0x4000
+14450 keys 0
+14500 keys 0x200000
+14550 keys 0
 23000 end

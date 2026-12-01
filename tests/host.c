@@ -15,6 +15,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <signal.h>
+#include <sys/time.h>
 #ifdef __linux__
 #include <unistd.h>
 #include <sys/ioctl.h>
@@ -402,11 +404,41 @@ static void perf_report(void)
                (unsigned long long)(perf_insns / perf_frames), (unsigned long long)perf_frames);
 }
 
+/* FRAMEBUDGET=ms: a watchdog for the tests (tests/rtall_test.sh). Every game millisecond must be over within that many
+ * real milliseconds, or the run stops with "STOPPED: no frame for n ms at <game ms>" and exit 3: an endless loop in
+ * the game fails instead of hanging the suite. A crash says "STOPPED: signal n" the same way (the log so far is kept) */
+static volatile uint32_t host_budget;
+static void host_stopped(int sig)
+{
+    if (sig == SIGALRM) printf("%6u ms  STOPPED: no frame for %u ms (the game does not advance)\n", fm1_ms, host_budget);
+    else printf("%6u ms  STOPPED: signal %d (the game crashed)\n", fm1_ms, sig);
+    fflush(stdout);
+    _Exit(3);
+}
+static void host_watch(void)
+{
+    static int asked;
+    struct itimerval it;
+    if (!host_budget) {
+        const char *b;
+        if (asked) return;
+        asked = 1; b = getenv("FRAMEBUDGET");
+        if (!b || atoi(b) <= 0) return;
+        host_budget = (uint32_t)atoi(b);
+        signal(SIGALRM, host_stopped); signal(SIGSEGV, host_stopped); signal(SIGBUS, host_stopped);
+        signal(SIGILL, host_stopped); signal(SIGFPE, host_stopped); signal(SIGABRT, host_stopped);
+    }
+    memset(&it, 0, sizeof it);
+    it.it_value.tv_sec = host_budget / 1000u; it.it_value.tv_usec = (host_budget % 1000u) * 1000;
+    setitimer(ITIMER_REAL, &it, 0);              /* (re-armed every game millisecond) */
+}
+
 static void platform_poll(void)                 /* one call = one millisecond */
 {
     static uint32_t step, shot, owed, frame;
     static int32_t blk[2u * HALF_FRAMES];
     fm1_ms++;
+    host_watch();
 #if BOARD_SMK37
     fm1_in.frames++;                            /* (the SMK scans ~625 frames a second; enough for "settled") */
 #endif

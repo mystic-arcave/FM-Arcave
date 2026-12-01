@@ -338,6 +338,14 @@ ok("PUT BACK into the browser's game (by the game itself: song 2 ticked); what P
   const f = await fm(MOVED.store, MOVED.place); play(f, 2500);
   const tap = (b) => { f.ex.web_buttons(1 << b); play(f, 60); f.ex.web_buttons(0); play(f, 60); };
   f.ex.web_to_room(); play(f, 300); f.ex.web_room_open(4); play(f, 300);   // (the pool)
+  // THE PATH first (THE LAUNCHER, 2026-12-01: KEEP AS A SONG writes the path out; the old room's loop came in as a
+  // slab in each instrument's slot 1): SEQ, ROOTS' slot 1 on bars 1-4 (PRESETS, EDIT copies on), ALGORITHM twice to
+  // the MUSHROOM RACK, the first bottom key (bar 1), the same; HOME (ALL FOUR) and back to the pool
+  tap(11); f.ex.web_enc(6, 1); play(f, 60); tap(6); tap(6); tap(6);
+  f.ex.web_enc(1, 1); play(f, 60); f.ex.web_enc(1, 1); play(f, 60);
+  f.ex.web_keys(1); play(f, 60); f.ex.web_keys(0); play(f, 60);
+  f.ex.web_enc(6, 1); play(f, 60); tap(6); tap(6); tap(6);
+  tap(8); play(f, 300); f.ex.web_room_open(4); play(f, 300);
   tap(6);                                          // EDIT: the pool's menu
   for (let i = 0; i < 25; i++) { f.ex.web_enc(0, 1); play(f, 50); }   // (SELECT down to its last rows)
   for (let i = 0; i < 2; i++) { f.ex.web_enc(0, -1); play(f, 50); }  // (up two: KEEP AS A SONG)
@@ -349,7 +357,7 @@ ok("PUT BACK into the browser's game (by the game itself: song 2 ticked); what P
   if (!same(g[0], songsOf(readPlace(MOVED.place).songs.body)[0])) fail("song 1 was not kept as it was");
   if (!(about(f, 6) > readPlace(MOVED.place).songs.gen)) fail("the songs' record was not written again");
 }
-ok("KEEP AS A SONG at the pool's menu: the room's loop (two places that have hits) kept as the MUSIC ROOM LOOP after asking, YOUR SONG untouched");
+ok("KEEP AS A SONG at the pool's menu: THE PATH laid on the old loop's slabs (two places that have hits) kept as the MUSIC ROOM LOOP after asking, YOUR SONG untouched");
 // ---------------------------------------------------------------- 11. MY SONG in the jukebox: YOUR SONG, the MUSIC ROOM LOOP
 {
   const roomBytes = (f) => storeOf(f).subarray(R, P);   // (the room as the save keeps it: never touched out of the room)

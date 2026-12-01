@@ -57,12 +57,11 @@ static struct { uint8_t lvl, pan, echo, rev, drv, tone, mute, solo; } rmx[RI_N];
  *   vol       the room's own volume, 0..8
  *   alone     playing together is off: this FM-1 does not say it is here (ac_roomnet.h)
  *   mine      playing together, only the instrument this player is on is heard here (one FM-1, one instrument) */
-static struct { uint8_t rock, metro, countin, silent, nolesson, vol, alone, mine, uioff; } rset;
+static struct { uint8_t rock, metro, countin, silent, nolesson, vol, alone, mine, uioff, when; } rset;   /* when: THE LAUNCHER's WHEN TO SWITCH (0 BAR LINE, 1 BEAT, 2 AT ONCE) */
 static int32_t rkv(int32_t v) { return rset.rock == 1 ? v / 3 : v; }   /* one of Rock's sounds, as loud as the setting has it */
 /* playing together (ac_roomnet.h) */
 static int rn_auth(int inst);                    /* this FM-1 is the one that tends instrument inst, and records it (RI_MIX: the pool's dives) */
 static int rn_deaf(int inst);
-static int rn_loop_room(int inst);               /* playing together, each instrument has a quarter of the loop: there is room in its own */                    /* hearing only one's own instrument, and inst is not it */
 
 /* a lesson (ac_rtutor.h): steps, each a caption in every language and what the demonstration does while it is up */
 typedef struct { uint16_t ms; const char *tx[L_N]; void (*act)(int32_t t, int32_t dt); } rt_step_t;
@@ -145,7 +144,6 @@ static struct {
     uint32_t t;                                  /* ms in the room */
     uint32_t arm;                                /* REC counted in: the tick at which it starts (0: not waiting) */
     int32_t note_t; const char *note_a; char note_b[28];   /* a line over the strip: what was just changed */
-    rev_t loop[RL_N]; uint16_t loop_n;
     uint8_t last_acid[RI_N];                     /* each instrument's last bass note (a slide starts from it) */
     int32_t pulse[RI_N];                         /* each one's level just now, for the lights and the pool */
 } rm;
@@ -209,12 +207,17 @@ static struct { int32_t vol, pan, send, rs, drv, att, len, bend, bright, flt, su
    of the synth's (its a->vo), let go together: by a->let (end 0: a key's), or at end (fm1_ms: the loop's) */
 #define RHO_N 16
 #define RHO_HN 4
-typedef struct { uint16_t h[RHO_HN]; uint16_t t; uint8_t on, n, inst, kind, deg, vel, sq, rec; uint32_t t0, end, since; } rhold_t;
+typedef struct { uint16_t h[RHO_HN]; uint16_t t, lpt; uint8_t on, n, inst, kind, deg, vel, sq, rec; uint16_t lpi; uint32_t t0, end, since; } rhold_t;   /* (lpi, lpt: its place in the launcher's ring + 1, and the tick it began: ac_launch.h) */
+/* THE LAUNCHER test (ac_launch.h): who sent the sound now going out (0 other, 1 an instrument live, 2 a slab, 3 the old loop) */
+static uint8_t lch_src;
+static int rn_act(void);
+static int lch_on(void);
+static int lch_stone(int inst);
+static int lch_take(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual, int held);
+static void lch_let(int inst, int at, uint16_t t0);
 static rhold_t rhold[RHO_N];
 static rhold_t *rhold_cur;                       /* the held sound rvo is filling (0: a hit) */
-static void rn_loop_tx(const rev_t *e);          /* (ac_roomnet.h: a hit recorded here, told to the others) */
 static void rn_key_tx(int inst, int top, int i); /* (a key of an instrument, played by hand) */
-static void rn_wipe_tx(int who);                 /* (a part of the loop wiped; RI_N: all of it) */
 static int32_t rm_lvl_eff(int inst);             /* (ac_hall.h: the pool moves the levels and the pans) */
 static int32_t rm_pan_eff(int inst);
 static void rflt(int mode, int32_t cut, int32_t res, int32_t fenv, int32_t ms) { sfx_filter(mode, cut + rc.bright, res, fenv, ms); rc.flt = 1; }
@@ -309,6 +312,14 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
     rm_heard++;
     if (getenv("HITLOG")) printf("%6u ms  room hit: %d kind %d deg %d vel %d +%u\n", fm1_ms, inst, kind, (int)deg, (int)vel, (unsigned)delay);   /* (tests/glomusic_test.sh) */
     if (inst == RI_SEAM && getenv("SEAMRUN")) printf("%6u ms  seam sound: kind %d, deg %d, vel %d, size %d, qual %d\n", fm1_ms, kind, (int)deg, (int)vel, (int)size, (int)qual);   /* (docs/seam-softer) */
+#endif
+#ifdef DINGHY_HOST
+    {   /* (LPLOG=1: every sound of the room's that goes out, and who sent it: tests/launcher_test.sh) */
+        static int8_t lg = -1;
+        if (lg < 0) lg = getenv("LPLOG") ? 1 : 0;
+        if (lg) printf("%6u ms  RV %s %d kind %d deg %d vel %d size %d qual %d tick %u%s\n", fm1_ms, lch_src == 1 ? "live" : lch_src == 2 ? "slab" : lch_src == 3 ? "loop" : "other",
+                       inst, kind, (int)iclamp(deg, 0, 40), (int)vel, (int)size, (int)qual, (unsigned)(rm.tq8 >> 8), rhold_cur ? " held" : "");
+    }
 #endif
     sy_who = (uint8_t)(inst + 1);                /* (each of its notes knows whose it is: the four-way view's levels) */
     if (mi_on(inst)) mi_voice(inst, kind, deg, vel, size, qual); else rm_std(inst, kind, deg, vel, size, qual);
@@ -539,34 +550,12 @@ static void rm_std(int inst, int kind, int32_t deg, int32_t vel, int32_t size, i
         break;
     }
 }
-/* onto the loop: a hit at t, held for TK_LEN[lc] sixteenths (0: it rings out by itself) */
-static int rm_rec_ok(int inst) { return rm.rec && !rm.tut && rm.loop_n < RL_N && rn_auth(inst) && rn_loop_room(inst); }   /* (together: whoever tends it records it, and tells the rest) */
-static uint32_t rm_rec_t(void)
-{
-    uint32_t len = (uint32_t)rm.bars * TICKS_BAR, t = (rm.tq8 >> 8) % len;
-    if (rm.quant) { uint32_t q = rm.quant == 1 ? TICKS_STEP : TICKS_STEP * 2u; t = ((t + q / 2u) / q * q) % len; }
-    return t;
-}
-static void rm_rec(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual, uint32_t t, uint32_t lc)
-{
-    rev_t *e;
-    int k;
-    if (rm.loop_n >= RL_N) return;
-    e = &rm.loop[rm.loop_n++];
-    e->t = (uint16_t)t; e->ik = (uint8_t)(inst << 4 | kind); e->deg = (uint8_t)(iclamp(deg, 0, 40) | (lc & 4u) << 4); e->vel = (uint8_t)iclamp(vel, 1, 255);
-    e->sq = (uint8_t)(iclamp(size, 0, 7) << 4 | iclamp(qual, 0, 7) | (lc & 1u) << 3 | (lc & 2u) << 6);
-    /* the same sound at the same place twice is one hit of the loop (and so it is on every FM-1 playing together) */
-    for (k = 0; k + 1 < rm.loop_n; k++) if (rm.loop[k].t == e->t && rm.loop[k].ik == e->ik && RV_DEG(&rm.loop[k]) == RV_DEG(e)) { rm.loop_n--; return; }
-#ifdef DINGHY_HOST
-    if (lc) printf("%6u ms  onto the loop: a held sound, %u sixteenths, %s\n", fm1_ms, (unsigned)TK_LEN[lc & 7u], RD[inst]->name);
-#endif
-    rn_loop_tx(e);
-}
 /* a hit in an instrument's world: heard now (at this step of the frame), and recorded if REC is on */
 static void rm_hit(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
-    rm_voice(inst, kind, deg, vel, size, qual, (uint32_t)rm.sub);
-    if (rm_rec_ok(inst)) rm_rec(inst, kind, deg, vel, size, qual, rm_rec_t(), 0);
+    if (lch_stone(inst)) return;                  /* (THE LAUNCHER: it plays a slab, its world is stone: nothing of it live) */
+    lch_src = 1; rm_voice(inst, kind, deg, vel, size, qual, (uint32_t)rm.sub); lch_src = 0;
+    lch_take(inst, kind, deg, vel, size, qual, 0);   /* (THE LAUNCHER: into the last bars) */
 }
 /* a held sound let go, delay_ms from now (one held by a key goes onto the loop now, if REC was on when it began) */
 static void rhold_let(rhold_t *s, uint32_t delay)
@@ -575,10 +564,7 @@ static void rhold_let(rhold_t *s, uint32_t delay)
     if (!s->on) return;
     s->on = 0;
     if (s->inst == RI_ROOTS && s->kind == SK_ROO_HUM && !s->end && !mi_on(RI_ROOTS)) rks_give(RI_ROOTS);   /* (O28 stage 3: a hum's string free again) */
-    if (s->rec) {
-        uint32_t st = ((rm.tq8 >> 8) - s->t0 + TICKS_STEP / 2u) / TICKS_STEP;
-        rm_rec(s->inst, s->kind, s->deg, s->vel, s->sq >> 4, s->sq & 7u, s->t, tk_lcode(st ? st : 1u));
-    }
+    if (s->lpi) { lch_let(s->inst, s->lpi, s->lpt); s->lpi = 0; }   /* (THE LAUNCHER: how long it was held) */
     for (k = 0; k < s->n; k++) sfx_release_in(s->h[k], delay);
 }
 /* a held sound: as rm_voice, its notes kept until let go (len_ms 0: by rm_let; else that long). Since O28 the
@@ -594,7 +580,7 @@ static rhold_t *rm_hold(int inst, int kind, int32_t deg, int32_t vel, int32_t si
         rhold_let(s, 0);
     }
     s->n = 0; s->inst = (uint8_t)inst; s->kind = (uint8_t)kind; s->deg = (uint8_t)iclamp(deg, 0, 40); s->vel = (uint8_t)iclamp(vel, 1, 255);
-    s->sq = (uint8_t)(iclamp(size, 0, 7) << 4 | iclamp(qual, 0, 7)); s->rec = 0; s->since = fm1_ms;
+    s->sq = (uint8_t)(iclamp(size, 0, 7) << 4 | iclamp(qual, 0, 7)); s->rec = 0; s->lpi = 0; s->since = fm1_ms;
     s->end = len_ms ? (fm1_ms + delay + len_ms) | 1u : 0u;
     rhold_cur = s; rm_voice(inst, kind, deg, vel, size, qual, delay); rhold_cur = 0;
     s->on = 1;
@@ -603,10 +589,11 @@ static rhold_t *rm_hold(int inst, int kind, int32_t deg, int32_t vel, int32_t si
 /* by a key (a->hold, a->let): onto the loop when it is let go */
 static void rm_hold_key(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
-    int rec = rm_rec_ok(inst);
-    rhold_t *s = rm_hold(inst, kind, deg, vel, size, qual, (uint32_t)rm.sub, 0);
-    if (!s) { if (rec) rm_rec(inst, kind, deg, vel, size, qual, rm_rec_t(), 0); return; }
-    if (rec) { s->rec = 1; s->t = (uint16_t)rm_rec_t(); s->t0 = rm.tq8 >> 8; }
+    rhold_t *s;
+    if (lch_stone(inst)) return;                  /* (THE LAUNCHER: stone, nothing live) */
+    lch_src = 1; s = rm_hold(inst, kind, deg, vel, size, qual, (uint32_t)rm.sub, 0); lch_src = 0;
+    if (s) { s->lpi = (uint16_t)lch_take(inst, kind, deg, vel, size, qual, 1); s->lpt = (uint16_t)(rm.tq8 >> 8); }
+    else lch_take(inst, kind, deg, vel, size, qual, 0);
 }
 static void rm_let(int inst, int kind, int32_t deg)
 {
@@ -640,17 +627,7 @@ static void rm_play_ev(int inst, int kind, int32_t deg, int32_t vel, int32_t siz
         rm_hold(inst, kind, deg, vel, size, qual, delay, lticks * 2560u / step);
     } else rm_voice(inst, kind, deg, vel, size, qual, delay);
 }
-/* REC tapped: onto the loop, or off it. With COUNT-IN on it starts on a bar line, at least two beats on, clicked in */
-static void rm_rec_tap(void)
-{
-    if (rm.arm) { rm.arm = 0; rm_say("REC", "OFF"); snd_ui(72); return; }
-    if (!rm.rec && rset.countin) {
-        uint32_t tk = rm.tq8 >> 8, bar = (tk / TICKS_BAR + 1u) * TICKS_BAR;
-        if (bar - tk < TICKS_BEAT * 2u) bar += TICKS_BAR;
-        rm.arm = bar; rm_say("REC", "AFTER THE COUNT"); snd_ui(84); return;
-    }
-    rm.rec = !rm.rec; rm_say("REC", rm.rec ? "ON THE LOOP" : "OFF"); snd_ui(rm.rec ? 84 : 72);
-}
+#include "ac_launch.h"                         /* THE LAUNCHER (docs/LAUNCHER.md) */
 /* HOME in the room: a tap acts as it is let go; held, the lessons by topic come up (ac_rtutor.h) */
 #define RHOME_MS 600
 static struct { int32_t t; uint8_t down; } rhome;
@@ -826,7 +803,6 @@ static void rm_head(const char *name, const char *tag, col_t c)
         char nb[2] = {(char)('0' + iclamp((int32_t)((rm.arm - tick + TICKS_BEAT - 1u) / TICKS_BEAT), 1, 9)), 0};
         gcirc(228, 5, 4, AC_RGB(240, 60, 60)); gtextr(222, 3, nb, AC_RGB(240, 60, 60), 1);
     } else if (rm.rec) { if ((rm.t / 300u) & 1u) gdisc(228, 5, 3, AC_RGB(240, 60, 60)); gcirc(228, 5, 4, AC_RGB(240, 60, 60)); }
-    else if (rm.loop_n) gcirc(228, 5, 3, th->mute);
     ghl(0, AC_W, 12, th->mute);
 }
 static uint8_t rm_turned;                        /* which of KNOB 1-4 moved lately (bits), for the strip */
@@ -1011,19 +987,8 @@ static int ri_tick(int inst, int32_t dt)
     /* SEL: the scale; held with KNOB 1, the root */
     if (BHELD(BTN_SEL) && kn[0]) { rm.root = (uint8_t)((rm.root + 12 + (kn[0] > 0 ? 1 : 11)) % 12); rm.held_used = 1; rm_say("ROOT", NOTE_NAME[rm.root]); kn[0] = 0; }
     if ((in.bup >> BTN_SEL & 1u) && !rm.held_used) { rm.scale = (uint8_t)((rm.scale + 1) % RSC_N); rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }
-    /* REC: onto the loop; held a second, this instrument's part of the loop is wiped */
-    {
-        static int32_t rec_t;
-        if (BDOWN(BTN_REC)) rec_t = 0;
-        if (BHELD(BTN_REC)) {
-            rec_t += dt;
-            if (rec_t >= 900 && rec_t - dt < 900) {
-                uint16_t n = 0;
-                for (i = 0; i < rm.loop_n; i++) if ((rm.loop[i].ik >> 4) != inst) rm.loop[n++] = rm.loop[i];
-                rm.loop_n = n; rm.rec = 0; rm.arm = 0; rm_say("LOOP", "THIS ONE WIPED"); snd_ui(55); rn_wipe_tx(inst);
-            }
-        } else if ((in.bup >> BTN_REC & 1u) && rec_t < 900) rm_rec_tap();
-    }
+    /* REC: recording is THE LAUNCHER's, in ALL FOUR (HOME); playing together it rests */
+    if (BDOWN(BTN_REC)) { if (lch_on()) rm_say("RECORDING IS IN", "ALL FOUR (HOME)"); else rm_say("PLAYING TOGETHER:", "THE LAUNCHER RESTS"); snd_ui(64); }
     if (rm.menu) {                               /* the scatter menu */
         i = in.enc[ENC_SELECT] + in.enc[ENC_ALGORITHM];   /* (up and down: ALGORITHM, Ben's rule; SELECT as before) */
         if (i) rm.mrow = (uint8_t)iclamp(rm.mrow + (i > 0 ? 1 : -1), 0, SCR_N - 1);
@@ -1089,58 +1054,39 @@ static void ri_leds(int inst)
     if (rmx[inst].mute) led_breathe_want |= 1u << BTN_FX;
 }
 
-static void ar_lay(void)                         /* the path as the loop repeated: each channel bar 1, 2, ... round again */
-{
-    int l, s, b = rm.bars ? rm.bars : 4;
-    ar.len = (uint8_t)(b * 2 < 4 ? 4 : b * 2 > AR_N ? AR_N : b * 2);
-    for (l = 0; l < RI_N; l++) for (s = 0; s < AR_N; s++) ar.st[l][s] = (uint8_t)(s % b + 1);
-}
 /* ---------------------------------------------------------------- the room's time: every instrument stepped, the loop played */
 static void rm_frame(int32_t dt)
 {
     static const uint16_t EVERY[4] = {384, 768, 1536, 3072};
-    uint32_t t0, step = (rm_own ? (uint32_t)rm.bpm << 8 : tr_bpm_q8) * 96u / 6000u, n = 0, len = (uint32_t)rm.bars * TICKS_BAR;
+    uint32_t t0, step = (rm_own ? (uint32_t)rm.bpm << 8 : tr_bpm_q8) * 96u / 6000u, n = 0;
     if (rm_own) { rm_own_q8 += step * (uint32_t)dt / 10u; t0 = rm_own_q8; } else t0 = tr_now_q8();   /* (heard from the tunnel: its own clock) */
     int i, s;
     rm.t += (uint32_t)dt;
     rm.acc += dt;
     for (i = 0; i < RI_N; i++) rm.pulse[i] = rm.pulse[i] * 3 / 4;
     while (rm.acc >= 10 && n < 8u) {
-        uint32_t a, b;
         rm.acc -= 10;
         rm.sub = (int32_t)n * 10;
         rm.tq8 = t0 + n * step;
         if (rm.ptq8 == 0 || rm.tq8 - rm.ptq8 > (TICKS_BAR << 8)) rm.ptq8 = rm.tq8 - step;
         if ((int32_t)(rm.tq8 - rm.ptq8) > 0) {
-            int stones = ar.on && ar.len;
-            uint32_t alen = stones ? (uint32_t)ar.len * TICKS_BAR : len;   /* (THE STONES: the clock runs along the path) */
-            a = (rm.ptq8 >> 8) % alen; b = (rm.tq8 >> 8) % alen;
-            if (a != b && !rm.loop_off && !rm.tut) for (i = 0; i < rm.loop_n; i++) {   /* the loop: what was recorded where the clock now is */
-                const rev_t *e = &rm.loop[i];
-                if (!stones) {
-                    if (a < b ? (e->t > a && e->t <= b) : (e->t > a || e->t <= b)) rm_play_ev(e->ik >> 4, e->ik & 15, RV_DEG(e), e->vel, RV_SIZE(e), RV_QUAL(e), TK_LEN[RV_LEN(e)] * TICKS_STEP, (uint32_t)rm.sub, step);
-                } else {                         /* the stones: this hit wherever a stone of its channel carries its bar */
-                    uint32_t eb = e->t / TICKS_BAR + 1u, o = e->t % TICKS_BAR, sl, T;
-                    const uint8_t *row = ar.st[(e->ik >> 4) % RI_N];
-                    for (sl = 0; sl < ar.len; sl++) if (row[sl] == eb) {
-                        T = sl * TICKS_BAR + o;
-                        if (a < b ? (T > a && T <= b) : (T > a || T <= b))   /* (O28 stage 3: a held hit cut at the end of its stone's bar) */
-                            rm_play_ev(e->ik >> 4, e->ik & 15, RV_DEG(e), e->vel, RV_SIZE(e), RV_QUAL(e), imin(TK_LEN[RV_LEN(e)] * TICKS_STEP, TICKS_BAR - o), (uint32_t)rm.sub, step);
-                    }
-                }
-            }
+            lch_step(rm.ptq8 >> 8, rm.tq8 >> 8, step);   /* THE LAUNCHER: the slabs, and what waits for a bar line */
             {   /* the click: the metronome, and REC's count; at the bar line counted to, REC is on */
                 uint32_t bi;
                 if (rm_cross(TICKS_BEAT, 0, &bi)) {
                     int click = rm.arm || rset.metro == 1 || (rset.metro == 2 && rm.rec);
-                    if (rm.arm && (rm.tq8 >> 8) + 4u >= rm.arm) { rm.arm = 0; rm.rec = 1; rm_say("REC", "ON THE LOOP"); }
                     if (click && !rm.tut) sfx(bi % 4u ? 89 : 96, (uint32_t)rm.sub, 30, W_SQUARE, bi % 4u ? 1500 : 2600, 0, 0);
                 }
             }
             for (i = 0; i < RI_N; i++) {
                 rinst_t *r = &ri[i];
+                if (lch_frozen(i)) goto fl;           /* (THE LAUNCHER: playing a slab, its world stands still) */
                 if (r->arp && rn_auth(i) && !(rm.edit && rm.focus == i) && rm_cross(EVERY[r->ar[1] & 3u], 0, 0)) ri_tend(i);
                 RD[i]->step();
+#ifdef DINGHY_HOST
+                lch.steps[i]++;
+#endif
+            fl:
                 for (s = 0; s < RP_N; s++) if (r->fl[s]) r->fl[s] = (uint8_t)(r->fl[s] > 12 ? r->fl[s] - 12 : 0);
             }
             mix_step();

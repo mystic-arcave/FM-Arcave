@@ -197,8 +197,8 @@ static void rtx_rec(int32_t t, int32_t dt)
         if (RT_AT(1500 + k * 600)) RD[rt.who]->key(K[k], 200);
         if (RT_AT(1800 + k * 600) && RD[rt.who]->up) RD[rt.who]->up(K[k]);   /* (MI_API 3: and let go, as a hand would) */
     }
-    if (RT_AT(4900)) rtx_say("ON THE LOOP");
-    if (RT_AT(6400)) rtx_say("HELD: WIPED");
+    if (RT_AT(4900)) rtx_say("KEPT IN ALL FOUR");
+    if (RT_AT(6400)) rtx_say("A SLAB");
 }
 static void rtx_quick(int32_t t, int32_t dt)     /* the quick mix itself is shown, worked by the lesson */
 {
@@ -221,8 +221,8 @@ static const rt_step_t RT_SHARED[8] = {
     {8200, {"TAP ARP: EVERY FEW BARS THE LAYOUT CHANGES A LITTLE BY ITSELF. HOLD ARP AND TURN KNOB 1 TO 4: HOW, HOW OFTEN, HOW MUCH, AND WHETHER IT COMES HOME AGAIN."}, rtx_arp},
     {8400, {"TAP SEL: THE NEXT SCALE, FOR THE WHOLE ROOM. HOLD SEL AND TURN KNOB 1: THE ROOT. OCT- AND OCT+: THIS INSTRUMENT'S OCTAVE."}, rtx_scale},
     {8000, {"PRESETS CHANGES WHAT IS LOOSE IN THIS WORLD. ALGORITHM STEPS THROUGH READY-MADE LAYOUTS. THE FIRST ONE IS YOUR OWN: WHATEVER YOU EDIT GOES THERE."}, rtx_layouts},
-    {7600, {"REC RECORDS EVERYTHING THAT SOUNDS ONTO THE LOOP, WHICH GOES ROUND WITH THE ROOM. REC AGAIN: ENOUGH. HOLD REC A SECOND: THIS INSTRUMENT'S PART OF THE LOOP IS WIPED."}, rtx_rec},
-    {8000, {"HOLD GLO ANYWHERE IN THE ROOM: THE QUICK MIX. FOUR BOTTOM KEYS FOR EACH INSTRUMENT: MUTE, SOLO, STOP, WIPE ITS LOOP. KNOB 1 TO 4: THE LEVELS. FX, SEL, ENV, LFO OR EDIT GOES STRAIGHT TO THAT ONE. LET GO AND IT IS GONE."}, rtx_quick},
+    {7600, {"RECORDING IS IN ALL FOUR (HOME): EVERY INSTRUMENT REMEMBERS ITS LAST BARS. THERE, REC AND THEN A SLOT'S KEY KEEPS THEM AS A SLAB; THE KEY AGAIN PLAYS IT, AND AGAIN: LIVE."}, rtx_rec},
+    {8000, {"HOLD GLO ANYWHERE IN THE ROOM: THE QUICK MIX. FOUR BOTTOM KEYS FOR EACH INSTRUMENT: MUTE, SOLO, STOP, LIVE. KNOB 1 TO 4: THE LEVELS. FX, SEL, ENV, LFO OR EDIT GOES STRAIGHT TO THAT ONE. LET GO AND IT IS GONE."}, rtx_quick},
 };
 
 /* ---------------------------------------------------------------- the pool's */
@@ -276,14 +276,10 @@ static void rtp_drift(int32_t t, int32_t dt)
 static void rtp_loop(int32_t t, int32_t dt)
 {
     if (RT_FIRST) rtp_reset();
-    rt.vhold = t > 2400 && t < 6000 ? BTN_SEQ + 1 : 0;
-    rt.icon = t < 2400 ? RTI_BTN + BTN_SEQ : t < 4200 ? RTI_K1 : t < 6000 ? RTI_K2 : RTI_BTN + BTN_REC;
-    if (RT_AT(900)) { rm.loop_off = 1; rtx_say("THE LOOP RESTS"); }
-    if (RT_AT(1800)) { rm.loop_off = 0; rtx_say("AND PLAYS"); }
-    if (RT_AT(2700)) rm.bars = 2;
-    if (RT_AT(3400)) rm.bars = 8;
-    if (RT_AT(4400)) rm.quant = 1;
-    if (RT_AT(5100)) rm.quant = 2;
+    rt.icon = t < 2400 ? RTI_BTN + BTN_SEQ : t < 4800 ? RTI_PRESETS : RTI_BTN + BTN_REC;
+    if (RT_AT(900)) rtx_say("THE PATH");
+    if (RT_AT(2400)) rtx_say("STONE, DROP, WATER");
+    if (RT_AT(4800)) rtx_say("REC HELD IN ALL FOUR");
     (void)dt;
 }
 static void rtp_tone(int32_t t, int32_t dt)
@@ -314,9 +310,9 @@ static void rtp_menu(int32_t t, int32_t dt)
 static const rt_step_t RT_POOL[7] = {
     {6200, {"EACH INSTRUMENT IS A STONE AFLOAT IN THE POOL. NEAR THE FRONT IT IS LOUD, FAR AWAY IT IS QUIET. KNOB 1 TO 4 MOVE THE FOUR STONES."}, rtp_levels},
     {6000, {"SELECT PUTS A STONE IN HAND. PRESETS CARRIES IT TO THE LEFT OR THE RIGHT, AND THAT IS WHERE YOU HEAR IT."}, rtp_pan},
-    {7000, {"THE BOTTOM ROW: FOUR KEYS FOR EACH STONE. MUTE IT, SOLO IT, STOP ITS WORLD, WIPE ITS PART OF THE LOOP. THE STRIP OF KEYS UNDER THE POOL SHOWS WHAT IS ON."}, rtp_keys},
+    {7000, {"THE BOTTOM ROW: FOUR KEYS FOR EACH STONE. MUTE IT, SOLO IT, STOP ITS WORLD, OR LIVE: ITS SLAB STOPS ON THE BAR LINE. THE STRIP OF KEYS UNDER THE POOL SHOWS WHAT IS ON."}, rtp_keys},
     {7000, {"TAP LFO: THE CURRENT CARRIES THE STONES ROUND, SO THE MIX MOVES. TAP ARP: DIVES, BY TURNS A STONE GOES UNDER FOR A WHILE. HOLD EITHER AND TURN KNOB 1 AND 2 TO SET IT."}, rtp_drift},
-    {7200, {"TAP SEQ: THE STEPPING STONES, WHERE THE LOOP IS ARRANGED BAR BY BAR (IN THERE SEQ: WHAT PLAYS). HOLD SEQ: KNOB 1 ITS LENGTH IN BARS, KNOB 2 THE SIEVE THAT TIDIES WHAT IS RECORDED. HOLD REC A SECOND: ALL OF IT IS WIPED."}, rtp_loop},
+    {7200, {"TAP SEQ: THE PATH, THE LAUNCHES WRITTEN DOWN BAR BY BAR. A STONE PLAYS A SLAB, A DROP SENDS THE KNOBS TO AN AMBER, WATER IS LIVE. IN THERE SEQ: IT PLAYS OR RESTS. HOLD REC IN ALL FOUR AND IT IS WRITTEN AS YOU LAUNCH."}, rtp_loop},
     {8000, {"ALGORITHM: THE TEMPO. HOLD FX: KNOB 1 THE ECHO'S TIME, KNOB 2 HOW LONG IT GOES ON. HOLD ENV: KNOB 1 TO 4, THE TONE OF EACH INSTRUMENT."}, rtp_tone},
     {6200, {"EDIT OPENS THE MENU: EVERY SETTING OF THE ROOM IN ONE LIST. SELECT A ROW, TURN A KNOB TO SET IT. EDIT AGAIN CLOSES IT."}, rtp_menu},
 };
@@ -333,9 +329,32 @@ _Static_assert(sizeof(rtopic_t) == sizeof(mi_topic_t) && __builtin_offsetof(rtop
 /* the topics of the instrument that stands in a place: the firmware's own, or the loaded one's */
 static const rtopic_t *rtp_own(int who) { return mi_on(who) ? (const rtopic_t *)(const void *)mb.ih[who]->topics : RTP_OWN_[who]; }
 static int rtp_own_n(int who) { return mi_on(who) ? mb.ih[who]->ntopic : RTP_OWN_N_[who]; }
-static const char *const RTP_SHARED[8] = {"LFO: SWINGS", "ENV: A HIT'S SHAPE", "FX AND MUTE", "ARP: TENDS ITSELF", "SCALE AND OCTAVE", "PRESETS, LAYOUTS", "REC: THE LOOP", "QUICK MIX: GLO"};
-static const char *const RTP_POOL[7] = {"THE STONES", "LEFT AND RIGHT", "MUTE, SOLO, STOP", "CURRENT AND DIVES", "THE LOOP", "TEMPO, ECHO, TONE", "THE MENU"};
-#define RTL_MAX 18
+static const char *const RTP_SHARED[8] = {"LFO: SWINGS", "ENV: A HIT'S SHAPE", "FX AND MUTE", "ARP: TENDS ITSELF", "SCALE AND OCTAVE", "PRESETS, LAYOUTS", "REC: THE LAUNCHER", "QUICK MIX: GLO"};
+static const char *const RTP_POOL[7] = {"THE STONES", "LEFT AND RIGHT", "MUTE, SOLO, STOP", "CURRENT AND DIVES", "THE PATH", "TEMPO, ECHO, TONE", "THE MENU"};
+/* THE LAUNCHER (ac_launch.h, docs/LAUNCHER.md): its six topics, in every list (it is played in ALL FOUR) */
+static void rtl_icons(int32_t t, int32_t dt, int a, int b, int c) { rt.icon = (uint8_t)(t < 2500 ? a : t < 5000 ? b : c); (void)dt; }
+static void rtl_keep(int32_t t, int32_t dt) { rtl_icons(t, dt, RTI_BTN + BTN_REC, RTI_PRESETS, RTI_LOW); if (RT_AT(900)) rtx_say("REC: KEEP"); if (RT_AT(5200)) rtx_say("A SLAB"); }
+static void rtl_go(int32_t t, int32_t dt) { rtl_icons(t, dt, RTI_LOW, RTI_LOW, RTI_LOW); if (RT_AT(900)) rtx_say("ON THE BAR LINE: STONE"); if (RT_AT(4500)) rtx_say("AGAIN: LIVE"); }
+static void rtl_amber(int32_t t, int32_t dt)
+{
+    rtl_icons(t, dt, RTI_BTN + BTN_REC, RTI_K1, RTI_LOW); if (RT_AT(900)) rtx_say("REC TWICE: AN AMBER");
+#if defined(DINGHY_HOST) && defined(LCH_MUT) && LCH_MUT == 10   /* (tests/rtall_test.sh --mutants: a step that never ends) */
+    if (RT_AT(3000)) for (;;) { static volatile int spin; spin++; }
+#endif
+}
+static void rtl_scene(int32_t t, int32_t dt) { rtl_icons(t, dt, RTI_TOP, RTI_TOP, RTI_TOP); if (RT_AT(900)) rtx_say("HELD: KEPT"); if (RT_AT(4000)) rtx_say("A TAP: ALL FOUR THERE"); }
+static void rtl_path(int32_t t, int32_t dt) { rtl_icons(t, dt, RTI_BTN + BTN_REC, RTI_LOW, RTI_BTN + BTN_SEQ); if (RT_AT(900)) rtx_say("REC HELD: WRITING"); }
+static void rtl_open(int32_t t, int32_t dt) { rtl_icons(t, dt, RTI_LOW, RTI_K1, RTI_BTN + BTN_PLAY); if (RT_AT(900)) rtx_say("A KEY HELD: OPENED"); }
+static const rt_step_t RT_LAUNCH[6] = {
+    {8000, {"IN ALL FOUR EACH INSTRUMENT HAS FOUR SLOTS ON THE BOTTOM ROW. REC: KEEP THE LAST 1, 2 OR 4 BARS (PRESETS). A SLOT'S KEY: THEY ARE KEPT THERE AS A SLAB. A FULL ONE ASKS FIRST."}, rtl_keep},
+    {8000, {"A SLAB'S KEY: ON THE NEXT BAR LINE THE INSTRUMENT TURNS TO STONE, ITS WORLD STILL, AND PLAYS THE SLAB ROUND. THE SAME KEY: LIVE AGAIN. ANOTHER SLOT: THAT ONE."}, rtl_go},
+    {8000, {"REC TWICE KEEPS AN AMBER: THE KNOBS AS THEY ARE. ITS KEY SENDS THE KNOBS BACK THERE OVER A BAR, THE INSTRUMENT LIVE ALL THE WHILE."}, rtl_amber},
+    {7600, {"THE TOP ROW IS SCENES. HOLD A KEY A SECOND: IT KEEPS WHAT ALL FOUR DO NOW. TAP IT: ALL FOUR GO BACK THERE ON THE BAR LINE."}, rtl_scene},
+    {8400, {"HOLD REC A SECOND IN ALL FOUR: FROM THE NEXT BAR LINE YOUR LAUNCHES ARE WRITTEN ONTO THE PATH, A BAR A COLUMN. REC: DONE. IT PLAYS ROUND; TIDY IT WITH SEQ AT THE POOL."}, rtl_path},
+    {8400, {"HOLD A SLAB'S KEY A SECOND TO OPEN IT: KNOBS 1 AND 2 TRIM IT, 3 SHIFTS IT, 4 MOVES IT UP THE SCALE. SELECT AND PLAY DROP A HIT, OCT HALVES OR DOUBLES IT. HOLD REC: CLEARED."}, rtl_open},
+};
+static const char *const RTP_LAUNCH[6] = {"KEEPING A SLAB", "LAUNCHING", "AN AMBER", "SCENES", "WRITING THE PATH", "OPENING A SLAB"};
+#define RTL_MAX 24
 static struct { const char *name; const rt_step_t *steps; uint8_t lo, hi; } rtl[RTL_MAX];
 static uint8_t rtl_n;
 static void rtl_add(const char *name, const rt_step_t *steps, int lo, int hi)
@@ -351,10 +370,12 @@ static void rtopics_open(int who, int then)
         if (RD[who]->nlesson) rtl_add("THE WHOLE LESSON", RD[who]->lesson, 0, RD[who]->nlesson);
         for (k = 0; k < rtp_own_n(who); k++) rtl_add(rtp_own(who)[k].name, RD[who]->lesson, rtp_own(who)[k].first, rtp_own(who)[k].first + rtp_own(who)[k].n);
         for (k = 0; k < 8; k++) rtl_add(RTP_SHARED[k], RT_SHARED, k, k + 1);
+        for (k = 0; k < 6; k++) rtl_add(RTP_LAUNCH[k], RT_LAUNCH, k, k + 1);
     } else {
         rtl_add("THE WHOLE LESSON", RT_POOL, 0, 7);
         for (k = 0; k < 7; k++) rtl_add(RTP_POOL[k], RT_POOL, k, k + 1);
         rtl_add(RTP_SHARED[7], RT_SHARED, 7, 8);
+        for (k = 0; k < 6; k++) rtl_add(RTP_LAUNCH[k], RT_LAUNCH, k, k + 1);
     }
     rt.on = 1; rt.list = 1; rt.who = (uint8_t)who; rt.then = (uint8_t)then; rt.row = 0; rt.vhold = 0;
     rm.edit = 0; rm.menu = 0; mx.menu = 0; rhome.down = 0;
@@ -480,7 +501,13 @@ static void rtutor_draw(void)
     AC_SIDES();                                  /* (the wide picture: the instrument's own sides, as in the room; the caption's
                                                     panel and its line on across) */
     st = &rt.steps[rt.step];
-    s = lp_step(st->tx, rt.steps == RT_SHARED || rt.steps == RT_POOL ? 0 : RD[rt.who]->name);   /* (an instrument's own lesson: by its name too) */
+#if defined(DINGHY_HOST) && defined(LCH_MUT) && LCH_MUT == 9   /* (tests/rtall_test.sh --mutants: the lookup as it was) */
+    s = lp_step(st->tx, rt.steps == RT_SHARED || rt.steps == RT_POOL ? 0 : RD[rt.who]->name);
+#else
+    s = lp_step(st->tx, rt.who < RI_N && rt.steps == RD[rt.who]->lesson ? RD[rt.who]->name : 0);   /* (an instrument's own lesson: by its
+                                                    name too; the shared ones, the pool's and THE LAUNCHER's by their English
+                                                    alone, tools/gen_lang.py SHARED_LESSONS. The pool is no RD: never RD[RI_MIX]) */
+#endif
     tw = rt.icon ? 172 : 228; k = gblock_h(tw, s, sc); nh = imin(k, 4 * TLH(sc));   /* (at most four lines: ALGORITHM scrolls the rest) */
     rt.smax = (int16_t)imax(0, k - nh); rt.scroll = (int16_t)imin(rt.scroll, rt.smax);
     h = imax(rt.icon ? 40 : 20, nh + 4) + 14;
