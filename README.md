@@ -2,7 +2,7 @@
 
 **The Mystic Arcave on the M-VAVE FM-1: a music game you play with the knobs and the keys.**
 
-<p align="center"><img src="docs/screen.png" width="240" alt="FM-ARCAVE's title: a wizard's hat with one eye over the name"></p>
+<p align="center"><img src="docs/screen.gif" width="240" alt="FM-ARCAVE's title: a wizard's hat with one eye over the name, its brim moving"></p>
 
 Wake up Rock, roll down to the cave, and mend the jukebox with a song of your own. Then the Arcave is yours: three
 machines, a music room of four instruments and a mixer, a well that leads down to a game for two or three, and a

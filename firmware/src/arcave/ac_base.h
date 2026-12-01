@@ -257,7 +257,7 @@ static void garc(int32_t cx, int32_t cy, int32_t rx, int32_t ry, int32_t a0, int
 static void gcirc(int32_t cx, int32_t cy, int32_t r, col_t c) { garc(cx, cy, r, r, 0, 65536, c, 0); }
 
 /* a filled shape with up to 48 corners (even-odd): the hat, the rock, the mountain */
-#define GPOLY_MAX 48
+#define GPOLY_MAX 64                     /* (the Hat with its moving brim: 58 points) */
 static void gpoly(const int32_t *xy, int32_t n, col_t c)
 {
     int32_t y0 = 100000, y1 = -100000, i, y;

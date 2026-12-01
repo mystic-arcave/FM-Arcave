@@ -137,12 +137,11 @@ static void rock_draw(int32_t x, int32_t y, int32_t z, int32_t a, int32_t eyes, 
 }
 
 /* the Hat: a wizard's hat with one eye, and no body under it */
-static int16_t HAT_XY[40][2], HAT_CURL[25][2];
+static int16_t HAT_XY[25][2], HAT_CURL[25][2];   /* the crown, corner to corner over the top; the curl */
 static int32_t hat_n;
 static void hat_init(void)
 {
     static const int16_t Q[4][6] = {{-52, 2, -34, -9, -20, -8}, {-20, -8, -10, -42, 6, -66}, {6, -66, 18, -40, 22, -8}, {22, -8, 38, -9, 52, 2}};
-    static const int8_t ZIG[8][2] = {{41, 10}, {30, 6}, {20, 12}, {8, 8}, {-4, 13}, {-16, 8}, {-28, 12}, {-41, 7}};
     int32_t i, k;
     hat_n = 0;
     for (i = 0; i < 4; i++)
@@ -153,30 +152,56 @@ static void hat_init(void)
             hat_n++;
         }
     HAT_XY[hat_n][0] = 52; HAT_XY[hat_n][1] = 2; hat_n++;
-    for (i = 0; i < 8; i++) { HAT_XY[hat_n][0] = ZIG[i][0]; HAT_XY[hat_n][1] = ZIG[i][1]; hat_n++; }
     for (k = 0; k <= 24; k++) {                  /* the curl at the tip */
         int32_t a = 32768 + k * 57344 / 24, rr = 11 * 24 - k * 8;
         HAT_CURL[k][0] = (int16_t)(17 + ((rr * icos(a)) >> 14) / 24);
         HAT_CURL[k][1] = (int16_t)(-64 + ((rr * isin(a)) >> 14) / 24);
     }
 }
+/* the Hat's brim, moving (brand kit, wave D; Ben 2026-12-01): its lower edge, from the right corner to the left, as
+ * one even curve that sags a little under the middle, a point every 3 units, the same left and right. A wave rises and
+ * falls along it, running out from the middle to both corners (3 units high, one wave every 4 s, 40 units long), and
+ * fading to nothing at the corners, which stay still. Now and then a sharp point pokes down on one side: the time is
+ * cut in slots of 2.6 s, about every other slot has one, its place and side picked from the slot's number, and it goes
+ * down and back in over the first 1.6 s of the slot. Everything comes from fm1_ms, so every Hat on the screen, at any
+ * size, moves alike. Writes the points to xy (x, y pairs), returns how many (33). */
+#define HAT_BRIM_N 33
+static int32_t hat_brim(int32_t *xy, int32_t x, int32_t y, int32_t s)
+{
+    uint32_t ms = fm1_ms, slot = ms / 2600u, h = slot * 2654435761u, ph = ms % 2600u;
+    int32_t ph0 = (int32_t)((ms % 4000u) * 65536u / 4000u), j, m = 0, xk = 0, env = 0;
+    if (((h >> 13) & 1u) && ph < 1600u) {
+        xk = (13 + 3 * (int32_t)((h >> 17) % 10u)) * (((h >> 23) & 1u) ? 1 : -1);   /* on the grid of the points */
+        env = (256 - (icos((int32_t)(ph * 65536u / 1600u)) >> 6)) / 2;         /* 0, up to 256, back to 0: soft */
+    }
+    for (j = 49; j >= -49; j -= 3) {
+        int32_t ax = iabs(j), tp = 2704 - ax * ax;                  /* 2704 = 52 * 52: 0 at the corners */
+        int32_t py = 2 * 16 + 9 * 16 * tp / 2704;                   /* in sixteenths of a unit */
+        int32_t dy = ((3 * 16 * tp / 2704) * isin(ax * 65536 / 40 - ph0)) >> 14;
+        int32_t d = 7 - iabs(j - xk);
+        if (env && d > 0) dy += 5 * 16 * d / 7 * env / 256;         /* the sharp point: straight sides, one corner */
+        xy[2 * m] = x + (j * s) / 256; xy[2 * m + 1] = y + (((py + dy) * s) / 256 + 8) / 16; m++;
+    }
+    return m;
+}
 /* s: size Q8; open, draw: 0..256; glance: -256..256; has_rim: drawn as a line (Black Opal) */
 static void hat_draw(int32_t x, int32_t y, int32_t s, col_t col, col_t eye, col_t pupil, int32_t open, int32_t glance,
                      int has_rim, col_t rim, int32_t draw)
 {
-    int32_t xy[80], i, n;
+    int32_t xy[2 * GPOLY_MAX], i, n, hn = hat_n;
     uint32_t a0 = ga;
 #define HS(v) (((v) * s) / 256)
     for (i = 0; i < hat_n; i++) { xy[2 * i] = x + HS(HAT_XY[i][0]); xy[2 * i + 1] = y + HS(HAT_XY[i][1]); }
+    hn += hat_brim(xy + 2 * hat_n, x, y, s);
     if (!has_rim) ga = (a0 * (uint32_t)draw) >> 8;
-    if (has_rim != 2) gpoly(xy, hat_n, col);
+    if (has_rim != 2) gpoly(xy, hn, col);
     if (!has_rim) {
         for (i = 0; i <= 24; i++) gdisc(x + HS(HAT_CURL[i][0]), y + HS(HAT_CURL[i][1]), imax(1, HS(3)), col);
         ga = a0;
     } else {
-        n = (hat_n + 1) * draw / 256;            /* the line draws itself */
-        for (i = 0; i < n && i < hat_n; i++) {
-            int32_t j = (i + 1) % hat_n;
+        n = (hn + 1) * draw / 256;            /* the line draws itself */
+        for (i = 0; i < n && i < hn; i++) {
+            int32_t j = (i + 1) % hn;
             gline(xy[2 * i], xy[2 * i + 1], xy[2 * j], xy[2 * j + 1], rim);
         }
         n = 24 * draw / 256;
