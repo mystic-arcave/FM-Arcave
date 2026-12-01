@@ -312,16 +312,16 @@ EXPORT uint32_t web_tick(void) { return tr_tick; }
 EXPORT uint32_t web_room(void) { return rn.seat | (uint32_t)rn.np << 3 | (uint32_t)rn.tuning << 6 | (uint32_t)rn.st << 8 | (uint32_t)rm.focus << 12 | (uint32_t)rn.guest << 20 | (uint32_t)rn.tag << 21 | (uint32_t)rn.vw << 28; }
 EXPORT void web_to_room(void) { if (scene != SC_ROOM) { to_cave(0); story = 4; scene = SC_ROOM; room_enter(); } }   /* (tests: straight into the music room) */
 EXPORT void web_room_rev(uint32_t r) { rn_rev = (uint8_t)r; }
-EXPORT void web_launcher_off(void) { lch.off = 1; }   /* (tests: THE LAUNCHER test off, the old shared loop as before: machines_test.mjs) */   /* (tests/room_test.mjs: an FM-1 with another room's revision) */
+EXPORT void web_launcher_off(void) { lch.off = 1; }   /* (tests: THE LAUNCHER off; the room as when playing together) */
 EXPORT uint32_t web_room_sum(void)
 {
     uint32_t h = 2166136261u, l = 0;
     int i;
     for (i = 0; i < RN_N; i++) h = (h ^ *rn_byte(i)) * 16777619u;
-    for (i = 0; i < rm.loop_n; i++) l += ihash((uint32_t)rm.loop[i].t * 131u + rm.loop[i].ik) ^ ((uint32_t)rm.loop[i].deg << 16 | (uint32_t)rm.loop[i].vel << 8 | rm.loop[i].sq);
-    return h ^ l ^ (uint32_t)rm.loop_n << 24;
+    (void)l;                                     /* (THE LAUNCHER's slots are each FM-1's own: not in the sum) */
+    return h;
 }
-EXPORT uint32_t web_room_byte(uint32_t i) { return i < (uint32_t)RN_N ? *rn_byte((int)i) : i == 9000u ? rm.loop_n : i == 9001u ? (uint32_t)RI_REP : i == 9002u ? (uint32_t)RN_N : 0u; }
+EXPORT uint32_t web_room_byte(uint32_t i) { return i < (uint32_t)RN_N ? *rn_byte((int)i) : i == 9000u ? (uint32_t)lx_used() : i == 9001u ? (uint32_t)RI_REP : i == 9002u ? (uint32_t)RN_N : 0u; }
 /* the remote (ac_remote.h): the size of this build's save, which the page compares with an FM-1's; and whether this
  * build is itself playing an FM-1's part (the tests) */
 _Static_assert(sizeof svr <= sizeof w_store, "the game's save outgrew the page's store: raise w_store");
@@ -389,7 +389,7 @@ EXPORT uint32_t web_place(uint32_t j) { return j < MI_NSLOT ? is_.slot[j] | (uin
 /* (tests) the room: instrument j opened as its button does; a part's kind | size << 8 | note << 16 | quality << 24; its loop's hits */
 EXPORT void web_room_open(uint32_t j) { if (scene == SC_ROOM && j <= RI_MIX) { rm.focus = (uint8_t)j; fw.on = 0; rh.zoom = 0; rh.closing = 0; if (j < RI_N) room_seen |= (uint8_t)(1u << j); } }   /* (RI_MIX: the pool) */
 EXPORT uint32_t web_room_part(uint32_t j, uint32_t s) { const rpart_t *q = &ri[j & 3u].p[s & 15u]; return q->what | (uint32_t)q->size << 8 | (uint32_t)q->note << 16 | (uint32_t)q->qual << 24; }
-EXPORT uint32_t web_room_loop(uint32_t j) { uint32_t n = 0, i; for (i = 0; i < rm.loop_n; i++) n += (uint32_t)(rm.loop[i].ik >> 4) == j; return n; }
+EXPORT uint32_t web_room_loop(uint32_t j) { uint32_t n = 0, i; for (i = 0; i < 4u; i++) if (lx_type((int)((j & 3u) * 4u + i)) == LT_SLAB) n += (uint32_t)lx_n((int)((j & 3u) * 4u + i)); return n; }   /* (THE LAUNCHER: its slabs' hits) */
 EXPORT uint32_t web_room_k(uint32_t j, uint32_t i) { return ri[j & 3u].k[i & 3u] | (uint32_t)ri[j & 3u].algo << 8 | (uint32_t)RD[j & 3u]->nkind << 16 | (uint32_t)rm.pulse[j & 3u] << 24; }
 EXPORT uint32_t web_ledge(uint32_t i) { return i < MM_NSLOT ? ms.slot[i] | (uint32_t)mb.st[i] << 8 | (uint32_t)mb.id[i] << 16 : 0u; }
 EXPORT uint32_t web_mach(void) { return mc.which | (uint32_t)mc.state << 4 | (uint32_t)(scene == SC_MACH) << 8 | (uint32_t)mb.cur << 12 | (uint32_t)mb.help << 16; }

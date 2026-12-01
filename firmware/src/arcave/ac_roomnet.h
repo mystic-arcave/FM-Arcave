@@ -115,13 +115,6 @@ static int rn_auth(int inst)
     if (rn_seat_on(st) >= 0) return 0;
     return rn_host();
 }
-static int rn_loop_room(int inst)                /* (so no two FM-1s fill the loop's last places with different hits) */
-{
-    int k, n = 0;
-    if (!rn_act()) return 1;
-    for (k = 0; k < rm.loop_n; k++) n += (rm.loop[k].ik >> 4) == inst;
-    return n < RL_N / RI_N;
-}
 static int rn_deaf(int inst) { return rset.mine && rn_act() && rn.st && rn.st != 3 && RH_WHO[rn.st - 1] != inst; }
 static const char *rn_name(int seat)
 {
@@ -221,26 +214,8 @@ static void rn_put(int i, uint32_t v)
     if (rn_lesson()) { rn.pend[i >> 3] |= (uint8_t)(1u << (i & 7)); return; }   /* (the lesson has the room: it is put there after) */
     if (*rn_byte(i) != x) { *rn_byte(i) = x; rn_applied(i); }
 }
-static void rn_loop_add(uint32_t a, uint32_t b, uint32_t c, uint32_t a2, uint32_t b2, uint32_t c2)
-{
-    rev_t e;
-    int k;
-    e.t = (uint16_t)(a << 5 | (b & 31u)); e.ik = (uint8_t)((b >> 5 & 3u) << 4 | (c & 15u));
-    e.deg = (uint8_t)(imin((int32_t)a2, 40) | (c2 >> 4 & 4u) << 4); e.vel = (uint8_t)imax(1, (int32_t)(b2 << 1 | (c2 >> 3 & 1u)));
-    e.sq = (uint8_t)((c >> 4 & 7u) << 4 | (c2 & 7u) | (c2 >> 4 & 1u) << 3 | (c2 >> 4 & 2u) << 6);   /* (c2's top three bits: how long it is held) */
-    if ((int)(e.ik & 15u) >= ri_nsnd(e.ik >> 4) || e.t >= 8u * TICKS_BAR || rm.loop_n >= RL_N) return;
-    for (k = 0; k < rm.loop_n; k++) if (rm.loop[k].t == e.t && rm.loop[k].ik == e.ik && RV_DEG(&rm.loop[k]) == RV_DEG(&e)) return;   /* (heard twice) */
-    rm.loop[rm.loop_n++] = e;
-}
-static void rn_loop_send(const rev_t *e, int snap)
-{
-    rn_tx(snap ? RO_SLA : RO_LA, e->t >> 5, (e->t & 31u) | (uint32_t)(e->ik >> 4) << 5, (e->ik & 15u) | RV_SIZE(e) << 4);
-    rn_tx(snap ? RO_SLB : RO_LB, RV_DEG(e), e->vel >> 1, RV_QUAL(e) | (e->vel & 1u) << 3 | RV_LEN(e) << 4);
-}
-static void rn_loop_tx(const rev_t *e) { if (rn_act() && rn.tag && !rn.tuning) rn_loop_send(e, 0); }
 static void rn_key_tx(int inst, int top, int i) { if (rn_act() && rn.tag && !rn.tuning) rn_tx(RO_KEY, (uint32_t)inst | (uint32_t)top << 2, (uint32_t)i, 100); }
 static void rn_kup_tx(int inst, int i) { if (rn_act() && rn.tag && !rn.tuning && RD[inst & 3]->up) rn_tx(RO_KUP, (uint32_t)inst, (uint32_t)i, 0); }   /* (MI_API 3: a key let go) */
-static void rn_wipe_tx(int who) { if (rn_act() && rn.tag && !rn.tuning) rn_tx(RO_WIPE, (uint32_t)who, 0, 0); }
 static void rn_shadow(void) { int i; for (i = 0; i < RN_N; i++) rn.sh[i] = *rn_byte(i); }
 static void rn_give(int s)                       /* this player's station is seat s's now, who watched it: this one watches */
 {
@@ -358,23 +333,14 @@ static void rn_op(int s, uint32_t op, uint32_t a, uint32_t b, uint32_t c)   /* s
         if (a & 4u) { if (b < 11u) RD[a & 3u]->top((int)b); } else if (b < 16u) RD[a & 3u]->key((int)b, 200);
         break;
     case RO_KUP: if (!rn_lesson() && !rn.tuning && b < 16u && RD[a & 3u]->up) RD[a & 3u]->up((int)b); break;
-    case RO_LA: case RO_SLA: rn.la[s][0] = (uint16_t)a; rn.la[s][1] = (uint16_t)b; rn.la[s][2] = (uint16_t)c; rn.la_ok[s] = (uint8_t)op; break;
-    case RO_LB: case RO_SLB:
-        if (rn.la_ok[s] != (op == RO_LB ? RO_LA : RO_SLA)) break;
-        rn.la_ok[s] = 0;
-        if (op == RO_SLB) { if (rn.tuning != 2u || q->nonce != rn.src) break; rn.got++; rn.snap_rx = fm1_ms; }
-        rn_loop_add(rn.la[s][0], rn.la[s][1], rn.la[s][2], a, b, c);
-        break;
-    case RO_WIPE:
-        if (a >= RI_N) rm.loop_n = 0;
-        else { uint16_t n = 0; for (i = 0; i < rm.loop_n; i++) if ((rm.loop[i].ik >> 4) != (int)a) rm.loop[n++] = rm.loop[i]; rm.loop_n = n; }
-        break;
+    /* RO_LA, RO_SLA, RO_LB, RO_SLB, RO_WIPE: the old shared loop's hits and wipes (before THE LAUNCHER, 2026-12-01).
+       The loop is gone: they are heard and let be (an FM-1 of before still sends them; nothing here sends them) */
     case RO_NEED: if (a == rn.nonce && rn.tag && !rn.tuning) { rn.dump_on = 1; rn.dump = 0; } break;   /* (asked for the room: all of it, from the start) */
     case RO_SNAP0:
         if (rn.tuning && q->nonce == rn.src) {
             if (!rn.guest) { room_save_now(); rn.guest = 1; }   /* (this FM-1's own room is kept as it is, first) */
             if (rt.on) rtutor_close();
-            rn.tuning = 2; rn.got = 0; rn.total = (uint16_t)imax(1, (int32_t)(a << 7 | b)); rn.snap_rx = fm1_ms; rm.loop_n = 0;
+            rn.tuning = 2; rn.got = 0; rn.total = (uint16_t)imax(1, (int32_t)(a << 7 | b)); rn.snap_rx = fm1_ms;
         }
         break;
     case RO_SPOKE:
@@ -386,7 +352,7 @@ static void rn_op(int s, uint32_t op, uint32_t a, uint32_t b, uint32_t c)   /* s
             for (i = 0; i < (int)sizeof rn.pend; i++) rn.pend[i] = 0;
             banner_show("MUSIC ROOM", rn_name(s), 0); snd_chime(0);
 #ifdef DINGHY_HOST
-            printf("%6u ms  tuned in: seat %d's room, %u of %u heard, loop %u\n", fm1_ms, s, rn.got, rn.total, rm.loop_n);
+            printf("%6u ms  tuned in: seat %d's room, %u of %u heard\n", fm1_ms, s, rn.got, rn.total);
 #endif
         }
         break;
@@ -542,11 +508,10 @@ static void rn_frame(int32_t dt)
         }
     }
     room = rn_budget();
-    if (rn.dump_on) {                            /* the whole room, for whoever asked: its bytes, then its loop */
-        if (rn.dump == 0u && room) { uint32_t tot = (uint32_t)RN_N + rm.loop_n; rn_tx(RO_SNAP0, tot >> 7, tot & 127u, 0); room--; }
+    if (rn.dump_on) {                            /* the whole room, for whoever asked: its bytes (THE LAUNCHER's slots stay each FM-1's own) */
+        if (rn.dump == 0u && room) { uint32_t tot = (uint32_t)RN_N; rn_tx(RO_SNAP0, tot >> 7, tot & 127u, 0); room--; }
         while (room && rn.dump < RN_N) { uint32_t v = *rn_byte(rn.dump); rn_tx(RO_SPOKE, (uint32_t)rn.dump >> 3, (rn.dump & 7u) | (v >> 7) << 3, v & 127u); rn.dump++; room--; }
-        while (room >= 2u && rn.dump >= RN_N && rn.dump - RN_N < rm.loop_n) { rn_loop_send(&rm.loop[rn.dump - RN_N], 1); rn.dump++; room -= 2u; }
-        if (room && rn.dump >= RN_N + rm.loop_n) { rn_tx(RO_DONE, rn.tag, 0, 0); rn.dump_on = 0; }
+        if (room && rn.dump >= RN_N) { rn_tx(RO_DONE, rn.tag, 0, 0); rn.dump_on = 0; }
     } else if (rn.tag && !rn.tuning && !lesson) {
         /* what was changed here since it was last told: a few bytes a frame, from where the last frame stopped */
         for (i = 0; i < RN_N && room; i++) {

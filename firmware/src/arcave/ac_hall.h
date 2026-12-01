@@ -9,15 +9,14 @@
  * and right.
  *   KNOB 1-4    how near each stone is (its level)     SELECT   which stone is in hand    PRESETS   its place left to right
  *   ALGORITHM   the tempo                              PLAY     everything stops, or starts
- *   bottom row  four keys a stone: MUTE, SOLO, STOP IT, WIPE ITS LOOP
+ *   bottom row  four keys a stone: MUTE, SOLO, STOP IT, LIVE (its slab stops on the bar line: THE LAUNCHER, ac_launch.h)
  *   LFO         the current: the stones drift round, so the mix moves. Held: KNOB 1 how far, KNOB 2 how slowly
  *   ARP         dives: by turns a stone goes under for a while. Held: KNOB 1 how often, KNOB 2 how many at once
- *   SEQ         THE STEPPING STONES: the loop arranged (O25, docs/ARRANGE.md); in there SEQ chooses what plays (the stones,
- *               the loop, nothing). Held: KNOB 1 the loop's length in bars, KNOB 2 how recording is tidied (the sieve)
+ *   SEQ         THE PATH: THE LAUNCHER's launches written down, bar by bar (docs/LAUNCHER.md); in there SEQ: it plays or rests
  *   FX          held: KNOB 1 the echo's time, KNOB 2 how long it goes on
- *   ENV         held: KNOB 1-4 the tone of each       REC   record; held: wipe the whole loop
+ *   ENV         held: KNOB 1-4 the tone of each       REC   says recording is in ALL FOUR
  *   EDIT        its menu: every setting of the room in one list (SELECT a row, KNOB 1-4 set it)
- *   under the pool, a strip of the sixteen keys: which are MUTE, SOLO, STOP and WIPE, and which are on
+ *   under the pool, a strip of the sixteen keys: which are MUTE, SOLO, STOP and LIVE, and which are on
  *
  * Anywhere in the room:
  *   GLO held    THE QUICK MIX, gone again when GLO is let go: the same sixteen keys (mute, solo, stop, wipe), KNOB 1-4
@@ -152,16 +151,20 @@ typedef struct {
     uint16_t loop_n;
     rev_t loop[RL_N];
 } room_save_t;
-#define ROOM_VER 3                               /* (2026-11-29, O28: the instruments' new voices. 1 and 2, before them:
-                                                    the room starts as new) */
+#define ROOM_VER 4                               /* (2026-12-01, THE LAUNCHER: from loop_n on, the slots' bytes, ac_launch.h.
+                                                    3 (O28, 2026-11-29): the old loop, cut into slabs as it loads. 1 and 2,
+                                                    before the instruments' new voices: the room starts as new) */
 static room_save_t *room_sv;                     /* (arcave.c points it at its place in the save) */
+_Static_assert(__builtin_offsetof(room_save_t, loop) == __builtin_offsetof(room_save_t, loop_n) + 2u && sizeof(room_save_t) - __builtin_offsetof(room_save_t, loop_n) >= LCH_PX,
+               "THE LAUNCHER's slots are kept where the loop was");
+#include "ac_launch_save.h"
 static int rn_guest(void);                       /* (ac_roomnet.h: the room on this FM-1 just now is a friend's) */
 static int rn_follows(void);
 /* the room's settings, in the four bytes of the mixer's that were never read back (its menu, row and stop) */
 static void rset_pack(uint8_t *m)
 {
     m[8] = (uint8_t)(rset.rock | rset.metro << 2 | rset.countin << 4 | rset.silent << 5 | rset.nolesson << 6 | rset.uioff << 7);
-    m[9] = rset.vol; m[10] = (uint8_t)(rset.alone | rset.mine << 1);   /* (m[11]: THE WATER, the room's own: room_pack) */
+    m[9] = rset.vol; m[10] = (uint8_t)(rset.alone | rset.mine << 1 | rset.when << 2);   /* (when: THE LAUNCHER's WHEN TO SWITCH) */   /* (m[11]: THE WATER, the room's own: room_pack) */
 }
 static void rset_defaults(void) { int i; for (i = 0; i < (int)sizeof rset; i++) ((uint8_t *)&rset)[i] = 0; rset.vol = 8; rset.nolesson = 1; }   /* (LESSONS OFF:
                                                     the lessons only on HOME held, Ben 2026-11-30) */
@@ -169,6 +172,7 @@ static void rset_unpack(const uint8_t *m)
 {
     rset.rock = (uint8_t)imin(m[8] & 3u, 2); rset.metro = (uint8_t)imin(m[8] >> 2 & 3u, 2); rset.countin = m[8] >> 4 & 1u;
     rset.silent = m[8] >> 5 & 1u; rset.nolesson = m[8] >> 6 & 1u; rset.uioff = m[8] >> 7; rset.vol = (uint8_t)imin(m[9], 8); rset.alone = m[10] & 1u; rset.mine = m[10] >> 1 & 1u;
+    rset.when = (uint8_t)((m[10] >> 2 & 3u) % 3u);
 }
 static void room_pack(void)
 {
@@ -186,8 +190,7 @@ static void room_pack(void)
     rset_pack(s->mixer);
     s->mixer[11] = (uint8_t)(rm.water | rm.wet << 4);   /* (O28 stage 2: THE WATER and what is wet, in the byte its stop never used) */
     for (i = 0; i < RI_N; i++) { for (k = 0; k < 8; k++) s->strip[i][k] = ((const uint8_t *)&rmx[i])[k]; s->inst[i] = ri[i]; }
-    s->loop_n = rm.loop_n;
-    for (i = 0; i < RL_N; i++) s->loop[i] = rm.loop[i];
+    lch_pack(s);                                 /* (THE LAUNCHER: the slots where the loop was) */
 }
 static void room_unpack(void)                    /* a saved room back into the room (anything out of range: its default) */
 {
@@ -195,8 +198,9 @@ static void room_unpack(void)                    /* a saved room back into the r
     int i, k, wipe = 0;
     room_kit();
     room_defaults(); rset_defaults();
-    if (!s || s->ver != ROOM_VER) {              /* no room in the save (or one from before O28): what stands there now, as new */
+    if (!s || (s->ver != ROOM_VER && s->ver != 3u)) {   /* no room in the save (or one from before O28): what stands there now, as new */
         for (i = 0; i < RI_N; i++) is_.act[i] = (uint16_t)place_kind(i);
+        lch_unpack(0);
         return;
     }
     rset_unpack(s->mixer);
@@ -251,35 +255,31 @@ static void room_unpack(void)                    /* a saved room back into the r
         r->oct = (int8_t)iclamp(r->oct, -2, 2); if (!r->hand) r->hand = 1; r->arp_n = 0;
         d->init();
     }
-    rm.loop_n = (uint16_t)imin(s->loop_n, RL_N);
-    for (i = 0; i < RL_N; i++) { rm.loop[i] = s->loop[i]; if ((rm.loop[i].ik >> 4) >= RI_N || (int)(rm.loop[i].ik & 15u) >= ri_nsnd(rm.loop[i].ik >> 4)) rm.loop_n = (uint16_t)imin(rm.loop_n, i); }
-    if (wipe) {
-        uint16_t n = 0;
-        for (i = 0; i < rm.loop_n; i++) if (!(wipe >> (rm.loop[i].ik >> 4) & 1)) rm.loop[n++] = rm.loop[i];
-        rm.loop_n = n;
-        s->loop_n = n; for (i = 0; i < n; i++) s->loop[i] = rm.loop[i];
+    lch_unpack(s);                               /* (THE LAUNCHER: the slots; a room of ver 3: its loop cut into slabs) */
+    if (wipe) {                                  /* (a place that has another instrument now: its slots were another's sounds) */
+        for (i = 0; i < RI_N; i++) if (wipe >> i & 1) for (k = 0; k < 4; k++) lx_clear(i * 4 + k);
+        lch_pack(s);
     }
 }
 static void room_save_now(void) { room_pack(); save_dirty = 1; }
 
 /* ---------------------------------------------------------------- THE POOL */
-enum { MR_TEMPO, MR_SCALE, MR_ROOT, MR_BARS, MR_SIEVE, MR_ETIME, MR_EFB, MR_STIR, MR_STIRRATE, MR_DIVE, MR_DIVEMAX,
+enum { MR_TEMPO, MR_SCALE, MR_ROOT, MR_ETIME, MR_EFB, MR_STIR, MR_STIRRATE, MR_DIVE, MR_DIVEMAX,
        MR_LEVEL, MR_PAN, MR_ECHO, MR_REVERB, MR_DRIVE, MR_TONE, MR_OCT, MR_SONG, MR_WIPE, MR_RESET, MR_N };
-static const char *const MR_NAME[MR_N] = {"TEMPO", "SCALE", "ROOT", "LOOP BARS", "SIEVE", "ECHO TIME", "ECHO LASTS", "CURRENT", "CURRENT TURNS IN", "DIVES EVERY", "DIVES AT ONCE",
-                                          "LEVEL", "LEFT - RIGHT", "ECHO", "REVERB", "DRIVE", "TONE", "OCTAVE", "KEEP AS A SONG", "WIPE THE LOOP", "ROOM AS NEW"};
-static const char *const MX_BARS[4] = {"1 BAR", "2 BARS", "4 BARS", "8 BARS"}, *const MX_SIEVE[3] = {"OFF", "SIXTEENTHS", "EIGHTHS"}, *const MX_ET[4] = {"AN EIGHTH", "3 SIXTEENTHS", "A QUARTER", "3 EIGHTHS"};
+static const char *const MR_NAME[MR_N] = {"TEMPO", "SCALE", "ROOT", "ECHO TIME", "ECHO LASTS", "CURRENT", "CURRENT TURNS IN", "DIVES EVERY", "DIVES AT ONCE",
+                                          "LEVEL", "LEFT - RIGHT", "ECHO", "REVERB", "DRIVE", "TONE", "OCTAVE", "KEEP AS A SONG", "CLEAR ALL SLOTS", "ROOM AS NEW"};
+static const char *const MX_BARS[4] = {"1 BAR", "2 BARS", "4 BARS", "8 BARS"}, *const MX_ET[4] = {"AN EIGHTH", "3 SIXTEENTHS", "A QUARTER", "3 EIGHTHS"};
 static uint8_t *mx_chan(int row, int i) { return row == MR_LEVEL ? &rmx[i].lvl : row == MR_PAN ? &rmx[i].pan : row == MR_ECHO ? &rmx[i].echo : row == MR_REVERB ? &rmx[i].rev : row == MR_DRIVE ? &rmx[i].drv : &rmx[i].tone; }
-static void mx_bars_step(int d) { static const uint8_t B[4] = {1, 2, 4, 8}; int i = rm.bars == 1 ? 0 : rm.bars == 2 ? 1 : rm.bars == 8 ? 3 : 2; rm.bars = B[iclamp(i + d, 0, 3)]; }
 /* a key of the bottom row, at the pool and in the quick mix: four to a stone */
 static void mix_key(int i)
 {
-    int who = i / 4, k;
+    int who = i / 4;
     mx.sel = (uint8_t)who;
     switch (i % 4) {
     case 0: rmx[who].mute = !rmx[who].mute; rm_say(RD[who]->name, rmx[who].mute ? "MUTED" : "HEARD"); break;
     case 1: rmx[who].solo = !rmx[who].solo; rm_say(RD[who]->name, rmx[who].solo ? "ALONE" : "WITH THE REST"); break;
     case 2: ri[who].run = !ri[who].run; RD[who]->play(ri[who].run); rm_say(RD[who]->name, ri[who].run ? "PLAYS" : "STOPS"); break;
-    default: { uint16_t n = 0; for (k = 0; k < rm.loop_n; k++) if ((rm.loop[k].ik >> 4) != who) rm.loop[n++] = rm.loop[k]; rm.loop_n = n; rm_say(RD[who]->name, "ITS LOOP WIPED"); rn_wipe_tx(who); break; }
+    default: lch_live(who); break;            /* (THE LAUNCHER: its slab stops on the bar line) */
     }
     snd_ui(72 + who * 3);
 #ifdef DINGHY_HOST
@@ -315,32 +315,35 @@ static void mix_keymap(int32_t x0, int32_t y, int32_t cw, int32_t ch, int32_t ga
         if (on) grect(x, y, cw - 1, ch, c); else { galpha(k == 3 ? 90 : 150); gbox(x, y, cw - 1, ch, c); galpha(256); }
         TCH_AT(x, y, cw - 1, ch, TCH_KEY, (uint32_t)R_LOW[g * 4 + k] | TCHK_ONLY);   /* (touch: its key, a tap each) */
         if (k == 2) grect(cx - 2, cy - 2, 4, 4, ink);   /* (stop: a square) */
-        else gtextc(cx + 1, cy - 2, k == 0 ? "M" : k == 1 ? "S" : "W", ink, 1);
+        else gtextc(cx + 1, cy - 2, k == 0 ? "M" : k == 1 ? "S" : "L", ink, 1);
     }
 }
-/* ---------------------------------------------------------------- THE STEPPING STONES (O25, docs/ARRANGE.md)
- * SEQ tapped at the pool: the loop arranged as a path of stones over four channels of water, one an instrument. The
- * knob rule (docs/KNOBS.md): SELECT along the path, ALGORITHM the channels, PRESETS the stone's bar (or water). PLAY
- * lifts a stone and sets it down (a swap), EDIT copies it onto the next, OCT- OCT+ the path's length, SEQ what plays
- * (THE STONES, THE LOOP, NOTHING), REC held lays the path again, a bottom key goes to that stone, HOME the pool */
-#define AR_VIS 8                                 /* stones in view at once (a page) */
+/* ---------------------------------------------------------------- THE PATH (docs/LAUNCHER.md; it replaced THE STEPPING
+ * STONES of O25, whose screen and controls it keeps). SEQ tapped at the pool: per bar and instrument what it does,
+ * over four channels of water, one an instrument: a STONE (slot n holds a slab: it plays), a DROP (slot n holds an
+ * amber: the knobs go there) or WATER (live). The knob rule (docs/KNOBS.md): SELECT along the path, ALGORITHM the
+ * channels, PRESETS the slot (or water). PLAY lifts a stone and sets it down (a swap), EDIT copies it onto the next,
+ * ARP a drop's JUMP or GLIDE, OCT- OCT+ the path's length, SEQ: THE PATH plays or rests, REC held clears it, a bottom
+ * key goes to that bar, HOME the pool. REC held in ALL FOUR writes it as it is played (ac_launch.h) */
+#define AR_VIS 8                                 /* bars in view at once (a page) */
 static void ar_log(const char *what)
 {
 #ifdef DINGHY_HOST
-    printf("%6u ms  stones: %s; channel %d, stone %d; path", fm1_ms, what, (int)ar.cl, (int)ar.cs + 1);
-    { int s; for (s = 0; s < ar.len; s++) printf(" %d", (int)ar.st[ar.cl][s]); }
-    printf(" (%s)\n", rm.loop_off ? "nothing plays" : ar.on ? "the stones play" : "the loop plays");
+    printf("%6u ms  path: %s; channel %d, bar %d; path", fm1_ms, what, (int)ar.cl, (int)ar.cs + 1);
+    { int s; for (s = 0; s < ar.len; s++) printf(" %d%s", (int)AR_SLOT(ar.st[ar.cl][s]), ar.st[ar.cl][s] & AR_JUMP ? "j" : ""); }
+    printf(" (%s)\n", ar.on ? "it plays" : "it rests");
 #else
     (void)what;
 #endif
 }
-static void ar_touched(void)                     /* a stone changed: the stones are what plays */
+static void ar_touched(void)                     /* a cell changed: the path is what plays */
 {
-    if (!ar.on || rm.loop_off) { ar.on = 1; rm.loop_off = 0; rm_say("THE STONES", "PLAY"); }
+    if (!ar.on) { ar.on = 1; lch_path_start(); rm_say("THE PATH", "PLAYS"); }
 }
+static void ar_clear(void) { int l, s; for (l = 0; l < RI_N; l++) for (s = 0; s < AR_N; s++) ar.st[l][s] = 0; }
 static void arr_open(void)
 {
-    if (!ar.len) ar_lay();
+    if (!ar.len) { ar.len = 8; ar_clear(); }
     ar.cs = (uint8_t)imin(ar.cs, ar.len - 1); ar.lift = 0;
     mx.arr = 1; snd_ui(79);
     ar_log("opened");
@@ -351,7 +354,7 @@ static void arr_tick(int32_t dt, const int32_t *kn)
     int32_t d, k;
     (void)kn;
     if (BDOWN(BTN_REC)) rec_t = 0;
-    if (BHELD(BTN_REC)) { rec_t += dt; if (rec_t >= 900 && rec_t - dt < 900) { ar_lay(); ar.lift = 0; ar.cs = (uint8_t)imin(ar.cs, ar.len - 1); rm_say("THE STONES", "LAID AGAIN"); snd_ui(55); ar_log("laid again"); } }
+    if (BHELD(BTN_REC)) { rec_t += dt; if (rec_t >= 900 && rec_t - dt < 900) { ar_clear(); ar.lift = 0; rm_say("THE PATH", "CLEARED: ALL WATER"); snd_ui(55); ar_log("cleared"); } }
     if ((d = in.enc[ENC_SELECT]) != 0) {
         ar.cs = (uint8_t)iclamp(ar.cs + (d > 0 ? 1 : -1), 0, ar.len - 1); snd_ui(ar.lift ? 74 : 72);
     }
@@ -360,10 +363,14 @@ static void arr_tick(int32_t dt, const int32_t *kn)
         else { ar.cl = (uint8_t)iclamp(ar.cl + (d > 0 ? 1 : -1), 0, RI_N - 1); snd_ui(72); }
     }
     if ((d = in.enc[ENC_PRESETS]) != 0 && !ar.lift) {
-        int32_t n = rm.bars ? rm.bars : 4;
         uint8_t *p = &ar.st[ar.cl][ar.cs];
-        *p = (uint8_t)((*p + n + 1 + (d > 0 ? 1 : -1)) % (n + 1));
-        ar_touched(); snd_ui(*p ? 76 : 60); ar_log("bar");
+        *p = (uint8_t)((AR_SLOT(*p) + 5 + (d > 0 ? 1 : -1)) % 5);
+        ar_touched(); snd_ui(*p ? 76 : 60); ar_log("slot");
+    }
+    if (BDOWN(BTN_ARP) && !ar.lift) {            /* a drop: JUMP or GLIDE */
+        uint8_t *p = &ar.st[ar.cl][ar.cs];
+        if (AR_SLOT(*p) && lx_type(ar.cl * 4 + AR_SLOT(*p) - 1) == LT_AMBER) { *p ^= AR_JUMP; rm_say("THIS DROP", *p & AR_JUMP ? "JUMPS" : "GLIDES"); snd_ui(*p & AR_JUMP ? 84 : 72); ar_log("jump or glide"); }
+        else { rm_say("ARP: JUMP OR GLIDE", "ONLY FOR A DROP (AN AMBER)"); snd_ui(55); }
     }
     if (BDOWN(BTN_PLAY)) {
         if (!ar.lift) { ar.lift = 1; ar.lift_from = ar.cs; snd_ui(84); ar_log("lifted"); }
@@ -382,88 +389,67 @@ static void arr_tick(int32_t dt, const int32_t *kn)
         ar.cs = (uint8_t)imin(ar.cs, ar.len - 1);
         rm_say_n("THE PATH, BARS", ar.len); ar_log("length");
     }
-    if (BDOWN(BTN_SEQ)) {                        /* what the room plays: the loop, the stones, nothing; round */
-        int st = rm.loop_off ? 2 : ar.on ? 1 : 0;
-        st = (st + 1) % 3;
-        ar.on = (uint8_t)(st == 1); rm.loop_off = (uint8_t)(st == 2);
-        rm_say(st == 2 ? "NOTHING" : st == 1 ? "THE STONES" : "THE LOOP", st == 2 ? "RESTS" : "PLAYS"); snd_ui(st == 1 ? 84 : 72);
+    if (BDOWN(BTN_SEQ)) {                        /* THE PATH plays or rests */
+        ar.on = !ar.on;
+        if (ar.on) lch_path_start(); else lch_path_rest();
+        rm_say("THE PATH", ar.on ? "PLAYS FROM THE NEXT BAR LINE" : "RESTS"); snd_ui(ar.on ? 84 : 72);
         ar_log("SEQ");
     }
     for (k = 0; k < 16; k++) if ((in.kdown >> R_LOW[k] & 1u) && k < ar.len) { ar.cs = (uint8_t)k; snd_ui(72); ar_log("key"); }
     ar.page = (uint8_t)(ar.cs / AR_VIS);
-    if (ar.on || !rm.loop_off) led_btn_want |= 1u << BTN_SEQ;
+    if (ar.on) led_btn_want |= 1u << BTN_SEQ;
     led_play_breathe = 1;
 }
 static void arr_draw(void)
 {
     static const char *const NM[RI_N] = {"ROOT", "GEOD", "RACK", "SEAM"};
-    uint32_t alen = (uint32_t)ar.len * TICKS_BAR, pos = alen ? (rm.tq8 >> 8) % alen : 0, pb = pos / TICKS_BAR, i;
-    int32_t l, s, s0 = ar.page * AR_VIS, sw = 25, x0 = 36, y0 = 54, lh = 34;
+    int32_t pb = lch_path_bar(), l, s, s0 = ar.page * AR_VIS, sw = 25, x0 = 36, y0 = 54, lh = 34, i;
+    uint32_t pos = (rm.tq8 >> 8) % TICKS_BAR;
     char b[24];
     gclear(th->bg);
-    gtextc(120, 3, "THE STEPPING STONES", th->text, 1);
-    {
-        const char *st = rm.loop_off ? "NOTHING PLAYS" : ar.on ? "THE STONES PLAY" : "THE LOOP PLAYS";
-        int32_t n = 0;
-        while (st[n]) { b[n] = st[n]; n++; }
-        b[n] = 0;
-        gtextc(120, 13, b, ar.on && !rm.loop_off ? th->pad : th->mute, 1);
-        { char r[16]; int32_t q = 0, a = s0 + 1, z = imin(s0 + AR_VIS, ar.len);
-          if (a >= 10) r[q++] = (char)('0' + a / 10); r[q++] = (char)('0' + a % 10); r[q++] = '-';
-          if (z >= 10) r[q++] = (char)('0' + z / 10); r[q++] = (char)('0' + z % 10); r[q++] = '/';
-          if (ar.len >= 10) r[q++] = (char)('0' + ar.len / 10); r[q++] = (char)('0' + ar.len % 10); r[q] = 0;
-          gtextr(236, 3, r, th->mute, 1); }
-    }
+    gtextc(120, 3, "THE PATH", th->text, 1);
+    gtextc(120, 13, lch_path_says(), ar.on ? th->pad : th->mute, 1);
+    { char r[16]; int32_t q = 0, a = s0 + 1, z = imin(s0 + AR_VIS, ar.len);
+      if (a >= 10) r[q++] = (char)('0' + a / 10); r[q++] = (char)('0' + a % 10); r[q++] = '-';
+      if (z >= 10) r[q++] = (char)('0' + z / 10); r[q++] = (char)('0' + z % 10); r[q++] = '/';
+      if (ar.len >= 10) r[q++] = (char)('0' + ar.len / 10); r[q++] = (char)('0' + ar.len % 10); r[q] = 0;
+      gtextr(236, 3, r, th->mute, 1); }
     for (l = 0; l < RI_N; l++) {                 /* the channels: water in the instrument's colour, ripples drifting */
         int32_t y = y0 + l * lh;
         col_t c = ri_col(l);
         galpha(l == ar.cl ? 60 : 30); grect(x0 - 4, y + 6, 236 - x0 + 4, 22, c); galpha(256);
-        for (i = 0; i < 12u; i++) {
-            int32_t x = x0 - 4 + (int32_t)((i * 37u + rm.t / 60u + (uint32_t)l * 13u) % (uint32_t)(236 - x0));
-            galpha(70); ghl(x, x + 3, y + 9 + (int32_t)(i % 3u) * 7, c); galpha(256);
+        for (i = 0; i < 12; i++) {
+            int32_t x = x0 - 4 + (int32_t)(((uint32_t)i * 37u + rm.t / 60u + (uint32_t)l * 13u) % (uint32_t)(236 - x0));
+            galpha(70); ghl(x, x + 3, y + 9 + (i % 3) * 7, c); galpha(256);
         }
         gtext(3, y + 14, NM[l], l == ar.cl ? th->text : c, 1);
         TCH_AT(0, y + 4, x0 - 4, 26, TCH_LINE, TCHL(l, l == ar.cl, ENC_ALGORITHM, TCH_NOENC, TCH_NOBTN, 0));   /* (touch: the channel's name goes to it) */
         for (s = s0; s < s0 + AR_VIS && s < ar.len; s++) {
-            int32_t cx = x0 + (s - s0) * sw + sw / 2, cy = y + 17, v = ar.st[l][s];
-            int lifted = ar.lift && l == ar.cl && s == ar.lift_from, here = l == ar.cl && s == ar.cs, on = (uint32_t)s == pb && ar.on && !rm.loop_off;
-            /* (touch: in the channel in hand a stone goes to it, dragged its bar; another channel's stone: to that channel) */
+            int32_t cx = x0 + (s - s0) * sw + sw / 2, cy = y + 17, v = AR_SLOT(ar.st[l][s]);
+            int lifted = ar.lift && l == ar.cl && s == ar.lift_from, here = l == ar.cl && s == ar.cs, on = s == pb && ar.on;
             TCH_AT(cx - 12, cy - 12, 24, 24, TCH_LINE, l == ar.cl ? TCHL(s, s == ar.cs, ENC_SELECT, ENC_PRESETS, TCH_NOBTN, 0) : TCHL(l, 0, ENC_ALGORITHM, TCH_NOENC, TCH_NOBTN, 0));
             if (lifted) continue;
-            if (v) {
-                int hollow = v > (rm.bars ? rm.bars : 4);
-                gellf(cx, cy, 10, 8, on ? c : th->panel, 0);
-                garc(cx, cy, 10, 8, 0, 65536, c, 0);
-                if (!hollow) for (i = 0; i < rm.loop_n; i++) {   /* its hits: glints along it, where they fall in the bar */
-                    const rev_t *e = &rm.loop[i];
-                    if ((e->ik >> 4) == (uint32_t)l && e->t / TICKS_BAR + 1u == (uint32_t)v)
-                        gp(cx - 8 + (int32_t)(e->t % TICKS_BAR) * 16 / (int32_t)TICKS_BAR, cy - 2 + (int32_t)(e->deg % 4u), on ? th->bg : th->text);
-                }
-                b[0] = (char)('0' + v % 10); b[1] = 0;
-                gtextc(cx, cy + 9, b, hollow ? th->mute : c, 1);
-            } else { galpha(90); garc(cx, cy, 6, 3, 0, 65536, c, 0); galpha(256); }   /* open water */
+            lch_path_cell(l, v, ar.st[l][s] & AR_JUMP, cx, cy, on, c);
             if (here && !ar.lift) garc(cx, cy, 13, 11, 0, 65536, th->text, 0);
         }
     }
     if (ar.lift) {                               /* the stone in hand: up off the water over where it would go, its shadow */
-        int32_t y = y0 + ar.cl * lh, cx = x0 + (ar.cs - s0) * sw + sw / 2, cy = y + 17, v = ar.st[ar.cl][ar.lift_from];
-        col_t c = ri_col(ar.cl);
+        int32_t y = y0 + ar.cl * lh, cx = x0 + (ar.cs - s0) * sw + sw / 2, cy = y + 17, v = AR_SLOT(ar.st[ar.cl][ar.lift_from]);
         galpha(140); gellf(cx, cy + 3, 9, 4, th->bg, 0); galpha(256);
-        gellf(cx, cy - 8, 10, 8, v ? th->panel : th->bg, 0); garc(cx, cy - 8, 10, 8, 0, 65536, th->text, 1);
-        b[0] = (char)('0' + v % 10); b[1] = 0;
-        gtextc(cx, cy - 11, v ? b : "~", c, 1);
+        lch_path_cell(ar.cl, v, ar.st[ar.cl][ar.lift_from] & AR_JUMP, cx, cy - 8, 0, ri_col(ar.cl));
+        if (!v) { b[0] = '~'; b[1] = 0; gtextc(cx, cy - 11, b, ri_col(ar.cl), 1); }
     }
-    if ((uint32_t)s0 <= pb && pb < (uint32_t)(s0 + AR_VIS) && !rm.loop_off) {   /* Rock hops along the top, over the stone that plays */
-        int32_t f = (int32_t)(pos % TICKS_BAR) * 256 / (int32_t)TICKS_BAR, hx = x0 + (int32_t)(pb - (uint32_t)s0) * sw + sw / 2, hop = isin(f * 128) * 10 >> 14;
+    if (pb >= s0 && pb < s0 + AR_VIS && ar.on) {   /* Rock hops along the top, over the bar that plays */
+        int32_t f = (int32_t)pos * 256 / (int32_t)TICKS_BAR, hx = x0 + (pb - s0) * sw + sw / 2, hop = isin(f * 128) * 10 >> 14;
         deco_rock(hx, y0 - 8 - hop, 200, 0, 256, pf.eq, rm.t);
     }
     grect(0, 192, AC_W, AC_H - 192, th->bg);
-    gtextc(120, 196, "SELECT \xE2\x86\x90\xE2\x86\x92  ALGORITHM \xE2\x86\x91\xE2\x86\x93  PRESETS: BAR", th->mute, 1);
-    gtextc(120, 207, ar.lift ? "PLAY: SET IT DOWN" : "PLAY: LIFT  EDIT: COPY ON  OCT: LENGTH", th->mute, 1);
+    gtextc(120, 196, "SELECT \xE2\x86\x90\xE2\x86\x92  ALGORITHM \xE2\x86\x91\xE2\x86\x93  PRESETS: SLOT", th->mute, 1);
+    gtextc(120, 207, ar.lift ? "PLAY: SET IT DOWN" : "PLAY: LIFT  EDIT: COPY ON  OCT: LENGTH  ARP: JUMP", th->mute, 1);
     {
-        int32_t hw = gtextw(TR(T_FW_HOME), 1), w = gtextw("SEQ: WHAT PLAYS  ", 1) + hw, x = 120 - w / 2;   /* (HOME: the four-way view) */
-        gtext(gtext(x, 218, "SEQ: WHAT PLAYS  ", th->mute, 1), 218, TR(T_FW_HOME), th->mute, 1);
-        TCH_AT(x - 3, 216, gtextw("SEQ: WHAT PLAYS", 1) + 6, 10, TCH_BTN, BTN_SEQ);
+        int32_t hw = gtextw(TR(T_FW_HOME), 1), w = gtextw("SEQ: PLAYS OR RESTS  ", 1) + hw, x = 120 - w / 2;   /* (HOME: the four-way view) */
+        gtext(gtext(x, 218, "SEQ: PLAYS OR RESTS  ", th->mute, 1), 218, TR(T_FW_HOME), th->mute, 1);
+        TCH_AT(x - 3, 216, gtextw("SEQ: PLAYS OR RESTS", 1) + 6, 10, TCH_BTN, BTN_SEQ);
         TCH_AT(x + w - hw - 3, 216, hw + 6, 10, TCH_BTN, BTN_HOME);
     }
     TCH_AT(0, 205, AC_W, 10, TCH_BTN, BTN_PLAY);
@@ -480,7 +466,6 @@ static void mix_playing(const int32_t *kn, int32_t any)
     int32_t i;
     if (BHELD(BTN_LFO)) { if (kn[0]) { mx.stir = (uint8_t)iclamp(mx.stir + kn[0], 0, 8); mx.stir_on = 1; } if (kn[1]) mx.stir_rate = (uint8_t)iclamp(mx.stir_rate + kn[1], 0, 3); if (any) rm.held_used = 1; }
     else if (BHELD(BTN_ARP)) { if (kn[0]) { mx.dive_every = (uint8_t)iclamp(mx.dive_every + kn[0], 0, 3); mx.dive_on = 1; } if (kn[1]) mx.dive_max = (uint8_t)iclamp(mx.dive_max + kn[1], 0, 2); if (any) rm.held_used = 1; }
-    else if (BHELD(BTN_SEQ)) { if (kn[0]) mx_bars_step(kn[0] > 0 ? 1 : -1); if (kn[1]) rm.quant = (uint8_t)iclamp(rm.quant + kn[1], 0, 2); if (any) rm.held_used = 1; }
     else if (BHELD(BTN_FX)) {
         if (kn[0]) rm.etime = (uint8_t)iclamp(rm.etime + kn[0], 0, 3); if (kn[1]) rm.efb = (uint8_t)iclamp(rm.efb + kn[1], 0, 8);
         if (kn[2]) { rm.water = (uint8_t)iclamp(rm.water + kn[2], 0, EF_N - 1); rm_say("THE WATER", WATER_NAME[rm.water]); }   /* (O28 stage 2) */
@@ -523,13 +508,7 @@ static int mix_tick(int32_t dt)
     if (BDOWN(BTN_SAVE)) { room_keep(); rm_say("SAVED", "THE WHOLE ROOM"); snd_chime(0); }
     if (mx.arr) { arr_tick(dt, kn); return 0; }   /* THE STEPPING STONES have the buttons and knobs (O25) */
     if (BDOWN(BTN_EDIT)) { mx.menu = !mx.menu; snd_ui(mx.menu ? 79 : 67); }
-    if (lch_on()) { if (BDOWN(BTN_REC)) { rm_say("RECORDING IS IN", "ALL FOUR (HOME)"); snd_ui(64); } }   /* (THE LAUNCHER test) */
-    else {
-        static int32_t rec_t;
-        if (BDOWN(BTN_REC)) rec_t = 0;
-        if (BHELD(BTN_REC)) { rec_t += dt; if (rec_t >= 900 && rec_t - dt < 900) { rm.loop_n = 0; rm.rec = 0; rm.arm = 0; rm_say("LOOP", "ALL OF IT WIPED"); snd_ui(55); rn_wipe_tx(RI_N); } }
-        else if ((in.bup >> BTN_REC & 1u) && rec_t < 900) rm_rec_tap();
-    }
+    if (BDOWN(BTN_REC)) { if (lch_on()) rm_say("RECORDING IS IN", "ALL FOUR (HOME)"); else rm_say("PLAYING TOGETHER:", "THE LAUNCHER RESTS"); snd_ui(64); }
     mix_tempo();
     if (mx.menu) {                               /* the menu: every setting, a row each */
         if (in.enc[ENC_SELECT]) mx.row = (uint8_t)iclamp(mx.row + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, MR_N - 1);
@@ -540,8 +519,6 @@ static int mix_tick(int32_t dt)
         case MR_TEMPO: if (!tr_follow || rn_follows()) rm.bpm = (uint8_t)iclamp(rm.bpm + d, 50, 200); break;
         case MR_SCALE: rm.scale = (uint8_t)((rm.scale + RSC_N + d) % RSC_N); break;
         case MR_ROOT: rm.root = (uint8_t)((rm.root + 12 + d) % 12); break;
-        case MR_BARS: mx_bars_step(d); break;
-        case MR_SIEVE: rm.quant = (uint8_t)iclamp(rm.quant + d, 0, 2); break;
         case MR_ETIME: rm.etime = (uint8_t)iclamp(rm.etime + d, 0, 3); break;
         case MR_EFB: rm.efb = (uint8_t)iclamp(rm.efb + d, 0, 8); break;
         case MR_STIR: mx.stir = (uint8_t)iclamp(mx.stir + d, 0, 8); mx.stir_on = mx.stir > 0; break;
@@ -552,9 +529,9 @@ static int mix_tick(int32_t dt)
         }
         if (any) room_echo_set();
         if (BDOWN(BTN_PLAY)) {
-            if (mx.row == MR_SONG) { if (rm.loop_n) ks_open(KS_LOOP); else { rm_say("THE LOOP", "IS EMPTY"); snd_ui(55); } }   /* (one of the two songs kept with the rock) */
-            else if (mx.row == MR_WIPE) { rm.loop_n = 0; rm.rec = 0; rm.arm = 0; rm_say("LOOP", "ALL OF IT WIPED"); snd_ui(55); rn_wipe_tx(RI_N); }
-            else if (mx.row == MR_RESET) { uint8_t seen = room_seen; rn_wipe_tx(RI_N); room_defaults(); ar.len = 0; ar.on = 0; room_seen = seen; rm.focus = RI_MIX; mx.menu = 1; mx.row = MR_RESET; room_echo_set(); rm_say("THE ROOM", "AS NEW"); snd_chime(0); }
+            if (mx.row == MR_SONG) { if (lch_path_any()) ks_open(KS_LOOP); else { rm_say("THE PATH", "IS EMPTY"); snd_ui(55); } }   /* (one of the two songs kept with the rock) */
+            else if (mx.row == MR_WIPE) { lch_clear_all(); rm_say("THE SLOTS", "ALL CLEARED"); snd_ui(55); }
+            else if (mx.row == MR_RESET) { uint8_t seen = room_seen; room_defaults(); lch_clear_all(); ar.len = 0; ar.on = 0; room_seen = seen; rm.focus = RI_MIX; mx.menu = 1; mx.row = MR_RESET; room_echo_set(); rm_say("THE ROOM", "AS NEW"); snd_chime(0); }
         }
         return 0;
     }
@@ -581,14 +558,13 @@ static void mix_stone_xy(int i, int32_t *x, int32_t *y)
    answers the strip's hint for what is held (0: none) */
 static const char *mix_knobs_draw(void)
 {
-    static const char *const FXN[4] = {"ECHO TIME", "ECHO LASTS", "THE WATER", 0}, *const LFN[4] = {"HOW FAR", "HOW SLOW", 0, 0}, *const ARN[4] = {"HOW OFTEN", "AT ONCE", 0, 0}, *const SQN[4] = {"LOOP BARS", "SIEVE", 0, 0};
+    static const char *const FXN[4] = {"ECHO TIME", "ECHO LASTS", "THE WATER", 0}, *const LFN[4] = {"HOW FAR", "HOW SLOW", 0, 0}, *const ARN[4] = {"HOW OFTEN", "AT ONCE", 0, 0};
     const char *n[4], *w[4] = {0, 0, 0, 0}, *hint = 0;
     int32_t v[4], m[4], i;
     for (i = 0; i < 4; i++) { n[i] = RD[i]->name; v[i] = rmx[i].lvl; m[i] = 16; }
     if (!mx.menu) {
         if (RHELD(BTN_LFO)) { for (i = 0; i < 4; i++) n[i] = LFN[i]; v[0] = mx.stir; m[0] = 8; v[1] = mx.stir_rate; m[1] = 3; w[1] = MX_BARS[mx.stir_rate & 3u]; hint = "LFO: THE CURRENT"; }
         else if (RHELD(BTN_ARP)) { for (i = 0; i < 4; i++) n[i] = ARN[i]; v[0] = mx.dive_every; m[0] = 3; w[0] = MX_BARS[mx.dive_every & 3u]; v[1] = mx.dive_max + 1; m[1] = 3; hint = "ARP: DIVES"; }
-        else if (RHELD(BTN_SEQ)) { for (i = 0; i < 4; i++) n[i] = SQN[i]; v[0] = rm.bars; m[0] = 8; w[0] = MX_BARS[rm.bars == 1 ? 0 : rm.bars == 2 ? 1 : rm.bars == 8 ? 3 : 2]; v[1] = rm.quant; m[1] = 2; w[1] = MX_SIEVE[rm.quant % 3u]; hint = "SEQ: THE LOOP"; }
         else if (RHELD(BTN_FX)) { for (i = 0; i < 4; i++) n[i] = FXN[i]; v[0] = rm.etime; m[0] = 3; w[0] = MX_ET[rm.etime & 3u]; v[1] = rm.efb; m[1] = 8; v[2] = rm.water; m[2] = EF_N - 1; w[2] = WATER_NAME[rm.water]; hint = "FX: ECHO, WATER  KEY: WET OR DRY"; }
         else if (RHELD(BTN_ENV)) { for (i = 0; i < 4; i++) { v[i] = rmx[i].tone; m[i] = 8; } hint = "ENV: THE TONE OF EACH"; }
     }
@@ -670,8 +646,6 @@ static void mix_draw(void)
             case MR_TEMPO: nb[0] = (char)(rm.bpm >= 100 ? '0' + rm.bpm / 100 : ' '); nb[1] = (char)('0' + rm.bpm / 10 % 10); nb[2] = (char)('0' + rm.bpm % 10); nb[3] = 0; val = nb; break;
             case MR_SCALE: val = RSC_NAME[rm.scale]; break;
             case MR_ROOT: val = NOTE_NAME[rm.root]; break;
-            case MR_BARS: val = MX_BARS[rm.bars == 1 ? 0 : rm.bars == 2 ? 1 : rm.bars == 8 ? 3 : 2]; break;
-            case MR_SIEVE: val = MX_SIEVE[rm.quant % 3u]; break;
             case MR_ETIME: val = MX_ET[rm.etime & 3u]; break;
             case MR_STIRRATE: val = MX_BARS[mx.stir_rate & 3u]; break;
             case MR_DIVE: val = MX_BARS[mx.dive_every & 3u]; break;
@@ -693,13 +667,13 @@ static void mix_draw(void)
     else if (hint) gtext(4, RSTRIP_Y + 2, hint, th->mute, 1);
     else {
         int32_t x = 4;
-        /* (touch: each word its button: CURRENT is LFO, DIVES ARP, LOOP SEQ) */
+        /* (touch: each word its button: CURRENT is LFO, DIVES ARP, PATH SEQ) */
         TCH_AT(x - 3, RSTRIP_Y, gtextw("CURRENT", 1) + 6, 10, TCH_BTN, BTN_LFO);
         x = gtext(x, RSTRIP_Y + 2, "CURRENT", mx.stir_on ? th->pad : th->mute, 1) + 6;
         TCH_AT(x - 3, RSTRIP_Y, gtextw("DIVES", 1) + 6, 10, TCH_BTN, BTN_ARP);
         x = gtext(x, RSTRIP_Y + 2, "DIVES", mx.dive_on ? th->pad : th->mute, 1) + 6;
-        TCH_AT(x - 3, RSTRIP_Y, gtextw("LOOP", 1) + 6, 10, TCH_BTN, BTN_SEQ);
-        x = gtext(x, RSTRIP_Y + 2, ar.on ? "PATH" : "LOOP", !rm.loop_off && rm.loop_n ? th->pad : th->mute, 1) + 6;
+        TCH_AT(x - 3, RSTRIP_Y, gtextw("PATH", 1) + 6, 10, TCH_BTN, BTN_SEQ);
+        x = gtext(x, RSTRIP_Y + 2, "PATH", ar.on && ar.len ? th->pad : th->mute, 1) + 6;
         int32_t hw = gtextw(TR(T_FW_HOME), 1), ew = gtextw("EDIT: MENU  ", 1);   /* (HOME: the four-way view) */
         gtextr(236, RSTRIP_Y + 2, TR(T_FW_HOME), th->mute, 1); gtextr(236 - hw, RSTRIP_Y + 2, "EDIT: MENU  ", th->mute, 1);
         TCH_AT(232 - hw - ew, RSTRIP_Y, ew, 10, TCH_BTN, BTN_EDIT);
@@ -721,7 +695,7 @@ static void mix_key_leds(void)
         if (rmx[i].mute) led_key_dim_want |= 1u << R_LOW[i * 4]; else led_key_want |= 1u << R_LOW[i * 4];
         if (rmx[i].solo) led_key_want |= 1u << R_LOW[i * 4 + 1];
         if (ri[i].run) led_key_want |= 1u << R_LOW[i * 4 + 2];
-        led_key_dim_want |= 1u << R_LOW[i * 4 + 3];
+        if (lch.cur[i]) led_key_dim_want |= 1u << R_LOW[i * 4 + 3];   /* (LIVE: lit while it plays a slab) */
     }
 }
 static void mix_leds(void)
@@ -729,7 +703,7 @@ static void mix_leds(void)
     mix_key_leds();
     if (mx.stir_on) led_btn_want |= 1u << BTN_LFO;
     if (mx.dive_on) led_btn_want |= 1u << BTN_ARP;
-    if (!rm.loop_off && rm.loop_n) led_btn_want |= 1u << BTN_SEQ;
+    if (ar.on && ar.len) led_btn_want |= 1u << BTN_SEQ;
     if (mx.menu) led_btn_want |= 1u << BTN_EDIT;
     if (rm.rec) led_btn_want |= 1u << BTN_REC;
     if (!mx.all_stop && (rm.tq8 >> 8) % TICKS_BEAT < 20u) led_btn_want |= 1u << BTN_PLAY;
@@ -798,13 +772,14 @@ static void rq_draw(int32_t y)
 /* ---------------------------------------------------------------- the room's own settings (GLO: the settings; MUSIC
  * ROOM is their first line in here). The room plays on under them, so the click can be heard being set. SELECT or
  * KNOB 1: the line; PRESETS, KNOB 2, PLAY or OCT+: change it; GLO or HOME: close. Kept with the room. */
-enum { RS_ROCK, RS_UI, RS_METRO, RS_COUNT, RS_VOL, RS_ENTER, RS_LESSON, RS_TOGETHER, RS_HEAR, RS_N };
-static const char *const RS_NAME[RS_N] = {"ROCK'S SOUNDS", "UI SOUNDS", "METRONOME", "COUNT-IN", "VOLUME", "COMING IN", "LESSONS", "TOGETHER", "I HEAR"};
+enum { RS_ROCK, RS_UI, RS_METRO, RS_COUNT, RS_WHEN, RS_VOL, RS_ENTER, RS_LESSON, RS_TOGETHER, RS_HEAR, RS_N };
+static const char *const RS_NAME[RS_N] = {"ROCK'S SOUNDS", "UI SOUNDS", "METRONOME", "COUNT-IN", "WHEN TO SWITCH", "VOLUME", "COMING IN", "LESSONS", "TOGETHER", "I HEAR"};
 static const char *const RS_HELP[RS_N] = {
     "THE NOTES OF THE FLOOR, THE CAPS, THE CHIMES AND THE BUBBLES AS ROCK ROLLS ABOUT THE ROOM, AND THE KEYS UNDER YOUR HANDS.",
     "THE BLIPS OF THE MENUS AND THEIR CHOICES, AND OF GOING TO AN INSTRUMENT OR THE POOL BY ITS BUTTON.",
     "A CLICK ON EVERY BEAT, HIGHER ON THE FIRST OF THE BAR. IT IS NEVER RECORDED.",
-    "REC WAITS FOR THE NEXT BAR LINE AND CLICKS YOU IN, SO A RECORDING STARTS ON THE ONE.",
+    "REC HELD IN ALL FOUR WAITS FOR THE NEXT BAR LINE AND CLICKS YOU IN, SO THE PATH IS WRITTEN FROM THE ONE.",
+    "A SLAB OR AN AMBER LAUNCHED BY HAND STARTS ON THE NEXT BAR LINE, THE NEXT BEAT, OR AT ONCE. BACK TO LIVE IS ALWAYS ON THE BAR LINE.",
     "HOW LOUD THE ROOM'S INSTRUMENTS ARE, ALL TOGETHER.",
     "WHETHER THE INSTRUMENTS ARE PLAYING WHEN ROCK COMES IN, OR WAIT FOR " PB " AT THE POOL.",
     "ON: THE FIRST TIME AN INSTRUMENT IS OPENED ITS LESSON PLAYS. ON OR OFF, HOME HELD SHOWS THEM ANY TIME.",
@@ -819,6 +794,7 @@ static const char *rs_val(int row)
     case RS_METRO: return MT[rset.metro % 3u];
     case RS_UI: return rset.uioff ? "OFF" : "ON";
     case RS_COUNT: return rset.countin ? "ON" : "OFF";
+    case RS_WHEN: return rset.when == 1 ? "BEAT" : rset.when == 2 ? "AT ONCE" : "BAR LINE";
     case RS_ENTER: return rset.silent ? "STOPPED" : "PLAYING";
     case RS_LESSON: return rset.nolesson ? "OFF" : "ON";
     case RS_TOGETHER: return rset.alone ? "OFF" : "ON";
@@ -842,6 +818,7 @@ static void rsm_tick(void)
     case RS_METRO: rset.metro = (uint8_t)((rset.metro + 3 + d) % 3); break;
     case RS_UI: rset.uioff = !rset.uioff; ui_quiet = rset.uioff; break;
     case RS_COUNT: rset.countin = !rset.countin; if (!rset.countin) rm.arm = 0; break;
+    case RS_WHEN: rset.when = (uint8_t)((rset.when + 3 + d) % 3); break;
     case RS_VOL: rset.vol = (uint8_t)iclamp(rset.vol + d, 0, 8); break;
     case RS_ENTER: rset.silent = !rset.silent; break;
     case RS_LESSON: rset.nolesson = !rset.nolesson; break;
@@ -989,7 +966,7 @@ static void rv_test(void)
     if (let_at && fm1_ms >= let_at) { ri_let(RVH[let_k].inst, RVH[let_k].kind, 7); let_at = 0; }
     if (k < 0) {                                 /* the room silent: nothing runs, nothing loops, no echo, no reverb, the pool still */
         k = 0; t0 = fm1_ms;
-        mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rm.loop_n = 0; rset.rock = 2; rset.metro = 0;
+        mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rset.rock = 2; rset.metro = 0;
         for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); rmx[i].echo = 0; rmx[i].rev = 0; rmx[i].mute = 0; rmx[i].solo = 0; }
         printf("%6u ms  rvoice: the room silent, %d voices %u ms apart from 10 s\n", fm1_ms, RVA_N, RVT_MS);
     }
@@ -1089,9 +1066,10 @@ static void fw_tick(int32_t dt)
     if (lch_on()) {                                /* THE LAUNCHER test: the bottom row is the sixteen slots, REC keeps */
         uint32_t m = 0;
         int k;
-        if (lch_fw(low, i == 1)) i = 0;
+        if (lch_fw(low, top, i == 1, dt)) i = 0;
         for (k = 0; k < 16; k++) m |= 1u << R_LOW[k];
-        in.kdown &= ~m; low = 0;
+        for (k = 0; k < 11; k++) m |= 1u << R_TOP[k];   /* (the top row: the scenes) */
+        in.kdown &= ~m; low = 0; top = 0;
     }
     if (i == 1) {                                 /* a tap: the room, Rock loose */
         fw.on = 0; snd_ui(67);
@@ -1283,7 +1261,7 @@ static int room_tick(int32_t dt)
         const char *w = getenv("HOLDTEST");
         int in = w[0] == 'r' && w[1] == 'a' ? RI_RACK : w[0] == 'g' ? RI_GEODE : w[0] == 's' ? RI_SEAM : RI_ROOTS, kin = w[0] == 's' && w[4] == 'k';
         if (!hs) {
-            hs = 1; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rm.loop_n = 0; rset.rock = 2; rset.metro = 0;
+            hs = 1; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rset.rock = 2; rset.metro = 0;
             for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); }
         } else if (hs == 1 && rm.t > 4000u) {
             hs = 2; mx.all_stop = 0;
@@ -1293,14 +1271,14 @@ static int room_tick(int32_t dt)
                                                     steady wind, hard left, long roots; at 10 s a gust every bar) */
             if (in == RI_SEAM) { RD[in]->layout(2); ri[in].k[1] = 1; ri[in].k[3] = RD[in]->kmax[3]; for (i = 0; i < RP_N; i++) ri[in].p[i].note = (uint8_t)(i % 4 * 2); if (kin) ri[in].k[1] = 0; }   /* (four notes: kin all along it;
                                                     seamkin: no stress, its keys strike it) */   /* (quartz, some stress, rings far) */
-            RD[in]->init(); ri[in].run = 1; RD[in]->play(1); rm.rec = 1; rm.loop_n = 0;
+            RD[in]->init(); ri[in].run = 1; RD[in]->play(1);
             printf("%6u ms  hold test: %s running, REC on\n", fm1_ms, RD[in]->name);
         } else if (hs == 2 && kin && rm.t % 400u < (uint32_t)dt && rm.t > 5000u && rm.t < 12000u) {
             RD[in]->key((int)(rm.t / 400u) % 8, 110);
         } else if (hs == 2 && in == RI_ROOTS && rm.t > 10000u && !ri[in].k[1]) {
             ri[in].k[1] = 3; printf("%6u ms  hold test: GUST every bar\n", fm1_ms);
         } else if (hs == 2 && rm.t > 12000u) {
-            hs = 3; rm.rec = 0; printf("%6u ms  hold test: REC off, %d on the loop\n", fm1_ms, rm.loop_n);
+            hs = 3; printf("%6u ms  hold test: REC off\n", fm1_ms);
         } else if (hs == 3 && rm.t > 16000u && (rhold_mine(in) || rm.t > 19000u)) {   /* (stopped while it holds) */
             hs = 4; printf("%6u ms  hold test: %s stopped with %d held, the loop plays on\n", fm1_ms, RD[in]->name, rhold_mine(in)); ri[in].run = 0; RD[in]->play(0);
         } else if (hs == 4 && rm.t > 20000u) {
@@ -1313,7 +1291,7 @@ static int room_tick(int32_t dt)
         static int ss;
         if (!ss) {
             const char *m = getenv("SEAMMUTE");
-            ss = 1; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rm.loop_n = 0; rset.rock = 2; rset.metro = 0;
+            ss = 1; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rset.rock = 2; rset.metro = 0;
             for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); }
             if (m && m[0] >= '0' && m[0] <= '9') host_sy_mute = (uint32_t)strtoul(m, 0, 0);   /* (or a mask of waves to silence) */
             else if (m) host_sy_mute = m[0] == 'n' ? 1u << W_NOISE | 1u << W_HAT | 1u << W_NES | 1u << W_CRACK : ~(1u << W_NOISE | 1u << W_HAT | 1u << W_NES | 1u << W_CRACK);
@@ -1334,7 +1312,7 @@ static int room_tick(int32_t dt)
         static int32_t wt = -1;
         int wetp = getenv("WATERPASS") && getenv("WATERPASS")[0] == 'w';
         if (wt == -1) {                          /* (at once: the room still, so its echo and reverb are empty by 8 s) */
-            wt = -2; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rm.loop_n = 0; rset.rock = 2; rset.metro = 0;
+            wt = -2; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rset.rock = 2; rset.metro = 0;
             for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); }
         }
         if (wt == -2 && rm.t > 8000u) {

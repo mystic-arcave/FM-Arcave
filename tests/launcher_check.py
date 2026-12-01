@@ -33,17 +33,29 @@ for l in L:
     if m: kept[-1]["hits"].append((int(m[3]), (int(m[4]), int(m[5]), int(m[6]), int(m[7]), int(m[8])), int(m[9])))
 states = []
 for l in L:
-    m = re.match(r"\s*(\d+) ms  LP state: (.+) (plays slab|live) at tick (\d+) \(bar line (\d+)\), world steps (\d+)", l)
+    m = re.match(r"\s*(\d+) ms  LP state: (.+) (plays slab|live) at tick (\d+) \(bar line (\d+)(?:, off it)?\), world steps (\d+)", l)
     if m: states.append(dict(ms=int(m[1]), inst=NAMES[m[2]], slab=m[3] == "plays slab", B=int(m[4]), steps=int(m[6])))
 keys = [(int(m[1]), NAMES[m[3]]) for m in (re.match(r"\s*(\d+) ms  LP key (\d+): (.+) slot \d waits", l) for l in L) if m]
 
+# what a keep should hold, from what was heard (oldest first): a hit less than a 32nd (12 ticks) before the slab's end
+#   belongs to its start (offset 0), dropped if a hit of the same kind and step already starts it; the velocity packed
+#   to 6 bits (ac_launch.h lx_put: (v + 2) >> 2, at least 1, times 4)
+def cut(k, heard):
+    Ls = k["bars"] * BAR; out = []
+    for o, h in heard:
+        h = (h[0], h[1], max(1, min(63, (h[2] + 2) >> 2)) * 4, h[3], h[4])
+        if Ls - o < 12:
+            if any(oo < 12 and hh[0] == h[0] and hh[1] == h[1] for oo, hh in out): continue
+            o = 0
+        out.append((o, h))
+    return sorted(out)
 # 1 the keeps
 need(len(kept) >= 4 and [k["inst"] for k in kept[:4]] == [0, 1, 2, 3], "not one keep of each instrument in order: %s" % [k["inst"] for k in kept])
 for k in kept:
     need(k["bars"] == 2, "kept %d bars, not 2" % k["bars"])
     need(k["end"] == k["now"] - k["now"] % BAR and k["st"] == k["end"] - 2 * BAR, "keep at tick %d took %d..%d, not the last 2 whole bars" % (k["now"], k["st"], k["end"]))
     need(k["n"] == len(k["hits"]) and k["n"] > 0, "keep says %d hits, lists %d" % (k["n"], len(k["hits"])))
-    heard = sorted((r["tick"] - k["st"], r["hit"]) for r in rv if r["src"] == "live" and r["inst"] == k["inst"] and k["st"] <= r["tick"] < k["end"])
+    heard = cut(k, [(r["tick"] - k["st"], r["hit"]) for r in rv if r["src"] == "live" and r["inst"] == k["inst"] and k["st"] <= r["tick"] < k["end"]])
     need(heard == sorted((o, h) for o, h, _ in k["hits"]), "%s's slab is not what was heard live in ticks %d..%d (%d heard, %d kept)" % (k["inst"], k["st"], k["end"], len(heard), len(k["hits"])))
 # 2 the states: four to stone, then four live, each on the first bar line after its key
 want = [(0, True), (1, True), (2, True), (3, True), (0, False), (1, False), (2, False), (3, False)]

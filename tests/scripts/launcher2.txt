@@ -1,0 +1,44 @@
+# THE LAUNCHER, ambers, scenes and THE PATH (tests/launcher2_test.sh): 110 BPM, a bar ~2.18 s. HOME opens ALL FOUR.
+# Slabs of ROOTS (key 1) and CRYSTAL SEAM (key 13); REC twice keeps THE GEODE's knobs as an amber in its slot 2 (key 6);
+# THE GEODE chosen (SELECT) and its KNOB 1 turned up; its amber's key: the knobs travel back over a bar. ROOTS launched;
+# scene 1 kept (top key 1 held 1.3 s); ROOTS live and the SEAM launched; scene 1 tapped: all four back to it. REC held
+# 1.2 s: THE PATH written from the next bar line while the SEAM goes live, ROOTS goes live, THE GEODE to its amber; REC:
+# written. It plays from the next bar line, twice round
+1000 btn 8
+9600 btn 13
+9900 keys 1
+10000 keys 0
+10500 btn 13
+10700 keys 2097152
+10800 keys 0
+12000 btn 13
+12100 btn 13
+12300 keys 512
+12400 keys 0
+12800 enc 0 1
+13000 enc 2 5
+14000 keys 512
+14100 keys 0
+18000 keys 1
+18100 keys 0
+20000 keys 2
+21300 keys 0
+22500 keys 1
+22600 keys 0
+22800 keys 2097152
+22900 keys 0
+26000 keys 2
+26100 keys 0
+27000 shot
+30000 btndown 13
+31200 btnup 13
+33000 keys 2097152
+33100 keys 0
+36000 keys 1
+36100 keys 0
+38000 keys 512
+38100 keys 0
+40500 btn 13
+41000 shot
+44000 shot
+58000 end

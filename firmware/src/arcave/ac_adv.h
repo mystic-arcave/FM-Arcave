@@ -1752,13 +1752,7 @@ static void rm_load_test(void)
             rmx[RI_ROOTS].lvl = 11; rmx[RI_GEODE].lvl = 13; rmx[RI_RACK].lvl = 12; rmx[RI_SEAM].lvl = 9;
             if (d) {
                 rm.bpm = 200;
-                for (i = 0; i < RL_N; i++) {
-                    rev_t *e = &rm.loop[i];
-                    uint32_t in = i % RI_N;
-                    e->t = (uint16_t)(i * 4u * TICKS_BAR / RL_N); e->ik = (uint8_t)(in << 4 | (1u + (i * 7u) % 13u));
-                    e->deg = (uint8_t)((i * 5u) % 14u); e->vel = (uint8_t)(120 + (i * 37u) % 120u); e->sq = (uint8_t)(3u << 4 | 3u);
-                }
-                rm.loop_n = RL_N;
+                lch_test_fill();                 /* (THE LAUNCHER: every slot as full as it goes, the four slabs of slot 1 playing) */
             }
             tr_bpm_q8 = (uint32_t)rm.bpm << 8;
             rm.water = (uint8_t)w; rm.wet = 15; room_echo_set();
