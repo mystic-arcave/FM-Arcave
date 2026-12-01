@@ -58,11 +58,11 @@ RELOC = 0x4C524D4D                             # "MMRL"
 # The API: the MM_API (MI_API) the file says it needs. Left out: whatever its source says, which for a source that
 # writes MM_API is the newest. Given: the source is compiled with -DMM_API=<n>u (or -DMI_API), so a machine that uses
 # nothing newer goes on running on every FM-ARCAVE from that API up, and its file stays the same bytes when the API
-# grows (GLOW CAPS version 2 is built for MM_API 1 and is still the file it was before there was a 2).
+# grows (GLOW CAPS version 2 was built for MM_API 1 so; version 3 uses held notes and says 2).
 MACHINES = [
-    ("glowcaps", 16, "GLOW CAPS", 2,             # 2 (2026-11-27): its sides in the wide BIG SCREEN (MMF_SIDES)
-     "Sixteen caps, one for each key of the bottom row. A cap glows before its turn and a ring closes on it: press its "
-     "key as they meet and it sings its note of the tune. On the beat, then faster.", 1),
+    ("glowcaps", 16, "GLOW CAPS", 3,             # 3 (2026-12-01): the holding game, for MM_API 2 (2: its sides, MMF_SIDES)
+     "Sixteen caps, one for each key of the bottom row. Light gathers on the roof and pours down on a cap: hold its key "
+     "while it pours and the cap opens, sings and drinks. Three difficulties. Needs FM-ARCAVE with held notes (MM_API 2)."),
 ]
 INSTRUMENTS = [
     ("spring", 16, "THE SPRING", 1,
