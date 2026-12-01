@@ -136,7 +136,8 @@ The rules, all of them checked by the build or by the firmware:
 Then:
 
 1. Add it to `MM_TWINS` in `ac_slots.h` (so the browser game and the tests have it) and to `MACHINES` in
-   `tools/mm_build.py` (the catalogue: its number, name, version, a line about it).
+   `tools/mm_build.py` (the catalogue: its number, name, version, a line about it and, if it needs less than the
+   newest `MM_API`, the API it is built for).
 2. Play it on this computer: `MOD=1 tests/run_arcave.sh NAME 4 3` with a script in `tests/scripts/`, or in the browser
    build (`web/emu/build.sh`, then the MACHINES page's THE BROWSER'S GAME).
 3. `python3 tools/mm_build.py` makes `build/machines/NAME.mmach` and the catalogue (it needs the FM-1 toolchain for a
@@ -146,14 +147,26 @@ Then:
 **The API only grows.** A machine built for `MM_API` n runs on every firmware whose `MM_API` is n or more: new
 functions go at the end of `mm_api_t`, new facts at the end of `mm_ctx_t`, nothing is moved or removed.
 
+**`MM_API` 2** (2026-12-01, [MACHINE-MUSIC.md](MACHINE-MUSIC.md)) adds held notes (`a->hold`, `a->let`, `a->let_in`,
+`a->holding`, with `a->tone`, `a->move` and the waves `MM_FM` to `MM_SWARM`), the jukebox's tune watched
+(`a->tune_env`, `a->tune_note`, `a->tune_height`, `a->tune_stamp`, `a->tune_pos`, `a->beat`) and touched (`a->nudge`,
+`a->nudge_level`), and three difficulties (`MMF_MODES` in the header's flags, `c->mode`). A machine that uses any of
+them says 2 and runs only on a firmware with `MM_API` 2 or more: an older FM-ARCAVE answers 4 ("whole but not for
+this firmware") and the MACHINES page says beforehand that the machine "needs a newer FM-ARCAVE". A machine's source
+writes `MM_API` in its header, which is the newest; one that needs less is given its API in the catalogue
+(`tools/mm_build.py`) and is compiled with that number, so its file does not change when the API grows: GLOW CAPS
+version 2 is built for `MM_API` 1 and is the same bytes it was. Whatever a machine holds, the firmware lets go when
+its game ends, is held or is left.
+
 **`MM_REV`, the header's own revision**, goes up for something new a machine may use that every firmware already
 answers rightly, so no new `MM_API` is needed and the machine still runs on every FM-1 out there. `MM_REV` 2
 (2026-11-27): `c->mx` and `MMF_SIDES` took the two bytes that were spare and always 0 (`mm_ctx_t`'s after `tsize`,
-`mm_head_t`'s after `per_ticket`); an older firmware says 0 sides, which is right for an FM-1. `MM_API` stays 1 (raising
-it would have every FM-1 with 0.29 refuse new machines, and changed the FM-1's image). `MM_REV` is never in a file;
+`mm_head_t`'s after `per_ticket`); an older firmware says 0 sides, which is right for an FM-1. `MM_API` stayed 1 then
+(raising it would have had every FM-1 with 0.29 refuse new machines, and changed the FM-1's image). `MM_REV` is never in a file;
 a machine's source may test it (`#if MM_REV >= 2`).
 
-Machine numbers: 0 to 2 are the firmware's own; 16 GLOW CAPS; take the next free one for yours.
+Machine numbers: 0 to 2 are the firmware's own; 16 GLOW CAPS; take the next free one for yours. 32767 is the tests'
+own (HUM TEST, `firmware/machines/test_api2.c`: the smallest machine that uses all of `MM_API` 2, in no catalogue).
 
 ## Writing an instrument
 

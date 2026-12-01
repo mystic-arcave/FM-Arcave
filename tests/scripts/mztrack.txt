@@ -1,0 +1,4 @@
+# the tap when the tune changes: JUICE WORKS' start card, the ALGORITHM knob turns the jukebox on to the next tune
+300 shot
+4000 enc 1 1
+8000 end

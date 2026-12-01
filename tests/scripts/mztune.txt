@@ -1,0 +1,4 @@
+# the jukebox's tune under a machine's start card (JUICE WORKS, CRYSTAL STEPS playing), left alone for sixteen of its
+# bars and more: what the tap says of it (TAP=1), what a nudge does to it (NUDGE=n): tests/mz_test.sh
+300 shot
+37000 end

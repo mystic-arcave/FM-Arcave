@@ -54,7 +54,7 @@ export class Fm1Remote {
     this.state = "off"; this.input = null; this.output = null;
     this.nonce = 1 + Math.floor(Math.random() * 127);
     this.btn = 0; this.keys = 0; this.lit = new Array(13).fill(-1);
-    this.rx = null; this.sendAt = 0; this.txq = []; this.txData = 0; this.txTaken = 0; this.txAt = -1e9; this.proto = 1;
+    this.rx = null; this.sendAt = 0; this.txq = []; this.txData = 0; this.txTaken = 0; this.txAt = -1e9; this.proto = 1; this.txHold = 0; this.txHoldAt = 0;
     this.txTotal = 0; this.txStart = 0; this.txEnd = 0; this.txLen = 0; this.leaving = null; this.unanswered = 0; this.lastHello = 0; this.lastHere = 0; this.started = 0;
     this.rxKind = 0; this.bankWait = null; this.blobWait = null; this.pieceWait = null;
     this.onMsg = (e) => this.msg(e);
@@ -84,7 +84,7 @@ export class Fm1Remote {
 
   start() {
     this.input = null; this.output = null; this.btn = 0; this.keys = 0; this.lit.fill(-1); this.rx = null; this.txq = []; this.unanswered = 0;
-    this.proto = 1; this.txData = 0; this.txTaken = 0;
+    this.proto = 1; this.txData = 0; this.txTaken = 0; this.txHold = 0;
     this.started = this.now(); this.lastHere = 0; this.lastHello = -1e9;
     this.access.onstatechange = () => this.listen();
     this.listen();
@@ -135,6 +135,12 @@ export class Fm1Remote {
     this.txTotal = m.length - 4; this.txStart = this.now(); this.txLen = bytes.length;
     if (this.outs().some((o) => o.backlog)) {     // Bluetooth: a newer save takes the place of one not yet all out (the
       if (!this.txq.length) this.unanswered++;    // FM-1 drops a save cut short by the next one's length: no answer to it)
+      // (2026-12-01) ... and its bytes wait until the FM-1 has answered the new length (CC 69 0: it has read
+      // everything before it). The count of what it has read starts again with the new save, but what was sent of
+      // the old one may still lie unread in its ring: 40 more on top of those overran the 64 when the FM-1 was
+      // busy just then (tests/remote_ble_test.mjs mac, the save 48 bytes longer and so 70 ms later). 2: the new
+      // length not out yet; 1: out, its answer awaited (a second at most, should the answer be lost)
+      this.txHold = this.proto >= 2 && this.txData > this.txTaken ? 2 : 0; this.txHoldAt = this.now();
       this.txq = m; this.txData = 0; this.txTaken = 0; this.txEnd = 0; this.pump();
       return;
     }
@@ -181,7 +187,11 @@ export class Fm1Remote {
       const b = [], most = says ? CHUNK : SLOW;
       while (this.txq.length && b.length < most * 3) {
         const [d1, d2] = this.txq[0];
-        if (d1 === DATA) { if (says && this.txData >= this.txTaken + WINDOW) break; this.txData++; }
+        if (d1 === DATA) {
+          if (this.txHold && this.now() - this.txHoldAt > 1000) this.txHold = 0;
+          if (says && (this.txHold || this.txData >= this.txTaken + WINDOW)) break;
+          this.txData++;
+        } else if (d1 === LEN_LO && this.txHold === 2) { this.txHold = 1; this.txHoldAt = this.now(); }
         this.txq.shift(); b.push(CH16, d1, d2 & 127);
       }
       if (!b.length) return;
@@ -210,6 +220,7 @@ export class Fm1Remote {
     }
     if (this.state === "searching") return;
     if (c === TAKEN) {                            // how much of the save going out the FM-1 has read (in sixteens, mod 128)
+      if (v === 0 && this.txHold === 1) { this.txHold = 0; this.pump(); return; }   // (the new save's length read: its bytes may go)
       const a = v * PER_TAKEN, read = this.txData - (((this.txData - a) % 2048) + 2048) % 2048;
       if (read > this.txTaken) { this.txTaken = read; this.pump(); }
       return;

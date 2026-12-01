@@ -8,12 +8,20 @@
  *                     of a turn, as the knob itself. Spores drift in slowly from beyond the screen; catch each on the
  *                     petal of its own colour. An arrow points off the screen to each knob as it joins, and that
  *                     ring's first spore comes in alone, ringed. Its start card is the garden in full colour.
- * The first visit to any of them (no game started there, its HOME never opened): HOME in a box over the card. */
+ * The first visit to any of them (no game started there, its HOME never opened): HOME in a box over the card.
+ *
+ * (2026-12-01, docs/MACHINE-MUSIC.md) JUICE WORKS, NIGHT BLOOM and a loaded machine that asks for them (MMF_MODES) have
+ * CRYSTAL ROAD's three difficulties: "the modes" below is that frame (the card's line, the bests, what opens ROCK and
+ * CRYSTAL); mc.mode is what a machine reads. The tune watched and touched is ac_mz.h. This file is laid out so that
+ * three people can work in it at once: the frame for all machines at the top and at the bottom, and each machine in its
+ * own section with its own start (gh_start, juice_start, bloom_start) and its own card hook (juice_card, bloom_card). */
 
 enum { MS_TITLE, MS_PLAY, MS_OVER };
-static struct { uint8_t which, state; int32_t t, score, lives, combo, msg_t, flash, ask; uint8_t msg, hb; int32_t hb_t, hb_rest, hb_al; } mc;
+static struct { uint8_t which, state; int32_t t, score, lives, combo, msg_t, flash, ask; uint8_t msg, hb, mode, unlocked; int32_t hb_t, hb_rest, hb_al; } mc;
 /* ask: REC once in a game, the box up; hb: a machine new to the player (pf_home_new), its HOME shown in a box: hb_t how
- * long, hb_rest set aside for so long yet, hb_al how much of it shows */
+ * long, hb_rest set aside for so long yet, hb_al how much of it shows; mode: the difficulty of the game (GH_PEBBLE,
+ * GH_ROCK, GH_CRYSTAL; always GH_PEBBLE on a machine without modes; CRYSTAL ROAD keeps its own, gh_mode); unlocked: the
+ * game just over opened ROCK and CRYSTAL */
 static uint32_t best[4];                         /* the firmware's three; [MACH_MM]: the loaded machine's, while it is played */
 static uint8_t save_dirty;
 /* (the wide picture, docs/WIDE.md "The machines") a machine's screen is fixed at 240: its sides continue its own
@@ -56,6 +64,93 @@ static void say_box(const char *txt, int32_t ym, int32_t a, uint32_t tm)
     galpha(256);
 }
 static void mach_msg(int id) { mc.msg = (uint8_t)id; mc.msg_t = 700; }
+static void num_str(char *b, int32_t v);
+
+/* ---------------------------------------------------------------- the modes (every machine's three difficulties)
+ * PEBBLE, ROCK and CRYSTAL, as CRYSTAL ROAD named them. One rule opens ROCK and CRYSTAL for the whole arcade (gh_flags
+ * bit 0, kept in the save): a song played to its end on CRYSTAL ROAD, or a PEBBLE game on any other machine with modes
+ * that pays five tickets or more (MODE_OPEN_TICKETS: four for its score and the one for playing: 100 points on JUICE
+ * WORKS, 32 on NIGHT BLOOM, four times its per_ticket on a loaded machine). CRYSTAL ROAD keeps its own mode and scores
+ * (gh_mode, gh_best: a best for each song); the others keep the mode last chosen and a best for each mode (mo, a part
+ * of the save: ac_slots.h; PEBBLE's best is the one best a machine always had). What ROCK and CRYSTAL change in a game
+ * is each machine's own business: it reads mc.mode (a loaded one: c->mode). */
+enum { GH_PEBBLE, GH_ROCK, GH_CRYSTAL };
+static const char *const GH_MODE[3] = {"PEBBLE", "ROCK", "CRYSTAL"};
+static uint8_t gh_flags, gh_mode;                /* bit 0: ROCK and CRYSTAL are open; CRYSTAL ROAD's mode last chosen */
+static int gh_open(void) { return gh_flags & 1u ? 3 : 1; }   /* how many modes can be chosen */
+static void gh_lock(int32_t x, int32_t y, col_t c)   /* a padlock, 7 x 9, its top left at (x, y) */
+{
+    garc(x + 3, y + 3, 2, 3, 32768, 65536, c, 0);
+    grect(x, y + 4, 7, 5, c);
+}
+#define MODE_OPEN_TICKETS 4                      /* a PEBBLE game whose score pays this many tickets opens ROCK and CRYSTAL */
+#define MODE_ROW_H 40                            /* the start card's line of modes and "KNOB 1: DIFFICULTY" under it */
+/* has the machine on the screen the three modes (CRYSTAL ROAD: its own, on its own card) */
+static int mach_modes(void) { return mc.which == 1 || mc.which == 2 || (mc.which == MACH_MM && mb.h[mb.cur] && (mb.h[mb.cur]->flags & MMF_MODES)); }
+static uint8_t *mach_mode_kept(void) { return mc.which == MACH_MM ? &mo.mmode[mb.cur] : &mo.mode[mc.which - 1]; }
+/* a point score that pays one ticket on the machine on the screen (0: its score pays none) */
+static int32_t mach_per_ticket(void) { return mc.which == MACH_MM ? mb.h[mb.cur]->per_ticket : mc.which == 1 ? 25 : 8; }
+/* the best score of the machine on the screen in mode m, and where it is kept */
+static uint32_t *mach_best_kept(int m)
+{
+    if (m <= 0 || !mach_modes()) return &best[mc.which];
+    return mc.which == MACH_MM ? &mo.mhi[mb.cur][m - 1] : &mo.hi[mc.which - 1][m - 1];
+}
+static uint32_t mach_best(int m) { return *mach_best_kept(m); }
+/* the three modes in a row at y, as on CRYSTAL ROAD's cards: the chosen one boxed, a locked one with a padlock.
+ * big: the start card's (under each open mode its best score, under the row "KNOB 1: DIFFICULTY"); else the card
+ * after a game's (one line, only the open ones). Touch: a mode tapped is chosen (KNOB 1 turned to it) */
+static void mach_modes_draw(int32_t y, int big, col_t nc)
+{
+    char b[12];
+    int32_t k;
+    for (k = 0; k < (big ? 3 : gh_open()); k++) {
+        int32_t x = 44 + k * 76, on = k < gh_open();
+        if (!big) {
+            if (k == mc.mode) gbox(x - 32, y, 64, 13, nc);
+            gfit(x, y + 4, 60, GH_MODE[k], k == mc.mode ? th->text : th->mute, 1);
+            TCH_AT(x - 36, y - 2, 72, 17, TCH_LINE, TCHL(k, k == mc.mode, ENC_KNOB1, TCH_NOENC, TCH_NOBTN, 0));
+            continue;
+        }
+        if (k == mc.mode) { grect(x - 35, y, 70, 27, th->panel); gbox(x - 35, y, 70, 27, nc); }
+        TCH_AT(x - 35, y, 70, 27, TCH_IF(on, TCH_LINE), TCHL(k, k == mc.mode, ENC_KNOB1, TCH_NOENC, TCH_NOBTN, 0));
+        gfit(x, y + 5, 64, GH_MODE[k], on ? (k == mc.mode ? th->text : th->pad) : th->mute, 1);
+        if (!on) gh_lock(x - 3, y + 15, th->mute);
+        else if (mach_best(k)) { num_str(b, (int32_t)mach_best(k)); gtextc(x, y + 16, b, k == mc.mode ? nc : th->mute, 1); }
+        else gtextc(x, y + 16, "-", th->mute, 1);
+    }
+    if (big) gfit(120, y + 31, 232, TR(T_GH_MODE), th->mute, 1);
+}
+/* the card's own control: KNOB 1 (any of the four, as on CRYSTAL ROAD) the mode, kept for this machine */
+static void mach_modes_tick(void)
+{
+    int32_t d = in.enc[ENC_KNOB1] + in.enc[ENC_KNOB2] + in.enc[ENC_KNOB3] + in.enc[ENC_KNOB4], m;
+    if (!d || mc.hb || (mc.state == MS_OVER && mc.t < 900)) return;   /* (a first visit, HOME's box over the card: no modes' line
+                                                    yet; a game just over: the knobs were the game's a moment ago) */
+    if (mc.state == MS_OVER && mc.unlocked && mc.t < 3200) mc.t = 3200;   /* (what just opened shows at once) */
+    m = iclamp(mc.mode + (d > 0 ? 1 : -1), 0, gh_open() - 1);
+    if (m != mc.mode) { mc.mode = (uint8_t)m; *mach_mode_kept() = (uint8_t)m; snd_ui(76 + m * 3); save_dirty = 1; }
+    else snd_ui(60);
+#ifdef DINGHY_HOST
+    printf("%6u ms  machine %u: mode %s (%s), its best %u\n", fm1_ms, (unsigned)mc.which, GH_MODE[mc.mode], gh_open() > 1 ? "open" : "ROCK and CRYSTAL locked", (unsigned)mach_best(mc.mode));
+#endif
+}
+/* a game is over: its score against the best of its mode; a PEBBLE game good enough opens ROCK and CRYSTAL */
+static void mach_modes_over(void)
+{
+    uint32_t *bp = mach_best_kept(mc.mode);
+    int32_t per = mach_per_ticket();
+    mc.unlocked = 0;
+    if ((uint32_t)mc.score > *bp) { *bp = (uint32_t)mc.score; save_dirty = 1; }
+    if (mach_modes() && mc.mode == GH_PEBBLE && !(gh_flags & 1u) && per > 0 && mc.score >= MODE_OPEN_TICKETS * per) {
+        gh_flags |= 1u; mc.unlocked = 1; save_dirty = 1;
+        snd_chime(1); snd_whoosh();               /* (as CRYSTAL ROAD's first song played to its end) */
+    }
+#ifdef DINGHY_HOST
+    if (mach_modes()) printf("%6u ms  machine %u: game over in %s with %d, bests %u %u %u%s\n", fm1_ms, (unsigned)mc.which, GH_MODE[mc.mode], (int)mc.score,
+                             (unsigned)mach_best(0), (unsigned)mach_best(1), (unsigned)mach_best(2), mc.unlocked ? ", ROCK and CRYSTAL open" : "");
+#endif
+}
 static void num_str(char *b, int32_t v)
 {
     char t[12]; int32_t n = 0, k = 0;
@@ -70,15 +165,18 @@ static void mach_hud(void)
     num_str(b, mc.score);
     gtextr(234, 8, b, th->text, 2);
     for (i = 0; i < imin(mc.lives, 8); i++) gtext(8 + i * 9, 8, "\xE2\x99\xA5", th->caps[0], 1);
+    if (mc.mode) gtext(8, 18, GH_MODE[mc.mode], th->caps[0], 1);   /* (ROCK or CRYSTAL: said under the hearts, as on the Road) */
     if (mc.msg_t > 0) { galpha(imin(256, mc.msg_t * 256 / 300)); gfit(120, 40 - (700 - mc.msg_t) / 60, 232, mc.which == MACH_MM && mb.say ? mb.say : TR(mc.msg), mc.msg == T_MISS ? th->caps[0] : th->pad, ts(2, 4)); galpha(256); }
 }
 /* the start (and the end) of a machine: its name; PLAY starts; HOME shows how it is played; REC goes back */
 static void mach_card(const char *name, col_t c)
 {
     char b[40]; const char *p;
-    int32_t y, a = ts(1, 3), used, n = 0;
+    /* (the modes' line: not on a first visit, while HOME's box waits over the card: PLAY's line stays clear of the box) */
+    int32_t y, a = ts(1, 3), used, n = 0, modes = mach_modes() && !mc.hb, newm = modes && mc.state == MS_OVER && mc.unlocked && mc.t < 3200;
+    uint32_t bst = mach_best(mc.mode);           /* (a machine with modes: the best of the mode chosen) */
     if (mc.which == 2 && mc.state == MS_TITLE) {   /* (NIGHT BLOOM's start: its garden in colour, a shade behind the words only) */
-        int32_t sh = 14 + 2 * ts(3, 4) + 5 * (tsz() ? 3 : 2) + 4 + 2 * TLH(ts(1, 3)), yy;
+        int32_t sh = 14 + 2 * ts(3, 4) + 5 * (tsz() ? 3 : 2) + 4 + 2 * TLH(ts(1, 3)) + (modes ? MODE_ROW_H : 0), yy;
         for (yy = 0; yy < sh + 24; yy++) { galpha(yy < sh ? 150 : 150 * (sh + 24 - yy) / 24); grect(0, yy, AC_W, 1, th->bg); SIDE_RECT(yy, 1, th->bg); }
         galpha(256);
     } else gveil(th->bg, 24);
@@ -90,15 +188,25 @@ static void mach_card(const char *name, col_t c)
         y += gblock(4, y, 232, TR(T_GAMEOVER), th->caps[0], ts(2, 3), 1);
         num_str(b, mc.score); gtextc(120, y + 4, b, th->text, 4); y += 30;
     }
+    if (modes) {                                 /* the modes: KNOB 1. After the game that opened them, for three seconds: what opened */
+        if (newm) {
+            galpha(iclamp((mc.t - 700) * 256 / 300, 0, 256));
+            grect(18, y, 204, 38, th->panel); gbox(18, y, 204, 38, c);
+            gfit(120, y + 5, 196, TR(T_GH_NEWMODES), th->pad, 2);
+            gtextc(120, y + 22, "ROCK   CRYSTAL", th->text, 2);
+            galpha(256); y += 42;
+        } else if (mc.state == MS_TITLE) { mach_modes_draw(y, 1, c); y += MODE_ROW_H; }
+        else if (gh_open() > 1) { mach_modes_draw(y, 0, c); y += 18; }
+    }
     while (a > 1 && y + gblock_h(232, TR(mc.state == MS_OVER ? T_PLAY_AGAIN : T_PLAY_START), a) + gblock_h(232, TR(T_HOME_CONTROLS), a)
-           + (best[mc.which] ? TLH(a) : 0) + 12 > 238 - gblock_h(232, TR(T_REC_BACK), ts(1, 2))) a--;
+           + (bst ? TLH(a) : 0) + 12 > 238 - gblock_h(232, TR(T_REC_BACK), ts(1, 2))) a--;
     galpha(140 + ipulse((uint32_t)mc.t, 1600) * 116 / 256);
     TCH_AT(0, y - 2, AC_W, gblock_h(232, TR(mc.state == MS_OVER ? T_PLAY_AGAIN : T_PLAY_START), a) + 4, TCH_BTN, BTN_PLAY);
     y += gblock(4, y, 232, TR(mc.state == MS_OVER ? T_PLAY_AGAIN : T_PLAY_START), th->pad, a, 1) + 6;
     galpha(256);
-    if (best[mc.which]) {
+    if (bst) {
         for (p = TR(T_BEST); *p && n < 24; ) b[n++] = *p++;
-        b[n++] = ' '; num_str(b + n, (int32_t)best[mc.which]);
+        b[n++] = ' '; num_str(b + n, (int32_t)bst);
         gfit(120, y + 2 * a, 232, b, th->mute, a);
     }
     y = gfoot(238, TR(T_REC_BACK), th->mute, th->bg, ts(1, 2));   /* at the foot: HOME, and under it REC */
@@ -144,8 +252,9 @@ static void home_big_draw(uint32_t tm)
 static void mach_over(void)
 {
     mc.state = MS_OVER; mc.t = 0;
-    if ((uint32_t)mc.score > best[mc.which]) { best[mc.which] = (uint32_t)mc.score; save_dirty = 1; }
-    sfx(60, 0, 500, W_TRI, 3000, 5, 150); sfx(55, 180, 500, W_TRI, 3000, 5, 150); sfx(48, 360, 1200, W_TRI, 3000, 5, 150);
+    mz_nudge_clear();                            /* (the game's last touches on the tune go with it) */
+    mach_modes_over();                           /* (its score against the best of its mode; what a good PEBBLE game opens) */
+    if (!mc.unlocked) { sfx(60, 0, 500, W_TRI, 3000, 5, 150); sfx(55, 180, 500, W_TRI, 3000, 5, 150); sfx(48, 360, 1200, W_TRI, 3000, 5, 150); }   /* (the game that opened ROCK and CRYSTAL ends on their chime instead) */
     /* the tickets: JUICE WORKS one for every 25 points, NIGHT BLOOM one for every 8, and one for having played */
     if (mc.which == MACH_MM) {                   /* a loaded machine: its best is kept with its slot, its tickets as its header says */
         const mm_head_t *h = mb.h[mb.cur];
@@ -171,15 +280,12 @@ static void mach_over(void)
 #define GH_HW 116                                /* half the road's width at the line */
 #define GH_KB 208                                /* the top of the keyboard drawn at the foot */
 #define GH_PERFECT 9                             /* ticks either side: PERFECT (MYSTIC RUN's own figure) */
-enum { GH_PEBBLE, GH_ROCK, GH_CRYSTAL };
 /* how close a key must be to its note (ticks either side, 96 a beat): wide in PEBBLE, kind in ROCK. A note caught early
  * still sounds on its beat (the game waits for it); only PERFECT is celebrated */
 static const uint8_t GH_LANES[3] = {4, 8, 16}, GH_GROUP[3] = {4, 2, 1}, GH_WIN[3] = {40, 30, 22}, GH_HEART[3] = {0, 8, 16};
-static const char *const GH_MODE[3] = {"PEBBLE", "ROCK", "CRYSTAL"};
 static const col_t GH_ZONE[4] = {AC_RGB(255, 214, 40), AC_RGB(255, 255, 255), AC_RGB(40, 224, 96), AC_RGB(48, 112, 255)};
 static uint16_t gh_best[JUKE_N][3];              /* (kept in the save) the best of each song in each mode */
 static uint8_t gh_gem[JUKE_N];                   /* its crystals, two bits a mode */
-static uint8_t gh_flags, gh_mode;                /* bit 0: ROCK and CRYSTAL are open; the mode last chosen */
 static uint8_t gh_st[MUS_CHART_MAX];             /* each note of the song: 0 to come, 1 PERFECT, 2 GOOD, 3 missed */
 static struct {
     uint32_t t0, track;                          /* the tick of the song's step 0; the tune */
@@ -197,7 +303,6 @@ static struct {
 } gh;
 
 static void gh_demo_stop(void) { mus_demo = 0; mus_solo = 0; gh.demo_track = 255; }
-static int gh_open(void) { return gh_flags & 1u ? 3 : 1; }   /* how many modes can be chosen */
 static int gh_gems_of(int t, int m) { return gh_gem[t % JUKE_N] >> (m * 2) & 3; }
 static int32_t gh_crystals(void)                 /* crystals earned over every song and mode (of 54) */
 {
@@ -282,11 +387,6 @@ static void gh_gems(int32_t cx, int32_t y, int32_t s, int n, col_t c)
 {
     int k;
     for (k = 0; k < 3; k++) gh_gem_draw(cx + (k - 1) * (s * 2 + 4), y, s, c, k < n);
-}
-static void gh_lock(int32_t x, int32_t y, col_t c)   /* a padlock, 7 x 9, its top left at (x, y) */
-{
-    garc(x + 3, y + 3, 2, 3, 32768, 65536, c, 0);
-    grect(x, y + 4, 7, 5, c);
 }
 /* CRYSTAL ROAD's songs go slowest first: OPAL TIDE, SPORE DRIFT, ... ROLL ON (YOUR SONG where its tempo puts it) */
 static uint32_t gh_bpm(uint32_t t) { t %= JUKE_N; return t ? SONGS[t].bpm : take_bpm; }
@@ -971,6 +1071,18 @@ static int jw_hint_bay(void)
     for (k = 0; k < 4; k++) if (jw.has[k]) return k;   /* the bay with the glass: its knob, its keys */
     return -1;
 }
+/* a game of JUICE WORKS begins (mach_start, which has set the score, the state and mc.mode; mc.lives is set here) */
+static void juice_start(void)
+{
+    uint32_t i, now = tr_now_q8() >> 8;
+    for (i = 0; i < sizeof jw; i++) ((uint8_t *)&jw)[i] = 0;
+    mc.lives = 5; jw.seed = now * 31u + 7u; jw.spawn_t = 1800; jw.prev_keys = in.keys;   /* (the first order once ORDER UP! goes) */
+#ifdef AC_TEST_CATCH
+    jw.seed = 1;
+#endif
+}
+/* every frame its start card or the card after a game is up (not while the tickets come out): nothing yet */
+static void juice_card(int32_t dt) { (void)dt; }
 static void juice_tick(int32_t dt)
 {
     uint32_t down = in.kdown, up = jw.prev_keys & ~in.keys, zheld = 0;
@@ -1268,6 +1380,16 @@ static void bloom_pos(uint32_t i, uint32_t now, int32_t *rad, int32_t *ang)
     else *rad = ring - 3 - (ring - 9) * imin(NB_OUT, age - NB_IN - NB_LINGER) / NB_OUT;
     *ang = nb.sp[i].a + nb.sp[i].curl * age / NB_IN;
 }
+/* a game of NIGHT BLOOM begins (mach_start, which has set the score, the state and mc.mode; mc.lives is set here) */
+static void bloom_start(void)
+{
+    uint32_t i, now = tr_now_q8() >> 8;
+    for (i = 0; i < sizeof nb; i++) ((uint8_t *)&nb)[i] = 0;
+    mc.lives = 5; nb.t0 = (now / 96u) * 96u; nb.rings = 1; nb.ring_t = NB_TAG_MS;
+    for (i = 0; i < 4u; i++) nb.ang[i] = (int32_t)i * 16384 - 16384;
+}
+/* every frame its start card or the card after a game is up (not while the tickets come out): nothing yet */
+static void bloom_card(int32_t dt) { (void)dt; }
 static void bloom_tick(int32_t dt)
 {
     uint32_t now = (tr_now_q8() >> 8) - nb.t0, i, beat2;
@@ -1462,35 +1584,30 @@ static void bloom_draw(void)
 /* ---------------------------------------------------------------- all three, and a loaded one (mc.which == MACH_MM) */
 static void mach_start(void)
 {
-    uint32_t i, now = tr_now_q8() >> 8;
     mc.state = MS_PLAY; mc.score = 0; mc.combo = 0; mc.t = 0; mc.msg_t = 0; mc.flash = 0; mc.ask = 0; tix.on = 0;
     if (mc.which != MACH_MM) pf_home_read(mc.which);
     mc.hb = 0;                                   /* (played once: the HOME box is done with, its line back) */
+    mc.unlocked = 0; mc.mode = (uint8_t)(mach_modes() ? imin(mc.mode, gh_open() - 1) : 0);   /* (the mode the game is played in) */
+    mz_nudge_clear();
     if (mc.which == MACH_MM) mm_start();
     else if (mc.which == 0) gh_start();
-    else if (mc.which == 1) {
-        for (i = 0; i < sizeof jw; i++) ((uint8_t *)&jw)[i] = 0;
-        mc.lives = 5; jw.seed = now * 31u + 7u; jw.spawn_t = 1800; jw.prev_keys = in.keys;   /* (the first order once ORDER UP! goes) */
-#ifdef AC_TEST_CATCH
-        jw.seed = 1;
-#endif
-    } else if (mc.which == 2) {
-        for (i = 0; i < sizeof nb; i++) ((uint8_t *)&nb)[i] = 0;
-        mc.lives = 5; nb.t0 = (now / 96u) * 96u; nb.rings = 1; nb.ring_t = NB_TAG_MS;
-        for (i = 0; i < 4u; i++) nb.ang[i] = (int32_t)i * 16384 - 16384;
-    }
+    else if (mc.which == 1) juice_start();
+    else if (mc.which == 2) bloom_start();
 #ifdef AC_TEST_CATCH                             /* (tests) lives enough to see a long way in */
     if (mc.which) mc.lives = 99;
+#endif
+#ifdef AC_TEST_SCORE                             /* (tests, TSCORE=n: a game starts with n points) */
+    if (mc.which) mc.score = AC_TEST_SCORE;
 #endif
     snd_chime(0);
 }
 static void mach_enter(int which)
 {
-    uint32_t i;
     mc.which = (uint8_t)which; mc.state = MS_TITLE; mc.t = 0; mc.msg_t = 0; mc.flash = 0; mc.score = 0; mc.lives = 0; mc.ask = 0; tix.on = 0;
     mc.hb = (uint8_t)(which != MACH_MM && pf_home_new(which)); mc.hb_t = 0; mc.hb_rest = 0; mc.hb_al = 0;
+    mc.unlocked = 0; mc.mode = (uint8_t)(mach_modes() ? imin(*mach_mode_kept(), gh_open() - 1) : 0);   /* (the mode last chosen here) */
+    mz_nudge_clear();
     gh.card_track = (uint8_t)(mus_track % JUKE_N); gh.swap_t = -10000; gh.demo_track = 255;
-    (void)i;
 #ifdef AC_TEST_SCENE
     if (which == 0) gh_test_charts();
 #endif
@@ -1537,6 +1654,8 @@ static int mach_tick(int32_t dt)
             else { led_play_breathe = (uint8_t)ok; led_breathe_want |= 1u << BTN_HOME | 1u << BTN_REC; }
             return 0;
         }
+        if (mach_modes()) mach_modes_tick();     /* (KNOB 1: the difficulty, as on CRYSTAL ROAD) */
+        if (mc.which == 1) juice_card(dt); else if (mc.which == 2) bloom_card(dt);   /* (each machine's own doings while its card is up) */
         if (BDOWN(BTN_PLAY)) mach_start();
         else { led_play_breathe = 1; led_breathe_want |= 1u << BTN_HOME | 1u << BTN_REC; }
         return 0;

@@ -1,0 +1,5 @@
+# the tap and the player's own song: JUICE WORKS' start card, the ALGORITHM knob on to SPORE DRIFT and back to YOUR SONG (JUKESONG=1)
+300 shot
+1000 enc 1 1
+2000 enc 1 -1
+9000 end

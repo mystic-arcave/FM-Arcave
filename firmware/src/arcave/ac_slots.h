@@ -33,8 +33,18 @@
 #define AC_TEST_IVER 1
 #endif
 #ifndef MM_XIP
+#pragma push_macro("MM_API")                    /* (GLOW CAPS version 2 is built for MM_API 1: its twin here says so too,
+                                                    as tools/mm_build.py's catalogue makes its file say) */
+#undef MM_API
+#define MM_API 1u
 #include "../../machines/glowcaps.c"
+#pragma pop_macro("MM_API")
+#ifdef AC_TEST_MM2                               /* (tests, MM2=1: a small machine built for MM_API 2, not in the catalogue) */
+#include "../../machines/test_api2.c"
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_test_api2};
+#else
 static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps};
+#endif
 #include "../../instruments/spring.c"
 static const mi_head_t *const MI_TWINS[] = {&mi_instrument_spring};
 #endif
@@ -45,6 +55,14 @@ static const char *const MACH_NAME[3] = {"CRYSTAL ROAD", "JUICE WORKS", "NIGHT B
 typedef struct { uint16_t id; uint8_t flags, rsv; uint32_t best; uint8_t keep[8]; } mach_rec_t;   /* what is kept for a loaded machine */
 typedef struct { uint8_t ver, slot[MM_NSLOT]; mach_rec_t rec[MM_NSLOT]; } mach_save_t;             /* (a part of the save: arcave.c) */
 static mach_save_t ms;
+/* the three difficulties of JUICE WORKS, NIGHT BLOOM and a loaded machine that has them (ac_mach.h "the modes"), a part
+ * of the save of its own (2026-12-01; the last, so every save before it still reads: no modes chosen, no scores).
+ * mode[w - 1]: the mode last chosen on the firmware's machine w (1 JUICE WORKS, 2 NIGHT BLOOM); mmode[i]: on the
+ * machine loaded into ledge i's slot. hi[w - 1][m - 1], mhi[i][m - 1]: the best score in ROCK (m 1) and CRYSTAL (2);
+ * PEBBLE's best stays where a machine's one best always was (best[w], ms.rec[i].best), so it is what an older
+ * firmware reads. A slot's go with what else is kept for its machine (ms_rec_for) */
+typedef struct { uint8_t ver, mode[2], mmode[MM_NSLOT], rsv[2]; uint32_t hi[2][2], mhi[MM_NSLOT][2]; } mode_save_t;
+static mode_save_t mo;
 /* the room's places. slot[j]: MS_LOADED when the loaded instrument stands there. act[j]: whose state the room's save
  * holds for place j (IK_OWN + j: the firmware's; IK_LOADED | its number: a loaded one's); oid[j], other[j]: the one put
  * by (IK_NONE: none). ac_hall.h's room_unpack sorts them out */
@@ -194,6 +212,7 @@ static void ms_rec_for(uint32_t i)
     if (ms.rec[i].id == mb.id[i]) return;
     for (k = 0; k < sizeof ms.rec[i]; k++) ((uint8_t *)&ms.rec[i])[k] = 0;
     ms.rec[i].id = mb.id[i];
+    mo.mmode[i] = 0; mo.mhi[i][0] = mo.mhi[i][1] = 0;   /* (and its mode and its bests in ROCK and CRYSTAL) */
 }
 static void is_sane(void)
 {
@@ -204,6 +223,14 @@ static void is_sane(void)
         for (j = 0; j < MI_NSLOT; j++) { is_.act[j] = (uint16_t)j; is_.oid[j] = IK_NONE; }
     }
     for (j = 0; j < MI_NSLOT; j++) is_.slot[j] &= MS_LOADED;
+}
+/* the modes as the save had them, made sound (none in a save from before them) */
+static void mo_sane(int open)
+{
+    uint32_t k;
+    if (mo.ver != 1u) { for (k = 0; k < sizeof mo; k++) ((uint8_t *)&mo)[k] = 0; mo.ver = 1; }
+    for (k = 0; k < 2u; k++) mo.mode[k] = (uint8_t)(open ? mo.mode[k] % 3u : 0u);
+    for (k = 0; k < MM_NSLOT; k++) mo.mmode[k] = (uint8_t)(open ? mo.mmode[k] % 3u : 0u);
 }
 static void mb_check_all(void) { uint32_t i; for (i = 0; i < MM_NSLOT; i++) mb_check(i); for (i = 0; i < MI_NSLOT; i++) ib_check(i); ms_sane(); is_sane(); }
 
@@ -366,7 +393,12 @@ static void mb_test_load(void)
 {
     static uint8_t img[40];
     uint32_t i, c;
-    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, (uint8_t)MM_API, 0, 0, 0, 16, 0, AC_TEST_MVER, 0};
+#ifdef AC_TEST_MM2                               /* (MM2=1: the test machine, built for MM_API 2; MM2=3: a file saying MM_API 3,
+                                                    newer than this firmware: refused, the firmware's own machine stands there) */
+    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, (uint8_t)(AC_TEST_MM2 > 2 ? AC_TEST_MM2 : 2), 0, 0, 0, 0xFF, 0x7F, 1, 0};
+#else
+    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 1, 0, 0, 0, 16, 0, AC_TEST_MVER, 0};   /* (GLOW CAPS: MM_API 1) */
+#endif
     for (i = 0; i < 12u; i++) img[i] = HEAD[i];
     img[12] = sizeof img;
     c = ~mm_crc_run(mm_crc_run(0xFFFFFFFFu, img, 16), img + MM_HEAD, sizeof img - MM_HEAD);

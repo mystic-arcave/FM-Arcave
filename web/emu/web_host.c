@@ -332,7 +332,9 @@ EXPORT uint32_t web_save_part(uint32_t i)   /* (tests: where the ledges' slots, 
          : i == 2u ? (uint32_t)__builtin_offsetof(__typeof__(svr), room) : i == 3u ? (uint32_t)__builtin_offsetof(__typeof__(svr), prof)
          : i == 4u ? (uint32_t)__builtin_offsetof(room_save_t, loop_n) : i == 5u ? (uint32_t)__builtin_offsetof(room_save_t, loop)
          : i == 6u ? (uint32_t)__builtin_offsetof(room_save_t, inst) : i == 7u ? (uint32_t)sizeof(rinst_t)
-         : i == 8u ? (uint32_t)__builtin_offsetof(room_save_t, strip) : i == 9u ? (uint32_t)__builtin_offsetof(rinst_t, oct) : 0u;
+         : i == 8u ? (uint32_t)__builtin_offsetof(room_save_t, strip) : i == 9u ? (uint32_t)__builtin_offsetof(rinst_t, oct)
+         : i == 10u ? (uint32_t)__builtin_offsetof(__typeof__(svr), mo) : i == 11u ? (uint32_t)__builtin_offsetof(save_t, gh_flags) : 0u;   /* (10: the
+                                                    machines' modes, mode_save_t; 11: gh_flags, bit 0 ROCK and CRYSTAL open) */
 }
 /* the game saved now, not in a second and a half (or, for the time played, a quarter of an hour): the page asks before
  * letting an FM-1 go, so what was just played is in the save the FM-1 keeps */
@@ -393,6 +395,10 @@ EXPORT uint32_t web_room_k(uint32_t j, uint32_t i) { return ri[j & 3u].k[i & 3u]
 EXPORT uint32_t web_ledge(uint32_t i) { return i < MM_NSLOT ? ms.slot[i] | (uint32_t)mb.st[i] << 8 | (uint32_t)mb.id[i] << 16 : 0u; }
 EXPORT uint32_t web_mach(void) { return mc.which | (uint32_t)mc.state << 4 | (uint32_t)(scene == SC_MACH) << 8 | (uint32_t)mb.cur << 12 | (uint32_t)mb.help << 16; }
 EXPORT int32_t web_mach_score(void) { return mc.score; }
+/* (tests/modes_test.mjs) the modes: the one on the screen, how many are open, the two kept for JUICE WORKS and NIGHT
+   BLOOM, the three kept for the ledges' loaded machines; the best of the machine on the screen in mode m */
+EXPORT uint32_t web_modes(void) { return mc.mode | (uint32_t)gh_open() << 4 | (uint32_t)mo.mode[0] << 8 | (uint32_t)mo.mode[1] << 12 | (uint32_t)mo.mmode[0] << 16 | (uint32_t)mo.mmode[1] << 20 | (uint32_t)mo.mmode[2] << 24 | (uint32_t)mach_modes() << 28; }
+EXPORT uint32_t web_mode_best(uint32_t m) { return m < 3u ? mach_best((int)m) : 0u; }
 EXPORT int32_t web_bank_cmd(uint32_t v)
 {
     int r = mb_cmd(v);

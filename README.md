@@ -402,6 +402,7 @@ workflow again). The online lobby is deployed separately: `npx wrangler deploy` 
 | --- | --- |
 | [docs/LINK.md](docs/LINK.md) | every message between FM-1s, the Link pages, Bluetooth, PLAY WITH MY FM-1 |
 | [docs/MACHINES.md](docs/MACHINES.md) | the slots, and how to write a machine or an instrument |
+| [docs/MACHINE-MUSIC.md](docs/MACHINE-MUSIC.md) | the machines and the music: the tune watched (the tap) and touched (the nudges), the three difficulties, MM_API 2 |
 | [docs/LANGUAGES.md](docs/LANGUAGES.md) | the language packs: the format, translating, adding a language, where a new text goes |
 | [docs/TOUCH.md](docs/TOUCH.md) | touch on the drawn screen in the browser: the scheme, the places each screen names, the screens still to do |
 | [docs/RULES.md](docs/RULES.md) | the chip's habits |

@@ -36,7 +36,7 @@ MM_H = (FW / "src" / "arcave" / "mm.h").read_text() + (FW / "src" / "arcave" / "
 
 
 def mm(name):
-    m = re.search(rf"#define {name} (0x[0-9A-Fa-f]+|\d+)u", MM_H)
+    m = re.search(rf"#define {name} (0x[0-9A-Fa-f]+|\d+)u\b", MM_H)
     if not m:
         raise SystemExit(f"mm.h, mi.h: no {name}")
     return int(m[1], 0)
@@ -54,11 +54,15 @@ KINDS = {
 }
 RELOC = 0x4C524D4D                             # "MMRL"
 
-# the catalogue: (file name, its number, its name, its version, a line about it)
+# the catalogue: (file name, its number, its name, its version, a line about it[, the API it is built for])
+# The API: the MM_API (MI_API) the file says it needs. Left out: whatever its source says, which for a source that
+# writes MM_API is the newest. Given: the source is compiled with -DMM_API=<n>u (or -DMI_API), so a machine that uses
+# nothing newer goes on running on every FM-ARCAVE from that API up, and its file stays the same bytes when the API
+# grows (GLOW CAPS version 2 is built for MM_API 1 and is still the file it was before there was a 2).
 MACHINES = [
     ("glowcaps", 16, "GLOW CAPS", 2,             # 2 (2026-11-27): its sides in the wide BIG SCREEN (MMF_SIDES)
      "Sixteen caps, one for each key of the bottom row. A cap glows before its turn and a ring closes on it: press its "
-     "key as they meet and it sings its note of the tune. On the beat, then faster."),
+     "key as they meet and it sings its note of the tune. On the beat, then faster.", 1),
 ]
 INSTRUMENTS = [
     ("spring", 16, "THE SPRING", 1,
@@ -80,11 +84,12 @@ def as_file(img, rel):
     return sealed(img) + struct.pack(f"<{len(rel)}I", *rel) + struct.pack("<III", len(rel), RELOC, len(img))
 
 
-def build_one(kind, name, mid, title, ver):
+def build_one(kind, name, mid, title, ver, api=None):
     import build as B                         # (tools/build.py: the toolchain's runner and the app's flags)
     folder, ext, sym, MAGIC, API, STATE_MAX, want = KINDS[kind]
     o = OUT / "machines" / f"{name}.o"
-    B.tc("cc", *B.CFLAGS, "-fdata-sections", "-ffreestanding", "-DMM_MODULE=1", "-Ifirmware/src", "-c",
+    for_api = [f"-D{'MM' if kind == 'machine' else 'MI'}_API={api}u"] if api else []
+    B.tc("cc", *B.CFLAGS, "-fdata-sections", "-ffreestanding", "-DMM_MODULE=1", *for_api, "-Ifirmware/src", "-c",
          FW / folder / f"{name}.c", "-o", o)
     img = []
     for k, base in enumerate((BASE, BASE + MOVE)):
@@ -107,10 +112,11 @@ def build_one(kind, name, mid, title, ver):
         raise SystemExit(f"{kind} {name}: {len(b)} B (a slot holds {SLOT}), or its header is not first")
     if len(m) != len(b) or len(b) % 4:
         raise SystemExit(f"{kind} {name}: linked elsewhere it is {len(m)} B, not {len(b)}")
-    api, state, hid, hver = struct.unpack_from("<HHHH", b, 4)
-    if not 0 < api <= API or hid != mid or hver != ver or not 0 < state <= STATE_MAX:
-        raise SystemExit(f"{kind} {name}: its header says API {api}, number {hid}, version {hver}, {state} B of RAM; "
-                         f"the catalogue (tools/mm_build.py) says number {mid}, version {ver}; API 1 to {API}, RAM up to {STATE_MAX}")
+    hapi, state, hid, hver = struct.unpack_from("<HHHH", b, 4)
+    if not 0 < hapi <= API or (api and hapi != api) or hid != mid or hver != ver or not 0 < state <= STATE_MAX:
+        raise SystemExit(f"{kind} {name}: its header says API {hapi}, number {hid}, version {hver}, {state} B of RAM; "
+                         f"the catalogue (tools/mm_build.py) says number {mid}, version {ver}{f', API {api}' if api else ''}; "
+                         f"API 1 to {API}, RAM up to {STATE_MAX}")
     rel, at = [], 0
     for i in range(len(b)):
         if i < at or b[i] == m[i]:
@@ -134,15 +140,15 @@ def build_one(kind, name, mid, title, ver):
     if not want <= set(rel):
         raise SystemExit(f"{kind} {name}: its header's addresses are not all inside it ({sorted(want - set(rel))})")
     (OUT / "machines" / f"{name}.{ext}").write_bytes(as_file(b, rel))
-    return len(b), len(rel), state
+    return len(b), len(rel), state, hapi
 
 
-def twin_one(kind, name, mid, title, ver):
+def twin_one(kind, name, mid, title, ver, api=None):
     """a header and no code: the browser game's (it has the machine built in)"""
     folder, ext, sym, MAGIC, API, STATE_MAX, want = KINDS[kind]
-    b = struct.pack("<IHHHHII", MAGIC, API, 0, mid, ver, 0, 0) + title.encode()[:20].ljust(20, b"\0")
+    b = struct.pack("<IHHHHII", MAGIC, api or API, 0, mid, ver, 0, 0) + title.encode()[:20].ljust(20, b"\0")
     (OUT / "machines" / f"{name}.{ext}").write_bytes(as_file(b, []))
-    return len(b)
+    return len(b), api or API
 
 
 def main():
@@ -153,16 +159,17 @@ def main():
     cats = {}
     for kind, entries in (("machine", MACHINES), ("instrument", INSTRUMENTS)):
         cat = cats[kind] = []
-        for name, mid, title, ver, about in entries:
+        for name, mid, title, ver, about, *more in entries:
             if not re.fullmatch(r"[A-Z0-9 ']{1,20}", title) or not 16 <= mid < 32768:
                 raise SystemExit(f"{kind} {name}: a name of 1 to 20 capitals, a number from 16 up")
             if fm1:
-                n, nrel, state = build_one(kind, name, mid, title, ver)
-                print(f"{kind:<8} {name}: {n} B of a slot's {SLOT}, {nrel} addresses, {state} B of RAM")
+                n, nrel, state, api = build_one(kind, name, mid, title, ver, *more)
+                print(f"{kind:<8} {name}: {n} B of a slot's {SLOT}, {nrel} addresses, {state} B of RAM, built for API {api}")
             else:
-                n = twin_one(kind, name, mid, title, ver)
+                n, api = twin_one(kind, name, mid, title, ver, *more)
                 print(f"{kind:<8} {name}: for the browser game only ({n} B, no code: no FM-1 toolchain)")
-            cat.append({"id": mid, "name": title, "ver": ver, "file": f"{name}.{KINDS[kind][1]}", "bytes": n, "fm1": fm1, "about": about})
+            # ("api": the API this file needs; the page reads it from the file itself, this is for people and tools)
+            cat.append({"id": mid, "name": title, "ver": ver, "api": api, "file": f"{name}.{KINDS[kind][1]}", "bytes": n, "fm1": fm1, "about": about})
     (OUT / "machines" / "catalog.json").write_text(json.dumps(
         {"api": API, "slots": NSLOT, "slot": SLOT, "machines": cats["machine"],
          "iapi": I_API, "places": I_NSLOT, "instruments": cats["instrument"]}, indent=1) + "\n")

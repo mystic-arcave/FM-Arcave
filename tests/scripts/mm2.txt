@@ -1,0 +1,41 @@
+# HUM TEST, a machine built for MM_API 2 as if loaded into the first ledge's slot (MOD=1 MM2=1 TSCORE=8): its start
+# card with the three modes; PLAY; a key held is a note held, a second, the first let go; KNOB 1 leans on the bass;
+# REC: the game held, the note still held is let go by the firmware; PLAY: on (the key still down holds nothing now);
+# the top key held over another REC and PLAY (its handle is dead, and the machine keeps it), another key held, the top
+# key let go: nothing is let go; OCT+ (a note the machine never lets go), OCT-: game over, both let go by the firmware. Its 12 points in
+# PEBBLE open ROCK and CRYSTAL; KNOB 1: ROCK; a game in ROCK (a key is 2 points), a note held, REC: let go; PLAY: on;
+# OCT-: over, its best in ROCK kept beside PEBBLE's; REC: left
+500 shot
+700 btn 12
+1200 keys 0x1
+1800 keys 0x3
+2400 keys 0x2
+3000 enc 2 1
+3200 shot
+3500 btn 13
+4000 btn 12
+4300 keys 0
+4350 keys 0x4000000
+4450 btn 13
+4500 btn 12
+4550 keys 0x4000010
+4600 keys 0x10
+4700 btn 1
+5200 btn 0
+6000 keys 0
+7500 btn 12
+9300 shot
+9600 enc 2 1
+9800 shot
+10000 btn 12
+10400 keys 0x100
+10800 shot
+11000 btn 13
+11300 btn 12
+11600 btn 0
+12000 keys 0
+13500 btn 12
+15000 shot
+15300 btn 13
+16000 shot
+16300 end
