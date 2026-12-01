@@ -91,3 +91,18 @@ them; PIPE's WOBBLE was hard to hear in its breath, SHIVER replaced it.
 
 Names are English on every language, as the SOUNDs' and the EFFECTs' are. The texts around them (the helpers, SOUND
 QUALITIES, SONG FX, VOLUME, UNDO, REDO) are in English, German and French.
+
+### The jukebox recorder's helpers (2026-12-01, Ben)
+
+Three pairs of lines under the bars, 7 s each, the first first, from the moment the words come up (which they do
+fading in over 0.6 s); between two pairs a dip to black, 0.25 s out and 0.25 s in. A line wider than the screen is
+drawn a size smaller; Ben's English wording is kept exactly. The second pair keeps the box round the page KNOB 1-4 are
+on. Pictures (`docs/jukebox-helpers/make.sh`):
+
+| | English | Deutsch | Français |
+|---|---|---|---|
+| first | ![](jukebox-helpers/pair1-en.png) | ![](jukebox-helpers/pair1-de.png) | ![](jukebox-helpers/pair1-fr.png) |
+| second | ![](jukebox-helpers/pair2-en.png) | ![](jukebox-helpers/pair2-de.png) | ![](jukebox-helpers/pair2-fr.png) |
+| third | ![](jukebox-helpers/pair3-en.png) | ![](jukebox-helpers/pair3-de.png) | ![](jukebox-helpers/pair3-fr.png) |
+| the dip | ![](jukebox-helpers/dip-en.png) | ![](jukebox-helpers/dip-de.png) | ![](jukebox-helpers/dip-fr.png) |
+| OCT- held | ![](jukebox-helpers/undo-en.png) | ![](jukebox-helpers/undo-de.png) | ![](jukebox-helpers/undo-fr.png) |
