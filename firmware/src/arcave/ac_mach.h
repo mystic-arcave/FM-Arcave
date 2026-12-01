@@ -1293,7 +1293,18 @@ static const uint8_t NB_R[4] = {26, 42, 58, 74};   /* drawn in from the frame: t
  * below), and KNOB 2 only for whoever has caught fifty */
 static const uint8_t NB_ENC[4] = {ENC_KNOB1, ENC_SELECT, ENC_ALGORITHM, ENC_KNOB2};
 static const char *const NB_KNOB[4] = {"KNOB 1", "SELECT\nKNOB", "ALGORITHM\nKNOB", "KNOB 2"};
-static const uint8_t NB_JOIN[4] = {0, 6, 28, 58};   /* spores caught before each ring joins (room to learn each knob) */
+/* (the modes, docs/MACHINE-MUSIC.md 6) PEBBLE is the game as it always was. ROCK: the rings join sooner, a spore is
+ * six beats on its way instead of seven, the petals are a little narrower, the pace quickens sooner, and a wind turns
+ * every petal slowly, each ring's its own way (a click of its knob every two beats): none can be set and left. CRYSTAL:
+ * all of that again (five beats, a click of wind every beat and a bit), and one spore in three comes in another ring's
+ * colour, a white diamond round it, and only shows its own colour as it nears the rings. A catch is worth two and
+ * three times PEBBLE's */
+static const uint8_t NB_JOIN[3][4] = {{0, 6, 28, 58}, {0, 4, 14, 30}, {0, 3, 9, 20}};   /* spores caught before each ring joins (PEBBLE: room to learn each knob) */
+static const uint16_t NB_FLY[3] = {672, 576, 480}, NB_ARCM[3] = {7000, 6200, 5400};   /* ticks on its way in; a petal's half width */
+static const uint8_t NB_HARD[3] = {90, 60, 40}, NB_WIND[3] = {0, 14, 22};   /* caught before every beat brings one; the wind, angle units a tick */
+/* each ring is a part of the jukebox's tune: its circle glows as the part sounds, and its knob, turned, leans on that
+ * part (the bass, the drums, the arpeggio, the lead) */
+static const uint8_t NB_PART[4] = {MZ_BASS, MZ_HAT, MZ_ARP, MZ_LEAD}, NB_NUDGE[4] = {MZN_BASS, MZN_DRUMS, MZN_ARP, MZN_LEAD};
 static const col_t NB_COL[4] = {AC_RGB(255, 214, 40), AC_RGB(255, 255, 255), AC_RGB(40, 224, 96), AC_RGB(48, 112, 255)};
 /* where each knob's arrow points from (the FM-1's knobs are off the screen that way): its tip, its direction (angle
  * units), the middle of its words */
@@ -1301,11 +1312,22 @@ static const int16_t NB_TAG[4][5] = {{226, 28, -8192, 172, 46}, {14, 28, -24576,
 #define NB_TAG_MS 4200                           /* how long a joining knob's arrow stays */
 static struct {
     int32_t ang[4], hit[4];
-    struct { uint32_t born; int16_t a, curl; uint8_t c, on, past, lead; } sp[NB_MAX];   /* lead: the first of a new ring's colour */
+    struct { uint32_t born; int16_t a, curl; uint8_t c, on, past, lead; } sp[NB_MAX];   /* lead: bit 0 the first of a new ring's
+                                                    colour; bit 1 (CRYSTAL) in disguise, as the ring in bits 4-5 */
     struct { int16_t x, y; uint8_t c; } fl[48];
     uint32_t nfl, last_beat, t0;
     int32_t rings, caught, ring_t;
+    uint32_t wind_at, seen;                      /* the tick the wind last blew to; the lead's stamp (or the beat) last seen */
+    struct { uint8_t x, y; uint16_t born; } ff[8];   /* fireflies: one for each note of the lead, as high as the note (y 0: none) */
+    uint8_t nff;
 } nb;
+/* how much ring k's part of the tune sounds now, 0..256 (the drums' ring: hat or snare). No jukebox tune (another
+ * player's song): the beat alone, going out through the rings, one a beat */
+static int32_t nb_part(int k)
+{
+    if (!mz_live()) return ((tr_now_q8() >> 8) / 96u & 3u) == (uint32_t)k ? mz_beat(72) : 0;
+    return imax(mz_env(NB_PART[k], 48), k == 1 ? mz_env(MZ_SNARE, 48) : 0);
+}
 /* an arrow at (x, y) pointing along ang (bobbing toward where it points), and the words of knob k by it, centred on
  * (lx, ly), each line its own: for a new knob, here and in HOME's loop (ac_mtutor.h) */
 static void nb_tag(int32_t x, int32_t y, int32_t ang, int32_t lx, int32_t ly, int k, int32_t a, uint32_t tm, int32_t sc)
@@ -1348,6 +1370,13 @@ static void bloom_spawn(uint32_t now, uint32_t seed)
         if (!nb.sp[i].on) {
             nb.sp[i].on = 1; nb.sp[i].past = 0; nb.sp[i].lead = 0; nb.sp[i].born = now; nb.sp[i].c = (uint8_t)(ihash(seed) % (uint32_t)nb.rings);
             nb.sp[i].a = (int16_t)ihash(seed + 1u); nb.sp[i].curl = (int16_t)((int32_t)(ihash(seed + 2u) & 0x3FFFu) - 0x2000);
+            if (mc.mode == GH_CRYSTAL && nb.rings > 1 && ihash(seed + 3u) % 3u == 0u)   /* (CRYSTAL) in another ring's colour for now */
+            {
+                nb.sp[i].lead = (uint8_t)(2u | ((nb.sp[i].c + 1u + ihash(seed + 4u) % (uint32_t)(nb.rings - 1)) % (uint32_t)nb.rings) << 4);
+#ifdef DINGHY_HOST
+                printf("%6u ms  bloom: a spore of ring %d comes in ring %d's colour\n", fm1_ms, (int)nb.sp[i].c, (int)(nb.sp[i].lead >> 4));
+#endif
+            }
             return;
         }
 }
@@ -1374,17 +1403,20 @@ static void bloom_lead(uint32_t now, int c)
 #define NB_OUT 192
 static void bloom_pos(uint32_t i, uint32_t now, int32_t *rad, int32_t *ang)
 {
-    int32_t age = (int32_t)(now - nb.sp[i].born), ring = NB_R[nb.sp[i].c], q;
-    if (age <= NB_IN) { q = (NB_IN - age) * 256 / NB_IN; *rad = ring + (NB_FAR - ring) * (3 * q + q * q / 256) / 1024; }
-    else if (age <= NB_IN + NB_LINGER) *rad = ring - 3 * (age - NB_IN) / NB_LINGER;
-    else *rad = ring - 3 - (ring - 9) * imin(NB_OUT, age - NB_IN - NB_LINGER) / NB_OUT;
-    *ang = nb.sp[i].a + nb.sp[i].curl * age / NB_IN;
+    int32_t age = (int32_t)(now - nb.sp[i].born), ring = NB_R[nb.sp[i].c], q, fly = NB_FLY[mc.mode];   /* (PEBBLE: NB_IN) */
+    if (age <= fly) { q = (fly - age) * 256 / fly; *rad = ring + (NB_FAR - ring) * (3 * q + q * q / 256) / 1024; }
+    else if (age <= fly + NB_LINGER) *rad = ring - 3 * (age - fly) / NB_LINGER;
+    else *rad = ring - 3 - (ring - 9) * imin(NB_OUT, age - fly - NB_LINGER) / NB_OUT;
+    *ang = nb.sp[i].a + nb.sp[i].curl * age / fly;
 }
 /* a game of NIGHT BLOOM begins (mach_start, which has set the score, the state and mc.mode; mc.lives is set here) */
 static void bloom_start(void)
 {
     uint32_t i, now = tr_now_q8() >> 8;
     for (i = 0; i < sizeof nb; i++) ((uint8_t *)&nb)[i] = 0;
+#ifdef AC_TEST_BMODE                             /* (tests, BMODE=1|2: every game of NIGHT BLOOM is ROCK's or CRYSTAL's) */
+    mc.mode = AC_TEST_BMODE;
+#endif
     mc.lives = 5; nb.t0 = (now / 96u) * 96u; nb.rings = 1; nb.ring_t = NB_TAG_MS;
     for (i = 0; i < 4u; i++) nb.ang[i] = (int32_t)i * 16384 - 16384;
 }
@@ -1393,10 +1425,20 @@ static void bloom_card(int32_t dt) { (void)dt; }
 static void bloom_tick(int32_t dt)
 {
     uint32_t now = (tr_now_q8() >> 8) - nb.t0, i, beat2;
-    int32_t k, hard = nb.caught >= 90;
-    if (in.kdown) snd_keys(in.kdown, 1);         /* the keys play along (in the tune's key); the knobs do the catching */
+    int32_t k, hard = nb.caught >= NB_HARD[mc.mode], fly = NB_FLY[mc.mode], wind = (int32_t)imin((int32_t)(now - nb.wind_at), 24) * NB_WIND[mc.mode];
+    /* the player's hands on the tune, all of it gentle and none of it needed to score: a key played, glints high in the
+     * tune's scale; SEQ, a hush (the drums rest a bar: the garden holds still); LFO held, a breeze (the tune opens into
+     * its echo); a knob turned leans on its ring's own part, a ring that has not joined yet too */
+    if (in.kdown) { snd_keys(in.kdown, 1); mz_nudge(MZN_SPARK, 70); }   /* the keys play along (in the tune's key); the knobs do the catching */
+    if (BDOWN(BTN_SEQ)) mz_nudge(MZN_HUSH, 128);
+    if (BHELD(BTN_LFO)) mz_nudge(MZN_OPEN, 40);
+    nb.wind_at = now;
     for (k = 0; k < 4; k++) {
-        if (k < nb.rings && in.enc[NB_ENC[k]]) nb.ang[k] += in.enc[NB_ENC[k]] * 2731;   /* a click of the knob: a twenty-fourth of a turn */
+        if (in.enc[NB_ENC[k]]) {
+            if (k < nb.rings) nb.ang[k] += in.enc[NB_ENC[k]] * 2731;   /* a click of the knob: a twenty-fourth of a turn */
+            mz_nudge(NB_NUDGE[k], 32 * iabs(in.enc[NB_ENC[k]]));
+        }
+        if (k < nb.rings) nb.ang[k] += k & 1 ? -wind : wind;   /* (ROCK, CRYSTAL) the wind */
         if (nb.hit[k] > 0) nb.hit[k] -= dt;
     }
     if (nb.ring_t > 0) nb.ring_t -= dt;
@@ -1411,8 +1453,8 @@ static void bloom_tick(int32_t dt)
         if (hard) go = !(beat2 & 1u) || r < (uint32_t)imin(36000, 4000 + (nb.caught - 90) * 600);
         else {
             static const uint16_t CAP[5] = {0, 0, 12000, 18000, 34000};
-            int32_t into = nb.caught - NB_JOIN[nb.rings - 1];   /* caught since this ring joined */
-            go = !(beat2 & 1u) || r < (uint32_t)imin(CAP[nb.rings], imax(0, into - 4) * 1500);
+            int32_t into = nb.caught - NB_JOIN[mc.mode][nb.rings - 1];   /* caught since this ring joined */
+            go = !(beat2 & 1u) || r < (uint32_t)imin(CAP[nb.rings], imax(0, into - 4) * 1500) * (2u + mc.mode) / 2u;   /* (ROCK half as many again between, CRYSTAL twice) */
         }
         if (go && (nb.rings == 1 || nb.ring_t < NB_TAG_MS - 2400)) bloom_spawn(beat2 * (hard ? 48u : 96u), beat2 * 11u + nb.t0);   /* (a breather while a new ring arrives) */
     }
@@ -1420,16 +1462,20 @@ static void bloom_tick(int32_t dt)
         int32_t age;
         if (!nb.sp[i].on) continue;
         age = (int32_t)(now - nb.sp[i].born);
-        if (!nb.sp[i].past && age >= NB_IN - NB_EARLY) {   /* it is at its ring: is the petal there? */
+        if (!nb.sp[i].past && age >= fly - NB_EARLY) {   /* it is at its ring: is the petal there? */
             int32_t rad, ang, d;
             bloom_pos(i, now, &rad, &ang);
             d = (int32_t)(int16_t)(uint16_t)(ang - nb.ang[nb.sp[i].c]);
 #ifdef AC_TEST_CATCH                             /* (tests) every spore is caught: the rings arriving one by one */
-            if (age >= NB_IN) { d = 0; nb.ang[nb.sp[i].c] = ang; }
+            if (age >= fly) { d = 0; nb.ang[nb.sp[i].c] = ang; }
 #endif
-            if (iabs(d) < NB_ARC) {
+            if (iabs(d) < (int32_t)NB_ARCM[mc.mode]) {
                 int32_t c = nb.sp[i].c;
-                nb.sp[i].on = 0; mc.combo++; mc.score += 1 + mc.combo / 5; nb.hit[c] = 220; nb.caught++;
+                nb.sp[i].on = 0; mc.combo++; mc.score += (1 + mc.combo / 5) * (1 + mc.mode); nb.hit[c] = 220; nb.caught++;
+                mz_nudge(NB_NUDGE[c], 64);       /* (the ring's own part answers a catch: half a bar of it) */
+#ifdef DINGHY_HOST
+                printf("%6u ms  bloom: caught %d on ring %d, score %d\n", fm1_ms, (int)nb.caught, (int)c, (int)mc.score);
+#endif
                 sfx_ex(60 + 12 * (c / 2) + SC_PEN[(c * 2 + ((uint32_t)ang >> 13)) % 5], 0, 700, c & 1 ? W_TRI : W_SINE, 3200, 4, 170, 0, (icos(ang) * 60) >> 14, 0);
                 if (nb.nfl < 48u) {              /* a flower opens where the garden has room */
                     uint32_t s = ihash(nb.nfl * 3u + nb.t0), e = nb.nfl % 4u;
@@ -1437,21 +1483,34 @@ static void bloom_tick(int32_t dt)
                     nb.fl[nb.nfl].y = (int16_t)(e == 0u ? 28 + (int32_t)(s & 7u) : e == 1u ? 222 + (int32_t)(s & 7u) : 40 + (int32_t)(s * 170u >> 16));
                     nb.fl[nb.nfl].c = (uint8_t)c; nb.nfl++;
                 }
-                if (nb.rings < 4 && nb.caught >= NB_JOIN[nb.rings]) {   /* enough caught: the next ring, and its knob, join in */
+                if (nb.rings < 4 && nb.caught >= NB_JOIN[mc.mode][nb.rings]) {   /* enough caught: the next ring, and its knob, join in */
                     nb.rings++; nb.ring_t = NB_TAG_MS; snd_chime(1);
+#ifdef DINGHY_HOST
+                    printf("%6u ms  bloom: ring %d joins at %d caught\n", fm1_ms, (int)nb.rings - 1, (int)nb.caught);
+#endif
                     bloom_lead(now, (int)nb.rings - 1);
                 }
                 continue;
             }
-            if (age > NB_IN + NB_LINGER) { nb.sp[i].past = 1; mc.combo = 0; }   /* gone by its ring: it will reach the flower */
+            if (age > fly + NB_LINGER) { nb.sp[i].past = 1; mc.combo = 0; }   /* gone by its ring: it will reach the flower */
         }
-        if (nb.sp[i].past && age >= NB_IN + NB_LINGER + NB_OUT) {       /* it reached the flower: a petal falls */
+        if (nb.sp[i].past && age >= fly + NB_LINGER + NB_OUT) {       /* it reached the flower: a petal falls */
             nb.sp[i].on = 0; mc.lives--; mc.flash = 300; mach_msg(T_MISS);
+#ifdef DINGHY_HOST
+            printf("%6u ms  bloom: a spore reached the flower, %d petals left\n", fm1_ms, (int)mc.lives);
+#endif
             sfx_ex(43, 0, 400, W_SAW, 3200, 2, 120, 0, 0, 65200);
-            if (mc.lives <= 0) { mach_over(); return; }
+            if (mc.lives <= 0) {
+#ifdef DINGHY_HOST
+                printf("%6u ms  bloom: over, KNOB 1's petal is %d from where it began\n", fm1_ms, (int)(nb.ang[0] + 16384));
+#endif
+                mach_over(); return;
+            }
         }
     }
     led_btn_want |= (now % 96u < 14u) ? 1u << BTN_PLAY : 0u;
+    led_btn_want |= (mz_level(MZN_HUSH) ? 1u << BTN_SEQ : 0u) | (mz_level(MZN_OPEN) ? 1u << BTN_LFO : 0u);   /* (lit while its touch lasts) */
+    led_breathe_want |= 1u << BTN_SEQ | 1u << BTN_LFO;   /* (the two buttons that touch the tune: "press me") */
     led_key_want |= in.keys;
 }
 /* NIGHT BLOOM's start card: the garden at night in all its colours (the game itself stays dark, so the spores stand
@@ -1503,7 +1562,7 @@ static void bloom_title_bg(uint32_t tm, int32_t beat)
     }
     for (k = 0; k < 4; k++) {                    /* the rings and their petals, turning slowly, each its own way */
         int32_t r = NB_R[k], pa = (int32_t)(tm * (uint32_t)(3 + k * 2)) * (k & 1 ? -1 : 1);
-        galpha(140); garc(cx, cy, r, r, 0, 65536, NB_COL[k], 1);
+        galpha(120 + nb_part(k) * 120 / 256); garc(cx, cy, r, r, 0, 65536, NB_COL[k], 1);   /* (each ring glows as its part of the tune sounds) */
         galpha(256);
         garc(cx, cy, r - 1, r - 1, pa - NB_ARC, pa + NB_ARC, NB_COL[k], 1);
         garc(cx, cy, r + 1, r + 1, pa - NB_ARC, pa + NB_ARC, NB_COL[k], 1);
@@ -1523,41 +1582,110 @@ static void bloom_title_bg(uint32_t tm, int32_t beat)
     gdisc(cx, cy, 4 + beat / 100, th->pad);
     galpha(256);
 }
+/* The garden and the music (docs/MACHINE-MUSIC.md 6): none of it is a rule of the game, all of it follows the transport
+ * and what the tune is heard to do, so it goes on while the game is held. A soft light in the sky for each chord; stars
+ * that glint with the hat; a firefly for each note of the lead, as high as the note; each ring's circle glowing with its
+ * own part; the garden's little flowers breathing with theirs and leaning with the bass; the flower in the middle on
+ * the beat and the bass. While the tune's drums rest (its own rest, or the player's hush) the beat's breathing holds
+ * still. With another player's song on (mz_live() 0) all of it runs on the beat alone. What the player's hands are
+ * doing to the tune shows too: a petal grows an outer layer while its knob leans on its part, the chord's light swells
+ * with the breeze, more stars glint as crosses with the keys' sparkle, a moon comes out over the hush. */
+static void bloom_music_sky(uint32_t tk, uint32_t pos, int32_t live)
+{
+    static const col_t GLOW[4] = {AC_RGB(255, 214, 40), AC_RGB(255, 80, 170), AC_RGB(40, 224, 96), AC_RGB(48, 112, 255)};
+    static const uint8_t GL[4][2] = {{36, 74}, {206, 70}, {40, 196}, {204, 190}};
+    uint32_t ch = live ? MZ_CHORD(pos) : tk / 384u & 3u, seed = live ? mz_stamp(MZ_HAT) >> 8 : tk / 96u, i;
+    int32_t open = mz_level(MZN_OPEN), spark = mz_level(MZN_SPARK), hush = mz_level(MZN_HUSH);
+    int32_t a = 10 + (live ? mz_env(MZ_PAD, 192) : mz_beat(96)) / 16 + open / 20, r = 46 + open / 6, e = live ? mz_env(MZ_HAT, 40) : mz_beat(48) / 2;
+    for (i = 0; i < 3u; i++) { galpha(a); gdisc(GL[ch][0], GL[ch][1], r * (3 - (int32_t)i) / 3, GLOW[ch]); }   /* the chord's light */
+    if (spark) e = imax(e, 60 + spark / 2);
+    for (i = 0; e > 0 && i < 4u + (uint32_t)spark / 24u; i++) {   /* the hat's stars (the keys' sparkle: more of them, as crosses) */
+        uint32_t h = ihash(seed * 7u + i);
+        int32_t x = 4 + (int32_t)(h % 232u), y = 4 + (int32_t)((h >> 8) % 232u);
+        galpha(e); gp(x, y, th->text);
+        if (spark) { galpha(e / 2); gp(x - 1, y, th->text); gp(x + 1, y, th->text); gp(x, y - 1, th->text); gp(x, y + 1, th->text); }
+    }
+    if (hush) {                                  /* the hush: a moon out, between the hearts and the score */
+        galpha(imin(256, hush * 3)); gdisc(120, 13, 7, th->pad); galpha(256); gdisc(123, 11, 6, th->bg);
+    }
+    galpha(256);
+}
+/* the lead's fireflies: a new one for each note heard (no tune: one a beat), across the screen as the bar goes, as
+ * high as the note; each rises a little and is gone in a beat and a half */
+static void bloom_fireflies(uint32_t tk, uint32_t pos, int32_t live)
+{
+    uint32_t w = live ? mz_stamp(MZ_LEAD) : tk / 96u, i;
+    if (w != nb.seen) {
+        nb.seen = w;
+        if (!live || mz_age(MZ_LEAD) < 96) {
+            uint32_t h = ihash(w), k = nb.nff++ & 7u;
+            nb.ff[k].x = (uint8_t)(live ? 10u + MZ_STEP(pos) * 14u + (h & 7u) : 20u + (tk / 96u & 3u) * 62u + (h & 15u));
+            nb.ff[k].y = (uint8_t)(214 - (live ? mz_height(MZ_LEAD) : (int32_t)(h >> 8 & 255u)) * 176 / 256);
+            nb.ff[k].born = (uint16_t)tk;
+        }
+    }
+    for (i = 0; i < 8u; i++) {
+        int32_t age = (int32_t)(uint16_t)(tk - nb.ff[i].born), x = nb.ff[i].x, y = nb.ff[i].y - age / 12;
+        if (!nb.ff[i].y) continue;
+        if (age >= 144) { nb.ff[i].y = 0; continue; }
+        galpha(256 - age * 256 / 144); gp(x, y, th->text);
+        galpha(220 - age * 220 / 144); gp(x - 1, y, HEXC(0xff50aa)); gp(x + 1, y, HEXC(0xff50aa)); gp(x, y - 1, HEXC(0xff50aa)); gp(x, y + 1, HEXC(0xff50aa));
+    }
+    galpha(256);
+}
 static void bloom_draw(void)
 {
-    uint32_t now = (tr_now_q8() >> 8) - nb.t0, i, tm = (uint32_t)mc.t;
-    int32_t cx = 120, cy = 126, k, beat = 256 - imin(256, (int32_t)(now % 96u) * 256 / 50);
+    uint32_t now = (tr_now_q8() >> 8) - nb.t0, i, tm = (uint32_t)mc.t, tk = tr_now_q8() >> 8, pos = mz_pos();
+    int32_t cx = 120, cy = 126, k, live = mz_live(), beat = MZ_REST(pos) ? 0 : mz_beat(50), fly = NB_FLY[mc.mode], arc = NB_ARCM[mc.mode];
+    int32_t bass = live ? mz_env(MZ_BASS, 96) : 0, lean = ((mz_height(MZ_BASS) - 128) * bass) >> 13, part[4];
     if (mc.state == MS_TITLE) { bloom_title_bg((uint32_t)fm1_ms, 256 - imin(256, (int32_t)((tr_now_q8() >> 8) % 96u) * 256 / 50)); return; }
     sky_draw();
 #if AC_MX
     bloom_sides(tm, 0);
 #endif
-    for (i = 0; i < nb.nfl; i++) {               /* the garden so far: faint, flat little flowers (nothing like a spore's glow) */
+    bloom_music_sky(tk, pos, live);
+    for (k = 0; k < 4; k++) part[k] = nb_part(k);
+    for (i = 0; i < nb.nfl; i++) {               /* the garden so far: faint, flat little flowers (nothing like a spore's glow),
+                                                    each breathing with its ring's part of the tune, all leaning with the bass */
         col_t c = NB_COL[nb.fl[i].c];
-        int32_t x = nb.fl[i].x, y = nb.fl[i].y, s = 2 + ((tsin(tm, 20, (int32_t)i * 7000) + 16384) >> 14);
-        galpha(80);
-        gp(x - s, y, c); gp(x + s, y, c); gp(x, y - s, c); gp(x, y + s, c); gp(x, y, c);
+        int32_t e = part[nb.fl[i].c], x = nb.fl[i].x + lean, y = nb.fl[i].y, s = 2 + ((tsin(tm, 20, (int32_t)i * 7000) + 16384) >> 14) + e / 100;
+        galpha(80 + e / 3);
+        gp(x - s, y, c); gp(x + s, y, c); gp(x, y - s, c); gp(x, y + s, c); gp(nb.fl[i].x, y, c);
         galpha(256);
     }
-    for (k = 0; k < nb.rings; k++) {
+    bloom_fireflies(tk, pos, live);
+    for (k = 0; k < 4; k++) {
         col_t c = NB_COL[k];
+        int32_t lv = mz_level(NB_NUDGE[k]);      /* (the knob's lean on its part) */
         int32_t fresh = (k == nb.rings - 1 && nb.ring_t > 0) ? nb.ring_t : 0, on_ = nb.hit[k] > 0 || (fresh && (fresh / 150) % 2);
-        galpha(fresh ? 200 : 96); garc(cx, cy, NB_R[k], NB_R[k], 0, 65536, c, 1);
+        if (k >= nb.rings) {                     /* (a ring to come: only its ghost, while its knob leans on the tune) */
+            if (lv) { galpha(lv / 3); garc(cx, cy, NB_R[k], NB_R[k], 0, 65536, c, 1); galpha(256); }
+            continue;
+        }
+        galpha(fresh ? 200 : 96 + part[k] * 130 / 256); garc(cx, cy, NB_R[k], NB_R[k], 0, 65536, c, 1);
         TCH_AT(cx - NB_R[k] - 8, cy - NB_R[k] - 8, 2 * NB_R[k] + 16, 2 * NB_R[k] + 16, TCH_RING, TCHR(cx, cy, NB_R[k], NB_ENC[k], 24));   /* (touch: the ring dragged round, its petal with it) */
         galpha(256);
-        garc(cx, cy, NB_R[k] - 1, NB_R[k] - 1, nb.ang[k] - NB_ARC, nb.ang[k] + NB_ARC, on_ ? th->text : c, 1);
-        garc(cx, cy, NB_R[k] + 1, NB_R[k] + 1, nb.ang[k] - NB_ARC, nb.ang[k] + NB_ARC, on_ ? th->text : c, 1);
-        garc(cx, cy, NB_R[k] + 3, NB_R[k] + 3, nb.ang[k] - NB_ARC + 900, nb.ang[k] + NB_ARC - 900, c, 1);
+        garc(cx, cy, NB_R[k] - 1, NB_R[k] - 1, nb.ang[k] - arc, nb.ang[k] + arc, on_ ? th->text : c, 1);
+        garc(cx, cy, NB_R[k] + 1, NB_R[k] + 1, nb.ang[k] - arc, nb.ang[k] + arc, on_ ? th->text : c, 1);
+        garc(cx, cy, NB_R[k] + 3, NB_R[k] + 3, nb.ang[k] - arc + 900, nb.ang[k] + arc - 900, c, 1);
+        if (lv) {                                /* (its outer layer, while the lean lasts) */
+            galpha(imin(256, lv * 2));
+            garc(cx, cy, NB_R[k] + 5, NB_R[k] + 5, nb.ang[k] - arc + 1800, nb.ang[k] + arc - 1800, th->text, 1);
+            garc(cx, cy, NB_R[k] + 6, NB_R[k] + 6, nb.ang[k] - arc + 2600, nb.ang[k] + arc - 2600, c, 1);
+            galpha(256);
+        }
         if (nb.hit[k] > 0) { galpha(nb.hit[k]); gdisc(cx + ((NB_R[k] * icos(nb.ang[k])) >> 14), cy + ((NB_R[k] * isin(nb.ang[k])) >> 14), 9, c); galpha(256); }
     }
     for (i = 0; i < NB_MAX; i++) {
-        int32_t rad, ang, x, y;
+        int32_t rad, ang, x, y, age, mask;
         col_t c;
         if (!nb.sp[i].on) continue;
         bloom_pos(i, now, &rad, &ang);
-        c = NB_COL[nb.sp[i].c];
+        age = (int32_t)(now - nb.sp[i].born);
+        mask = (nb.sp[i].lead & 2u) && age < fly * 5 / 8;   /* (CRYSTAL) still in its disguise: its own colour five eighths of the way in */
+        c = NB_COL[mask ? nb.sp[i].lead >> 4 : nb.sp[i].c];
         x = cx + ((rad * icos(ang)) >> 14); y = cy + ((rad * isin(ang)) >> 14);
-        if (nb.sp[i].lead && !nb.sp[i].past) {   /* the new colour's first: a ring round it, pulsing, and a bigger glow */
+        if ((nb.sp[i].lead & 1u) && !nb.sp[i].past) {   /* the new colour's first: a ring round it, pulsing, and a bigger glow */
             int32_t p = ipulse(tm, 600);
             galpha(110 + p * 146 / 256); garc(x, y, 12 + p * 4 / 256, 12 + p * 4 / 256, 0, 65536, c, 1);
             galpha(60); gdisc(x, y, 10, c);
@@ -1565,16 +1693,24 @@ static void bloom_draw(void)
         galpha(nb.sp[i].past ? 50 : 130 + (tsin(tm, 50, (int32_t)i * 9000) >> 10)); gdisc(x, y, 7, c); galpha(256);
         gdisc(x, y, 3, nb.sp[i].past ? th->mute : c);
         if (!nb.sp[i].past) gp(x, y, th->text);
+        if (nb.sp[i].lead & 2u) {                /* a white diamond says "not what it seems"; as it shows its colour, a ring opens */
+            int32_t f = age - fly * 5 / 8;
+            if (mask) { gline(x - 10, y, x, y - 10, th->text); gline(x, y - 10, x + 10, y, th->text); gline(x + 10, y, x, y + 10, th->text); gline(x, y + 10, x - 10, y, th->text); }
+            else if (f < 40) { galpha(256 - f * 6); garc(x, y, 8 + f / 3, 8 + f / 3, 0, 65536, c, 1); galpha(256); }
+        }
     }
-    for (k = 0; k < 5; k++) {                    /* the flower: a petal for each life */
+    for (k = 0; k < 5; k++) {                    /* the flower: a petal for each life (out on the beat, and with the bass) */
         int32_t a = k * 13107 + (int32_t)(tm * 2u), on = k < mc.lives;
         galpha(on ? 256 : 50);
-        gdisc(cx + (((7 + beat / 64) * icos(a)) >> 14), cy + (((7 + beat / 64) * isin(a)) >> 14), 4, on ? th->caps[0] : th->mute);
+        gdisc(cx + (((7 + beat / 64 + bass / 100) * icos(a)) >> 14), cy + (((7 + beat / 64 + bass / 100) * isin(a)) >> 14), 4, on ? th->caps[0] : th->mute);
     }
     galpha(256); gdisc(cx, cy, 4 + beat / 100, th->pad);
     if (nb.ring_t > 0) {                         /* a new ring: an arrow to its knob, in the ring's own colour */
         const int16_t *t = NB_TAG[nb.rings - 1];
         nb_tag(t[0], t[1], t[2], t[3], t[4], (int)nb.rings - 1, imin(256, imin(nb.ring_t, NB_TAG_MS - nb.ring_t + 150) * 256 / 300), tm, 2);
+    }
+    if (mc.t < 9000) {                           /* the game's first seconds: what touches the tune, at the foot */
+        galpha(imin(256, imin(mc.t, 9000 - mc.t) / 3)); gfit(120, 229, 236, TR(T_BLOOM_TUNE), th->mute, 1); galpha(256);
     }
     if (mc.flash > 0 && mc.msg == T_MISS && mc.msg_t > 0) { galpha(mc.flash * 110 / 300); grect(0, 0, 240, 240, th->caps[0]); SIDE_RECT(0, AC_H, th->caps[0]); galpha(256); }
 }

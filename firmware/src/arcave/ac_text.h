@@ -100,6 +100,8 @@ enum {
     T_FW_HOME, T_FW_ROOM, T_FW_FOOT,
     /* (2026-12-01) ALL FOUR: PLAY held opens the chosen one full screen */
     T_FW_PLAY,
+    /* (2026-12-01) NIGHT BLOOM and the music: what touches the tune, at the foot of a game's first seconds */
+    T_BLOOM_TUNE,
     T_N
 };
 
@@ -684,5 +686,6 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_FW_ROOM] = "HOME: ROOM",
     [T_FW_FOOT] = "SELECT: CHOOSE  HOME: ROOM",
     [T_FW_PLAY] = "HOLD PLAY: FULL SCREEN",
+    [T_BLOOM_TUNE] = "KEYS: SPARKLE  SEQ: HUSH  LFO: BREEZE",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

@@ -50,6 +50,7 @@ touches() {
         firmware/src/arcave/ac_slots.h) echo machines room ;;
         tests/mz_test.sh|tests/mz_check.py) echo mz_test ;;
         tests/mm2_test.sh) echo mm2_test ;;
+        tests/bloom_test.sh|tests/bloom_pebble_*.ref|tests/scripts/bloomtune.txt|tests/scripts/bloomstill.txt|tests/scripts/bloomcrystal.txt) echo bloom_test ;;
         server/account*|web/site/account/*|tests/account_test.*) echo account_test ;;
         firmware/src/arcave/ac_duo.h|firmware/src/arcave/ac_duoplace.h|firmware/src/arcave/ac_onevoice.h|firmware/src/arcave/ac_potlesson.h|server/*) echo undersong oct_test ;;
         firmware/src/arcave/ac_sync.h) echo room undersong link ;;
@@ -273,7 +274,7 @@ tests() {
     #
     #
     # -- NIGHT BLOOM and the music: under this line
-    #
+    run machines "NIGHT BLOOM and the music (tests/bloom_test.sh): PEBBLE is the game it was, catch for catch; ROCK and CRYSTAL join their rings sooner, score two and three times, end sooner with nobody playing, have a wind on the petals, CRYSTAL spores in disguise; each knob, the keys, SEQ and LFO lean on their own part of the tune and it falls back" sh tests/bloom_test.sh
     #
     # -- GLOW CAPS, rebuilt for MM_API 2: under this line
     #
