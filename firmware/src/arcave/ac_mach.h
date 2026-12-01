@@ -1293,7 +1293,7 @@ static const uint8_t NB_R[4] = {26, 42, 58, 74};   /* drawn in from the frame: t
  * below), and KNOB 2 only for whoever has caught fifty */
 static const uint8_t NB_ENC[4] = {ENC_KNOB1, ENC_SELECT, ENC_ALGORITHM, ENC_KNOB2};
 static const char *const NB_KNOB[4] = {"KNOB 1", "SELECT\nKNOB", "ALGORITHM\nKNOB", "KNOB 2"};
-/* (the modes, docs/MACHINE-MUSIC.md 6) PEBBLE is the game as it always was. ROCK: the rings join sooner, a spore is
+/* (the modes, docs/MACHINE-MUSIC.md, "NIGHT BLOOM and the music") PEBBLE is the game as it always was. ROCK: the rings join sooner, a spore is
  * six beats on its way instead of seven, the petals are a little narrower, the pace quickens sooner, and a wind turns
  * every petal slowly, each ring's its own way (a click of its knob every two beats): none can be set and left. CRYSTAL:
  * all of that again (five beats, a click of wind every beat and a bit), and one spore in three comes in another ring's
@@ -1321,11 +1321,16 @@ static struct {
     struct { uint8_t x, y; uint16_t born; } ff[8];   /* fireflies: one for each note of the lead, as high as the note (y 0: none) */
     uint8_t nff;
 } nb;
+#ifdef AC_TEST_BDEAF                             /* (tests, BDEAF=1: drawn as with another player's song on, the beat alone) */
+#define NB_LIVE() 0
+#else
+#define NB_LIVE() mz_live()
+#endif
 /* how much ring k's part of the tune sounds now, 0..256 (the drums' ring: hat or snare). No jukebox tune (another
  * player's song): the beat alone, going out through the rings, one a beat */
 static int32_t nb_part(int k)
 {
-    if (!mz_live()) return ((tr_now_q8() >> 8) / 96u & 3u) == (uint32_t)k ? mz_beat(72) : 0;
+    if (!NB_LIVE()) return ((tr_now_q8() >> 8) / 96u & 3u) == (uint32_t)k ? mz_beat(72) : 0;
     return imax(mz_env(NB_PART[k], 48), k == 1 ? mz_env(MZ_SNARE, 48) : 0);
 }
 /* an arrow at (x, y) pointing along ang (bobbing toward where it points), and the words of knob k by it, centred on
@@ -1582,7 +1587,7 @@ static void bloom_title_bg(uint32_t tm, int32_t beat)
     gdisc(cx, cy, 4 + beat / 100, th->pad);
     galpha(256);
 }
-/* The garden and the music (docs/MACHINE-MUSIC.md 6): none of it is a rule of the game, all of it follows the transport
+/* The garden and the music (docs/MACHINE-MUSIC.md, "NIGHT BLOOM and the music"): none of it is a rule of the game, all of it follows the transport
  * and what the tune is heard to do, so it goes on while the game is held. A soft light in the sky for each chord; stars
  * that glint with the hat; a firefly for each note of the lead, as high as the note; each ring's circle glowing with its
  * own part; the garden's little flowers breathing with theirs and leaning with the bass; the flower in the middle on
@@ -1636,7 +1641,7 @@ static void bloom_fireflies(uint32_t tk, uint32_t pos, int32_t live)
 static void bloom_draw(void)
 {
     uint32_t now = (tr_now_q8() >> 8) - nb.t0, i, tm = (uint32_t)mc.t, tk = tr_now_q8() >> 8, pos = mz_pos();
-    int32_t cx = 120, cy = 126, k, live = mz_live(), beat = MZ_REST(pos) ? 0 : mz_beat(50), fly = NB_FLY[mc.mode], arc = NB_ARCM[mc.mode];
+    int32_t cx = 120, cy = 126, k, live = NB_LIVE(), beat = MZ_REST(pos) ? 0 : mz_beat(50), fly = NB_FLY[mc.mode], arc = NB_ARCM[mc.mode];
     int32_t bass = live ? mz_env(MZ_BASS, 96) : 0, lean = ((mz_height(MZ_BASS) - 128) * bass) >> 13, part[4];
     if (mc.state == MS_TITLE) { bloom_title_bg((uint32_t)fm1_ms, 256 - imin(256, (int32_t)((tr_now_q8() >> 8) % 96u) * 256 / 50)); return; }
     sky_draw();

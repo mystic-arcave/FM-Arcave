@@ -52,6 +52,7 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 #
 # -- NIGHT BLOOM:
 [ -n "$BMODE" ] && D="$D -DAC_TEST_BMODE=$BMODE"   # BMODE=1|2: every game of NIGHT BLOOM is played in ROCK or CRYSTAL (tests/bloom_test.sh)
+[ -n "$BDEAF" ] && D="$D -DAC_TEST_BDEAF=1"   # BDEAF=1: NIGHT BLOOM draws as with another player's song on (mz_live() 0): the beat alone
 #
 # -- GLOW CAPS:
 #

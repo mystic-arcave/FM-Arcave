@@ -6,6 +6,7 @@
 #   ROCK and CRYSTAL differ: their rings join sooner, a catch scores two and three times, CRYSTAL's spores come in
 #     disguise (never ROCK's or PEBBLE's), a game nobody plays is over sooner, and only their wind turns a petal
 #   nothing hangs: a game nobody plays ends by itself in every mode
+#   the picture follows the tune: drawn on the beat alone it is another picture (and the same game)
 #   the nudges arrive: each knob its own part, the keys, SEQ and LFO theirs, and all are back to nothing afterwards
 cd "$(dirname "$0")/.." && mkdir -p build/host || exit 1
 O=build/host
@@ -18,10 +19,11 @@ tests/run_arcave.sh bloomstill 4 5 > $O/bloomstill.log 2>&1 &
 BMODE=1 AS=bloomstill1 tests/run_arcave.sh bloomstill 4 5 > $O/bloomstill1.log 2>&1 &
 BMODE=2 AS=bloomstill2 tests/run_arcave.sh bloomstill 4 5 > $O/bloomstill2.log 2>&1 &
 MZ=1 tests/run_arcave.sh bloomtune 4 5 > $O/bloomtune.log 2>&1 &
+BDEAF=1 AS=bloomdeaf tests/run_arcave.sh bloomstill 4 5 > $O/bloomdeaf.log 2>&1 &
 wait
 bad=0
 no() { echo "bloom_test: $*"; bad=1; }
-for n in bloompeb bloompeb4 bloomrock bloomcrystal bloomstill bloomstill1 bloomstill2 bloomtune; do grep -q '^sound' $O/$n.log || no "$n did not run ($O/$n.log)"; done
+for n in bloompeb bloompeb4 bloomrock bloomcrystal bloomstill bloomstill1 bloomstill2 bloomtune bloomdeaf; do grep -q '^sound' $O/$n.log || no "$n did not run ($O/$n.log)"; done
 game() { grep 'bloom: caught\|bloom: a spore reached' "$1"; }
 game $O/bloompeb.log | cmp -s - tests/bloom_pebble_played.ref || no "PEBBLE, played by bloom.txt, is not the game it was (tests/bloom_pebble_played.ref)"
 game $O/bloompeb4.log | cmp -s - tests/bloom_pebble_caught.ref || no "PEBBLE, every spore caught, is not the game it was (tests/bloom_pebble_caught.ref)"
@@ -40,6 +42,9 @@ w0=$(wind bloomstill); w1=$(wind bloomstill1); w2=$(wind bloomstill2)
 [ "${t1:-0}" -lt "${t0:-0}" ] && [ "${t2:-0}" -lt "${t1:-0}" ] || no "nobody playing: not over sooner the harder the mode ($t0, $t1, $t2 ms)"
 [ "$w0" = 0 ] || no "PEBBLE: a petal nobody turned moved ($w0)"
 [ "${w1:-0}" -gt 3000 ] && [ "${w2:-0}" -gt "${w1:-0}" ] || no "the wind: ROCK $w1, CRYSTAL $w2 (angle units; ROCK over 3000, CRYSTAL more)"
+# drawn on the beat alone (another player's song on: BDEAF=1): the same game, and not the same picture
+[ "$(over bloomdeaf PEBBLE)" = "$t0" ] || no "drawn on the beat alone, the game is another game"
+cmp -s $O/bloomdeaf-6000.ppm $O/bloomstill-6000.ppm && no "the picture on the beat alone is the picture with the tune: nothing follows the tune"
 # the hands on the tune (MZ=1: nudge 1 bass, 2 arpeggio, 3 drums, 4 lead, 5 open, 6 hush, 7 spark)
 has bloomtune ' 21[0-9][0-9] ms  nudge 1 up'; has bloomtune ' 30[0-9][0-9] ms  nudge 3 up'; has bloomtune ' 40[0-9][0-9] ms  nudge 7 up'
 has bloomtune ' 50[0-9][0-9] ms  nudge 6 up (level 128)'; has bloomtune ' 7[56][0-9][0-9] ms  nudge 5 up'; has bloomtune ' 90[0-9][0-9] ms  nudge 2 up'; has bloomtune ' 9[12][0-9][0-9] ms  nudge 4 up'

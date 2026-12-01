@@ -222,8 +222,71 @@ WORKS, 2 NIGHT BLOOM, 3 a loaded one), `machine: note 57 held (handle 16, wave 6
 Things that will move when the three machines change:
 
 - `tests/scripts/modes.txt` waits for a game of NIGHT BLOOM with nobody playing to end by itself (about 14 s in
-  PEBBLE, 11 s in ROCK today). If that changes, move its times (its header says which).
+  PEBBLE; ROCK about 10 s since NIGHT BLOOM's own ROCK, its times moved 2026-12-01). If that changes, move its times
+  (its header says which).
 - A script that turns KNOB 1 on a card now also chooses a mode once ROCK and CRYSTAL are open, and blips when they
   are locked (`bloom.txt` and `homebig.txt` do: their sound has that blip in it now).
 - The image: 563,148 of 581,564 B after this (18.4 KB free; it was 558,540); RAM 93,444 of 98,304 (4.9 KB free; it was 93,236). Three machines'
   worth of new picture and sound has to fit in that. New state belongs in the machine's existing struct where it can.
+
+## NIGHT BLOOM and the music
+
+Built 2026-12-01 on the tap, the nudges and the modes above, all inside NIGHT BLOOM's section of `ac_mach.h`.
+Everything here is that session's choice **(guess)**: nobody has played or heard it.
+
+**The idea: each ring is a part of the tune.** Yellow (KNOB 1) is the bass, white (SELECT) the drums, green
+(ALGORITHM) the arpeggio, blue (KNOB 2) the lead (`NB_PART`, `NB_NUDGE`). A ring's circle glows as its part sounds,
+its knob leans on that part, and a catch on it gives that part half a bar.
+
+What moves with the music (`bloom_music_sky`, `bloom_fireflies`, `bloom_draw`, `nb_part`; none of it is a rule of
+the game, all of it follows the transport, so it goes on while the game is held):
+
+| on screen | follows |
+|---|---|
+| each ring's circle, brighter | its own part (`mz_env`; the drums' ring: hat or snare). On the start card too |
+| a soft light in the sky, one of four places and colours | the chord (`MZ_CHORD`), swelling as it changes (`MZ_PAD`) |
+| stars glinting, other ones each time | the hat |
+| a pink firefly, across the screen as the bar goes, as high as the note, rising and gone in a beat and a half | each note of the lead (on YOUR SONG: the player's own notes) |
+| the garden's little flowers (one for each catch): bigger and brighter | the part of the ring they were caught on; all of them lean left or right with the bass, by its height |
+| the flower in the middle | the beat, and the bass |
+| the beat's breathing holds still | the tune's drums rest (its own rest in bars 12-15, or the hush) |
+
+With another player's song on (`mz_live()` 0) it runs on `mz_beat()` alone: the beat goes out through the rings, one
+ring a beat; the light moves a place each bar; four stars glint and a firefly rises on every beat (`BDEAF=1` shows it).
+
+What the player's hands do to the tune (never needed to score, never a penalty):
+
+| hand | nudge | shown |
+|---|---|---|
+| KNOB 1, SELECT, ALGORITHM, KNOB 2 turned (32 a click: a few clicks last about a bar) | `MZN_BASS`, `MZN_DRUMS`, `MZN_ARP`, `MZN_LEAD` | the petal grows an outer layer while it lasts; a ring that has not joined yet shows as a ghost |
+| a spore caught | 64 of its ring's nudge | the same |
+| a key played (it plays its note as before) | `MZN_SPARK` 70 | more stars, as small crosses |
+| SEQ | `MZN_HUSH` 128: the drums rest a bar (twice: two) | a crescent moon between the hearts and the score; SEQ lit |
+| LFO held | `MZN_OPEN` 40 a frame: the breeze, as long as it is held and two bars after | the chord's light grows; LFO lit |
+
+SEQ and LFO breathe in a game ("press me"), and the foot says `KEYS: SPARKLE  SEQ: HUSH  LFO: BREEZE`
+(`T_BLOOM_TUNE`, English, Deutsch, Français) for a game's first nine seconds. HOME's lesson does not mention any of it.
+
+The modes (`NB_JOIN`, `NB_FLY`, `NB_ARCM`, `NB_HARD`, `NB_WIND`; PEBBLE is the game as it was, catch for catch:
+`tests/bloom_test.sh` holds two games against `tests/bloom_pebble_*.ref`):
+
+| | PEBBLE | ROCK | CRYSTAL |
+|---|---|---|---|
+| rings join at caught | 6, 28, 58 | 4, 14, 30 | 3, 9, 20 |
+| a spore's way in | 7 beats | 6 | 5 |
+| a petal's half width | 7000 (38°) | 6200 (34°) | 5400 (30°) |
+| every beat brings a spore from | 90 caught | 60 | 40 |
+| spores between the beats | as ever | half as often again | twice as often |
+| **the wind**: every petal turns by itself, each ring's the other way | none | a click every two beats | a click every beat and a third |
+| **disguise**: a spore in another ring's colour, a white diamond round it, its own colour five eighths of the way in (a ring opens round it) | none | none | one in three |
+| a catch scores | 1 + combo / 5 | twice that | three times |
+| a game nobody plays is over after | 12.7 s | 9.9 s | 9.3 s |
+
+Five petals of life in every mode. Tickets are still one for every 8 points, so ROCK and CRYSTAL pay more. The rule
+that opens ROCK and CRYSTAL is untouched (a PEBBLE game of 32 points: some fifteen spores caught in a row, or about
+twenty-five with misses).
+
+Test switches added to `tests/run_arcave.sh`: `BMODE=1|2` (every game of NIGHT BLOOM is ROCK's or CRYSTAL's),
+`BDEAF=1` (NIGHT BLOOM draws as with another player's song on: the beat alone). Host log lines: `bloom: caught 3 on
+ring 0, score 6`, `bloom: a spore reached the flower, 4 petals left`, `bloom: ring 1 joins at 4 caught`, `bloom: a
+spore of ring 1 comes in ring 0's colour`, `bloom: over, KNOB 1's petal is 24136 from where it began`.
