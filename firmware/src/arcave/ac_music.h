@@ -73,6 +73,7 @@ static uint8_t tk_sane(uint32_t b)               /* a step byte from a save: an 
 #define TAKE_FX_MAX 8
 #define TAKE_EL 3                                /* take_fx[TAKE_EL]: the EFFECT's level */
 static volatile uint8_t take_fx[4] = {4, 0, 0, 8};
+static volatile uint8_t rmx_sw;                  /* (the song's remix, below) an echo swell: this many steps more echo for now */
 /* one of the player's notes, with the effects on it. irq: from the tune (the interrupt), else from the main loop, after
  * delay ms. Each knob's eight steps rise on a curve: gentle at first, far stronger at the top (echo: more of it, and it
  * comes back longer, take_bus; reverb: wetter, the dry note stepping back, and a longer ring; distortion: driven up to
@@ -202,7 +203,7 @@ static void take_tone(int irq, uint32_t s)       /* SOUND s's own TONE, as it al
 }
 static void take_voice_s(int32_t note, int irq, uint32_t delay, uint32_t es)   /* a note as es says: its SOUND, its VOLUME */
 {
-    uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, vol = DVOL[d], sn = tk_es_snd(es);
+    uint32_t e = (uint32_t)imin(take_fx[0] + rmx_sw, 8), r = take_fx[1] % 9u, d = take_fx[2] % 9u, vol = DVOL[d], sn = tk_es_snd(es);
     tk_shape_t p;
     tk_shape(sn, &p);
     vol = vol * TK_SND[sn].pct / 100u * TK_VG[tk_es_vol(es)] / 256u;
@@ -218,7 +219,7 @@ static void take_voice_s(int32_t note, int irq, uint32_t delay, uint32_t es)   /
    start). h: its handles, three (only the first used since the chorus's copies went, F8 stage 0) */
 static void take_hold_s(int32_t note, uint16_t *h, int irq, uint32_t es)
 {
-    uint32_t e = take_fx[0] % 9u, r = take_fx[1] % 9u, d = take_fx[2] % 9u, k, vol = DVOL[d], sn = tk_es_snd(es), w;
+    uint32_t e = (uint32_t)imin(take_fx[0] + rmx_sw, 8), r = take_fx[1] % 9u, d = take_fx[2] % 9u, k, vol = DVOL[d], sn = tk_es_snd(es), w;
     int32_t vib, del;
     tk_shape_t p;
     tk_shape(sn, &p); w = TK_SND[sn].wave;
@@ -248,21 +249,24 @@ static void take_voice(int32_t note, int irq);
 /* the player's song playing (the interrupt): each held note's handles and the tick it is let go at */
 static uint16_t take_ph[TAKE_MAX][3];
 static uint32_t take_poff[TAKE_MAX];
-static void take_play_note(uint32_t k, uint32_t tick)
+/* note k of the song (its key, octave, SOUND and VOLUME) up semitones higher, as long as note t is (sh: rung out, as a
+   tapped key), in t's place among the held ones: the remix's notes (below); a note as recorded is k = t, up 0 */
+static void take_play_x(uint32_t k, uint32_t t, int32_t up, int sh, uint32_t tick)
 {
-    int32_t note = key_note((int32_t)tk_key(take_ev[k])) + 12 + 12 * tk_oct(take_ev[k]);
-    uint32_t j, len = tk_len(take_ev[k]);
+    int32_t note = key_note((int32_t)tk_key(take_ev[k])) + 12 + 12 * tk_oct(take_ev[k]) + up;
+    uint32_t j, len = sh ? 0u : tk_len(take_ev[t]);
 #ifdef DINGHY_HOST
     if (take_es[k]) printf("%6u ms  song: note %u in %s, volume %u\n", fm1_ms, (unsigned)k, TK_SND_NAME[tk_es_snd(take_es[k])], (unsigned)tk_es_vol(take_es[k]));
 #endif
     if (!len) { take_voice_s(note, 1, 0, take_es[k]); return; }   /* (each note in the SOUND it was recorded in) */
-    for (j = 0; j < 3u; j++) if (take_ph[k][j]) sy_let_go(take_ph[k][j]);
-    take_hold_s(note, take_ph[k], 1, take_es[k]);
-    take_poff[k] = tick + len * TICKS_STEP;
+    for (j = 0; j < 3u; j++) if (take_ph[t][j]) sy_let_go(take_ph[t][j]);
+    take_hold_s(note, take_ph[t], 1, take_es[k]);
+    take_poff[t] = tick + len * TICKS_STEP;
 #ifdef DINGHY_HOST
     printf("%6u ms  song: note %u held from tick %u\n", fm1_ms, (unsigned)k, (unsigned)tick);
 #endif
 }
+static void take_play_note(uint32_t k, uint32_t tick) { take_play_x(k, k, 0, 0, tick); }
 static void take_play_off(uint32_t tick)         /* (every tick, whatever plays: a held note always ends) */
 {
     uint32_t k, j;
@@ -295,7 +299,7 @@ static void take_bus(int on)
             uint32_t s16 = 22050u * 15u / (uint32_t)imax(take_bpm, 40);
             n = 3u * s16 <= SY_DLN / 2u ? 3u * s16 : 2u * s16 <= SY_DLN / 2u ? 2u * s16 : s16;
         }
-        sy_echo_len = n; sy_echo_fb = FB[take_fx[0] % 9u];
+        sy_echo_len = n; sy_echo_fb = FB[imin(take_fx[0] + rmx_sw, 8)];
         sy_rv_fb = 214 + (int32_t)r * 4; sy_rv_hold = 4200 + (int32_t)r * 1200;
         if (ef == EF_VAST) { sy_rv_fb = 242; sy_rv_hold = 20000; }   /* (VAST: a reverb that barely dies, 14 s awake) */
         if (ef == EF_SHIMMER) { sy_rv_fb = 236; sy_rv_hold = 16000; }   /* (SHIMMER: long, a little less) */
@@ -408,6 +412,124 @@ static int mus_charted(uint32_t ss)              /* step ss of the song is the p
     return mus_solo && ss < mus_chart_n && mus_chart[ss];
 }
 static int mus_in_song(uint32_t ss) { return mus_solo && (mus_demo || mus_cs(ss) < mus_chart_n); }   /* a CRYSTAL ROAD song (or its demo) is under way */
+/* ---- the song's remix (2026-12-01, Ben: "the simple song recorded in jukebox begins automatically remix itself after
+ * you've confirmed the song ... largely close to the original, and always return at some point to the original two
+ * bars"; docs/SONG-REMIX.md). Made as it plays, from a rule: the saved song stays its two bars, note for note. Each
+ * time round (a pass) is the two bars as recorded, or the same notes changed by one or two of these:
+ *   THIN    the second bar keeps only its notes on the beat's quarters
+ *   ANSWER  the second bar is the first bar's notes again, in their rhythm, their pitches in the opposite order
+ *   DROP    one layer rests, one with half the notes or fewer (a layer: the notes of one SOUND; a song in one SOUND,
+ *           its low or its high half)
+ *   LIFT    one layer an octave up
+ *   FILL    the last beat a run up the song's four highest pitches, into the next pass
+ *   SWELL   the second bar's echo three steps up (the song's own echo, as if KNOB 1 were turned)
+ * Every fourth pass is the two bars as recorded, the first of all too (and the one it starts in); sixteen passes make
+ * the whole form, then it begins again. A change that would leave too little (a layer that is all there is, a bar of
+ * one note) is left out, so a song of few notes changes little, and one of under RMX_MIN not at all. No note is made
+ * up: every pitch is one recorded, or one recorded an octave up. Not at the dish (what is recorded is heard as it is),
+ * nor in UNDERSONG; everywhere else YOUR SONG goes round (the cave's jukebox, the machines, CRYSTAL ROAD: its chart
+ * too, so the notes to play follow the remix) */
+enum { RX_THIN = 1, RX_ANSWER = 2, RX_DROP = 4, RX_LIFT = 8, RX_FILL = 16, RX_SWELL = 32 };
+#define RMX_MIN 4
+static const uint8_t RMX_T[4][3] = {           /* the form: four groups of four passes, the first of each as recorded */
+    {RX_THIN, RX_ANSWER, RX_FILL},
+    {RX_DROP, RX_LIFT, RX_THIN | RX_FILL},
+    {RX_ANSWER | RX_DROP, RX_SWELL, RX_FILL},
+    {RX_LIFT | RX_THIN, RX_ANSWER, RX_DROP | RX_FILL},
+};
+static volatile uint8_t rmx_on;                  /* (arcave.c, each frame) YOUR SONG is remixed where it plays now */
+static volatile int32_t rmx_base;                /* the step (of mus_juke's count) its first pass starts at */
+typedef struct { uint8_t k, t, up, sh; } rmx_n_t;   /* a note to play: k's pitch and SOUND, t's length and place, up 12, sh rung out */
+static uint32_t rmx_ops(uint32_t pass) { return rmx_on && take_n >= RMX_MIN && pass % 4u ? RMX_T[pass / 4u % 4u][pass % 4u - 1u] : 0u; }
+static int32_t rmx_p(uint32_t k) { return key_note((int32_t)tk_key(take_ev[k])) + 12 + 12 * tk_oct(take_ev[k]); }
+/* the notes of the song at step s32 of pass pass, into o (at most max); how many */
+static int rmx_at(uint32_t pass, uint32_t s32, rmx_n_t *o, int max)
+{
+    uint32_t ops = rmx_ops(pass), n = take_n, k, j, snd = 0, L, seed = 0, ld = 0, ll = 0, m = 0;
+    int32_t lo = 999, hi = -999, mid = 0;
+    int c = 0;
+    if (!ops) {                                  /* as recorded */
+        for (k = 0; k < n && c < max; k++) if (tk_step(take_ev[k]) == s32) { o[c].k = o[c].t = (uint8_t)k; o[c].up = 0; o[c].sh = 0; c++; }
+        return c;
+    }
+    for (k = 0; k < n; k++) {                    /* its layers, and a number of its own to choose by */
+        int32_t pk = rmx_p(k);
+        snd |= 1u << tk_es_snd(take_es[k]);
+        lo = imin(lo, pk); hi = imax(hi, pk);
+        seed += take_ev[k][0] * 7u + take_ev[k][1] * 3u + k;
+        if (tk_step(take_ev[k]) < 16u) m++;
+    }
+    for (L = 0, j = snd; j; j &= j - 1u) L++;
+    if (L < 2u) { L = hi > lo ? 2u : 1u; snd = 0; mid = (lo + hi + 1) / 2; }   /* (one SOUND: its low half and its high half) */
+#define RMX_LAYER(k) (snd ? (uint32_t)__builtin_popcount(snd & ((1u << tk_es_snd(take_es[k])) - 1u)) : (uint32_t)(rmx_p(k) >= mid))
+    if (L >= 2u) { ld = (seed + pass / 4u) % L; ll = (seed / 3u + pass / 4u + 1u) % L; }
+    if (ops & RX_DROP) {                         /* (the layer that rests has half the notes or fewer, the smallest if the one
+                                                    chosen has more; and two notes or more are left) */
+        uint32_t cnt[12] = {0}, left = 0, best = 0;
+        for (k = 0; k < n; k++) cnt[RMX_LAYER(k) % 12u]++;
+        if (cnt[ld] * 2u > n) for (j = 1; j < L; j++) if (cnt[j] < cnt[best]) best = j;
+        if (cnt[ld] * 2u > n) ld = best;
+        for (k = 0; k < n; k++) if (RMX_LAYER(k) != ld) left++;
+        if (L < 2u || left < 2u || cnt[ld] * 2u > n) ops &= ~(uint32_t)RX_DROP;
+    }
+    if ((ops & RX_LIFT) && L < 2u) ops &= ~(uint32_t)RX_LIFT;
+    if (ops & RX_THIN) {                         /* (the second bar thinned only if it has three notes, one on a quarter) */
+        uint32_t b2 = 0, q = 0;
+        for (k = 0; k < n; k++) if (tk_step(take_ev[k]) >= 16u) { b2++; if (!(tk_step(take_ev[k]) & 3u)) q++; }
+        if (b2 < 3u || !q) ops &= ~(uint32_t)RX_THIN;
+    }
+    if ((ops & RX_ANSWER) && (m < 2u || hi == lo)) ops &= ~(uint32_t)RX_ANSWER;
+    if ((ops & RX_FILL) && hi == lo) ops &= ~(uint32_t)RX_FILL;
+    if ((ops & RX_FILL) && s32 >= 28u) {         /* the run up: the four highest pitches (each once), low to high */
+        int32_t top[4], cnt = 0, lim = 999, i;
+        uint8_t who[4];
+        while (cnt < 4) {
+            int32_t best = -999, bk = -1;
+            for (k = 0; k < n; k++) { int32_t pk = rmx_p(k); if (pk < lim && pk > best) { best = pk; bk = (int32_t)k; } }
+            if (bk < 0) break;
+            top[cnt] = best; who[cnt++] = (uint8_t)bk; lim = best;
+        }
+        for (i = 0; i < cnt && c < max; i++)
+            if (28u + (uint32_t)(i * 4 / cnt) == s32) { o[c].k = o[c].t = who[cnt - 1 - i]; o[c].up = 0; o[c].sh = 1; c++; }
+        (void)top;
+        return c;
+    }
+    if ((ops & RX_ANSWER) && s32 >= 16u) {      /* the first bar's notes again, their pitches the other way round */
+        for (k = 0; k < n && c < max; k++) {
+            uint32_t r = 0, want;
+            if (tk_step(take_ev[k]) != s32 - 16u) continue;
+            for (j = 0; j < n; j++) if (tk_step(take_ev[j]) < 16u && (tk_step(take_ev[j]) < tk_step(take_ev[k]) || (tk_step(take_ev[j]) == tk_step(take_ev[k]) && j < k))) r++;
+            want = m - 1u - r;
+            for (j = 0; j < n; j++) {
+                uint32_t rj = 0, i;
+                if (tk_step(take_ev[j]) >= 16u) continue;
+                for (i = 0; i < n; i++) if (tk_step(take_ev[i]) < 16u && (tk_step(take_ev[i]) < tk_step(take_ev[j]) || (tk_step(take_ev[i]) == tk_step(take_ev[j]) && i < j))) rj++;
+                if (rj == want) break;
+            }
+            if (j >= n || ((ops & RX_DROP) && RMX_LAYER(j) == ld)) continue;
+            o[c].k = (uint8_t)j; o[c].t = (uint8_t)k; o[c].up = (uint8_t)((ops & RX_LIFT) && RMX_LAYER(j) == ll ? 12 : 0); o[c].sh = 0; c++;
+        }
+        return c;
+    }
+    for (k = 0; k < n && c < max; k++) {
+        if (tk_step(take_ev[k]) != s32) continue;
+        if ((ops & RX_DROP) && RMX_LAYER(k) == ld) continue;
+        if ((ops & RX_THIN) && s32 >= 16u && (s32 & 3u)) continue;
+        o[c].k = o[c].t = (uint8_t)k; o[c].up = (uint8_t)((ops & RX_LIFT) && RMX_LAYER(k) == ll ? 12 : 0); o[c].sh = 0; c++;
+    }
+#undef RMX_LAYER
+    return c;
+}
+static void rmx_restart(void)                    /* the remix from its beginning: the pass under way and the next as recorded */
+{
+    int32_t now = (int32_t)((tr_now_q8() >> 8) / TICKS_STEP - mus_step0);
+    rmx_base = (now / 32 + 1) * 32;
+}
+static uint32_t rmx_pass(uint32_t ss)            /* the pass step ss (mus_juke's count) is in: CRYSTAL ROAD's by its chart */
+{
+    if (mus_solo || mus_demo) return mus_cs(ss) / 32u;
+    return (int32_t)ss < rmx_base ? 0u : (uint32_t)((int32_t)ss - rmx_base) / 32u;
+}
 static int32_t mus_take_first(uint32_t s32)      /* the player's own song: its first note at this step of 32, or -1 */
 {
     uint32_t k;
@@ -451,12 +573,13 @@ static int32_t mus_note_at(uint32_t track, uint32_t ss, int32_t *pitch, int *par
     const char *bar;
     char c;
     int32_t d;
-    if (track % JUKE_N == 0u) {
-        int32_t k = mus_take_first(ss % 32u), key;
-        if (k < 0) return MUS_NONE;
-        mus_note_k = k;
+    if (track % JUKE_N == 0u) {                  /* (the remix's: the pass ss is in, CRYSTAL ROAD's chart and all) */
+        rmx_n_t o[1];
+        int32_t k, key;
+        if (!rmx_at(ss / 32u, ss % 32u, o, 1)) return MUS_NONE;
+        k = o[0].k; mus_note_k = k;
         key = (int32_t)tk_key(take_ev[k]);
-        *pitch = key_note(key) + 12 + 12 * tk_oct(take_ev[k]); *part = 2;
+        *pitch = rmx_p((uint32_t)k) + o[0].up; *part = 2;
         return key * 15 / 26;
     }
     bar = MELODY[track % JUKE_N][(ss / 16u) % mus_song_bars(track)];
@@ -522,10 +645,29 @@ static void mus_juke(uint32_t step)
         if (mus_note_at(mus_track, mus_cs(ss), &p, &part) != MUS_NONE) mus_mel_voice(p, 1, 80, 0);
     }
     if (mus_track == 0u && !mus_duo && !(mus_demo && mus_cs(ss) >= mus_chart_n)) {   /* the player's own notes: two bars, round and round (not in the demo's bar between) */
-        uint32_t s32 = step % 32u;
-        int32_t first = solo && !mus_demo ? mus_take_first(s32) : -1;   /* (the one the player plays is left out) */
-        for (k = 0; k < take_n; k++)
-            if (tk_step(take_ev[k]) == s32 && (int32_t)k != first) take_play_note(k, step * TICKS_STEP);
+        uint32_t s32 = step % 32u, pass = rmx_pass(ss), ops = rmx_ops(pass);   /* (as the remix has this pass) */
+        rmx_n_t o[8];
+        int c = rmx_at(pass, s32, o, 8), i, first = solo && !mus_demo ? 0 : -1;   /* (the one the player plays is left out) */
+        if (s32 == 0u || s32 == 16u) {
+            uint8_t sw = (uint8_t)(s32 == 16u && (ops & RX_SWELL) ? 3 : 0);
+#ifdef DINGHY_HOST
+            if (sw != rmx_sw) printf("%6u ms  remix: the echo %s\n", fm1_ms, sw ? "swells, 3 steps up" : "back as it was");
+#endif
+            rmx_sw = sw;
+        }
+#ifdef DINGHY_HOST
+        if (s32 == 0u && rmx_on) {
+            static const char *const NM[6] = {"THIN", "ANSWER", "DROP", "LIFT", "FILL", "SWELL"};
+            uint32_t b;
+            printf("%6u ms  remix: pass %u:", fm1_ms, (unsigned)pass);
+            if (!ops) printf(" as recorded");
+            for (b = 0; b < 6u; b++) if (ops >> b & 1u) printf(" %s", NM[b]);
+            printf("\n");
+            if (!pass) { printf("%6u ms  remix: the song's notes:", fm1_ms); for (b = 0; b < take_n; b++) printf(" %u@%u", (unsigned)rmx_p(b), (unsigned)tk_step(take_ev[b])); printf("\n"); }
+        }
+        if (rmx_on && ops) for (i = 0; i < c; i++) printf("%6u ms  remix: step %u, note %u at %d%s\n", fm1_ms, (unsigned)s32, (unsigned)o[i].k, (int)(rmx_p(o[i].k) + o[i].up), o[i].sh ? ", rung out" : "");
+#endif
+        for (i = 0; i < c; i++) if (i != first) take_play_x(o[i].k, o[i].t, o[i].up, o[i].sh, step * TICKS_STEP);
     }
 }
 
@@ -604,8 +746,7 @@ static void mus_set(uint32_t mode, uint32_t track)
 {
     if (mode != MUS_SONG && av_on) av_halt();     /* (another tune: the ADVANCED song's held voices let go) */
     if (mode == MUS_JUKE || mode == MUS_SONG) sy_load_reset();   /* (a song starts: the crystal's recent most emptied) */
-    mus_track = (uint8_t)track;
-    mus_mode = (uint8_t)mode;
+    if (mode != mus_mode || track != mus_track) { mus_track = (uint8_t)track; mus_mode = (uint8_t)mode; rmx_restart(); }   /* (another tune: the remix from its start) */
     if (!tr_follow) {
         if (mode == MUS_INTRO || mode == MUS_ROLL) tr_bpm_q8 = 120u << 8;
         else if (mode == MUS_JUKE) tr_bpm_q8 = (uint32_t)(track == 0u ? take_bpm : SONGS[track % JUKE_N].bpm) << 8;

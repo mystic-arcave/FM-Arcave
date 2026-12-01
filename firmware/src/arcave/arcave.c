@@ -845,6 +845,12 @@ static void arcave_frame(void)
     mus_shared = link_id != 0;                   /* LINK on: every tune in the one shared key (ac_music.h) */
     ui_quiet = scene == SC_ROOM && rset.uioff;   /* (the music room's UI SOUNDS: OFF keeps the menus' blips quiet in there) */
     if (algo_quiet > 0) algo_quiet -= dt;
+    {   /* YOUR SONG remixed as it goes round (ac_music.h), but at the dish, where it is heard as recorded; leaving the
+           dish, the remix from its start */
+        uint8_t on = scene != SC_DISH;
+        if (on && !rmx_on) rmx_restart();
+        rmx_on = on;
+    }
 
     rollmus_frame(dt, scene == SC_INTRO && (G.phase == IP_PLAY || G.phase == IP_OUT));   /* the roll's own piece, its echo (ac_rollmus.h) */
     if (scene != SC_ROOM) {                      /* the player's song's echo and reverb, while it is what plays (ac_music.h) */

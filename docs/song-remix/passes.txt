@@ -1,0 +1,182 @@
+# docs/SONG-REMIX.md: the test song's passes (ms from power-on; the sound file starts at the first, 51375 ms). Notes are MIDI numbers.
+31681 ms  dish: the take is 10 notes: GLASS GLASS GLASS GLASS GLASS GLASS GLASS GLASS GLASS GLASS
+44801 ms  dish: the take is 14 notes: GLASS GLASS GLASS GLASS GLASS GLASS GLASS GLASS GLASS GLASS PLUCK PLUCK PLUCK PLUCK
+51375 ms  remix: pass 0: as recorded
+51375 ms  remix: the song's notes: 60@1 64@3 69@5 74@9 64@13 72@16 74@18 81@20 69@24 74@28 81@1 84@9 81@17 88@23
+57952 ms  remix: pass 1: THIN
+58155 ms  remix: step 1, note 0 at 60
+58155 ms  remix: step 1, note 10 at 81
+58567 ms  remix: step 3, note 1 at 64
+58979 ms  remix: step 5, note 2 at 69
+59798 ms  remix: step 9, note 3 at 74
+59798 ms  remix: step 9, note 11 at 84
+60622 ms  remix: step 13, note 4 at 64
+61237 ms  remix: step 16, note 5 at 72
+62062 ms  remix: step 20, note 7 at 81
+62880 ms  remix: step 24, note 8 at 69
+63704 ms  remix: step 28, note 9 at 74
+64523 ms  remix: pass 2: ANSWER
+64732 ms  remix: step 1, note 0 at 60
+64732 ms  remix: step 1, note 10 at 81
+65144 ms  remix: step 3, note 1 at 64
+65550 ms  remix: step 5, note 2 at 69
+66375 ms  remix: step 9, note 3 at 74
+66375 ms  remix: step 9, note 11 at 84
+67199 ms  remix: step 13, note 4 at 64
+68018 ms  remix: step 17, note 4 at 64
+68018 ms  remix: step 17, note 11 at 84
+68430 ms  remix: step 19, note 3 at 74
+68842 ms  remix: step 21, note 2 at 69
+69660 ms  remix: step 25, note 1 at 64
+69660 ms  remix: step 25, note 10 at 81
+70485 ms  remix: step 29, note 0 at 60
+71100 ms  remix: pass 3: FILL
+71309 ms  remix: step 1, note 0 at 60
+71309 ms  remix: step 1, note 10 at 81
+71715 ms  remix: step 3, note 1 at 64
+72127 ms  remix: step 5, note 2 at 69
+72952 ms  remix: step 9, note 3 at 74
+72952 ms  remix: step 9, note 11 at 84
+73770 ms  remix: step 13, note 4 at 64
+74386 ms  remix: step 16, note 5 at 72
+74595 ms  remix: step 17, note 12 at 81
+74798 ms  remix: step 18, note 6 at 74
+75210 ms  remix: step 20, note 7 at 81
+75825 ms  remix: step 23, note 13 at 88
+76034 ms  remix: step 24, note 8 at 69
+76853 ms  remix: step 28, note 3 at 74, rung out
+77062 ms  remix: step 29, note 7 at 81, rung out
+77265 ms  remix: step 30, note 11 at 84, rung out
+77468 ms  remix: step 31, note 13 at 88, rung out
+77677 ms  remix: pass 4: as recorded
+84248 ms  remix: pass 5: DROP
+84457 ms  remix: step 1, note 0 at 60
+84869 ms  remix: step 3, note 1 at 64
+85276 ms  remix: step 5, note 2 at 69
+86100 ms  remix: step 9, note 3 at 74
+86924 ms  remix: step 13, note 4 at 64
+87540 ms  remix: step 16, note 5 at 72
+87952 ms  remix: step 18, note 6 at 74
+88358 ms  remix: step 20, note 7 at 81
+89183 ms  remix: step 24, note 8 at 69
+90007 ms  remix: step 28, note 9 at 74
+90825 ms  remix: pass 6: LIFT
+91034 ms  remix: step 1, note 0 at 60
+91034 ms  remix: step 1, note 10 at 93
+91441 ms  remix: step 3, note 1 at 64
+91853 ms  remix: step 5, note 2 at 69
+92677 ms  remix: step 9, note 3 at 74
+92677 ms  remix: step 9, note 11 at 96
+93496 ms  remix: step 13, note 4 at 64
+94111 ms  remix: step 16, note 5 at 72
+94320 ms  remix: step 17, note 12 at 93
+94523 ms  remix: step 18, note 6 at 74
+94935 ms  remix: step 20, note 7 at 81
+95551 ms  remix: step 23, note 13 at 100
+95760 ms  remix: step 24, note 8 at 69
+96578 ms  remix: step 28, note 9 at 74
+97402 ms  remix: pass 7: THIN FILL
+97606 ms  remix: step 1, note 0 at 60
+97606 ms  remix: step 1, note 10 at 81
+98018 ms  remix: step 3, note 1 at 64
+98430 ms  remix: step 5, note 2 at 69
+99248 ms  remix: step 9, note 3 at 74
+99248 ms  remix: step 9, note 11 at 84
+100073 ms  remix: step 13, note 4 at 64
+100688 ms  remix: step 16, note 5 at 72
+101512 ms  remix: step 20, note 7 at 81
+102331 ms  remix: step 24, note 8 at 69
+103155 ms  remix: step 28, note 3 at 74, rung out
+103358 ms  remix: step 29, note 7 at 81, rung out
+103567 ms  remix: step 30, note 11 at 84, rung out
+103770 ms  remix: step 31, note 13 at 88, rung out
+103974 ms  remix: pass 8: as recorded
+110551 ms  remix: pass 9: ANSWER DROP
+110760 ms  remix: step 1, note 0 at 60
+111166 ms  remix: step 3, note 1 at 64
+111578 ms  remix: step 5, note 2 at 69
+112402 ms  remix: step 9, note 3 at 74
+113221 ms  remix: step 13, note 4 at 64
+114045 ms  remix: step 17, note 4 at 64
+114457 ms  remix: step 19, note 3 at 74
+114864 ms  remix: step 21, note 2 at 69
+115688 ms  remix: step 25, note 1 at 64
+116512 ms  remix: step 29, note 0 at 60
+117128 ms  remix: pass 10: SWELL
+117331 ms  remix: step 1, note 0 at 60
+117331 ms  remix: step 1, note 10 at 81
+117743 ms  remix: step 3, note 1 at 64
+118155 ms  remix: step 5, note 2 at 69
+118974 ms  remix: step 9, note 3 at 74
+118974 ms  remix: step 9, note 11 at 84
+119798 ms  remix: step 13, note 4 at 64
+120413 ms  remix: the echo swells, 3 steps up
+120413 ms  remix: step 16, note 5 at 72
+120622 ms  remix: step 17, note 12 at 81
+120826 ms  remix: step 18, note 6 at 74
+121238 ms  remix: step 20, note 7 at 81
+121853 ms  remix: step 23, note 13 at 88
+122056 ms  remix: step 24, note 8 at 69
+122880 ms  remix: step 28, note 9 at 74
+123699 ms  remix: the echo back as it was
+123699 ms  remix: pass 11: FILL
+123908 ms  remix: step 1, note 0 at 60
+123908 ms  remix: step 1, note 10 at 81
+124320 ms  remix: step 3, note 1 at 64
+124726 ms  remix: step 5, note 2 at 69
+125551 ms  remix: step 9, note 3 at 74
+125551 ms  remix: step 9, note 11 at 84
+126375 ms  remix: step 13, note 4 at 64
+126990 ms  remix: step 16, note 5 at 72
+127194 ms  remix: step 17, note 12 at 81
+127403 ms  remix: step 18, note 6 at 74
+127809 ms  remix: step 20, note 7 at 81
+128430 ms  remix: step 23, note 13 at 88
+128633 ms  remix: step 24, note 8 at 69
+129458 ms  remix: step 28, note 3 at 74, rung out
+129661 ms  remix: step 29, note 7 at 81, rung out
+129864 ms  remix: step 30, note 11 at 84, rung out
+130073 ms  remix: step 31, note 13 at 88, rung out
+130276 ms  remix: pass 12: as recorded
+136853 ms  remix: pass 13: THIN LIFT
+137056 ms  remix: step 1, note 0 at 60
+137056 ms  remix: step 1, note 10 at 93
+137468 ms  remix: step 3, note 1 at 64
+137881 ms  remix: step 5, note 2 at 69
+138699 ms  remix: step 9, note 3 at 74
+138699 ms  remix: step 9, note 11 at 96
+139523 ms  remix: step 13, note 4 at 64
+140139 ms  remix: step 16, note 5 at 72
+140963 ms  remix: step 20, note 7 at 81
+141782 ms  remix: step 24, note 8 at 69
+142606 ms  remix: step 28, note 9 at 74
+143424 ms  remix: pass 14: ANSWER
+143633 ms  remix: step 1, note 0 at 60
+143633 ms  remix: step 1, note 10 at 81
+144045 ms  remix: step 3, note 1 at 64
+144452 ms  remix: step 5, note 2 at 69
+145276 ms  remix: step 9, note 3 at 74
+145276 ms  remix: step 9, note 11 at 84
+146100 ms  remix: step 13, note 4 at 64
+146919 ms  remix: step 17, note 4 at 64
+146919 ms  remix: step 17, note 11 at 84
+147331 ms  remix: step 19, note 3 at 74
+147743 ms  remix: step 21, note 2 at 69
+148562 ms  remix: step 25, note 1 at 64
+148562 ms  remix: step 25, note 10 at 81
+149386 ms  remix: step 29, note 0 at 60
+150001 ms  remix: pass 15: DROP FILL
+150210 ms  remix: step 1, note 0 at 60
+150617 ms  remix: step 3, note 1 at 64
+151029 ms  remix: step 5, note 2 at 69
+151853 ms  remix: step 9, note 3 at 74
+152672 ms  remix: step 13, note 4 at 64
+153287 ms  remix: step 16, note 5 at 72
+153699 ms  remix: step 18, note 6 at 74
+154111 ms  remix: step 20, note 7 at 81
+154936 ms  remix: step 24, note 8 at 69
+155754 ms  remix: step 28, note 3 at 74, rung out
+155963 ms  remix: step 29, note 7 at 81, rung out
+156166 ms  remix: step 30, note 11 at 84, rung out
+156369 ms  remix: step 31, note 13 at 88, rung out
+156578 ms  remix: pass 16: as recorded
