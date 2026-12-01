@@ -239,6 +239,28 @@ static void to_cave(int fresh)
         else mus_set(MUS_JUKE, juke_track);
     } else mus_set(MUS_OFF, 0);
 }
+/* into the music room from wherever Rock is: the beam (GLO held, or TELEPORT TO MUSIC ROOM), or waking where he was when
+ * the FM-1 went off (below). Behind the room's door the cave is as the story has it: the jukebox mended, the tunnel's
+ * end; not yet (2026-12-01, Ben: a new game, GLO held), the Arcave's entrance as after the opening roll, the tunnel
+ * still to be mended before the room can be walked to */
+static void room_arrive(void)
+{
+    if (scene == SC_DISH) { dish_abort(); if (story < 4u) story = 2; }   /* (from the dish mending the jukebox: no song kept, as SA_LEAVE) */
+    if (story < 4u) {
+        if (story < 1u) story = 1;
+        if (story == 3u) story = 2;
+        replay = 0; to_cave(1);
+    } else {
+        to_cave(0);
+        cv.x = Q8(CV_TDOOR_X - 34); cv.y = cave_tun_q8(cv.x) - rock_rad(cv.th); cv.vx = cv.vy = 0; cv.drag = 0; cv.g = 1;   /* (out of
+                                                    the room again: at its door in the tunnel) */
+    }
+    dlg.on = 0; sy_rumble_want = 0;
+    scene = SC_ROOM; room_enter();
+#ifdef DINGHY_HOST
+    printf("%6u ms  into the music room, the story at %u\n", fm1_ms, (unsigned)story);
+#endif
+}
 static void story_reset(void)
 {
     uint32_t i;
@@ -890,7 +912,7 @@ static void arcave_frame(void)
     /* in the music room GLO held is the quick mix (ac_hall.h): only a tap opens the settings */
     if (scene == SC_ROOM && !mn.on && !pu.on && !sh.on && !tele_t && rq_tick(dt)) glo_used = 1;
     if (BDOWN(BTN_GLO)) { gt_armed = (uint8_t)!glo_used; gt_t = 0; }
-    if (gt_armed && BHELD(BTN_GLO) && story >= 4u && scene != SC_ROOM && scene != SC_ADV && scene != SC_CARDS && !tele_t && !mn.on && !pu.on && !sh.on && !lp_card_on
+    if (gt_armed && BHELD(BTN_GLO) && !(scene == SC_INTRO && G.phase == IP_TITLE) && scene != SC_ROOM && scene != SC_ADV && scene != SC_CARDS && !tele_t && !mn.on && !pu.on && !sh.on && !lp_card_on
         && !(scene == SC_MACH && mc.which == MACH_MM)) {
         int32_t was = gt_t;
         gt_t += dt;
@@ -987,10 +1009,7 @@ static void arcave_frame(void)
     } else if (tele_t) {                         /* teleporting: the scene holds still; at the flash, the music room */
         tele_t += dt;
         if (tele_t >= TELE_OUT && scene != SC_ROOM) {
-            to_cave(0); dlg.on = 0;
-            cv.x = Q8(CV_TDOOR_X - 34); cv.y = cave_tun_q8(cv.x) - rock_rad(cv.th); cv.vx = cv.vy = 0; cv.drag = 0; cv.g = 1;   /* (out of
-                                                    the room again: at its door in the tunnel) */
-            scene = SC_ROOM; room_enter(); room_tele_in();
+            room_arrive(); room_tele_in();
 #ifdef DINGHY_HOST
             printf("%6u ms  teleported to the music room\n", fm1_ms);
 #endif
@@ -1086,6 +1105,10 @@ static void arcave_frame(void)
             break;
         case SC_ROOM:
             if (room_tick(dt) < 0) {             /* back out of the door, into the tunnel's end */
+#ifdef DINGHY_HOST
+                printf("%6u ms  out of the music room's door: %s\n", fm1_ms, story < 4u ? "the Arcave's entrance" : "the tunnel's end");
+#endif
+                if (story < 4u) { to_cave(1); break; }   /* (the jukebox not mended: the Arcave's entrance, as after the roll) */
                 to_cave(0);
                 cv.camx = Q8(CV_TUN_X1 + 30 - 240); cv.camy = iclamp(cv.y - Q8(176), Q8(CV_GROUND - 372), Q8(CV_GROUND - 214)); cv.door = 256;
             }

@@ -1,0 +1,19 @@
+# a new game (2026-12-01, Ben; tests/run_arcave_tests.sh): PLAY on the title, the roll begun; GLO held: at 1 s the count,
+# held through it the beam, and Rock in the music room though the jukebox is not mended. Rolled to the room's door,
+# PLAY: out at the Arcave's entrance, as after the roll (the tunnel still closed)
+600 btn 12
+5000 btndown 7
+8800 btnup 7
+9000 shot
+12000 enc 2 -6
+12150 enc 2 -6
+12300 enc 2 -6
+12450 enc 2 -6
+12600 enc 2 -6
+12750 enc 2 -6
+12900 enc 2 -6
+13050 enc 2 -6
+14500 shot
+15000 btn 12
+17000 shot
+18000 end
