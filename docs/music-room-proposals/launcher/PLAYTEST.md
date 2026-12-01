@@ -86,5 +86,6 @@ because the slots live in the old loop's 1,538 save bytes and the FM-1's save se
   not play it by hand. The editor's and the path's screens have been seen only as screenshots in tests.
 - **By ear**: whether 2 bars is the right default, how the stone and back feel, whether GLIDE over long water sounds
   good, how half/double sound. Not heard by a person.
-- Gliding across several water bars, a scene at BEAT, KEEP AS A SONG from a path (it runs in the adapted arrange test
-  only if that test was finished; see the session's report), four linked FM-1s with slots kept.
+- Gliding across several water bars, a scene at BEAT, four linked FM-1s on real hardware with slots kept (the browser
+  room test checks four builds: slots stay each one's own, the launcher rests). KEEP AS A SONG from a path is tested
+  (the arrange test).
