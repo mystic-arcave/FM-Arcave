@@ -73,6 +73,10 @@ INSTRUMENTS = [
      "A drum machine. Each key is a drum track: a drum, and over it a cog whose teeth are its rhythm, turning once a "
      "bar. A great wheel in the middle lets each track play only in its part of the turn, the cogs ride a belt from "
      "drum to drum, and the miller walks round giving each drum a push. Needs FM-ARCAVE with MI_API 4.", 4),
+    ("moths", 25, "MOTH LANTERN", 1,           # for MI_API 4: EDIT says KIND, LIGHT, NOTE, CHORD; the swell in step with the light
+     "Sixteen lanterns in a cave, each a note, a sound and a chord. A moth sings while it flies in a lit lantern's "
+     "light: the first takes the chord's first note, the next the next. Big moths sing low, small ones high, a bat "
+     "scatters them. Needs FM-ARCAVE with MI_API 4.", 4),
 ]
 
 
