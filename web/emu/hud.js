@@ -12,8 +12,10 @@
 //     a TIP (the game is showing a tip that names it: ctx.buttons[id].tip, ctx.knobs[id].tip; the keyboard's half for
 //       ctx.keysTip) comes at once and stays until the game no longer asks (the tip is gone or the screen changed) or the
 //       player swipes it away toward its edge (then it stays away for that tip);
-//     a button whose light breathes; a locked or kept one (FX latched); and at HUD: AUTO, on a screen with no tip, the
-//       buttons the screen offers for 4 s on entering it and a light come on (round 1's quiet behaviour).
+//     a button whose light breathes, when the game's context offers it (prio 2; with no context, any); a locked or kept
+//       one (FX latched); and at HUD: AUTO the buttons the screen offers (prio 2) for 4 s on entering it and a light
+//       come on (round 1's quiet behaviour). The context decides what is offered: in the opening it offers nothing
+//       but what its tips ask for (H8).
 //   Rails: a tap on a tab, or a drag in from the edge, opens that side: its panel comes up behind the controls already
 //     at their homes, and the rest of that side shows round them. A rail closes 4 s after its last touch (never while a
 //     finger is on it), at a tap on its handle, or dragged back to the edge.
@@ -531,7 +533,6 @@ export function mountHud(host, api) {
   const drawn = (id) => !!state.ctx?.buttons?.[id]?.drawn;
   const keyOfB = (id) => (id < 2 && !S.octSplit ? "oct" : "b" + id);
   const offers = (c, id) => !c || !!c.fallback || (c.buttons?.[id]?.prio || 0) >= 2 || !!c.buttons?.[id]?.tip;
-  const anyTip = (c) => !!c && (c.keysTip || Object.values(c.buttons || {}).some((b) => b && b.tip) || Object.values(c.knobs || {}).some((k) => k && k.tip));
   // why each control is called now (before the player's swipes): locked, held, kept, tip, breath, entry, lit, keys
   function wanted() {
     const w = new Map(), add = (k, why) => { if (!w.has(k)) w.set(k, why); };
@@ -553,7 +554,7 @@ export function mountHud(host, api) {
       const breath = id === 12 ? !!(b >> 15 & 1) && !(b >> 14 & 1) : !!(br >> id & 1);
       if (breath && !drawn(id) && offers(c, id)) add(keyOfB(id), "breath");
     }
-    if (lvl === "auto" && !anyTip(c)) {          // (a screen with a tip: only what the game asks for comes; round 2)
+    if (lvl === "auto") {                        // (what the screen offers, prio 2: the context lowers what must not come beside a tip, H8)
       const now = performance.now();
       for (const [id, t] of entry) if (t > now && !drawn(id)) add(keyOfB(id), "entry");
       for (const [id, t] of litNew) if (t > now && !drawn(id) && offers(c, id)) add(keyOfB(id), "lit");

@@ -262,12 +262,21 @@ await load();
   await js(`${H}.setPref("level", "hidden"), 1`); await wait(300);
   if (await seen('.hud-chip.called[data-b="12"]')) fail("HIDDEN: a tipped chip came");
   await js(`${H}.setPref("level", "auto"), 1`);
-  const t2 = TITLE(true); t2.buttons[12].tip = false;   // (the language tip; PLAY offered, not asked)
+  const t2 = TITLE(true); t2.buttons[12] = B("WAKE ROCK", 1);   // (the language tip; PLAY lowered to prio 1 as hud_ctx.js does beside a tip)
   await setCtx(t2); await wait(300);
   if (!(await seen('.hud-oct.called'))) fail("the title's language tip: OCT- OCT+ did not come");
-  if (await seen('.hud-chip.called[data-b="12"]')) fail("the title with a tip: PLAY came as an entry chip beside it");
+  if (await seen('.hud-chip.called[data-b="12"]')) fail("the title with a tip: PLAY (prio 1, not asked) came beside it");
+  // H8's title layout: OCT- at the left, OCT+ and PLAY at the right, as the title draws them - two chips, one each side
+  await setCtx({ ...t2, id: "title2", layout: { name: "title", left: { knobs: [], under: "buttons", buttons: [0] }, right: { knobs: [], under: "buttons", buttons: [1, 12] } } }); await wait(300);
+  if ((await js(`[${H}.homeSide("b0"), ${H}.homeSide("b1")].join()`)) !== "l,r") fail("the title layout: OCT- / OCT+ not split left / right");
+  if (!(await seen('.hud-rail.l .hud-chip.called[data-b="0"]')) || !(await seen('.hud-rail.r .hud-chip.called[data-b="1"]'))) fail("the title layout's language tip: OCT- left and OCT+ right did not both come");
+  // a breathing light alone, on a button the context does not offer, brings no chip (H8: OCT breathes after the tip)
+  await setCtx({ ...TITLE(false), id: "title3", buttons: { 0: B("LANGUAGE"), 1: B("LANGUAGE"), 12: B("WAKE ROCK", 2, { tip: true }) } });
+  await js("fm.leds(0, 0, 0, 3), 1"); await wait(300);
+  if (await seen('.hud-oct.called')) fail("OCT breathing, not offered and not tipped: its chips came");
+  await js("fm.leds(0, 0, 0, 0), 1");
   await shot("844-title-language-tip");
-  ok("a tipped knob's wheel (tall, alone on the left) turns; the keys asked for bring the layout's half; the side opened ends above its keys; QUIET shows tips, HIDDEN does not; a screen with a tip offers no entry chips");
+  ok("a tipped knob's wheel (tall, alone on the left) turns; the keys asked for bring the layout's half; the side opened ends above its keys; QUIET shows tips, HIDDEN does not; prio 1 beside a tip does not come; the title layout splits OCT- left, OCT+ right; a breathing light alone on an unoffered button brings nothing");
 }
 
 // ---- the layout shapes: every knob at least 44 px and on the window, at two phone sizes
