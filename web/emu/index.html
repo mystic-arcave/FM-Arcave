@@ -2,7 +2,16 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FM-ARCAVE">
+<link rel="manifest" href="app/manifest.webmanifest">
+<link rel="icon" href="app/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="app/apple-touch-icon.png">
 <title>FM-ARCAVE in the browser</title>
 <meta name="description" content="Play FM-ARCAVE, the Mystic Arcave game for the FM-1 synthesizer, in your browser.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -196,6 +205,7 @@ import { Fm1Remote, bleAccess } from "./remote.js";
 import { BlePorts, bleSay } from "./ble.js";
 import { Backups, Game, PROF_KEY, MP, placeFrom, placeChanges, b64 } from "./saves.js";
 import { readBank, BANK_BYTES, parseInfo, bankFromInfo, bankHere, missingHere } from "./machines.js";
+import { appShell } from "./appshell.js";
 document.head.appendChild(Object.assign(document.createElement("style"), { textContent: FM1_CSS }));
 const $ = (id) => document.getElementById(id);
 const SAVE = "fm-arcave-emu-save";
@@ -575,11 +585,6 @@ function turnCheck() { $("turn").hidden = turnOff || !$("fm").classList.contains
 $("turn").addEventListener("click", () => { turnOff = true; turnCheck(); });
 addEventListener("resize", turnCheck);
 new MutationObserver(turnCheck).observe($("fm"), { attributes: true, attributeFilter: ["class"] });
-// (where the browser allows it, Android, the phone held sideways once the page is full screen; an iPhone cannot)
-document.addEventListener("fullscreenchange", () => {
-  const o = screen.orientation;
-  if (PHONE && o && o.lock && document.fullscreenElement) o.lock("landscape").catch(() => {});
-});
 $("ph-land").addEventListener("click", () => {
   bigOn = true; fm.big(true); $("big").setAttribute("aria-pressed", true);
   fm.full(true);                                  // (first, while the tap still counts: full screen is asked for in it)
@@ -620,6 +625,8 @@ $("ch-usb").addEventListener("click", () => viaChosen(fm1Usb));
 $("ch-bt").addEventListener("click", () => viaChosen(fm1Bt));
 setInterval(() => { if (remote) remote.tick(); xferDraw(); }, 20);
 addEventListener("pagehide", () => { if (remote) remote.stop(); });
+// like an app (appshell.js): no zoom or scroll in FULL SCREEN, the screen awake, the sound back, the phone held sideways
+appShell({ fm, isFull: () => $("fm").classList.contains("full"), audio: () => ac });
 </script>
 </body>
 </html>
