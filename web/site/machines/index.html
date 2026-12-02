@@ -6,7 +6,7 @@
 <title>FM-ARCAVE: mystic machines and instruments</title>
 <meta name="description" content="Choose which machines stand on the three ledges of your Arcave and which instruments in its music room, and load new ones into your FM-1.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Silkscreen&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Jersey+15&family=Jersey+20&family=Jersey+25&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../site.css">
 <style>
 main{padding:clamp(36px,6vw,72px) 0 0}
@@ -18,7 +18,7 @@ main{padding:clamp(36px,6vw,72px) 0 0}
 #status.bad{color:var(--amber)}
 .xfer{display:grid;gap:10px;margin-top:22px;max-width:560px}
 .xfer[hidden]{display:none}
-.xfer-ends{display:flex;justify-content:space-between;gap:12px;font:400 11px/1 var(--pix);letter-spacing:.08em;color:var(--opal)}
+.xfer-ends{display:flex;justify-content:space-between;gap:12px;font:400 15px/1 var(--pix);letter-spacing:.08em;color:var(--opal)}
 .xfer-bar{display:grid;grid-template-columns:repeat(32,1fr);gap:3px;height:18px}
 .xfer-bar i{border-radius:2px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line2);transition:background-color .25s cubic-bezier(.16,1,.3,1)}
 .xfer-bar i.lit{background:var(--opal);box-shadow:none}
@@ -34,23 +34,23 @@ section[hidden]{display:none}
 #arcave h2.next{margin-top:clamp(40px,6vw,64px)}
 .cat h2.next,.cat-h{margin-top:clamp(32px,5vw,48px)}
 .ledge{border-top:2px solid var(--line2);padding-top:18px;display:grid;gap:12px;align-content:start}
-.ledge .n{font:400 11px/1 var(--pix);letter-spacing:.12em;color:var(--mute)}
+.ledge .n{font:400 15px/1 var(--pix);letter-spacing:.12em;color:var(--mute)}
 .ledge h3{font-size:19px;color:var(--text);overflow-wrap:anywhere}
 .ledge[data-c="0"]{border-top-color:var(--pink)}.ledge[data-c="1"]{border-top-color:var(--violet)}.ledge[data-c="2"]{border-top-color:var(--teal)}
 .ledge[data-c="3"]{border-top-color:var(--opal)}.ledge[data-c="4"]{border-top-color:var(--blue)}
-.ledge .how{font:400 11px/1.5 var(--pix);letter-spacing:.08em;color:var(--opal);margin:0}
+.ledge .how{font:400 15px/1.5 var(--pix);letter-spacing:.08em;color:var(--opal);margin:0}
 .ledge .how.dim{color:var(--amber)}
 .ledge .pick{display:grid;gap:6px;margin-top:6px}
-.ledge .pick p{font:400 11px/1 var(--pix);letter-spacing:.12em;color:var(--mute);margin:4px 0 2px}
+.ledge .pick p{font:400 15px/1 var(--pix);letter-spacing:.12em;color:var(--mute);margin:4px 0 2px}
 .ledge .pick .btn{justify-content:space-between;text-align:left;width:100%}
-.ledge .pick .btn small{font:400 10px/1 var(--pix);letter-spacing:.1em;color:var(--mute)}
+.ledge .pick .btn small{font:400 13px/1 var(--pix);letter-spacing:.1em;color:var(--mute)}
 .ledge .pick .btn.on small{color:#000}
 .cat{display:grid;gap:0;margin-top:30px}
 .cat article{display:grid;grid-template-columns:220px minmax(0,1fr) auto;gap:8px 32px;align-items:start;padding:22px 0;border-top:1px solid var(--line)}
 .cat article:last-child{border-bottom:1px solid var(--line)}
 .cat h3{font-size:17px;color:var(--text)}
 .cat p{color:var(--mute);font-size:15px;max-width:none}
-.cat .tag{font:400 10px/1.6 var(--pix);letter-spacing:.12em;color:var(--mute);text-align:right;white-space:nowrap}
+.cat .tag{font:400 13px/1.6 var(--pix);letter-spacing:.12em;color:var(--mute);text-align:right;white-space:nowrap}
 .how-t{margin-top:30px}
 .how-t th{width:210px;color:var(--text);padding-top:13px}
 .how-t td{color:var(--mute)}

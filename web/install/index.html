@@ -6,33 +6,33 @@
 <title>Install FM-ARCAVE on your FM-1</title>
 <meta name="description" content="Install FM-ARCAVE on an M-VAVE FM-1 from the browser, over USB.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Silkscreen&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Jersey+15&family=Jersey+20&family=Jersey+25&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../site.css">
 <style>
 main{padding:clamp(36px,6vw,72px) 0 0;display:grid;gap:36px;max-width:760px}
 .lead{font-size:19px;color:var(--text)}
 ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:0;counter-reset:s}
 ol.steps>li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:0 16px;padding:22px 0;border-top:1px solid var(--line)}
-ol.steps>li::before{content:counter(s);font:400 22px/1 var(--pix);color:var(--opal)}
+ol.steps>li::before{content:counter(s);font:400 29px/1 var(--p25);color:var(--opal)}
 ol.steps h2{font-size:17px;letter-spacing:.08em;margin-bottom:8px}
 ol.steps p{color:var(--mute)}
 ol.steps .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
-#dev{font:400 13px/1.4 var(--pix);letter-spacing:.06em;color:var(--text)}
+#dev{font:400 17px/1.4 var(--pix);letter-spacing:.06em;color:var(--text)}
 label.ck{display:flex;gap:12px;align-items:flex-start;margin-top:14px;color:var(--text);cursor:pointer}
 label.ck input{width:20px;height:20px;margin-top:3px;accent-color:var(--opal)}
 progress{width:100%;height:10px;appearance:none;-webkit-appearance:none;border:1px solid var(--line2);background:#000;margin-top:16px}
 progress::-webkit-progress-bar{background:#000}
 progress::-webkit-progress-value{background:var(--opal)}
 progress::-moz-progress-bar{background:var(--opal)}
-#say{margin-top:10px;font:400 13px/1.5 var(--pix);letter-spacing:.05em;color:var(--text);min-height:20px}
+#say{margin-top:10px;font:400 17px/1.5 var(--pix);letter-spacing:.05em;color:var(--text);min-height:20px}
 #say.bad{color:var(--pink)}
 #say.good{color:var(--opal)}
 details{border-top:1px solid var(--line);padding:16px 0}
-summary{font:400 13px/1.3 var(--pix);letter-spacing:.08em;cursor:pointer;color:var(--text)}
+summary{font:400 17px/1.3 var(--pix);letter-spacing:.08em;cursor:pointer;color:var(--text)}
 details p{color:var(--mute);margin-top:10px}
 #log{font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--mute);white-space:pre-wrap;max-height:200px;overflow:auto;margin-top:10px}
 label.lg{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px;color:var(--text)}
-label.lg select{font:400 13px/1.2 var(--pix);letter-spacing:.06em;background:#000;color:var(--text);border:1px solid var(--line2);padding:8px 10px}
+label.lg select{font:400 17px/1.2 var(--pix);letter-spacing:.06em;background:#000;color:var(--text);border:1px solid var(--line2);padding:8px 10px}
 </style>
 </head>
 <body>

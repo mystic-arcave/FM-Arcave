@@ -354,7 +354,7 @@ export function mountFm1(host, on) {
     try { if (sessionStorage.getItem("fm1-full-note")) return; sessionStorage.setItem("fm1-full-note", "1"); } catch (e) { /* (no storage: every time) */ }
     const n = document.createElement("div"); n.className = "fm1-fullnote"; n.setAttribute("role", "status");
     n.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;max-width:min(560px,92vw);padding:10px 14px;"
-      + "border:1px solid #e248c8;border-radius:8px;background:rgba(10,4,12,.92);color:#fff;font:400 12px/1.45 var(--pix,monospace);letter-spacing:.05em;text-align:center;cursor:pointer";
+      + "border:1px solid #e248c8;border-radius:8px;background:rgba(10,4,12,.92);color:#fff;font:400 16px/1.45 var(--pix,monospace);letter-spacing:.05em;text-align:center;cursor:pointer";
     n.innerHTML = "TOUCH IN FULL SCREEN IS NOT ALL TESTED YET. PLEASE REPORT BUGS AND SUGGESTIONS ON THE "
       + `<a href="${FULL_NOTE_LINK}" target="_blank" rel="noopener" style="color:#e248c8">MYSTIC ARCAVE PATREON</a>.`;
     const gone = () => { clearTimeout(tm); n.remove(); };
@@ -475,7 +475,7 @@ export const FM1_CSS = `
 .fm1 *{touch-action:none}
 .fm1 svg{display:block;width:100%;height:100%}
 .fm1-screen{position:absolute;image-rendering:pixelated;background:#000;border-radius:2px}
-.fm1-label{font:400 13px/1 "Silkscreen",ui-monospace,Menlo,monospace;fill:#7d8590;letter-spacing:.04em;pointer-events:none}
+.fm1-label{font:400 17px/1 "Jersey 15",ui-monospace,Menlo,monospace;fill:#7d8590;letter-spacing:.04em;pointer-events:none}
 .fm1-knob,.fm1-btn,.fm1-key{cursor:pointer}
 .fm1-knob.master{cursor:default;opacity:.7}
 .fm1-active{opacity:0;transition:opacity .15s}
@@ -494,10 +494,10 @@ export const FM1_CSS = `
 .fm1-key.down rect:first-child{transform:translateY(3px);filter:brightness(.82)}
 .fm1-btn.rec.lit .fm1-lamp,.fm1-btn.rec.pulse .fm1-lamp{fill:#ff4d4d;filter:drop-shadow(0 0 6px #ff4d4d)}
 .fm1-cap,.fm1-kcap,.fm1-capbox{display:none;pointer-events:none}
-.fm1-cap{font:400 15px/1 "Silkscreen",ui-monospace,Menlo,monospace;fill:#7fe6d2;letter-spacing:.04em}
+.fm1-cap{font:400 20px/1 "Jersey 20",ui-monospace,Menlo,monospace;fill:#7fe6d2;letter-spacing:.04em}
 .fm1-cap.key{font-size:14px;fill:#0b0c0e}
 .fm1-capbox{fill:#7fe6d2}
-.fm1-kcap{font:400 22px/1 "Silkscreen",ui-monospace,Menlo,monospace;fill:#2a2e35}
+.fm1-kcap{font:400 29px/1 "Jersey 25",ui-monospace,Menlo,monospace;fill:#2a2e35}
 .fm1-kcap.black{fill:#e6e9ec}
 .fm1.kbd .fm1-cap,.fm1.kbd .fm1-kcap,.fm1.kbd .fm1-capbox{display:inline}
 .fm1-strip,.fm1-exit,.fm1-full,.fm1-kcol{display:none}
@@ -508,7 +508,7 @@ export const FM1_CSS = `
 .fm1.big .fm1-kcol{display:flex;flex-direction:column;gap:10px;width:72px}
 .fm1.big .fm1-kcol.left{grid-area:l}.fm1.big .fm1-kcol.right{grid-area:r}
 .fm1.big.full .fm1-kcol{display:none}
-.fm1-bk{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font:400 9px/1 "Silkscreen",ui-monospace,monospace;letter-spacing:.04em;color:#7d8590}
+.fm1-bk{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font:400 12px/1 "Jersey 15",ui-monospace,monospace;letter-spacing:.04em;color:#7d8590}
 .fm1-bkd{position:relative;width:44px;height:44px;border-radius:50%;background:linear-gradient(#3a3e45,#1c1e22);border:1px solid #4a4f57;box-shadow:0 0 0 5px #0e0f11;box-sizing:border-box}
 .fm1-bkd i{position:absolute;left:50%;top:3px;width:3px;height:14px;margin-left:-1.5px;border-radius:1.5px;background:#e6e9ec}
 .fm1-bk.on .fm1-bkd{box-shadow:0 0 0 5px #0e0f11,0 0 0 7px rgba(127,230,210,.55)}
@@ -528,7 +528,7 @@ export const FM1_CSS = `
 .fm1-bk span{font-size:8px}}
 @media (max-width:600px){.fm1.big .fm1-sbtns{grid-template-columns:repeat(7,1fr)}
 .fm1.big .fm1-screen{width:min(calc(100vw - 24px),calc((100vh - 312px) * var(--ar,1)))!important}}
-.fm1.big .fm1-exit,.fm1.big .fm1-full{display:block;position:absolute;top:12px;right:12px;font:400 11px/1 "Silkscreen",ui-monospace,monospace;letter-spacing:.08em;color:#7fe6d2;background:#000;border:1px solid #7fe6d2;padding:9px 12px;cursor:pointer}
+.fm1.big .fm1-exit,.fm1.big .fm1-full{display:block;position:absolute;top:12px;right:12px;font:400 15px/1 "Jersey 15",ui-monospace,monospace;letter-spacing:.08em;color:#7fe6d2;background:#000;border:1px solid #7fe6d2;padding:9px 12px;cursor:pointer}
 .fm1.big .fm1-full{right:auto;left:12px}
 .fm1.big .fm1-exit:focus-visible,.fm1.big .fm1-full:focus-visible{outline:2px solid #7fe6d2;outline-offset:2px}
 .fm1.big.full{padding:0;gap:0;cursor:none}
@@ -542,7 +542,7 @@ export const FM1_CSS = `
 .fm1.big.full .fm1-full::after{content:" OFF"}
 .fm1-srow{display:grid;grid-template-columns:repeat(16,1fr);gap:4px;height:26px}
 .fm1-sbtns{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin-top:4px}
-.fm1-sk,.fm1-sb{position:relative;display:flex;align-items:center;justify-content:center;border-radius:13px;background:#d9dbd7;cursor:pointer;font:400 10px/1 "Silkscreen",ui-monospace,monospace;color:#3b4048}
+.fm1-sk,.fm1-sb{position:relative;display:flex;align-items:center;justify-content:center;border-radius:13px;background:#d9dbd7;cursor:pointer;font:400 13px/1 "Jersey 15",ui-monospace,monospace;color:#3b4048}
 .fm1-sk.black{background:#24272c;color:#c9ccd1;transform:translateX(-50%);margin:0 6px}
 .fm1-sk i{position:absolute;left:50%;top:5px;width:4px;height:7px;margin-left:-2px;border-radius:2px;background:#7d776a;opacity:.35}
 .fm1-sk b{font-weight:400;margin-top:9px}
