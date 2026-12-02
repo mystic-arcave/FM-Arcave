@@ -56,10 +56,14 @@ small synth you can hold in your hands.
 
 ## Status
 
-**Version 0.29.** Releases up to here have been installed and played on real FM-1s (the newer FM-1, the one with
-M-VAVE printed under the screen), UNDERSONG among them on two FM-1s at once. The newest parts have so far been tested
-in the browser build and in scripted runs (see [Tests](#tests)), not yet on an FM-1:
+**Version 0.30.** Releases up to 0.29 have been installed and played on real FM-1s (the newer FM-1, the one with
+M-VAVE printed under the screen), UNDERSONG among them on two FM-1s at once. 0.30 is a big one: the music room's
+launcher (ALL FOUR, slabs, ambers, scenes, THE PATH) and THE SLAB EDITOR, THE GROUNDS' held sounds, the jukebox's
+ADVANCED recording, held notes and new sounds, the SOUND MIXER, language packs, touch on the screen, the keys' octave
+everywhere, a cleaner font. The newest parts have so far been tested in the browser build and in scripted runs (see
+[Tests](#tests)), not yet on an FM-1:
 
+- the launcher and THE SLAB EDITOR, the jukebox's ADVANCED recording, the SOUND MIXER;
 - machines and instruments loaded into the FM-1's slots, and running from its flash;
 - the music room with friends (up to four), watching a friend's instrument and swapping it;
 - UNDERSONG's ONE VOICE, and the opening roll's rescue hop;
@@ -314,10 +318,10 @@ FM-1 build (JieLi's toolchain runs in a container; [docs/MAKE-IT-YOURS.md](docs/
 ```
 python3 tools/gen_tables.py && python3 tools/gen_course.py   # the tables (already in firmware/gen)
 tests/run_arcave.sh intro            # the game on this computer: build/host/intro.png (screens), intro.wav
-web/emu/build.sh 0.29                # the browser build
+web/emu/build.sh 0.30                # the browser build
 ./build.sh                           # the FM-1 package build/fm-arcave.fwsc
 python3 tools/mm_build.py            # the loadable machines and instruments (build/machines)
-python3 tools/make_site.py 0.29 build/fm-arcave.fwsc    # the whole site in build/site
+python3 tools/make_site.py 0.30 build/fm-arcave.fwsc    # the whole site in build/site
 sh tests/run_arcave_tests.sh         # every test; none needs an FM-1
 ```
 
