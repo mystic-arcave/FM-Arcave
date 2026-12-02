@@ -398,6 +398,7 @@ async function safe(where) {
 {
   await js(`window.toolTaps = 0; window.kbTool = ${H}.tool("keyboard", '<rect x="3" y="7" width="18" height="10" rx="2"/>', () => window.toolTaps++); window.used = []; ${H}.on("used", (u) => used.push(u.what + u.id)), 1`);
   await tap(".hud-tab.l");
+  if (!(await has(".hud-rail.l", "open"))) fail("the left tab did not open the rail: " + JSON.stringify(await js(`[${H}.railOpen("left"), document.querySelector(".hud-tab.l").className, document.elementFromPoint(22, 195)?.className, ${H}.state.active]`)));
   const order = await js(`[...document.querySelectorAll(".hud-rail.l .hud-tool")].map((t) => t.dataset.tool).join()`);
   if (order !== "keyboard,settings,exit") fail("the tools at the foot: " + order);
   await tap('.hud-rail.l .hud-tool[data-tool="keyboard"]');

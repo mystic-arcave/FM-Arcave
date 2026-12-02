@@ -115,6 +115,7 @@ export function mountHud(host, api) {
     c.children[2].textContent = opts.does || "";
     c.dataset.does = opts.does || "";
     if (!opts.does) c.classList.add("bare");
+    if ((opts.does || "").length > 10) c.classList.add("long");
     let pid = null, x0 = 0, wasLocked = false, lockedNow = false;
     c.addEventListener("pointerdown", (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -167,11 +168,12 @@ export function mountHud(host, api) {
     const k = div("hud-knob hud-c" + (opts.cls ? " " + opts.cls : ""));
     k.dataset.e = id;
     k.setAttribute("role", "slider"); k.setAttribute("aria-label", ENC_LABEL[id]);
-    k.innerHTML = `<i class="ridges"></i><span></span><b></b>`;
+    k.innerHTML = `<i class="ridges"></i><span></span><b></b><i class="chev up"></i><i class="chev dn"></i>`;
     const does = opts.does || "";
     k.children[1].textContent = does ? ENC_LABEL[id] : "";
     k.children[2].textContent = does || ENC_LABEL[id];
     if (!does) k.classList.add("bare");
+    if (does.length > 9) k.classList.add("long");
     let pid = null, y0 = 0, acc = 0, shift = 0;
     k.addEventListener("pointerdown", (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -553,7 +555,7 @@ export function mountHud(host, api) {
 
 export const HUD_CSS = `
 .hud{position:fixed;inset:0;z-index:5;pointer-events:none;display:none;--u:48px;--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
-  --rw:clamp(152px,calc(var(--side,200px) - 8px),232px);font:400 16px/1 "Jersey 15",ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#e6e9ec;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:default}
+  --rw:clamp(164px,calc(var(--side,200px) - 8px),232px);font:400 16px/1 "Jersey 15",ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#e6e9ec;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:default}
 .hud.on{display:block}
 .hud[data-size=s]{--u:44px}.hud[data-size=l]{--u:56px}
 .hud *{box-sizing:border-box;touch-action:none}
@@ -601,6 +603,7 @@ export const HUD_CSS = `
   transition:transform .2s cubic-bezier(.2,.8,.2,1),visibility 0s .2s;visibility:hidden}
 .hud-rail.l{left:var(--sal);border-left:0;border-radius:0 14px 14px 0;transform:translateX(calc(-100% - var(--sal) - 4px))}
 .hud-rail.r{right:var(--sar);border-right:0;border-radius:14px 0 0 14px;transform:translateX(calc(100% + var(--sar) + 4px))}
+.hud-rail:not(.open){pointer-events:none}   /* (a closing rail catches nothing while it slides away) */
 .hud-rail.open{transform:none;visibility:visible;transition:transform .2s cubic-bezier(.2,.8,.2,1),visibility 0s}
 .hud-handle{position:absolute;top:50%;width:44px;height:96px;margin-top:-48px;display:flex;align-items:center;cursor:pointer}
 .hud-rail.l .hud-handle{right:-44px;padding-left:8px}.hud-rail.r .hud-handle{left:-44px;padding-left:30px}
@@ -624,7 +627,7 @@ export const HUD_CSS = `
 .hud-kicker{font-size:12px;color:#7d8590;letter-spacing:.14em;padding:4px 2px 0}
 .hud-foot{display:flex;gap:6px;justify-content:center;padding-top:4px;border-top:1px solid rgba(255,255,255,.06)}
 .hud-tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:48px;min-height:48px;padding:4px 6px;border-radius:10px;color:#8e99a6;cursor:pointer}
-.hud-tool svg{width:22px;height:22px}
+.fm1 .hud-tool svg{display:block;width:22px;height:22px}
 .hud-tool span{font-size:10px;letter-spacing:.1em}
 .hud-tool.lit{color:#7fe6d2}
 .hud-tool.pulse{color:#7fe6d2;animation:hudtool 1.6s ease-in-out infinite}
@@ -641,8 +644,13 @@ export const HUD_CSS = `
 .hud-knob span,.hud-knob b{position:relative;z-index:1;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
 .hud-knob span{font-size:11px;color:#8e99a6;letter-spacing:.1em}
 .hud-knob b{font:400 calc(var(--u) * .34)/1 "Jersey 20",ui-monospace,monospace;color:#7fe6d2;letter-spacing:.06em}
+.hud-knob.long b{font-size:calc(var(--u) * .27)}
+.hud-chip.long small{font-size:calc(var(--u) * .21);letter-spacing:.03em}
 .hud-knob.bare b{color:#c9ced4;font-size:calc(var(--u) * .3)}
 .hud-knob.down{border-color:#7fe6d2;background:#10201d}
+.hud-knob .chev{position:absolute;left:50%;width:9px;height:9px;margin-left:-5px;border:solid rgba(142,153,166,.7);border-width:2px 0 0 2px;z-index:1;pointer-events:none}
+.hud-knob .chev.up{top:8px;transform:rotate(45deg)}.hud-knob .chev.dn{bottom:8px;transform:rotate(225deg)}
+.hud-knob.down .chev{border-color:#7fe6d2}
 .hud-knob.down .ridges{background-image:repeating-linear-gradient(180deg,rgba(127,230,210,.22) 0 2px,transparent 2px 9px)}
 .hud-deck{display:none}
 .hud-pane.decked .hud-deck{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
@@ -661,7 +669,7 @@ export const HUD_CSS = `
 .hud-sheethead h2{margin:0;font:400 24px/1 "Jersey 25",ui-monospace,monospace;letter-spacing:.12em;color:#e6e9ec}
 .hud-sheethead .hud-tool{flex-direction:row;gap:6px;color:#7fe6d2}
 .hud-sheethead .hud-tool span{font-size:15px}
-.hud-sheethead .hud-tool svg{width:16px;height:16px}
+.fm1 .hud-sheethead .hud-tool svg{width:16px;height:16px}
 .hud-set{display:grid;grid-template-columns:110px 1fr;align-items:center;gap:10px}
 .hud-setname{font-size:15px;color:#8e99a6;letter-spacing:.12em}
 .hud-seg{display:flex;gap:4px;padding:3px;border-radius:10px;background:#141619;border:1px solid #2a2d33}
@@ -675,7 +683,7 @@ export const HUD_CSS = `
 .fm1.big.full.hud-up{place-content:start center;padding-top:env(safe-area-inset-top,0px)}
 .hud.up .hud-tab,.hud.up .hud-edge,.hud.up .hud-rest,.hud.up .hud-handle{display:none}
 .hud.up .hud-rails{display:flex;flex-direction:column;gap:10px;position:fixed;left:0;right:0;top:var(--pb,50vh);bottom:0;padding:10px calc(var(--sar) + 10px) calc(var(--sab) + 10px) calc(var(--sal) + 10px);overflow-y:auto;pointer-events:auto}
-.hud.up .hud-rail{position:static;width:auto;transform:none;visibility:visible;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0}
+.hud.up .hud-rail{pointer-events:auto;position:static;width:auto;transform:none;visibility:visible;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0}
 .hud.up .hud-pane{padding:0;overflow:visible}
 .hud.up .hud-rail.r{order:2}.hud.up.swap .hud-rail.l{order:2}
 .hud.up .hud-grid.all{grid-template-columns:repeat(6,1fr)}.hud.up .hud-grid.all.n2{grid-template-columns:1fr 1fr}
