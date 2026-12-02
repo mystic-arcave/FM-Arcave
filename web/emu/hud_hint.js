@@ -6,6 +6,8 @@
 //   a tap is a tap with a ring; the ground pushed is a slide with its trail; a knob strip is a drag up and down; a held
 //   button is a press that stays while a ring fills round the finger.
 // What, in this order:
+//   0. (round 2, H9) what the game's tip on the picture asks for, where its control now is: a tipped button's chip, a
+//      tipped knob's wheel (dragged up and down), the keyboard's half the game asks for (a key tapped);
 //   1. a chip whose light breathes (the game is calling for that button): the hand taps it;
 //   2. on the course and in the cave (a TCH_ROLL picture): two little scenes, the ground pushed sideways, then a tap in
 //      the air over Rock (rolling is what those screens are; a breathing chip still comes first);
@@ -64,13 +66,13 @@ export function attach(hud) {
     if (!f || performance.now() - f.t > 15000 || hud.pref("hints") === "off") return;
     follow = null;
     setTimeout(() => {                            // (after the rail's slide)
-      if (f.tool && r.what === "buttons") {
+      if (f.tool && r.what === "buttons") {   // (the tools are on the buttons' side; a button or knob may be on either: round 2)
         const el = [...document.querySelectorAll(`.hud-rail.open .hud-tool[data-tool="${f.tool}"]`)].find(visible);
         if (el) show({ key: "follow:" + f.tool, scenes: [{ g: "tap", at: () => centreOf(el.getBoundingClientRect()) }] });
-      } else if (f.btn !== undefined && r.what === "buttons") {
+      } else if (f.btn !== undefined) {
         const el = [...document.querySelectorAll(`.hud-rail.open .hud-chip[data-b="${f.btn}"]`)].find(visible);
         if (el) show({ key: "follow:" + f.btn, scenes: [{ g: "tap", at: () => { const q = el.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height * 0.74]; } }] });
-      } else if (f.knob !== undefined && r.what === "knobs") {
+      } else if (f.knob !== undefined) {
         const el = [...document.querySelectorAll(`.hud-rail.open .hud-knob[data-e="${f.knob}"]`)].find(visible);
         if (el) show({ key: "follow:knob:" + f.knob, scenes: [{ g: "updown", amp: el.getBoundingClientRect().height * 0.28, at: () => centreOf(el.getBoundingClientRect()) }] });
       }
@@ -124,6 +126,13 @@ export function attach(hud) {
     const out = [], ctx = hud.state.ctx, [b, , , br] = hud.state.leds || [0, 0, 0, 0];
     const drawn = (id) => !!ctx?.buttons?.[id]?.drawn;
     const places = (hud.state.places || []).filter((p) => p[4] > 0);
+    // 0. what the game's tip asks for, at its home in the layout (round 2)
+    if (ctx) {
+      for (const k in ctx.buttons || {}) if (ctx.buttons[k]?.tip) out.push({ key: "tip:" + k, scenes: [chipScene(+k)] });
+      for (const k in ctx.knobs || {}) if (ctx.knobs[k]?.tip) out.push(knobHint(+k, "tipknob:" + k));
+      const half = ctx.keysTip && [...document.querySelectorAll(".hk-half.on")].find(visible);
+      if (half) out.push({ key: "tipkeys", scenes: [{ g: "tap", at: () => { const q = half.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height * 0.76]; } }] });
+    }
     // 1. a breathing light's chip
     let drawnBreath = false;
     for (let id = 0; id < 14; id++) {
@@ -160,8 +169,7 @@ export function attach(hud) {
       // (H7) a knob the screen offers that the picture draws nowhere: the knobs' tab, and once that side is open the
       // hand goes on to the strip (follow, below)
       const k = Object.keys(ctx.knobs).map(Number).find((id) => ctx.knobs[id] && ctx.knobs[id].prio >= 2);
-      const tab = k !== undefined && document.querySelector(`.hud-tab.${hud.pref("buttons") === "right" ? "l" : "r"}`);
-      if (tab) out.push({ key: "knobtab:" + k, follow: { knob: k }, scenes: [{ g: "tap", at: () => centreOf(tab.getBoundingClientRect()) }] });
+      if (k !== undefined) out.push(knobHint(k, "knobtab:" + k));
     }
     return out;
   }
@@ -172,6 +180,14 @@ export function attach(hud) {
     const bt = hud.state.ctx?.buttons?.[id], r0 = hud.chipRect(id), tab = onTab(r0);
     const g = !tab && bt && !bt.does && bt.hold ? "hold" : "tap";
     return { g, tab, id, at: () => { const r = hud.chipRect(id); return onTab(r) ? centreOf(r) : [r.left + r.width / 2, r.top + r.height * 0.74]; } };
+  }
+  // a knob: its wheel dragged up and down where it shows (called, or its side open); else its side's tab tapped, and
+  // when that side is opened the hand goes on to the wheel (round 2: a knob may live on either side)
+  function knobHint(k, key) {
+    const r0 = hud.knobRect ? hud.knobRect(k) : null;
+    if (!r0) return { key, scenes: [] };
+    if (onTab(r0)) return { key, follow: { knob: k }, scenes: [{ g: "tap", at: () => centreOf(hud.knobRect(k)) }] };
+    return { key, scenes: [{ g: "updown", amp: r0.height * 0.28, at: () => centreOf(hud.knobRect(k)) }] };
   }
   function keysTool() {
     const z = hud.zone("left");
