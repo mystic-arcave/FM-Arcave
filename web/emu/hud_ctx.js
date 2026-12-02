@@ -22,7 +22,8 @@ export const HUD = {
   VER: 0, SCENE: 1, STORY: 2, PHASE: 3, OVER: 4, MNSEL: 5, MNFL: 6, PU: 7, SH: 8, NEAR: 9, CAVE: 10, INTRO: 11, LAMP: 12,
   DISH: 13, DSOCT: 14, SND: 15, CARDS: 16, ADVTAB: 17, ADV: 18, MACH: 19, MST: 20, DUST: 21, DUMIS: 22, DU: 23, FOCUS: 24,
   RM: 25, RM2: 26, FWSEL: 27, RNEAR: 28, RIOCT: 29, KBOCT: 30, FX: 31, FXK: 32, FXDIV: 33, FXGL: 34, FXVOL: 35, FXQ3: 36,
-  FXQ2: 37, FXSTR: 38, BTN_LO: 39, BTN_HI: 40, DRAWN: 41, HELD_LO: 42, HELD_HI: 43, INST: 44, TXT: 48, N: 48 + 14 * 16,
+  FXQ2: 37, FXSTR: 38, BTN_LO: 39, BTN_HI: 40, DRAWN: 41, HELD_LO: 42, HELD_HI: 43, INST: 44, TIPB_LO: 45, TIPB_HI: 46,
+  TIPK: 47, TXT: 48, N: 48 + 14 * 16,
 };
 const SC = { INTRO: 0, CAVE: 1, LAMP: 2, DISH: 3, MACH: 4, DUO: 5, ROOM: 6, CARDS: 7, ADV: 8 };
 const IP = { TITLE: 0, WIDE: 1, WAKE: 2, PLAY: 3, OUT: 4, DONE: 5 };
@@ -127,7 +128,7 @@ export function describe(raw) {
       btn(B.HOME, "BACK", 2); btn(B.REC, "LEAVE"); knob(E.K1, "SCROLL", 1);
     } else if (sh === SH.INTRO) {                   // the course's controls lesson (ac_tutor.h): PLAY the next step, the
       set("lesson", "lesson:course", true);         // keys hop and every knob but ALGORITHM rolls where a step asks
-      btn(B.PLAY, "NEXT STEP", 2); btn(B.HOME, "CLOSE", 1); c.keys = 1; knob(E.K1, "ROLL", 1);
+      btn(B.PLAY, "NEXT STEP", 2); btn(B.HOME, "CLOSE", 1); c.keys = 1; knob(E.PRESETS, "ROLL", 1);
     } else {                                        // a machine's HOME lesson (ac_mtutor.h): the drawn FM-1's own controls
       set("lesson", "lesson:machine:" + MACH_ID[r[HUD.MACH] & 3], true);
       btn(B.PLAY, "NEXT STEP", 2); btn(B.HOME, "CLOSE", 1); btn(B.REC, "LEAVE"); c.keys = 1;
@@ -153,8 +154,8 @@ export function describe(raw) {
     }
     set("course", fl & 2 ? "course:race" : phase === IP.PLAY ? "course:play" : "course:" + (phase === IP.WAKE ? "wake" : "out"));
     if (phase === IP.PLAY) {
-      knob(E.K1, "ROLL", 2);                         // (every knob rolls: one is offered)
-      if (fl & 1) btn(B.PLAY, "GO IN", 2);
+      knob(E.PRESETS, "ROLL", 2);                    // (every knob rolls: PRESETS, the one the lesson's left hand turns)
+      if (fl & 1 || tipB(r, B.PLAY)) btn(B.PLAY, "GO IN", 2);   // (and while ENTER ARCAVE / PRESS PLAY fades)
       btn(B.HOME, "LESSON", 1);
     }
     c.keys = 1; glo(2); upgrades(); fxbtn(); octave();
@@ -168,12 +169,12 @@ export function describe(raw) {
     }
     if (well) {                                     // the well: the bucket lowered by the knobs (all but ALGORITHM), REC out
       set("cave", "cave:well:" + well);
-      if (well === 2) { knob(E.K1, "LOWER BUCKET", 2); btn(B.REC, "OUT", 1); }
+      if (well === 2) { knob(E.PRESETS, "LOWER BUCKET", 2); btn(B.REC, "OUT", 1); }   // (TURN A KNOB: the left one)
       return finish(c, r);
     }
     if (r[HUD.CAVE] & 8) { set("cave", "cave:door"); return finish(c, r); }
     set("cave", "cave" + (near ? ":near:" + near : ""));
-    knob(E.K1, "ROLL", 2); jukebox();
+    knob(E.PRESETS, "ROLL", 2); jukebox();
     const NEAR = { 1: "TALK", 2: story < 4 ? "MEND JUKEBOX" : "NEW SONG", 6: "SCORES", 7: "GO OUT", 9: "MUSIC ROOM" };
     if (story >= 4) Object.assign(NEAR, { 3: "PLAY GAME", 4: "PLAY GAME", 5: "PLAY GAME", 8: "THE WELL", 10: "GIFT SHOP" });
     if (NEAR[near]) btn(B.PLAY, NEAR[near], 2);
@@ -424,7 +425,7 @@ function room(c, r, btn, knob, set, held, txt, s8, finish) {
   if (focus === RI_WALK) {                          // the floor: Rock rolls and hops, each station's button takes him there
     const near = r[HUD.RNEAR];
     set("room", "room:floor" + (near ? ":near:" + near : ""));
-    knob(E.K1, "ROLL", 2); c.keys = 1;
+    knob(E.PRESETS, "ROLL", 2); c.keys = 1;
     for (let i = 0; i < 5; i++) btn(RH_BTN[i], RH_WHO[i] === RI_MIX ? "THE POOL" : NAME[RH_WHO[i]], 1);
     if (near >= 1 && near <= 5) btn(B.PLAY, "OPEN", 2);
     else if (near === 6) btn(B.PLAY, "GO OUT", 2);
@@ -512,7 +513,16 @@ function pool(c, r, btn, knob, held, NAME, short, open) {
   }
 }
 
-// last: FX held takes every knob (fx_input clears them for everyone else); what the picture has places for
+// the tips (web_host.c hud_tips): what the picture names now, read there from the game's own state with the draw
+// code's own conditions. A tipped control is always in the context and offered (prio 2)
+const tipB = (r, id) => ((r[HUD.TIPB_LO] | (r[HUD.TIPB_HI] & 0x3F) << 8) >> id & 1) === 1;
+const tipK = (r, id) => (r[HUD.TIPK] >> id & 1) === 1;
+// the opening (Ben, 2026-12-02: "timed with the firmware's on screen tips"): from the title to the cave's mouth, and
+// the controls' lesson, nothing is offered that the picture is not asking for
+const OPENING = (c) => c.scene === "title" || c.scene === "course" || c.id === "lesson:course";
+
+// last: FX held takes every knob (fx_input clears them for everyone else); the tips; what the picture has places for;
+// the layout
 function finish(c, r) {
   if (c.fx.can && c.fx.held) {
     c.knobs = {};
@@ -521,9 +531,121 @@ function finish(c, r) {
     k(E.K4, "VOLUME"); k(E.ALGO, "GLITCH");
   }
   const bt = r[HUD.BTN_LO] | r[HUD.BTN_HI] << 8, dr = r[HUD.DRAWN];
-  for (const id in c.buttons) c.buttons[id].drawn = (bt >> id & 1) === 1;
+  for (const id in c.buttons) { c.buttons[id].drawn = (bt >> id & 1) === 1; c.buttons[id].tip = false; }
+  for (const id in c.knobs) c.knobs[id].tip = false;
+  const open = OPENING(c);
+  if (open) {                                       // (the opening: offered only while asked for)
+    for (const id in c.buttons) if (c.buttons[id].prio > 1 && !(+id === B.FX && c.fx.latched)) c.buttons[id].prio = 1;   // (a latched
+                                                    // effect is the player's own doing: its way off stays offered)
+    for (const id in c.knobs) if (c.knobs[id].prio > 1) c.knobs[id].prio = 1;
+  }
+  for (let id = 0; id < 14; id++) if (tipB(r, id)) {
+    if (!c.buttons[id]) c.buttons[id] = { does: BTN_NAMES[id], hold: "", prio: 2, drawn: (bt >> id & 1) === 1 };   // (a safety: the
+    c.buttons[id].tip = true; c.buttons[id].prio = 2;                                                            // tables name them all)
+  }
+  for (let id = 0; id < 7; id++) if (tipK(r, id)) {
+    if (!c.knobs[id]) c.knobs[id] = { does: ENC_NAMES[id], prio: 2 };
+    c.knobs[id].tip = true; c.knobs[id].prio = 2;
+  }
+  c.keysTip = (r[HUD.TIPB_HI] & 0x80) !== 0;
   c.keysDrawn = (dr & (1 | 2 | 8)) !== 0;
   if (!c.keysBy) c.keysBy = dr & 1 ? "keys" : dr & 2 ? "road" : dr & 8 ? "geode" : dr & 4 && c.keys === 1 ? "air" : "";
   if (!c.keys) { c.keysDrawn = false; c.keysBy = ""; }
+  c.layout = layoutFor(c);
   return c;
+}
+
+// ---- the layouts (round 2, Ben: "each part of the game could have a different HUD layout ... a specific number of
+// knobs between 1-7 is on the left and a different set can be on the right, with important buttons or keyboard keys
+// underneath where it makes sense"). One per part of the game; the sides as with KNOBS: LEFT (Ben's default: knobs left,
+// buttons and keyboard right; the HUD mirrors them for KNOBS: RIGHT). A list names where each control lives, in order
+// top to bottom; only those the context says do something here are kept, so one layout serves several screens. A
+// tipped control the layout does not name is given a home: a knob on the side with knobs (else the left), a button on
+// the side with buttons (else the right). Every other control stays reachable from ALL KNOBS and MORE.
+// Where the picture shows where a control is (the lesson's drawn FM-1, the lamp's arrow, the language tip's arrows), that
+// side wins; otherwise the FM-1's own: SELECT, PRESETS, ALGORITHM and OCT at its left, KNOB 1-4 and the buttons at its right.
+export const LAYOUTS = {
+  // the title and the wide shot: CHANGE LANGUAGE is drawn "<- OCT-" at the left and "OCT+ ->" at the right; PLAY is
+  // the FM-1's right hand
+  title: { L: { knobs: [], under: "buttons", buttons: [B.OCTD] }, R: { knobs: [], under: "buttons", buttons: [B.OCTU, B.PLAY] } },
+  // the course and its controls lesson: the lesson draws the left hand turning PRESETS and the right thumb on the keys
+  // (roll with one hand, jump with the other); PLAY (into the cave) and HOME (the lesson) over the keys
+  "roll-keys": { L: { knobs: [E.PRESETS], under: "none", buttons: [] }, R: { knobs: [], under: "keys", buttons: [B.PLAY, B.HOME] } },
+  // the cave, the well, the music room's floor: roll with the left thumb (PRESETS; ALGORITHM, the jukebox's song, under
+  // it), the right thumb on PLAY (the prompts), GLO, FX, EDIT; the air over Rock is the jump
+  roll: { L: { knobs: [E.PRESETS, E.ALGO], under: "none", buttons: [] },
+          R: { knobs: [], under: "buttons", buttons: [B.PLAY, B.GLO, B.REC, B.HOME, B.FX, B.EDIT, B.SAVE] } },
+  // a card before (or after) a game, a lesson's foot, a list to choose from: the song or the choice by the left knobs
+  // (CRYSTAL ROAD's ALGO KNOB: CHOOSE SONG), the mode by KNOB 1 at the right (KNOB 1: DIFFICULTY), PLAY / HOME / REC
+  // under it, as the card's lines read top to bottom
+  card: { L: { knobs: [E.ALGO, E.SELECT, E.PRESETS], under: "none", buttons: [] },
+          R: { knobs: [E.K1], under: "buttons", buttons: [B.PLAY, B.HOME, B.REC, B.GLO, B.EDIT] } },
+  // menus, sheets, questions: ALGORITHM moves and PRESETS changes (both at the FM-1's left); OK, close and the answers at
+  // the right
+  menu: { L: { knobs: [E.ALGO, E.SELECT, E.PRESETS, E.K1, E.K2, E.K3, E.K4], under: "none", buttons: [] },
+          R: { knobs: [], under: "buttons", buttons: [B.PLAY, B.GLO, B.HOME, B.REC, B.OCTD, B.OCTU, B.EDIT, B.SAVE, B.FX] } },
+  // the jukebox's lamp: TURN 4 KNOBS ON RIGHT (its own arrow), the little FM-1's KNOB 1-4: the four rings at the right;
+  // HOME (the hint) and REC at the left
+  rings: { L: { knobs: [], under: "buttons", buttons: [B.HOME, B.REC] }, R: { knobs: [E.K1, E.K2, E.K3, E.K4], under: "none", buttons: [] } },
+  // the jukebox's dish: KNOB 1-4 (the song's effects or the sound's qualities) at the right over the keys that play the
+  // song; SOUND, VOLUME and SELECT's page at the left over REC, PLAY, EDIT and OCT (REC with one hand, keys with the other)
+  dish: { L: { knobs: [E.ALGO, E.PRESETS, E.SELECT], under: "buttons", buttons: [B.REC, B.PLAY, B.EDIT, B.OCTD, B.OCTU, B.HOME] },
+          R: { knobs: [E.K1, E.K2, E.K3, E.K4], under: "keys", buttons: [] } },
+  // the music room's instruments, the pool, ALL FOUR, the quick mix, the advanced dish: seven knobs split as on the FM-1
+  // (SELECT, ALGORITHM, PRESETS left; KNOB 1-4 right), the buttons that give the knobs other work (SEL ENV LFO FX SEQ
+  // ARP, GLO's quick mix) held by the left thumb while the right turns KNOB 1-4; the keys are drawn there
+  split: { L: { knobs: [E.SELECT, E.ALGO, E.PRESETS], under: "buttons",
+                buttons: [B.PLAY, B.SEL, B.ENV, B.LFO, B.FX, B.SEQ, B.ARP, B.EDIT, B.HOME, B.REC, B.GLO, B.OCTD, B.OCTU, B.SAVE] },
+           R: { knobs: [E.K1, E.K2, E.K3, E.K4], under: "none", buttons: [] } },
+  // FX held (the deck), anywhere: its seven controls at the left, FX under the right thumb (held with one hand, set with
+  // the other)
+  fx: { L: { knobs: [E.PRESETS, E.SELECT, E.K1, E.K2, E.K3, E.K4, E.ALGO], under: "none", buttons: [] },
+        R: { knobs: [], under: "buttons", buttons: [B.FX] } },
+  // JUICE WORKS: KNOB 1-4 the four taps at the left, the keys under the taps (a glass, then served) at the right
+  "play-keys": { L: { knobs: [E.K1, E.K2, E.K3, E.K4, E.SELECT], under: "none", buttons: [] },
+                 R: { knobs: [], under: "keys", buttons: [B.REC, B.ARP, B.SEQ] } },
+  // a game in play whose keys are drawn (CRYSTAL ROAD's lanes, NIGHT BLOOM's rings, UNDERSONG): its knobs at the left,
+  // REC (pause) and its own buttons at the right
+  play: { L: { knobs: [E.K1, E.SELECT, E.ALGO, E.K2, E.PRESETS, E.K3, E.K4], under: "none", buttons: [] },
+          R: { knobs: [], under: "buttons", buttons: [B.REC, B.SEQ, B.LFO, B.ARP, B.HOME, B.OCTD, B.OCTU] } },
+  // anything else: the contract's default (what the context offers: knobs left, buttons right)
+  quiet: { L: { knobs: "offer", under: "none", buttons: [] }, R: { knobs: [], under: "buttons", buttons: "offer" } },
+};
+const KNOB_PREF = [E.PRESETS, E.SELECT, E.ALGO, E.K1, E.K2, E.K3, E.K4];
+const BTN_PREF = [B.PLAY, B.GLO, B.HOME, B.FX, B.EDIT, B.REC, B.SEL, B.ENV, B.LFO, B.SEQ, B.ARP, B.SAVE, B.OCTD, B.OCTU];
+// which layout a context has (by its scene and id)
+export function layoutName(c) {
+  const id = c.id || "", sc = c.scene;
+  if (c.fx && c.fx.can && c.fx.held) return "fx";
+  if (sc === "title") return "title";
+  if (sc === "course" || id === "lesson:course") return "roll-keys";
+  if (sc === "settings" || c.modal && /(keep-ask|kit-ask|rhythm-ask|adv:cards|glo-count|teleport|languages-card|fm1:remote|:paused|:scatter|pool:menu|sheet:|profile:|how-it-works|room:lesson|hat-talks)/.test(id)) return id.endsWith(":hat-talks") ? "roll" : "menu";
+  if (sc === "cave" || id.startsWith("room:floor")) return "roll";
+  if (id.startsWith("lesson:machine") || id === "jukebox:cards" || id === "jukebox:lamp:hint") return "card";
+  if (id.startsWith("jukebox:lamp")) return "rings";
+  if (id === "jukebox:stir" || id === "jukebox:welcome" || id.startsWith("jukebox:dish")) return "dish";
+  if (id.startsWith("jukebox:adv") || sc === "instrument" || sc === "pool" || id.startsWith("room:")) return "split";
+  if (sc === "machine") return /:(card|over|help)$/.test(id) ? "card" : id === "machine:juice:play" ? "play-keys" : "play";
+  if (sc === "undersong") return /:play$/.test(id) ? "play" : "card";
+  if (sc === "profile") return "menu";
+  return "quiet";
+}
+export function layoutFor(c) {
+  const name = layoutName(c), T = LAYOUTS[name];
+  const offerK = () => KNOB_PREF.filter((id) => c.knobs[id] && c.knobs[id].prio >= 2);
+  const offerB = () => BTN_PREF.filter((id) => c.buttons[id] && c.buttons[id].prio >= 2 && !c.buttons[id].drawn);
+  const side = (s) => ({
+    knobs: (s.knobs === "offer" ? offerK() : s.knobs).filter((id) => c.knobs[id]),
+    under: s.under === "keys" && !c.keys ? "none" : s.under,        // (keys only where they do something)
+    buttons: (s.buttons === "offer" ? offerB() : s.buttons).filter((id) => c.buttons[id]),
+  });
+  const L = side(T.L), R = side(T.R);
+  // a tipped control the layout does not name: a home on the side that has its kind
+  for (const id of KNOB_PREF) if (c.knobs[id] && c.knobs[id].tip && !L.knobs.includes(id) && !R.knobs.includes(id))
+    (R.knobs.length && !L.knobs.length ? R : L).knobs.push(id);
+  for (const id of BTN_PREF) if (c.buttons[id] && c.buttons[id].tip && !L.buttons.includes(id) && !R.buttons.includes(id)) {
+    const s = R.under === "buttons" || (R.buttons.length && L.under !== "buttons") || !L.buttons.length && L.under !== "buttons" ? R : L;
+    s.buttons.push(id);
+  }
+  return { name, left: L, right: R };
 }

@@ -72,7 +72,7 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   const g = await game(false);
   g.run(600);
   let c = check(g.ctx(), "the title");
-  want(c.scene === "title" && has(c, BTN.PLAY, "SKIP") && offered(c, BTN.PLAY) && c.keys === 0, "the title: PLAY skips, no keys");
+  want(c.scene === "title" && has(c, BTN.PLAY, "SKIP") && !offered(c, BTN.PLAY) && c.keys === 0, "the title: PLAY skips (not offered: no tip asks for it), no keys");
   want(has(c, BTN.OCT_DOWN, "LANGUAGE") && has(c, BTN.OCT_UP, "LANGUAGE"), "the title: OCT is the language");
   want(c.buttons[BTN.PLAY].drawn, "the title: PLAY is drawn (the whole title is its tap)");
   ok("the title: PLAY skips (drawn), OCT- OCT+ the language, no keys");
@@ -83,12 +83,12 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   c = check(g.ctx(), "the course");
   want(c.scene === "course" && c.id === "course:play", "the course: " + c.id);
   want(c.keys === 1 && !c.keysDrawn && c.keysBy === "air", "the course: the keys play, none drawn, the air is them");
-  want(kn(c, ENC.K1, "ROLL") && has(c, BTN.HOME, "LESSON") && has(c, BTN.GLO, "SETTINGS") && offered(c, BTN.GLO) && !c.buttons[BTN.GLO].drawn, "the course: ROLL, HOME the lesson, GLO offered and not drawn");
+  want(kn(c, ENC.PRESETS, "ROLL") && has(c, BTN.HOME, "LESSON") && has(c, BTN.GLO, "SETTINGS") && !offered(c, BTN.GLO) && !c.buttons[BTN.GLO].drawn, "the course: ROLL (PRESETS), HOME the lesson, GLO there but not offered (the opening offers only what its tips ask)");
   want(c.oct === 0 && has(c, BTN.OCT_UP, "OCTAVE UP"), "the course: the octave 0");
   g.press(BTN.OCT_UP); c = check(g.ctx(), "the course, OCT+");
   want(c.oct === 1, "OCT+: the octave 1, is " + c.oct);
   g.press(BTN.OCT_DOWN);
-  ok("the course: keys play (the air), KNOB 1 rolls, HOME the lesson, GLO offered and not drawn, OCT+ makes the octave 1");
+  ok("the course: keys play (the air), PRESETS rolls, HOME the lesson, GLO in the rail (not offered), OCT+ makes the octave 1");
   // FX: held 600 ms (frames of it) latches; while held the knobs are the effect's
   g.hold(BTN.FX).run(300);
   c = check(g.ctx(), "the course, FX held");
@@ -133,15 +133,15 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   let c = check(g.ctx(), "the cave");
   want(c.scene === "cave" && has(c, BTN.GLO, "SETTINGS") && offered(c, BTN.GLO) && !c.buttons[BTN.GLO].drawn, "the cave: GLO offered, not drawn");
   want(c.buttons[BTN.GLO].hold === "MUSIC ROOM", "the cave: GLO held is the teleport");
-  want(kn(c, ENC.ALGORITHM, "JUKEBOX SONG") && kn(c, ENC.K1, "ROLL") && has(c, BTN.EDIT, "UPGRADES") && has(c, BTN.FX, "EFFECT") && c.keys === 1, "the cave: ALGORITHM the song, ROLL, EDIT the upgrades, FX");
+  want(kn(c, ENC.ALGORITHM, "JUKEBOX SONG") && kn(c, ENC.PRESETS, "ROLL") && has(c, BTN.EDIT, "UPGRADES") && has(c, BTN.FX, "EFFECT") && c.keys === 1, "the cave: ALGORITHM the song, ROLL, EDIT the upgrades, FX");
   const g0 = g.ex.web_hud_gen(); g.run(2000);
   want(g.ex.web_hud_gen() === g0, "the cave standing still: the generation moved");
   ok("the cave: GLO offered (held: MUSIC ROOM) and not drawn, ALGORITHM the jukebox's song, EDIT the upgrades; the generation still");
   g.ex.web_touch_goto(12); g.run(1500); c = check(g.ctx(), "the cave, at the well");
   want(has(c, BTN.PLAY, "THE WELL") && offered(c, BTN.PLAY), "at the well: PLAY says THE WELL, " + JSON.stringify(c.buttons[BTN.PLAY]));
   g.press(BTN.PLAY); g.run(1500); c = check(g.ctx(), "the well, lowering");
-  want(kn(c, ENC.K1, "LOWER BUCKET") && has(c, BTN.REC, "OUT"), "the well: KNOB 1 lowers the bucket");
-  ok("the cave at the well: PLAY THE WELL; in it KNOB 1 lowers the bucket, REC out");
+  want(kn(c, ENC.PRESETS, "LOWER BUCKET") && has(c, BTN.REC, "OUT"), "the well: a knob (PRESETS) lowers the bucket");
+  ok("the cave at the well: PLAY THE WELL; in it a knob (PRESETS) lowers the bucket, REC out");
   g.press(BTN.EDIT); g.run(300); c = check(g.ctx(), "the upgrades");
   want(c.scene === "profile" && c.id === "profile:shop" && has(c, BTN.PLAY, "BUY OR WEAR") && kn(c, ENC.SELECT, "SHELF"), "EDIT: the upgrades");
   g.press(BTN.EDIT); g.run(300);
@@ -193,7 +193,7 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   const g = await game(true);
   g.run(500); g.ex.web_to_room(); g.run(2500);
   let c = check(g.ctx(), "the music room's floor");
-  want(c.scene === "room" && c.id.startsWith("room:floor") && kn(c, ENC.K1, "ROLL"), "the floor: " + c.id);
+  want(c.scene === "room" && c.id.startsWith("room:floor") && kn(c, ENC.PRESETS, "ROLL"), "the floor: " + c.id);
   want(has(c, BTN.SEL, "THE GEODE") && has(c, BTN.ENV, "THE POOL") && has(c, BTN.FX, "ROOTS") && has(c, BTN.HOME, "ALL FOUR") && c.buttons[BTN.HOME].hold === "HOW IT WORKS", "the floor: the stations' buttons, HOME ALL FOUR");
   want(c.buttons[BTN.GLO].hold === "QUICK MIX" && !kn(c, ENC.ALGORITHM, "JUKEBOX SONG") && !c.fx.can, "the room: GLO held the quick mix, ALGORITHM and FX the room's");
   ok("the room's floor: ROLL, each station's button, HOME ALL FOUR (held HOW IT WORKS), GLO held the quick mix");
