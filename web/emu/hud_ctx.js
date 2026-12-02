@@ -587,10 +587,11 @@ export const LAYOUTS = {
   // the jukebox's lamp: TURN 4 KNOBS ON RIGHT (its own arrow), the little FM-1's KNOB 1-4: the four rings at the right;
   // HOME (the hint) and REC at the left
   rings: { L: { knobs: [], under: "buttons", buttons: [B.HOME, B.REC] }, R: { knobs: [E.K1, E.K2, E.K3, E.K4], under: "none", buttons: [] } },
-  // the jukebox's dish: KNOB 1-4 (the song's effects or the sound's qualities) at the right over the keys that play the
-  // song; SOUND, VOLUME and SELECT's page at the left over REC, PLAY, EDIT and OCT (REC with one hand, keys with the other)
+  // the jukebox's dish: KNOB 1-4 (the song's effects or the sound's qualities) at the right, as the FM-1 has them;
+  // SOUND, VOLUME and SELECT's page at the left over REC, PLAY, EDIT and OCT (REC with one hand, the keys with the
+  // other). The picture draws the dish's own row of keys (BRUSH YOUR HAND ALONG THE KEYS): no keyboard half comes with it
   dish: { L: { knobs: [E.ALGO, E.PRESETS, E.SELECT], under: "buttons", buttons: [B.REC, B.PLAY, B.EDIT, B.OCTD, B.OCTU, B.HOME] },
-          R: { knobs: [E.K1, E.K2, E.K3, E.K4], under: "keys", buttons: [] } },
+          R: { knobs: [E.K1, E.K2, E.K3, E.K4], under: "none", buttons: [] } },
   // the music room's instruments, the pool, ALL FOUR, the quick mix, the advanced dish: seven knobs split as on the FM-1
   // (SELECT, ALGORITHM, PRESETS left; KNOB 1-4 right), the buttons that give the knobs other work (SEL ENV LFO FX SEQ
   // ARP, GLO's quick mix) held by the left thumb while the right turns KNOB 1-4; the keys are drawn there

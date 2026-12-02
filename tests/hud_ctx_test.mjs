@@ -369,7 +369,8 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
       const sec = Math.floor(f.t / 1000), asks = CH.filter(([, , pic]) => pic(f)).map(([n]) => n).join(", ") || "-";
       const off = [...Object.entries(f.c.buttons).filter(([, v]) => v.prio === 2).map(([id]) => BTN_NAMES[id]), ...Object.entries(f.c.knobs).filter(([, v]) => v.prio === 2).map(([id]) => ENC_NAMES[id])].join(" ") || "-";
       const line = `${["TITLE", "WIDE", "WAKE", "PLAY", "OUT"][f.ph]} | ${asks} | ${tipsOf(f.c).join(" ") || "-"} | ${off} | ${f.c.layout.name}`;
-      if (sec !== lastS || line !== lastLine) { if (line !== lastLine || sec % 5 === 0) console.log(`| ${(f.t / 1000).toFixed(2)} | ${line} |`); lastS = sec; lastLine = line; }
+      if (line !== lastLine || (sec !== lastS && sec % 5 === 0)) console.log(`| ${(f.t / 1000).toFixed(2)} | ${line} |`);   // (every change; every 5 s)
+      lastS = sec; lastLine = line;
     }
   }
   // the controls lesson: HOME at the box opens it; each step's tips, read against the lesson's own state (its step)
