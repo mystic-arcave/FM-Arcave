@@ -46,7 +46,7 @@ under the GPL). They mark Dinghy itself and are kept here only beside its docs; 
 
 ## Fonts on the pages
 
-The site asks Google Fonts for Silkscreen and Instrument Sans (both SIL OFL 1.1); no font file is in this tree. The
+The site asks Google Fonts for Jersey 15, Jersey 20, Jersey 25 and Instrument Sans (all SIL OFL 1.1); no font file is in this tree. The
 game's own pixel font is drawn in `tools/gen_tables.py`.
 
 ## Trademarks

@@ -6,23 +6,23 @@
 <title>ARCAVE LINK: several FM-1s on one clock</title>
 <meta name="description" content="The hub that keeps several FM-1s running FM-ARCAVE in time with each other, by USB or by Bluetooth.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Silkscreen&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Jersey+15&family=Jersey+20&family=Jersey+25&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../site.css">
 <style>
 main{padding:clamp(36px,6vw,72px) 0 0;display:grid;gap:40px}
 .lead{font-size:19px}
 .bar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
-.bar label{font:400 12px/1 var(--pix);letter-spacing:.08em;color:var(--mute);display:flex;gap:10px;align-items:center}
-select,input[type=number]{font:400 13px/1 var(--pix);background:#000;color:var(--text);border:1px solid var(--line2);padding:11px 10px;border-radius:0}
+.bar label{font:400 16px/1 var(--pix);letter-spacing:.08em;color:var(--mute);display:flex;gap:10px;align-items:center}
+select,input[type=number]{font:400 17px/1 var(--pix);background:#000;color:var(--text);border:1px solid var(--line2);padding:11px 10px;border-radius:0}
 input[type=number]{width:84px}
 #devs{display:grid;gap:0}
 .dev{display:grid;grid-template-columns:54px minmax(0,1.3fr) 110px minmax(120px,1fr) 110px 110px;gap:0 18px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
-.dev.head{font:400 11px/1.2 var(--pix);letter-spacing:.1em;color:var(--mute);border-top:0;padding-bottom:10px}
-.dev .num{font:400 26px/1 var(--pix);color:var(--opal)}
+.dev.head{font:400 15px/1.2 var(--pix);letter-spacing:.1em;color:var(--mute);border-top:0;padding-bottom:10px}
+.dev .num{font:400 35px/1 var(--p25);color:var(--opal)}
 .dev .port{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dev .role{font:400 12px/1 var(--pix);letter-spacing:.08em}
+.dev .role{font:400 16px/1 var(--pix);letter-spacing:.08em}
 .dev .role.lead{color:var(--amber)}.dev .role.follow{color:var(--opal)}.dev .role.lost{color:var(--mute)}
-.dev .val{font:400 13px/1 var(--pix);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.dev .val{font:400 17px/1 var(--pix);letter-spacing:.04em;font-variant-numeric:tabular-nums}
 .beat{display:grid;grid-template-columns:repeat(16,1fr);gap:3px;height:14px}
 .beat i{background:var(--line);display:block}
 .beat i.q{background:var(--line2)}

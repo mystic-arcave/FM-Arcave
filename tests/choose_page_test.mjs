@@ -55,7 +55,8 @@ async function view(w, h, mobile) {
 const shown = (id) => js(`!document.getElementById("${id}").closest("[hidden]")`);
 const why = (id) => js(`document.getElementById("${id}").textContent`);
 async function click(id) {                       // the mouse on a button's middle, or a finger (touchMode)
-  const [x, y] = await js(`(() => { const r = document.getElementById("${id}").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+  // (scrolled into view first: a button below the window's edge would be clicked at a point outside it)
+  const [x, y] = await js(`(() => { const e = document.getElementById("${id}"); e.scrollIntoView({ block: "center", behavior: "instant" }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
   if (touchMode) { await cdp("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] }); await wait(60); await cdp("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }
   else { await cdp("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", buttons: 1, clickCount: 1 }); await cdp("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 }); }
   await wait(250);
