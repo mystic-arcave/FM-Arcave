@@ -118,18 +118,31 @@ ok("no Web MIDI, no Web Bluetooth: the FM-1 choice, USB and Bluetooth greyed, ea
 await cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier: noApis.identifier });
 await view(375, 740, true); touchMode = true;
 await cdp("Page.navigate", { url: url + "index.html?phone" }); await wait(900);
+// (Ben, 2026-12-02) a phone's first screen: landscape full screen, or the synth drawn to fit; the page no wider than it
+if (!(await shown("step0")) || await shown("step1")) fail("phone: the first screen is not the phone's (landscape or synth view)");
+if (await js("document.documentElement.scrollWidth") > 376) fail("phone: the page is wider than the phone (" + await js("document.documentElement.scrollWidth") + " px)");
+ok("a phone: its own first screen (BEST ENJOYED IN LANDSCAPE, USE VIRTUAL SYNTH VIEW), the page as wide as the phone");
 const midiThere = await js("!!navigator.requestMIDIAccess");
 if (midiThere) {
-  await shot("phone-step1"); await click("ch-fm1"); await click("ch-browser"); await shot("phone-step3");
+  await shot("phone-step1"); await click("ph-fm1"); await click("ch-browser"); await shot("phone-step3");
   if (!(await shown("step3"))) fail("phone: a finger did not reach the connection step");
   await click("ch-usb");
   for (let i = 0; i < 100 && !(await js("!!window.__fm")); i++) await wait(100);
   if (!(await js("!!window.__fm"))) fail("this browser's save, USB: its game did not start");
   ok("a phone, by finger: the FM-1, this browser's save, USB: the game here starts from this browser's save, the FM-1 to be its controller");
 } else {
-  await click("on");
+  await click("ph-synth");
   for (let i = 0; i < 100 && !(await js("!!window.__fm")); i++) await wait(100);
   if (!(await js("!!window.__fm"))) fail("phone: keyboard, mouse or touch did not start the game");
   ok("a phone, by finger (this page with no Web MIDI): keyboard, mouse or touch starts the game");
 }
+// landscape: the game's own screen, full, and (upright) a picture asking to turn the phone, tapped away to play upright
+await cdp("Page.navigate", { url: url + "index.html?phone2" }); await wait(900);
+await click("ph-land");
+for (let i = 0; i < 100 && !(await js("!!window.__fm")); i++) await wait(100);
+if (!(await js(`document.getElementById("fm").classList.contains("full")`))) fail("phone, landscape: not the full screen");
+if (!(await shown("turn"))) fail("phone held upright in full screen: no TURN YOUR PHONE SIDEWAYS");
+await click("turn");
+if (await shown("turn")) fail("phone: TURN YOUR PHONE SIDEWAYS not tapped away");
+ok("a phone, BEST ENJOYED IN LANDSCAPE: the game full screen; held upright, TURN YOUR PHONE SIDEWAYS, tapped away to play upright");
 clearTimeout(timer); cleanup(); process.exit(0);
