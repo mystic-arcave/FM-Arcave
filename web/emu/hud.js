@@ -538,6 +538,8 @@ export function mountHud(host, api) {
       return tabs[bSide()].getBoundingClientRect();
     },
     press: (id, down) => press(id, down),
+    // a key played from the HUD (hud_keys.js): the api's counted hold, and "used" as the contract has it
+    key(k, down) { api.setKey(k, down); if (down) { usedAt = performance.now(); emit("used", { what: "key", id: k }); } },
     turn: (enc, n) => turn(enc, n),
     rail(side, on) { const s = side === "left" || side === "l" ? "l" : side === "right" || side === "r" ? "r" : side === "buttons" ? bSide() : kSide(); setRail(s, on); },
     railOpen: (side) => open[side === "left" ? "l" : side === "right" ? "r" : side === "buttons" ? bSide() : kSide()],
