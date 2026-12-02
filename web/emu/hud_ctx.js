@@ -76,7 +76,7 @@ export function describe(raw) {
 
   // FX's state (ac_sheet.h fx_input): kept in the save, so known everywhere; FX is the effects' only where fx_input runs
   const k = r[HUD.FXK] % 12, q = FX_QUAL[k];
-  c.fx = { can: !!(fxb & 2), held: !!(fxb & 4), latched: !!(fxb & 8), effect: k, name: FX_NAMES[k], rate: r[HUD.FXDIV] % 6,
+  c.fx = { can: !!(fxb & 2), held: !!(fxb & 4), latched: !!(fxb & 8), turned: !!(fxb & 16), effect: k, name: FX_NAMES[k], rate: r[HUD.FXDIV] % 6,
            rateName: FX_RATES[r[HUD.FXDIV] % 6], glitch: r[HUD.FXGL], volume: r[HUD.FXVOL], q1: r[HUD.FXQ3], q2: r[HUD.FXQ2],
            strength: r[HUD.FXSTR], q1Name: q[0], q2Name: q[1] };
 
