@@ -59,7 +59,7 @@ export function attach(hud) {
   hud.on("rail", (r) => { if (r.open && !selfRail) right(); });
   hud.on("active", (on) => { idle = 0; if (!on) stop(); });
   hud.on("pref", ({ key, value }) => { if (key === "hints" && value === "off") { stop(); idle = 0; } });
-  hud.on("ctx", () => { /* a new screen: its 10 s start again */ if (hud.state.ctx && hud.state.ctx.id !== lastCtx) { lastCtx = hud.state.ctx.id; idle = 0; skip = 0; repeats = 0; lastKey = ""; } });
+  hud.on("ctx", () => { /* a new screen: its 10 s start again */ if (hud.state.ctx && hud.state.ctx.id !== lastCtx) { lastCtx = hud.state.ctx.id; idle = 0; skip = 0; repeats = 0; lastKey = ""; stop(); } });
   let lastCtx = null;
   // any finger anywhere: down holds the clock; down on a HUD control is a right touch
   addEventListener("pointerdown", (e) => {
@@ -86,6 +86,7 @@ export function attach(hud) {
     const u = hud.usedAt ? hud.usedAt() : 0;
     if (u !== lastUsed) { lastUsed = u; right(); return; }
     if (!on()) { idle = 0; if (showing) stop(); return; }
+    if (showing && showing.frozen === undefined && now - showing.t0 > showing.h.scenes.length * T.show + 300) stop();   // (no frames came: a page in the background)
     if (showing || down.size || !gameShows()) return;
     idle += dt;
     if (idle >= T.wait) { idle = 0; next(); }
@@ -105,21 +106,27 @@ export function attach(hud) {
     const drawn = (id) => !!ctx?.buttons?.[id]?.drawn;
     const places = (hud.state.places || []).filter((p) => p[4] > 0);
     // 1. a breathing light's chip
+    let drawnBreath = false;
     for (let id = 0; id < 14; id++) {
       const breath = id === 12 ? !!(b >> 15 & 1) && !(b >> 14 & 1) : !!(br >> id & 1);
+      if (breath && drawn(id)) drawnBreath = true;
       if (breath && !drawn(id)) out.push({ key: "pulse:" + id, scenes: [{ g: chipGesture(id), at: () => centreOf(hud.chipRect(id)) }] });
     }
     // 2. the ground and the air (the course, the cave)
     const roll = places.find((p) => p[4] === K.ROLL);
     if (roll) out.push({ key: "roll", scenes: rollScenes(roll) });
+    // (a light breathing on a button the picture draws: the game calls for it there, so its drawn place comes next)
+    const p = bestPlace(places), pk = p && "place:" + p.slice(0, 5).join(",");
+    if (p && drawnBreath && p[4] === K.BTN) out.push({ key: pk, scenes: [placeScene(p)] });
     // 3. what the screen offers, never used yet
     if (ctx && ctx.buttons) {
       const ids = Object.keys(ctx.buttons).map(Number).filter((id) => ctx.buttons[id] && ctx.buttons[id].prio >= 2 && !ctx.buttons[id].drawn && !usedBtns.has(id));
       for (const id of ids) if (!out.some((o) => o.key === "pulse:" + id)) out.push({ key: "offer:" + id, scenes: [{ g: chipGesture(id), at: () => centreOf(hud.chipRect(id)) }] });
     }
-    // 4. the most useful drawn place
-    const p = bestPlace(places);
-    if (p) out.push({ key: "place:" + p.slice(0, 5).join(","), scenes: [placeScene(p)] });
+    // 4. the most useful drawn place: the whole picture where it is one button (tap anywhere), else a small place
+    const whole = places.find((q) => (q[4] === K.SWIPE || q[4] === K.BTN) && q[2] * q[3] >= 28800);
+    if (whole) out.push({ key: "whole", scenes: [{ g: "tap", at: () => g2c(whole[0] + whole[2] / 2, whole[1] + whole[3] * 0.42) }] });
+    if (p && !out.some((o) => o.key === pk)) out.push({ key: pk, scenes: [placeScene(p)] });
     // 5. the keyboard tool, where keys play and none are drawn; an offered knob on its open strip
     if (ctx && ctx.keys === 1 && !ctx.keysDrawn && !ctx.keysBy) {
       const tool = keysTool();
@@ -146,7 +153,7 @@ export function attach(hud) {
   // gets places without their argument), so the scenes keep to where he always is: the ground under the lower third,
   // the air high over the middle
   function rollScenes(p) {
-    const gy = Math.min(p[1] + p[3], 240) - 26, ax = 120, ay = 52;
+    const gy = Math.min(p[1] + p[3], 240) - 12, ax = 120, ay = 52;
     return [
       { g: "slide", at: () => g2c(78, gy), to: () => g2c(168, gy) },
       { g: "tap", at: () => g2c(ax, ay) },
@@ -159,7 +166,7 @@ export function attach(hud) {
     const rank = [K.BTN, K.LINE, K.SWIPE, K.KEY, K.KEYS, K.ROAD, K.ENC, K.RING, K.STONE, K.GEODE];
     small.sort((a, b2) => rank.indexOf(a[4]) - rank.indexOf(b2[4]) || b2[2] - a[2] || a[1] - b2[1]);
     if (small.length) return small[0];
-    const big = places.filter((p) => inView(p) && (p[4] === K.BTN || p[4] === K.SWIPE || p[4] === K.ROAD || p[4] === K.GEODE));
+    const big = places.filter((p) => inView(p) && (p[4] === K.ROAD || p[4] === K.GEODE || p[4] === K.KEYS));
     return big[0] || null;
   }
   function placeScene(p) {
@@ -212,13 +219,13 @@ export function attach(hud) {
   function frame() {
     anim = 0;
     if (!showing) return;
-    const { h, t0, dpr } = showing, t = performance.now() - t0, per = T.show, i = Math.floor(t / per);
+    const { h, t0, dpr } = showing, t = showing.frozen ?? performance.now() - t0, per = T.show, i = Math.floor(t / per);
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
     if (i >= h.scenes.length) { showing = null; return; }
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     const s = h.scenes[i];
     drawScene(s, (t - i * per) * SHOW_MS / per);
-    anim = requestAnimationFrame(frame);
+    if (showing.frozen === undefined) anim = requestAnimationFrame(frame);
   }
   // the hand's size: about a game pixel a unit, as Ben's hand is drawn in the game's picture, kept between 1.3 and 2.2
   const unit = () => Math.max(1.3, Math.min(2.2, hud.api.screenRect().height / 240));
@@ -288,6 +295,9 @@ export function attach(hud) {
     get showing() { return showing ? showing.h.key : null; },
     idle: () => idle,
     candidates: () => candidates().map((h) => h.key),
+    // (tests, frame strips) the hint now shown held still at ms into it; show(key) shows that candidate now
+    pose(ms) { if (showing) { showing.frozen = ms; showing.t0 = performance.now() - ms; if (anim) cancelAnimationFrame(anim); frame(); } },
+    show(key) { const h = candidates().find((x) => x.key === key); if (h) show(h); return !!h; },
     forget() { usedBtns.clear(); keepUsed(); },
     canvas: cv,
   };
