@@ -185,7 +185,8 @@ export function attach(hud) {
     // and the hints show that; not on the title, where PLAY wakes Rock)
     // (H10: not in the opening at all - the title, the course, its lesson - where only what the picture asks for comes;
     // Rock waking on the course brought the KEYS chip for five seconds that nothing on the picture asked for)
-    const opening = c && (c.scene === "title" || c.scene === "course" || c.id === "lesson:course");
+    const opening = c && (c.scene === "title" || c.id === "course:wake" || c.id === "lesson:course");   // (the course itself
+                                                 // plays its keys by the air over Rock: not offered there anyway, H7)
     return !!c && hud.state.active && c.keys === 1 && !c.keysDrawn && !c.keysBy && !opening && hud.pref("keyboard") !== "asked" && !visible();
   }
   // (H7: the chip only once a screen has settled for a moment: the course's first second, Rock waking, plays keys

@@ -158,10 +158,10 @@ its strip and knobs.
 
 **At rest: two slim tabs** at the middle of the left and right edges (moved up or down out of the way of a chip at
 rest or a half of the keys on their side), nothing else
-([07-cave-rest](touch-hud/844x390/07-cave-rest.png)). The FM-1's own 240 middle columns are never covered unless the
+([13-cave-rest](touch-hud/844x390/13-cave-rest.png)). The FM-1's own 240 middle columns are never covered unless the
 player opens something.
 
-**Chips come by themselves, and go** ([06-cave-entry](touch-hud/844x390/06-cave-entry.png)). A chip is a button with
+**Chips come by themselves, and go** ([12-cave-entry](touch-hud/844x390/12-cave-entry.png)). A chip is a button with
 its name and, small under it, what it does here (`GLO` / `SETTINGS`), at its home in the layout. It comes:
 - while a tip on the picture names it, until done, no longer asked, or flicked away ([round 2](#the-tips-rule));
 - while the game makes a button's light breathe, the picture does not draw that button and the game offers it here (it
@@ -170,19 +170,19 @@ its name and, small under it, what it does here (`GLO` / `SETTINGS`), at its hom
 - for 4 s on entering a screen, for a button the game offers there (prio 2) that the picture does not draw - **unless
   the player has already used that button where it did the same thing** (H7);
 - for 4 s when a light comes on and stays on for half a second, on a button that does something here (H7);
-- while FX is latched (`FX` / `LATCHED`, [11](touch-hud/844x390/11-cave-fx-latched.png)), and while a chip is locked.
+- while FX is latched (`FX` / `LATCHED`, [17](touch-hud/844x390/17-cave-fx-latched.png)), and while a chip is locked.
 
 **The sides.** A tap on a tab, or a drag in from the edge, opens that side over the scenery; its panel comes up behind
 the controls already at their homes, and the rest of the side shows round them. A side closes 4 s after its last touch
 (never under a finger), at a tap on its handle, or dragged back to the edge. The picture stays playable. Which side holds
 what is the layout's ([round 2](#the-layouts)); by default the knobs are at the left and the buttons at the right.
-- **The buttons' side** ([04](touch-hud/844x390/04-course-left-rail.png)): those that do something here, each with
+- **The buttons' side** ([10](touch-hud/844x390/10-course-left-rail.png)): those that do something here, each with
   what it does, offered first, then those the picture does not draw; OCT- and OCT+ with the keys' octave between them
   where it means something; MORE (all fourteen as the FM-1 has them, each with what it does here,
-  [24](touch-hud/844x390/24-all-four.png)); at its head the tools KEYS, HUD (the settings) and EXIT (EXIT FULL
+  [30](touch-hud/844x390/30-all-four.png)); at its head the tools KEYS, HUD (the settings) and EXIT (EXIT FULL
   SCREEN). When the screen has more buttons than the side holds, MORE says how many more are here
-  ([22](touch-hud/844x390/22-instrument-sel-held.png)); the list never runs off the window and the tools never move.
-- **The knobs** ([20](touch-hud/844x390/20-room-quick-mix.png)): a thumbwheel for each knob the layout puts on a side
+  ([28](touch-hud/844x390/28-instrument-sel-held.png)); the list never runs off the window and the tools never move.
+- **The knobs** ([26](touch-hud/844x390/26-room-quick-mix.png)): a thumbwheel for each knob the layout puts on a side
   (one alone is a tall wheel, two or three stand side by side, more in two columns), named with what it turns
   (`PRESETS` / `ROLL`), dragged up (clockwise) or down, a detent every 9 px; ALL KNOBS for the seven.
 - **Held buttons.** A chip is held as long as the finger is on it; dragged toward the middle and let go it stays held
@@ -190,14 +190,14 @@ what is the layout's ([round 2](#the-layouts)); by default the knobs are at the 
   what holding does (QUICK MIX, SHAPE KNOBS, HOW IT WORKS ...), and where holding gives the knobs other work (an
   instrument's SEL / ENV / LFO / ARP / SEQ / FX, GLO's quick mix) the knobs' side opens by itself with their new names.
 
-**FX** (H4, [10](touch-hud/844x390/10-cave-fx-held.png), [12](touch-hud/844x390/12-cave-fx-deck.png)). Held, a ring
+**FX** (H4, [16](touch-hud/844x390/16-cave-fx-held.png), [18](touch-hud/844x390/18-cave-fx-deck.png)). Held, a ring
 runs round the chip for the 500 ms that latch; when the game latches, the chip says LATCHED and stays at rest, its lamp
 flashing on each firing. While FX is held the knobs' side becomes the deck: the effect (its name large, the twelve as
 dots, tapped or scrubbed), HOW OFTEN (SELECT), STRENGTH, the effect's two qualities by their own names, VOLUME and
 GLITCH. A tap on the lit chip unlatches. The game's rules (docs/FX.md) are kept as they are: a hold of 500 ms with no
 knob turned latches, so holding FX to open the deck and then setting it leaves it latched; a tap lets it go.
 
-**The keyboard** (H5, [05](touch-hud/844x390/05-course-keyboard.png)). Half at the lower left, half at the lower right,
+**The keyboard** (H5, [11](touch-hud/844x390/11-course-keyboard.png)). Half at the lower left, half at the lower right,
 the middle left free (123 px at 844 x 390), stroked as the panel's keys are, showing the keys' lights, see-through until
 touched. It comes by the KEYS tool, and is offered (the tool pulses; the first time on a kind of screen a KEYS chip comes
 at the buttons' side's lower corner for 5 s, above any chip at rest there; never in the opening) where keys play and the
@@ -205,7 +205,7 @@ picture draws none. What the player chose is kept for that kind of screen. With 
 OCT+, the buttons' side's own) is called beside it. Round 2: a layout may own one half, which comes alone with the
 game's ask, cut to its side ([the layouts](#the-layouts)).
 
-**Hints** (H6, [08](touch-hud/844x390/08-cave-hint-follow.png)). When for 10 s nothing that does anything has been
+**Hints** (H6, [14](touch-hud/844x390/14-cave-hint-follow.png)). When for 10 s nothing that does anything has been
 touched, Ben's pointing hand shows one thing that can be touched now, in this order: what a tip on the picture asks for
 (round 2, H10: a button that takes the player on, then the knob, then the keys, and last a button that only closes,
 skips or leaves); a chip whose light breathes; on the
@@ -220,7 +220,7 @@ when the page comes back; landscape locked where allowed; installable (`web/emu/
 as the window allows and a tip to add it to the home screen. `tools/serve_https.py` serves a build to a phone on the
 same Wi-Fi.
 
-**Upright** ([28](touch-hud/844x390/28-upright.png)-[30](touch-hud/844x390/30-upright-keyboard.png)). The page first
+**Upright** ([34](touch-hud/844x390/34-upright.png)-[36](touch-hud/844x390/36-upright-keyboard.png)). The page first
 asks to turn the phone (TAP TO PLAY UPRIGHT INSTEAD). Upright, the buttons and knobs that do something here are laid
 out under the square picture, no rails; the FX deck lays its five faders in one row; with the keyboard up the controls
 above it scroll with a finger (H7).
