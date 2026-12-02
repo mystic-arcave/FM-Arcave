@@ -515,11 +515,123 @@ enum {
                                                       64 lines of a list */
     HUD_HELD_LO, HUD_HELD_HI,                      /* buttons held now (the page's and fingers') */
     HUD_INST,                                      /* the instrument whose knobs these are (0-3; 255 none) */
-    HUD_TXT = 48,                                  /* texts of 16 bytes: 0-3 the four instruments' names, 4-7 KNOB 1-4's names
+    HUD_TIPB_LO, HUD_TIPB_HI, HUD_TIPK,            /* the tips on the picture now (hud_tips below): the buttons they name (a bit
+                                                      each; HI's bit 7: the keys), the knobs (a bit each) */
+    HUD_TXT = 48,                                /* texts of 16 bytes: 0-3 the four instruments' names, 4-7 KNOB 1-4's names
                                                       in the instrument, 8-11 their names with SEQ held, 12 SELECT's, 13 SEQ's */
     HUD_N = 48 + 14 * 16
 };
 static uint8_t hud_b[HUD_N], hud_w[HUD_N];
+/* ---- the tips: which controls the picture names now, read from the very state and the very condition the draw code
+ * uses for each (the function and the words are named beside each; a tip that fades or blinks counts from its first
+ * drawn frame to its last). Ben (2026-12-02): the HUD's controls are timed with the game's own tips. Nothing here is
+ * the FM-1's: the game is only read. *b: buttons (a bit each), *k: knobs (a bit each), *keys: the keys asked for */
+#define TB(id) (*b |= 1u << (id))
+#define TK(id) (*k |= 1u << (id))
+static void hud_tips(uint32_t *b, uint32_t *k, int *keys)
+{
+    *b = 0; *k = 0; *keys = 0;
+    if (fmr.on || tele_t || lp_card_on) return;    /* (a page plays an FM-1; the beam; the languages card: no tips) */
+    if (gt_t >= GT_WAIT) TB(BTN_GLO);              /* gt_draw: KEEP HOLDING GLO: TO THE MUSIC ROOM, over everything */
+    if (mn.on) {                                   /* menu_draw (ac_menu.h) */
+        if (mn.about) TB(BTN_PLAY);                /* ABOUT: "PLAY ->" at its foot */
+        else if (mn.mix) { TB(BTN_GLO); TB(BTN_REC); }   /* the SOUND MIXER: GLO: CLOSE, HOLD REC (EAR PROTECT) */
+        else {
+            TB(BTN_GLO);                           /* GLO: CLOSE at the foot (the radio's name never takes its place here) */
+            if (mn.sure) { TB(BTN_OCT_DOWN); TB(BTN_OCT_UP); }   /* START UNDERSONG OVER: OCT- / OCT+, each drawn as a key */
+            else if (mn.sel == MI_WIPE) TB(BTN_PLAY);   /* HOLD PLAY FOR 3 SECONDS TO WIPE THE WHOLE SAVE */
+        }
+        return;
+    }
+    if (pu.on) return;                             /* (the profile's pages and the upgrades: their own lines; not yet read) */
+    if (sh.on) {
+        if (sh.on == SH_INTRO) {                   /* the controls lesson (ac_tutor.h tutor_draw, tp_foot) */
+            if (tp.phase == TP_END) { TB(BTN_HOME); return; }   /* ALL DONE: PRESS HOME TO RETURN, stacked */
+            TB(BTN_HOME); TB(BTN_PLAY);            /* the foot: PRESS HOME TO RETURN and PLAY: SKIP THIS STEP, in turn every 3 s */
+            switch (TU_STEP[tp.step].act) {
+            case TA_ROLL: TK(ENC_PRESETS); break; /* ROLL / TURN KNOB TO ROLL: the drawn left hand turns PRESETS */
+            case TA_HOP: *keys = 1; break;        /* HOP = BOTTOM KEYS, BIG HOP = TOP KEYS */
+            case TA_JUMP: TK(ENC_PRESETS); *keys = 1; break;   /* HOP WHEN ROLLING OVER WHITE KEYS: roll, then a top key */
+            default: break;                        /* OR SWAP HANDS: only shown */
+            }
+        } else if (sh.on == SH_MACH) {             /* a machine's lesson (ac_mtutor.h): the foot HOME / PLAY / REC in turn */
+            TB(BTN_HOME);
+            if (tp.phase != TP_END) { TB(BTN_PLAY); TB(BTN_REC); }
+        } else if (sh.on == SH_FX) { TB(BTN_HOME); TB(BTN_REC); }   /* sheet_page: PRESS HOME TO RETURN, REC: BACK */
+        return;
+    }
+    if (ks.on) { TB(BTN_PLAY); TB(BTN_HOME); return; }   /* ks_draw: PLAY: YES   HOME: NO */
+    switch (scene) {
+    case SC_INTRO:
+        if (G.phase == IP_TITLE) {                 /* arcave.c: lang_tip_draw(smooth8(LANG_TIP_AT, ...)): CHANGE LANGUAGE, <- OCT- OCT+ -> */
+            if (smooth8(LANG_TIP_AT, LANG_TIP_AT + 700, G.t) > 0) { TB(BTN_OCT_DOWN); TB(BTN_OCT_UP); }
+            break;
+        }
+        if (lang_tip_up() && 256 - iclamp((G.t - 1000) * 256 / 800, 0, 256) > 0) { TB(BTN_OCT_DOWN); TB(BTN_OCT_UP); }   /* (and its fade) */
+        if (G.phase == IP_WIDE && G.t > 1000) TB(BTN_PLAY);   /* intro_draw: PRESS [PLAY] TO / WAKE UP ROCK */
+        if (G.phase == IP_WIDE && story >= 1u && !replay) break;   /* (further on in the story: straight in, nothing asked) */
+        if ((G.phase == IP_PLAY || G.phase == IP_OUT) && !G.race && G.race_show <= 0 && G.camz == 256 && !G.tutored) {
+            /* intro_draw: FOR CONTROLS PRESS THE [HOME] BUTTON, the box by the start, while any of it is on the picture */
+            int32_t z = G.camz, tlx = G.camx >> 8, x0 = tlx - 30, x1 = tlx + (240 << 8) / z + 30;
+            x0 -= (ac_mx << 8) / z; x1 += (ac_mx << 8) / z;
+            if (x0 < CTRL_X + 118 && x1 > CTRL_X - 118) TB(BTN_HOME);
+        }
+        if (G.phase == IP_PLAY && G.cave_a > 0 && G.cave_t > 600) TB(BTN_PLAY);   /* ENTER ARCAVE / PRESS PLAY */
+        break;
+    case SC_CAVE:
+        if (dlg.on) { if (dlg.shown >= dlg.total) TB(BTN_PLAY); break; }   /* dlg_draw: the page all there, "PLAY ->" */
+        if (cv.wl == CVW_LOWER && !cv.wturned && cv.wt * 256 / 300 > 0) TK(ENC_PRESETS);   /* cave_well_help: TURN A KNOB TO GO DOWN
+                                                    (it fades out after a turn: the knob's tip ends at the turn) */
+        if (cv.near && !(!(story >= 4u) && ((cv.near >= 3 && cv.near <= 5) || cv.near == 8 || cv.near == 10))) TB(BTN_PLAY);
+                                                   /* cave_draw: PLAY: TALK, REPAIR, START, GO IN ... (not NO POWER) */
+        break;
+    case SC_LAMP:                                  /* lamp_draw, lamp_hint_draw (ac_juke.h) */
+        if (lp.hint) { TB(BTN_HOME); TB(BTN_REC); break; }   /* HOME: BACK TO THE RINGS, REC: BACK TO THE ARCAVE */
+        if (lp.done) break;
+        if (!lp.skip) { TK(ENC_KNOB1); TK(ENC_KNOB2); TK(ENC_KNOB3); TK(ENC_KNOB4); }   /* the foot: KNOB 1 2 3 4; the little FM-1,
+                                                    TURN 4 KNOBS ON RIGHT */
+        {
+            int skip = lp_stuck >= LP_SKIP_MS, holding = skip && lp.home_on && lp.home_t > 250;
+            if (lp_stuck >= LP_HINT_MS && !lp.skip && (lp_read < (skip ? 2 : 1) || holding)) TB(BTN_HOME);   /* PRESS HOME FOR A HINT, HOLD HOME ... */
+        }
+        break;
+    case SC_DISH:                                  /* dish_draw, jk_help (ac_juke.h) */
+        if (ds.intro) break;
+        if (ds.stage == DS_STIR) { if (ds.bpm <= 20 && ds.demo_t > 0) *keys = 1; break; }   /* BRUSH YOUR HAND ALONG THE KEYS */
+        if (ds.stage == DS_WAIT || ds.stage == DS_REVIEW) {
+            int32_t pair = ds.stage_t / JK_PAIR_MS % 3;   /* the helper lines, a pair at a time, every 7 s */
+            if (ds.stage == DS_WAIT) {
+                if (ds.few) *keys = 1; else TB(BTN_REC);   /* PRESS REC, THEN PLAY THE KEYS (PLAY AT LEAST 3 NOTES) */
+                if (dish_can_dub()) TB(BTN_EDIT);   /* EDIT: ADD A PART */
+            } else { TB(BTN_PLAY); TB(BTN_REC); }   /* PLAY: KEEP    REC: AGAIN */
+            if (pair == 0) { TK(ENC_PRESETS); TK(ENC_ALGORITHM); }   /* PRESETS KNOB: SOUND VOLUME / ALGORITHM KNOB: CHOOSE SOUND */
+            else if (pair == 1) { TK(ENC_SELECT); TK(ENC_KNOB1); TK(ENC_KNOB2); TK(ENC_KNOB3); TK(ENC_KNOB4); }   /* SELECT KNOB / KNOBS 1-4 */
+            else { TB(BTN_OCT_DOWN); TB(BTN_OCT_UP); }   /* TAP OCT - / OCT + ..., LONGPRESS OCT - / OCT + ... */
+        }
+        break;
+    case SC_MACH:                                  /* mach_draw (ac_mach.h) */
+        if (mc.state == MS_PLAY) { if (mc.ask) { TB(BTN_REC); TB(BTN_PLAY); } break; }   /* rec_box_draw(1): REC AGAIN ..., PLAY: KEEP PLAYING */
+        if (mc.which == MACH_MM && mb.help) break;
+        if (tix.on) break;                         /* (the tickets coming out, over the card) */
+        TB(BTN_PLAY); TB(BTN_REC);                 /* PLAY: START (AGAIN); REC: BACK TO THE ARCAVE */
+        if (mc.which == 0 && mc.state == MS_TITLE && mus_track % JUKE_N == 0u && !take_n) *b &= ~(1u << BTN_PLAY);   /* (RECORD A SONG FIRST) */
+        if (!mc.hb || (mc.hb_al > 0 && mc.state == MS_TITLE)) TB(BTN_HOME);   /* HOME: FOR CONTROLS, or the HOME box on a first visit */
+        if (mc.which == 0 && mc.state == MS_TITLE) { TK(ENC_ALGORITHM); TK(ENC_KNOB1); }   /* gh_card: ALGO KNOB: CHOOSE SONG, KNOB 1: DIFFICULTY */
+        else if (mc.which != 0 && mc.state == MS_TITLE && mach_modes() && !mc.hb) TK(ENC_KNOB1);   /* mach_modes_draw(big): KNOB 1: DIFFICULTY */
+        break;
+    case SC_ROOM:                                  /* room_draw (ac_hall.h) */
+        if (rt.on) break;
+        if (rhome.down && rhome.t > 150) TB(BTN_HOME);   /* HOME: HOW IT WORKS, a bar filling */
+        if (rm.focus == RI_WALK && !fw.on && !rsm.on && rh.near && !rh.zoom) {   /* the floor's box by a station: PLAY: PLAY IT,
+                                                    HOLD HOME: HOW TO PLAY; by the door, PLAY: BACK TO THE CAVE */
+            TB(BTN_PLAY);
+            if (rh.near != 6 && RH_WHO[rh.near - 1] != RI_MIX) TB(BTN_HOME);
+        }
+        break;
+    }
+}
+#undef TB
+#undef TK
 static uint32_t hud_g;
 static void hud_txt(int i, const char *s)
 {
@@ -586,6 +698,12 @@ static void hud_fill(void)
     bt &= 0x3FFFu;
     b[HUD_BTN_LO] = (uint8_t)bt; b[HUD_BTN_HI] = (uint8_t)(bt >> 8); b[HUD_DRAWN] = (uint8_t)dr;
     b[HUD_HELD_LO] = (uint8_t)fm1_in.buttons; b[HUD_HELD_HI] = (uint8_t)(fm1_in.buttons >> 8 & 0x3Fu);
+    {
+        uint32_t tb, tk;
+        int tkeys;
+        hud_tips(&tb, &tk, &tkeys);
+        b[HUD_TIPB_LO] = (uint8_t)tb; b[HUD_TIPB_HI] = (uint8_t)((tb >> 8 & 0x3Fu) | (tkeys ? 0x80u : 0u)); b[HUD_TIPK] = (uint8_t)(tk & 0x7Fu);
+    }
     for (i = 0; i < RI_N; i++) hud_txt((int)i, RD[i] ? RD[i]->name : "");
     if (inst >= 0 && RD[inst]) {
         for (i = 0; i < 4u; i++) { hud_txt(4 + (int)i, RD[inst]->kn[i]); hud_txt(8 + (int)i, RD[inst]->sqn[i]); }

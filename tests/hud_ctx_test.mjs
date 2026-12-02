@@ -5,15 +5,21 @@
 // octave, FX held and latched; and that the block's generation stays put while nothing changes.
 //   node tests/hud_ctx_test.mjs            (after web/emu/build.sh)
 //   TABLE=1 node tests/hud_ctx_test.mjs    also prints each screen's context, as the report's table has it
+//   TIMELINE=1 node tests/hud_ctx_test.mjs also prints the opening second by second: what the picture asks for, what
+//                                         describe() says
+// Round 2 (H8): the tips (buttons[id].tip, knobs[id].tip, keysTip) and the layouts. A tip's flag is checked against the
+// picture itself, never against the flag's own condition: a second copy of the game run in lockstep in another language
+// draws every word of the picture differently, so the rows where the two pictures differ are where words are; and the
+// picture's own touchable places (a box that is HOME has a HOME place exactly while it is drawn).
 import { readFileSync } from "node:fs";
-import { describe, BTN_NAMES, ENC_NAMES, HUD } from "../web/emu/hud_ctx.js";
+import { describe, BTN_NAMES, ENC_NAMES, HUD, LAYOUTS } from "../web/emu/hud_ctx.js";
 const fail = (m) => { console.error("FAIL", m); process.exit(1); };
 const ok = (m) => console.log("ok  ", m);
 const WASM = readFileSync("build/emu/fm-arcave.wasm");
 const BTN = { OCT_DOWN: 0, OCT_UP: 1, FX: 2, SEL: 3, ENV: 4, LFO: 5, EDIT: 6, GLO: 7, HOME: 8, SAVE: 9, ARP: 10, SEQ: 11, PLAY: 12, REC: 13 };
 const ENC = { SELECT: 0, ALGORITHM: 1, K1: 2, K2: 3, K3: 4, K4: 5, PRESETS: 6 };
 
-async function game(story4) {
+async function game(story4, lang = 0) {
   const { instance } = await WebAssembly.instantiate(WASM, {});
   const ex = instance.exports;
   if (ex._initialize) ex._initialize();
@@ -22,6 +28,7 @@ async function game(story4) {
     new Uint8Array(ex.memory.buffer, ex.web_store(), s.length).set(s); ex.web_store_set(s.length);
   }
   ex.web_boot();
+  if (lang) ex.web_lang_step(lang);   // (the picture's words in another language, nothing else changed)
   const g = {
     ex, btn: 0,
     run(ms) { for (let i = 0; i < ms; i++) ex.web_render(44); return g; },
@@ -39,17 +46,24 @@ async function game(story4) {
     // what the worklet sends: the block when web_hud_gen changed, read as describe() reads it
     raw() { ex.web_hud_gen(); return new Uint8Array(ex.memory.buffer, ex.web_hud(), ex.web_hud_len()).slice(); },
     ctx() { return describe(g.raw()); },
+    // the picture's touchable places: [kind, argument] of each
+    places() { const p = new Int16Array(ex.memory.buffer, ex.web_touch_places(), 481), out = []; for (let i = 0; i < p[0]; i++) out.push([p[5 + i * 5], ex.web_touch_arg(i)]); return out; },
+    btnPlace(b) { return g.places().some(([k, a]) => k === 1 && (a & 15) === b); },
+    screen() { const w = ex.web_screen_w(); return { w, px: new Uint16Array(ex.memory.buffer, ex.web_screen(), w * 240).slice() }; },
   };
   return g;
 }
-const table = [];
+const table = [], layouts = new Set();
+const tipsOf = (c) => [...Object.entries(c.buttons).filter(([, v]) => v.tip).map(([id]) => BTN_NAMES[id]),
+  ...Object.entries(c.knobs).filter(([, v]) => v.tip).map(([id]) => ENC_NAMES[id]), ...(c.keysTip ? ["KEYS"] : [])];
 function show(name, c) {
   if (!process.env.TABLE) return;
   const bs = Object.entries(c.buttons).sort((a, b) => b[1].prio - a[1].prio || a[0] - b[0])
     .map(([id, v]) => `${BTN_NAMES[id]} ${v.does}${v.hold ? " (held: " + v.hold + ")" : ""}${v.prio === 2 ? " *" : ""}${v.drawn ? " [drawn]" : ""}`);
   const ks = Object.entries(c.knobs).sort((a, b) => b[1].prio - a[1].prio || a[0] - b[0])
     .map(([id, v]) => `${ENC_NAMES[id]} ${v.does}${v.prio === 2 ? " *" : ""}`);
-  table.push(`| ${name} | \`${c.id}\` | ${c.scene}${c.modal ? ", modal" : ""} | ${bs.join("; ") || "-"} | ${ks.join("; ") || "-"} | ${["no", "play", "type"][c.keys]}${c.keysDrawn ? ", drawn" : ""}${c.keysBy ? " (" + c.keysBy + ")" : ""} | ${c.oct === null ? "-" : c.oct} |`);
+  const lay = (sd) => [...sd.knobs.map((id) => ENC_NAMES[id]), sd.under, ...sd.buttons.map((id) => BTN_NAMES[id])].join(" ");
+  table.push(`| ${name} | \`${c.id}\` | ${c.scene}${c.modal ? ", modal" : ""} | ${bs.join("; ") || "-"} | ${ks.join("; ") || "-"} | ${["no", "play", "type"][c.keys]}${c.keysDrawn ? ", drawn" : ""}${c.keysBy ? " (" + c.keysBy + ")" : ""} | ${c.oct === null ? "-" : c.oct} | ${tipsOf(c).join(" ") || "-"} | ${c.layout.name}: ${lay(c.layout.left)} / ${lay(c.layout.right)} |`);
 }
 const want = (cond, m) => { if (!cond) fail(m); };
 const has = (c, id, does) => c.buttons[id] && (does === undefined || c.buttons[id].does === does);
@@ -63,6 +77,20 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
     want(v.does || v.hold, `${name}: ${BTN_NAMES[id]} does nothing`);
   }
   for (const [id, v] of Object.entries(c.knobs)) want(id >= 0 && id < 7 && v.does && v.does.length <= 14 && v.does === v.does.toUpperCase(), `${name}: knob ${id} says "${v.does}"`);
+  // round 2: every screen has a layout from the table; what it places does something here; every tipped control has a
+  // home in it; a tipped control is offered; each control has one home
+  const L = c.layout;
+  want(L && LAYOUTS[L.name] && L.left && L.right, `${name}: no layout`);
+  const seen = new Set();
+  for (const sd of [L.left, L.right]) {
+    want(["buttons", "keys", "none"].includes(sd.under), `${name}: layout ${L.name} under "${sd.under}"`);
+    for (const id of sd.knobs) { want(c.knobs[id], `${name}: layout ${L.name} places ${ENC_NAMES[id]}, which does nothing here`); want(!seen.has("k" + id), `${name}: ${ENC_NAMES[id]} has two homes`); seen.add("k" + id); }
+    for (const id of sd.buttons) { want(c.buttons[id], `${name}: layout ${L.name} places ${BTN_NAMES[id]}, which does nothing here`); want(!seen.has("b" + id), `${name}: ${BTN_NAMES[id]} has two homes`); seen.add("b" + id); }
+    if (sd.under === "keys") want(c.keys, `${name}: layout ${L.name} brings keys that do nothing here`);
+  }
+  for (const [id, v] of Object.entries(c.buttons)) if (v.tip) want(seen.has("b" + id) && v.prio === 2, `${name}: ${BTN_NAMES[id]} tipped, not placed or not offered`);
+  for (const [id, v] of Object.entries(c.knobs)) if (v.tip) want(seen.has("k" + id) && v.prio === 2, `${name}: ${ENC_NAMES[id]} tipped, not placed or not offered`);
+  layouts.add(L.name);
   show(name, c);
   return c;
 };
@@ -72,7 +100,7 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   const g = await game(false);
   g.run(600);
   let c = check(g.ctx(), "the title");
-  want(c.scene === "title" && has(c, BTN.PLAY, "SKIP") && offered(c, BTN.PLAY) && c.keys === 0, "the title: PLAY skips, no keys");
+  want(c.scene === "title" && has(c, BTN.PLAY, "SKIP") && !offered(c, BTN.PLAY) && c.keys === 0, "the title: PLAY skips (not offered: no tip asks for it), no keys");
   want(has(c, BTN.OCT_DOWN, "LANGUAGE") && has(c, BTN.OCT_UP, "LANGUAGE"), "the title: OCT is the language");
   want(c.buttons[BTN.PLAY].drawn, "the title: PLAY is drawn (the whole title is its tap)");
   ok("the title: PLAY skips (drawn), OCT- OCT+ the language, no keys");
@@ -83,12 +111,12 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   c = check(g.ctx(), "the course");
   want(c.scene === "course" && c.id === "course:play", "the course: " + c.id);
   want(c.keys === 1 && !c.keysDrawn && c.keysBy === "air", "the course: the keys play, none drawn, the air is them");
-  want(kn(c, ENC.K1, "ROLL") && has(c, BTN.HOME, "LESSON") && has(c, BTN.GLO, "SETTINGS") && offered(c, BTN.GLO) && !c.buttons[BTN.GLO].drawn, "the course: ROLL, HOME the lesson, GLO offered and not drawn");
+  want(kn(c, ENC.PRESETS, "ROLL") && has(c, BTN.HOME, "LESSON") && has(c, BTN.GLO, "SETTINGS") && !offered(c, BTN.GLO) && !c.buttons[BTN.GLO].drawn, "the course: ROLL (PRESETS), HOME the lesson, GLO there but not offered (the opening offers only what its tips ask)");
   want(c.oct === 0 && has(c, BTN.OCT_UP, "OCTAVE UP"), "the course: the octave 0");
   g.press(BTN.OCT_UP); c = check(g.ctx(), "the course, OCT+");
   want(c.oct === 1, "OCT+: the octave 1, is " + c.oct);
   g.press(BTN.OCT_DOWN);
-  ok("the course: keys play (the air), KNOB 1 rolls, HOME the lesson, GLO offered and not drawn, OCT+ makes the octave 1");
+  ok("the course: keys play (the air), PRESETS rolls, HOME the lesson, GLO in the rail (not offered), OCT+ makes the octave 1");
   // FX: held 600 ms (frames of it) latches; while held the knobs are the effect's
   g.hold(BTN.FX).run(300);
   c = check(g.ctx(), "the course, FX held");
@@ -133,15 +161,15 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   let c = check(g.ctx(), "the cave");
   want(c.scene === "cave" && has(c, BTN.GLO, "SETTINGS") && offered(c, BTN.GLO) && !c.buttons[BTN.GLO].drawn, "the cave: GLO offered, not drawn");
   want(c.buttons[BTN.GLO].hold === "MUSIC ROOM", "the cave: GLO held is the teleport");
-  want(kn(c, ENC.ALGORITHM, "JUKEBOX SONG") && kn(c, ENC.K1, "ROLL") && has(c, BTN.EDIT, "UPGRADES") && has(c, BTN.FX, "EFFECT") && c.keys === 1, "the cave: ALGORITHM the song, ROLL, EDIT the upgrades, FX");
+  want(kn(c, ENC.ALGORITHM, "JUKEBOX SONG") && kn(c, ENC.PRESETS, "ROLL") && has(c, BTN.EDIT, "UPGRADES") && has(c, BTN.FX, "EFFECT") && c.keys === 1, "the cave: ALGORITHM the song, ROLL, EDIT the upgrades, FX");
   const g0 = g.ex.web_hud_gen(); g.run(2000);
   want(g.ex.web_hud_gen() === g0, "the cave standing still: the generation moved");
   ok("the cave: GLO offered (held: MUSIC ROOM) and not drawn, ALGORITHM the jukebox's song, EDIT the upgrades; the generation still");
   g.ex.web_touch_goto(12); g.run(1500); c = check(g.ctx(), "the cave, at the well");
   want(has(c, BTN.PLAY, "THE WELL") && offered(c, BTN.PLAY), "at the well: PLAY says THE WELL, " + JSON.stringify(c.buttons[BTN.PLAY]));
   g.press(BTN.PLAY); g.run(1500); c = check(g.ctx(), "the well, lowering");
-  want(kn(c, ENC.K1, "LOWER BUCKET") && has(c, BTN.REC, "OUT"), "the well: KNOB 1 lowers the bucket");
-  ok("the cave at the well: PLAY THE WELL; in it KNOB 1 lowers the bucket, REC out");
+  want(kn(c, ENC.PRESETS, "LOWER BUCKET") && has(c, BTN.REC, "OUT"), "the well: a knob (PRESETS) lowers the bucket");
+  ok("the cave at the well: PLAY THE WELL; in it a knob (PRESETS) lowers the bucket, REC out");
   g.press(BTN.EDIT); g.run(300); c = check(g.ctx(), "the upgrades");
   want(c.scene === "profile" && c.id === "profile:shop" && has(c, BTN.PLAY, "BUY OR WEAR") && kn(c, ENC.SELECT, "SHELF"), "EDIT: the upgrades");
   g.press(BTN.EDIT); g.run(300);
@@ -193,7 +221,7 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   const g = await game(true);
   g.run(500); g.ex.web_to_room(); g.run(2500);
   let c = check(g.ctx(), "the music room's floor");
-  want(c.scene === "room" && c.id.startsWith("room:floor") && kn(c, ENC.K1, "ROLL"), "the floor: " + c.id);
+  want(c.scene === "room" && c.id.startsWith("room:floor") && kn(c, ENC.PRESETS, "ROLL"), "the floor: " + c.id);
   want(has(c, BTN.SEL, "THE GEODE") && has(c, BTN.ENV, "THE POOL") && has(c, BTN.FX, "ROOTS") && has(c, BTN.HOME, "ALL FOUR") && c.buttons[BTN.HOME].hold === "HOW IT WORKS", "the floor: the stations' buttons, HOME ALL FOUR");
   want(c.buttons[BTN.GLO].hold === "QUICK MIX" && !kn(c, ENC.ALGORITHM, "JUKEBOX SONG") && !c.fx.can, "the room: GLO held the quick mix, ALGORITHM and FX the room's");
   ok("the room's floor: ROLL, each station's button, HOME ALL FOUR (held HOW IT WORKS), GLO held the quick mix");
@@ -261,6 +289,158 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   ok("straight to: the room's settings, HOW IT WORKS");
 }
 
+// ---- round 2: the opening, picture by picture, from power-on to the cave's mouth. Two copies of the game in lockstep,
+// the second in another language: the rows where their pictures differ are the picture's words. For each tip, the
+// rows where its words are drawn (or the place that is its button) against what describe() says, frame by frame: each
+// rise and fall within two pictures of the other, and nothing offered in between that no tip asks for
+{
+  const A = await game(false), Bg = await game(false, 1);
+  A.ex.web_wide(160); Bg.ex.web_wide(160);
+  const frames = [];                                 // a picture each: t, phase, the context, what the picture shows
+  let t = 0, draws = A.ex.web_screen_draws(), rollX = 0, stuck = 0;
+  const rows = () => {                               // the rows where the two pictures differ
+    const a = A.screen(), b = Bg.screen(), out = [];
+    for (let y = 0; y < 240; y++) for (let x = 0; x < a.w; x++) if (a.px[y * a.w + x] !== b.px[y * a.w + x]) { out.push(y); break; }
+    return out;
+  };
+  const step = (ms, each) => {
+    for (let i = 0; i < ms; i++) {
+      A.ex.web_render(44); Bg.ex.web_render(44); t++;
+      const d = A.ex.web_screen_draws();
+      if (d === draws) continue;
+      draws = d;
+      const c = A.ctx(), ph = A.ex.web_peek(2) >>> 24, r = rows();
+      frames.push({ t, ph, c, r, home: A.btnPlace(BTN.HOME), play: A.btnPlace(BTN.PLAY) });
+      if (each) each();
+    }
+  };
+  const both = (f) => { f(A); f(Bg); };
+  step(7000);                                        // the title, its language tip, into the wide shot
+  step(3000);                                        // PRESS PLAY TO WAKE UP ROCK
+  both((g) => g.hold(BTN.PLAY)); step(100); both((g) => g.let(BTN.PLAY));
+  step(6000);                                        // Rock wakes; the course, the controls box by the start
+  for (let n = 0; n < 2000 && !(frames.length && frames[frames.length - 1].c.buttons[BTN.PLAY]?.tip); n++) {   // rolled to the cave's mouth
+    both((g) => g.ex.web_enc(ENC.PRESETS, 3)); step(40);
+    const x = A.ex.web_peek(2) & 0xFFFFFF;
+    stuck = x <= rollX + 1 ? stuck + 40 : 0; rollX = Math.max(rollX, x);
+    if (stuck > 1500) { both((g) => g.ex.web_keys(1 << 1)); step(60); both((g) => g.ex.web_keys(0)); stuck = 0; }   // (a top key: out of a hollow)
+  }
+  step(1500);
+  // the channels: [name, the flag, what the picture shows]
+  const lo = (f, a, b) => f.r.some((y) => y >= a && y <= b);
+  // at the cave's mouth ENTER ARCAVE comes first (and its place, PLAY, once it is half in); PRESS PLAY under it 0.6 s
+  // later. ENTER's rows: the words in the first picture with that place; PRESS PLAY: words below them, from a little
+  // before (the course's own words, BONUS and the like, are left out: the mouth only)
+  const firstPlay = frames.findIndex((f) => f.ph === 3 && f.play);
+  want(firstPlay > 0, "the opening: never at the cave's mouth");
+  const enterMax = Math.max(-1, ...frames[firstPlay].r.filter((y) => y < 120));
+  const atMouth = (f) => frames.indexOf(f) >= firstPlay - 12;
+  const CH = [
+    ["CHANGE LANGUAGE <- OCT- OCT+ ->", (f) => !!(f.c.buttons[BTN.OCT_DOWN]?.tip && f.c.buttons[BTN.OCT_UP]?.tip), (f) => f.ph <= 1 && lo(f, 195, 239)],
+    ["PRESS PLAY TO WAKE UP ROCK", (f) => f.ph === 1 && !!f.c.buttons[BTN.PLAY]?.tip, (f) => f.ph === 1 && lo(f, 0, 100)],
+    ["FOR CONTROLS PRESS THE HOME BUTTON", (f) => f.ph === 3 && !!f.c.buttons[BTN.HOME]?.tip, (f) => f.ph === 3 && f.home],
+    ["ENTER ARCAVE / PRESS PLAY", (f) => f.ph === 3 && !!f.c.buttons[BTN.PLAY]?.tip, (f) => f.ph === 3 && atMouth(f) && f.r.some((y) => y > enterMax + 1 && y < 120)],
+  ];
+  const edges = (fn) => { const e = []; let v = false; frames.forEach((f, i) => { const n = fn(f); if (n !== v) { e.push([i, n]); v = n; } }); return e; };
+  for (const [name, flag, pic] of CH) {
+    const ef = edges(flag), ep = edges(pic);
+    want(ep.length > 0, `the opening: "${name}" never drawn`);
+    want(ef.length === ep.length, `the opening: "${name}": the picture ${JSON.stringify(ep.map(([i, v]) => [frames[i].t, v]))}, the flag ${JSON.stringify(ef.map(([i, v]) => [frames[i].t, v]))}`);
+    for (let k = 0; k < ef.length; k++) want(ef[k][1] === ep[k][1] && Math.abs(ef[k][0] - ep[k][0]) <= 2,
+      `the opening: "${name}" ${ep[k][1] ? "came" : "went"} at ${frames[ep[k][0]].t} ms, the flag at ${frames[ef[k][0]].t} ms`);
+  }
+  // nothing offered that no tip asks for (a button or a knob with prio 2 and no tip), in any picture of the opening
+  for (const f of frames) {
+    if (f.ph > 3 || f.c === null) continue;
+    for (const [id, v] of Object.entries(f.c.buttons)) want(v.prio < 2 || v.tip, `the opening at ${f.t} ms (${f.c.id}): ${BTN_NAMES[id]} offered, no tip asks for it`);
+    for (const [id, v] of Object.entries(f.c.knobs)) want(v.prio < 2 || v.tip, `the opening at ${f.t} ms (${f.c.id}): ${ENC_NAMES[id]} offered, no tip asks for it`);
+    check(f.c, "the opening at " + f.t);
+  }
+  // the OCT pair only while the language tip is drawn; the layout's homes never move while a tip shows
+  const octOn = frames.filter((f) => f.c.buttons[BTN.OCT_DOWN]?.tip);
+  want(octOn.every((f) => f.c.layout.left.buttons.includes(BTN.OCT_DOWN) && f.c.layout.right.buttons.includes(BTN.OCT_UP)), "the language tip: OCT- at the left, OCT+ at the right");
+  const playOn = frames.filter((f) => f.ph === 1 && f.c.buttons[BTN.PLAY]?.tip);
+  want(playOn.every((f) => f.c.layout.right.buttons.includes(BTN.PLAY)), "PRESS PLAY: PLAY at the right");
+  ok(`the opening (${frames.length} pictures, ${(t / 1000).toFixed(1)} s): each tip's flag rises and falls with its words on the picture, within two pictures: ` + CH.map(([n]) => n).join("; ") + "; nothing else offered");
+  if (process.env.TIMELINE) {                        // second by second: what the picture asks for; what describe() says
+    console.log("\n| s | phase | the picture asks for | describe(): tips | offered | layout |\n|---|---|---|---|---|---|");
+    let lastS = -1, lastLine = "";
+    for (const f of frames) {
+      const sec = Math.floor(f.t / 1000), asks = CH.filter(([, , pic]) => pic(f)).map(([n]) => n).join(", ") || "-";
+      const off = [...Object.entries(f.c.buttons).filter(([, v]) => v.prio === 2).map(([id]) => BTN_NAMES[id]), ...Object.entries(f.c.knobs).filter(([, v]) => v.prio === 2).map(([id]) => ENC_NAMES[id])].join(" ") || "-";
+      const line = `${["TITLE", "WIDE", "WAKE", "PLAY", "OUT"][f.ph]} | ${asks} | ${tipsOf(f.c).join(" ") || "-"} | ${off} | ${f.c.layout.name}`;
+      if (line !== lastLine || (sec !== lastS && sec % 5 === 0)) console.log(`| ${(f.t / 1000).toFixed(2)} | ${line} |`);   // (every change; every 5 s)
+      lastS = sec; lastLine = line;
+    }
+  }
+  // the controls lesson: HOME at the box opens it; each step's tips, read against the lesson's own state (its step)
+  const g = await game(false);
+  g.run(600); g.press(BTN.PLAY); g.run(1500); g.press(BTN.PLAY); g.run(4200);   // (a new game: the course, Rock by the box)
+  want(g.btnPlace(BTN.HOME) && g.ctx().buttons[BTN.HOME].tip, "the course's start: the controls box (HOME's place) and HOME tipped");
+  g.press(BTN.HOME); g.run(300);
+  const ACT = ["ROLL", "HOP", "HOP", "JUMP", "SWAP"];
+  for (let k = 0; k < 5; k++) {
+    const st = g.ex.web_peek(14), c = check(g.ctx(), "the lesson, step " + (st & 15));
+    want((st & 15) === k && c.id === "lesson:course", `the lesson: step ${st & 15}, not ${k}`);
+    const a = ACT[k], knob = !!c.knobs[ENC.PRESETS]?.tip, keys = c.keysTip;
+    want(knob === (a === "ROLL" || a === "JUMP") && keys === (a === "HOP" || a === "JUMP"), `the lesson's ${a} step: knob tip ${knob}, keys tip ${keys}`);
+    want(c.buttons[BTN.HOME].tip && c.buttons[BTN.PLAY].tip, `the lesson's ${a} step: HOME and PLAY (its foot) not tipped`);
+    want(c.layout.name === "roll-keys" && c.layout.left.knobs[0] === ENC.PRESETS && c.layout.right.under === "keys", `the lesson: the knob left, the keys right (${JSON.stringify(c.layout)})`);
+    g.press(BTN.PLAY); g.run(200);                    // (PLAY: the next step)
+  }
+  let c = check(g.ctx(), "the lesson, all done");
+  want(c.buttons[BTN.HOME].tip && !c.buttons[BTN.PLAY].tip && !c.keysTip && !c.knobs[ENC.PRESETS]?.tip, "the lesson's end: only HOME (PRESS HOME TO RETURN)");
+  g.press(BTN.HOME); g.run(400); c = g.ctx();
+  g.run(300); c = g.ctx();
+  want(c.scene === "course" && g.btnPlace(BTN.HOME) && !c.buttons[BTN.HOME].tip, `back from the lesson: the sign ROLL TO ARCAVE by the start is HOME's place, and names no button: no tip (${c.id})`);
+  ok("the controls lesson: ROLL the knob (PRESETS, at the left), HOP and BIG HOP the keys (at the right), the jump both, SWAP neither; HOME and PLAY its foot; at the end HOME alone");
+}
+
+// ---- round 2: the tips elsewhere, each against the picture's own place for it
+{
+  const g = await game(true);
+  g.run(500); g.ex.web_to_cave(); g.run(1500);
+  let c = check(g.ctx(), "the cave, nothing near");
+  want(!c.buttons[BTN.PLAY]?.tip && !g.btnPlace(BTN.PLAY), "the cave with nothing near: no PLAY prompt, no PLAY tip");
+  g.ex.web_touch_goto(12); g.run(1500); c = check(g.ctx(), "the cave, at the well");
+  want(c.buttons[BTN.PLAY].tip && g.btnPlace(BTN.PLAY), "at the well: PLAY: START drawn (its place) and tipped");
+  for (let n = 0; n < 60 && g.btnPlace(BTN.PLAY); n++) { g.ex.web_enc(ENC.PRESETS, -3); g.run(40); }
+  c = g.ctx();
+  want(!g.btnPlace(BTN.PLAY) && !c.buttons[BTN.PLAY]?.tip, "rolled away from the well: the prompt and its tip gone together");
+  for (let n = 0; n < 80 && !g.btnPlace(BTN.PLAY); n++) { g.ex.web_enc(ENC.PRESETS, 3); g.run(40); }
+  g.run(300); g.press(BTN.PLAY); g.run(1500); c = check(g.ctx(), "the well, lowering");
+  want(c.knobs[ENC.PRESETS].tip, "the well: TURN A KNOB TO GO DOWN: the knob tipped");
+  g.turn(ENC.PRESETS, 2); g.run(200); c = g.ctx();
+  want(!c.knobs[ENC.PRESETS].tip, "the well: a knob turned, the tip done");
+  g.press(BTN.REC); g.run(500);
+  ok("the cave: PLAY's prompt tipped exactly while it is drawn (near the well, and rolled away); the well's TURN A KNOB until a knob turns");
+  g.ex.web_touch_goto(1); g.run(800); c = check(g.ctx(), "the lamp, tips");
+  want([ENC.K1, ENC.K2, ENC.K3, ENC.K4].every((k) => c.knobs[k].tip) && c.layout.name === "rings" && c.layout.right.knobs.length === 4, "the lamp: KNOB 1 2 3 4 tipped, at the right (TURN 4 KNOBS ON RIGHT)");
+  g.ex.web_touch_goto(11); g.run(500); c = check(g.ctx(), "the lamp's hint, tips");
+  want(c.buttons[BTN.HOME].tip && c.buttons[BTN.REC].tip && g.btnPlace(BTN.HOME) && g.btnPlace(BTN.REC) && !c.knobs[ENC.K1]?.tip, "the lamp's hint page: HOME and REC (its two lines), no knobs");
+  ok("the lamp: the four knobs at the right; its hint page HOME and REC");
+  g.ex.web_to_ledge(0); g.run(2500); c = check(g.ctx(), "CRYSTAL ROAD's card, tips");
+  for (const b of [BTN.REC, BTN.HOME]) want(c.buttons[b].tip === g.btnPlace(b), `CRYSTAL ROAD's card: ${BTN_NAMES[b]} tip ${c.buttons[b].tip}, its line ${g.btnPlace(b)}`);
+  want(c.buttons[BTN.PLAY].tip === g.btnPlace(BTN.PLAY), "CRYSTAL ROAD's card: PLAY's tip as its line");
+  want(c.knobs[ENC.ALGORITHM].tip && c.knobs[ENC.K1].tip && c.layout.name === "card", "CRYSTAL ROAD's card: ALGO KNOB: CHOOSE SONG, KNOB 1: DIFFICULTY");
+  g.press(BTN.PLAY); g.run(1500); g.press(BTN.REC); c = check(g.ctx(), "REC's box, tips");
+  want(c.buttons[BTN.REC].tip && c.buttons[BTN.PLAY].tip && g.btnPlace(BTN.REC) && g.btnPlace(BTN.PLAY), "REC's box: REC and PLAY, as its places");
+  g.press(BTN.REC); g.run(800);
+  ok("a machine's card: PLAY, HOME, REC as their lines; ALGORITHM and KNOB 1 as its words; REC's box REC and PLAY");
+  g.ex.web_to_cave(); g.run(500); g.ex.web_touch_goto(2); g.run(1500);
+  const stage = () => g.ex.web_peek(16) & 15;
+  for (let i = 0; i < 60 && stage() < 2; i++) { g.slide(2, 10, 120, 230, 120, 330); g.run(40); }
+  for (let i = 0; i < 40 && stage() < 2; i++) g.run(500);
+  c = check(g.ctx(), "the dish, waiting, tips");
+  want(c.buttons[BTN.REC].tip && g.btnPlace(BTN.REC), "the dish: PRESS REC, THEN PLAY THE KEYS: REC tipped, its line");
+  const pairs = new Set();
+  for (let i = 0; i < 23; i++) { const cc = g.ctx(); pairs.add(cc.knobs[ENC.PRESETS]?.tip ? "presets" : cc.knobs[ENC.K1]?.tip ? "knobs" : cc.buttons[BTN.OCT_UP]?.tip ? "oct" : "none"); g.run(1000); }
+  want(pairs.has("presets") && pairs.has("knobs") && pairs.has("oct") && !pairs.has("none"), "the dish's helper pairs: each pair tipped in turn, " + [...pairs]);
+  ok("the dish: REC as its line; the helper lines' pairs in turn (PRESETS + ALGORITHM, SELECT + KNOB 1-4, OCT- OCT+)");
+  want(layouts.size >= 10, "layouts seen: " + [...layouts]);
+  ok("layouts used on the screens walked: " + [...layouts].sort().join(", "));
+}
+
 // ---- the worklet (web/emu/worklet.js, run here with a stand-in for the browser's audio): frame.hud in the first frame,
 // then only when the block changed
 {
@@ -284,7 +464,7 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
 }
 
 if (process.env.TABLE) {
-  console.log("\n| screen | id | scene | buttons (* offered) | knobs (* offered) | keys | octave |\n|---|---|---|---|---|---|---|");
+  console.log("\n| screen | id | scene | buttons (* offered) | knobs (* offered) | keys | octave | tips | layout (left / right) |\n|---|---|---|---|---|---|---|---|---|");
   for (const l of table) console.log(l);
 }
 console.log("hud_ctx_test: all passed");
