@@ -199,6 +199,13 @@ await load();
   if (!(await seen('.hud-chip.called[data-b="8"]'))) fail("HOME tipped too: its chip did not come");
   if (Math.abs(p0[0] - p1[0]) > 0.5 || Math.abs(p0[1] - p1[1]) > 0.5) fail("HOME's tip came: PLAY moved from " + p0 + " to " + p1);
   await shot("844-lesson-two-tips");
+  // the tabs are never under a called control (a tap on a tab must open its side)
+  await wait(250);
+  const under = await js(`[...document.querySelectorAll(".hud-tab")].filter((t) => { const a = t.getBoundingClientRect(); return [...document.querySelectorAll(".hud-chip.called, .hud-knob.called, .hud-oct.called")].some((c) => { const b = c.getBoundingClientRect(); return b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top; }); }).length`);
+  if (under) fail("a tab lies under a called control");
+  await tap(".hud-tab.r");
+  if (!(await has(".hud-rail.r", "open"))) fail("two tips on the right: a tap on the right tab did not open the side");
+  await js(`${H}.rail("right", false), 1`); await wait(260);
   // no longer asked: gone
   await setCtx(LESSON("home")); await wait(350);
   if (await seen('.hud-chip.called[data-b="12"]')) fail("PLAY no longer asked: its chip stays");
@@ -325,11 +332,16 @@ await view(844, 390);
   const r1 = await js(`(() => { const e = document.elementFromPoint(${c[0]}, ${c[1]}); return e && e.closest(".hud-chip") ? e.closest(".hud-chip").dataset.b : null; })()`);
   if (r1 !== "2") fail("the layout switched under a held FX: the finger is no longer on FX's chip (" + r1 + ")");
   if (!((await btns()) >> 2 & 1)) fail("the layout switched under a held FX: FX let go");
+  // (the new layout comes at once round the held chip - GLO held brings the quick mix, which lasts only while held)
+  if ((await js(`${H}.layout().name`)) !== "machine-seven") fail("the new layout did not come while FX was held");
+  const over = await js(`(() => { const f = document.querySelector(".hud-chip.frozen").getBoundingClientRect(); return [...document.querySelectorAll(".hud-rail.open .hud-knob, .hud-rail.open .hud-chip:not(.frozen)")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top; }).length; })()`);
+  if (over) fail("the new layout put " + over + " controls under the held chip");
+  await shot("844-switch-under-held");
   await touch("touchEnd", []); await wait(300);
   if ((await btns()) >> 2 & 1) fail("the finger lifted after the switch: FX stuck down");
-  if ((await js(`${H}.layout().name`)) !== "machine-seven") fail("after the finger lifted the new layout did not come");
+  if (await js(`!!document.querySelector(".hud-chip.frozen")`)) fail("after the finger lifted the held chip stays frozen");
   await js(`${H}.rail("left", false), ${H}.rail("right", false), 1`);
-  ok("a layout switch under a held button waits for the finger: the chip stays under it, held, and lets go with it; then the new layout comes");
+  ok("a layout switch under a held button: the new layout comes at once, built round the held chip, which stays under the finger, held, and lets go with it");
 }
 
 // ---- OPACITY: 75 % by default; the slider from 10 % to 100 %; kept; the sheet not dimmed

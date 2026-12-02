@@ -312,7 +312,7 @@ export function mountHud(host, api) {
     fingers = Math.max(0, fingers + d);
     if (fingers) return;
     for (const s of SIDES) if (open[s]) armClose(s);
-    if (pending) { pending = false; render(); }   // (what changed while a finger was on a control)
+    if (pending) { pending = false; render(true); }   // (what changed while a finger was on a control; what was frozen under it goes home)
     paint();
   }
   function armClose(s) { clearTimeout(closeT[s]); if (upright) return; closeT[s] = setTimeout(() => { if (!fingers && !sheetOpen) setRail(s, false); else armClose(s); }, CLOSE_MS); }
@@ -357,7 +357,7 @@ export function mountHud(host, api) {
 
   // ---- what the sides hold: built from the layout (render), then shown or not (paint)
   const view = { more: false, all: false };      // MORE on the buttons' side, ALL KNOBS on the other
-  let pending = false, sig = "", sigT = "", railOrder = null;
+  let pending = false, sig = "", sigT = "", railOrder = null, frozenNow = false;
   const ctxOr = () => state.ctx || describeFallback();
   const doesOf = (id) => (state.ctx?.buttons?.[id]?.does) || "";
   const unit = () => (prefs.size === "s" ? 44 : prefs.size === "l" ? 56 : 48);
@@ -382,10 +382,13 @@ export function mountHud(host, api) {
     const extraK = [...w.keys()].filter((k) => k[0] === "e" && !namedK.has(+k.slice(1))).map((k) => +k.slice(1));
     const octOn = octHere() || w.has("oct");
     const here = hereButtons(c).filter((id) => !named.has(id) && !extraB.includes(id));
+    // (a control a finger holds while the arrangement changes is frozen where it is: the side it is on ends above it)
+    const held = fingers ? [...rails.querySelectorAll(".hud-list .hud-c.down, .hud-head .hud-c.down")] : [];
+    const makePlan = (fres) => {
     const plan = {};
     let spill = [];                              // (called buttons the buttons' side has no room for: on the other side's column)
     for (const s of [S.b, S.k]) {
-      const isB = s === S.b, isK = s === S.k, H = Math.max(120, rail[s].getBoundingClientRect().height || innerHeight - 16);
+      const isB = s === S.b, isK = s === S.k, H = Math.max(120, (rail[s].getBoundingClientRect().height || innerHeight - 16) - fres[s]);
       const inner = H - 2 - 16 - (isB ? 66 : 0);
       if (isK && view.all) { plan[s] = { view: "all", knobs: allSeven(S[s].knobs.concat(S[S.b].knobs)), geo: knobGeom(7, inner - 50) }; continue; }
       if (isB && view.more) { plan[s] = { view: "more" }; continue; }
@@ -415,16 +418,36 @@ export function mountHud(host, api) {
     const fxHome = S.l.buttons.includes(2) || plan.l.btns?.includes(2) ? "l" : plan.r.btns?.includes(2) ? "r" : S.b;
     const dSide = fxHome === "l" ? "r" : "l";
     // (two signatures: what stands where, and what the controls say. Names alone - a held button's knob page, the
-    // octave - change in place at once, even under a finger; a new arrangement waits for the fingers to lift)
+    // octave - change in place at once, even under a finger)
     const sg = JSON.stringify([plan, S.l.under, S.r.under, S.b, dSide, upright, !!octOn, u, innerWidth, innerHeight]);
+    return { plan, dSide, sg };
+    };
+    let { plan, dSide, sg } = makePlan({ l: 0, r: 0 });
     const st = JSON.stringify([octOn && [ctxOr().oct, doesOf(0), doesOf(1)], [...namedK, ...extraK].map((id) => c.knobs?.[id]?.does || ""), Object.keys(c.buttons || {}).map(doesOf)]);
     if (sg === sig && !force) { if (st !== sigT) { sigT = st; relabel(); } return false; }
-    if (fingers) { pending = true; if (st !== sigT) { sigT = st; relabel(); } return false; }
-    sig = sg; sigT = st; deckSide = dSide;
+    sig = sg; sigT = st;
+    for (const el of rails.querySelectorAll(".frozen")) if (!el.classList.contains("down")) el.remove();   // (its finger has lifted)
+    // a new arrangement under a finger (GLO held brings the quick mix and its own layout): what the finger holds stays
+    // exactly where it is - never moved in the page, so it keeps its finger and lets go with it - and the new layout is
+    // built round it, its side ending above it; when the finger lifts, all is built again whole
+    const fres = { l: 0, r: 0 };
+    for (const el of held) {
+      const sd = sideOf(el), rr = rail[sd].getBoundingClientRect(), r = el.getBoundingClientRect();
+      if (!upright) fres[sd] = Math.max(fres[sd], rr.bottom - r.top + 6 - 8);
+      if (!el.classList.contains("frozen")) {
+        el.classList.add("frozen");
+        Object.assign(el.style, { position: "absolute", left: r.left - rr.left - rail[sd].clientLeft + "px", top: r.top - rr.top - rail[sd].clientTop + "px", width: r.width + "px", height: r.height + "px", margin: "0", zIndex: "2" });
+      }
+    }
+    if (held.length) { ({ plan, dSide } = makePlan(fres)); pending = true; }
+    frozenNow = held.length > 0;
+    deckSide = dSide;
     homes.clear();
+    const prune = (n) => { for (const ch of [...n.children]) { if (ch.classList.contains("frozen")) continue; if (ch.querySelector(".frozen")) { ch.classList.add("husk"); prune(ch); } else ch.remove(); } };
     for (const s of SIDES) {
       const p = plan[s], L = list[s];
-      L.textContent = ""; head[s].textContent = "";
+      prune(L); prune(head[s]);
+      pane[s].style.paddingBottom = fres[s] ? 8 + fres[s] + "px" : "";
       pane[s].className = "hud-pane" + (s === S.b ? " buttons" : " knobs");
       rail[s].classList.toggle("b", s === S.b); rail[s].classList.toggle("k", s === S.k);
       if (p.view === "all") {
@@ -492,8 +515,8 @@ export function mountHud(host, api) {
   }
   // upright: no sides to choose; the buttons, then all the knobs, under the picture
   function uprightLayout(c) {
-    const here = hereKnobs(c);
-    return { l: { knobs: [], under: "buttons", buttons: hereButtons(c) }, r: { knobs: allSeven(here), under: "none", buttons: [] }, b: "l", k: "r", oct: "l", name: "upright", explicit: false };
+    // (all seven in the FM-1's order, fixed: a held button that renames them does not rearrange what lies under the picture)
+    return { l: { knobs: [], under: "buttons", buttons: hereButtons(c) }, r: { knobs: allSeven([]), under: "none", buttons: [] }, b: "l", k: "r", oct: "l", name: "upright", explicit: false };
   }
   function octRow() {
     const r = div("hud-oct", null);
@@ -538,7 +561,7 @@ export function mountHud(host, api) {
     const w = new Map(), add = (k, why) => { if (!w.has(k)) w.set(k, why); };
     if (!state.active || upright) return w;
     for (const id of locked) add(keyOfB(id), "locked");
-    for (const el of rails.querySelectorAll(".hud-c.down")) { const k = el.closest(".hud-oct") ? "oct" : el.dataset.b !== undefined ? keyOfB(+el.dataset.b) : el.dataset.e !== undefined ? "e" + el.dataset.e : null; if (k) add(k, "held"); }
+    for (const el of rails.querySelectorAll(".hud-c.down:not(.frozen)")) { const k = el.closest(".hud-oct") ? "oct" : el.dataset.b !== undefined ? keyOfB(+el.dataset.b) : el.dataset.e !== undefined ? "e" + el.dataset.e : null; if (k) add(k, "held"); }
     const lvl = prefs.level;
     if (lvl === "hidden") return w;
     for (const id of kept) add(keyOfB(id), "kept");   // (a module's: FX latched, hud_fx.js)
@@ -582,10 +605,28 @@ export function mountHud(host, api) {
       el.classList.toggle("quiet", on && w.get(k) === "entry");
     }
     paintChips();
+    placeTabs();
     const sgn = [...w.keys()].sort().join();
     if (sgn !== lastCalled) { lastCalled = sgn; emit("called", [...w.keys()]); }
   }
   function update() { render(); paint(); }
+  // a tab is never under a called control (a tap on it would press the control, not open the side): it stands just
+  // above the called controls of its side, or under them where there is no room above; else in the middle of the edge
+  function placeTabs() {
+    for (const s of SIDES) {
+      const t = tabs[s];
+      if (!state.active || upright) { t.style.top = ""; continue; }
+      const H = innerHeight, th = 104, mid = H / 2 - th / 2;
+      const rs = [...homes.values()].filter((el) => el.classList.contains("called") && sideOf(el) === s).map((el) => el.getBoundingClientRect()).filter((r) => r.height);
+      const hit = (y) => rs.some((r) => r.bottom > y - 4 && r.top < y + th + 4);
+      let y = mid;
+      if (hit(mid)) {
+        const top = Math.min(...rs.map((r) => r.top)), bot = Math.max(...rs.map((r) => r.bottom));
+        y = top - th - 6 >= 4 ? top - th - 6 : bot + 6 + th <= H - 4 ? bot + 6 : mid;
+      }
+      t.style.top = y === mid ? "" : y + 52 + "px";   // (the tab's top is 50 % less half its height)
+    }
+  }
   setInterval(() => {                            // (the entry chips and the lights' chips run out)
     if (!state.active) return;
     const now = performance.now();
@@ -890,7 +931,7 @@ export const HUD_CSS = `
 .hud-rail .called.quiet{opacity:.8}
 .hud-rail.open .hud-c:not(.called),.hud-rail.open .hud-tool{animation:hudin .18s ease-out}
 .hud-rail .swiped{transform:translateX(calc(var(--in) * 56px));opacity:0;transition:transform .2s ease-in,opacity .2s ease-in}
-@keyframes hudcome{from{opacity:0;transform:translateX(calc(var(--in) * 22px))}to{opacity:1;transform:none}}
+@keyframes hudcome{from{opacity:.35;transform:translateX(calc(var(--in) * 22px))}to{opacity:1;transform:none}}
 @keyframes hudin{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.hud-chip.pulse,.hud-chip.pulse .lamp,.hud-tool.pulse,.hud-rail .called.come,.hud-rail.open .hud-c,.hud-rail.open .hud-tool{animation:none}.hud-rail,.hud-rail .swiped{transition:none}}
 .hud-handle{position:absolute;top:50%;width:44px;height:96px;margin-top:-48px;display:flex;align-items:center;cursor:pointer}
@@ -924,6 +965,8 @@ export const HUD_CSS = `
 .hud-more{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:10px;border:1px dashed rgba(125,133,144,.45);color:#7fe6d2;font:400 16px/1 "Jersey 20",ui-monospace,monospace;letter-spacing:.1em;cursor:pointer}
 .hud-more em{font-style:normal;color:#7d8590;font-size:12px}
 .hud-more.back{border-style:solid;border-color:rgba(127,230,210,.35)}
+.hud-rail .husk{display:contents}
+.hud-rail .frozen{visibility:visible;pointer-events:auto}
 .hud-head{flex:none;display:flex;flex-direction:column;gap:6px}.hud-head:empty{display:none}
 .hud-pane.decked .hud-head{display:none}
 .hud-foot{flex:none;order:-1;display:flex;gap:6px;justify-content:center;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.06)}

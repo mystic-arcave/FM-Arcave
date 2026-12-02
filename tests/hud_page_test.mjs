@@ -142,9 +142,10 @@ async function reachAll(where, how = "tab") {
   await openRail("right", how);
   const all = await at(".hud-rail.open .hud-pane.knobs .hud-more:not(.back)");
   if (all) { await tap(all[0], all[1]); await wait(120); }
+  else await openRail("left", how);              // (round 2: a layout may split the seven between the sides, as the FM-1 does)
   const decked = await js(`!!document.querySelector('.hud-rail.open .hud-pane.knobs.decked')`);
   const encs = decked ? await js(`[...document.querySelectorAll('.hud-rail.open .hfx-deck [data-e]')].map((e) => +e.dataset.e).sort()`)
-    : await js(`[...document.querySelectorAll('.hud-rail.open .hud-knob[data-e]')].filter((e) => { const r = e.getBoundingClientRect(); return r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight + 0.5; }).map((e) => +e.dataset.e).sort()`);
+    : await js(`[...new Set([...document.querySelectorAll('.hud-rail.open .hud-knob[data-e]')].filter((e) => { const r = e.getBoundingClientRect(); return r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight + 0.5; }).map((e) => +e.dataset.e))].sort()`);
   if (encs.length !== 7) fail(`${where}: the knobs' rail shows ${encs.length} of the 7 knobs (${encs})`);
   await closeRails();
 }
