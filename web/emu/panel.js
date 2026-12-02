@@ -423,6 +423,7 @@ export function mountFm1(host, on) {
   return {
     layout,
     big(onOff) { if (!onOff) full(false); const was = host.classList.contains("big"); host.classList.toggle("big", !!onOff); if (onOff && !was) hint(); wide(); },
+    full: (onOff) => full(onOff),                  // (FULL SCREEN from outside: a phone's first screen, landscape)
     wideMargin: () => wideM,
     screen(fb, w = 240) {
       if (w !== cw) {                              // (the margin changed: the canvas as wide as the picture)

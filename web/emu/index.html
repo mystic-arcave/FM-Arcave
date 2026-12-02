@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="../site.css">
 <style>
 main{padding:28px 0 0;display:grid;gap:22px}
+main>*{min-width:0}   /* (2026-12-02: without it the drawn FM-1 held the page 945 px wide, and a phone showed half of it) */
 .stage{position:relative;max-width:1000px;margin:0 auto;width:100%}
 /* the first screen (Ben, 2026-11-27): how to play. Keyboard, mouse or touch; or the FM-1 as the controller, then whose
    save, then USB or Bluetooth. A choice this browser cannot make is greyed, with why under it */
@@ -41,6 +42,28 @@ main{padding:28px 0 0;display:grid;gap:22px}
 #choose .pickb:hover:not(:disabled) .pic .body,#choose .pickb:focus-visible .pic .body{fill:#0b0c0e}
 @media (max-width:520px){#choose .pickb{padding:12px 8px}#choose .pickb small{font-size:10px}}
 #choose.fit{position:fixed;inset:auto;z-index:50;border-radius:0;overflow:auto}   /* (a phone: see fitChoose) */
+/* a phone (Ben, 2026-12-02): the first screen takes the whole window, and asks landscape full screen or the synth drawn
+   to fit; in the synth view the buttons under it are stacked, one a row */
+.phone #choose{position:fixed;inset:0;z-index:50;border-radius:0;overflow:auto;background:rgba(0,0,0,.94);align-items:start;padding:max(20px,env(safe-area-inset-top)) 16px 20px}
+.phone #choose .step{margin:auto 0}
+.phone #step0 .pickrow{grid-template-columns:1fr}
+@media (orientation:landscape){.phone #step0 .pickrow{grid-template-columns:1fr 1fr}}
+.phone #choose .pickb span{font-size:20px}
+.phone #choose .pickb small{font-size:13px}
+#step0 .pic{width:min(100%,170px)}
+#ph-land .arr{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+@media (orientation:landscape){#ph-land .arr,#ph-land .portrait{display:none}}
+#ph-fm1{justify-self:center;background:none;border:0;color:var(--mute);font:400 16px/1.3 var(--pix);letter-spacing:.08em;cursor:pointer;padding:10px;text-decoration:underline;text-underline-offset:4px}
+#ph-fm1[hidden]{display:none}
+.phone .bar{flex-direction:column;align-items:stretch;padding:0 4px}
+.phone .bar .btn{font-size:15px;padding:14px}
+.phone #layout{display:none}
+#turn{position:fixed;inset:0;z-index:120;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:#000;color:var(--opal);text-align:center;font:400 22px/1.3 var(--p20);letter-spacing:.1em}
+#turn[hidden]{display:none}
+#turn small{font:400 15px/1.4 var(--pix);color:var(--mute);letter-spacing:.06em}
+#turn svg{width:150px;height:auto;animation:turn-it 2.4s ease-in-out infinite}
+@keyframes turn-it{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){#turn svg{animation:none}}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
 .bar .btn{padding:10px 14px;font-size:11px}
 .help{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 40px;max-width:1000px;margin:0 auto;width:100%}
@@ -80,6 +103,14 @@ main{padding:28px 0 0;display:grid;gap:22px}
   <div class="stage">
     <div id="fm"></div>
     <div id="choose">
+      <div class="step" id="step0" hidden>
+        <h2>HOW DO YOU WANT TO PLAY?</h2>
+        <div class="pickrow">
+          <button class="pickb" id="ph-land" type="button"><svg class="pic" viewBox="0 0 120 64" aria-hidden="true"><g class="portrait"><rect x="6" y="6" width="28" height="52" rx="5" class="o"/><line x1="16" y1="52" x2="24" y2="52" class="o"/></g><path class="arr" d="M40 16 Q58 8 66 22"/><path class="arr" d="M60 20 L66 22 L67 15"/><rect x="44" y="26" width="72" height="34" rx="5" class="o"/><g class="o"><path d="M54 36 V31 H59"/><path d="M101 31 H106 V36"/><path d="M106 50 V55 H101"/><path d="M59 55 H54 V50"/></g></svg><span>BEST ENJOYED IN LANDSCAPE</span><small>FULLSCREEN TOUCH EMULATION (REAL <i class="nb">FM-1S</i> DON'T HAVE A TOUCH SCREEN)</small></button>
+          <button class="pickb" id="ph-synth" type="button"><span>USE VIRTUAL SYNTH VIEW</span><small>THE WHOLE <i class="nb">FM-1</i> DRAWN TO FIT THE SCREEN: ITS KNOBS, BUTTONS AND KEYS UNDER YOUR FINGERS</small></button>
+        </div>
+        <button id="ph-fm1" type="button">OR USE YOUR <i class="nb">FM-1</i> AS THE CONTROLLER</button>
+      </div>
       <div class="step" id="step1">
         <h2>HOW DO YOU WANT TO PLAY?</h2>
         <div class="pickrow">
@@ -114,6 +145,7 @@ main{padding:28px 0 0;display:grid;gap:22px}
       </div>
     </div>
   </div>
+  <div id="turn" role="dialog" aria-label="Turn your phone" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="4" width="28" height="56" rx="5" fill="none" stroke="currentColor" stroke-width="2.5"/><line x1="28" y1="54" x2="36" y2="54" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><span>TURN YOUR PHONE SIDEWAYS</span><small>TAP TO PLAY UPRIGHT INSTEAD</small></div>
   <div id="cpu-hint" class="status" role="status" hidden style="border:2px solid #e248c8;border-radius:8px;padding:8px 12px;margin:8px auto;max-width:640px;color:#fff;background:#2a0f2a"></div>
   <div id="status" class="status" role="status">The same code that runs on the FM-1, version @VERSION@.</div>
   <div class="bar">
@@ -532,22 +564,46 @@ const HAS_MIDI = !!navigator.requestMIDIAccess, HAS_BT = !!(navigator.bluetooth 
   for (let i = 0; i < 16; i++) r(kw, 50 + i * 57.5, 470, 44, 100, 18);
   for (const j of AFTER) r(kw, 79 + j * 57.5, 350, 44, 100, 18, "t");
 }
-function stepTo(id) { for (const s of ["step1", "step2", "step3"]) $(s).hidden = s !== id; const b = $(id).querySelector(".pickb:not(:disabled)"); if (b && !matchMedia("(pointer: coarse)").matches) b.focus(); }
+// a phone (Ben, 2026-12-02): a touch screen whose short side is under 600 px. Its first screen asks: landscape, full
+// screen, the game's own screen under the fingers; or the synth drawn to fit, the buttons stacked under it
+const PHONE = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
+if (PHONE) document.documentElement.classList.add("phone");
+const FIRST = PHONE ? "step0" : "step1";
+{ const pic = $("ch-fm1").querySelector("svg").cloneNode(true); for (const e of pic.querySelectorAll("[id]")) e.removeAttribute("id"); $("ph-synth").prepend(pic); }
+let turnOff = false;                              // (tapped away: played upright, not asked again this visit)
+function turnCheck() { $("turn").hidden = turnOff || !$("fm").classList.contains("full") || !matchMedia("(orientation: portrait)").matches; }
+$("turn").addEventListener("click", () => { turnOff = true; turnCheck(); });
+addEventListener("resize", turnCheck);
+new MutationObserver(turnCheck).observe($("fm"), { attributes: true, attributeFilter: ["class"] });
+// (where the browser allows it, Android, the phone held sideways once the page is full screen; an iPhone cannot)
+document.addEventListener("fullscreenchange", () => {
+  const o = screen.orientation;
+  if (PHONE && o && o.lock && document.fullscreenElement) o.lock("landscape").catch(() => {});
+});
+$("ph-land").addEventListener("click", () => {
+  bigOn = true; fm.big(true); $("big").setAttribute("aria-pressed", true);
+  fm.full(true);                                  // (first, while the tap still counts: full screen is asked for in it)
+  start(); turnCheck();
+});
+$("ph-synth").addEventListener("click", start);
+$("ph-fm1").addEventListener("click", () => stepTo("step2"));
+function stepTo(id) { for (const s of ["step0", "step1", "step2", "step3"]) $(s).hidden = s !== id; const b = $(id).querySelector(".pickb:not(:disabled)"); if (b && !matchMedia("(pointer: coarse)").matches) b.focus(); }
 if (!HAS_MIDI) { $("ch-usb").disabled = true; $("ch-usb-why").textContent = "THIS BROWSER HAS NO WEB MIDI: USE CHROME OR EDGE (FIREFOX: ALLOW MIDI FOR THIS SITE)"; }
 if (!HAS_BT) { $("ch-bt").disabled = true; $("ch-bt-why").textContent = "THIS BROWSER HAS NO WEB BLUETOOTH: USE CHROME OR EDGE (NOT ON AN IPHONE OR IPAD)"; }
-if (!HAS_MIDI && !HAS_BT) { $("ch-fm1").disabled = true; $("ch-fm1-why").textContent = "THIS BROWSER CAN REACH NO FM-1 (NO WEB MIDI, NO WEB BLUETOOTH): USE CHROME OR EDGE"; }
+if (PHONE) stepTo(FIRST);
+if (!HAS_MIDI && !HAS_BT) { $("ph-fm1").hidden = true; $("ch-fm1").disabled = true; $("ch-fm1-why").textContent = "THIS BROWSER CAN REACH NO FM-1 (NO WEB MIDI, NO WEB BLUETOOTH): USE CHROME OR EDGE"; }
 $("ch-fm1").addEventListener("click", () => stepTo("step2"));
 $("ch-browser").addEventListener("click", () => { ctrlOnly = true; stepTo("step3"); });
 $("ch-mine").addEventListener("click", () => { ctrlOnly = CTRL_ONLY; stepTo("step3"); });
 for (const b of document.querySelectorAll("#choose .back")) b.addEventListener("click", () => {
   if (b.dataset.back === "step1" && node) { $("choose").hidden = true; return; }   // (opened by PLAY WITH MY FM-1 over a game: BACK closes it)
-  stepTo(b.dataset.back);
+  stepTo(b.dataset.back === "step1" ? FIRST : b.dataset.back);
 });
 // on a phone the drawn FM-1 is wider than the window, so the page is wider than what shows: the first screen is laid
 // over the part of the window that is seen, wherever the page is scrolled to
 function fitChoose() {
   const v = window.visualViewport, c = $("choose");
-  if (!v || innerWidth - v.width < 20) { c.classList.remove("fit"); c.style.cssText = ""; return; }
+  if (PHONE || !v || innerWidth - v.width < 20) { c.classList.remove("fit"); c.style.cssText = ""; return; }
   c.classList.add("fit");
   c.style.cssText = `left:${v.offsetLeft}px;top:${v.offsetTop}px;width:${v.width}px;height:${v.height}px`;
 }
