@@ -40,7 +40,11 @@ export function attach(hud) {
 
   // ---- the parts: two halves of keys, the octave above the left, the KEYS chip
   const halves = [div("hk-half l", zl), div("hk-half r", zr)];
-  const octBox = div("hk-oct", null, `<div class="hk-ob" data-b="0"><b>OCT -</b></div><div class="hk-ov"><span>OCT</span><b></b></div><div class="hk-ob" data-b="1"><b>OCT +</b></div>`);
+  // the octave above the left half: the FX module's OCT- [octave] OCT+ (hud.octPair, the same piece the HUD uses
+  // everywhere), so there is one octave pair and one look (H7); this file's own pair only if that module is missing
+  const shared = typeof hud.octPair === "function";
+  const octBox = shared ? div("hk-oct shared") : div("hk-oct", null, `<div class="hk-ob" data-b="0"><b>OCT -</b></div><div class="hk-ov"><span>OCT</span><b></b></div><div class="hk-ob" data-b="1"><b>OCT +</b></div>`);
+  if (shared) octBox.appendChild(hud.octPair());
   zl.insertBefore(octBox, halves[0]);
   const chip = div("hk-chip", zl, ICON + "<b>KEYS</b><small>SHOW KEYBOARD</small>");
   chip.setAttribute("role", "button");
@@ -97,7 +101,9 @@ export function attach(hud) {
   let shown = false, folded = [false, false];
   function visible() {
     const c = hud.state.ctx;
-    return hud.state.active && want() && !(c && c.keys === 0 && askedHere !== c.id);
+    // (where the keys do nothing, or the picture is itself the keys - drawn keys, the road's lanes, the geode - it
+    // comes only when asked for there: H7, the keyboard laid over the dish's own keys was two keyboards in one place)
+    return hud.state.active && want() && !(c && (c.keys === 0 || c.keysDrawn || (c.keysBy && c.keysBy !== "air")) && askedHere !== c.id);
   }
   function setShown(on) {
     mem[sceneOf()] = on ? 1 : 0; saveMem();
@@ -134,7 +140,9 @@ export function attach(hud) {
   const chipSeen = new Set();                    // (the screens the chip came on this visit)
   function offered() {
     const c = hud.state.ctx;
-    return !!c && hud.state.active && c.keys === 1 && !c.keysDrawn && hud.pref("keyboard") !== "asked" && !visible();
+    // (H7: not where the picture is the keys or the air is, the course and the cave, where a tap over Rock is the jump
+    // and the hints show that; not on the title, where PLAY wakes Rock)
+    return !!c && hud.state.active && c.keys === 1 && !c.keysDrawn && !c.keysBy && c.scene !== "title" && hud.pref("keyboard") !== "asked" && !visible();
   }
   function offer() {
     const o = offered();
@@ -157,7 +165,7 @@ export function attach(hud) {
   const bSide = () => (hud.pref("buttons") === "right" ? "r" : "l");
 
   // ---- the octave above the left half: OCT- and OCT+ held through the HUD's own press, the octave between
-  const octV = octBox.querySelector(".hk-ov b");
+  const octV = octBox.querySelector(".hk-ov b") || document.createElement("b");
   for (const b of octBox.querySelectorAll(".hk-ob")) {
     const id = +b.dataset.b;
     let pid = null;
@@ -172,7 +180,8 @@ export function attach(hud) {
   }
   function paintOct() {
     const c = hud.state.ctx, o = c && c.oct !== null && c.oct !== undefined ? c.oct : null;
-    const on = shown && !folded[0] && o !== null && !geo?.up;
+    // (not while the buttons' rail is open, on either side: it has OCT- and OCT+ of its own)
+    const on = shown && !folded[0] && o !== null && !geo?.up && !railOpen[bSide()];
     octBox.classList.toggle("on", on);
     if (o !== null) octV.textContent = o > 0 ? "+" + o : String(o);
     // (what OCT does here when it is not the octave: UNDERSONG's HEY! and YAY!, the title's LANGUAGE)
@@ -336,6 +345,7 @@ export const KEYS_CSS = `
 /* the octave, above the left half (clear of the buttons' tab at the edge) */
 .hk-oct{display:none;position:absolute;left:44px;bottom:calc(var(--hk-h) + 8px);gap:4px;align-items:stretch;pointer-events:auto}
 .hk-oct.on{display:flex}
+.hk-oct.shared .hfx-oct{grid-template-columns:52px auto 52px}
 .hk-ob{display:flex;align-items:center;justify-content:center;min-width:52px;min-height:44px;padding:0 6px;border-radius:10px;cursor:pointer;
   background:rgba(14,15,18,.55);border:1px solid rgba(125,133,144,.38);font:400 17px/1 "Jersey 20",ui-monospace,monospace;letter-spacing:.07em;color:#e6e9ec;transition:background-color .2s}
 .hk-oct.solid .hk-ob{background:rgba(14,15,18,.86)}

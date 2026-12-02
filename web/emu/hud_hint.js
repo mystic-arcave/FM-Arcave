@@ -56,7 +56,23 @@ export function attach(hud) {
     right();
   });
   hud.on("touch", ({ phase, hit }) => { if (phase === 0 && hit > 0 && hit < 255) right(); });
-  hud.on("rail", (r) => { if (r.open && !selfRail) right(); });
+  let follow = null;
+  hud.on("rail", (r) => {
+    if (!r.open || selfRail) return;
+    const f = follow;
+    right();
+    if (!f || performance.now() - f.t > 15000 || hud.pref("hints") === "off") return;
+    follow = null;
+    setTimeout(() => {                            // (after the rail's slide)
+      if (f.btn !== undefined && r.what === "buttons") {
+        const el = [...document.querySelectorAll(`.hud-rail.open .hud-chip[data-b="${f.btn}"]`)].find(visible);
+        if (el) show({ key: "follow:" + f.btn, scenes: [{ g: "tap", at: () => { const q = el.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height * 0.74]; } }] });
+      } else if (f.knob !== undefined && r.what === "knobs") {
+        const el = [...document.querySelectorAll(`.hud-rail.open .hud-knob[data-e="${f.knob}"]`)].find(visible);
+        if (el) show({ key: "follow:knob:" + f.knob, scenes: [{ g: "updown", amp: el.getBoundingClientRect().height * 0.28, at: () => centreOf(el.getBoundingClientRect()) }] });
+      }
+    }, 260);
+  });
   hud.on("active", (on) => { idle = 0; if (!on) stop(); });
   hud.on("pref", ({ key, value }) => { if (key === "hints" && value === "off") { stop(); idle = 0; } });
   hud.on("ctx", () => { /* a new screen: its 10 s start again */ if (hud.state.ctx && hud.state.ctx.id !== lastCtx) { lastCtx = hud.state.ctx.id; idle = 0; skip = 0; repeats = 0; lastKey = ""; stop(); } });
@@ -120,7 +136,8 @@ export function attach(hud) {
     if (p && drawnBreath && p[4] === K.BTN) out.push({ key: pk, scenes: [placeScene(p)] });
     // 3. what the screen offers, never used yet
     if (ctx && ctx.buttons) {
-      const ids = Object.keys(ctx.buttons).map(Number).filter((id) => ctx.buttons[id] && ctx.buttons[id].prio >= 2 && !ctx.buttons[id].drawn && !usedBtns.has(id));
+      const knows = (id) => (hud.knows ? hud.knows(id) : usedBtns.has(id));   // (H7: used where it did what it does now)
+      const ids = Object.keys(ctx.buttons).map(Number).filter((id) => ctx.buttons[id] && ctx.buttons[id].prio >= 2 && !ctx.buttons[id].drawn && !knows(id));
       for (const id of ids) if (!out.some((o) => o.key === "pulse:" + id)) out.push({ key: "offer:" + id, scenes: [chipScene(id)] });
     }
     // 4. the most useful drawn place: the whole picture where it is one button (tap anywhere), else a small place
@@ -136,6 +153,12 @@ export function attach(hud) {
       const k = Object.keys(ctx.knobs).map(Number).find((id) => ctx.knobs[id] && ctx.knobs[id].prio >= 2);
       const strip = k !== undefined && document.querySelector(`.hud-rail.open .hud-knob[data-e="${k}"]`);
       if (strip && visible(strip)) out.push({ key: "knob:" + k, scenes: [{ g: "updown", amp: strip.getBoundingClientRect().height * 0.28, at: () => centreOf(strip.getBoundingClientRect()) }] });
+    } else if (ctx && ctx.knobs && !roll && !places.some((q) => q[4] === K.ENC || q[4] === K.RING || q[4] === K.STONE)) {
+      // (H7) a knob the screen offers that the picture draws nowhere: the knobs' tab, and once that side is open the
+      // hand goes on to the strip (follow, below)
+      const k = Object.keys(ctx.knobs).map(Number).find((id) => ctx.knobs[id] && ctx.knobs[id].prio >= 2);
+      const tab = k !== undefined && document.querySelector(`.hud-tab.${hud.pref("buttons") === "right" ? "l" : "r"}`);
+      if (tab) out.push({ key: "knobtab:" + k, follow: { knob: k }, scenes: [{ g: "tap", at: () => centreOf(tab.getBoundingClientRect()) }] });
     }
     return out;
   }
@@ -145,7 +168,7 @@ export function attach(hud) {
   function chipScene(id) {
     const bt = hud.state.ctx?.buttons?.[id], r0 = hud.chipRect(id), tab = onTab(r0);
     const g = !tab && bt && !bt.does && bt.hold ? "hold" : "tap";
-    return { g, at: () => { const r = hud.chipRect(id); return onTab(r) ? centreOf(r) : [r.left + r.width / 2, r.top + r.height * 0.74]; } };
+    return { g, tab, id, at: () => { const r = hud.chipRect(id); return onTab(r) ? centreOf(r) : [r.left + r.width / 2, r.top + r.height * 0.74]; } };
   }
   function keysTool() {
     const z = hud.zone("left");
@@ -180,6 +203,13 @@ export function attach(hud) {
   }
   function placeScene(p) {
     const cx = p[0] + p[2] / 2, cy = p[1] + p[3] / 2;
+    if (p[4] === K.KEY) {                         // (H7) a row of drawn keys: a finger brushed along it, as the screens ask
+      const row = (hud.state.places || []).filter((q) => q[4] === K.KEY && Math.abs(q[1] - p[1]) <= 2).sort((a, b2) => a[0] - b2[0]);
+      if (row.length >= 4) {
+        const a = row[0], z = row[Math.min(row.length - 1, 7)];
+        return { g: "slide", at: () => g2c(a[0] + a[2] / 2, a[1] + a[3] / 2), to: () => g2c(z[0] + z[2] / 2, z[1] + z[3] / 2) };
+      }
+    }
     switch (p[4]) {
       case K.ENC: return { g: "slide", at: () => g2c(p[0] + p[2] * 0.25, cy), to: () => g2c(p[0] + p[2] * 0.75, cy) };   // (along a bar, right is up)
       case K.RING: return { g: "slide", at: () => g2c(cx - p[2] * 0.22, p[1] + 5), to: () => g2c(cx + p[2] * 0.22, p[1] + 5) };   // (over the ring's top: clockwise)
@@ -212,6 +242,10 @@ export function attach(hud) {
   // ---- drawing: the hand at the screen's own sharpness
   function show(h) {
     stop();
+    // (H7) a hint that tapped a tab: when that rail is then opened, the hand goes straight on to the button or knob
+    // it was about, in the rail, so the tab tap leads somewhere and the player is not left to read a list
+    const sc = h.scenes[0];
+    follow = sc && sc.tab && sc.id !== undefined ? { btn: sc.id, t: performance.now() } : h.follow ? { ...h.follow, t: performance.now() } : null;
     const dpr = Math.min(3, devicePixelRatio || 1);
     cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
     showing = { h, t0: performance.now(), dpr };
@@ -238,9 +272,12 @@ export function attach(hud) {
   }
   // the hand's size: about a game pixel a unit, as Ben's hand is drawn in the game's picture, kept between 1.3 and 2.2
   const unit = () => Math.max(1.3, Math.min(2.2, hud.api.screenRect().height / 240));
-  function hand(x, y, a, pressed) {
+  // (H7) a target near the window's foot: the hand comes from above, pointing down, so it is seen whole
+  const low = (y) => y > innerHeight - 52 * unit();
+  function hand(x, y, a, pressed, flip) {
     const u = unit() * (pressed ? 0.94 : 1);
-    c.save(); c.translate(x, y + (pressed ? 2 : 0)); c.scale(u, u);
+    c.save(); c.translate(x, y + (pressed ? 2 : 0) * (flip ? -1 : 1)); c.scale(u, u);
+    if (flip) c.rotate(Math.PI);
     pointingHand(c, 0, 0, a);
     c.restore();
   }
@@ -248,14 +285,15 @@ export function attach(hud) {
   function dot(x, y, a) { c.save(); c.globalAlpha = a * 0.55; c.fillStyle = TEAL; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); c.restore(); }
   // t in ms, 0..2600: comes in (0-600), does its gesture, fades (the last 400)
   function drawScene(s, t) {
-    const [tx, ty] = s.at(), U = unit();
+    const [tx, ty] = s.at(), U = unit(), flip = low(ty);
     const fade = t < 200 ? t / 200 : t > SHOW_MS - 400 ? Math.max(0, (SHOW_MS - t) / 400) : 1;
-    const come = ease(t / 600), fx = tx + 70 * U * (1 - come), fy = ty + 90 * U * (1 - come);   // (in from the lower right)
+    const come = ease(t / 600), fx = tx + 70 * U * (1 - come), fy = ty + (flip ? -90 : 90) * U * (1 - come);   // (in from the lower right; from above when flipped)
+    const H = (x, y, a, p) => hand(x, y, a, p, flip);
     if (s.g === "tap") {
       const taps = [800, 1500], pressed = taps.some((p) => t > p && t < p + 200);
       for (const p of taps) { const d = t - p; if (d > 0 && d < 600) ring(tx, ty, 10 + d / 12, fade * (1 - d / 600)); }
       if (pressed) dot(tx, ty, fade);
-      hand(fx, fy, fade * 0.96, pressed);
+      H(fx, fy, fade * 0.96, pressed);
     } else if (s.g === "hold") {
       const p0 = 750, p1 = 2050, pressed = t > p0 && t < p1;
       if (t > p0) {                               // a ring filling round the finger while it stays
@@ -264,7 +302,7 @@ export function attach(hud) {
         c.globalAlpha = fade; c.beginPath(); c.arc(tx, ty, 22, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.stroke(); c.restore();
       }
       if (pressed) dot(tx, ty, fade);
-      hand(fx, fy, fade * 0.96, pressed);
+      H(fx, fy, fade * 0.96, pressed);
     } else if (s.g === "slide") {
       const [ex, ey] = s.to(), p0 = 650, p1 = 1700, k = smooth((t - p0) / (p1 - p0));
       const pressed = t > p0 - 50 && t < p1 + 100;
@@ -283,7 +321,7 @@ export function attach(hud) {
         c.restore();
       }
       if (pressed) dot(x, y, fade);
-      hand(x, y, fade * 0.96, pressed);
+      H(x, y, fade * 0.96, pressed);
     } else if (s.g === "updown") {                // a knob strip: dragged up, down, up
       const p0 = 650, p1 = 2050, A = s.amp || 26 * U / 1.6;
       const pressed = t > p0 - 50 && t < p1 + 80, k = (t - p0) / (p1 - p0);
@@ -294,7 +332,7 @@ export function attach(hud) {
         c.beginPath(); c.moveTo(tx, ty - A); c.lineTo(tx, ty + A); c.stroke(); c.restore();
         dot(x, y, fade);
       }
-      hand(x, y, fade * 0.96, pressed);
+      H(x, y, fade * 0.96, pressed);
     }
   }
 

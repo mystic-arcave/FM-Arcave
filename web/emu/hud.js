@@ -79,6 +79,19 @@ export function mountHud(host, api) {
     root.classList.toggle("swap", b === "r");
   }
 
+  // ---- what the player already knows: a button used while it did a thing ("GLO:SETTINGS"), kept in the browser. Its
+  // chip is not offered again on entering a screen where it does the same, and the hints do not show it again (H7)
+  const KNOWN_KEY = "fm-arcave-hud-known";
+  let known = new Set();
+  try { known = new Set(JSON.parse(localStorage.getItem(KNOWN_KEY) || "[]")); } catch (e) { /* none kept */ }
+  const knowsNow = (id) => known.has(id + ":" + (state.ctx?.buttons?.[id]?.does || ""));
+  function learn(id) {
+    const k = id + ":" + (state.ctx?.buttons?.[id]?.does || "");
+    if (known.has(k)) return;
+    known.add(k);
+    try { localStorage.setItem(KNOWN_KEY, JSON.stringify([...known])); } catch (e) { /* not kept */ }
+  }
+
   // ---- buttons: every press counted, so a chip at rest, the same in the rail and a lock add up
   const holds = new Array(14).fill(0), locked = new Set();
   let usedAt = 0;
@@ -87,7 +100,7 @@ export function mountHud(host, api) {
     holds[id] = Math.max(0, holds[id] + (down ? 1 : -1));
     const now = holds[id] > 0;
     if (now !== was) api.setBtn(id, now);
-    if (down) { usedAt = performance.now(); emit("used", { what: "btn", id }); }
+    if (down) { learn(id); usedAt = performance.now(); emit("used", { what: "btn", id }); }
     paintChips();
   }
   function turn(enc, n) {
@@ -213,7 +226,7 @@ export function mountHud(host, api) {
     if (open[s] === on) { if (on) armClose(s); return; }
     open[s] = on;
     rail[s].classList.toggle("open", on); tabs[s].classList.toggle("open", on);
-    if (!on && s === bSide()) { more = false; renderButtons(); }
+    if (!on && s === bSide()) { more = false; railOrder = null; renderButtons(); }
     if (on) armClose(s); else clearTimeout(closeT[s]);
     renderRest();
     emit("rail", { side: s === "l" ? "left" : "right", open: on, what: s === bSide() ? "buttons" : "knobs" });
@@ -260,20 +273,41 @@ export function mountHud(host, api) {
     return list.sort((a, b) => p(b) - p(a) || BTN_ORDER.indexOf(a) - BTN_ORDER.indexOf(b));
   }
   const octHere = () => { const c = ctxOr(); return c.oct !== null && c.oct !== undefined || !!(c.buttons?.[0] || c.buttons?.[1]); };
+  // how many rows of chips the buttons' rail holds above OCT, MORE and the tools without anything going off the
+  // window (H7: an instrument has eleven buttons that do something; on a phone on its side the rail held five rows
+  // and cut PLAY and the tools off). What does not fit is under MORE, with what it does
+  function rowsFit() {
+    if (upright) return 99;
+    const u = prefs.size === "s" ? 44 : prefs.size === "l" ? 56 : 48, row = u + 8;
+    const avail = innerHeight - 16 - 16 - 58 - 8;          // (the rail's margins, its padding, the tools' row)
+    const fixed = (octHere() ? row : 0) + 50;            // (OCT, MORE)
+    return Math.max(1, Math.floor((avail - fixed + 6) / row));
+  }
+  // (while the rail is open its chips keep their places: a chip that moves up the list under the finger that just
+  // used it, as FX did when it latched, is a chip the player loses)
+  let railOrder = null;
   // (built again only when what it shows changed, and never under a finger: a chip taken away while held would
   // never hear its finger lift)
   function renderButtons(force) {
-    const s = bSide, list = more ? null : hereButtons();
-    const sig = JSON.stringify([list, list && list.map(doesOf), octHere() && [ctxOr().oct, doesOf(0), doesOf(1)], upright]);
+    const s = bSide;
+    let list = more ? null : hereButtons();
+    if (list && railOrder && open[bSide()] && !upright) {
+      const at = (id) => { const i = railOrder.indexOf(id); return i < 0 ? 99 + list.indexOf(id) : i; };
+      list.sort((a, b) => at(a) - at(b));
+    }
+    const fit = list ? rowsFit() * 2 : 0, cut = list && list.length > fit ? list.length - fit : 0;
+    if (cut) list = list.slice(0, fit);
+    const sig = JSON.stringify([list, list && list.map(doesOf), octHere() && [ctxOr().oct, doesOf(0), doesOf(1)], upright, cut, more && Object.keys(state.ctx?.buttons || {}).map(doesOf)]);
     if (sig === sigB && !force) { paintChips(); return; }
     if (fingers) { pending = true; return; }
     sigB = sig;
+    if (list) railOrder = list.slice();
     btnList.textContent = "";
     if (list) {
       const g = div("hud-grid " + (upright ? "four" : "two"), btnList);
       for (const id of list) g.appendChild(chip(id, s, { does: doesOf(id) }));
       if (octHere()) btnList.appendChild(octRow(s));
-      const m = div("hud-more hud-c", btnList, "MORE <em>ALL 14</em>");
+      const m = div("hud-more hud-c", btnList, cut ? `MORE <em>${cut} MORE HERE</em>` : "MORE <em>ALL 14</em>");
       m.setAttribute("role", "button");
       m.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); });
       m.addEventListener("pointerup", () => { more = true; renderButtons(); });
@@ -282,9 +316,10 @@ export function mountHud(host, api) {
       m.setAttribute("role", "button");
       m.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); });
       m.addEventListener("pointerup", () => { more = false; renderButtons(); });
+      // (all fourteen as the FM-1 has them, each with what it does here when the game says)
       for (const row of MORE_GRID) {
         const g = div("hud-grid all n" + row.length, btnList);
-        for (const id of row) g.appendChild(chip(id, s, { cls: "small" }));
+        for (const id of row) g.appendChild(chip(id, s, { cls: "small", does: doesOf(id) }));
       }
     }
     paintChips();
@@ -338,7 +373,9 @@ export function mountHud(host, api) {
   foot.append(toolSettings, toolExit);
 
   // ---- the chips at rest: locked ones, breathing lights, the screen's offered buttons on entry, a light come on
-  const entry = new Map(), litNew = new Map(), litOffAt = new Map(), kept = new Set();
+  const entry = new Map(), litNew = new Map(), litPend = new Map(), litOffAt = new Map(), kept = new Set();
+  const LIT_STEADY = 500;
+  const litNow = (v, id) => (id === 12 ? (v >> 14 & 1) | (v >> 12 & 1) : v >> id & 1);
   let shown = new Map();                         // btn id -> chip element at rest
   const drawn = (id) => !!state.ctx?.buttons?.[id]?.drawn;
   function restWanted() {
@@ -355,7 +392,7 @@ export function mountHud(host, api) {
       }
       if (lvl === "auto") {
         const now = performance.now();
-        for (const [id, t] of entry) if (t > now) add(id, "entry");
+        for (const [id, t] of entry) if (t > now && !drawn(id)) add(id, "entry");   // (drawn: the picture's own, as soon as the game says)
         for (const [id, t] of litNew) if (t > now && !drawn(id)) add(id, "lit");
       }
     }
@@ -385,6 +422,11 @@ export function mountHud(host, api) {
     if (!state.active) return;
     const now = performance.now();
     let gone = false;
+    // a light that came on and stayed on for half a second: its chip (one that flashes with the music does not)
+    for (const [id, t] of litPend) if (now - t >= LIT_STEADY) {
+      litPend.delete(id);
+      if (litNow(state.leds[0], id)) { litNew.set(id, now + LIT_MS); gone = true; }
+    }
     for (const m of [entry, litNew]) for (const [id, t] of m) if (t <= now) { m.delete(id); gone = true; }
     if (gone) renderRest();
   }, 250);
@@ -495,7 +537,7 @@ export function mountHud(host, api) {
     leds(b, k, dim, br = 0) {
       const old = state.leds;
       state.leds = [b >>> 0, k >>> 0, dim >>> 0, br >>> 0];
-      const now = performance.now(), lit = (v, id) => (id === 12 ? (v >> 14 & 1) | (v >> 12 & 1) : v >> id & 1);
+      const now = performance.now(), lit = litNow;
       // (a steady light that comes on after being off for a while: its chip, for a few seconds. Only with the game's
       // context, which says what the picture draws; not a light that blinks with the beat (back too soon to count
       // again), and not when several come on at once: that is a new screen lighting its buttons, which the
@@ -506,8 +548,11 @@ export function mountHud(host, api) {
         if (!is && was) litOffAt.set(id, now);
         if (is && !was && now - (litOffAt.get(id) ?? -1e9) > 1500 && now - entered > 600) rising.push(id);
         if (!is && litNew.has(id)) litNew.delete(id);
+        if (!is) litPend.delete(id);
       }
-      if (state.ctx && rising.length && rising.length <= 2) for (const id of rising) litNew.set(id, now + LIT_MS);
+      // (H7: only a button the game's context says does something here; a light on a button that does nothing here,
+      // as the dish's four effect lights are, is the picture's business, not a call)
+      if (state.ctx && rising.length && rising.length <= 2) for (const id of rising) if ((state.ctx.buttons?.[id]?.prio || 0) > 0) litPend.set(id, now);
       paintChips();
       if (old[3] !== state.leds[3] || old[0] !== state.leds[0]) renderRest();
       emit("leds", state.leds);
@@ -516,7 +561,7 @@ export function mountHud(host, api) {
     ctx(c) {
       state.ctx = c || null;
       const id = c ? c.id + "|" + c.scene : null;
-      if (id !== lastId) { lastId = id; offerEntry(); allKnobs = false; more = false; }
+      if (id !== lastId) { lastId = id; offerEntry(); allKnobs = false; more = false; railOrder = null; }
       renderButtons(); renderKnobs(); renderRest();
       emit("ctx", state.ctx);
     },
@@ -552,13 +597,16 @@ export function mountHud(host, api) {
     // (for the modules: an event of their own on the hud, e.g. hud_fx.js's "oct"; a chip kept at rest while a module says so)
     emit: (name, v) => emit(name, v),
     keep(id, on) { if (on === kept.has(id)) return; if (on) kept.add(id); else kept.delete(id); renderRest(); },
+    // (H7) the player has used this button where it did what it does now: no entry chip for it, no hint
+    knows: (id) => knowsNow(id),
+    forgetKnown() { known.clear(); try { localStorage.removeItem(KNOWN_KEY); } catch (e) { /* */ } },
   };
   function offerEntry() {
     entry.clear();
     const c = state.ctx;
     if (!c || !state.active || prefs.level !== "auto") { renderRest(); return; }
     const until = performance.now() + ENTRY_MS;
-    for (const k in c.buttons || {}) { const b = c.buttons[k]; if (b && b.prio >= 2 && !b.drawn) entry.set(+k, until); }
+    for (const k in c.buttons || {}) { const b = c.buttons[k]; if (b && b.prio >= 2 && !b.drawn && !knowsNow(+k)) entry.set(+k, until); }
     renderRest();
   }
 
@@ -621,16 +669,20 @@ export const HUD_CSS = `
 .hud-handle{position:absolute;top:50%;width:44px;height:96px;margin-top:-48px;display:flex;align-items:center;cursor:pointer}
 .hud-rail.l .hud-handle{right:-44px;padding-left:8px}.hud-rail.r .hud-handle{left:-44px;padding-left:30px}
 .hud-handle i{width:6px;height:44px;border-radius:3px;background:rgba(230,233,236,.28)}
-.hud-pane{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:8px;min-height:0;overflow-y:auto;scrollbar-width:none}
-.hud-pane::-webkit-scrollbar{display:none}
-.hud-list{display:flex;flex-direction:column;gap:6px}
+/* (H7) the list is centred in the rail while it fits, and scrolls from its top when it does not (never cut off at
+   the top, as a centred column that overflows is); the tools' row stays at the foot */
+.hud-pane{flex:1;display:flex;flex-direction:column;gap:8px;padding:8px;min-height:0;overflow:hidden}
+.hud-list{display:flex;flex-direction:column;gap:6px;margin:auto 0;min-height:0;overflow-y:auto;scrollbar-width:none;flex:0 1 auto}
+.hud-list::-webkit-scrollbar{display:none}
+.hud-foot{flex:none}
 .hud-grid{display:grid;gap:6px}
 .hud-grid.two{grid-template-columns:1fr 1fr}
 .hud-grid.four{grid-template-columns:repeat(4,1fr)}
 .hud-grid.all.n2{grid-template-columns:1fr 1fr}.hud-grid.all.n3{grid-template-columns:repeat(3,1fr)}
 .hud-grid .hud-chip{padding-left:4px;padding-right:4px;min-width:0}
-.hud-chip.small{min-height:44px;padding-top:7px}
+.hud-chip.small{min-height:44px;padding-top:7px;gap:2px}
 .hud-chip.small b{font-size:15px}
+.hud-chip.small small{font-size:10px;letter-spacing:.02em}
 .hud-oct{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:stretch}
 .hud-octv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:28px;color:#8e99a6;font-size:12px}
 .hud-oct .hud-chip{min-width:0;padding-left:3px;padding-right:3px}
@@ -702,10 +754,16 @@ export const HUD_CSS = `
 .hud.up .hud-rails{display:flex;flex-direction:column;gap:10px;position:fixed;left:0;right:0;top:var(--pb,50vh);bottom:0;padding:10px calc(var(--sar) + 10px) calc(var(--sab) + 10px) calc(var(--sal) + 10px);overflow-y:auto;pointer-events:auto}
 .hud.up .hud-rail{pointer-events:auto;position:static;width:auto;transform:none;visibility:visible;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0}
 .hud.up .hud-pane{padding:0;overflow:visible}
+.hud.up .hud-list{overflow:visible;margin:0}
 .hud.up .hud-rail.r{order:2}.hud.up.swap .hud-rail.l{order:2}
 .hud.up .hud-grid.all{grid-template-columns:repeat(6,1fr)}.hud.up .hud-grid.all.n2{grid-template-columns:1fr 1fr}
 .hud.up .hud-knobs{grid-template-columns:repeat(4,1fr);grid-auto-rows:76px;max-height:none}
 .hud.up .hud-pane.knobs .hud-list{flex:none}
 .hud.up .hud-foot{border-top:0}
 @media (max-width:600px){.hud-set{grid-template-columns:1fr}.hud-about{margin-left:0}}
+/* (H7) a phone on its side: the TOUCH CONTROLS sheet fits whole (it was cut off at SIZE at 844 x 390); a finger can
+   still scroll it where a window is lower yet */
+.hud .hud-box{touch-action:pan-y;overscroll-behavior:contain}
+@media (max-height:460px){.hud-box{gap:4px;padding:6px 14px 8px}.hud-sheethead h2{font-size:21px}.hud-sheethead .hud-tool{min-height:44px}
+  .hud-seg{padding:2px}.hud-opt{min-height:44px;font-size:16px}.hud-about{margin:-3px 0 0 120px;font-size:12px;line-height:1.1}}
 `;
