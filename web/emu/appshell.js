@@ -52,7 +52,8 @@ export function appShell({ fm, isFull, audio }) {
   const mq = (q) => matchMedia(q).matches;
   const touch = mq("(pointer: coarse)");
   const PHONE = touch && Math.min(screen.width, screen.height) < 600;   // (as the page's own PHONE)
-  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent)   // (an iPad says it is a Mac: a touch screen and WebKit's gestures tell)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1 && "GestureEvent" in window);
   const HOME = mq("(display-mode: fullscreen)") || mq("(display-mode: standalone)") || navigator.standalone === true;
   const CAN_FS = !!(root.requestFullscreen || root.webkitRequestFullscreen);
   if (touch) root.classList.add("app-touch");
