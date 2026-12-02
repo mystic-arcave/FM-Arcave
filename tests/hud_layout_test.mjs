@@ -334,14 +334,15 @@ await view(844, 390);
   if (!((await btns()) >> 2 & 1)) fail("the layout switched under a held FX: FX let go");
   // (the new layout comes at once round the held chip - GLO held brings the quick mix, which lasts only while held)
   if ((await js(`${H}.layout().name`)) !== "machine-seven") fail("the new layout did not come while FX was held");
-  const over = await js(`(() => { const f = document.querySelector(".hud-chip.frozen").getBoundingClientRect(); return [...document.querySelectorAll(".hud-rail.open .hud-knob, .hud-rail.open .hud-chip:not(.frozen)")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top; }).length; })()`);
-  if (over) fail("the new layout put " + over + " controls under the held chip");
+  // (the held side stays as it was; the other side has the new layout's knobs, for the other hand)
+  if ((await js(`[...document.querySelectorAll(".hud-rail.r .hud-knob")].length`)) !== 7) fail("FX held through the switch: the other side does not have the new layout's seven knobs");
   await shot("844-switch-under-held");
   await touch("touchEnd", []); await wait(300);
   if ((await btns()) >> 2 & 1) fail("the finger lifted after the switch: FX stuck down");
-  if (await js(`!!document.querySelector(".hud-chip.frozen")`)) fail("after the finger lifted the held chip stays frozen");
+  const n = await js(`[document.querySelectorAll(".hud-rail.l .hud-knob").length, document.querySelectorAll(".hud-rail.r .hud-knob").length].join()`);
+  if (n !== "3,4") fail("after the finger lifted the whole new layout did not come (knobs " + n + ")");
   await js(`${H}.rail("left", false), ${H}.rail("right", false), 1`);
-  ok("a layout switch under a held button: the new layout comes at once, built round the held chip, which stays under the finger, held, and lets go with it");
+  ok("a layout switch under a held button: the held side stays as it is (the chip under the finger, held, letting go with it), the other side takes the new layout's knobs at once; on lift the whole new layout comes");
 }
 
 // ---- OPACITY: 75 % by default; the slider from 10 % to 100 %; kept; the sheet not dimmed

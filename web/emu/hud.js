@@ -312,7 +312,7 @@ export function mountHud(host, api) {
     fingers = Math.max(0, fingers + d);
     if (fingers) return;
     for (const s of SIDES) if (open[s]) armClose(s);
-    if (pending) { pending = false; render(true); }   // (what changed while a finger was on a control; what was frozen under it goes home)
+    if (pending) { pending = false; render(true); }   // (what changed while a finger was on a control: the whole layout now)
     paint();
   }
   function armClose(s) { clearTimeout(closeT[s]); if (upright) return; closeT[s] = setTimeout(() => { if (!fingers && !sheetOpen) setRail(s, false); else armClose(s); }, CLOSE_MS); }
@@ -357,7 +357,7 @@ export function mountHud(host, api) {
 
   // ---- what the sides hold: built from the layout (render), then shown or not (paint)
   const view = { more: false, all: false };      // MORE on the buttons' side, ALL KNOBS on the other
-  let pending = false, sig = "", sigT = "", railOrder = null, frozenNow = false;
+  let pending = false, sig = "", sigT = "", railOrder = null, partialSig = "", partialSide = null;
   const ctxOr = () => state.ctx || describeFallback();
   const doesOf = (id) => (state.ctx?.buttons?.[id]?.does) || "";
   const unit = () => (prefs.size === "s" ? 44 : prefs.size === "l" ? 56 : 48);
@@ -382,9 +382,8 @@ export function mountHud(host, api) {
     const extraK = [...w.keys()].filter((k) => k[0] === "e" && !namedK.has(+k.slice(1))).map((k) => +k.slice(1));
     const octOn = octHere() || w.has("oct");
     const here = hereButtons(c).filter((id) => !named.has(id) && !extraB.includes(id));
-    // (a control a finger holds while the arrangement changes is frozen where it is: the side it is on ends above it)
-    const held = fingers ? [...rails.querySelectorAll(".hud-list .hud-c.down, .hud-head .hud-c.down")] : [];
-    const makePlan = (fres) => {
+    const held = fingers ? [...rails.querySelectorAll(".hud-list .hud-c.down, .hud-head .hud-c.down")] : [];   // (controls a finger holds)
+    const makePlan = (fres) => {   // (fres: room a side gives up at its foot; none now)
     const plan = {};
     let spill = [];                              // (called buttons the buttons' side has no room for: on the other side's column)
     for (const s of [S.b, S.k]) {
@@ -425,29 +424,34 @@ export function mountHud(host, api) {
     let { plan, dSide, sg } = makePlan({ l: 0, r: 0 });
     const st = JSON.stringify([octOn && [ctxOr().oct, doesOf(0), doesOf(1)], [...namedK, ...extraK].map((id) => c.knobs?.[id]?.does || ""), Object.keys(c.buttons || {}).map(doesOf)]);
     if (sg === sig && !force) { if (st !== sigT) { sigT = st; relabel(); } return false; }
-    sig = sg; sigT = st;
-    for (const el of rails.querySelectorAll(".frozen")) if (!el.classList.contains("down")) el.remove();   // (its finger has lifted)
-    // a new arrangement under a finger (GLO held brings the quick mix and its own layout): what the finger holds stays
-    // exactly where it is - never moved in the page, so it keeps its finger and lets go with it - and the new layout is
-    // built round it, its side ending above it; when the finger lifts, all is built again whole
-    const fres = { l: 0, r: 0 };
-    for (const el of held) {
-      const sd = sideOf(el), rr = rail[sd].getBoundingClientRect(), r = el.getBoundingClientRect();
-      if (!upright) fres[sd] = Math.max(fres[sd], rr.bottom - r.top + 6 - 8);
-      if (!el.classList.contains("frozen")) {
-        el.classList.add("frozen");
-        Object.assign(el.style, { position: "absolute", left: r.left - rr.left - rail[sd].clientLeft + "px", top: r.top - rr.top - rail[sd].clientTop + "px", width: r.width + "px", height: r.height + "px", margin: "0", zIndex: "2" });
-      }
+    // a new arrangement while a finger holds a control (GLO held brings the quick mix, with its own layout, and lasts only
+    // while GLO is held): the side the finger is on stays exactly as it is - nothing moves under it, and it lets go with
+    // it - and the other side becomes the new layout's knobs, for the other hand. When the finger lifts, the whole new
+    // layout comes. Fingers on both sides: it waits
+    if (held.length && upright) { pending = true; if (st !== sigT) { sigT = st; relabel(); } return false; }   // (upright: names change, the arrangement waits)
+    if (held.length) {
+      const hs = new Set(held.map(sideOf));
+      if (hs.size > 1 || partialSig === sg) { pending = true; if (st !== sigT) { sigT = st; relabel(); } return false; }
+      const os = hs.has("l") ? "r" : "l", L = list[os];
+      if (L.querySelector(".down") || head[os].querySelector(".down")) { pending = true; return false; }
+      partialSig = sg; partialSide = os; sigT = st; pending = true;
+      const lk = S.l.knobs.concat(S.r.knobs), offered = lk.filter((id) => (c.knobs?.[id]?.prio || 0) > 0);
+      const knobs = (offered.length ? offered : lk).concat(extraK.filter((id) => !lk.includes(id)));
+      for (const [k, el] of [...homes]) if (sideOf(el) === os) homes.delete(k);
+      L.textContent = ""; head[os].textContent = "";
+      const H = Math.max(120, rail[os].getBoundingClientRect().height || innerHeight - 16) - 2 - 16 - (foot.parentNode === pane[os] ? 66 : 0);
+      if (knobs.length) L.appendChild(knobGrid(knobs.slice(0, 7), knobGeom(Math.min(7, knobs.length), H), os));
+      if (!deck.querySelector(".down")) { deckSide = os; if (foot.parentNode === pane[os]) pane[os].insertBefore(deck, foot); else pane[os].appendChild(deck); markDecked(); }
+      paintChips();
+      emit("layout", api_layout());
+      return true;
     }
-    if (held.length) { ({ plan, dSide } = makePlan(fres)); pending = true; }
-    frozenNow = held.length > 0;
+    sig = sg; sigT = st; partialSig = ""; partialSide = null;
     deckSide = dSide;
     homes.clear();
-    const prune = (n) => { for (const ch of [...n.children]) { if (ch.classList.contains("frozen")) continue; if (ch.querySelector(".frozen")) { ch.classList.add("husk"); prune(ch); } else ch.remove(); } };
     for (const s of SIDES) {
       const p = plan[s], L = list[s];
-      prune(L); prune(head[s]);
-      pane[s].style.paddingBottom = fres[s] ? 8 + fres[s] + "px" : "";
+      L.textContent = ""; head[s].textContent = "";
       pane[s].className = "hud-pane" + (s === S.b ? " buttons" : " knobs");
       rail[s].classList.toggle("b", s === S.b); rail[s].classList.toggle("k", s === S.k);
       if (p.view === "all") {
@@ -561,7 +565,7 @@ export function mountHud(host, api) {
     const w = new Map(), add = (k, why) => { if (!w.has(k)) w.set(k, why); };
     if (!state.active || upright) return w;
     for (const id of locked) add(keyOfB(id), "locked");
-    for (const el of rails.querySelectorAll(".hud-c.down:not(.frozen)")) { const k = el.closest(".hud-oct") ? "oct" : el.dataset.b !== undefined ? keyOfB(+el.dataset.b) : el.dataset.e !== undefined ? "e" + el.dataset.e : null; if (k) add(k, "held"); }
+    for (const el of rails.querySelectorAll(".hud-c.down")) { const k = el.closest(".hud-oct") ? "oct" : el.dataset.b !== undefined ? keyOfB(+el.dataset.b) : el.dataset.e !== undefined ? "e" + el.dataset.e : null; if (k) add(k, "held"); }
     const lvl = prefs.level;
     if (lvl === "hidden") return w;
     for (const id of kept) add(keyOfB(id), "kept");   // (a module's: FX latched, hud_fx.js)
@@ -760,7 +764,7 @@ export function mountHud(host, api) {
     const side = (s) => ({ knobs: S[s].knobs.slice(), under: S[s].under, buttons: S[s].buttons.slice() });
     return { name: S.name, explicit: S.explicit, left: side("l"), right: side("r"), buttons: S.b === "l" ? "left" : "right", knobs: S.k === "l" ? "left" : "right", deck: deckSide === "l" ? "left" : "right", oct: S.oct === "l" ? "left" : "right" };
   }
-  const sideName = (side) => (side === "left" || side === "l" ? "l" : side === "right" || side === "r" ? "r" : side === "buttons" ? S.b : deck.childElementCount ? deckSide : S.k);
+  const sideName = (side) => (side === "left" || side === "l" ? "l" : side === "right" || side === "r" ? "r" : side === "buttons" ? S.b : partialSide || (deck.childElementCount ? deckSide : S.k));
 
   // ---- fed by the page
   let lastId = null, entered = 0;
@@ -965,8 +969,6 @@ export const HUD_CSS = `
 .hud-more{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:10px;border:1px dashed rgba(125,133,144,.45);color:#7fe6d2;font:400 16px/1 "Jersey 20",ui-monospace,monospace;letter-spacing:.1em;cursor:pointer}
 .hud-more em{font-style:normal;color:#7d8590;font-size:12px}
 .hud-more.back{border-style:solid;border-color:rgba(127,230,210,.35)}
-.hud-rail .husk{display:contents}
-.hud-rail .frozen{visibility:visible;pointer-events:auto}
 .hud-head{flex:none;display:flex;flex-direction:column;gap:6px}.hud-head:empty{display:none}
 .hud-pane.decked .hud-head{display:none}
 .hud-foot{flex:none;order:-1;display:flex;gap:6px;justify-content:center;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.06)}
