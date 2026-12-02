@@ -68,24 +68,32 @@ const allSeven = (first) => first.concat(ENC_ORDER.filter((id) => !first.include
 export function resolveLayout(c, knobsRight) {
   const L = c && c.layout, ok = !!(L && typeof L === "object" && L.left && L.right);
   const ints = (a, n) => { const out = []; for (const v of Array.isArray(a) ? a : []) { const x = +v; if (Number.isInteger(x) && x >= 0 && x < n && !out.includes(x)) out.push(x); } return out; };
-  const norm = (x) => ({ knobs: ints(x.knobs, 7), under: ["buttons", "keys", "none"].includes(x.under) ? x.under : "none", buttons: ints(x.buttons, 14) });
+  // (H10) slots: the buttons' cells in the layout's order, null an empty cell (hud_ctx.js layoutFor); with none, the list
+  const cells = (a, n) => { const out = []; for (const v of Array.isArray(a) ? a : []) { if (v === null) { out.push(null); continue; } const x = +v; if (Number.isInteger(x) && x >= 0 && x < n && !out.includes(x)) out.push(x); } return out; };
+  const norm = (x) => { const buttons = ints(x.buttons, 14); return { knobs: ints(x.knobs, 7), under: ["buttons", "keys", "none"].includes(x.under) ? x.under : "none", buttons, slots: Array.isArray(x.slots) ? cells(x.slots, 14).filter((id) => id === null || buttons.includes(id)) : buttons.slice() }; };
   let left, right;
   if (ok) { left = norm(L.left); right = norm(L.right); }
   else {
     const here = hereKnobs(c), knobs = !here.length || c?.fallback || here.length >= 7 ? allSeven(here) : here;
-    left = { knobs, under: "none", buttons: [] };
+    left = { knobs, under: "none", buttons: [], slots: [] };
     right = { knobs: [], under: "buttons", buttons: hereButtons(c) };
+    right.slots = right.buttons.slice();
   }
   // (one home each: a control named on both sides lives on the left, as the layout reads)
   right.knobs = right.knobs.filter((k) => !left.knobs.includes(k));
   right.buttons = right.buttons.filter((k) => !left.buttons.includes(k));
+  right.slots = right.slots.filter((k) => k === null || !left.buttons.includes(k));
   const [l, r] = knobsRight ? [right, left] : [left, right];
   // OCT- and OCT+ are one row (the octave between them): on the side that names either, else on the buttons' side.
   // A layout that puts them on two sides (the title draws "<- OCT-" at the left and "OCT+ ->" at the right) has them
   // as two chips, each on its side
   const split = l.buttons.includes(0) !== l.buttons.includes(1) && r.buttons.includes(0) !== r.buttons.includes(1) && (l.buttons.includes(0) || l.buttons.includes(1));
   const octIn = l.buttons.some((id) => id < 2) ? "l" : r.buttons.some((id) => id < 2) ? "r" : null;
-  if (!split) for (const s of [l, r]) s.buttons = s.buttons.filter((id) => id > 1);
+  if (!split) for (const s of [l, r]) { s.buttons = s.buttons.filter((id) => id > 1); s.slots = s.slots.filter((id) => id === null || id > 1); }
+  // (H10) OCT- and OCT+ apart are a direction (the title's "<- OCT-" and "OCT+ ->"): KNOBS: RIGHT mirrors the sides, but
+  // OCT- stays at the left and OCT+ at the right, each where the picture's arrow points
+  if (split && knobsRight) for (const s of [l, r]) for (const k of ["buttons", "slots"]) s[k] = s[k].map((id) => (id === 0 ? 1 : id === 1 ? 0 : id));
+  for (const s of [l, r]) while (s.slots.length && s.slots[s.slots.length - 1] === null) s.slots.pop();
   const ub = (s) => s.under === "buttons";
   let b;
   if (ub(l) !== ub(r)) b = ub(l) ? "l" : "r";
@@ -393,9 +401,15 @@ export function mountHud(host, api) {
       if (isB && view.more) { plan[s] = { view: "more" }; continue; }
       const knobs = S[s].knobs.concat(isK ? extraK : []);
       const oct = octOn && S.oct === s && !S.octSplit, moreH = isB || (isK && !c.fallback && namedK.size < 7 && !upright) ? 50 : 0, octH = oct ? u + 6 : 0;
-      let btns = S[s].buttons.concat(isB ? extraB : spill);
+      // (H10) the layout's own buttons have fixed cells ("slots", from the layout: a button the screen does not have now
+      // keeps its cell empty, so the next one never moves into it - HOME tapped on the course, and PLAY came in the
+      // lesson exactly where HOME had been). The cells fill from the foot up, the first at the outer edge (nearest the
+      // thumb): a later button, or anything else the side holds, comes ABOVE and moves nothing that is there already
+      const slots0 = upright ? S[s].buttons.slice() : (S[s].slots || S[s].buttons).slice();
+      while (slots0.length && slots0[slots0.length - 1] === null) slots0.pop();
+      const nb0 = slots0.length + (isB ? extraB.length : spill.length);
       // (the buttons under the knobs come first: the knobs give up height for up to three rows of them)
-      const nbMin = Math.min(3, Math.ceil((btns.length + (isB ? here.length : 0)) / 2));
+      const nbMin = Math.min(3, Math.ceil((nb0 + (isB ? here.length : 0)) / 2));
       const geo = knobGeom(knobs.length, inner - moreH - octH - nbMin * (u + 6));
       const rows = upright ? 99 : Math.max(1, Math.floor((inner - (geo.h ? geo.h + 6 : 0) - moreH - octH + 6) / (u + 6)));
       let cut = 0;
@@ -404,15 +418,24 @@ export function mountHud(host, api) {
       const cap = upright ? 99 : rows * 2, named = S[s].buttons;
       const xs = isB ? extraB : spill, xKeep = xs.slice(0, cap);
       if (isB) spill = extraB.slice(xKeep.length);
-      const nKeep = named.slice();
-      for (let i = nKeep.length - 1; i >= 0 && nKeep.length + xKeep.length > cap; i--) if (!w.has(keyOfB(nKeep[i]))) nKeep.splice(i, 1);
-      cut = named.length - nKeep.length;
+      // (H10, the overflow case) a side too short for all its cells keeps the first ones, whatever is called: what is
+      // cut does not depend on which chip is called now, so a chip coming never moves another. A called one that was
+      // cut shows on the other side's column (the knobs' side has no other: it scrolls)
+      const even = (n) => 2 * Math.ceil(n / 2);   // (two grids, each in whole rows)
+      const nKeep = slots0.slice(), capN = Math.max(0, cap - (upright ? xKeep.length : even(xKeep.length)));
+      if (!upright && nKeep.length > capN) {
+        const off = nKeep.splice(capN).filter((id) => id !== null && w.has(keyOfB(id)));
+        if (isB) spill = spill.concat(off); else nKeep.push(...off);
+      }
+      while (nKeep.length && nKeep[nKeep.length - 1] === null) nKeep.pop();
+      cut = named.filter((id) => !nKeep.includes(id)).length;
       let more = isB ? here : [];
       if (isB && railOrder && open[s] && !upright) { const at = (id) => { const i = railOrder.indexOf(id); return i < 0 ? 99 + here.indexOf(id) : i; }; more = here.slice().sort((a, b2) => at(a) - at(b2)); }
-      const room = Math.max(0, cap - nKeep.length - xKeep.length);
+      const room = Math.max(0, cap - (upright ? nKeep.length : even(nKeep.length)) - xKeep.length);
       cut += Math.max(0, more.length - room);
-      btns = nKeep.concat(more.slice(0, room), xKeep);
-      plan[s] = { view: "here", knobs, btns, oct, geo, cut, allBtn: isK && moreH > 0, moreBtn: isB };
+      const extras = xKeep.concat(more.slice(0, room));
+      const btns = upright ? nKeep.filter((id) => id !== null).concat(more.slice(0, room), xKeep) : nKeep.filter((id) => id !== null).concat(extras);
+      plan[s] = { view: "here", knobs, btns, slots: upright ? null : nKeep, extras: upright ? null : extras, oct, geo, cut, allBtn: isK && moreH > 0, moreBtn: isB };
     }
     const fxHome = S.l.buttons.includes(2) || plan.l.btns?.includes(2) ? "l" : plan.r.btns?.includes(2) ? "r" : S.b;
     const dSide = fxHome === "l" ? "r" : "l";
@@ -464,6 +487,27 @@ export function mountHud(host, api) {
           const g = div("hud-grid all n" + row.length, L);
           for (const id of row) g.appendChild(chip(id, { cls: "small", does: doesOf(id), noSwipe: true }));
         }
+      } else if (p.slots) {
+        // (H10) from the top: what else the side holds, the knobs, the octave, and at the foot the layout's own buttons
+        // in their fixed cells (filled from the foot up, the first at the outer edge)
+        if (p.extras.length) {
+          const g = div("hud-grid two extra", L);
+          for (const id of p.extras) { const el = chip(id, { does: doesOf(id) }); g.appendChild(el); homes.set("b" + id, el); }
+        }
+        if (p.knobs.length) L.appendChild(knobGrid(p.knobs, p.geo, s));
+        if (p.oct) { const r = octRow(); L.appendChild(r); homes.set("oct", r); }
+        if (p.slots.length) {
+          const g = div("hud-grid two named", L), rows = Math.ceil(p.slots.length / 2), outer = s === "l" ? 1 : 2;
+          p.slots.forEach((id, i) => {
+            const el = id === null ? div("hud-slot") : chip(id, { does: doesOf(id) });
+            el.style.gridRow = String(rows - Math.floor(i / 2)); el.style.gridColumn = String(i % 2 ? 3 - outer : outer);
+            g.appendChild(el);
+            if (id !== null) homes.set("b" + id, el);
+          });
+        }
+        if (s === S.b) railOrder = p.btns.slice();
+        if (p.moreBtn) moreBtn(head[s], p.cut ? `MORE <em>${p.cut} MORE HERE</em>` : "MORE <em>ALL 14</em>", false, () => { view.more = true; render(); paint(); });
+        if (p.allBtn) moreBtn(head[s], "ALL KNOBS <em>7</em>", false, () => { view.all = true; render(); paint(); });
       } else {
         if (p.knobs.length) L.appendChild(knobGrid(p.knobs, p.geo, s));
         if (p.btns.length) {
@@ -479,6 +523,9 @@ export function mountHud(host, api) {
       if (s === S.b) pane[s].appendChild(foot);
     }
     markDecked();
+    // (H10) a side that holds more than it has room for scrolls, its foot in view: the cells nearest the thumb, where
+    // the called ones are, are never the ones cut off
+    if (!upright) for (const s of SIDES) list[s].scrollTop = list[s].scrollHeight;
     paintChips();
     emit("layout", api_layout());
     return true;
@@ -621,12 +668,17 @@ export function mountHud(host, api) {
       const t = tabs[s];
       if (!state.active || upright) { t.style.top = ""; continue; }
       const H = innerHeight, th = 104, mid = H / 2 - th / 2;
-      const rs = [...homes.values()].filter((el) => el.classList.contains("called") && sideOf(el) === s).map((el) => el.getBoundingClientRect()).filter((r) => r.height);
-      const hit = (y) => rs.some((r) => r.bottom > y - 4 && r.top < y + th + 4);
+      // (H10) nor over the keyboard's half on its side (the keys lie above the tab: a tap there played a key - the dish
+      // with the keyboard up and PLAY / REC called above it)
+      const floor = kbShown[s] ? H - (parseFloat(root.style.getPropertyValue("--hk-h")) || 100) - 18 : H - 4;
+      // (what shows of each: a side that holds more than its room scrolls, and a control cut off at its top is not there)
+      const clip = (el) => { const r = el.getBoundingClientRect(), L = el.closest(".hud-list")?.getBoundingClientRect(); return L ? { top: Math.max(r.top, L.top), bottom: Math.min(r.bottom, L.bottom), height: Math.min(r.bottom, L.bottom) - Math.max(r.top, L.top) } : r; };
+      const rs = [...homes.values()].filter((el) => el.classList.contains("called") && sideOf(el) === s).map(clip).filter((r) => r.height > 0);
+      const hit = (y) => y < 4 || y + th > floor || rs.some((r) => r.bottom > y - 4 && r.top < y + th + 4);
       let y = mid;
       if (hit(mid)) {
-        const top = Math.min(...rs.map((r) => r.top)), bot = Math.max(...rs.map((r) => r.bottom));
-        y = top - th - 6 >= 4 ? top - th - 6 : bot + 6 + th <= H - 4 ? bot + 6 : mid;
+        const top = rs.length ? Math.min(...rs.map((r) => r.top)) : mid, bot = rs.length ? Math.max(...rs.map((r) => r.bottom)) : mid;
+        y = [Math.min(mid, top - th - 6), bot + 6, floor - th, 4].find((v) => !hit(v)) ?? mid;
       }
       t.style.top = y === mid ? "" : y + 52 + "px";   // (the tab's top is 50 % less half its height)
     }
@@ -959,6 +1011,7 @@ export const HUD_CSS = `
 .hud-grid.four{grid-template-columns:repeat(4,1fr)}
 .hud-grid.all.n2{grid-template-columns:1fr 1fr}.hud-grid.all.n3{grid-template-columns:repeat(3,1fr)}
 .hud-grid .hud-chip{padding-left:4px;padding-right:4px;min-width:0}
+.hud-slot{min-height:var(--u);pointer-events:none}
 .hud-chip.small{min-height:44px;padding-top:7px;gap:2px}
 .hud-chip.small b{font-size:15px}
 .hud-chip.small small{font-size:10px;letter-spacing:.02em}

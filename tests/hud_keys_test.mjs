@@ -418,28 +418,33 @@ await setCtx(COURSE);
   for (let i = 0; i < 60 && ((await peek(2)) >>> 24) === 0 && (await call("web_scene")) % 256 === 0; i++) { await tapAt(...toWin(120, 120)); await wait(300); }
   for (let i = 0; i < 40 && ((await peek(2)) >>> 24) !== 3 && (await call("web_scene")) % 256 === 0; i++) { await tapAt(...toWin(120, 100)); await wait(400); }
   if ((await call("web_scene")) % 256 !== 0) fail("the real page: not on the course (scene " + ((await call("web_scene")) % 256) + ")");
+  for (let i = 0; i < 60 && ((await peek(2)) >>> 24) !== 3; i++) await wait(100);   // (Rock awake: before that a key only sounds)
+  if (((await peek(2)) >>> 24) !== 3) fail("the real page: Rock did not wake on the course (phase " + ((await peek(2)) >>> 24) + ")");
   await wait(1500);
   const K = "document.getElementById('fm').fmHud";
   const ctx = await js(`${K}.state.ctx && ${K}.state.ctx.scene`);
   await js(`${K}.keyboard.set(true), 1`); await wait(400);
   if (!(await js("document.querySelector('.hk-half.l').classList.contains('on')"))) fail("the real page: the keyboard did not come");
-  // Rock's place on the picture: the column of the picture around him, before and while a key is held
-  const rockCol = `(() => { const c = document.querySelector(".fm1-screen"), g = c.getContext("2d"), m = (c.width - 240) / 2;
-    const d = g.getImageData(m + 80, 0, 80, 240).data; let s = 0; for (let i = 0; i < d.length; i += 4) s = (s * 31 + d[i] + d[i + 1] * 7 + d[i + 2] * 13) >>> 0; return s; })()`;
+  // (H10) the hop read from the game itself: where Rock is on the picture (frame.roll, TCH_ROLL's argument, as the hints
+  // read it). The flake H9 saw: this used to hash the picture's columns 80-160 before and 180 ms into the key, but the
+  // camera puts Rock anywhere from about column 60 to 90 in the first seconds of the course, so a hop could happen
+  // wholly outside the columns looked at (in the game a key hops Rock within 35 ms every time: scratch hop.mjs)
+  const roll = () => js(`${K}.state.roll`);
   const x0 = (await peek(2)) & 0xffffff;
-  const still = await js(rockCol); await wait(300);
-  const still2 = await js(rockCol);
+  let r0 = null;
+  for (let i = 0; i < 20 && !(r0 = await roll()); i++) await wait(100);
+  if (!r0) fail("the real page, the course: the game does not say where Rock is (frame.roll)");
   await shot("real-course-keys");
   const kc = centre(await keyR(7));
-  await touch("touchStart", [kc]); await wait(180);
-  const hopped = await js(rockCol);
+  await touch("touchStart", [kc]);
+  let top = r0[1];
+  for (let i = 0; i < 12; i++) { await wait(50); const q = await roll(); if (q) top = Math.min(top, q[1]); if (top < r0[1] - 3) break; }
   await shot("real-course-key-held");
-  await wait(220);
+  await wait(150);
   await touch("touchEnd", []); await wait(500);
   const x1 = (await peek(2)) & 0xffffff;
-  console.log("     (the course: ctx " + ctx + ", Rock x " + x0 + " -> " + x1 + ", picture " + (still === still2 ? "still" : "moving") + " before, " + (hopped !== still2 ? "changed" : "same") + " with the key)");
-  if (still === still2 && hopped === still2) fail("the real page, the course: a key on the keyboard did not make Rock hop (the picture round him did not change)");
-  if (still !== still2) console.log("     (the picture was moving by itself; the hop is shown in the pictures)");
+  console.log("     (the course: ctx " + ctx + ", Rock x " + x0 + " -> " + x1 + ", on the picture y " + r0[1] + " -> highest " + top + " with the key)");
+  if (!(top < r0[1] - 3)) fail("the real page, the course: a key on the keyboard did not make Rock hop (his place on the picture did not rise)");
   ok("the real page, the course: the keyboard up, a key played on it moves Rock");
 }
 

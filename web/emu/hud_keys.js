@@ -82,7 +82,32 @@ export function attach(hud) {
     root.classList.toggle("hk-up", up);
     root.style.setProperty("--hk-h", (2 * rowH + VGAP) + "px");
     root.style.setProperty("--hk-w", (8.5 * p) + "px");
+    trim();
     paintPlace();
+  }
+  // (H10) a half that comes with the layout (the game asks for the keys: the controls lesson, the course) is only as wide
+  // as its side: the keys that would reach over the FM-1's own screen are left out (the lesson's drawn FM-1, its keys and
+  // the hand on them, are exactly there). Any key jumps, and the bottom and top rows both stay. The whole keyboard,
+  // asked for by the player, is always whole
+  let whole = false;
+  function trim() {
+    if (!geo) return;
+    const r = api.screenRect ? api.screenRect() : null, W = innerWidth;
+    const sl = r ? Math.max(0, r.left + (r.width - r.height) / 2) : W, sr = r ? Math.max(0, W - (sl + r.height)) : W;
+    halves.forEach((half, h) => {
+      const short = !geo.up && !whole && halves[h].classList.contains("on");
+      const room = (h ? sr : sl) - EDGE - 2, hw = h === 0 ? 8.5 * geo.p : 8 * geo.p;
+      let n = 0;
+      for (const [k, hh, , c] of KEYS) {
+        if (hh !== h) continue;
+        const x0 = c * geo.p - geo.kw / 2, x1 = x0 + geo.kw;
+        const off = short && (h ? x0 < hw - room : x1 > room);
+        els[k].classList.toggle("off", off);
+        if (!off) n++;
+      }
+      half.classList.toggle("short", short && n < 11);
+      if (short && n < 4) for (const [k, hh] of KEYS) if (hh === h) els[k].classList.remove("off");   // (a side too small for even a few keys: the half as it is)
+    });
   }
   addEventListener("resize", () => requestAnimationFrame(layout));
   if (window.visualViewport) visualViewport.addEventListener("resize", () => requestAnimationFrame(layout));
@@ -106,9 +131,15 @@ export function attach(hud) {
     if (!hud.state.active) return [false, false];
     const c = hud.state.ctx, L = lay(), whole = visible();
     const lk = [L?.left?.under === "keys", L?.right?.under === "keys"];
-    const tip = !!(c && c.keysTip && !c.keysDrawn && hud.pref("level") !== "hidden");
-    return [0, 1].map((h) => whole || (lk[h] && (tip || railOpen[h ? "r" : "l"])) || (tip && !lk[0] && !lk[1]));
+    // (H10) a layout that puts a half of the keys on a side owns it: it comes with the game's ask even where the picture
+    // draws keys too (the controls lesson draws a little FM-1 whose keys the right thumb is shown pressing: the half is
+    // where the thumb is). With no layout half, the whole keyboard comes only where the picture draws none (the dish)
+    // A half the game's ask brought can be flicked away toward its edge (sent: it stays away while that ask lasts)
+    if (sent !== null && !(c && c.keysTip && (c.id || "") === sent)) sent = null;
+    const tip = !!(c && c.keysTip && hud.pref("level") !== "hidden") && sent === null;
+    return [0, 1].map((h) => whole || (lk[h] && (tip || railOpen[h ? "r" : "l"])) || (tip && !c.keysDrawn && !lk[0] && !lk[1]));
   }
+  let sent = null;                               // (the ctx.id whose ask for the keys was flicked away)
   function visible() {
     const c = hud.state.ctx;
     // (where the keys do nothing, or the picture is itself the keys - drawn keys, the road's lanes, the geode - it
@@ -131,6 +162,8 @@ export function attach(hud) {
         h.classList.toggle("on", w[i]);
       });
     }
+    whole = up[0] && up[1] && v;
+    trim();
     tool.lit(v);
     offer();
     paintPlace();
@@ -150,7 +183,11 @@ export function attach(hud) {
     const c = hud.state.ctx;
     // (H7: not where the picture is the keys or the air is, the course and the cave, where a tap over Rock is the jump
     // and the hints show that; not on the title, where PLAY wakes Rock)
-    return !!c && hud.state.active && c.keys === 1 && !c.keysDrawn && !c.keysBy && c.scene !== "title" && hud.pref("keyboard") !== "asked" && !visible();
+    // (H10: not in the opening at all - the title, the course, its lesson - where only what the picture asks for comes;
+    // Rock waking on the course brought the KEYS chip for five seconds that nothing on the picture asked for)
+    const opening = c && (c.scene === "title" || c.id === "course:wake" || c.id === "lesson:course");   // (the course itself
+                                                 // plays its keys by the air over Rock: not offered there anyway, H7)
+    return !!c && hud.state.active && c.keys === 1 && !c.keysDrawn && !c.keysBy && !opening && hud.pref("keyboard") !== "asked" && !visible();
   }
   // (H7: the chip only once a screen has settled for a moment: the course's first second, Rock waking, plays keys
   // and then the air takes over, and the chip came and went at once)
@@ -172,6 +209,15 @@ export function attach(hud) {
     const on = chipUntil > performance.now() && offered() && !railOpen[bSide()];
     const z = bSide() === "r" ? zr : zl;        // (at the buttons' side's lower corner, under its tab)
     if (chip.parentNode !== z) z.appendChild(chip);
+    // (H10) never over a chip: above the controls called at rest on its side (CRYSTAL ROAD's card has HOME, PLAY and REC
+    // at the foot of the right, where this chip used to lie across HOME and PLAY)
+    let lift = 0;
+    if (on) {
+      const zb = z.getBoundingClientRect().bottom || innerHeight - 6;
+      const tops = [...document.querySelectorAll(`.hud-rail.${bSide()} .called`)].map((e) => e.getBoundingClientRect()).filter((r) => r.height).map((r) => r.top);
+      if (tops.length) lift = Math.max(0, zb - Math.min(...tops) + 6);
+    }
+    chip.style.bottom = lift ? lift + "px" : "";
     chip.classList.toggle("on", on);
     paintPlace();
   }
@@ -199,7 +245,7 @@ export function attach(hud) {
       const lx = x - r.left, ly = y - r.top;
       if (lx < -GAP || ly < -VGAP || lx > r.width + GAP || ly > r.height + VGAP) continue;
       const row = ly < geo.rowH + VGAP / 2 ? 0 : 1, c = lx / geo.p;
-      for (const [k, hh, rr, kc] of KEYS) if (hh === h && rr === row && Math.abs(c - kc) <= 0.5) return k;
+      for (const [k, hh, rr, kc] of KEYS) if (hh === h && rr === row && Math.abs(c - kc) <= 0.5) return els[k].classList.contains("off") ? -1 : k;
       return -1;
     }
     return -1;
@@ -219,13 +265,22 @@ export function attach(hud) {
       let k = keyAt(e.clientX, e.clientY);
       if (k < 0) k = nearest(h, e.clientX, e.clientY);     // (a finger between two keys plays the nearer)
       const typed = hud.state.ctx?.keys === 2;
-      fingers.set(e.pointerId, { k, x: e.clientX, y: e.clientY, half: h, typed });
+      fingers.set(e.pointerId, { k, x: e.clientX, y: e.clientY, half: h, typed, x0: e.clientX, t0: performance.now() });
       if (k >= 0) hold(k, true);
       solid(h, true);
     });
     half.addEventListener("pointermove", (e) => {
       const f = fingers.get(e.pointerId);
       if (!f || f.typed) return;
+      // (H10) a quick flick out past the half's outer edge (toward the window's side, 60 px within 300 ms) sends a half
+      // the game asked for away, as a called chip is sent; the whole keyboard the player asked for goes by its tool
+      if (!whole && hud.state.ctx?.keysTip) {
+        const r = half.getBoundingClientRect(), out = h ? e.clientX - f.x0 : f.x0 - e.clientX;
+        const past = h ? e.clientX > r.right - 2 : e.clientX < r.left + 2;
+        if (out > 60 && past && performance.now() - f.t0 < 300) {
+          sent = hud.state.ctx.id || ""; letGoHalf(h); hud.emit("dismiss", "keys"); paint(); return;
+        }
+      }
       for (const c of (e.getCoalescedEvents ? e.getCoalescedEvents() : []).concat(e)) strokeTo(f, c.clientX, c.clientY);
     });
     const end = (e) => {
@@ -250,7 +305,7 @@ export function attach(hud) {
   function nearest(h, x, y) {
     let best = -1, bd = 1e9;
     for (const [k, hh] of KEYS) {
-      if (hh !== h) continue;
+      if (hh !== h || els[k].classList.contains("off")) continue;
       const r = els[k].getBoundingClientRect(), dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), d = dx * dx + dy * dy;
       if (d < bd) { bd = d; best = k; }
     }
@@ -310,6 +365,7 @@ export const KEYS_CSS = `
   transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s .2s}
 .hk-half.on{pointer-events:auto;visibility:visible;opacity:1;transform:none;transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .2s,visibility 0s}
 .hk-key{position:absolute;box-sizing:border-box;--a:.26}
+.hk-key.off{display:none}
 .hk-half.solid .hk-key{--a:1}
 .hk-key::before{content:"";position:absolute;inset:0;border-radius:inherit;opacity:var(--a);transition:opacity .35s}
 .hk-half.solid .hk-key::before{transition:opacity .08s}
