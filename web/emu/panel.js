@@ -19,7 +19,10 @@
 // FM-1's controls of it. Here only what is seen: a ring where a finger is (teal on something, grey on nothing or between
 // two things), under the mouse an outline of what it would touch, and the first few times BIG SCREEN opens a finger
 // drawn tapping the screen. touchHit(id, kind) says what a finger landed on, places(list) what the picture holds.
-// In FULL SCREEN a finger held still on nothing brings the controls back over the picture for a few seconds.
+// In FULL SCREEN a finger held still on nothing brings the controls back over the picture for a few seconds (with a
+// mouse); on a touch device FULL SCREEN has the touch HUD instead (web/emu/hud.js: tabs at the edges, chips, rails),
+// with its modules (hud_ctx.js, hud_fx.js, hud_keys.js, hud_hint.js) where they exist. fm.hud(raw) gives it the
+// game's context (frame.hud).
 // BIG SCREEN is as wide as the room it has (docs/WIDE.md): the game draws a margin at each side of its 240 columns,
 // worked out here from the window (on.wide(m), 0..160; 0 outside BIG SCREEN and in an upright window), and
 // screen(fb, w) gets pictures w = 240 + 2 * m wide. Fingers are still told in the FM-1's own 240 columns, so a finger
@@ -167,11 +170,12 @@ export function mountFm1(host, on) {
   cv.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     if (e.button > 0) return;
+    if (e.pointerType === "touch") touchSeen();
     cv.setPointerCapture(e.pointerId);           // (a finger slid off the screen is still this finger until it comes up)
     const [x, y] = toScreen(e);
     fingers.set(e.pointerId, { x, y, hit: -1, up: 0, x0: x, y0: y });
     touchSend(e, 0); paint();
-    if (host.classList.contains("full")) {       // held still on nothing: the controls, for a while
+    if (host.classList.contains("full") && !hudOn) {   // held still on nothing: the controls, for a while (the mouse; touch has the HUD)
       clearTimeout(holdT);
       holdT = setTimeout(() => { const f = fingers.get(e.pointerId); if (f && !f.up && f.hit === 0 && Math.hypot(f.x - f.x0, f.y - f.y0) < 8) peek(); }, 600);
     }
@@ -186,10 +190,11 @@ export function mountFm1(host, on) {
   const touchEnd = (e) => {
     const f = fingers.get(e.pointerId); if (!f || f.up) return;
     touchSend(e, e.type === "pointercancel" ? 3 : 2); f.up = performance.now(); paint();
+    hud?.touch(2, f.hit);
   };
   cv.addEventListener("pointerup", touchEnd); cv.addEventListener("pointercancel", touchEnd);
   cv.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && hover) { hover = null; cv.style.cursor = ""; paint(); } });
-  function peek() { host.classList.add("peek"); clearTimeout(peekT); peekT = setTimeout(() => host.classList.remove("peek"), 5000); }
+  function peek() { if (hudOn) return; host.classList.add("peek"); clearTimeout(peekT); peekT = setTimeout(() => host.classList.remove("peek"), 5000); }
   host.addEventListener("pointerdown", (e) => { if (host.classList.contains("peek") && !e.target.closest(".fm1-screen")) { clearTimeout(peekT); peekT = setTimeout(() => host.classList.remove("peek"), 5000); } }, true);
   const HINT = "fm-arcave-emu-touch-hint";
   function hint() {                              // the hand drawn tapping, the first three times BIG SCREEN opens
@@ -391,13 +396,45 @@ export function mountFm1(host, on) {
   doc.addEventListener("fullscreenchange", () => { if (!doc.fullscreenElement && host.classList.contains("full")) host.classList.remove("full"); });
   // out of it: Esc, a double click or a double tap on the black at the sides (on the picture a tap plays the game), or
   // the button that comes back with the controls when a finger is held on nothing
-  const margin = (e) => !e.target.closest(".fm1-screen,.fm1-strip,.fm1-kcol,button");
+  const margin = (e) => !e.target.closest(".fm1-screen,.fm1-strip,.fm1-kcol,button,.hud");
   host.addEventListener("dblclick", (e) => { if (host.classList.contains("full") && margin(e)) full(false); });
   let tapAt = 0;                                 // (a double tap, where touch gives no double click)
   host.addEventListener("touchend", (e) => {
     if (!host.classList.contains("full") || !margin(e)) return;
     const t = performance.now(); if (t - tapAt < 350) full(false); tapAt = t;
   });
+
+  // ---- the touch HUD (web/emu/hud.js): FULL SCREEN on a touch device (a coarse pointer, or a finger seen). Loaded on
+  // its own, as are its modules: one missing or broken never stops the panel
+  let hud = null, hudOn = false, touchy = matchMedia("(pointer: coarse)").matches, describe = null, rawCtx = null;
+  function touchSeen() { if (!touchy) { touchy = true; hudSync(); } }
+  addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") touchSeen(); }, true);
+  function hudSync() {
+    const on = touchy && host.classList.contains("big") && host.classList.contains("full");
+    if (on && hud && host.classList.contains("peek")) { clearTimeout(peekT); host.classList.remove("peek"); }
+    hudOn = on && !!hud;
+    if (hud) hud.active(on);
+  }
+  new MutationObserver(hudSync).observe(host, { attributes: true, attributeFilter: ["class"] });
+  (async () => {
+    try {
+      const m = await import("./hud.js");
+      document.head.appendChild(Object.assign(document.createElement("style"), { textContent: m.HUD_CSS }));
+      hud = m.mountHud(host, {
+        setBtn: (id, down) => setBtn(id, down), setKey: (k, down) => setKey(k, down), turn: (id, n) => turn(id, n),
+        exitFull: () => full(false), screenRect: () => cv.getBoundingClientRect(), margin: () => mx(),
+      });
+      hud.leds(...lastLeds); hud.places(places);
+      host.fmHud = hud;                          // (for tests on the real page, which has no handle on the panel)
+    } catch (e) { console.warn("touch HUD not loaded", e); return; }
+    try { describe = (await import("./hud_ctx.js")).describe; } catch (e) { /* (no game's context yet: the HUD's own fallback) */ }
+    if (rawCtx && describe) { try { hud.ctx(describe(rawCtx)); } catch (e) { console.warn(e); } }
+    for (const name of ["./hud_fx.js", "./hud_keys.js", "./hud_hint.js"]) {
+      try { const mod = await import(name); mod.attach?.(hud); } catch (e) { /* (not there yet, or broken: the rest go on) */ }
+    }
+    hudSync();
+  })();
+  let lastLeds = [0, 0, 0, 0];
 
   let maps = MAPS.fm1;
   function layout(mode) {
@@ -437,10 +474,14 @@ export function mountFm1(host, on) {
       paint();
     },
     // what a finger landed on (the game's answer: its kind, 0 nothing, 255 between two things); the places on the picture
-    touchHit(id, kind) { const f = fingers.get(id); if (f) { f.hit = kind; paint(); } },
-    places(list) { places = []; for (let i = 0; i < list[0]; i++) places.push(Array.from(list.slice(1 + i * 5, 6 + i * 5))); },
+    touchHit(id, kind) { const f = fingers.get(id); if (f) { f.hit = kind; paint(); } hud?.touch(0, kind); },
+    places(list) { places = []; for (let i = 0; i < list[0]; i++) places.push(Array.from(list.slice(1 + i * 5, 6 + i * 5))); hud?.places(places); },
+    // the game's context for the touch HUD (frame.hud, when it changed): described by hud_ctx.js if it loaded
+    hud(raw) { rawCtx = raw; if (hud && describe) { try { hud.ctx(describe(raw)); } catch (e) { console.warn(e); } } },
+    hudObj: () => hud,
     hint() { ghost = performance.now(); paint(); },
     leds(b, k, dim, br = 0) {
+      lastLeds = [b, k, dim, br]; hud?.leds(b, k, dim, br);
       for (const id in btnEls) { btnEls[id].classList.toggle("lit", !!(b >> id & 1)); if (+id !== 12) btnEls[id].classList.toggle("pulse", !!(br >> id & 1)); }
       btnEls[12].classList.toggle("green", !!(b >> 14 & 1));          // PLAY's green light: lit, or breathing
       btnEls[12].classList.toggle("breathe", !!(b >> 15 & 1));
@@ -467,7 +508,7 @@ export function mountFm1(host, on) {
       if (c === "ArrowUp" || c === "ArrowDown") { turn(e.shiftKey ? 6 : 0, c === "ArrowDown" ? 1 : -1); return true; }
       return false;
     },
-    releaseAll() { for (const [id, f] of fingers) if (!f.up) { on.touch?.(id, 3, f.x, f.y); f.up = performance.now(); } strokes.clear(); for (let i = 0; i < 27; i++) if (keyMask >> i & 1) { holds[i] = 1; setKey(i, false); } for (let i = 0; i < 14; i++) if (btnMask >> i & 1) setBtn(i, false); },
+    releaseAll() { hud?.releaseAll(); for (const [id, f] of fingers) if (!f.up) { on.touch?.(id, 3, f.x, f.y); f.up = performance.now(); } strokes.clear(); for (let i = 0; i < 27; i++) if (keyMask >> i & 1) { holds[i] = 1; setKey(i, false); } for (let i = 0; i < 14; i++) if (btnMask >> i & 1) setBtn(i, false); },
   };
 }
 

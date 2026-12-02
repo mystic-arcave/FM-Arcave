@@ -290,6 +290,7 @@ function onWorklet(n, m) {
   else if (m.type === "touch") fm.touchHit(m.id, m.kind);
   else if (m.type === "frame") {
     if (m.places) fm.places(m.places);
+    if (m.hud) fm.hud(m.hud);                     // (the game's context for the touch HUD: web/emu/hud.js, hud_ctx.js)
     if (m.fb) fm.screen(m.fb, m.fbw || 240);
     if (m.hint !== undefined) { $("cpu-hint").hidden = !m.hint; $("cpu-hint").textContent = m.hint ? "PLAYER 2 SAYS: " + m.hint : ""; }
     fm.leds(m.leds[0], m.leds[1], m.leds[2], m.leds[3]);
