@@ -3,84 +3,461 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FM-ARCAVE: the Mystic Arcave on the FM-1</title>
-<meta name="description" content="FM-ARCAVE is a music game for the M-VAVE FM-1 synthesizer: wake up Rock, roll into the cave, mend the jukebox with your own song, play three arcade machines, and go down the well with friends in UNDERSONG, for two or three FM-1s. Open source.">
+<title>FM-ARCAVE: a music game inside a synth</title>
+<meta name="description" content="FM-ARCAVE is a music game inside a synth: free, open-source firmware for the M-VAVE FM-1. Roll, jump and turn knobs through the Mystic Arcave, a glowing cave of arcade machines, and leave with a song of your own.">
+<link rel="icon" href="home/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Silkscreen&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Jersey+15&family=Jersey+20&family=Jersey+25&display=swap" rel="stylesheet">
 <style>
+/* The home page in the brand kit (v2): black stone, opal light; a colour only on what glows. Its pictures are in home/. */
+:root{
+  --stone:#000; --panel:#0e1217; --line:#1d242c; --line2:#2c3640;
+  --text:#e6e9ec; --mute:#8e99a6; --opal:#7fe6d2; --teal:#18c0c8; --violet:#963ede; --blue:#5668e6; --pink:#e248c8; --amber:#f2b45a;
+  --p15:"Jersey 15",ui-monospace,Menlo,monospace; --p20:"Jersey 20",ui-monospace,Menlo,monospace; --p25:"Jersey 25",ui-monospace,Menlo,monospace;
+  --body:"Instrument Sans","Helvetica Neue",Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--stone);scroll-behavior:smooth;overflow-x:clip}
+body{margin:0;color:var(--text);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--opal);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:#fff}
+img{max-width:100%}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.top .name{display:flex;align-items:center;gap:12px;text-decoration:none}
+.top .name .mk{width:32px;height:32px;image-rendering:pixelated}
+.top .name .wd{width:106px;height:14px;image-rendering:pixelated}
+.top nav{display:flex;flex-wrap:wrap;gap:4px 22px}
+.top nav a{font:400 15px/1 var(--p15);letter-spacing:.08em;color:var(--mute);text-decoration:none;padding:8px 0}
+.top nav a:hover,.top nav a[aria-current]{color:var(--opal)}
+h1,h2,h3{font-weight:400;margin:0;line-height:1.1;text-wrap:balance}
+h2{font-family:var(--p25);font-size:clamp(30px,4.2vw,50px);letter-spacing:.02em}
+h3{font-family:var(--p20);font-size:25px;letter-spacing:.05em;color:var(--opal)}
+p{margin:0;max-width:64ch}
+.kicker{font:400 15px/1 var(--p15);letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
+.btn{display:inline-flex;align-items:center;gap:10px;font:400 20px/1 var(--p20);letter-spacing:.06em;color:var(--text);
+  background:transparent;border:1px solid var(--line2);padding:13px 18px;text-decoration:none;cursor:pointer;border-radius:0}
+.btn:hover{border-color:var(--opal);color:var(--opal)}
+.btn.on{background:var(--opal);border-color:var(--opal);color:#000}
+.btn.on:hover{background:#fff;border-color:#fff;color:#000}
+.btn:focus-visible,a:focus-visible{outline:2px solid var(--opal);outline-offset:3px}
+section{padding:clamp(56px,9vw,112px) 0 0}
+.status{font:400 15px/1.5 var(--p15);letter-spacing:.06em;color:var(--mute)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+th{font:400 15px/1.3 var(--p15);letter-spacing:.08em;color:var(--text);white-space:nowrap}
+td{color:var(--mute)}
 .px{image-rendering:pixelated;display:block;width:100%;height:auto;aspect-ratio:1;background:#000}
-.cover{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center;padding:clamp(40px,7vw,96px) 0 0}
-.cover h1{margin:18px 0 14px;white-space:nowrap;font-size:clamp(34px,5.6vw,64px)}
-.cover .tag{font:400 clamp(12px,1.5vw,15px)/1.3 var(--pix);letter-spacing:.14em;color:var(--opal)}
-.cover p.lead{font-size:19px;margin:26px 0 30px;color:var(--text)}
+
+.cover{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center;padding:clamp(40px,7vw,88px) 0 0}
+.cover h1{margin:0 0 18px}
+.cover h1 img{display:block;image-rendering:pixelated;width:371px;height:49px}
+.cover .what{font:400 clamp(20px,2.3vw,25px)/1.2 var(--p25);letter-spacing:.08em;color:var(--opal)}
+.cover p.lead{font-size:19px;margin:24px 0 30px}
 .cta{display:flex;flex-wrap:wrap;gap:12px}
-.cover .ver{margin-top:22px}
+.cover .ver{margin-top:20px}
 .device{display:block;position:relative;text-decoration:none}
 .device::after{content:"";position:absolute;inset:-18% -8%;background:radial-gradient(closest-side,rgba(127,230,210,.13),transparent 70%);z-index:-1;pointer-events:none}
-.device .fm1{pointer-events:none}
+.fm1b{position:relative}
+.fm1b svg{display:block;width:100%;height:auto}
+.fm1b canvas{position:absolute;left:29%;top:6.731%;width:26%;aspect-ratio:1;image-rendering:pixelated;background:#000}
+.trail{height:132px;margin-top:clamp(20px,4vw,44px);background:url(home/trail.png) right bottom/1200px 132px no-repeat;image-rendering:pixelated}
+
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:34px}
 .steps figure{margin:0}
 .steps figcaption{margin-top:14px}
-.steps b{display:block;font:400 13px/1.3 var(--pix);letter-spacing:.08em;color:var(--text);margin-bottom:6px}
+.steps b{display:block;font:400 20px/1.15 var(--p20);letter-spacing:.06em;color:var(--text);margin-bottom:6px}
 .steps span{color:var(--mute);font-size:15px;line-height:1.5;display:block}
-.steps .n{font:400 11px/1 var(--pix);color:var(--mute);letter-spacing:.12em;margin-bottom:8px;display:block}
+.steps .n{font:400 15px/1 var(--p15);color:var(--opal);letter-spacing:.12em;margin-bottom:8px}
 .mach{display:grid;gap:0;margin-top:34px}
 .mach article{display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,1fr);gap:0 36px;align-items:start;padding:28px 0;border-top:1px solid var(--line)}
-.mach h3{font-size:20px;letter-spacing:.06em;margin-bottom:10px}
-.mach article:nth-child(1) h3{color:var(--pink)}.mach article:nth-child(2) h3{color:var(--teal)}.mach article:nth-child(3) h3{color:var(--blue)}
+.mach h3{margin-bottom:10px}
+.mach .glow1{color:var(--pink)}.mach .glow2{color:var(--teal)}.mach .glow3{color:var(--blue)}
 .mach p{color:var(--mute)}
 .mach dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:15px}
-.mach dt{font:400 11px/1.6 var(--pix);letter-spacing:.08em;color:var(--text);white-space:nowrap}
+.mach dt{font:400 15px/1.5 var(--p15);letter-spacing:.08em;color:var(--text);white-space:nowrap}
 .mach dd{margin:0;color:var(--mute)}
-.new{font:400 10px/1 var(--pix);letter-spacing:.12em;color:#000;background:var(--opal);padding:4px 6px;margin-left:10px;vertical-align:middle}
+.new{font:400 15px/1 var(--p15);letter-spacing:.12em;color:#000;background:var(--opal);padding:4px 7px;margin-left:12px;vertical-align:middle}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);margin-top:30px;align-items:start}
 .two p+p{margin-top:14px}
 .two p{color:var(--mute)}
-.langs{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:22px;font:400 clamp(16px,2.4vw,24px)/1.2 var(--pix);letter-spacing:.06em}
-.langs span:nth-child(1){color:var(--pink)}.langs span:nth-child(2){color:var(--violet)}.langs span:nth-child(3){color:var(--teal)}.langs span:nth-child(4){color:var(--opal)}.langs span:nth-child(5){color:var(--blue)}
+.two p.say{color:var(--text);font-size:19px}
+.langs{display:flex;flex-wrap:wrap;gap:8px 30px;margin-top:22px;font:400 clamp(25px,3.4vw,37.5px)/1.1 var(--p25);letter-spacing:.05em;color:var(--text)}
 h2+p{margin-top:16px;color:var(--mute)}
 .kicker+h2{margin-top:14px}
+.keyart{margin:clamp(64px,10vw,128px) 0 0}
+.keyart img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.end{display:grid;justify-items:center;text-align:center;gap:22px;padding-top:clamp(64px,10vw,128px)}
+.end img{width:192px;height:192px;image-rendering:pixelated}
+.end p{color:var(--mute)}
+.foot{margin-top:clamp(56px,8vw,96px);border-top:1px solid var(--line);padding:28px 0 56px;color:var(--mute);font-size:14px}
+.foot p{max-width:none}
+.foot .w{font:400 15px/1.4 var(--p15);letter-spacing:.1em;color:var(--opal);margin-bottom:10px}
 @media (max-width:860px){
   .cover{grid-template-columns:1fr}
+  .cover h1 img{width:318px;height:42px}
   .steps{grid-template-columns:repeat(2,minmax(0,1fr))}
   .mach article{grid-template-columns:120px minmax(0,1fr);row-gap:16px}
   .mach dl{grid-column:1/-1}
   .two{grid-template-columns:1fr}
+  .trail{height:88px;background-size:800px 88px}
 }
+@media (max-width:400px){.cover h1 img{width:265px;height:35px}.btn{font-size:18px;padding:12px 14px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header class="top">
-  <a class="name" href="./" aria-current="page">FM-ARCAVE</a>
+  <a class="name" href="./" aria-current="page"><img class="mk" src="home/mark.png" alt="" width="16" height="16"><img class="wd" src="home/word.png" alt="FM-ARCAVE" width="53" height="7"></a>
   <nav><a href="emu/">PLAY</a><a href="install/">INSTALL</a><a href="link/">LINK</a><a href="machines/">MACHINES</a><a href="languages/">LANGUAGES</a><a href="save/">SAVES</a><a href="faq/">FAQ</a><a href="https://github.com/mystic-arcave/FM-Arcave">SOURCE</a></nav>
 </header>
 
 <div class="cover">
   <div>
-    <div class="caps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-    <h1>FM-ARCAVE</h1>
-    <p class="tag">ELECTRIC UNDERGROUND ARCADE</p>
-    <p class="lead">The Mystic Arcave, on a synthesizer. Wake up Rock, roll down to the cave, and mend the jukebox with a song of your own. Then the arcade is yours.</p>
+    <h1><img src="home/word.png" alt="FM-ARCAVE" width="53" height="7"></h1>
+    <p class="what">A MUSIC GAME INSIDE A SYNTH</p>
+    <p class="lead">You play, and the playing turns into music. Roll, jump and turn knobs through the Mystic Arcave, a glowing cave of arcade machines, and leave with a song of your own.</p>
     <div class="cta">
-      <a class="btn on" href="emu/">PLAY IN THE BROWSER</a>
+      <a class="btn on" href="emu/">PLAY IN BROWSER</a>
       <a class="btn" href="install/">INSTALL ON AN FM-1</a>
     </div>
-    <p class="status ver">VERSION <span id="ver">DEV</span> · FREE SOFTWARE, GPL-3.0</p>
+    <p class="status ver">VERSION <span id="ver">0.30</span> · FREE, OPEN SOURCE</p>
   </div>
-  <a class="device" href="emu/" aria-label="Play FM-ARCAVE in the browser"><div id="fm"></div></a>
+  <a class="device" href="emu/" aria-label="Play FM-ARCAVE in the browser"><div class="fm1b"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 624" role="img" aria-label="The FM-1, all black, its screen showing the game">
+<defs><linearGradient id="bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1b1e"/><stop offset="1" stop-color="#0e0f11"/></linearGradient><radialGradient id="kn" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#2a2c30"/><stop offset="1" stop-color="#0b0c0d"/></radialGradient><linearGradient id="ky" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1c1d20"/><stop offset=".5" stop-color="#141517"/><stop offset="1" stop-color="#0d0e10"/></linearGradient></defs>
+<style>.p{font:500 15px/1 "Instrument Sans","Helvetica Neue",Arial,sans-serif;fill:#d9dcdf;letter-spacing:.04em}.b{font:600 13px/1 "Instrument Sans","Helvetica Neue",Arial,sans-serif;fill:#e4e6e8;letter-spacing:.02em}.k{font:500 10px/1 "Instrument Sans","Helvetica Neue",Arial,sans-serif;fill:#cfd2d5}</style>
+<rect x="2" y="2" width="996" height="620" rx="46" fill="url(#bd)" stroke="#2a2c30" stroke-width="2"/>
+<rect x="50" y="250" width="220" height="50" rx="14" fill="#121315" stroke="#26282c" stroke-width="1.5"/>
+<rect x="568" y="160" width="400" height="140" rx="22" fill="#121315" stroke="#26282c" stroke-width="1.5"/>
+<rect x="36" y="332" width="928" height="256" rx="40" fill="#121315" stroke="#26282c" stroke-width="1.5"/>
+<text class="p" x="105" y="61" text-anchor="middle">MASTER</text>
+<circle cx="105" cy="100" r="26" fill="#08090a"/><circle cx="105" cy="100" r="23" fill="url(#kn)" stroke="#33363b"/>
+<line x1="127.0" y1="100.0" x2="123.0" y2="100.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="126.3" y1="105.7" x2="122.4" y2="104.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="124.1" y1="111.0" x2="120.6" y2="109.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="120.6" y1="115.6" x2="117.7" y2="112.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="116.0" y1="119.1" x2="114.0" y2="115.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="110.7" y1="121.3" x2="109.7" y2="117.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="105.0" y1="122.0" x2="105.0" y2="118.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="99.3" y1="121.3" x2="100.3" y2="117.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="94.0" y1="119.1" x2="96.0" y2="115.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="89.4" y1="115.6" x2="92.3" y2="112.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="85.9" y1="111.0" x2="89.4" y2="109.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="83.7" y1="105.7" x2="87.6" y2="104.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="83.0" y1="100.0" x2="87.0" y2="100.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="83.7" y1="94.3" x2="87.6" y2="95.3" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="85.9" y1="89.0" x2="89.4" y2="91.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="89.4" y1="84.4" x2="92.3" y2="87.3" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="94.0" y1="80.9" x2="96.0" y2="84.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="99.3" y1="78.7" x2="100.3" y2="82.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="105.0" y1="78.0" x2="105.0" y2="82.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="110.7" y1="78.7" x2="109.7" y2="82.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="116.0" y1="80.9" x2="114.0" y2="84.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="120.6" y1="84.4" x2="117.7" y2="87.3" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="124.1" y1="89.0" x2="120.6" y2="91.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="126.3" y1="94.3" x2="122.4" y2="95.3" stroke="#3a3d42" stroke-width="1.2"/>
+<circle cx="98" cy="111" r="3" fill="#e6e8ea"/>
+<text class="p" x="215" y="61" text-anchor="middle">SELECT</text>
+<circle cx="215" cy="100" r="26" fill="#08090a"/><circle cx="215" cy="100" r="23" fill="url(#kn)" stroke="#33363b"/>
+<line x1="237.0" y1="100.0" x2="233.0" y2="100.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="236.3" y1="105.7" x2="232.4" y2="104.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="234.1" y1="111.0" x2="230.6" y2="109.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="230.6" y1="115.6" x2="227.7" y2="112.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="226.0" y1="119.1" x2="224.0" y2="115.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="220.7" y1="121.3" x2="219.7" y2="117.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="215.0" y1="122.0" x2="215.0" y2="118.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="209.3" y1="121.3" x2="210.3" y2="117.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="204.0" y1="119.1" x2="206.0" y2="115.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="199.4" y1="115.6" x2="202.3" y2="112.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="195.9" y1="111.0" x2="199.4" y2="109.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="193.7" y1="105.7" x2="197.6" y2="104.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="193.0" y1="100.0" x2="197.0" y2="100.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="193.7" y1="94.3" x2="197.6" y2="95.3" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="195.9" y1="89.0" x2="199.4" y2="91.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="199.4" y1="84.4" x2="202.3" y2="87.3" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="204.0" y1="80.9" x2="206.0" y2="84.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="209.3" y1="78.7" x2="210.3" y2="82.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="215.0" y1="78.0" x2="215.0" y2="82.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="220.7" y1="78.7" x2="219.7" y2="82.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="226.0" y1="80.9" x2="224.0" y2="84.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="230.6" y1="84.4" x2="227.7" y2="87.3" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="234.1" y1="89.0" x2="230.6" y2="91.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="236.3" y1="94.3" x2="232.4" y2="95.3" stroke="#3a3d42" stroke-width="1.2"/>
+<text class="p" x="105" y="166" text-anchor="middle">PRESETS</text>
+<circle cx="105" cy="205" r="26" fill="#08090a"/><circle cx="105" cy="205" r="23" fill="url(#kn)" stroke="#33363b"/>
+<line x1="127.0" y1="205.0" x2="123.0" y2="205.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="126.3" y1="210.7" x2="122.4" y2="209.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="124.1" y1="216.0" x2="120.6" y2="214.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="120.6" y1="220.6" x2="117.7" y2="217.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="116.0" y1="224.1" x2="114.0" y2="220.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="110.7" y1="226.3" x2="109.7" y2="222.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="105.0" y1="227.0" x2="105.0" y2="223.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="99.3" y1="226.3" x2="100.3" y2="222.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="94.0" y1="224.1" x2="96.0" y2="220.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="89.4" y1="220.6" x2="92.3" y2="217.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="85.9" y1="216.0" x2="89.4" y2="214.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="83.7" y1="210.7" x2="87.6" y2="209.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="83.0" y1="205.0" x2="87.0" y2="205.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="83.7" y1="199.3" x2="87.6" y2="200.3" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="85.9" y1="194.0" x2="89.4" y2="196.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="89.4" y1="189.4" x2="92.3" y2="192.3" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="94.0" y1="185.9" x2="96.0" y2="189.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="99.3" y1="183.7" x2="100.3" y2="187.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="105.0" y1="183.0" x2="105.0" y2="187.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="110.7" y1="183.7" x2="109.7" y2="187.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="116.0" y1="185.9" x2="114.0" y2="189.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="120.6" y1="189.4" x2="117.7" y2="192.3" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="124.1" y1="194.0" x2="120.6" y2="196.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="126.3" y1="199.3" x2="122.4" y2="200.3" stroke="#3a3d42" stroke-width="1.2"/>
+<text class="p" x="215" y="166" text-anchor="middle">ALGORITHM</text>
+<circle cx="215" cy="205" r="26" fill="#08090a"/><circle cx="215" cy="205" r="23" fill="url(#kn)" stroke="#33363b"/>
+<line x1="237.0" y1="205.0" x2="233.0" y2="205.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="236.3" y1="210.7" x2="232.4" y2="209.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="234.1" y1="216.0" x2="230.6" y2="214.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="230.6" y1="220.6" x2="227.7" y2="217.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="226.0" y1="224.1" x2="224.0" y2="220.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="220.7" y1="226.3" x2="219.7" y2="222.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="215.0" y1="227.0" x2="215.0" y2="223.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="209.3" y1="226.3" x2="210.3" y2="222.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="204.0" y1="224.1" x2="206.0" y2="220.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="199.4" y1="220.6" x2="202.3" y2="217.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="195.9" y1="216.0" x2="199.4" y2="214.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="193.7" y1="210.7" x2="197.6" y2="209.7" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="193.0" y1="205.0" x2="197.0" y2="205.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="193.7" y1="199.3" x2="197.6" y2="200.3" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="195.9" y1="194.0" x2="199.4" y2="196.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="199.4" y1="189.4" x2="202.3" y2="192.3" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="204.0" y1="185.9" x2="206.0" y2="189.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="209.3" y1="183.7" x2="210.3" y2="187.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="215.0" y1="183.0" x2="215.0" y2="187.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="220.7" y1="183.7" x2="219.7" y2="187.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="226.0" y1="185.9" x2="224.0" y2="189.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="230.6" y1="189.4" x2="227.7" y2="192.3" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="234.1" y1="194.0" x2="230.6" y2="196.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="236.3" y1="199.3" x2="232.4" y2="200.3" stroke="#3a3d42" stroke-width="1.2"/>
+<text class="p" x="610" y="65" text-anchor="middle">KNOB1</text>
+<circle cx="610" cy="100" r="22" fill="#08090a"/><circle cx="610" cy="100" r="19" fill="url(#kn)" stroke="#33363b"/>
+<line x1="628.0" y1="100.0" x2="624.0" y2="100.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="627.4" y1="104.7" x2="623.5" y2="103.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="625.6" y1="109.0" x2="622.1" y2="107.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="622.7" y1="112.7" x2="619.9" y2="109.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="619.0" y1="115.6" x2="617.0" y2="112.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="614.7" y1="117.4" x2="613.6" y2="113.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="610.0" y1="118.0" x2="610.0" y2="114.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="605.3" y1="117.4" x2="606.4" y2="113.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="601.0" y1="115.6" x2="603.0" y2="112.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="597.3" y1="112.7" x2="600.1" y2="109.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="594.4" y1="109.0" x2="597.9" y2="107.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="592.6" y1="104.7" x2="596.5" y2="103.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="592.0" y1="100.0" x2="596.0" y2="100.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="592.6" y1="95.3" x2="596.5" y2="96.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="594.4" y1="91.0" x2="597.9" y2="93.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="597.3" y1="87.3" x2="600.1" y2="90.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="601.0" y1="84.4" x2="603.0" y2="87.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="605.3" y1="82.6" x2="606.4" y2="86.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="610.0" y1="82.0" x2="610.0" y2="86.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="614.7" y1="82.6" x2="613.6" y2="86.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="619.0" y1="84.4" x2="617.0" y2="87.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="622.7" y1="87.3" x2="619.9" y2="90.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="625.6" y1="91.0" x2="622.1" y2="93.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="627.4" y1="95.3" x2="623.5" y2="96.4" stroke="#3a3d42" stroke-width="1.2"/>
+<text class="p" x="714" y="65" text-anchor="middle">KNOB2</text>
+<circle cx="714" cy="100" r="22" fill="#08090a"/><circle cx="714" cy="100" r="19" fill="url(#kn)" stroke="#33363b"/>
+<line x1="732.0" y1="100.0" x2="728.0" y2="100.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="731.4" y1="104.7" x2="727.5" y2="103.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="729.6" y1="109.0" x2="726.1" y2="107.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="726.7" y1="112.7" x2="723.9" y2="109.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="723.0" y1="115.6" x2="721.0" y2="112.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="718.7" y1="117.4" x2="717.6" y2="113.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="714.0" y1="118.0" x2="714.0" y2="114.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="709.3" y1="117.4" x2="710.4" y2="113.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="705.0" y1="115.6" x2="707.0" y2="112.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="701.3" y1="112.7" x2="704.1" y2="109.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="698.4" y1="109.0" x2="701.9" y2="107.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="696.6" y1="104.7" x2="700.5" y2="103.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="696.0" y1="100.0" x2="700.0" y2="100.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="696.6" y1="95.3" x2="700.5" y2="96.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="698.4" y1="91.0" x2="701.9" y2="93.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="701.3" y1="87.3" x2="704.1" y2="90.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="705.0" y1="84.4" x2="707.0" y2="87.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="709.3" y1="82.6" x2="710.4" y2="86.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="714.0" y1="82.0" x2="714.0" y2="86.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="718.7" y1="82.6" x2="717.6" y2="86.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="723.0" y1="84.4" x2="721.0" y2="87.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="726.7" y1="87.3" x2="723.9" y2="90.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="729.6" y1="91.0" x2="726.1" y2="93.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="731.4" y1="95.3" x2="727.5" y2="96.4" stroke="#3a3d42" stroke-width="1.2"/>
+<text class="p" x="818" y="65" text-anchor="middle">KNOB3</text>
+<circle cx="818" cy="100" r="22" fill="#08090a"/><circle cx="818" cy="100" r="19" fill="url(#kn)" stroke="#33363b"/>
+<line x1="836.0" y1="100.0" x2="832.0" y2="100.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="835.4" y1="104.7" x2="831.5" y2="103.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="833.6" y1="109.0" x2="830.1" y2="107.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="830.7" y1="112.7" x2="827.9" y2="109.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="827.0" y1="115.6" x2="825.0" y2="112.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="822.7" y1="117.4" x2="821.6" y2="113.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="818.0" y1="118.0" x2="818.0" y2="114.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="813.3" y1="117.4" x2="814.4" y2="113.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="809.0" y1="115.6" x2="811.0" y2="112.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="805.3" y1="112.7" x2="808.1" y2="109.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="802.4" y1="109.0" x2="805.9" y2="107.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="800.6" y1="104.7" x2="804.5" y2="103.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="800.0" y1="100.0" x2="804.0" y2="100.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="800.6" y1="95.3" x2="804.5" y2="96.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="802.4" y1="91.0" x2="805.9" y2="93.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="805.3" y1="87.3" x2="808.1" y2="90.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="809.0" y1="84.4" x2="811.0" y2="87.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="813.3" y1="82.6" x2="814.4" y2="86.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="818.0" y1="82.0" x2="818.0" y2="86.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="822.7" y1="82.6" x2="821.6" y2="86.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="827.0" y1="84.4" x2="825.0" y2="87.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="830.7" y1="87.3" x2="827.9" y2="90.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="833.6" y1="91.0" x2="830.1" y2="93.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="835.4" y1="95.3" x2="831.5" y2="96.4" stroke="#3a3d42" stroke-width="1.2"/>
+<text class="p" x="922" y="65" text-anchor="middle">KNOB4</text>
+<circle cx="922" cy="100" r="22" fill="#08090a"/><circle cx="922" cy="100" r="19" fill="url(#kn)" stroke="#33363b"/>
+<line x1="940.0" y1="100.0" x2="936.0" y2="100.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="939.4" y1="104.7" x2="935.5" y2="103.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="937.6" y1="109.0" x2="934.1" y2="107.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="934.7" y1="112.7" x2="931.9" y2="109.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="931.0" y1="115.6" x2="929.0" y2="112.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="926.7" y1="117.4" x2="925.6" y2="113.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="922.0" y1="118.0" x2="922.0" y2="114.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="917.3" y1="117.4" x2="918.4" y2="113.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="913.0" y1="115.6" x2="915.0" y2="112.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="909.3" y1="112.7" x2="912.1" y2="109.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="906.4" y1="109.0" x2="909.9" y2="107.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="904.6" y1="104.7" x2="908.5" y2="103.6" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="904.0" y1="100.0" x2="908.0" y2="100.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="904.6" y1="95.3" x2="908.5" y2="96.4" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="906.4" y1="91.0" x2="909.9" y2="93.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="909.3" y1="87.3" x2="912.1" y2="90.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="913.0" y1="84.4" x2="915.0" y2="87.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="917.3" y1="82.6" x2="918.4" y2="86.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="922.0" y1="82.0" x2="922.0" y2="86.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="926.7" y1="82.6" x2="925.6" y2="86.5" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="931.0" y1="84.4" x2="929.0" y2="87.9" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="934.7" y1="87.3" x2="931.9" y2="90.1" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="937.6" y1="91.0" x2="934.1" y2="93.0" stroke="#3a3d42" stroke-width="1.2"/>
+<line x1="939.4" y1="95.3" x2="935.5" y2="96.4" stroke="#3a3d42" stroke-width="1.2"/>
+<rect x="62" y="258" width="88" height="34" rx="10" fill="#17181b" stroke="#34373c"/><text class="b" x="106" y="280" text-anchor="middle">OCT-</text>
+<rect x="170" y="258" width="88" height="34" rx="10" fill="#17181b" stroke="#34373c"/><text class="b" x="214" y="280" text-anchor="middle">OCT+</text>
+<rect x="276" y="28" width="288" height="288" rx="30" fill="#050506" stroke="#222428" stroke-width="2"/>
+<rect x="290" y="42" width="260" height="260" rx="6" fill="#000"/>
+<rect x="582" y="174" width="54" height="48" rx="12" fill="#17181b" stroke="#34373c" stroke-width="1.5"/>
+<text class="b" x="609.0" y="203.0" text-anchor="middle">FX</text>
+<rect x="645" y="174" width="54" height="48" rx="12" fill="#17181b" stroke="#34373c" stroke-width="1.5"/>
+<text class="b" x="672.0" y="203.0" text-anchor="middle">SEL</text>
+<rect x="708" y="174" width="54" height="48" rx="12" fill="#17181b" stroke="#34373c" stroke-width="1.5"/>
+<text class="b" x="735.0" y="203.0" text-anchor="middle">ENV</text>
+<rect x="771" y="174" width="54" height="48" rx="12" fill="#17181b" stroke="#34373c" stroke-width="1.5"/>
+<text class="b" x="798.0" y="203.0" text-anchor="middle">LFO</text>
+<rect x="834" y="174" width="54" height="48" rx="12" fill="#17181b" stroke="#34373c" stroke-width="1.5"/>
+<text class="b" x="861.0" y="203.0" text-anchor="middle">EDIT</text>
+<rect x="897" y="174" width="54" height="48" rx="12" fill="#17181b" stroke="#34373c" stroke-width="1.5"/>
+<text class="b" x="924.0" y="203.0" text-anchor="middle">GLO</text>
+<rect x="582" y="236" width="54" height="48" rx="12" fill="#17181b" stroke="#34373c" stroke-width="1.5"/>
+<text class="b" x="609.0" y="265.0" text-anchor="middle">HOME</text>
+<rect x="645" y="236" width="54" height="48" rx="12" fill="#17181b" stroke="#34373c" stroke-width="1.5"/>
+<text class="b" x="672.0" y="265.0" text-anchor="middle">SAVE</text>
+<rect x="708" y="236" width="54" height="48" rx="12" fill="#17181b" stroke="#34373c" stroke-width="1.5"/>
+<text class="b" x="735.0" y="265.0" text-anchor="middle">ARP</text>
+<rect x="771" y="236" width="54" height="48" rx="12" fill="#17181b" stroke="#34373c" stroke-width="1.5"/>
+<text class="b" x="798.0" y="265.0" text-anchor="middle">SEQ</text>
+<rect x="834" y="236" width="54" height="48" rx="12" fill="#17181b" stroke="#34373c" stroke-width="1.5"/>
+<text class="b" x="861.0" y="257" text-anchor="middle">PLAY</text><line x1="846" y1="261" x2="876" y2="261" stroke="#e4e6e8" stroke-width="1.2"/><text class="b" x="861.0" y="275" text-anchor="middle">STOP</text>
+<rect x="897" y="236" width="54" height="48" rx="12" fill="#17181b" stroke="#34373c" stroke-width="1.5"/>
+<text class="b" x="924.0" y="265.0" text-anchor="middle">REC</text>
+<rect x="52.0" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="73.8" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="108.5" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="130.2" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="165.0" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="186.8" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="221.5" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="243.2" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="278.0" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="299.8" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="334.5" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="356.2" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="391.0" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="412.8" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="447.5" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="469.2" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="504.0" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="525.8" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="560.5" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="582.2" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="617.0" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="638.8" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="673.5" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="695.2" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="730.0" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="751.8" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="786.5" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="808.2" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="843.0" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="864.8" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="899.5" y="466" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="921.2" y="484" width="5" height="56" rx="2.5" fill="#eceef0"/>
+<rect x="80.2" y="346" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="102.0" y="364" width="5" height="30" rx="2.5" fill="#eceef0"/>
+<text class="k" x="104.5" y="430" text-anchor="middle">OP1</text>
+<rect x="136.8" y="346" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="158.5" y="364" width="5" height="30" rx="2.5" fill="#eceef0"/>
+<text class="k" x="161.0" y="430" text-anchor="middle">OP2</text>
+<rect x="193.2" y="346" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="215.0" y="364" width="5" height="30" rx="2.5" fill="#eceef0"/>
+<text class="k" x="217.5" y="430" text-anchor="middle">OP3</text>
+<rect x="306.2" y="346" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="328.0" y="364" width="5" height="30" rx="2.5" fill="#eceef0"/>
+<text class="k" x="330.5" y="430" text-anchor="middle">OP4</text>
+<rect x="362.8" y="346" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="384.5" y="364" width="5" height="30" rx="2.5" fill="#eceef0"/>
+<text class="k" x="387.0" y="430" text-anchor="middle">OP5</text>
+<rect x="475.8" y="346" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="497.5" y="364" width="5" height="30" rx="2.5" fill="#eceef0"/>
+<text class="k" x="500.0" y="430" text-anchor="middle">OP6</text>
+<rect x="532.2" y="346" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="554.0" y="364" width="5" height="30" rx="2.5" fill="#eceef0"/>
+<text class="k" x="556.5" y="430" text-anchor="middle">PIT</text>
+<rect x="588.8" y="346" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="610.5" y="364" width="5" height="30" rx="2.5" fill="#eceef0"/>
+<text class="k" x="613.0" y="430" text-anchor="middle">GLO</text>
+<rect x="701.8" y="346" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="723.5" y="364" width="5" height="30" rx="2.5" fill="#eceef0"/>
+<text class="k" x="726.0" y="430" text-anchor="middle">MONO</text>
+<rect x="758.2" y="346" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="780.0" y="364" width="5" height="30" rx="2.5" fill="#eceef0"/>
+<text class="k" x="782.5" y="430" text-anchor="middle">POLY</text>
+<rect x="871.2" y="346" width="48.5" height="108" rx="24.2" fill="url(#ky)" stroke="#2f3237" stroke-width="1.5"/>
+<rect x="893.0" y="364" width="5" height="30" rx="2.5" fill="#eceef0"/>
+</svg><canvas id="scr" width="240" height="240"></canvas></div></a>
 </div>
+<div class="trail" role="img" aria-label="A trail of glowing mushrooms along the cave floor, growing as they come closer"></div>
 
 <section>
   <p class="kicker">How it goes</p>
   <h2>Knobs roll. Keys jump.</h2>
-  <p>Every knob on the FM-1 turns without end, so every knob can roll a rock. The keys are the jump: far left is a hop, far right clears a ledge. That is all you need to know to start.</p>
+  <p>Every knob on the FM-1 turns without end, so every knob can roll a rock. The keys jump: the lower row is a hop, the upper row a big hop. The opening takes about five minutes. After it, the whole arcade is free play.</p>
   <div class="steps">
-    <figure><img class="px" src="img/wake.png" alt="Rock, a lumpy stone with moss on top, opening two eyes" width="240" height="240"><figcaption><span class="n">1</span><b>WAKE UP ROCK</b><span>Press PLAY. Roll down a long course of hills, launch pads and jelly caps to the cave mouth.</span></figcaption></figure>
-    <figure><img class="px" src="img/hat.png" alt="The Hat, a wizard's hat with one eye, talking to Rock in a dark cave lit by mushrooms" width="240" height="240"><figcaption><span class="n">2</span><b>MEET THE HAT</b><span>Inside it is dark and it hums. The jukebox that powered the arcade has gone out.</span></figcaption></figure>
-    <figure><img class="px" src="img/rings.png" alt="Four rings of glass around a lamp, light escaping where their cracks line up" width="240" height="240"><figcaption><span class="n">3</span><b>MEND THE JUKEBOX</b><span>Line up four rings of glass, one to a knob. Then stir the dish to set a tempo, and record your first song.</span></figcaption></figure>
-    <figure><img class="px" src="img/jukebox.png" alt="The cave lit up, arcade machines glowing on ledges, a banner reading Now playing: Spore Drift" width="240" height="240"><figcaption><span class="n">4</span><b>FREE PLAY</b><span>The power comes back with your song. Turn ALGORITHM to change the music. Three machines wait on the ledges, and by the Hat, where there was nothing, an old well.</span></figcaption></figure>
+    <figure><img class="px" src="home/wake.png" alt="Rock, a lumpy stone with moss on top, opening two eyes" width="240" height="240"><figcaption><span class="n">1</span><b>WAKE UP ROCK</b><span>Press PLAY. Roll down a long course of hills, launch pads and jelly caps to the cave mouth.</span></figcaption></figure>
+    <figure><img class="px" src="home/hat.gif" alt="The Hat, a wizard's hat with one eye and a slowly moving brim, talking to Rock in a dark cave lit by mushrooms" width="240" height="240"><figcaption><span class="n">2</span><b>MEET THE HAT</b><span>Inside it is dark and it hums. The jukebox that powered the arcade has gone out.</span></figcaption></figure>
+    <figure><img class="px" src="home/rings.png" alt="Four rings of glass around a lamp, each with a crack" width="240" height="240"><figcaption><span class="n">3</span><b>MEND THE JUKEBOX</b><span>Line up four rings of glass, one to a knob. Then stir the dish to set a tempo, and record your first song.</span></figcaption></figure>
+    <figure><img class="px" src="home/jukebox.png" alt="The cave lit up again, a banner reading Now playing: Your song" width="240" height="240"><figcaption><span class="n">4</span><b>FREE PLAY</b><span>The power comes back with your song. Turn ALGORITHM to change the music. Three machines wait on the ledges, and by the Hat, where there was nothing, an old well.</span></figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <p class="kicker">The music room</p>
+  <h2>Four instruments, one room</h2>
+  <p>Below the arcade is a room made for music rather than games. Four instruments live in it, each a small world on the screen that plays in time with the others, and the keys and knobs change what it plays. Friends on Arcave Link can play in the same room, up to four at once.</p>
+  <div class="steps">
+    <figure><img class="px" src="home/room.png" alt="The music room: bunting overhead, a long slide, a mushroom rack and a crystal seam on the floor" width="240" height="240"><figcaption><span class="n">1</span><b>DOWN THE TUNNEL</b><span>Roll down from the arcade, or hold GLO anywhere in the game and count down from three.</span></figcaption></figure>
+    <figure><img class="px" src="home/allfour.gif" alt="The four instruments playing side by side, each in its own box: ROOTS, THE GEODE, MUSHROOM RACK and CRYSTAL SEAM" width="240" height="240"><figcaption><span class="n">2</span><b>FOUR INSTRUMENTS</b><span>ROOTS, THE GEODE, MUSHROOM RACK and CRYSTAL SEAM. Step up to one and press PLAY to play it.</span></figcaption></figure>
+    <figure><img class="px" src="home/pool.gif" alt="THE POOL: four coloured stones swirling round an oval pool, LOUD at the front, QUIET at the back, L and R at the sides" width="240" height="240"><figcaption><span class="n">3</span><b>THE POOL</b><span>The mixer. Each instrument is a stone afloat in it: near is loud, far is quiet, and left or right is where you hear it. Each sinks into its own echo and reverb. Tap LFO and a current swirls the stones round, so the mix keeps moving.</span></figcaption></figure>
+    <figure><img class="px" src="home/slabs.png" alt="ALL FOUR with two instruments turned to grey slabs, a line moving along each" width="240" height="240"><figcaption><span class="n">4</span><b>KEEP A SLAB</b><span>REC keeps the last 1, 2 or 4 bars of an instrument in one of sixteen slots on the keys. A slot's key plays it from the next bar line; the same key again and the instrument is live.</span></figcaption></figure>
   </div>
 </section>
 
@@ -90,32 +467,34 @@ h2+p{margin-top:16px;color:var(--mute)}
   <p>Whatever is playing, the games play with it: crystals arrive on the beat, drops sound as their ring comes round, spores land in time.</p>
   <div class="mach">
     <article>
-      <img class="px" src="img/run.png" alt="Crystals coming down a road toward Rock and a keyboard of lit keys" width="240" height="240">
-      <div><h3>CRYSTAL ROAD</h3><p>A song comes down the road as crystals: your own, or any tune of the jukebox. Press a key of the lit group as each reaches the line and it rings; miss it and the song has a hole. Rock leaps to wherever you play. Finish a song to open ROCK and CRYSTAL, and earn up to three crystals for every song in every mode.</p></div>
+      <img class="px" src="home/run.gif" alt="CRYSTAL ROAD being played: crystals coming down a road toward Rock, each caught on the line" width="240" height="240">
+      <div><h3 class="glow1">CRYSTAL ROAD</h3><p>A song comes down the road as crystals: your own, or any tune of the jukebox. Press a key of the lit group as each reaches the line and it rings; miss it and the song has a hole. Rock leaps to wherever you play. Finish a song to open ROCK and CRYSTAL, and earn up to three crystals for every song in every mode.</p></div>
       <dl><dt>ANY KEY</dt><dd>hop; the top row hops higher</dd><dt>THE LIT BUTTON</dt><dd>clears its block</dd><dt>KNOB 1 OR 4</dt><dd>the tempo</dd></dl>
     </article>
     <article>
-      <img class="px" src="img/table.png" alt="Four tanks of coloured juice over a counter, a pink stream pouring into a glass, an order ticket hanging by the tap" width="240" height="240">
-      <div><h3>JUICE WORKS</h3><p>Four taps of mushroom juice, a counter, and orders that keep coming. Each ticket shows a drink, layer by layer, in the very glass you pour into. Pour it to the marks and serve it before the ticket runs out, with every other tap still running. HOME starts at the shop's front, where Rock the barista rings up the order you are about to pour.</p></div>
+      <img class="px" src="home/table.gif" alt="JUICE WORKS being played: an order comes in, pink juice pours into a glass, it is served" width="240" height="240">
+      <div><h3 class="glow2">JUICE WORKS</h3><p>Four taps of mushroom juice, a counter, and orders that keep coming. Each ticket shows a drink, layer by layer, in the very glass you pour into. Pour it to the marks and serve it before the ticket runs out, with every other tap still running. HOME starts at the shop's front, where Rock the barista rings up the order you are about to pour.</p></div>
       <dl><dt>KNOB 1 2 3 4</dt><dd>open and close the four taps: a trickle, a pour, a gush</dd><dt>KEYS</dt><dd>under a tap: put a glass there; again: serve it</dd><dt>KEYS, HELD</dt><dd>hold a glass and press under another tap: it moves, for a second layer</dd></dl>
     </article>
     <article>
-      <img class="px" src="img/bloom.png" alt="Four coloured arcs on four rings around a flower, spores drifting in" width="240" height="240">
-      <div><h3>NIGHT BLOOM</h3><p>Made for this panel. Four knobs turn four petals round a flower, one click for one twenty-fourth of a turn, the same as the knob in your fingers. It starts with one ring; the others join as you catch spores, each on the petal of its own colour, and an arrow points to each new knob. The spores drift in slowly from beyond the edges.</p></div>
+      <img class="px" src="home/bloom.gif" alt="NIGHT BLOOM being played: a ring turns round the flower to catch spores drifting in" width="240" height="240">
+      <div><h3 class="glow3">NIGHT BLOOM</h3><p>Made for this panel. Four knobs turn four petals round a flower, one click for one twenty-fourth of a turn, the same as the knob in your fingers. It starts with one ring; the others join as you catch spores, each on the petal of its own colour, and an arrow points to each new knob. The spores drift in slowly from beyond the edges.</p></div>
       <dl><dt>KNOB 1, SELECT, ALGORITHM</dt><dd>one petal each, inner to outer</dd><dt>KNOB 2</dt><dd>a fourth, after fifty spores</dd></dl>
     </article>
   </div>
 </section>
+
+<figure class="keyart"><img src="home/keyart.gif" alt="Key art: FOLLOW THE GLOWING MUSHROOMS over a trail of glowing mushrooms that grow as they lead to the Hat, its brim moving" width="1032" height="360"></figure>
 
 <section>
   <p class="kicker">Down the well</p>
   <h2>UNDERSONG<span class="new">NEW</span></h2>
   <p>A game for two or three FM-1s, played together on one clock. Once the jukebox is mended an old well appears in the Arcave: Rock hops into its bucket, a knob lowers him, and the rope snaps. He falls until a friend's rock falls in beside him.</p>
   <div class="steps">
-    <figure><img class="px" src="img/well.png" alt="An old stone well with a roof and a bucket, UNDERSONG written over it, Rock beside it" width="240" height="240"><figcaption><b>THE WELL</b><span>It appears only after the jukebox is mended. PLAY, and any knob lowers the bucket.</span></figcaption></figure>
-    <figure><img class="px" src="img/fall.png" alt="Rock falling down an endless well of turning stone rings, a page of instructions beneath" width="240" height="240"><figcaption><b>WAITING FOR A FRIEND</b><span>Rock falls while the screen explains how to join: USB to one computer, the Link page, a friend down the well too.</span></figcaption></figure>
-    <figure><img class="px" src="img/potion.png" alt="Eight rock characters of different shapes and colours, one of them marked, TELL YOUR FRIEND WHO NEEDS THE POTION" width="240" height="240"><figcaption><b>POTION CHOIR</b><span>One sees who needs the potion and describes them; the other, seeing the rocks in another order, pours.</span></figcaption></figure>
-    <figure><img class="px" src="img/twinroad.png" alt="Notes coming down a road to two rocks, a keyboard of coloured keys underneath" width="240" height="240"><figcaption><b>TWIN ROAD</b><span>A song split between you, the big notes played together. Once the story is told, any of five songs.</span></figcaption></figure>
+    <figure><img class="px" src="home/well.png" alt="An old stone well with a roof and a bucket, UNDERSONG written over it" width="240" height="240"><figcaption><b>THE WELL</b><span>It appears only after the jukebox is mended. PLAY, and any knob lowers the bucket.</span></figcaption></figure>
+    <figure><img class="px" src="home/fall.png" alt="Rock falling down a well of turning stone rings, a page of instructions beneath" width="240" height="240"><figcaption><b>WAITING FOR A FRIEND</b><span>Rock falls while the screen explains how to join: USB to one computer, the Link page, a friend down the well too.</span></figcaption></figure>
+    <figure><img class="px" src="home/potion.png" alt="Six rock characters of different shapes and colours, TELL YOUR FRIEND WHO NEEDS THE POTION" width="240" height="240"><figcaption><b>POTION CHOIR</b><span>One sees who needs the potion and describes them; the other, seeing the rocks in another order, pours.</span></figcaption></figure>
+    <figure><img class="px" src="home/twinroad.png" alt="Notes coming down a road to two rocks, a keyboard of coloured keys underneath" width="240" height="240"><figcaption><b>TWIN ROAD</b><span>A song split between you, the big notes played together. Once the story is told, any of five songs.</span></figcaption></figure>
   </div>
   <div class="mach">
     <article>
@@ -160,29 +539,42 @@ h2+p{margin-top:16px;color:var(--mute)}
   <h2>Where it comes from</h2>
   <div class="two">
     <div>
+      <p class="say">A joyful place to play and come away with an idea.</p>
       <p>The Mystic Arcave began as an installation: a cave of glowing mushrooms projected large, where many players steer pet rocks from their phones, racing for mushrooms. FM-ARCAVE is the Arcave you can hold.</p>
       <p>It is free software under GPL-3.0. It stands on <a href="https://github.com/zvenson/dinghy">Dinghy</a> by zvenson, which stands on <a href="https://github.com/hugelton/Felucca">Felucca</a> by Leo Kuroshita and SLOOP by isod89. The jukebox repair is after UMBRA OBSCURA.</p>
     </div>
     <div>
       <p>The source is one small C program with no floating point, the same code on the FM-1, in this site's emulator and in the tests. Build it, change it, make your own machine for the fourth ledge.</p>
-      <div class="cta" style="margin-top:22px"><a class="btn" href="https://github.com/mystic-arcave/FM-Arcave">THE SOURCE</a><a class="btn" href="firmware/versions.json">THE PACKAGE</a><a class="btn" href="faq/">QUESTIONS</a></div>
+      <div class="cta" style="margin-top:22px"><a class="btn" href="https://github.com/mystic-arcave/FM-Arcave">THE SOURCE</a><a class="btn" href="https://github.com/mystic-arcave/FM-Arcave/releases/latest">THE PACKAGE</a><a class="btn" href="faq/">QUESTIONS</a></div>
     </div>
   </div>
 </section>
 
-<footer class="foot"><p>FM-ARCAVE is not made or endorsed by M-VAVE. FM-1 is their product; this is a community firmware, installed at your own risk.</p></footer>
+<div class="end">
+  <img src="home/mark-big.png" alt="A pink glowing mushroom on the cave floor" width="256" height="256">
+  <a class="btn on" href="emu/">PLAY IN BROWSER</a>
+  <p>No FM-1 needed.</p>
 </div>
-<script type="module">
-import { mountFm1, FM1_CSS } from "./emu/panel.js";
-document.head.appendChild(Object.assign(document.createElement("style"), { textContent: FM1_CSS }));
-// the device on the cover shows the game's own screens, one after another
-mountFm1(document.getElementById("fm"), { buttons() {}, keys() {}, enc() {} });
-const cv = document.querySelector("#fm canvas"), c = cv.getContext("2d");
-const shots = ["title", "course", "hat", "rings", "dish", "cave", "run", "table", "bloom", "well", "fall", "potion", "twinroad"].map((n) => Object.assign(new Image(), { src: "img/" + n + ".png" }));
-let i = 0;
-const show = () => { const im = shots[i % shots.length]; if (im.complete && im.naturalWidth) c.drawImage(im, 0, 0); i++; };
-shots[0].onload = () => { i = 0; show(); };
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(show, 2600);
+
+<footer class="foot"><p class="w">THE MYSTIC ARCAVE · ELECTRIC UNDERGROUND ARCADE</p><p>FM-ARCAVE is not made or endorsed by M-VAVE. FM-1 is their product; this is a community firmware, installed at your own risk.</p></footer>
+</div>
+<script>
+// the FM-1 on the cover shows the game's own screens in motion, one after another (films of the game, each a strip
+// of frames at 100 ms); with reduced motion, each screen's first frame held 2.6 s
+(() => {
+  const c = document.getElementById("scr").getContext("2d");
+  const names = ["wake", "course", "hat", "dish", "jukebox", "run", "table", "roots", "geode", "rack", "seam", "bloom", "well", "fall", "potion", "twinroad"];
+  const shots = names.map((n) => Object.assign(new Image(), { src: "home/" + n + "-strip.png" }));
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let i = 0, k = 0;
+  const tick = () => {
+    const im = shots[i], n = im.naturalWidth ? im.naturalWidth / 240 : 40;   // each film its own length
+    if (im.complete && im.naturalWidth) c.drawImage(im, still ? 0 : 240 * (k % n), 0, 240, 240, 0, 0, 240, 240);
+    if (++k >= (still ? 26 : n)) { k = 0; i = (i + 1) % shots.length; shots[(i + 1) % shots.length].decode?.().catch(() => {}); }
+  };
+  shots[0].onload = tick;
+  setInterval(tick, 100);
+})();
 fetch("firmware/versions.json").then((r) => r.json()).then((v) => { document.getElementById("ver").textContent = v.latest.version; }).catch(() => {});
 </script>
 </body>
