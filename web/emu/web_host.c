@@ -524,6 +524,7 @@ static uint32_t hud_g;
 static void hud_txt(int i, const char *s)
 {
     int k;
+    if (s && s[0] == 'S' && s[1] == 'E' && s[2] == 'Q' && s[3] == ':' && s[4] == ' ') s += 5;   /* ("SEQ: THE DRIP": the SEQ button's name is its own) */
     for (k = 0; k < 15 && s && s[k]; k++) hud_w[HUD_TXT + i * 16 + k] = (uint8_t)s[k];
 }
 static void hud_fill(void)

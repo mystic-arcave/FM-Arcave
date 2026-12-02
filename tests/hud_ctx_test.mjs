@@ -224,6 +224,65 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   ok("GLO held in the room: the quick mix (KNOB 1-4 the levels, PLAY all stop or start)");
 }
 
+// ---- the screens reached straight (web_touch_goto, as touch_test.mjs reaches them): each its own context
+{
+  const g = await game(true);
+  g.run(500); g.ex.web_to_cave(); g.run(800);
+  const at = (n, ms = 500) => { g.ex.web_touch_goto(n); g.run(ms); return g.ctx(); };
+  let c = check(at(11), "the lamp's hint page");
+  want(c.id === "jukebox:lamp:hint" && has(c, BTN.HOME, "BACK TO RINGS") && has(c, BTN.REC, "LEAVE"), "the lamp's hint: " + c.id);
+  g.ex.web_to_cave(); g.run(500);
+  c = check(at(4), "the dish's effects page");
+  want(c.id === "sheet:effects" && has(c, BTN.HOME, "BACK") && has(c, BTN.REC, "LEAVE"), "the effects page: " + c.id);
+  g.press(BTN.HOME); g.ex.web_to_cave(); g.run(500);
+  c = check(at(5), "the profile's card");
+  want(c.id === "profile:card" && has(c, BTN.EDIT, "UPGRADES") && kn(c, ENC.ALGORITHM, "MOVE"), "the card: " + c.id);
+  g.press(BTN.PLAY); g.run(400); c = check(g.ctx(), "NAME YOUR ROCK");
+  want(c.id === "profile:name" && c.keys === 2 && c.keysDrawn && has(c, BTN.FX, "DICE") && has(c, BTN.OCT_DOWN, "RUB OUT"), "NAME YOUR ROCK: " + c.id);
+  g.press(BTN.GLO); g.run(300); g.press(BTN.GLO); g.run(300);
+  c = check(at(7), "HELLO");
+  want(c.id === "profile:hello" && has(c, BTN.PLAY, "ON"), "HELLO: " + c.id);
+  g.press(BTN.PLAY); g.run(300); g.press(BTN.GLO); g.run(300);
+  g.ex.web_to_cave(); g.run(500);
+  c = check(at(13, 800), "the advanced dish");
+  if (c.id === "jukebox:adv:cards") { for (let i = 0; i < 5 && g.ctx().id === "jukebox:adv:cards"; i++) g.press(BTN.PLAY); c = check(g.ctx(), "the advanced dish"); }
+  want(c.id === "jukebox:adv:steps" && kn(c, ENC.ALGORITHM, "TRACK") && kn(c, ENC.K1, "LENGTH") && has(c, BTN.REC, "RECORD"), "the advanced dish: " + c.id);
+  g.press(BTN.SEL); c = check(g.ctx(), "the advanced dish, SONG");
+  want(c.id === "jukebox:adv:song" && has(c, BTN.HOME, "BACK TO DISH"), "SEL: the SONG tab, " + c.id);
+  g.press(BTN.HOME);
+  ok("straight to: the lamp's hint, the effects page, the profile's card, NAME YOUR ROCK, HELLO, the advanced dish and its SONG tab");
+  g.ex.web_to_room(); g.run(1500);
+  c = check(at(9, 300), "the room's settings");
+  want(c.id === "room:settings" && c.modal && has(c, BTN.GLO, "CLOSE"), "the room's settings: " + c.id);
+  g.press(BTN.GLO); g.run(300);
+  c = check(at(10, 400), "HOW IT WORKS");
+  want(c.id === "room:how-it-works" && has(c, BTN.PLAY, "WATCH"), "HOW IT WORKS: " + c.id);
+  g.press(BTN.HOME); g.run(300);
+  ok("straight to: the room's settings, HOW IT WORKS");
+}
+
+// ---- the worklet (web/emu/worklet.js, run here with a stand-in for the browser's audio): frame.hud in the first frame,
+// then only when the block changed
+{
+  let Proc = null;
+  const sent = [];
+  globalThis.AudioWorkletProcessor = class { constructor() { this.port = { postMessage: (m) => sent.push(m) }; } };
+  globalThis.registerProcessor = (name, C) => { Proc = C; };
+  await import("../web/emu/worklet.js");
+  const w = new Proc();
+  await w.on({ type: "load", wasm: WASM, big: 0, wide: 160 });
+  want(sent.some((m) => m.type === "ready"), "the worklet: not ready");
+  const out = [[new Float32Array(128), new Float32Array(128)]];
+  const frames = () => sent.filter((m) => m.type === "frame");
+  for (let i = 0; i < 12; i++) w.process([], out);   // (1536 frames of sound: the first picture's message)
+  want(frames().length >= 1 && frames()[0].hud && frames()[0].hud.length === HUD.N, "the worklet: the first frame carries hud");
+  for (let i = 0; i < 345 * 3; i++) w.process([], out);   // (3 s of the title)
+  const withHud = frames().filter((m) => m.hud).length, all = frames().length;
+  want(withHud >= 1 && withHud < all / 3, `the worklet: hud in ${withHud} of ${all} frames`);
+  want(describe(frames().filter((m) => m.hud).pop().hud).scene === "title", "the worklet's block: the title");
+  ok(`the worklet: frame.hud in the first frame and then only when it changed (${withHud} of ${all} frames in 3 s of the title)`);
+}
+
 if (process.env.TABLE) {
   console.log("\n| screen | id | scene | buttons (* offered) | knobs (* offered) | keys | octave |\n|---|---|---|---|---|---|---|");
   for (const l of table) console.log(l);
