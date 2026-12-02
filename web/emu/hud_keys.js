@@ -95,7 +95,9 @@ export function attach(hud) {
   try { mem = JSON.parse(localStorage.getItem(MEM_KEY) || "{}") || {}; } catch (e) { /* none kept */ }
   const saveMem = () => { try { localStorage.setItem(MEM_KEY, JSON.stringify(mem)); } catch (e) { /* not kept */ } };
   const sceneOf = () => hud.state.ctx?.scene || "none";
-  let askedHere = null;                          // (the ctx.id where the player asked for it: shown there even if the keys do nothing)
+  let askedHere = null;                          // (the kind of screen, ctx.scene, where the player asked for it: shown there even
+                                                 // if the keys do nothing or the picture is the keys, as long as that screen lasts;
+                                                 // H7: it was the exact ctx.id, and the dish's next stage took the keyboard away)
   const want = () => mem[sceneOf()] === 1;
   const railOpen = { l: false, r: false };
   let shown = false, folded = [false, false];
@@ -103,11 +105,11 @@ export function attach(hud) {
     const c = hud.state.ctx;
     // (where the keys do nothing, or the picture is itself the keys - drawn keys, the road's lanes, the geode - it
     // comes only when asked for there: H7, the keyboard laid over the dish's own keys was two keyboards in one place)
-    return hud.state.active && want() && !(c && (c.keys === 0 || c.keysDrawn || (c.keysBy && c.keysBy !== "air")) && askedHere !== c.id);
+    return hud.state.active && want() && !(c && (c.keys === 0 || c.keysDrawn || (c.keysBy && c.keysBy !== "air")) && askedHere !== c.scene);
   }
   function setShown(on) {
     mem[sceneOf()] = on ? 1 : 0; saveMem();
-    askedHere = on ? hud.state.ctx?.id ?? null : null;
+    askedHere = on ? hud.state.ctx?.scene ?? null : null;
     chipUntil = 0;
     paint();
   }
@@ -299,7 +301,7 @@ export function attach(hud) {
   hud.on("active", (on) => { if (on) { layout(); } else { letGoAll(); askedHere = null; } paint(); });
   hud.on("leds", paintLeds);
   hud.on("ctx", (c) => {
-    if (askedHere !== null && c?.id !== askedHere) askedHere = null;
+    if (askedHere !== null && c?.scene !== askedHere) askedHere = null;
     paint();
   });
   hud.on("pref", ({ key }) => { if (key === "size") layout(); paint(); });

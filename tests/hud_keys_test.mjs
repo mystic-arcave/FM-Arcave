@@ -361,11 +361,11 @@ await shot("844x390-course-keys");
 {
   if (!(await has(".hk-oct", "on"))) fail("the course (an octave): no OCT- OCT+ by the keyboard");
   await clear();
-  await tap('.hk-ob[data-b="1"]', 120);
+  await tap(".hk-oct .hfx-ob.u", 120);   // (H7: the keyboard shows H4's octave pair, hud.octPair)
   const b = await js("log.filter((e) => e[0] === 'b').map((e) => e[1])");
   if (b.join() !== "2,0") fail("OCT+ by the keyboard tapped: buttons " + b);
   await setCtx({ ...COURSE, oct: 1 });
-  if ((await js(`document.querySelector(".hk-ov b").textContent`)) !== "+1") fail("the octave +1: not shown by the keyboard");
+  if ((await js(`document.querySelector(".hk-oct .hfx-octv b").textContent`)) !== "+1") fail("the octave +1: not shown by the keyboard");
   const t = await rect(".hud-tab.l"), o = await rect(".hk-oct");
   if (o[0] < t[0] + t[2] - 0.5 && o[1] + o[3] > t[1]) fail("the octave by the keyboard lies over the buttons' tab");
   await setCtx(MACHINE);   // (no octave there)

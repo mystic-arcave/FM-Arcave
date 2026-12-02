@@ -269,8 +269,10 @@ export function mountHud(host, api) {
   function hereButtons() {
     const c = ctxOr(), list = [];
     for (const k in c.buttons || {}) { const id = +k; if (id > 1 && c.buttons[k] && (c.buttons[k].prio || 0) > 0) list.push(id); }
-    const p = (id) => c.buttons[id].prio || 0;
-    return list.sort((a, b) => p(b) - p(a) || BTN_ORDER.indexOf(a) - BTN_ORDER.indexOf(b));
+    const p = (id) => c.buttons[id].prio || 0, d = (id) => (c.buttons[id].drawn ? 1 : 0);
+    // (offered first; then those the picture does not draw, before those it does: a rail that cannot hold them all
+    // keeps the ones a finger can get nowhere else - H7)
+    return list.sort((a, b) => p(b) - p(a) || d(a) - d(b) || BTN_ORDER.indexOf(a) - BTN_ORDER.indexOf(b));
   }
   const octHere = () => { const c = ctxOr(); return c.oct !== null && c.oct !== undefined || !!(c.buttons?.[0] || c.buttons?.[1]); };
   // how many rows of chips the buttons' rail holds above OCT, MORE and the tools without anything going off the
@@ -561,7 +563,13 @@ export function mountHud(host, api) {
     ctx(c) {
       state.ctx = c || null;
       const id = c ? c.id + "|" + c.scene : null;
-      if (id !== lastId) { lastId = id; offerEntry(); allKnobs = false; more = false; railOrder = null; }
+      // (a new screen: the entry chips; MORE and ALL KNOBS go back to the short lists - but not under an open rail, where
+      // the finer id changes as Rock rolls about the room and took MORE away from the finger reading it: H7)
+      if (id !== lastId) {
+        lastId = id; offerEntry();
+        if (!open[kSide()]) allKnobs = false;
+        if (!open[bSide()]) { more = false; railOrder = null; }
+      }
       renderButtons(); renderKnobs(); renderRest();
       emit("ctx", state.ctx);
     },

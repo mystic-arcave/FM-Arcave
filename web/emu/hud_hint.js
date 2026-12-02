@@ -64,7 +64,10 @@ export function attach(hud) {
     if (!f || performance.now() - f.t > 15000 || hud.pref("hints") === "off") return;
     follow = null;
     setTimeout(() => {                            // (after the rail's slide)
-      if (f.btn !== undefined && r.what === "buttons") {
+      if (f.tool && r.what === "buttons") {
+        const el = [...document.querySelectorAll(`.hud-rail.open .hud-tool[data-tool="${f.tool}"]`)].find(visible);
+        if (el) show({ key: "follow:" + f.tool, scenes: [{ g: "tap", at: () => centreOf(el.getBoundingClientRect()) }] });
+      } else if (f.btn !== undefined && r.what === "buttons") {
         const el = [...document.querySelectorAll(`.hud-rail.open .hud-chip[data-b="${f.btn}"]`)].find(visible);
         if (el) show({ key: "follow:" + f.btn, scenes: [{ g: "tap", at: () => { const q = el.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height * 0.74]; } }] });
       } else if (f.knob !== undefined && r.what === "knobs") {
@@ -147,7 +150,7 @@ export function attach(hud) {
     // 5. the keyboard tool, where keys play and none are drawn; an offered knob on its open strip
     if (ctx && ctx.keys === 1 && !ctx.keysDrawn && !ctx.keysBy) {
       const tool = keysTool();
-      if (tool) out.push({ key: "keys", scenes: [{ g: "tap", at: () => (visible(tool) ? centreOf(tool.getBoundingClientRect()) : centreOf(hud.chipRect(-1))) }] });
+      if (tool) out.push({ key: "keys", follow: visible(tool) ? null : { tool: "keys" }, scenes: [{ g: "tap", at: () => (visible(tool) ? centreOf(tool.getBoundingClientRect()) : centreOf(hud.chipRect(-1))) }] });
     }
     if (ctx && ctx.knobs && hud.railOpen && hud.railOpen("knobs")) {
       const k = Object.keys(ctx.knobs).map(Number).find((id) => ctx.knobs[id] && ctx.knobs[id].prio >= 2);

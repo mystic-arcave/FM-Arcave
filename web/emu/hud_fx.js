@@ -105,7 +105,7 @@ export function attach(hud) {
     const p = press.get(c);
     c.classList.toggle("hfx-latched", latched);
     c.classList.toggle("hfx-unlatching", !!(latched && p && p.latched && !p.done));
-    c.classList.toggle("hfx-hasHold", !!(b && b.hold) && !c.classList.contains("small"));
+    c.classList.toggle("hfx-hasHold", !!(b && b.hold));   // (MORE's small chips too, now they say what they do: H7)
     c.classList.toggle("hfx-done", !!(p && p.done && !latched && !(id === 2 && f && f.turned)));
     if (id === 2 && p && !p.latched && f && f.turned) c.classList.remove("hfx-run");   // (a knob turned: it will not latch)
   }
