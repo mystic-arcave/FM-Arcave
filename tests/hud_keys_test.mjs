@@ -168,6 +168,8 @@ if (await has('.hud-tool[data-tool="keys"]', "pulse")) fail("no context: the key
 // ---- offered on the course: the tool pulses, the KEYS chip comes and goes
 await setCtx(COURSE);
 if (!(await has('.hud-tool[data-tool="keys"]', "pulse"))) fail("the course (keys play, none drawn): the keyboard tool does not pulse");
+if (await has(".hk-chip", "on")) fail("the KEYS chip came before the screen settled (H7: 1.2 s)");
+await wait(1400);   // (H7: the chip waits for a screen to settle)
 if (!(await has(".hk-chip", "on"))) fail("the course, first time: no KEYS chip");
 {
   const c = await rect(".hk-chip"), t = await rect(".hud-tab.l");

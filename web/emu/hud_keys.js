@@ -21,7 +21,7 @@
 const WHITE = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26];
 const BLACK = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25];
 const MEM_KEY = "fm-arcave-hud-keys";            // { scene: 1 shown | 0 hidden }, the player's choice per kind of screen
-const SOLID_MS = 2000, CHIP_MS = 5000, STEP_PX = 6, GAP = 3, VGAP = 4, EDGE = 6, MID_FREE = 100;
+const SETTLE_MS = 1200, SOLID_MS = 2000, CHIP_MS = 5000, STEP_PX = 6, GAP = 3, VGAP = 4, EDGE = 6, MID_FREE = 100;
 const SIZE = { s: 0.9, m: 1, l: 1.15 };
 // the keyboard as an icon: pills are round-capped strokes, four below and three above between them
 const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4.5 14v5M9.5 14v5M14.5 14v5M19.5 14v5M7 5v4.5M12 5v4.5M17 5v4.5"/></svg>';
@@ -117,6 +117,7 @@ export function attach(hud) {
     const v = visible();
     const f = [v && railOpen.l, v && railOpen.r];
     if (v !== shown || f[0] !== folded[0] || f[1] !== folded[1]) {
+      if (v && !shown) layout();                 // (measured again as it comes: the window may have changed since, H7)
       shown = v; folded = f;
       halves.forEach((h, i) => {
         const on = v && !f[i];
@@ -146,11 +147,16 @@ export function attach(hud) {
     // and the hints show that; not on the title, where PLAY wakes Rock)
     return !!c && hud.state.active && c.keys === 1 && !c.keysDrawn && !c.keysBy && c.scene !== "title" && hud.pref("keyboard") !== "asked" && !visible();
   }
+  // (H7: the chip only once a screen has settled for a moment: the course's first second, Rock waking, plays keys
+  // and then the air takes over, and the chip came and went at once)
+  let ctxId = null, ctxSince = 0;
   function offer() {
     const o = offered();
     tool.pulse(o);
-    const c = hud.state.ctx, sc = sceneOf();
-    if (o && !chipSeen.has(sc) && !(sc in mem) && hud.pref("level") === "auto" && !railOpen[bSide()]) {
+    const c = hud.state.ctx, sc = sceneOf(), now = performance.now();
+    if ((c?.id ?? null) !== ctxId) { ctxId = c?.id ?? null; ctxSince = now; }
+    if (o && now - ctxSince < SETTLE_MS) { clearTimeout(offer.s); offer.s = setTimeout(offer, SETTLE_MS - (now - ctxSince) + 20); }
+    else if (o && !chipSeen.has(sc) && !(sc in mem) && hud.pref("level") === "auto" && !railOpen[bSide()]) {
       chipSeen.add(sc); chipUntil = performance.now() + CHIP_MS;
       clearTimeout(offer.t); offer.t = setTimeout(paintChip, CHIP_MS + 20);
     }
