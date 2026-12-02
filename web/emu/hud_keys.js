@@ -359,6 +359,8 @@ export const KEYS_CSS = `
 .hud .hud-rest.r{bottom:var(--hk-br,0px)}
 /* upright: the two halves one above the other across the window's foot; the laid-out controls end above them */
 .hud.hk-up .hud-zone.bl{bottom:calc(var(--sab) + 6px + var(--hk-h) + 6px)}
+.hud.hk-up .hud-zone.br{right:auto;left:calc(var(--sal) + 6px)}
+.hud.hk-up .hk-key{--a:.85}
 .hud.hk-up .hk-chip{left:0}
 .hud.up.hk-on .hud-rails{bottom:calc(var(--sab) + 2 * var(--hk-h) + 24px)}
 `;
