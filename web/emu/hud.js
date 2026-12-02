@@ -492,16 +492,19 @@ export function mountHud(host, api) {
     leds(b, k, dim, br = 0) {
       const old = state.leds;
       state.leds = [b >>> 0, k >>> 0, dim >>> 0, br >>> 0];
-      const now = performance.now();
+      const now = performance.now(), lit = (v, id) => (id === 12 ? (v >> 14 & 1) | (v >> 12 & 1) : v >> id & 1);
+      // (a steady light that comes on after being off for a while: its chip, for a few seconds. Only with the game's
+      // context, which says what the picture draws; not a light that blinks with the beat (back too soon to count
+      // again), and not when several come on at once: that is a new screen lighting its buttons, which the
+      // context's offered chips cover)
+      const rising = [];
       for (let id = 0; id < 14; id++) {
-        const was = id === 12 ? (old[0] >> 14 & 1) | (old[0] >> 12 & 1) : old[0] >> id & 1;
-        const is = id === 12 ? (b >> 14 & 1) | (b >> 12 & 1) : b >> id & 1;
+        const was = lit(old[0], id), is = lit(b, id);
         if (!is && was) litOffAt.set(id, now);
-        // (a steady light that comes on after being off for a while: its chip, for a few seconds. A light that blinks
-        // with the beat comes back too soon to count again)
-        if (is && !was && now - (litOffAt.get(id) ?? -1e9) > 1500 && now - entered > 600) litNew.set(id, now + LIT_MS);
+        if (is && !was && now - (litOffAt.get(id) ?? -1e9) > 1500 && now - entered > 600) rising.push(id);
         if (!is && litNew.has(id)) litNew.delete(id);
       }
+      if (state.ctx && rising.length && rising.length <= 2) for (const id of rising) litNew.set(id, now + LIT_MS);
       paintChips();
       if (old[3] !== state.leds[3] || old[0] !== state.leds[0]) renderRest();
       emit("leds", state.leds);
@@ -571,8 +574,8 @@ export const HUD_CSS = `
 .hud[data-level=hidden] .hud-tab i{opacity:0}
 .hud-tab.open{opacity:0;pointer-events:none}
 /* the chips at rest: a column at the buttons' edge, round the middle */
-.hud-rest{position:fixed;top:0;bottom:0;left:calc(var(--sal) + 14px);display:flex;flex-direction:column;justify-content:center;gap:10px;pointer-events:none}
-.hud-rest.r{left:auto;right:calc(var(--sar) + 14px);align-items:flex-end}
+.hud-rest{position:fixed;top:0;bottom:0;left:calc(var(--sal) + 48px);display:flex;flex-direction:column;justify-content:center;gap:10px;pointer-events:none}
+.hud-rest.r{left:auto;right:calc(var(--sar) + 48px);align-items:flex-end}
 .hud-rest .hud-chip{min-width:78px;transform:translateX(-24px);opacity:0;transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .24s}
 .hud-rest.r .hud-chip{transform:translateX(24px)}
 .hud-rest .hud-chip.in{transform:none;opacity:1}

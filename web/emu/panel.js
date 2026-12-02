@@ -411,7 +411,7 @@ export function mountFm1(host, on) {
   addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") touchSeen(); }, true);
   function hudSync() {
     const on = touchy && host.classList.contains("big") && host.classList.contains("full");
-    if (on && host.classList.contains("peek")) { clearTimeout(peekT); host.classList.remove("peek"); }
+    if (on && hud && host.classList.contains("peek")) { clearTimeout(peekT); host.classList.remove("peek"); }
     hudOn = on && !!hud;
     if (hud) hud.active(on);
   }
@@ -425,6 +425,7 @@ export function mountFm1(host, on) {
         exitFull: () => full(false), screenRect: () => cv.getBoundingClientRect(), margin: () => mx(),
       });
       hud.leds(...lastLeds); hud.places(places);
+      host.fmHud = hud;                          // (for tests on the real page, which has no handle on the panel)
     } catch (e) { console.warn("touch HUD not loaded", e); return; }
     try { describe = (await import("./hud_ctx.js")).describe; } catch (e) { /* (no game's context yet: the HUD's own fallback) */ }
     if (rawCtx && describe) { try { hud.ctx(describe(rawCtx)); } catch (e) { console.warn(e); } }
