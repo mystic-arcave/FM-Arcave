@@ -7,6 +7,7 @@
 //     oct, fx: { can, held, latched, effect, name, rate, rateName, glitch, volume, q1, q2, strength, q1Name, q2Name } }
 // plus two fields of its own that the contract does not name: keysBy (what on the picture plays the keys: "keys",
 // "road", "air", "geode", "" none) and held (the buttons held now, a bit each).
+// describe() answers null for a block it cannot read (the first frame, sent before the game has started, is all 0).
 // prio 2: offer it (a chip when the screen is entered); 1: in the rail. Every entry is taken from the screen's input code
 // in firmware/src/arcave (the function is named beside each block); where a knob or button does nothing on a screen it is
 // left out, so the HUD never offers a control that does nothing.
@@ -61,7 +62,8 @@ function blank(scene = "other", id = "other") {
 }
 
 export function describe(raw) {
-  if (!raw || raw.length < HUD.TXT || raw[HUD.VER] !== 1) return blank();
+  if (!raw || raw.length < HUD.TXT || raw[HUD.VER] !== 1) return null;   // (before the game has started, or another layout:
+                                                    // no context, and the HUD keeps to what the lights and places say)
   const r = raw, s8 = (i) => (r[i] << 24) >> 24;
   const txt = (i) => { let s = ""; for (let k = 0; k < 15; k++) { const c = r[HUD.TXT + i * 16 + k]; if (!c) break; s += String.fromCharCode(c); } return s; };
   const scene = r[HUD.SCENE], story = r[HUD.STORY], phase = r[HUD.PHASE], over = r[HUD.OVER], fxb = r[HUD.FX];
