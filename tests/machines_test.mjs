@@ -14,7 +14,8 @@
 // The music room's four places the same way: THE SPRING loaded into THE GEODE's place, played in the room (its bubbles
 // pop and sound, a knob, a slab kept in ALL FOUR); the firmware's own instrument back with its laws as they were left and
 // the loaded one's kept beside it, also through a save played where the instrument is not; a machine sent to a place,
-// an instrument for a newer firmware: refused.
+// an instrument for a newer firmware: refused; THE DRUM MILL as the catalogue offers it, loaded into a place, standing and
+// sounding there.
 import { readFileSync, existsSync } from "node:fs";
 import { parseFile, forSlot, parseInfo, fits, Fm1Bank, BrowserBank, readBank, bankFromInfo, bankHere, missingHere, BANK_BYTES, BANK_KEY, ST, MAGIC, MAGIC_INST, RELOC, HEAD } from "../web/emu/machines.js";
 import { crc32, SAVE_KEY, unb64 } from "../web/emu/saves.js";
@@ -256,7 +257,7 @@ const gk = rk(F, 1).k;
 if (rk(F, 1).nkind !== 5 || gk === g0) fail("THE GEODE in its place, KNOB 1 turned: " + JSON.stringify(rk(F, 1)));
 F.ex.web_save_now();
 info = await open(F);
-if (info.nplace !== 4 || info.iapi !== 3 || info.places.map((s) => s.title).join() !== "ROOTS,THE GEODE,MUSHROOM RACK,CRYSTAL SEAM" || info.places.some((s) => s.loaded || s.st !== ST.EMPTY))
+if (info.nplace !== 4 || info.iapi !== 4 || info.places.map((s) => s.title).join() !== "ROOTS,THE GEODE,MUSHROOM RACK,CRYSTAL SEAM" || info.places.some((s) => s.loaded || s.st !== ST.EMPTY))
   fail("a new FM-1's music room: " + JSON.stringify(info.places));
 if (fits(spring, info, false) || !/no code/.test(fits(spring, info, true))) fail("fits(): the browser game's copy of an instrument");
 r = await settle(link.loadPlace(1, spring), "loading THE SPRING");
@@ -325,7 +326,7 @@ r = await settle(link.choosePlace(1, true), "the loaded instrument again");
 if (r !== 0 || link.info.places[1].title !== "THE SPRING") fail("THE SPRING was not put back");
 r = await settle(link.loadPlace(2, caps), "a machine sent to a place of the room");
 if (r !== 2 || link.info.places[2].title !== "MUSHROOM RACK" || link.info.places[2].loaded) fail("a machine was taken for an instrument: answer " + r);
-const newerI = parseFile(file(inst(16, 4)));   // (MI_API 3 since 2026-11-29: 4 is newer)
+const newerI = parseFile(file(inst(16, link.info.iapi + 1)));   // (one past the firmware's own MI_API, whatever it is now)
 if (!/newer FM-ARCAVE/.test(fits(newerI, link.info, false))) fail("fits(): an instrument for a newer firmware");
 r = await settle(link.loadPlace(2, newerI), "an instrument for a newer firmware");
 if (r !== 4 || link.info.places[2].st !== ST.OTHER || link.info.places[2].title !== "MUSHROOM RACK") fail("an instrument for a newer firmware: answer " + r);
@@ -338,6 +339,31 @@ shut();
 toRoom(F);
 if (place(F, 1).on || rk(F, 1).nkind !== 5 || rk(F, 1).k !== gk) fail("with its slot emptied, THE GEODE is not as it was left: " + JSON.stringify(rk(F, 1)));
 ok("the firmware's own instrument chosen, the loaded one put back; a machine sent to a place, an instrument for a newer firmware, one this build has not: refused; the slot emptied, THE GEODE as it was left");
+
+// THE DRUM MILL as the catalogue offers it (tools/mm_build.py's build/machines/catalog.json and its file): the real
+// .minst loaded into MUSHROOM RACK's place, where it stands and sounds
+if (existsSync("build/machines/catalog.json")) {
+  const cat = JSON.parse(readFileSync("build/machines/catalog.json", "utf8")).instruments.find((x) => x.id === 23);
+  if (!cat || cat.name !== "THE DRUM MILL") fail("the catalogue has no THE DRUM MILL (number 23)");
+  const mill = parseFile(readFileSync("build/machines/" + cat.file));
+  if (mill.kind !== "instrument" || mill.id !== 23 || mill.api !== cat.api || mill.ver !== cat.ver || !mill.code) fail("the built THE DRUM MILL: " + JSON.stringify({ ...mill, img: 0, rel: 0 }));
+  info = await open(F);
+  if (fits(mill, info, true) !== "") fail("fits(): THE DRUM MILL for this FM-1: " + fits(mill, info, true));
+  r = await settle(link.loadPlace(2, mill), "loading THE DRUM MILL");
+  if (r !== 0 || !link.info.places[2].loaded || link.info.places[2].st !== ST.OK || link.info.places[2].title !== "THE DRUM MILL") fail(`THE DRUM MILL loaded into MUSHROOM RACK's place: answer ${r}, ` + JSON.stringify(link.info.places[2]));
+  shut();
+  if (!place(F, 2).on || place(F, 2).id !== 23) fail("after the page let go, THE DRUM MILL is not in its place: " + JSON.stringify(place(F, 2)));
+  toRoom(F); F.ex.web_room_open(2); run(300);
+  if (rk(F, 2).nkind !== 8) fail("THE DRUM MILL in its place (its eight kinds, NOTHING and seven drums): " + JSON.stringify(rk(F, 2)));
+  let ml = 0;
+  for (let t = 0; t < 4000; t += 50) { run(50); ml = Math.max(ml, rk(F, 2).pulse); }
+  if (!ml) fail("THE DRUM MILL made no sound in four seconds");
+  info = await open(F);
+  r = await settle(link.emptyPlace(2), "emptying THE DRUM MILL's place");
+  if (r !== 0 || link.info.places[2].title !== "MUSHROOM RACK") fail("MUSHROOM RACK's place was not emptied");
+  shut();
+  ok(`THE DRUM MILL from the catalogue (${mill.img.length} bytes, MI_API ${mill.api}, version ${mill.ver}): loaded into MUSHROOM RACK's place, it stands there with its 8 kinds and sounds; the place emptied again`);
+}
 
 // ---------------------------------------------------------------- the browser game's own bank
 const mem = new Map(), storage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
