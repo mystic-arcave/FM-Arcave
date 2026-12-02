@@ -134,7 +134,7 @@ export function attach(hud) {
     tool.lit(v);
     offer();
     paintPlace();
-    hud.emit("keys", { l: up[0], r: up[1] });
+    hud.emit("keys", { l: up[0], r: up[1], whole: up[0] && up[1] && v });
   }
 
   // ---- the tool, the offer (the tool pulses; the first time on a screen, the KEYS chip)

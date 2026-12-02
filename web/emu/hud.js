@@ -120,6 +120,7 @@ export function mountHud(host, api) {
   const rails = div("hud-rails", root);
   const rail = { l: div("hud-rail l", rails), r: div("hud-rail r", rails) };
   const pane = { l: div("hud-pane", rail.l), r: div("hud-pane", rail.r) };
+  const head = { l: div("hud-head", pane.l), r: div("hud-head", pane.r) };   // (MORE, ALL KNOBS: with the tools at the panel's head)
   const list = { l: div("hud-list", pane.l), r: div("hud-list", pane.r) };
   const handles = { l: div("hud-handle", rail.l, "<i></i>"), r: div("hud-handle", rail.r, "<i></i>") };
   const foot = div("hud-foot"), deck = div("hud-deck");
@@ -271,7 +272,7 @@ export function mountHud(host, api) {
     k.children[1].textContent = does ? ENC_LABEL[id] : "";
     k.children[2].textContent = does || ENC_LABEL[id];
     if (!does) k.classList.add("bare");
-    if (does.length > 9) k.classList.add("long");
+    if (does.length > 8) k.classList.add("long");
     let pid = null, y0 = 0, x0 = 0, ys = 0, acc = 0, shift = 0, turned = false, rest = false, gone = false, s = "l";
     k.addEventListener("pointerdown", (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -356,7 +357,7 @@ export function mountHud(host, api) {
   const doesOf = (id) => (state.ctx?.buttons?.[id]?.does) || "";
   const unit = () => (prefs.size === "s" ? 44 : prefs.size === "l" ? 56 : 48);
   const octHere = () => { const c = ctxOr(); return c.oct !== null && c.oct !== undefined || !!(c.buttons?.[0] || c.buttons?.[1]); };
-  const kbShown = { l: false, r: false };        // (the keyboard's halves up now: hud_keys.js says, event "keys")
+  const kbShown = { l: false, r: false, whole: false };   // (the keyboard's halves up now, and whether the player asked for it: hud_keys.js, event "keys")
   const homes = new Map();                       // "b7" | "e2" | "oct" -> its element in this layout
   // the room for knobs: one knob a tall wheel, two or three side by side, four and more in two columns
   function knobGeom(n, avail) {
@@ -407,7 +408,7 @@ export function mountHud(host, api) {
     homes.clear();
     for (const s of SIDES) {
       const p = plan[s], L = list[s];
-      L.textContent = "";
+      L.textContent = ""; head[s].textContent = "";
       pane[s].className = "hud-pane" + (s === S.b ? " buttons" : " knobs");
       rail[s].classList.toggle("b", s === S.b); rail[s].classList.toggle("k", s === S.k);
       if (p.view === "all") {
@@ -428,8 +429,8 @@ export function mountHud(host, api) {
           if (s === S.b) railOrder = p.btns.slice();
         }
         if (p.oct) { const r = octRow(); L.appendChild(r); homes.set("oct", r); }
-        if (p.moreBtn) moreBtn(L, p.cut ? `MORE <em>${p.cut} MORE HERE</em>` : "MORE <em>ALL 14</em>", false, () => { view.more = true; render(); paint(); });
-        if (p.allBtn) moreBtn(L, "ALL KNOBS <em>7</em>", false, () => { view.all = true; render(); paint(); });
+        if (p.moreBtn) moreBtn(upright ? L : head[s], p.cut ? `MORE <em>${p.cut} MORE HERE</em>` : "MORE <em>ALL 14</em>", false, () => { view.more = true; render(); paint(); });
+        if (p.allBtn) moreBtn(upright ? L : head[s], "ALL KNOBS <em>7</em>", false, () => { view.all = true; render(); paint(); });
       }
       if (s === deckSide) pane[s].appendChild(deck);
       if (s === S.b) pane[s].appendChild(foot);
@@ -516,7 +517,7 @@ export function mountHud(host, api) {
       for (const [id, t] of entry) if (t > now && !drawn(id)) add(keyOfB(id), "entry");
       for (const [id, t] of litNew) if (t > now && !drawn(id)) add(keyOfB(id), "lit");
     }
-    if ((kbShown.l || kbShown.r) && octHere()) add("oct", "keys");   // (the keys' octave beside the keyboard)
+    if (kbShown.whole && octHere()) add("oct", "keys");   // (the keys' octave with the keyboard the player asked for; not with a half the game asks for)
     return w;
   }
   const SENDABLE = new Set(["tip", "breath", "entry", "lit", "keys"]);
@@ -781,8 +782,8 @@ export function mountHud(host, api) {
   // the keyboard's halves (hud_keys.js): the side under them ends above the keys
   hud.on("keys", (k) => {
     if (!k) return;
-    const ch = kbShown.l !== !!k.l || kbShown.r !== !!k.r;
-    kbShown.l = !!k.l; kbShown.r = !!k.r;
+    const ch = kbShown.l !== !!k.l || kbShown.r !== !!k.r || kbShown.whole !== !!k.whole;
+    kbShown.l = !!k.l; kbShown.r = !!k.r; kbShown.whole = !!k.whole;
     if (ch) { render(); paint(); }
   });
   function offerEntry() {
@@ -860,9 +861,11 @@ export const HUD_CSS = `
 .hud-zone.bl::before{left:calc(-6px - var(--sal));right:-6px;border-radius:0 14px 14px 0}
 .hud-zone.br::before{right:calc(-6px - var(--sar));left:-6px;border-radius:14px 0 0 14px}
 .hud.open-l:not(.up) .hud-zone.bl:has(.hk-half.on)::before,.hud.open-r:not(.up) .hud-zone.br:has(.hk-half.on)::before{opacity:1}
-/* the column: centred in its side while it fits, scrolled from its top when it does not; the tools stay at the foot */
+/* the column: the side's controls stand on its foot (nearest the thumb, and on the keys where the side has them: knobs,
+   then the buttons under them, OCT), scrolled from the top when they do not fit; the tools, MORE and ALL KNOBS are the
+   panel's head */
 .hud-pane{flex:1;display:flex;flex-direction:column;gap:8px;padding:8px;min-height:0;overflow:hidden}
-.hud-list{display:flex;flex-direction:column;gap:6px;margin:auto 0;min-height:0;overflow-y:auto;scrollbar-width:none;flex:0 1 auto}
+.hud-list{display:flex;flex-direction:column;gap:6px;margin:auto 0 0;min-height:0;overflow-y:auto;scrollbar-width:none;flex:0 1 auto}
 .hud-list::-webkit-scrollbar{display:none}
 .hud-grid{display:grid;gap:6px}
 .hud-grid.two{grid-template-columns:1fr 1fr}
@@ -879,7 +882,9 @@ export const HUD_CSS = `
 .hud-more{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:10px;border:1px dashed rgba(125,133,144,.45);color:#7fe6d2;font:400 16px/1 "Jersey 20",ui-monospace,monospace;letter-spacing:.1em;cursor:pointer}
 .hud-more em{font-style:normal;color:#7d8590;font-size:12px}
 .hud-more.back{border-style:solid;border-color:rgba(127,230,210,.35)}
-.hud-foot{flex:none;display:flex;gap:6px;justify-content:center;padding-top:4px;border-top:1px solid rgba(255,255,255,.06)}
+.hud-head{flex:none;display:flex;flex-direction:column;gap:6px}.hud-head:empty{display:none}
+.hud-pane.decked .hud-head{display:none}
+.hud-foot{flex:none;order:-1;display:flex;gap:6px;justify-content:center;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.06)}
 .hud-tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:48px;min-height:48px;padding:4px 6px;border-radius:10px;color:#8e99a6;cursor:pointer}
 .fm1 .hud-tool svg{display:block;width:22px;height:22px}
 .hud-tool span{font-size:10px;letter-spacing:.1em}
@@ -956,7 +961,7 @@ export const HUD_CSS = `
 .hud.up .hud-rail.k{order:2}
 .hud.up .hud-grid.all{grid-template-columns:repeat(6,1fr)}.hud.up .hud-grid.all.n2{grid-template-columns:1fr 1fr}
 .hud.up .hud-knobs{grid-template-columns:repeat(4,1fr);grid-auto-rows:76px}
-.hud.up .hud-foot{border-top:0}
+.hud.up .hud-foot{border-bottom:0;order:0}
 /* (H7) upright, what is laid out under the picture can be longer than the room there (the FX deck, the keyboard up):
    a finger scrolls it, from anywhere but a knob strip or a fader (those take a vertical drag themselves) */
 .hud.up .hud-rails{touch-action:pan-y;overscroll-behavior:contain}
