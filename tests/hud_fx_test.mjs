@@ -92,6 +92,8 @@ const fxs = () => js(`JSON.stringify(${H}.state.ctx && ${H}.state.ctx.fx)`).then
 const S = process.env.SHOTS; let shotN = 0;
 const shot = async (name, ms = 250) => { if (!S) return; await wait(ms); const q = await cdp("Page.captureScreenshot", { format: "png" }); writeFileSync(join(S, `${String(++shotN).padStart(2, "0")}-${name}.png`), Buffer.from(q.data, "base64")); };
 const rails = (l, r) => js(`${H}.rail("left", ${l}), ${H}.rail("right", ${r}), 1`);
+// (round 2: a control's side is its layout's; the tab of the side it lives on)
+const tabOf = async (key) => mid(".hud-tab." + ((await js(`${H}.homeSide(${JSON.stringify(key)})`)) || ((await js(`${H}.layout().buttons`)) === "left" ? "l" : "r")));
 const until = async (expr, ms = 2000) => { for (let t = 0; t < ms; t += 50) { if (await js(expr)) return true; await wait(50); } return false; };
 
 // ---- the cave
@@ -105,13 +107,13 @@ ok("the cave: FX is the effects', unlatched");
 await shot("cave-rest");
 
 // ---- FX held 700 ms on its chip in the buttons' rail: the ring, the deck, latched
-const tabL = await mid(".hud-tab.l");
+let tabL = await tabOf("b2");
 await tapAt(tabL[0], tabL[1]); await wait(250);
-let fxc = await mid('.hud-rail.l .hud-chip[data-b="2"]');
+let fxc = await mid('.hud-rail.open .hud-chip[data-b="2"]');
 if (!fxc) fail("no FX chip in the buttons' rail");
-if (!(await js(`document.querySelector('.hud-rail.l .hud-chip[data-b="2"]').classList.contains("hfx-hasHold")`))) fail("FX's chip has no hold mark");
+if (!(await js(`document.querySelector('.hud-rail.open .hud-chip[data-b="2"]').classList.contains("hfx-hasHold")`))) fail("FX's chip has no hold mark");
 await fDown(1, fxc[0], fxc[1]); await wait(260);
-if (!(await js(`document.querySelector('.hud-rail.l .hud-chip[data-b="2"]').classList.contains("hfx-run")`))) fail("no ring running round the FX chip while held");
+if (!(await js(`document.querySelector('.hud-rail.open .hud-chip[data-b="2"]').classList.contains("hfx-run")`))) fail("no ring running round the FX chip while held");
 await shot("fx-ring", 0);
 await wait(300);
 if (!(await until(`!!document.querySelector(".hud-deck .hfx-deck") && ${H}.railOpen("knobs")`, 800))) fail("the FX deck did not come on the knobs' side while FX was held");
@@ -122,12 +124,12 @@ await shot("fx-deck-latching", 0);
 await fUp(1); await wait(400);
 f = await fxs();
 if (!f.latched) fail("held 760 ms with no knob turned, FX did not latch: " + JSON.stringify(f));
-const lbl = await js(`document.querySelector('.hud-rail.l .hud-chip[data-b="2"] small').textContent`);
+const lbl = await js(`document.querySelector('.hud-rail.open .hud-chip[data-b="2"] small').textContent`);
 if (lbl !== "LATCHED") fail("the latched chip says " + lbl);
 if (!(await until(`!document.querySelector(".hud-deck .hfx-deck")`, 800))) fail("the deck stayed after FX was let go");
 ok("FX held on its chip: ring, deck on the knobs' side, latched, the chip says LATCHED, the deck goes on letting go");
 await rails(false, false); await wait(400);
-if (!(await until(`!!document.querySelector('.hud-rest .hud-chip.in.hfx-latched[data-b="2"]')`, 1500))) fail("the latched FX chip does not stay at the buttons' edge");
+if (!(await until(`!!document.querySelector('.hud-chip.called.hfx-latched[data-b="2"]')`, 1500))) fail("the latched FX chip does not stay at the buttons' edge");
 ok("latched, the FX chip stays at the buttons' edge, lit");
 await shot("fx-latched-rest", 600);
 // it flashes with the beat (the game's clock): at least one flash in two seconds at EVERY BEAT
@@ -136,7 +138,7 @@ if (!beats) fail("the latched chip never flashed with the effect's beat");
 ok("the latched chip flashes on the effect's firings (" + beats + " class changes in 2 s)");
 
 // ---- FX held again (latched: no unlatch on a long hold) + a second finger on the deck: the effect scrubbed, STRENGTH dragged
-fxc = await mid('.hud-rest .hud-chip[data-b="2"]');
+fxc = await mid('.hud-chip.called[data-b="2"]');
 await fDown(1, fxc[0], fxc[1]); await wait(650);
 if (!(await until(`!!document.querySelector(".hud-deck .hfx-deck")`, 800))) fail("no deck with the latched FX held");
 await shot("fx-deck-latched", 100);
@@ -169,22 +171,23 @@ ok("a hold with knobs turned leaves the latch on");
 
 // ---- a tap on the lit chip: unlatched
 await rails(false, false); await wait(400);
-fxc = await mid('.hud-rest .hud-chip[data-b="2"]');
+fxc = await mid('.hud-chip.called[data-b="2"]');
 if (!fxc) fail("no lit FX chip at rest to tap");
 await fDown(1, fxc[0], fxc[1]); await wait(60);
-const pressedSays = await js(`document.querySelector('.hud-rest .hud-chip[data-b="2"] small').textContent`);
+const pressedSays = await js(`document.querySelector('.hud-chip.called[data-b="2"] small').textContent`);
 if (pressedSays !== "UNLATCH") fail("pressed, the latched chip says " + pressedSays);
 await fUp(1); await wait(500);
 f = await fxs();
 if (f.latched) fail("a tap on the lit chip did not unlatch");
-if (!(await until(`!document.querySelector('.hud-rest .hud-chip.in[data-b="2"]')`, 1500))) fail("the FX chip stays at the edge after unlatching");
+if (!(await until(`!document.querySelector('.hud-chip.called[data-b="2"]')`, 1500))) fail("the FX chip stays at the edge after unlatching");
 ok("a tap on the lit chip unlatches (it says UNLATCH while pressed); the chip goes");
 await shot("fx-unlatched", 300);
 
 // ---- lock FX (dragged inward) and unlock: held with no finger, the deck stays, the game latches; a tap lets go
 await tapAt(tabL[0], tabL[1]); await wait(250);
-fxc = await mid('.hud-rail.l .hud-chip[data-b="2"]');
-await fDown(1, fxc[0], fxc[1]); await fMove(1, fxc[0] + 70, fxc[1], 6, 120); await fUp(1); await wait(800);
+fxc = await mid('.hud-rail.open .hud-chip[data-b="2"]');
+const inw = fxc[0] > (await js("innerWidth")) / 2 ? -70 : 70;   // (toward the middle, from whichever side FX lives on)
+await fDown(1, fxc[0], fxc[1]); await fMove(1, fxc[0] + inw, fxc[1], 6, 120); await fUp(1); await wait(800);
 f = await fxs();
 if (!f.held) fail("a locked FX chip does not hold FX");
 if (!(await js(`!!document.querySelector(".hud-deck .hfx-deck") && ${H}.railOpen("knobs")`))) fail("the deck is not open with FX locked");
@@ -204,20 +207,21 @@ const says = await js(`[...document.querySelectorAll('.hud-chip[data-b="2"]')].f
 if (!says.length || says.some((s) => s !== "LATCHED")) fail("after unlocking the chip says " + JSON.stringify(says) + ", the game: latched");
 ok("unlocked: FX let go, the deck gone, the chip tells the truth: LATCHED");
 await rails(false, false); await wait(400);
-fxc = await mid('.hud-rest .hud-chip[data-b="2"]');
+fxc = await mid('.hud-chip.called[data-b="2"]');
 await tapAt(fxc[0], fxc[1], 80); await wait(300);
 if ((await fxs()).latched) fail("could not unlatch after the lock");
 
 // ---- OCT+ in the rail: the octave shown and the event
 await js(`window.__oct = []; ${H}.on("oct", (o) => window.__oct.push(o.oct)), 1`);
+tabL = await tabOf("oct");
 await tapAt(tabL[0], tabL[1]); await wait(250);
 const o0 = await js(`${H}.state.oct && ${H}.state.oct.oct`);
-const shown0 = await js(`document.querySelector(".hud-rail.l .hud-octv b")?.textContent ?? null`);
-const up = await mid('.hud-rail.l .hud-chip[data-b="1"]');
+const shown0 = await js(`document.querySelector(".hud-rail.open .hud-oct .hud-octv b")?.textContent ?? null`);
+const up = await mid('.hud-rail.open .hud-chip[data-b="1"]');
 if (!up) fail("no OCT+ in the buttons' rail");
 await tapAt(up[0], up[1], 100); await wait(500);
 const o1 = await js(`${H}.state.oct && ${H}.state.oct.oct`);
-const shown1 = await js(`document.querySelector(".hud-rail.l .hud-octv b")?.textContent ?? null`);
+const shown1 = await js(`document.querySelector(".hud-rail.open .hud-oct .hud-octv b")?.textContent ?? null`);
 if (o1 !== o0 + 1) fail(`OCT+ took the octave from ${o0} to ${o1}`);
 if (shown1 === shown0 || shown1 !== (o1 > 0 ? "+" + o1 : String(o1))) fail(`the rail shows the octave ${shown0} -> ${shown1}`);
 if (!(await js(`window.__oct.includes(${o1})`))) fail("no \"oct\" event with the new octave");
@@ -225,20 +229,20 @@ const pair = await js(`(() => { const p = ${H}.octPair(); document.body.appendCh
 if (pair !== shown1) fail("hud.octPair() shows " + pair);
 ok(`OCT+: the octave ${o0} -> ${o1}, shown in the rail (${shown1}), by hud.octPair() and the "oct" event`);
 await shot("oct-up", 200);
-await tapAt(...(await mid('.hud-rail.l .hud-chip[data-b="0"]')).slice(0, 2), 100);
+await tapAt(...(await mid('.hud-rail.open .hud-chip[data-b="0"]')).slice(0, 2), 100);
 
 // ---- a held button that gives the knobs other work: an instrument's ENV held on its chip opens the knobs' side with
 // the shape knobs' names, says what holding does, and closes it again on letting go
 await call("web_to_room"); await wait(2500); await call("web_room_open", 1); await wait(1800);
 await rails(false, false); await wait(400);
 if ((await js(`${H}.state.ctx.scene`)) !== "instrument") fail("not in an instrument: " + (await js(`${H}.state.ctx.id`)));
-await tapAt(...(await mid(".hud-tab.l")).slice(0, 2)); await wait(250);
-const env = await mid('.hud-rail.l .hud-chip[data-b="4"]');
+await tapAt(...(await tabOf("b4")).slice(0, 2)); await wait(250);
+const env = await mid('.hud-rail.open .hud-chip[data-b="4"]');
 if (!env) fail("no ENV chip in the instrument's rail");
-if (!(await js(`document.querySelector('.hud-rail.l .hud-chip[data-b="4"]').classList.contains("hfx-hasHold")`))) fail("ENV has no hold mark");
+if (!(await js(`document.querySelector('.hud-rail.open .hud-chip[data-b="4"]').classList.contains("hfx-hasHold")`))) fail("ENV has no hold mark");
 await fDown(1, env[0], env[1]);
 if (!(await until(`${H}.railOpen("knobs") && [...document.querySelectorAll(".hud-rail .hud-knob b")].some((b) => b.textContent === "ATTACK")`, 2000))) fail("ENV held: the knobs' side did not open with ATTACK");
-const envSays = await js(`document.querySelector('.hud-rail.l .hud-chip[data-b="4"] small').textContent`);
+const envSays = await js(`document.querySelector('.hud-rail.open .hud-chip[data-b="4"] small').textContent`);
 if (envSays !== "SHAPE KNOBS") fail("ENV held says " + envSays);
 await shot("env-held", 100);
 await fUp(1);
@@ -258,14 +262,14 @@ if (S) {
       if (c) { await fDown(1, c[0], c[1]); await wait(750); await shot(`deck-${w}x${h}-upright`, 0); await fUp(1); await wait(300); const r = await mid('.hud-rail .hud-chip[data-b="2"]'); if (r) await tapAt(r[0], r[1], 80); }
       continue;
     }
-    await tapAt(...(await mid(".hud-tab.l")).slice(0, 2)); await wait(250);
-    const c = await mid('.hud-rail.l .hud-chip[data-b="2"]');
+    await tapAt(...(await tabOf("b2")).slice(0, 2)); await wait(250);
+    const c = await mid('.hud-rail.open .hud-chip[data-b="2"]');
     await fDown(1, c[0], c[1]); await wait(750);
     await shot(`deck-${w}x${h}`, 0);
     await fUp(1); await wait(300);
     await rails(false, false); await wait(500);
     await shot(`latched-${w}x${h}`, 200);
-    const r = await mid('.hud-rest .hud-chip[data-b="2"]');
+    const r = await mid('.hud-chip.called[data-b="2"]');
     if (r) await tapAt(r[0], r[1], 80);
   }
   await view(844, 390);

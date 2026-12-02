@@ -352,7 +352,7 @@ export function mountHud(host, api) {
 
   // ---- what the sides hold: built from the layout (render), then shown or not (paint)
   const view = { more: false, all: false };      // MORE on the buttons' side, ALL KNOBS on the other
-  let pending = false, sig = "", railOrder = null;
+  let pending = false, sig = "", sigT = "", railOrder = null;
   const ctxOr = () => state.ctx || describeFallback();
   const doesOf = (id) => (state.ctx?.buttons?.[id]?.does) || "";
   const unit = () => (prefs.size === "s" ? 44 : prefs.size === "l" ? 56 : 48);
@@ -386,28 +386,35 @@ export function mountHud(host, api) {
       const knobs = S[s].knobs.concat(isK ? extraK : []);
       const oct = octOn && S.oct === s, moreH = isB || (isK && !c.fallback && namedK.size < 7 && !upright) ? 50 : 0, octH = oct ? u + 6 : 0;
       let btns = S[s].buttons.concat(isB ? extraB : spill);
-      const nbMin = isB ? Math.max(1, Math.min(2, Math.ceil((btns.length + here.length) / 2))) : Math.ceil(btns.length / 2);
+      // (the buttons under the knobs come first: the knobs give up height for up to three rows of them)
+      const nbMin = Math.min(3, Math.ceil((btns.length + (isB ? here.length : 0)) / 2));
       const geo = knobGeom(knobs.length, inner - moreH - octH - nbMin * (u + 6));
       const rows = upright ? 99 : Math.max(1, Math.floor((inner - (geo.h ? geo.h + 6 : 0) - moreH - octH + 6) / (u + 6)));
       let cut = 0;
-      if (isB) {
-        let more = here;
-        if (railOrder && open[s] && !upright) { const at = (id) => { const i = railOrder.indexOf(id); return i < 0 ? 99 + here.indexOf(id) : i; }; more = here.slice().sort((a, b2) => at(a) - at(b2)); }
-        const room = Math.max(0, rows * 2 - btns.length);
-        cut = Math.max(0, more.length - room);
-        const fitX = Math.max(0, rows * 2 - S[s].buttons.length);
-        spill = extraB.slice(fitX);
-        btns = S[s].buttons.concat(more.slice(0, room), extraB.slice(0, fitX));
-      }
+      // what fits: the called ones not in the layout's lists first, then the layout's own (in its order; one that does
+      // not fit goes under MORE, unless it is called now), then, on the buttons' side, the rest the screen offers
+      const cap = upright ? 99 : rows * 2, named = S[s].buttons;
+      const xs = isB ? extraB : spill, xKeep = xs.slice(0, cap);
+      if (isB) spill = extraB.slice(xKeep.length);
+      const nKeep = named.slice();
+      for (let i = nKeep.length - 1; i >= 0 && nKeep.length + xKeep.length > cap; i--) if (!w.has(keyOfB(nKeep[i]))) nKeep.splice(i, 1);
+      cut = named.length - nKeep.length;
+      let more = isB ? here : [];
+      if (isB && railOrder && open[s] && !upright) { const at = (id) => { const i = railOrder.indexOf(id); return i < 0 ? 99 + here.indexOf(id) : i; }; more = here.slice().sort((a, b2) => at(a) - at(b2)); }
+      const room = Math.max(0, cap - nKeep.length - xKeep.length);
+      cut += Math.max(0, more.length - room);
+      btns = nKeep.concat(more.slice(0, room), xKeep);
       plan[s] = { view: "here", knobs, btns, oct, geo, cut, allBtn: isK && moreH > 0, moreBtn: isB };
     }
     const fxHome = S.l.buttons.includes(2) || plan.l.btns?.includes(2) ? "l" : plan.r.btns?.includes(2) ? "r" : S.b;
     const dSide = fxHome === "l" ? "r" : "l";
-    const sg = JSON.stringify([plan, S.l.under, S.r.under, S.b, dSide, upright, octOn && [ctxOr().oct, doesOf(0), doesOf(1)],
-      [...namedK, ...extraK].map((id) => c.knobs?.[id]?.does || ""), Object.keys(c.buttons || {}).map(doesOf), u, innerWidth, innerHeight]);
-    if (sg === sig && !force) return false;
-    if (fingers) { pending = true; return false; }
-    sig = sg; deckSide = dSide;
+    // (two signatures: what stands where, and what the controls say. Names alone - a held button's knob page, the
+    // octave - change in place at once, even under a finger; a new arrangement waits for the fingers to lift)
+    const sg = JSON.stringify([plan, S.l.under, S.r.under, S.b, dSide, upright, !!octOn, u, innerWidth, innerHeight]);
+    const st = JSON.stringify([octOn && [ctxOr().oct, doesOf(0), doesOf(1)], [...namedK, ...extraK].map((id) => c.knobs?.[id]?.does || ""), Object.keys(c.buttons || {}).map(doesOf)]);
+    if (sg === sig && !force) { if (st !== sigT) { sigT = st; relabel(); } return false; }
+    if (fingers) { pending = true; if (st !== sigT) { sigT = st; relabel(); } return false; }
+    sig = sg; sigT = st; deckSide = dSide;
     homes.clear();
     for (const s of SIDES) {
       const p = plan[s], L = list[s];
@@ -442,6 +449,26 @@ export function mountHud(host, api) {
     paintChips();
     emit("layout", api_layout());
     return true;
+  }
+  // the names on the controls as they stand (no element replaced, so a finger on one keeps it)
+  function relabel() {
+    const c = ctxOr();
+    for (const [k, el] of homes) {
+      if (k[0] === "e") {
+        const does = c.knobs?.[+k.slice(1)]?.does || "", id = +k.slice(1);
+        el.children[1].textContent = does ? ENC_LABEL[id] : "";
+        el.children[2].textContent = does || ENC_LABEL[id];
+        el.classList.toggle("bare", !does); el.classList.toggle("long", does.length > 8);
+      } else if (k[0] === "b") {
+        const d = doesOf(+k.slice(1));
+        if (el.dataset.does !== d) { el.dataset.does = d; el.dataset.orig = d; el.classList.toggle("long", d.length > 10); }
+      } else if (k === "oct") {
+        const o = c.oct, v = el.querySelector(".hud-octv");
+        if (v) v.innerHTML = o === null || o === undefined ? "<span>OCT</span>" : `<span>OCT</span><b>${o > 0 ? "+" + o : o}</b>`;
+      }
+    }
+    paintChips();
+    emit("relabel");
   }
   function knobGrid(ids, geo, s) {
     const g = div("hud-knobs n" + Math.min(ids.length, 7) + " c" + geo.cols, null);
@@ -499,6 +526,7 @@ export function mountHud(host, api) {
   const litNow = (v, id) => (id === 12 ? (v >> 14 & 1) | (v >> 12 & 1) : v >> id & 1);
   const drawn = (id) => !!state.ctx?.buttons?.[id]?.drawn;
   const keyOfB = (id) => (id < 2 ? "oct" : "b" + id);
+  const offers = (c, id) => !c || !!c.fallback || (c.buttons?.[id]?.prio || 0) >= 2 || !!c.buttons?.[id]?.tip;
   const anyTip = (c) => !!c && (c.keysTip || Object.values(c.buttons || {}).some((b) => b && b.tip) || Object.values(c.knobs || {}).some((k) => k && k.tip));
   // why each control is called now (before the player's swipes): locked, held, kept, tip, breath, entry, lit, keys
   function wanted() {
@@ -514,14 +542,17 @@ export function mountHud(host, api) {
       for (const k in c.buttons || {}) if (c.buttons[k]?.tip) add(keyOfB(+k), "tip");
       for (const k in c.knobs || {}) if (c.knobs[k]?.tip) add("e" + k, "tip");
     }
+    // a breathing light: with the game's context, only on a button it offers (prio 2) - the firmware's lights breathe
+    // on things the game is not asking for now (OCT- OCT+ breathe for seconds after the language tip has gone: H8).
+    // With no context, every breathing light (round 1)
     for (let id = 0; id < 14; id++) {
       const breath = id === 12 ? !!(b >> 15 & 1) && !(b >> 14 & 1) : !!(br >> id & 1);
-      if (breath && !drawn(id)) add(keyOfB(id), "breath");
+      if (breath && !drawn(id) && offers(c, id)) add(keyOfB(id), "breath");
     }
     if (lvl === "auto" && !anyTip(c)) {          // (a screen with a tip: only what the game asks for comes; round 2)
       const now = performance.now();
       for (const [id, t] of entry) if (t > now && !drawn(id)) add(keyOfB(id), "entry");
-      for (const [id, t] of litNew) if (t > now && !drawn(id)) add(keyOfB(id), "lit");
+      for (const [id, t] of litNew) if (t > now && !drawn(id) && offers(c, id)) add(keyOfB(id), "lit");
     }
     if (kbShown.whole && octHere()) add("oct", "keys");   // (the keys' octave with the keyboard the player asked for; not with a half the game asks for)
     return w;

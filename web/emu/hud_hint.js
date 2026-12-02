@@ -138,7 +138,8 @@ export function attach(hud) {
     for (let id = 0; id < 14; id++) {
       const breath = id === 12 ? !!(b >> 15 & 1) && !(b >> 14 & 1) : !!(br >> id & 1);
       if (breath && drawn(id)) drawnBreath = true;
-      if (breath && !drawn(id)) out.push({ key: "pulse:" + id, scenes: [chipScene(id)] });
+      const offered = !ctx || ctx.fallback || (ctx.buttons?.[id]?.prio || 0) >= 2;   // (as the core: a breathing light alone, on a button the game does not offer, is not a call - H8, round 2)
+      if (breath && !drawn(id) && offered) out.push({ key: "pulse:" + id, scenes: [chipScene(id)] });
     }
     // 2. the ground and the air (the course, the cave)
     const roll = places.find((p) => p[4] === K.ROLL);
