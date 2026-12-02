@@ -33,7 +33,8 @@ function findChrome() {                          // (as tests/panel_test.mjs fin
   return null;
 }
 const fail = (m) => { console.error("FAIL", m); cleanup(); process.exit(1); };
-const ok = (m) => console.log("ok  ", m);
+let TL = Date.now();
+const ok = (m) => { console.log("ok  ", m, `(${((Date.now() - TL) / 1000).toFixed(1)} s)`); TL = Date.now(); };
 const note = (m) => console.log("note", m);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".json": "application/json", ".png": "image/png", ".webmanifest": "application/manifest+json" };
@@ -50,7 +51,11 @@ const profile = mkdtempSync(join(tmpdir(), "fm1-hudpage-"));
 const chrome = spawn(chromePath, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check",
   "--disable-gpu", "--hide-scrollbars", "--autoplay-policy=no-user-gesture-required", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 function cleanup() { try { chrome.kill("SIGKILL"); } catch { /* gone */ } server.close(); try { rmSync(profile, { recursive: true, force: true }); } catch { /* left */ } }
-const timer = setTimeout(() => fail("timed out"), 300000);
+// (H10) the whole run may take up to ten minutes on a loaded machine (the walk alone is about three on an idle one); what
+// is slow is not hidden: each part says how long it took, and at the end how many pictures a second the game sent - a
+// game that cannot keep up fails there, not in some later wait
+const T0 = Date.now();
+const timer = setTimeout(() => fail("timed out after 600 s"), 600000);
 const wsUrl = await new Promise((go, no) => { let e = ""; chrome.stderr.on("data", (d) => { e += d; const m = /DevTools listening on (ws:\/\/\S+)/.exec(e); if (m) go(m[1]); }); chrome.on("exit", () => no(new Error(e))); }).catch((e) => fail(e.message));
 const port = new URL(wsUrl).port;
 let target = null;
@@ -101,7 +106,11 @@ async function openRail(side, how = "tab") {
   if (how === "tab") await tapEl(`.hud-tab.${where === "left" ? "l" : "r"}`);
   else { const x0 = where === "left" ? 4 : (await js("innerWidth")) - 4, dx = where === "left" ? 60 : -60; await drag(7, x0, 195, x0 + dx, 195, 200, 8); }
   await wait(260);
-  if (!(await rail(side))) fail(`the ${side} rail did not open (${how})`);
+  if (!(await rail(side))) {
+    const why = await js(`(() => { const t = document.querySelector(".hud-tab.${where === "left" ? "l" : "r"}"), r = t.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return "the tab at " + [r.left, r.top, r.width, r.height].map(Math.round) + ", under its middle: " + (e ? e.className + " in " + e.parentNode.className : "nothing"); })()`);
+    await shot("zz-rail-not-open", 0);
+    fail(`the ${side} rail did not open (${how}; ${why})`);
+  }
 }
 const chipSel = (id) => `.hud-rail.open .hud-chip[data-b="${id}"]`;
 async function railChip(id, ms = 100) {           // a button from the rail (through MORE when it is not in the first list)
@@ -161,7 +170,8 @@ await shot("first-screen", 0);
 await tapEl("#ph-land");
 for (let i = 0; i < 100 && !(await js("!!window.__fm && !!window.__fm.n && !!document.getElementById('fm').fmHud")); i++) await wait(100);
 await js(`(() => { const n = window.__fm.n, page = n.port.onmessage; window.__calls = new Map(); let k = 0;
-  n.port.onmessage = (e) => { if (e.data.type === "called") { window.__calls.get(e.data.id)?.(e.data.v); window.__calls.delete(e.data.id); } else page(e); };
+  window.__frames = 0; window.__f0 = performance.now();
+  n.port.onmessage = (e) => { if (e.data.type === "called") { window.__calls.get(e.data.id)?.(e.data.v); window.__calls.delete(e.data.id); } else { if (e.data.type === "frame") window.__frames++; page(e); } };
   window.__call = (fn, ...args) => new Promise((go) => { const id = ++k; window.__calls.set(id, go); n.port.postMessage({ type: "call", id, fn, args }); }); return 1; })()`);
 const call = (fn, ...args) => js(`Promise.race([window.__call(${JSON.stringify(fn)}, ...${JSON.stringify(args)}), new Promise((r) => setTimeout(() => r(-1), 3000))])`);
 const scene = async () => (await call("web_scene")) & 255;
@@ -175,12 +185,111 @@ if (+(await js(`localStorage.getItem("fm-arcave-emu-touch-hint") || 0`)) !== 0) 
 ok("LANDSCAPE: FULL SCREEN, the HUD on, two tabs at the edges, no BIG SCREEN hand over the HUD's own");
 await shot("title", 0);
 
-// ---- the title, waking Rock: a tap on the picture (the title is one big place)
-const mid = await g2c(120, 100);
-for (let i = 0; i < 40 && ((await call("web_peek", 2)) >>> 24) === 0 && (await scene()) === 0; i++) { await tap(mid[0], mid[1]); await wait(250); }
-for (let i = 0; i < 40 && !(await ctxId()).startsWith("course:play"); i++) { await tap(mid[0], mid[1] - 20); await wait(350); }
-if (!(await ctxId()).startsWith("course:play")) fail("tapping the title did not wake Rock onto the course: " + (await ctxId()));
-ok("the title and waking Rock: taps on the picture, nothing else needed");
+// ---- the opening, as a new player meets it (Ben, round 2: "the HUD buttons are timed with the firmware's on screen
+// tips and don't disappear unless the action has been taken, it is cancelled out, or dismissed"; the knob on the side
+// the lesson draws it, the keys on the other). Watched every 150 ms from the title to the course after the lesson, and
+// at every look: each control a tip names is at rest on the screen, nothing comes that no tip asks for (no KEYS chip
+// either), a control stays where it came for as long as it shows, no two overlap, none lies over the FM-1's own 240
+// columns, and a half of the keys the game asks for stays within its side
+const W0 = await js("innerWidth");
+const look = () => js(`(() => { const h = ${HUD}, c = h.state.ctx, tips = []; if (c) { for (const k in c.buttons) if (c.buttons[k].tip) tips.push("b" + k); for (const k in c.knobs) if (c.knobs[k].tip) tips.push("e" + k); if (c.keysTip) tips.push("keys"); }
+  const called = {}; for (const e of document.querySelectorAll(".hud-rail .called")) { const r = e.getBoundingClientRect(); if (!r.width) continue; const k = e.classList.contains("hud-oct") ? "oct" : e.dataset.b !== undefined ? "b" + e.dataset.b : "e" + e.dataset.e; called[k] = { why: e.dataset.why, come: e.classList.contains("come") || e.classList.contains("swiped"), r: [r.left, r.top, r.width, r.height] }; }
+  const keys = [...document.querySelectorAll(".hk-half.on .hk-key:not(.off)")].map((e) => e.getBoundingClientRect()).filter((r) => r.width).map((r) => [r.left, r.top, r.width, r.height]);
+  const sr = h.api.screenRect(), ml = sr.left + (sr.width - sr.height) / 2;
+  return { id: c ? c.id : "", tips, called, keys, kchip: !!document.querySelector(".hk-chip.on"), mid: [ml, ml + sr.height], lay: h.layout().name }; })()`);
+const stay = new Map();                            // (a called control's place while it shows)
+const seenTips = new Set();
+async function rules(where) {
+  const s = await look();
+  for (const t of s.tips) seenTips.add(s.id.split(":")[0] + ":" + t);
+  for (const t of s.tips) if (t !== "keys" && !s.called[t]) fail(`${where} (${s.id}): the game's tip names ${t} but its control is not at rest on the screen (${Object.keys(s.called)})`);
+  for (const [k, v] of Object.entries(s.called)) if (v.why !== "tip") fail(`${where} (${s.id}): ${k} came (${v.why}) though no tip asks for it`);
+  if (s.kchip) fail(`${where} (${s.id}): the KEYS chip came in the opening`);
+  const rs = Object.entries(s.called);
+  for (const [k, v] of rs) {
+    const [x, y, w, h] = v.r;
+    if (x + w > s.mid[0] + 1 && x < s.mid[1] - 1) fail(`${where} (${s.id}): ${k} lies over the FM-1's own screen (${v.r.map(Math.round)}, the screen ${s.mid.map(Math.round)})`);
+    if (!v.come && stay.has(k) && stay.get(k).some((q, i) => Math.abs(q - v.r[i]) > 1)) fail(`${where} (${s.id}): ${k} moved while it showed (${stay.get(k).map(Math.round)} -> ${v.r.map(Math.round)})`);
+    if (!v.come) stay.set(k, v.r);
+    for (const [k2, v2] of rs) if (k2 > k) { const [a, b] = [v.r, v2.r]; if (a[0] < b[0] + b[2] - 1 && b[0] < a[0] + a[2] - 1 && a[1] < b[1] + b[3] - 1 && b[1] < a[1] + a[3] - 1) fail(`${where} (${s.id}): ${k} and ${k2} overlap`); }
+  }
+  for (const k of [...stay.keys()]) if (!s.called[k]) stay.delete(k);
+  if (s.keys.length && s.keys.some((r) => r[0] + r[2] > s.mid[0] + 1 && r[0] < s.mid[1] - 1)) fail(`${where} (${s.id}): a key of the half the game asks for lies over the FM-1's own screen`);
+  return s;
+}
+const watchFor = async (what, fn, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const s = await rules(what); if (fn(s)) return s; await wait(150); } fail(`${what}: waited ${ms} ms (${JSON.stringify((await look()).tips)} ${(await look()).id})`); };
+const tapCalled = async (k) => { const s = await look(); const v = s.called[k]; if (!v) fail(`${k} is not at rest on the screen to tap (${s.id})`); await tap(v.r[0] + v.r[2] / 2, v.r[1] + v.r[3] * 0.6, 100); };
+const lesson = () => call("web_peek", 14).then((p) => ({ step: p & 15, phase: (p >> 4) & 15, prog: (p >> 8) & 4095, on: ((p >> 20) & 15) === 1 }));
+const tO = Date.now();
+// OPACITY: 75 % by default (Ben)
+if (Math.abs(+(await js(`getComputedStyle(document.querySelector(".hud-rail")).opacity`)) - 0.75) > 0.01) fail("the HUD is not 75 % opaque by default");
+// the title: CHANGE LANGUAGE with OCT- at the left and OCT+ at the right, from its first frame; then PRESS PLAY TO WAKE UP
+// ROCK, PLAY coming beside them, OCT never over it
+let s = await watchFor("the title", (s) => s.tips.includes("b12"), 25000);
+if (seenTips.has("title:b0")) {
+  const t = s.called;
+  if (!(t.b0 && t.b1)) fail("the wide shot: the language tip is still drawn but OCT- / OCT+ went");
+  if (!(t.b0.r[0] + t.b0.r[2] < W0 / 2 && t.b1.r[0] > W0 / 2)) fail("the title: OCT- is not at the left and OCT+ at the right, where the picture's arrows point");
+  if (Math.abs(t.b0.r[1] - t.b1.r[1]) > 1) fail("the title: OCT- and OCT+ are not level");
+} else note("the title's language tip was not seen (the game reached the wide shot before its 3.2 s): its timing not checked this run");
+await shot("opening-wake-play", 0);
+await tapCalled("b12");
+// the course: FOR CONTROLS PRESS THE HOME BUTTON brings HOME at the right
+s = await watchFor("the course", (s) => s.tips.includes("b8"), 15000);
+if (!(s.called.b8.r[0] > W0 / 2)) fail("the controls box: HOME is not at the right");
+await shot("opening-home", 0);
+await tapCalled("b8");
+// the controls lesson: TURN KNOB TO ROLL - PRESETS at the left (the drawn left hand), turned: Rock rolls, the step done
+s = await watchFor("the lesson", (s) => s.id === "lesson:course" && s.tips.includes("e6"), 6000);
+if (!(s.called.e6.r[0] + s.called.e6.r[2] < W0 / 2)) fail("the lesson's ROLL: the knob is not at the left, where the lesson draws it");
+if (!(s.called.b12 && s.called.b8)) fail("the lesson: its foot (PLAY: SKIP THIS STEP, PRESS HOME TO RETURN) has no PLAY / HOME");
+await shot("opening-lesson-knob", 0);
+const knobUntil = async (what, fn, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const q = await rules(what); if (await fn()) return; const k = q.called.e6; if (k) await drag(5, k.r[0] + k.r[2] / 2, k.r[1] + k.r[3] * 0.75, k.r[0] + k.r[2] / 2, k.r[1] + k.r[3] * 0.2, 400, 12); await wait(300); } fail(what + ": waited " + ms + " ms"); };
+await knobUntil("the lesson's ROLL, the knob turned", async () => (await lesson()).step >= 1, 25000);
+ok("the opening: OCT- / OCT+ with the language tip (left, right, level), PLAY with PRESS PLAY, HOME with the controls box, the lesson's knob at the left: each came with its tip and stayed, nothing else came, nothing moved or overlapped; turning the HUD's knob did the lesson's ROLL");
+// HOP = BOTTOM KEYS: the keys half at the right (inside its side), the hand points at it (not at HOME: CLOSE)
+s = await watchFor("the lesson's HOP", (s) => s.tips.includes("keys") && s.keys.length > 0, 10000);
+if (!s.keys.every((r) => r[0] >= W0 / 2)) fail("the lesson's HOP: the keys are not at the right");
+const hc = await js(`${HUD}.hints.candidates()`);
+if (hc[0] !== "tipkeys") fail("the lesson's HOP: the hint would show " + hc[0] + " first, not the keys (" + hc + ")");
+await shot("opening-lesson-keys", 0);
+const keyUntil = async (what, cls, fn, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { await rules(what); if (await fn()) return; const k = await at(`.hk-half.on .hk-key.${cls}:not(.off)`); if (k) await tap(k[0], k[1], 120); await wait(500); } fail(what + ": waited " + ms + " ms"); };
+await keyUntil("the lesson's HOP, a bottom key", "w", async () => (await lesson()).step >= 2, 25000);
+await keyUntil("the lesson's BIG HOP, a top key", "b", async () => (await lesson()).step >= 3, 25000);
+ok("the lesson's HOP and BIG HOP: the keys came at the right with the ask, the hint on them, a bottom key and a top key each did their step");
+// the rest skipped by its own foot (PLAY: SKIP THIS STEP); the end card asks for HOME alone; HOME back to the course
+await watchFor("the lesson's last step", (s) => !!s.called.b12, 6000);
+for (let i = 0; i < 6 && (await lesson()).step === 3 && !(await look()).tips.every((t) => t === "b8"); i++) { await tapCalled("b12"); await wait(700); }
+s = await watchFor("the lesson's end card", (s) => s.tips.length === 1 && s.tips[0] === "b8", 8000);
+await shot("opening-lesson-end", 0);
+await tapCalled("b8");
+s = await watchFor("back on the course", (s) => s.id.startsWith("course:play") && !Object.keys(s.called).length, 6000);
+ok(`the lesson's end: HOME alone, then the course with nothing at rest (the opening took ${Math.round((Date.now() - tO) / 1000)} s)`);
+{ const fps = await js(`window.__frames / ((performance.now() - window.__f0) / 1000)`);
+  note(`the game sent ${fps.toFixed(1)} pictures a second through the opening`);
+  if (fps < 8) fail(`the game sent only ${fps.toFixed(1)} pictures a second: too slow a machine (or a stuck page) to judge the HUD's timing`); }
+// KNOBS: RIGHT mirrors the lesson: the knob at the right, the keys at the left (from the rail, as a player would open it again)
+const sheet = async (fn) => { await openRail("buttons"); await tapEl('.hud-rail.open .hud-tool[data-tool="settings"]'); await wait(250); await fn(); await tapEl(".hud-sheethead .hud-tool"); await wait(250); await closeRails(); };
+await sheet(async () => {
+  await tapEl('.hud-opt[data-key="knobs"][data-v="right"]'); await wait(150);
+  const tr = await js(`(() => { const r = document.querySelector(".hud-track").getBoundingClientRect(); return [r.left, r.width, r.top + r.height / 2]; })()`);
+  await tap(tr[0] + 1, tr[2]); await wait(150);
+  if (Math.abs(+(await js(`getComputedStyle(document.querySelector(".hud-rail")).opacity`)) - 0.1) > 0.01) fail("OPACITY at its foot: the HUD is not 10 % opaque");
+  await tap(tr[0] + tr[1] * (65 / 90), tr[2]); await wait(150);
+  if (JSON.parse(await js(`localStorage.getItem("fm-arcave-hud")`)).opacity !== 75) fail("OPACITY: the slider set back to 75 % was not kept");
+});
+await railChip(8); await closeRails();
+s = await watchFor("the lesson, KNOBS: RIGHT", (s) => s.id === "lesson:course" && s.tips.includes("e6"), 6000);
+if (!(s.called.e6.r[0] > W0 / 2)) fail("KNOBS: RIGHT: the lesson's knob is not at the right");
+if (!(s.called.b12.r[0] + s.called.b12.r[2] < W0 / 2)) fail("KNOBS: RIGHT: the lesson's PLAY is not at the left");
+await shot("opening-lesson-knobs-right", 0);
+await knobUntil("KNOBS: RIGHT, the knob turned", async () => (await lesson()).step >= 1, 25000);
+s = await watchFor("KNOBS: RIGHT, the keys", (s) => s.tips.includes("keys") && s.keys.length > 0, 10000);
+if (!s.keys.every((r) => r[0] + r[2] <= W0 / 2)) fail("KNOBS: RIGHT: the lesson's keys are not at the left");
+await tapCalled("b8"); await watchFor("the lesson closed", (s) => s.id.startsWith("course:play"), 6000);
+await sheet(() => tapEl('.hud-opt[data-key="knobs"][data-v="left"]'));
+stay.clear();
+ok("KNOBS: RIGHT mirrors the lesson (the knob right, PLAY and the keys left); OPACITY 75 % by default, 10 % at the slider's foot, 75 % kept");
 await shot("course", 600);
 
 // ---- the course: the ground pushed, the air tapped
@@ -485,4 +594,5 @@ if (await js(`document.querySelector(".hud").classList.contains("on")`)) fail("o
 ok("EXIT FULL SCREEN from the rail: out, and the HUD gone");
 
 if (errors.length) fail("errors on the page: " + errors.join(" | "));
+console.log(`note the whole walk took ${Math.round((Date.now() - T0) / 1000)} s`);
 clearTimeout(timer); cleanup(); process.exit(0);

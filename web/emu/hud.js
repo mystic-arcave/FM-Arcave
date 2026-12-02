@@ -421,7 +421,8 @@ export function mountHud(host, api) {
       // (H10, the overflow case) a side too short for all its cells keeps the first ones, whatever is called: what is
       // cut does not depend on which chip is called now, so a chip coming never moves another. A called one that was
       // cut shows on the other side's column (the knobs' side has no other: it scrolls)
-      const nKeep = slots0.slice(), capN = Math.max(0, cap - xKeep.length);
+      const even = (n) => 2 * Math.ceil(n / 2);   // (two grids, each in whole rows)
+      const nKeep = slots0.slice(), capN = Math.max(0, cap - (upright ? xKeep.length : even(xKeep.length)));
       if (!upright && nKeep.length > capN) {
         const off = nKeep.splice(capN).filter((id) => id !== null && w.has(keyOfB(id)));
         if (isB) spill = spill.concat(off); else nKeep.push(...off);
@@ -430,7 +431,7 @@ export function mountHud(host, api) {
       cut = named.filter((id) => !nKeep.includes(id)).length;
       let more = isB ? here : [];
       if (isB && railOrder && open[s] && !upright) { const at = (id) => { const i = railOrder.indexOf(id); return i < 0 ? 99 + here.indexOf(id) : i; }; more = here.slice().sort((a, b2) => at(a) - at(b2)); }
-      const room = Math.max(0, cap - nKeep.length - xKeep.length);
+      const room = Math.max(0, cap - (upright ? nKeep.length : even(nKeep.length)) - xKeep.length);
       cut += Math.max(0, more.length - room);
       const extras = xKeep.concat(more.slice(0, room));
       const btns = upright ? nKeep.filter((id) => id !== null).concat(more.slice(0, room), xKeep) : nKeep.filter((id) => id !== null).concat(extras);
@@ -522,6 +523,9 @@ export function mountHud(host, api) {
       if (s === S.b) pane[s].appendChild(foot);
     }
     markDecked();
+    // (H10) a side that holds more than it has room for scrolls, its foot in view: the cells nearest the thumb, where
+    // the called ones are, are never the ones cut off
+    if (!upright) for (const s of SIDES) list[s].scrollTop = list[s].scrollHeight;
     paintChips();
     emit("layout", api_layout());
     return true;
@@ -664,12 +668,17 @@ export function mountHud(host, api) {
       const t = tabs[s];
       if (!state.active || upright) { t.style.top = ""; continue; }
       const H = innerHeight, th = 104, mid = H / 2 - th / 2;
-      const rs = [...homes.values()].filter((el) => el.classList.contains("called") && sideOf(el) === s).map((el) => el.getBoundingClientRect()).filter((r) => r.height);
-      const hit = (y) => rs.some((r) => r.bottom > y - 4 && r.top < y + th + 4);
+      // (H10) nor over the keyboard's half on its side (the keys lie above the tab: a tap there played a key - the dish
+      // with the keyboard up and PLAY / REC called above it)
+      const floor = kbShown[s] ? H - (parseFloat(root.style.getPropertyValue("--hk-h")) || 100) - 18 : H - 4;
+      // (what shows of each: a side that holds more than its room scrolls, and a control cut off at its top is not there)
+      const clip = (el) => { const r = el.getBoundingClientRect(), L = el.closest(".hud-list")?.getBoundingClientRect(); return L ? { top: Math.max(r.top, L.top), bottom: Math.min(r.bottom, L.bottom), height: Math.min(r.bottom, L.bottom) - Math.max(r.top, L.top) } : r; };
+      const rs = [...homes.values()].filter((el) => el.classList.contains("called") && sideOf(el) === s).map(clip).filter((r) => r.height > 0);
+      const hit = (y) => y < 4 || y + th > floor || rs.some((r) => r.bottom > y - 4 && r.top < y + th + 4);
       let y = mid;
       if (hit(mid)) {
-        const top = Math.min(...rs.map((r) => r.top)), bot = Math.max(...rs.map((r) => r.bottom));
-        y = top - th - 6 >= 4 ? top - th - 6 : bot + 6 + th <= H - 4 ? bot + 6 : mid;
+        const top = rs.length ? Math.min(...rs.map((r) => r.top)) : mid, bot = rs.length ? Math.max(...rs.map((r) => r.bottom)) : mid;
+        y = [Math.min(mid, top - th - 6), bot + 6, floor - th, 4].find((v) => !hit(v)) ?? mid;
       }
       t.style.top = y === mid ? "" : y + 52 + "px";   // (the tab's top is 50 % less half its height)
     }

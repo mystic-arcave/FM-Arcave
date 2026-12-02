@@ -313,9 +313,9 @@ function machine(c, r, btn, knob, set, glo, upgrades, fxbtn, octave, finish) {
     if (over & 64) { btn(B.PLAY, "SKIP", 2); btn(B.REC, "SKIP"); return finish(c, r); }   // (the tickets coming out)
     btn(B.PLAY, "START", 2); btn(B.REC, "LEAVE", 2); btn(B.HOME, "HOW TO PLAY", m & 16 ? 2 : 1);
     if (w === 0) {                                  // CRYSTAL ROAD's card: the song, the mode; a key plays the tune
-      knob(E.SELECT, "SONG", 2); knob(E.ALGO, "SONG"); knob(E.PRESETS, "SONG"); knob(E.K1, "MODE", 2); c.keys = 1;
+      knob(E.SELECT, "SONG", 2); knob(E.ALGO, "SONG"); knob(E.PRESETS, "SONG"); knob(E.K1, "DIFFICULTY", 2); c.keys = 1;
     } else {
-      if (m & 32) knob(E.K1, "MODE", 2);
+      if (m & 32) knob(E.K1, "DIFFICULTY", 2);
       jukebox();
     }
     return finish(c, r);
@@ -571,33 +571,33 @@ export const LAYOUTS = {
   title: { L: { knobs: [], under: "buttons", buttons: [B.OCTD] }, R: { knobs: [], under: "buttons", buttons: [B.OCTU, null, B.PLAY] } },
   // the course and its controls lesson: the lesson draws the left hand turning PRESETS and the right thumb on the keys
   // (roll with one hand, jump with the other); PLAY (into the cave) and HOME (the lesson) over the keys
-  "roll-keys": { L: { knobs: [E.PRESETS], under: "none", buttons: [] }, R: { knobs: [], under: "keys", buttons: [B.PLAY, B.HOME] } },
+  "roll-keys": { L: { knobs: [E.PRESETS], under: "none", buttons: [] }, R: { knobs: [], under: "keys", buttons: [B.PLAY, B.HOME], keep: [B.PLAY] } },
   // the cave, the well, the music room's floor: roll with the left thumb (PRESETS; ALGORITHM, the jukebox's song, under
   // it), the right thumb on PLAY (the prompts), GLO, FX, EDIT; the air over Rock is the jump
   roll: { L: { knobs: [E.PRESETS, E.ALGO], under: "none", buttons: [] },
-          R: { knobs: [], under: "buttons", buttons: [B.PLAY, B.GLO, B.REC, B.HOME, B.FX, B.EDIT, B.SAVE] } },
+          R: { knobs: [], under: "buttons", buttons: [B.PLAY, B.GLO, B.FX, B.EDIT, B.HOME, B.SAVE, B.REC], keep: [B.PLAY] } },
   // a card before (or after) a game, a lesson's foot, a list to choose from: the song or the choice by the left knobs
   // (CRYSTAL ROAD's ALGO KNOB: CHOOSE SONG), the mode by KNOB 1 at the right (KNOB 1: DIFFICULTY), PLAY / HOME / REC
   // under it, as the card's lines read top to bottom
   card: { L: { knobs: [E.ALGO, E.SELECT, E.PRESETS], under: "none", buttons: [] },
-          R: { knobs: [E.K1], under: "buttons", buttons: [B.PLAY, B.HOME, B.REC, B.GLO, B.EDIT] } },
+          R: { knobs: [E.K1], under: "buttons", buttons: [B.PLAY, B.HOME, B.REC, B.GLO, B.EDIT], keep: [B.PLAY] } },
   // menus, sheets, questions: ALGORITHM moves and PRESETS changes (both at the FM-1's left); OK, close and the answers at
   // the right
   menu: { L: { knobs: [E.ALGO, E.SELECT, E.PRESETS, E.K1, E.K2, E.K3, E.K4], under: "none", buttons: [] },
-          R: { knobs: [], under: "buttons", buttons: [B.PLAY, B.GLO, B.HOME, B.REC, B.OCTD, B.OCTU, B.EDIT, B.SAVE, B.FX] } },
+          R: { knobs: [], under: "buttons", buttons: [B.PLAY, B.GLO, B.HOME, B.REC, B.OCTD, B.OCTU, B.EDIT, B.SAVE, B.FX], keep: [B.PLAY] } },
   // the jukebox's lamp: TURN 4 KNOBS ON RIGHT (its own arrow), the little FM-1's KNOB 1-4: the four rings at the right;
   // HOME (the hint) and REC at the left
-  rings: { L: { knobs: [], under: "buttons", buttons: [B.HOME, B.REC] }, R: { knobs: [E.K1, E.K2, E.K3, E.K4], under: "none", buttons: [] } },
+  rings: { L: { knobs: [], under: "buttons", buttons: [B.HOME, B.REC], keep: [B.HOME] }, R: { knobs: [E.K1, E.K2, E.K3, E.K4], under: "none", buttons: [] } },
   // the jukebox's dish: KNOB 1-4 (the song's effects or the sound's qualities) at the right, as the FM-1 has them;
   // SOUND, VOLUME and SELECT's page at the left over REC, PLAY, EDIT and OCT (REC with one hand, the keys with the
   // other). The picture draws the dish's own row of keys (BRUSH YOUR HAND ALONG THE KEYS): no keyboard half comes with it
-  dish: { L: { knobs: [E.ALGO, E.PRESETS, E.SELECT], under: "buttons", buttons: [B.REC, B.PLAY, B.EDIT, B.OCTD, B.OCTU, B.HOME] },
+  dish: { L: { knobs: [E.ALGO, E.PRESETS, E.SELECT], under: "buttons", buttons: [B.REC, B.PLAY, B.EDIT, B.OCTD, B.OCTU, B.HOME], keep: [B.REC, B.PLAY] },
           R: { knobs: [E.K1, E.K2, E.K3, E.K4], under: "none", buttons: [] } },
   // the music room's instruments, the pool, ALL FOUR, the quick mix, the advanced dish: seven knobs split as on the FM-1
   // (SELECT, ALGORITHM, PRESETS left; KNOB 1-4 right), the buttons that give the knobs other work (SEL ENV LFO FX SEQ
   // ARP, GLO's quick mix) held by the left thumb while the right turns KNOB 1-4; the keys are drawn there
   split: { L: { knobs: [E.SELECT, E.ALGO, E.PRESETS], under: "buttons",
-                buttons: [B.PLAY, B.SEL, B.ENV, B.LFO, B.FX, B.SEQ, B.ARP, B.EDIT, B.HOME, B.REC, B.GLO, B.OCTD, B.OCTU, B.SAVE] },
+                buttons: [B.PLAY, B.SEL, B.ENV, B.LFO, B.FX, B.SEQ, B.ARP, B.EDIT, B.HOME, B.REC, B.GLO, B.OCTD, B.OCTU, B.SAVE], keep: [B.PLAY] },
            R: { knobs: [E.K1, E.K2, E.K3, E.K4], under: "none", buttons: [] } },
   // FX held (the deck), anywhere: its seven controls at the left, FX under the right thumb (held with one hand, set with
   // the other)
@@ -605,11 +605,11 @@ export const LAYOUTS = {
         R: { knobs: [], under: "buttons", buttons: [B.FX] } },
   // JUICE WORKS: KNOB 1-4 the four taps at the left, the keys under the taps (a glass, then served) at the right
   "play-keys": { L: { knobs: [E.K1, E.K2, E.K3, E.K4, E.SELECT], under: "none", buttons: [] },
-                 R: { knobs: [], under: "keys", buttons: [B.REC, B.ARP, B.SEQ] } },
+                 R: { knobs: [], under: "keys", buttons: [B.REC, B.ARP, B.SEQ], keep: [B.REC] } },
   // a game in play whose keys are drawn (CRYSTAL ROAD's lanes, NIGHT BLOOM's rings, UNDERSONG): its knobs at the left,
   // REC (pause) and its own buttons at the right
   play: { L: { knobs: [E.K1, E.SELECT, E.ALGO, E.K2, E.PRESETS, E.K3, E.K4], under: "none", buttons: [] },
-          R: { knobs: [], under: "buttons", buttons: [B.REC, B.SEQ, B.LFO, B.ARP, B.HOME, B.OCTD, B.OCTU] } },
+          R: { knobs: [], under: "buttons", buttons: [B.REC, B.SEQ, B.LFO, B.ARP, B.HOME, B.OCTD, B.OCTU], keep: [B.REC] } },
   // anything else: the contract's default (what the context offers: knobs left, buttons right)
   quiet: { L: { knobs: "offer", under: "none", buttons: [] }, R: { knobs: [], under: "buttons", buttons: "offer" } },
 };
@@ -636,15 +636,17 @@ export function layoutFor(c) {
   const name = layoutName(c), T = LAYOUTS[name];
   const offerK = () => KNOB_PREF.filter((id) => c.knobs[id] && c.knobs[id].prio >= 2);
   const offerB = () => BTN_PREF.filter((id) => c.buttons[id] && c.buttons[id].prio >= 2 && !c.buttons[id].drawn);
-  // (H10) slots: the layout's buttons in its own order, a button this screen does not have left as null (its cell stays
-  // empty in the HUD), so the buttons of one layout keep their cells from screen to screen
+  // (H10) slots: the layout's buttons in its own order, as the HUD's cells (filled from the foot up, the first at the
+  // outer edge). A button a screen does not have takes no cell, except those the layout keeps (`keep`: PLAY's cell, the
+  // one the prompts come and go in) and a deliberate gap (null): so a chip shown at rest (FX latched, a tip) never moves
+  // when a prompt comes and goes beside it
   const side = (s) => {
     const list = s.buttons === "offer" ? offerB() : s.buttons;
     return {
       knobs: (s.knobs === "offer" ? offerK() : s.knobs).filter((id) => c.knobs[id]),
       under: s.under === "keys" && !c.keys ? "none" : s.under,        // (keys only where they do something)
       buttons: list.filter((id) => id !== null && c.buttons[id]),
-      slots: list.map((id) => (id !== null && c.buttons[id] ? id : null)),
+      slots: list.filter((id) => id === null || c.buttons[id] || (s.keep || []).includes(id)).map((id) => (id !== null && c.buttons[id] ? id : null)),
     };
   };
   const L = side(T.L), R = side(T.R);

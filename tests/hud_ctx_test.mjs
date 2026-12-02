@@ -195,7 +195,7 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   g.press(BTN.PLAY);
   // a machine's card and its game
   g.ex.web_to_ledge(0); g.run(2500); c = check(g.ctx(), "CRYSTAL ROAD's card");
-  want(c.id === "machine:road:card" && has(c, BTN.PLAY, "START") && c.buttons[BTN.PLAY].drawn && has(c, BTN.REC, "LEAVE") && kn(c, ENC.SELECT, "SONG") && kn(c, ENC.K1, "MODE"), "CRYSTAL ROAD's card: " + c.id);
+  want(c.id === "machine:road:card" && has(c, BTN.PLAY, "START") && c.buttons[BTN.PLAY].drawn && has(c, BTN.REC, "LEAVE") && kn(c, ENC.SELECT, "SONG") && kn(c, ENC.K1, "DIFFICULTY"), "CRYSTAL ROAD's card: " + c.id);
   g.press(BTN.PLAY); g.run(1500); c = check(g.ctx(), "CRYSTAL ROAD, played");
   want(c.id === "machine:road:play" && c.keys === 1 && c.keysDrawn && has(c, BTN.REC, "PAUSE") && c.oct === 0, "CRYSTAL ROAD in play: the keys drawn, REC pauses");
   g.press(BTN.REC); c = check(g.ctx(), "CRYSTAL ROAD, REC's box");

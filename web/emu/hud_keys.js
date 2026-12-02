@@ -208,6 +208,15 @@ export function attach(hud) {
     const on = chipUntil > performance.now() && offered() && !railOpen[bSide()];
     const z = bSide() === "r" ? zr : zl;        // (at the buttons' side's lower corner, under its tab)
     if (chip.parentNode !== z) z.appendChild(chip);
+    // (H10) never over a chip: above the controls called at rest on its side (CRYSTAL ROAD's card has HOME, PLAY and REC
+    // at the foot of the right, where this chip used to lie across HOME and PLAY)
+    let lift = 0;
+    if (on) {
+      const zb = z.getBoundingClientRect().bottom || innerHeight - 6;
+      const tops = [...document.querySelectorAll(`.hud-rail.${bSide()} .called`)].map((e) => e.getBoundingClientRect()).filter((r) => r.height).map((r) => r.top);
+      if (tops.length) lift = Math.max(0, zb - Math.min(...tops) + 6);
+    }
+    chip.style.bottom = lift ? lift + "px" : "";
     chip.classList.toggle("on", on);
     paintPlace();
   }
