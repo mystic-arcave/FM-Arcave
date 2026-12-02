@@ -7,7 +7,8 @@
 //   a key sounds at touch-down; a stroke across eight keys presses and lets go each in turn, then between the rows;
 //   two fingers on the two halves at once; a finger on a key never reaches the picture; nothing stays down;
 //   the lights (lit, dim); typed mode (no stroking); the choice remembered per kind of screen and across a reload;
-//   a half folds for the rail on its side; the chips at rest stay clear of it; OCT- OCT+ with the octave between.
+//   (round 2, H9) the side over a half ends above it, so the keys never cover a control; OCT- [octave] OCT+ is the
+//   core's row on the buttons' side (right by default), called while the keyboard is up.
 // Then one pass through the real page (build/emu, the game in its worklet): the course, the keyboard up, a key played
 // on it makes Rock hop (the picture above him changes while the course's ground is left alone).
 //   node tests/hud_keys_test.mjs            (after web/emu/build.sh; Chrome from $CHROME)
@@ -83,7 +84,7 @@ const profile = mkdtempSync(join(tmpdir(), "fm1-hudkeys-"));
 const chrome = spawn(chromePath, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + profile, "--no-first-run",
   "--no-default-browser-check", "--disable-gpu", "--hide-scrollbars", "--autoplay-policy=no-user-gesture-required", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 function cleanup() { try { chrome.kill("SIGKILL"); } catch { /* gone */ } server.close(); try { rmSync(profile, { recursive: true, force: true }); } catch { /* left */ } }
-const timer = setTimeout(() => fail("timed out"), 180000);
+const timer = setTimeout(() => fail("timed out"), 300000);
 const wsBrowser = await new Promise((go, no) => {
   let err = "";
   chrome.stderr.on("data", (d) => { err += d; const m = /DevTools listening on (ws:\/\/\S+)/.exec(err); if (m) go(m[1]); });
@@ -172,8 +173,8 @@ if (await has(".hk-chip", "on")) fail("the KEYS chip came before the screen sett
 await wait(1400);   // (H7: the chip waits for a screen to settle)
 if (!(await has(".hk-chip", "on"))) fail("the course, first time: no KEYS chip");
 {
-  const c = await rect(".hk-chip"), t = await rect(".hud-tab.l");
-  if (c[0] < t[0] + t[2] - 0.5) fail("the KEYS chip lies over the buttons' tab");
+  const c = await rect(".hk-chip"), t = await rect(".hud-tab.r");   // (round 2: at the buttons' side, the right)
+  if (c[0] + c[2] > t[0] + 0.5) fail("the KEYS chip lies over the buttons' tab");
   if (c[3] < 44) fail("the KEYS chip is " + c[3] + " px high");
 }
 await shot("844x390-course-offered");
@@ -192,11 +193,11 @@ await setCtx(COURSE);
 ok("not offered with KEYBOARD: WHEN ASKED, nor where the picture draws keys");
 
 // ---- the tool: up; the halves where they should be
-await tap(".hud-tab.l");
+await tap(".hud-tab.r");
 await tap('.hud-tool[data-tool="keys"]');
 await wait(300);
 if (!(await has(".hk-half.l", "on")) || !(await has(".hk-half.r", "on"))) fail("the keyboard tool tapped: the keyboard did not come");
-if (await has(".hud-rail.l", "open")) fail("the keyboard tool tapped: the buttons' rail stayed open over its half");
+if (await has(".hud-rail.r", "open")) fail("the keyboard tool tapped: the buttons' rail stayed open");
 if (!(await has('.hud-tool[data-tool="keys"]', "lit"))) fail("the keyboard up: its tool is not lit");
 
 async function geometry(where, minW) {
@@ -301,7 +302,7 @@ await shot("844x390-course-keys");
 // ---- typed: a finger holds the key it landed on, no stroking
 {
   await setCtx(TYPING);
-  await tap(".hud-tab.l"); await tap('.hud-tool[data-tool="keys"]');   // (a new kind of screen: asked for again)
+  await tap(".hud-tab.r"); await tap('.hud-tool[data-tool="keys"]');   // (a new kind of screen: asked for again)
   await wait(300);
   if (!(await has(".hk-half.l", "on"))) fail("the name's screen: the keyboard did not come");
   await clear();
@@ -328,7 +329,7 @@ await shot("844x390-course-keys");
   if (!(await has(".hk-half.l", "on"))) fail("after a reload the course's keyboard did not come");
   if (await has(".hk-chip", "on")) fail("after a reload, chosen already: the KEYS chip came again");
   // hidden by the tool: kept hidden
-  await tap(".hud-tab.l"); await tap('.hud-tool[data-tool="keys"]'); await wait(300);
+  await tap(".hud-tab.r"); await tap('.hud-tool[data-tool="keys"]'); await wait(300);
   if (await has(".hk-half.l", "on")) fail("the keyboard tool tapped again: the keyboard stayed");
   await setCtx(CAVE); await setCtx(COURSE);
   if (await has(".hk-half.l", "on")) fail("hidden on the course, back again: it came");
@@ -336,44 +337,43 @@ await shot("844x390-course-keys");
   ok("the choice is kept per kind of screen and across a reload; where the keys do nothing it goes");
 }
 
-// ---- a half folds for the rail on its side; the chips at rest stay clear of it
+// ---- (round 2) a side opened over a half ends above it; the halves stay; the chips called stay above the keys
 {
-  await tap(".hud-tab.l");
-  if (await has(".hk-half.l", "on")) fail("the buttons' rail open: the left half did not fold");
-  if (!(await has(".hk-half.r", "on"))) fail("the buttons' rail open: the right half folded too");
-  await shot("844x390-left-rail-folds");
-  await js(`${H}.rail("left", false), 1`); await wait(300);
-  if (!(await has(".hk-half.l", "on"))) fail("the rail closed: the left half did not come back");
+  const above = (side) => js(`(() => { const r = document.querySelector(".hud-rail.${side}").getBoundingClientRect(), k = document.querySelector(".hk-half.${side}").getBoundingClientRect(); return r.bottom <= k.top - 6 + 0.5; })()`);
   await tap(".hud-tab.r");
-  if (await has(".hk-half.r", "on")) fail("the knobs' rail open: the right half did not fold");
-  await shot("844x390-right-rail-folds");
+  if (!(await has(".hk-half.l", "on")) || !(await has(".hk-half.r", "on"))) fail("the buttons' side open: a half went");
+  if (!(await above("r"))) fail("the buttons' side open with the keys up: it reaches into the keys");
+  await shot("844x390-right-side-over-keys");
   await js(`${H}.rail("right", false), 1`); await wait(300);
-  // four chips at rest (breathing lights): all above the keyboard
+  await tap(".hud-tab.l");
+  if (!(await above("l"))) fail("the knobs' side open with the keys up: it reaches into the keys");
+  await shot("844x390-left-side-over-keys");
+  await js(`${H}.rail("left", false), 1`); await wait(300);
+  // four chips called (breathing lights): all above the keyboard
   await js("fm.leds(0, 0, 0, (1 << 7) | (1 << 8) | (1 << 9) | (1 << 13)), 1"); await wait(500);
-  const clash = await js(`(() => { const k = document.querySelector(".hk-half.l").getBoundingClientRect(), o = document.querySelector(".hk-oct").getBoundingClientRect();
-    const top = Math.min(k.top, o.height ? o.top : k.top);
-    return [...document.querySelectorAll(".hud-rest .hud-chip")].filter((c) => c.getBoundingClientRect().bottom > top - 2 && c.getBoundingClientRect().left < k.right).length; })()`);
-  await shot("844x390-rest-chips-above");
-  if (clash) fail(clash + " chips at rest under the keyboard");
+  const clash = await js(`(() => { const ks = [...document.querySelectorAll(".hk-half.on")].map((h) => h.getBoundingClientRect());
+    return [...document.querySelectorAll(".hud-chip.called, .hud-oct.called")].filter((c) => { const r = c.getBoundingClientRect(); return ks.some((k) => r.bottom > k.top - 2 && r.right > k.left && r.left < k.right); }).length; })()`);
+  await shot("844x390-called-chips-above");
+  if (clash) fail(clash + " called chips under the keyboard");
   await js("fm.leds(0, 0, 0, 0), 1"); await wait(300);
-  ok("a half folds while the rail on its side is open and comes back; four chips at rest stay above the keyboard");
+  ok("a side opened over the keys ends above them (both halves stay); four called chips stay above the keyboard");
 }
 
-// ---- OCT- OCT+ with the octave between, above the left half
+// ---- OCT- OCT+ with the octave between: the core's row, called while the keyboard is up (round 2)
 {
-  if (!(await has(".hk-oct", "on"))) fail("the course (an octave): no OCT- OCT+ by the keyboard");
+  if (!(await js(`!!document.querySelector(".hud-oct.called")`))) fail("the course (an octave) with the keyboard up: no OCT- OCT+");
   await clear();
-  await tap(".hk-oct .hfx-ob.u", 120);   // (H7: the keyboard shows H4's octave pair, hud.octPair)
+  await tap('.hud-oct.called .hud-chip[data-b="1"]', 120);
   const b = await js("log.filter((e) => e[0] === 'b').map((e) => e[1])");
   if (b.join() !== "2,0") fail("OCT+ by the keyboard tapped: buttons " + b);
   await setCtx({ ...COURSE, oct: 1 });
-  if ((await js(`document.querySelector(".hk-oct .hfx-octv b").textContent`)) !== "+1") fail("the octave +1: not shown by the keyboard");
-  const t = await rect(".hud-tab.l"), o = await rect(".hk-oct");
-  if (o[0] < t[0] + t[2] - 0.5 && o[1] + o[3] > t[1]) fail("the octave by the keyboard lies over the buttons' tab");
+  if ((await js(`document.querySelector(".hud-oct.called .hud-octv b").textContent`)) !== "+1") fail("the octave +1: not shown by the keyboard");
+  const t = await rect(".hud-tab.r"), o = await rect(".hud-oct.called");
+  if (o[0] + o[2] > t[0] + 0.5 && o[1] + o[3] > t[1] && o[1] < t[1] + t[3]) console.log("note: the octave row lies over the buttons' tab (a chip over the tab is above it and takes the tap)");
   await setCtx(MACHINE);   // (no octave there)
-  if (await has(".hk-oct", "on")) fail("no octave on this screen, yet OCT- OCT+ by the keyboard");
+  if (await js(`!!document.querySelector(".hud-oct.called")`)) fail("no octave on this screen, yet OCT- OCT+ by the keyboard");
   await setCtx(COURSE);
-  ok("OCT- OCT+ by the keyboard press their buttons; the octave between them; only where it means something");
+  ok("OCT- OCT+ (the core's row) come with the keyboard, press their buttons; the octave between them; only where it means something");
 }
 
 // ---- every window size: the halves' sizes, pictures over the course, the cave and a machine

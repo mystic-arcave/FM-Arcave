@@ -10,13 +10,16 @@
 //     A finger that lands on the keyboard never reaches the picture.
 //   The look: the panel's keys (light pills below, dark above, a slit light in each that shows the game's key lights),
 //     see-through at rest (lights stay bright), solid under a finger and for 2 s after.
-//   Comes and goes: the KEYS tool at the buttons rail's foot shows or hides it; where the keys play and the picture
-//     draws none, the tool pulses, and the first time on such a screen a small KEYS chip comes at the lower left for a
-//     few seconds (not with KEYBOARD: WHEN ASKED, and the chip only with HUD: AUTO). The player's choice is kept per
-//     kind of screen (ctx.scene). A half folds away while the rail on its side is open and comes back after; the chips
-//     at rest move up so it never covers one.
-//   The octave: where it means something (ctx.oct not null), OCT- and OCT+ with the octave between them above the left
-//     half, pressed through hud.press (until H4's own piece, which may replace it).
+//   Comes and goes: the KEYS tool at the buttons' side's foot shows or hides the whole keyboard; where the keys play
+//     and the picture draws none, the tool pulses, and the first time on such a screen a small KEYS chip comes at the
+//     buttons' side's lower corner for a few seconds (not with KEYBOARD: WHEN ASKED, and the chip only with HUD: AUTO).
+//     The player's choice is kept per kind of screen (ctx.scene).
+//   Round 2 (H9): a layout whose side has `under: "keys"` owns that half: it comes when the game asks for the keys
+//     (ctx.keysTip) and stays while it asks, and it is part of that side when the side is opened (the side's panel ends
+//     where the keys' tray begins). Where the game asks for the keys and no side has them, the whole keyboard comes.
+//     The core is told which halves are up (hud.emit("keys", {l, r})): the side above a half ends above it, so the
+//     keyboard never covers a control, and the octave (OCT- [octave] OCT+, the core's row on the buttons' side) is
+//     called while the keyboard is up.
 // attach(hud) is called by panel.js; hud.keyboard is left for the other modules (the hints): { shown(), set(on), tool, chip }.
 const WHITE = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26];
 const BLACK = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25];
@@ -38,14 +41,8 @@ export function attach(hud) {
   const api = hud.api, zl = hud.zone("bl"), zr = hud.zone("br"), root = zl.parentNode;
   document.head.appendChild(Object.assign(document.createElement("style"), { textContent: KEYS_CSS }));
 
-  // ---- the parts: two halves of keys, the octave above the left, the KEYS chip
+  // ---- the parts: two halves of keys, the KEYS chip (the octave is the core's row on the buttons' side: round 2)
   const halves = [div("hk-half l", zl), div("hk-half r", zr)];
-  // the octave above the left half: the FX module's OCT- [octave] OCT+ (hud.octPair, the same piece the HUD uses
-  // everywhere), so there is one octave pair and one look (H7); this file's own pair only if that module is missing
-  const shared = typeof hud.octPair === "function";
-  const octBox = shared ? div("hk-oct shared") : div("hk-oct", null, `<div class="hk-ob" data-b="0"><b>OCT -</b></div><div class="hk-ov"><span>OCT</span><b></b></div><div class="hk-ob" data-b="1"><b>OCT +</b></div>`);
-  if (shared) octBox.appendChild(hud.octPair());
-  zl.insertBefore(octBox, halves[0]);
   const chip = div("hk-chip", zl, ICON + "<b>KEYS</b><small>SHOW KEYBOARD</small>");
   chip.setAttribute("role", "button");
   const els = new Array(27);
@@ -90,7 +87,8 @@ export function attach(hud) {
   addEventListener("resize", () => requestAnimationFrame(layout));
   if (window.visualViewport) visualViewport.addEventListener("resize", () => requestAnimationFrame(layout));
 
-  // ---- shown or not: the player's choice per kind of screen, folded for a rail, hidden where the keys do nothing
+  // ---- shown or not: the player's choice per kind of screen (the whole keyboard), the layout's half (asked for by the
+  // game, or its side opened), hidden where the keys do nothing
   let mem = {};
   try { mem = JSON.parse(localStorage.getItem(MEM_KEY) || "{}") || {}; } catch (e) { /* none kept */ }
   const saveMem = () => { try { localStorage.setItem(MEM_KEY, JSON.stringify(mem)); } catch (e) { /* not kept */ } };
@@ -100,7 +98,17 @@ export function attach(hud) {
                                                  // H7: it was the exact ctx.id, and the dish's next stage took the keyboard away)
   const want = () => mem[sceneOf()] === 1;
   const railOpen = { l: false, r: false };
-  let shown = false, folded = [false, false];
+  let shown = false, up = [false, false];
+  const lay = () => (hud.layout ? hud.layout() : null);
+  // which halves are up: the whole keyboard (the player's), or the layout's half (the game asks, or its side is open);
+  // where the game asks and no side has keys, the whole keyboard
+  function halvesWanted() {
+    if (!hud.state.active) return [false, false];
+    const c = hud.state.ctx, L = lay(), whole = visible();
+    const lk = [L?.left?.under === "keys", L?.right?.under === "keys"];
+    const tip = !!(c && c.keysTip && !c.keysDrawn && hud.pref("level") !== "hidden");
+    return [0, 1].map((h) => whole || (lk[h] && (tip || railOpen[h ? "r" : "l"])) || (tip && !lk[0] && !lk[1]));
+  }
   function visible() {
     const c = hud.state.ctx;
     // (where the keys do nothing, or the picture is itself the keys - drawn keys, the road's lanes, the geode - it
@@ -114,22 +122,19 @@ export function attach(hud) {
     paint();
   }
   function paint() {
-    const v = visible();
-    const f = [v && railOpen.l, v && railOpen.r];
-    if (v !== shown || f[0] !== folded[0] || f[1] !== folded[1]) {
-      if (v && !shown) layout();                 // (measured again as it comes: the window may have changed since, H7)
-      shown = v; folded = f;
+    const v = visible(), w = halvesWanted();
+    if (w[0] !== up[0] || w[1] !== up[1]) {
+      if ((w[0] || w[1]) && !shown) layout();    // (measured again as it comes: the window may have changed since, H7)
+      up = w; shown = w[0] || w[1];
       halves.forEach((h, i) => {
-        const on = v && !f[i];
-        if (!on) letGoHalf(i);
-        h.classList.toggle("on", on);
-        h.classList.toggle("folded", v && f[i]);
+        if (!w[i]) letGoHalf(i);
+        h.classList.toggle("on", w[i]);
       });
     }
     tool.lit(v);
     offer();
-    paintOct();
     paintPlace();
+    hud.emit("keys", { l: up[0], r: up[1], whole: up[0] && up[1] && v });
   }
 
   // ---- the tool, the offer (the tool pulses; the first time on a screen, the KEYS chip)
@@ -164,48 +169,18 @@ export function attach(hud) {
     paintChip();
   }
   function paintChip() {
-    const on = chipUntil > performance.now() && offered() && !railOpen.l;
+    const on = chipUntil > performance.now() && offered() && !railOpen[bSide()];
+    const z = bSide() === "r" ? zr : zl;        // (at the buttons' side's lower corner, under its tab)
+    if (chip.parentNode !== z) z.appendChild(chip);
     chip.classList.toggle("on", on);
     paintPlace();
   }
   chip.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); });
   chip.addEventListener("pointerup", (e) => { e.stopPropagation(); setShown(true); });
-  const bSide = () => (hud.pref("buttons") === "right" ? "r" : "l");
+  const bSide = () => (lay()?.buttons === "left" ? "l" : "r");
 
-  // ---- the octave above the left half: OCT- and OCT+ held through the HUD's own press, the octave between
-  const octV = octBox.querySelector(".hk-ov b") || document.createElement("b");
-  for (const b of octBox.querySelectorAll(".hk-ob")) {
-    const id = +b.dataset.b;
-    let pid = null;
-    b.addEventListener("pointerdown", (e) => {
-      e.preventDefault(); e.stopPropagation();
-      if (pid !== null) return;
-      pid = e.pointerId; try { b.setPointerCapture(pid); } catch (err) { /* (synthetic) */ }
-      b.classList.add("down"); hud.press(id, true); solid(0, true);
-    });
-    const end = (e) => { if (e.pointerId !== pid) return; pid = null; b.classList.remove("down"); hud.press(id, false); solid(0, false); };
-    b.addEventListener("pointerup", end); b.addEventListener("pointercancel", end); b.addEventListener("lostpointercapture", end);
-  }
-  function paintOct() {
-    const c = hud.state.ctx, o = c && c.oct !== null && c.oct !== undefined ? c.oct : null;
-    // (not while the buttons' rail is open, on either side: it has OCT- and OCT+ of its own)
-    const on = shown && !folded[0] && o !== null && !geo?.up && !railOpen[bSide()];
-    octBox.classList.toggle("on", on);
-    if (o !== null) octV.textContent = o > 0 ? "+" + o : String(o);
-    // (what OCT does here when it is not the octave: UNDERSONG's HEY! and YAY!, the title's LANGUAGE)
-    const d0 = c?.buttons?.[0]?.does || "", d1 = c?.buttons?.[1]?.does || "";
-    octBox.classList.toggle("other", !!d0 && !/^OCTAVE/.test(d0) || !!d1 && !/^OCTAVE/.test(d1));
-  }
-
-  // ---- the chips at rest move up over the keyboard (it never covers one); the hints can ask where it is
-  function paintPlace() {
-    const h = geo ? 2 * geo.rowH + VGAP : 0;
-    const left = shown && !folded[0] ? h + (octBox.classList.contains("on") ? 52 : 0) : chip.classList.contains("on") ? 56 : 0;
-    const right = shown && !folded[1] ? h : 0;
-    root.style.setProperty("--hk-bl", left ? left + EDGE + 6 + "px" : "0px");
-    root.style.setProperty("--hk-br", right ? right + EDGE + 6 + "px" : "0px");
-    root.classList.toggle("hk-on", shown);
-  }
+  // ---- (the side above a half ends above it: the core does that, told by the "keys" event)
+  function paintPlace() { root.classList.toggle("hk-on", shown); }
 
   // ---- playing: every finger its own; a key at touch-down; slid, each key it comes onto; up, nothing left down
   const fingers = new Map();                     // pointerId -> { k (held, or -1), x, y, half, typed }
@@ -234,8 +209,7 @@ export function attach(hud) {
     solidN[h] = Math.max(0, solidN[h] + (on ? 1 : -1));
     clearTimeout(solidT[h]);
     if (solidN[h]) halves[h].classList.add("solid");
-    else solidT[h] = setTimeout(() => { halves[h].classList.remove("solid"); octBox.classList.remove("solid"); }, SOLID_MS);
-    if (h === 0) octBox.classList.toggle("solid", true);
+    else solidT[h] = setTimeout(() => halves[h].classList.remove("solid"), SOLID_MS);
   }
   halves.forEach((half, h) => {
     half.addEventListener("pointerdown", (e) => {
@@ -310,7 +284,8 @@ export function attach(hud) {
     if (askedHere !== null && c?.scene !== askedHere) askedHere = null;
     paint();
   });
-  hud.on("pref", ({ key }) => { if (key === "size") layout(); paint(); });
+  hud.on("layout", () => paint());
+  hud.on("pref", ({ key }) => { if (key === "size") layout(); if (key !== "opacity") paint(); });
   hud.on("rail", ({ side, open }) => {
     const s = side === "left" ? "l" : "r";
     railOpen[s] = open;
@@ -350,21 +325,7 @@ export const KEYS_CSS = `
 .hk-key.down{--a:1}
 .hk-key.down::before{filter:brightness(.8);transform:translateY(2px)}
 .hk-key.down i{transform:translateY(2px)}
-/* the octave, above the left half (clear of the buttons' tab at the edge) */
-.hk-oct{display:none;position:absolute;left:44px;bottom:calc(var(--hk-h) + 8px);gap:4px;align-items:stretch;pointer-events:auto}
-.hk-oct.on{display:flex}
-.hk-oct.shared .hfx-oct{grid-template-columns:52px auto 52px}
-.hk-oct .hfx-ob{background:rgba(14,15,18,.5);transition:background-color .2s}   /* (see-through at rest, as the keys are: H7) */
-.hk-oct.solid .hfx-ob{background:rgba(14,15,18,.86)}
-.hk-ob{display:flex;align-items:center;justify-content:center;min-width:52px;min-height:44px;padding:0 6px;border-radius:10px;cursor:pointer;
-  background:rgba(14,15,18,.55);border:1px solid rgba(125,133,144,.38);font:400 17px/1 "Jersey 20",ui-monospace,monospace;letter-spacing:.07em;color:#e6e9ec;transition:background-color .2s}
-.hk-oct.solid .hk-ob{background:rgba(14,15,18,.86)}
-.hk-ob.down{background:rgba(26,48,44,.92);border-color:#7fe6d2;color:#7fe6d2}
-.hk-ov{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:30px;color:#8e99a6;font-size:11px;letter-spacing:.1em;
-  text-shadow:0 1px 2px #000}
-.hk-ov b{font:400 21px/1 "Jersey 20",ui-monospace,monospace;color:#7fe6d2;font-weight:400}
-.hk-oct.other .hk-ov{display:none}
-/* the KEYS chip, offered at the lower left for a few seconds */
+/* the KEYS chip, offered at the buttons' side's lower corner for a few seconds */
 .hk-chip{position:absolute;left:44px;bottom:0;display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 12px 6px 10px;border-radius:10px;pointer-events:none;
   background:rgba(14,15,18,.82);border:1px solid rgba(127,230,210,.5);box-shadow:0 2px 10px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
   color:#7fe6d2;cursor:pointer;opacity:0;transform:translateY(12px);transition:opacity .24s,transform .24s cubic-bezier(.2,.8,.2,1),visibility 0s .24s;visibility:hidden;white-space:nowrap}
@@ -374,9 +335,8 @@ export const KEYS_CSS = `
 .hk-chip small{font:400 12px/1 "Jersey 15",ui-monospace,monospace;letter-spacing:.06em;color:#8e99a6;align-self:flex-end;margin-bottom:4px}
 @keyframes hkglow{0%,100%{box-shadow:0 2px 10px rgba(0,0,0,.45)}50%{box-shadow:0 0 14px rgba(127,230,210,.35)}}
 @media (prefers-reduced-motion:reduce){.hk-chip.on{animation:none}.hk-half{transition:none}}
-/* the chips at rest move up above the keyboard */
-.hud .hud-rest{bottom:var(--hk-bl,0px);transition:bottom .2s}
-.hud .hud-rest.r{bottom:var(--hk-br,0px)}
+/* (round 2) the KEYS chip on the right when the buttons are on the right */
+.hud-zone.br .hk-chip{left:auto;right:44px}
 /* upright: the two halves one above the other across the window's foot; the laid-out controls end above them */
 .hud.hk-up .hud-zone.bl{bottom:calc(var(--sab) + 6px + var(--hk-h) + 6px)}
 .hud.hk-up .hud-zone.br{right:auto;left:calc(var(--sal) + 6px)}
