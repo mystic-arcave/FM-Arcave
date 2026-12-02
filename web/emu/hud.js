@@ -278,7 +278,7 @@ export function mountHud(host, api) {
       m.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); });
       m.addEventListener("pointerup", () => { more = true; renderButtons(); });
     } else {
-      const m = div("hud-more back hud-c", btnList, "&lsaquo; HERE");
+      const m = div("hud-more back hud-c", btnList, "&lsaquo; BACK");
       m.setAttribute("role", "button");
       m.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); });
       m.addEventListener("pointerup", () => { more = false; renderButtons(); });
@@ -291,10 +291,12 @@ export function mountHud(host, api) {
   }
   function octRow(s) {
     const r = div("hud-oct", null);
-    r.appendChild(chip(0, s, { does: doesOf(0), noLock: true }));
+    // (what OCT does is said under it only when short and not plain, as UNDERSONG's HEY! and YAY!: the octave between says the rest)
+    const short = (id) => { const d = doesOf(id); return d.length <= 7 && !/^OCTAVE/.test(d) ? d : ""; };
+    r.appendChild(chip(0, s, { does: short(0), noLock: true }));
     const o = ctxOr().oct, v = div("hud-octv", r);
     v.innerHTML = o === null || o === undefined ? "<span>OCT</span>" : `<span>OCT</span><b>${o > 0 ? "+" + o : o}</b>`;
-    r.appendChild(chip(1, s, { does: doesOf(1), noLock: true }));
+    r.appendChild(chip(1, s, { does: short(1), noLock: true }));
     return r;
   }
   function renderKnobs(force) {
@@ -312,7 +314,7 @@ export function mountHud(host, api) {
     const g = div("hud-knobs n" + Math.min(list.length, 7), knobList);
     for (const id of list) g.appendChild(knob(id, { does: c.knobs?.[id]?.does || "" }));
     if (!c.fallback && here.length && here.length < 7 && !upright) {
-      const m = div("hud-more hud-c" + (allKnobs ? " back" : ""), knobList, allKnobs ? "&lsaquo; HERE" : "ALL KNOBS <em>7</em>");
+      const m = div("hud-more hud-c" + (allKnobs ? " back" : ""), knobList, allKnobs ? "&lsaquo; BACK" : "ALL KNOBS <em>7</em>");
       m.setAttribute("role", "button");
       m.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); });
       m.addEventListener("pointerup", () => { allKnobs = !allKnobs; renderKnobs(true); });
@@ -403,7 +405,7 @@ export function mountHud(host, api) {
     sheet.innerHTML = "";
     const box = div("hud-box", sheet);
     box.addEventListener("pointerdown", (e) => e.stopPropagation());
-    const head = div("hud-sheethead", box, "<h2>HUD</h2>");
+    const head = div("hud-sheethead", box, "<h2>TOUCH CONTROLS</h2>");
     const x = mkTool("close", ICON.close, () => openSheet(false), "DONE");
     head.appendChild(x);
     for (const [key, name, opts] of SETS) {
@@ -618,8 +620,9 @@ export const HUD_CSS = `
 .hud-grid .hud-chip{padding-left:4px;padding-right:4px;min-width:0}
 .hud-chip.small{min-height:44px;padding-top:7px}
 .hud-chip.small b{font-size:15px}
-.hud-oct{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:stretch}
-.hud-octv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:34px;color:#8e99a6;font-size:12px}
+.hud-oct{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:stretch}
+.hud-octv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:28px;color:#8e99a6;font-size:12px}
+.hud-oct .hud-chip{min-width:0;padding-left:3px;padding-right:3px}
 .hud-octv b{font:400 22px/1 "Jersey 20",ui-monospace,monospace;color:#7fe6d2}
 .hud-more{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:10px;border:1px dashed rgba(125,133,144,.45);color:#7fe6d2;font:400 16px/1 "Jersey 20",ui-monospace,monospace;letter-spacing:.1em;cursor:pointer}
 .hud-more em{font-style:normal;color:#7d8590;font-size:12px}
@@ -634,14 +637,17 @@ export const HUD_CSS = `
 @keyframes hudtool{0%,100%{background:transparent}50%{background:rgba(127,230,210,.18)}}
 .hud-tool[data-tool=exit]{color:#e6e9ec}
 /* the knob strips: a thumbwheel each, its ridges move with the finger */
-.hud-knobs{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1;min-height:0;grid-auto-rows:minmax(64px,1fr)}
+.hud-pane.knobs .hud-list{flex:1;min-height:0;justify-content:center}
+.hud-knobs{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1;min-height:0;max-height:360px;grid-auto-rows:minmax(64px,1fr)}
+.hud-knobs.n1,.hud-knobs.n2{max-height:220px}.hud-knobs.n3,.hud-knobs.n4{max-height:300px}
 .hud-knobs.n1{grid-template-columns:1fr}
 .hud-knob{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:64px;border-radius:12px;overflow:hidden;cursor:ns-resize;
   background:#0d0e11;border:1px solid rgba(125,133,144,.38)}
 .hud-knob .ridges{position:absolute;inset:0;background-image:repeating-linear-gradient(180deg,rgba(230,233,236,.09) 0 2px,transparent 2px 9px);
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent);mask-image:linear-gradient(90deg,transparent,#000 18%,#000 82%,transparent)}
 .hud-knob::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.7),transparent 26%,transparent 74%,rgba(0,0,0,.7));pointer-events:none}
-.hud-knob span,.hud-knob b{position:relative;z-index:1;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.hud-knob span,.hud-knob b{position:relative;z-index:1;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.hud-knob.long b{white-space:normal;line-height:1.05}
 .hud-knob span{font-size:11px;color:#8e99a6;letter-spacing:.1em}
 .hud-knob b{font:400 calc(var(--u) * .34)/1 "Jersey 20",ui-monospace,monospace;color:#7fe6d2;letter-spacing:.06em}
 .hud-knob.long b{font-size:calc(var(--u) * .27)}
@@ -687,7 +693,8 @@ export const HUD_CSS = `
 .hud.up .hud-pane{padding:0;overflow:visible}
 .hud.up .hud-rail.r{order:2}.hud.up.swap .hud-rail.l{order:2}
 .hud.up .hud-grid.all{grid-template-columns:repeat(6,1fr)}.hud.up .hud-grid.all.n2{grid-template-columns:1fr 1fr}
-.hud.up .hud-knobs{grid-template-columns:repeat(4,1fr);grid-auto-rows:76px}
+.hud.up .hud-knobs{grid-template-columns:repeat(4,1fr);grid-auto-rows:76px;max-height:none}
+.hud.up .hud-pane.knobs .hud-list{flex:none}
 .hud.up .hud-foot{border-top:0}
 @media (max-width:600px){.hud-set{grid-template-columns:1fr}.hud-about{margin-left:0}}
 `;
