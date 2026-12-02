@@ -5,6 +5,8 @@
 // "frame" (the screen when it changed, with its width fbw: 240 + 2 * the margin; the lights, MIDI out, the settings when they were saved, the rock's place when
 // it was written) goes out, and "midi"
 // (MIDI out between two frames, so a link to another FM-1 is not held up by the picture).
+// "frame" also carries "hud" (web_hud: what the touch HUD needs to know of the game, web/emu/hud_ctx.js reads it) in the
+// first frame and whenever it changed.
 // "touch" { id, ph, x, y }: a finger on the drawn screen (web/emu/touch.h); a finger going down is answered with
 // "touch" { id, kind }, what it landed on; a frame carries "places" when the picture's touchable places changed.
 // (tests) "call" { id, fn, args }: one of a few of the game's test exports, answered "called" { id, v }.
@@ -36,6 +38,7 @@ class FmArcave extends AudioWorkletProcessor {
         ex.web_big(m.big ? 1 : 0);
         if (ex.web_wide) ex.web_wide(m.wide | 0);
         this.gen = ex.web_store_gen(); this.draws = -1;   // (started again from another save: the whole picture)
+        this.hgen = -1;                           // (the HUD's block: in the first frame)
         this.ex = ex;
         this.port.postMessage({ type: "ready" });
       } catch (err) { this.port.postMessage({ type: "error", text: String(err) }); }
@@ -51,7 +54,7 @@ class FmArcave extends AudioWorkletProcessor {
     else if (m.type === "big") ex.web_big(m.on ? 1 : 0);
     else if (m.type === "wide") { if (ex.web_wide) ex.web_wide(m.m | 0); }
     else if (m.type === "save") ex.web_save_now();             // (the next frame carries it)
-    else if (m.type === "call" && /^web_(touch_goto|touch_pl|to_room|to_ledge|room_open|peek|scene|mach|room|duo)$/.test(m.fn) && ex[m.fn])   // (tests: a screen, the game's state)
+    else if (m.type === "call" && /^web_(touch_goto|touch_pl|to_room|to_ledge|room_open|peek|scene|mach|room|duo|hud_gen)$/.test(m.fn) && ex[m.fn])   // (tests: a screen, the game's state)
       this.port.postMessage({ type: "called", id: m.id, v: ex[m.fn](...(m.args || [])) >>> 0 });
     else if (m.type === "touch" && ex.web_touch) {
       const k = ex.web_touch(m.id | 0, m.ph, Math.round(m.x * 16), Math.round(m.y * 16));
@@ -94,6 +97,10 @@ class FmArcave extends AudioWorkletProcessor {
         const p = new Int16Array(ex.memory.buffer, ex.web_touch_places(), 481), n = p[0];
         const pl = p.slice(0, 1 + n * 5), key = pl.join(",");
         if (key !== this.tkey) { this.tkey = key; msg.places = pl; }
+      }
+      if (ex.web_hud_gen && ex.web_hud_gen() !== this.hgen) {   // (the game's context for the touch HUD, when it changes)
+        this.hgen = ex.web_hud_gen();
+        msg.hud = new Uint8Array(ex.memory.buffer, ex.web_hud(), ex.web_hud_len()).slice();
       }
       if (ex.web_prof_gen && ex.web_prof_gen() !== this.pgen) {   // (the rock's place, when it was written)
         this.pgen = ex.web_prof_gen();

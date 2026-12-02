@@ -480,3 +480,127 @@ EXPORT uint32_t web_prof_about(uint32_t i)
 }
 EXPORT uint32_t web_remote(void) { return fmr.on | (uint32_t)fmr.msg << 1 | (uint32_t)fmr.tx_st << 4; }
 EXPORT uint32_t web_scene(void) { return scene | (uint32_t)story << 8 | (uint32_t)lang << 16 | (uint32_t)lk.state << 24; }
+
+/* ---- the touch HUD's view of the game (web/emu/hud_ctx.js reads it; docs: touch-hud-prompts.md, "The game's context").
+ * A block of HUD_N bytes, made fresh from the game's own state; web_hud_gen() changes only when one of them changed, so
+ * the worklet sends it only then. The layout is HUD_* below, and the same numbers are in hud_ctx.js (keep them so).
+ * Nothing in it is a timer: what is in it changes when what a player can do changes. Read only: nothing here moves
+ * the game. */
+enum {
+    HUD_VER, HUD_SCENE, HUD_STORY, HUD_PHASE,      /* layout version (1); scene SC_*; story; the course's G.phase */
+    HUD_OVER,                                      /* over the game: 1 settings, 2 languages card, 4 teleport, 8 GLO's count, 16 the
+                                                      Hat's words, 32 KEEP YOUR SONG asked, 64 the tickets, 128 a page plays an FM-1 */
+    HUD_MNSEL, HUD_MNFL,                           /* the settings' line; 1 ABOUT, 2 START UNDERSONG OVER's question, 4 SOUND MIXER */
+    HUD_PU, HUD_SH,                                /* the profile's screen PU_*; the sheet SH_* */
+    HUD_NEAR, HUD_CAVE,                            /* cv.near; the well's state (0-3) | 8 going into the room */
+    HUD_INTRO,                                     /* 1 PLAY goes into the cave, 2 the race back, 4 PLAY wakes Rock, 8 the language tip */
+    HUD_LAMP,                                      /* 1 the hint page, 2 done, 4 skipping, 8 HOME offers the hint, 16 HOME held skips */
+    HUD_DISH, HUD_DSOCT, HUD_SND,                  /* stage | 8 welcome | 16 KNOB 1-4 on SONG FX | 32 EDIT adds a part; its octave;
+                                                      the SOUND (take_snd) */
+    HUD_CARDS, HUD_ADVTAB, HUD_ADV,                /* 1 ADVANCED chosen, 2 FROM YOUR SONG offered; adv.tab; 1 recording, 2 KEEP asked,
+                                                      4 its cards, 8 playing, 16 KIT asked, 32 RHYTHM asked */
+    HUD_MACH, HUD_MST,                             /* mc.which; state | 4 REC's box | 8 a loaded one's HOME page | 16 the HOME box
+                                                      | 32 it has modes */
+    HUD_DUST, HUD_DUMIS, HUD_DU,                   /* du.state; du.mission; page | seat << 2 | 16 friends there | 32 REC's box |
+                                                      64 this one ready */
+    HUD_FOCUS, HUD_RM, HUD_RM2, HUD_FWSEL, HUD_RNEAR, HUD_RIOCT,   /* rm.focus; 1 EDIT, 2 scatter menu, 4 room settings, 8 quick mix,
+                                                      16 a lesson, 32 its list of topics, 64 the pool's menu, 128 THE STEPPING
+                                                      STONES; 1 ALL FOUR, 2 THE LAUNCHER, 4 a slab opened, 8 watching, 16 a stone
+                                                      lifted, 32 KEEP armed (REC); fw.sel; rh.near; the instrument's octave */
+    HUD_KBOCT, HUD_FX,                             /* the keys' octave (kb_oct); 1 the keys' octave is live, 2 FX is the effects', 4
+                                                      FX held, 8 latched, 16 a knob turned while held */
+    HUD_FXK, HUD_FXDIV, HUD_FXGL, HUD_FXVOL, HUD_FXQ3, HUD_FXQ2, HUD_FXSTR,
+    HUD_BTN_LO, HUD_BTN_HI,                        /* buttons the last picture has a place for (a bit each) */
+    HUD_DRAWN,                                     /* 1 keys, 2 the road, 4 the ground and air, 8 the geode, 16 stones, 32 a ring,
+                                                      64 lines of a list */
+    HUD_HELD_LO, HUD_HELD_HI,                      /* buttons held now (the page's and fingers') */
+    HUD_INST,                                      /* the instrument whose knobs these are (0-3; 255 none) */
+    HUD_TXT = 48,                                  /* texts of 16 bytes: 0-3 the four instruments' names, 4-7 KNOB 1-4's names
+                                                      in the instrument, 8-11 their names with SEQ held, 12 SELECT's, 13 SEQ's */
+    HUD_N = 48 + 14 * 16
+};
+static uint8_t hud_b[HUD_N], hud_w[HUD_N];
+static uint32_t hud_g;
+static void hud_txt(int i, const char *s)
+{
+    int k;
+    if (s && s[0] == 'S' && s[1] == 'E' && s[2] == 'Q' && s[3] == ':' && s[4] == ' ') s += 5;   /* ("SEQ: THE DRIP": the SEQ button's name is its own) */
+    for (k = 0; k < 15 && s && s[k]; k++) hud_w[HUD_TXT + i * 16 + k] = (uint8_t)s[k];
+}
+static void hud_fill(void)
+{
+    uint8_t *b = hud_w;
+    uint32_t i, bt = 0, dr = 0;
+    int inst = -1;
+    for (i = 0; i < HUD_N; i++) b[i] = 0;
+    b[HUD_VER] = 1; b[HUD_SCENE] = scene; b[HUD_STORY] = story; b[HUD_PHASE] = G.phase;
+    b[HUD_OVER] = (uint8_t)((mn.on ? 1 : 0) | (lp_card_on ? 2 : 0) | (tele_t ? 4 : 0) | (gt_t >= GT_WAIT ? 8 : 0) | (dlg.on ? 16 : 0)
+                  | (ks.on ? 32 : 0) | (tix.on ? 64 : 0) | (fmr.on ? 128 : 0));
+    b[HUD_MNSEL] = mn.sel; b[HUD_MNFL] = (uint8_t)((mn.about ? 1 : 0) | (mn.sure ? 2 : 0) | (mn.mix ? 4 : 0));
+    b[HUD_PU] = pu.on; b[HUD_SH] = sh.on;
+    b[HUD_NEAR] = cv.near; b[HUD_CAVE] = (uint8_t)((cv.wl & 7u) | (cv.enter ? 8 : 0));
+    b[HUD_INTRO] = (uint8_t)((G.phase == IP_PLAY && G.cave_a > 128 ? 1 : 0) | (G.race ? 2 : 0) | (G.phase == IP_WIDE ? 4 : 0) | (lang_tip_up() ? 8 : 0));
+    b[HUD_LAMP] = (uint8_t)((lp.hint ? 1 : 0) | (lp.done ? 2 : 0) | (lp.skip ? 4 : 0) | (lp_stuck >= LP_HINT_MS ? 8 : 0) | (lp_stuck >= LP_SKIP_MS ? 16 : 0));
+    b[HUD_DISH] = (uint8_t)((ds.stage & 7u) | (ds.intro ? 8 : 0) | (jk_page ? 16 : 0)
+                  | (ds.stage == DS_REVIEW || (ds.stage == DS_WAIT && dish_can_dub()) ? 32 : 0));
+    b[HUD_DSOCT] = (uint8_t)(int8_t)ds.oct; b[HUD_SND] = take_snd;
+    b[HUD_CARDS] = (uint8_t)((ac.adv ? 1 : 0) | (ac.can_from ? 2 : 0));
+    b[HUD_ADVTAB] = adv.tab;
+    b[HUD_ADV] = (uint8_t)((adv.rec ? 1 : 0) | (adv.ask ? 2 : 0) | (adv.help ? 4 : 0) | (av_on ? 8 : 0) | (adv.kask ? 16 : 0) | (avr.ask ? 32 : 0));
+    b[HUD_MACH] = mc.which;
+    b[HUD_MST] = (uint8_t)((mc.state & 3u) | (mc.ask ? 4 : 0) | (mb.help ? 8 : 0) | (mc.hb && mc.hb_al > 0 ? 16 : 0) | (scene == SC_MACH && mach_modes() ? 32 : 0));
+    b[HUD_DUST] = du.state; b[HUD_DUMIS] = du.mission;
+    b[HUD_DU] = (uint8_t)((du.page & 3u) | (du.seat & 3u) << 2 | (du.on && du_peer() ? 16 : 0) | (du_ask > 0 ? 32 : 0) | (du.ready[du.seat & 3u] ? 64 : 0));
+    b[HUD_FOCUS] = rm.focus;
+    b[HUD_RM] = (uint8_t)((rm.edit ? 1 : 0) | (rm.menu ? 2 : 0) | (rsm.on ? 4 : 0) | (rq.on ? 8 : 0) | (rt.on ? 16 : 0) | (rt.list ? 32 : 0)
+                | (mx.menu ? 64 : 0) | (mx.arr ? 128 : 0));
+    b[HUD_RM2] = (uint8_t)((fw.on ? 1 : 0) | (lch_on() ? 2 : 0) | (lch.ed.on ? 4 : 0) | (rn.vw ? 8 : 0) | (ar.lift ? 16 : 0) | (lch.keep ? 32 : 0));
+    b[HUD_FWSEL] = fw.sel; b[HUD_RNEAR] = rh.near;
+    if (scene == SC_ROOM) inst = rm.focus < RI_N ? rm.focus : (rm.focus == RI_WALK && fw.on && RH_WHO[fw.sel % 5u] < RI_N) ? RH_WHO[fw.sel % 5u] : -1;
+    b[HUD_INST] = (uint8_t)(inst < 0 ? 255 : inst);
+    b[HUD_RIOCT] = (uint8_t)(int8_t)(inst >= 0 ? ri[inst].oct : 0);
+    b[HUD_KBOCT] = (uint8_t)(int8_t)kb_oct;
+    b[HUD_FX] = (uint8_t)((kb_live ? 1 : 0)
+                | (!mn.on && !pu.on && !sh.on && !tele_t && !lp_card_on && !fmr.on && scene != SC_ROOM && scene != SC_ADV && scene != SC_CARDS ? 2 : 0)
+                | (fxh.down ? 4 : 0) | (fxh.latch ? 8 : 0) | (fxh.down && fxh.turned ? 16 : 0));
+    if (FXK_FLAGS & 0x80) {                         /* (not yet set: what fx_init will make them, without touching them here) */
+        b[HUD_FXK] = FXK_KIND; b[HUD_FXDIV] = (uint8_t)fx_div(); b[HUD_FXGL] = FXK_GLITCH; b[HUD_FXVOL] = FXK_VOL;
+        b[HUD_FXQ3] = FXK_Q3; b[HUD_FXQ2] = FXK_Q2; b[HUD_FXSTR] = FXK_STR;
+    } else { b[HUD_FXK] = FX_KIND0; b[HUD_FXDIV] = 3; b[HUD_FXVOL] = 100; b[HUD_FXQ3] = 50; b[HUD_FXQ2] = 50; b[HUD_FXSTR] = 100; }
+    for (i = 0; i < (uint32_t)tch_ln; i++) {        /* what the last picture has a place for */
+        const tch_place_t *p = &tch_l[i];
+        uint32_t a = p->arg;
+        switch (p->kind) {
+        case TCH_BTN: bt |= 1u << (a & 15u); break;
+        case TCH_ENC: if ((a >> 12) & TCHE_TAPB) bt |= 1u << ((a >> 20) & 15u); break;
+        case TCH_SWIPE: if (a & 31u) bt |= 1u << ((a & 31u) - 1u); break;
+        case TCH_LINE: dr |= 64; if (((a >> 15) & 15u) != TCH_NOBTN) bt |= 1u << ((a >> 15) & 15u); break;
+        case TCH_KEY: case TCH_KEYS: dr |= 1; break;
+        case TCH_ROAD: dr |= 2; break;
+        case TCH_ROLL: dr |= 4; break;
+        case TCH_GEODE: dr |= 8; break;
+        case TCH_STONE: dr |= 16; break;
+        case TCH_RING: dr |= 32; break;
+        }
+    }
+    bt &= 0x3FFFu;
+    b[HUD_BTN_LO] = (uint8_t)bt; b[HUD_BTN_HI] = (uint8_t)(bt >> 8); b[HUD_DRAWN] = (uint8_t)dr;
+    b[HUD_HELD_LO] = (uint8_t)fm1_in.buttons; b[HUD_HELD_HI] = (uint8_t)(fm1_in.buttons >> 8 & 0x3Fu);
+    for (i = 0; i < RI_N; i++) hud_txt((int)i, RD[i] ? RD[i]->name : "");
+    if (inst >= 0 && RD[inst]) {
+        for (i = 0; i < 4u; i++) { hud_txt(4 + (int)i, RD[inst]->kn[i]); hud_txt(8 + (int)i, RD[inst]->sqn[i]); }
+        hud_txt(12, RD[inst]->seln); hud_txt(13, RD[inst]->seqn);
+    }
+}
+/* the block's generation: a new one whenever a byte of it changed (made fresh at each call) */
+EXPORT uint32_t web_hud_gen(void)
+{
+    uint32_t i, d = 0;
+    if (!ac_started) return hud_g;
+    hud_fill();
+    for (i = 0; i < HUD_N; i++) if (hud_w[i] != hud_b[i]) { d = 1; hud_b[i] = hud_w[i]; }
+    if (d) hud_g++;
+    return hud_g;
+}
+EXPORT uint8_t *web_hud(void) { return hud_b; }
+EXPORT uint32_t web_hud_len(void) { return HUD_N; }
