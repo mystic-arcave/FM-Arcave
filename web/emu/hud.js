@@ -78,16 +78,19 @@ export function resolveLayout(c, knobsRight) {
   right.knobs = right.knobs.filter((k) => !left.knobs.includes(k));
   right.buttons = right.buttons.filter((k) => !left.buttons.includes(k));
   const [l, r] = knobsRight ? [right, left] : [left, right];
-  // OCT- and OCT+ are one row (the octave between them): on the side that names either, else on the buttons' side
+  // OCT- and OCT+ are one row (the octave between them): on the side that names either, else on the buttons' side.
+  // A layout that puts them on two sides (the title draws "<- OCT-" at the left and "OCT+ ->" at the right) has them
+  // as two chips, each on its side
+  const split = l.buttons.includes(0) !== l.buttons.includes(1) && r.buttons.includes(0) !== r.buttons.includes(1) && (l.buttons.includes(0) || l.buttons.includes(1));
   const octIn = l.buttons.some((id) => id < 2) ? "l" : r.buttons.some((id) => id < 2) ? "r" : null;
-  for (const s of [l, r]) s.buttons = s.buttons.filter((id) => id > 1);
+  if (!split) for (const s of [l, r]) s.buttons = s.buttons.filter((id) => id > 1);
   const ub = (s) => s.under === "buttons";
   let b;
   if (ub(l) !== ub(r)) b = ub(l) ? "l" : "r";
   else if (l.buttons.length !== r.buttons.length) b = l.buttons.length > r.buttons.length ? "l" : "r";
   else if (l.knobs.length !== r.knobs.length) b = l.knobs.length < r.knobs.length ? "l" : "r";
   else b = knobsRight ? "l" : "r";
-  return { l, r, b, k: b === "l" ? "r" : "l", oct: octIn || b, name: ok ? String(L.name || "layout") : "default", explicit: ok };
+  return { l, r, b, k: b === "l" ? "r" : "l", oct: split ? null : octIn || b, octSplit: split, name: ok ? String(L.name || "layout") : "default", explicit: ok };
 }
 
 const ICON = {
@@ -366,13 +369,14 @@ export function mountHud(host, api) {
     return { cols, rows, kh, h: n ? rows * kh + (rows - 1) * 6 : 0 };
   }
   function render(force) {
-    const c = ctxOr(), w = wanted();
+    const c = ctxOr();
     S = upright ? uprightLayout(c) : resolveLayout(c, prefs.knobs === "right");
+    const w = wanted();
     for (const s of SIDES) { rail[s].classList.toggle("kres", !upright && (S[s].under === "keys" || kbShown[s])); rail[s].classList.toggle("kup", !upright && kbShown[s]); }
     const u = unit();
     // what each side holds
     const named = new Set([...S.l.buttons, ...S.r.buttons]), namedK = new Set([...S.l.knobs, ...S.r.knobs]);
-    const extraB = [...w.keys()].filter((k) => k[0] === "b" && !named.has(+k.slice(1))).map((k) => +k.slice(1)).filter((id) => id > 1);
+    const extraB = [...w.keys()].filter((k) => k[0] === "b" && !named.has(+k.slice(1))).map((k) => +k.slice(1)).filter((id) => id > 1 || S.octSplit);
     const extraK = [...w.keys()].filter((k) => k[0] === "e" && !namedK.has(+k.slice(1))).map((k) => +k.slice(1));
     const octOn = octHere() || w.has("oct");
     const here = hereButtons(c).filter((id) => !named.has(id) && !extraB.includes(id));
@@ -384,7 +388,7 @@ export function mountHud(host, api) {
       if (isK && view.all) { plan[s] = { view: "all", knobs: allSeven(S[s].knobs.concat(S[S.b].knobs)), geo: knobGeom(7, inner - 50) }; continue; }
       if (isB && view.more) { plan[s] = { view: "more" }; continue; }
       const knobs = S[s].knobs.concat(isK ? extraK : []);
-      const oct = octOn && S.oct === s, moreH = isB || (isK && !c.fallback && namedK.size < 7 && !upright) ? 50 : 0, octH = oct ? u + 6 : 0;
+      const oct = octOn && S.oct === s && !S.octSplit, moreH = isB || (isK && !c.fallback && namedK.size < 7 && !upright) ? 50 : 0, octH = oct ? u + 6 : 0;
       let btns = S[s].buttons.concat(isB ? extraB : spill);
       // (the buttons under the knobs come first: the knobs give up height for up to three rows of them)
       const nbMin = Math.min(3, Math.ceil((btns.length + (isB ? here.length : 0)) / 2));
@@ -525,7 +529,7 @@ export function mountHud(host, api) {
   const LIT_STEADY = 500;
   const litNow = (v, id) => (id === 12 ? (v >> 14 & 1) | (v >> 12 & 1) : v >> id & 1);
   const drawn = (id) => !!state.ctx?.buttons?.[id]?.drawn;
-  const keyOfB = (id) => (id < 2 ? "oct" : "b" + id);
+  const keyOfB = (id) => (id < 2 && !S.octSplit ? "oct" : "b" + id);
   const offers = (c, id) => !c || !!c.fallback || (c.buttons?.[id]?.prio || 0) >= 2 || !!c.buttons?.[id]?.tip;
   const anyTip = (c) => !!c && (c.keysTip || Object.values(c.buttons || {}).some((b) => b && b.tip) || Object.values(c.knobs || {}).some((k) => k && k.tip));
   // why each control is called now (before the player's swipes): locked, held, kept, tip, breath, entry, lit, keys

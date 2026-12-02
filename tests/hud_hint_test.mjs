@@ -165,7 +165,9 @@ const places = (list) => js(`fm.places(${JSON.stringify([list.length, ...list.fl
 // a context, as hud_ctx.js would describe the cave: GLO offered (not drawn), PLAY drawn
 const CAVE = { scene: "cave", id: "cave", modal: false, keys: 1, keysDrawn: false, keysBy: "air", oct: 0, held: 0,
   buttons: { 7: { does: "SETTINGS", hold: "", prio: 2 }, 2: { does: "EFFECT", hold: "LATCH", prio: 1 }, 6: { does: "UPGRADES", prio: 1 },
-    12: { does: "THE WELL", prio: 2, drawn: true } },
+    12: { does: "THE WELL", prio: 2, drawn: true },
+    // (round 2: with a context, a breathing light brings a chip only on a button the game offers - H8's finding)
+    8: { does: "HOW IT WORKS", prio: 2 } },
   knobs: { 2: { does: "ROLL", prio: 2 } }, fx: null };
 const ROLL = [-140, 0, 520, 240, 6], WELL = [89, 79, 63, 31, 1];
 
@@ -328,7 +330,14 @@ await js(`${H}.rail("right", false), 1`);
   const t = await waitFor(`!!${RH}.hints.showing`, 12500);
   if (t < 0) fail("the real page, the course left alone: no hint in 12 s");
   const k = await js(`${RH}.hints.showing`);
-  if (k !== "roll") fail("the real page, the course left alone: the hint is " + k + ", not the ground pushed (" + (await js(`${RH}.hints.candidates()`)) + ")");
+  // (round 2: what the game's tip asks for comes first - on the course the controls box asks for HOME - and its chip
+  // is at its home; else the ground pushed)
+  if (k.startsWith("tip:")) {
+    const id = k.slice(4), at = (await js(`${RH}.hints.log.slice(-1)[0]`)).at[0];
+    const c = await js(`(() => { const e = document.querySelector('.hud-chip.called[data-b="${id}"]'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })()`);
+    if (!c || at[0] < c[0] || at[0] > c[2] || at[1] < c[1] || at[1] > c[3]) fail("the real page, the course: the tip's hint (" + k + ") does not tap its chip at home: " + at + " / " + c);
+    console.log("     (the course's first hint is the game's tip " + k + ", on its chip; the ground pushed follows: " + (await js(`${RH}.hints.candidates()`)) + ")");
+  } else if (k !== "roll") fail("the real page, the course left alone: the hint is " + k + ", not the ground pushed (" + (await js(`${RH}.hints.candidates()`)) + ")");
   await wait(1100); await shot("real-course-push");
   await wait(2600); await shot("real-course-air");
   ok("the real page: the course left alone " + ((t + 500) / 1000).toFixed(1) + " s shows the ground pushed, then the air tapped");

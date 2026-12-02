@@ -92,10 +92,14 @@ const g2c = (x, y) => js(`(() => { const h = ${HUD}; const r = h.api.screenRect(
 const rail = (side) => js(`${HUD}.railOpen(${JSON.stringify(side)})`);
 const closeRails = async () => { await js(`${HUD}.rail("left", false), ${HUD}.rail("right", false), 1`); await wait(260); };
 // a rail opened as a finger opens it: a tap on its tab (or, HIDDEN, a drag in from the edge)
+// (round 2: "left" here means the buttons' side and "right" the knobs', as round 1 had them; the side on the window is
+// the layout's)
 async function openRail(side, how = "tab") {
+  side = side === "left" ? "buttons" : side === "right" ? "knobs" : side;
   if (await rail(side)) return;
-  if (how === "tab") await tapEl(`.hud-tab.${side === "left" ? "l" : "r"}`);
-  else { const x0 = side === "left" ? 4 : (await js("innerWidth")) - 4, dx = side === "left" ? 60 : -60; await drag(7, x0, 195, x0 + dx, 195, 200, 8); }
+  const where = side === "buttons" || side === "knobs" ? await js(`${HUD}.layout()[${JSON.stringify(side)}]`) : side;
+  if (how === "tab") await tapEl(`.hud-tab.${where === "left" ? "l" : "r"}`);
+  else { const x0 = where === "left" ? 4 : (await js("innerWidth")) - 4, dx = where === "left" ? 60 : -60; await drag(7, x0, 195, x0 + dx, 195, 200, 8); }
   await wait(260);
   if (!(await rail(side))) fail(`the ${side} rail did not open (${how})`);
 }
@@ -163,7 +167,7 @@ const scene = async () => (await call("web_scene")) & 255;
 await until(() => js(`document.querySelector(".hud")?.classList.contains("on")`), 4000, "the HUD on in FULL SCREEN");
 if (!(await js(`document.getElementById("fm").classList.contains("full")`))) fail("LANDSCAPE did not go to FULL SCREEN");
 await wait(1200);
-const restNow = () => js(`[...document.querySelectorAll(".hud-rest .hud-chip.in, .hk-chip.on, .hk-half.on, .hud-rail.open")].map((e) => e.className)`);
+const restNow = () => js(`[...document.querySelectorAll(".hud-chip.called, .hk-chip.on, .hk-half.on, .hud-rail.open")].map((e) => e.className)`);
 const tabs = await js(`[...document.querySelectorAll(".hud-tab")].filter((e) => e.getBoundingClientRect().width >= 44).length`);
 if (tabs !== 2) fail("at rest: not two tabs at the edges");
 if (+(await js(`localStorage.getItem("fm-arcave-emu-touch-hint") || 0`)) !== 0) fail("the BIG SCREEN hand was counted over the HUD (two hands)");
@@ -212,28 +216,29 @@ await drag(1, a[0], a[1], b[0], b[1], 600, 20); await wait(400);
 if (!(((await call("web_peek", 2)) & 0xffffff) > x0 + 5)) fail("with the keyboard up the ground no longer rolls Rock");
 ok(`the keyboard: its tool shows it, a key hops, the ground still rolls Rock (the halves leave ${Math.round(gap[1] - gap[0])} px between them)`);
 // the octave: one pair, on the keyboard (H4's), the same the rail shows
-const pairs = await js(`[...document.querySelectorAll(".hfx-oct, .hk-oct:not(.shared)")].filter((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== "none").length`);
+// (round 2: the octave is the core's one row, at its home on the buttons' side, called while the keyboard is up)
+const pairs = await js(`[...document.querySelectorAll(".hud-oct.called")].filter((e) => e.getBoundingClientRect().width > 0).length`);
 if (pairs !== 1) fail("the keyboard shows " + pairs + " octave pairs");
 const o0 = (await ctx()).oct;
-await tapEl(".hk-oct .hfx-ob.u"); await wait(400);
+await tapEl('.hud-oct.called .hud-chip[data-b="1"]', 120); await wait(400);
 if ((await ctx()).oct !== o0 + 1) fail("OCT+ beside the keys did not raise the octave");
-await tapEl(".hk-oct .hfx-ob.d"); await wait(300);
+await tapEl('.hud-oct.called .hud-chip[data-b="0"]', 120); await wait(300);
 await openRail("left");
-if (await js(`[...document.querySelectorAll(".hk-oct")].some((e) => e.classList.contains("on"))`)) fail("with the buttons' rail open the octave shows twice");
+if ((await js(`[...document.querySelectorAll(".hud-oct")].filter((e) => getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().width > 0).length`)) !== 1) fail("with the buttons' rail open the octave shows twice");
 await closeRails();
 ok("OCT: one pair beside the keys (not twice with the rail open), OCT+ raises the octave");
 await reachAll("the course");
-await tapEl('.hud-tab.l'); await wait(260); await tapEl('.hud-rail.open .hud-tool[data-tool="keys"]'); await wait(300);   // (keyboard away)
+await openRail("left"); await tapEl('.hud-rail.open .hud-tool[data-tool="keys"]'); await wait(300);   // (keyboard away)
 await closeRails();
 
 // ---- the cave (the jukebox mended)
 await call("web_touch_goto", 12); await wait(1200);
 await until(async () => (await ctxId()).startsWith("cave"), 4000, "the cave");
-const gloChip = await at('.hud-rest .hud-chip.in[data-b="7"]');
+const gloChip = await at('.hud-chip.called[data-b="7"]');
 if (!gloChip) fail("entering the cave: GLO's chip (SETTINGS, not drawn) did not come by itself");
 await shot("cave-entry", 0);
 await wait(4600);
-if (await at('.hud-rest .hud-chip.in[data-b="7"]')) fail("GLO's chip did not tuck away after a few seconds");
+if (await at('.hud-chip.called[data-b="7"]')) fail("GLO's chip did not tuck away after a few seconds");
 await shot("cave-rest", 0);
 ok("the cave: GLO's chip came by itself and tucked away");
 // the hint for a button offered here and never used, once its chip has tucked away: the hand taps the buttons' tab;
@@ -241,7 +246,7 @@ ok("the cave: GLO's chip came by itself and tucked away");
 if (!(await js(`${HUD}.hints.candidates()`)).includes("offer:7")) fail("no hint offers GLO (offered here, never used): " + (await js(`${HUD}.hints.candidates()`)));
 await js(`${HUD}.hints.show("offer:7")`);
 const handAt = async () => (await js(`${HUD}.hints.log.slice(-1)[0]`)).at[0];
-const tabL = await at(".hud-tab.l"), h1 = await handAt();
+const tabL = await at(".hud-tab." + (await js(`${HUD}.homeSide("b7")`))), h1 = await handAt();   // (round 2: GLO's side's tab)
 if (Math.abs(h1[0] - tabL[0]) > 4 || Math.abs(h1[1] - tabL[1]) > 4) fail("GLO's hint does not tap the buttons' tab: " + h1 + " / " + tabL);
 await tap(tabL[0], tabL[1]); await wait(500);
 if ((await js(`${HUD}.hints.showing`)) !== "follow:7") fail("the tab tapped after GLO's hint: the hand did not go on to GLO (" + (await js(`${HUD}.hints.showing`)) + ")");
@@ -267,10 +272,10 @@ if (!(await at(".hud-rail.open .hfx-deck"))) fail("FX held: no deck on the knobs
 await rel();
 if (!(await ctx()).fx.latched) fail("FX held 750 ms did not latch");
 await closeRails(); await wait(600);
-const fxRest = await js(`(() => { const c = document.querySelector('.hud-rest .hud-chip.in[data-b="2"]'); return c && c.textContent; })()`);
+const fxRest = await js(`(() => { const c = document.querySelector('.hud-chip.called[data-b="2"]'); return c && c.textContent; })()`);
 if (!fxRest || !/LATCHED/.test(fxRest)) fail("latched: the FX chip is not at rest saying LATCHED (" + fxRest + ")");
 await shot("cave-fx-latched", 0);
-await tapEl('.hud-rest .hud-chip.in[data-b="2"]'); await wait(500);
+await tapEl('.hud-chip.called[data-b="2"]'); await wait(500);
 if ((await ctx()).fx.latched) fail("a tap on the lit FX chip did not unlatch");
 ok("FX: tapped fires, held latches (LATCHED at rest), a tap on it unlatches");
 // the deck: FX held, the effect's dots tapped
@@ -284,7 +289,7 @@ await until(async () => (await ctx()).fx.effect === want, 3000, "the effect pick
 await shot("cave-fx-deck", 0);
 await rel(); await closeRails(); await wait(400);
 // (held 0.5 s before the dot was touched: the game latched it then, docs/FX.md; a tap on its chip lets it go)
-if ((await ctx()).fx.latched) { await tapEl('.hud-rest .hud-chip.in[data-b="2"]'); await wait(400); if ((await ctx()).fx.latched) fail("could not unlatch after the deck"); }
+if ((await ctx()).fx.latched) { await tapEl('.hud-chip.called[data-b="2"]'); await wait(400); if ((await ctx()).fx.latched) fail("could not unlatch after the deck"); }
 ok("the FX deck: FX held, an effect picked by its dot (the game changed effect)");
 // EDIT: the upgrades, and out
 await railChip(6); await wait(800);
@@ -322,7 +327,7 @@ await until(async () => (await ctxId()) === "machine:road:card", 4000, "CRYSTAL 
 await shot("machine-card");
 // keys play here and none are drawn: the KEYS tool is offered; its hint taps the tab, then the tool
 if (!(await js(`${HUD}.hints.candidates()`)).includes("keys")) fail("the machine's card: no KEYS hint (" + (await js(`${HUD}.hints.candidates()`)) + ")");
-await js(`${HUD}.hints.show("keys")`); await tapEl(".hud-tab.l"); await wait(500);
+await js(`${HUD}.hints.show("keys")`); await tapEl(".hud-tab." + ((await js(`${HUD}.layout().buttons`)) === "left" ? "l" : "r")); await wait(500);
 if ((await js(`${HUD}.hints.showing`)) !== "follow:keys") fail("KEYS' hint: the tab tapped, the hand did not go on to the KEYS tool");
 const kt = await at('.hud-rail.open .hud-tool[data-tool="keys"]'), h3 = (await js(`${HUD}.hints.log.slice(-1)[0]`)).at[0];
 if (Math.hypot(h3[0] - kt[0], h3[1] - kt[1]) > 6) fail("KEYS' follow-on hand is not on the tool");
@@ -411,11 +416,11 @@ const setLevel = async (v) => {
   await tapEl(".hud-sheethead .hud-tool"); await wait(250); await closeRails(); await wait(300);
 };
 await setLevel("quiet");
-if (!(await at('.hud-rest .hud-chip.in[data-b="2"]'))) fail("QUIET with FX latched: the LATCHED chip is not at rest");
+if (!(await at('.hud-chip.called[data-b="2"]'))) fail("QUIET with FX latched: the LATCHED chip is not at rest");
 await shot("quiet-latched", 0);
 await setLevel("hidden");
 await wait(300);
-if (await js(`[...document.querySelectorAll(".hud-rest .hud-chip.in")].length`)) fail("HIDDEN: a chip at rest");
+if (await js(`[...document.querySelectorAll(".hud-chip.called")].length`)) fail("HIDDEN: a chip at rest");
 if (await js(`[...document.querySelectorAll(".hud-tab i")].some((e) => +getComputedStyle(e).opacity > 0)`)) fail("HIDDEN: the tabs still show");
 await shot("hidden-latched", 0);
 await reachAll("the cave, HIDDEN, FX latched", "edge");
