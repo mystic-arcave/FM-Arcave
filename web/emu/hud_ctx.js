@@ -128,7 +128,7 @@ export function describe(raw) {
       btn(B.HOME, "BACK", 2); btn(B.REC, "LEAVE"); knob(E.K1, "SCROLL", 1);
     } else if (sh === SH.INTRO) {                   // the course's controls lesson (ac_tutor.h): PLAY the next step, the
       set("lesson", "lesson:course", true);         // keys hop and every knob but ALGORITHM rolls where a step asks
-      btn(B.PLAY, "NEXT STEP", 2); btn(B.HOME, "CLOSE", 1); c.keys = 1; knob(E.PRESETS, "ROLL", 1);
+      btn(B.PLAY, "SKIP STEP", 2); btn(B.HOME, "CLOSE", 1); c.keys = 1; knob(E.PRESETS, "ROLL", 1);   // (PLAY: SKIP THIS STEP, its foot)
     } else {                                        // a machine's HOME lesson (ac_mtutor.h): the drawn FM-1's own controls
       set("lesson", "lesson:machine:" + MACH_ID[r[HUD.MACH] & 3], true);
       btn(B.PLAY, "NEXT STEP", 2); btn(B.HOME, "CLOSE", 1); btn(B.REC, "LEAVE"); c.keys = 1;
@@ -567,7 +567,8 @@ function finish(c, r) {
 export const LAYOUTS = {
   // the title and the wide shot: CHANGE LANGUAGE is drawn "<- OCT-" at the left and "OCT+ ->" at the right; PLAY is
   // the FM-1's right hand
-  title: { L: { knobs: [], under: "buttons", buttons: [B.OCTD] }, R: { knobs: [], under: "buttons", buttons: [B.OCTU, B.PLAY] } },
+  // (H10) OCT- and OCT+ side by side at the foot, level with the drawn line; PLAY above OCT+ (null: a cell left empty)
+  title: { L: { knobs: [], under: "buttons", buttons: [B.OCTD] }, R: { knobs: [], under: "buttons", buttons: [B.OCTU, null, B.PLAY] } },
   // the course and its controls lesson: the lesson draws the left hand turning PRESETS and the right thumb on the keys
   // (roll with one hand, jump with the other); PLAY (into the cave) and HOME (the lesson) over the keys
   "roll-keys": { L: { knobs: [E.PRESETS], under: "none", buttons: [] }, R: { knobs: [], under: "keys", buttons: [B.PLAY, B.HOME] } },
@@ -635,18 +636,25 @@ export function layoutFor(c) {
   const name = layoutName(c), T = LAYOUTS[name];
   const offerK = () => KNOB_PREF.filter((id) => c.knobs[id] && c.knobs[id].prio >= 2);
   const offerB = () => BTN_PREF.filter((id) => c.buttons[id] && c.buttons[id].prio >= 2 && !c.buttons[id].drawn);
-  const side = (s) => ({
-    knobs: (s.knobs === "offer" ? offerK() : s.knobs).filter((id) => c.knobs[id]),
-    under: s.under === "keys" && !c.keys ? "none" : s.under,        // (keys only where they do something)
-    buttons: (s.buttons === "offer" ? offerB() : s.buttons).filter((id) => c.buttons[id]),
-  });
+  // (H10) slots: the layout's buttons in its own order, a button this screen does not have left as null (its cell stays
+  // empty in the HUD), so the buttons of one layout keep their cells from screen to screen
+  const side = (s) => {
+    const list = s.buttons === "offer" ? offerB() : s.buttons;
+    return {
+      knobs: (s.knobs === "offer" ? offerK() : s.knobs).filter((id) => c.knobs[id]),
+      under: s.under === "keys" && !c.keys ? "none" : s.under,        // (keys only where they do something)
+      buttons: list.filter((id) => id !== null && c.buttons[id]),
+      slots: list.map((id) => (id !== null && c.buttons[id] ? id : null)),
+    };
+  };
   const L = side(T.L), R = side(T.R);
   // a tipped control the layout does not name: a home on the side that has its kind
   for (const id of KNOB_PREF) if (c.knobs[id] && c.knobs[id].tip && !L.knobs.includes(id) && !R.knobs.includes(id))
     (R.knobs.length && !L.knobs.length ? R : L).knobs.push(id);
   for (const id of BTN_PREF) if (c.buttons[id] && c.buttons[id].tip && !L.buttons.includes(id) && !R.buttons.includes(id)) {
     const s = R.under === "buttons" || (R.buttons.length && L.under !== "buttons") || !L.buttons.length && L.under !== "buttons" ? R : L;
-    s.buttons.push(id);
+    s.buttons.push(id); s.slots.push(id);
   }
+  for (const S of [L, R]) while (S.slots.length && S.slots[S.slots.length - 1] === null) S.slots.pop();
   return { name, left: L, right: R };
 }

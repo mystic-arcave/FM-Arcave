@@ -144,7 +144,7 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   ok("the settings: a modal, GLO closes, ALGORITHM moves the line, FX nothing");
   // HOME: the controls lesson
   g.press(BTN.HOME); g.run(300); c = check(g.ctx(), "the course's lesson");
-  want(c.scene === "lesson" && c.modal && has(c, BTN.PLAY, "NEXT STEP") && has(c, BTN.HOME, "CLOSE"), "HOME on the course: the lesson");
+  want(c.scene === "lesson" && c.modal && has(c, BTN.PLAY, "SKIP STEP") && has(c, BTN.HOME, "CLOSE"), "HOME on the course: the lesson");
   g.press(BTN.HOME);
   ok("HOME on the course: the lesson (PLAY the next step, HOME closes)");
   // the generation does not change while nothing does

@@ -127,11 +127,20 @@ export function attach(hud) {
     const drawn = (id) => !!ctx?.buttons?.[id]?.drawn;
     const places = (hud.state.places || []).filter((p) => p[4] > 0);
     // 0. what the game's tip asks for, at its home in the layout (round 2)
+    // (H10) in this order: a button that takes the player on, the knobs and the keys the tip asks for, and last a button
+    // that only closes, skips or leaves (the controls lesson's foot says PRESS HOME TO RETURN and PLAY: SKIP THIS STEP
+    // the whole time; the hand on HOME there led a new player out of the lesson instead of to the keys it asked for)
     if (ctx) {
-      for (const k in ctx.buttons || {}) if (ctx.buttons[k]?.tip) out.push({ key: "tip:" + k, scenes: [chipScene(+k)] });
+      const exit = (k) => /^(CLOSE|SKIP|LEAVE|BACK|NO|CANCEL|OUT)\b/.test(ctx.buttons[k]?.does || "");
+      const tb = Object.keys(ctx.buttons || {}).filter((k) => ctx.buttons[k]?.tip);
+      for (const k of tb) if (!exit(k)) out.push({ key: "tip:" + k, scenes: [chipScene(+k)] });
       for (const k in ctx.knobs || {}) if (ctx.knobs[k]?.tip) out.push(knobHint(+k, "tipknob:" + k));
       const half = ctx.keysTip && [...document.querySelectorAll(".hk-half.on")].find(visible);
-      if (half) out.push({ key: "tipkeys", scenes: [{ g: "tap", at: () => { const q = half.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height * 0.76]; } }] });
+      if (half) out.push({ key: "tipkeys", scenes: [{ g: "tap", at: () => {   // (the middle of the keys shown: a half may be cut to its side, H10)
+        const ks = [...half.querySelectorAll(".hk-key.w")].filter((e) => !e.classList.contains("off")).map((e) => e.getBoundingClientRect());
+        const q = half.getBoundingClientRect(), l = ks.length ? Math.min(...ks.map((r) => r.left)) : q.left, r = ks.length ? Math.max(...ks.map((r) => r.right)) : q.right;
+        return [(l + r) / 2, q.top + q.height * 0.76]; } }] });
+      for (const k of tb) if (exit(k)) out.push({ key: "tip:" + k, scenes: [chipScene(+k)] });
     }
     // 1. a breathing light's chip
     let drawnBreath = false;
