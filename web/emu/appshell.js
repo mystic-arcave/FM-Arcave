@@ -36,7 +36,7 @@ html.app-full .fm1.big.full .fm1-screen{width:min(var(--app-w),calc(var(--app-h)
 .app-tip button svg{width:14px;height:14px;stroke:currentColor}
 .app-go{position:fixed;inset:0;z-index:110;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:#000;color:#fff1d6;font:400 24px/1.2 var(--p20,monospace);letter-spacing:.12em;text-align:center;cursor:pointer;touch-action:manipulation}
 .app-go[hidden]{display:none}
-.app-go img{width:96px;height:96px;image-rendering:pixelated}
+.app-go img{width:96px;height:96px;border-radius:22%;image-rendering:pixelated}
 .app-go b{font-weight:400;color:#fff}
 .app-go small{font:400 15px/1.3 var(--pix,monospace);color:#7d8590;letter-spacing:.08em}
 .app-go i{display:block;width:56px;height:56px;border:2px solid #7fe6d2;border-radius:50%;animation:app-go 1.6s ease-in-out infinite}

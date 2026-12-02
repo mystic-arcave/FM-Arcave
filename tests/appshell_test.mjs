@@ -89,13 +89,14 @@ if (meta[0] !== "yes" || meta[1] !== "yes" || meta[2] !== "#000000" || meta[3] !
 ok("the manifest (FM-ARCAVE, fullscreen, landscape, black, starts at the emulator) and its icons load: " + icons.map((i) => i[3] + (i[2] === "maskable" ? " maskable" : i[2] === "apple" ? " apple-touch" : "")).join(", "));
 if (!(await shown("step0"))) fail("not the phone's first screen");
 if (await shown("app-tip")) fail("ADD TO HOME SCREEN shown in a browser with full screen (not an iPhone)");
-// a pinch before the game: the page zooms (the check below can see a zoom)
-const h2 = await js(`(() => { const r = document.querySelector("#step0 h2").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
-await cdp("Input.synthesizePinchGesture", { x: h2[0], y: h2[1], scaleFactor: 2, relativeSpeed: 800, gestureSourceType: "touch" });
-await wait(300);
-if (!(await shown("step0"))) fail("the pinch on the first screen's title chose something");
+// a pinch before the game: the page zooms (so the checks below can see a zoom); then the page afresh
+await cdp("Input.synthesizePinchGesture", { x: 422, y: 195, scaleFactor: 2, relativeSpeed: 800, gestureSourceType: "touch" });
+await wait(400);
 const zoomBefore = await scale();
-await cdp("Emulation.resetPageScaleFactor"); await wait(200);
+if (zoomBefore < 1.5) fail("a pinch on the first screen does not zoom the page (" + zoomBefore + "): the zoom checks below would prove nothing");
+await cdp("Emulation.resetPageScaleFactor");
+await cdp("Page.navigate", { url: url + "index.html?again" }); await wait(900);
+if (!(await shown("step0"))) fail("not the phone's first screen again");
 await shot("first-screen");
 await tapId("#ph-land");
 if (!(await until("!!window.__fm"))) fail("BEST ENJOYED IN LANDSCAPE: the game did not start");
@@ -126,6 +127,16 @@ for (const k of "lrtb") if (!/^\d+(\.\d+)?px$/.test(vars[k])) fail("safe area va
 const pic = await js(`(() => { const r = document.querySelector(".fm1-screen").getBoundingClientRect(); return [r.width, r.height]; })()`);
 if (pic[1] > vars.ih + 0.5 || pic[0] < vars.iw - 1) fail("the picture does not fit the window: " + pic + " in " + vars.iw + "x" + vars.ih);
 ok(`the variables: --app-h ${vars.h}, --app-w ${vars.w}, --sal ${vars.l} --sar ${vars.r} --sat ${vars.t} --sab ${vars.b}; the picture ${pic.map(Math.round).join(" x ")}`);
+// (a phone with a notch on its side: the safe areas, where this Chrome can pretend them)
+let insets = "";
+try { await cdp("Emulation.setSafeAreaInsetsOverride", { insets: { left: 47, right: 47, top: 0, bottom: 21 } }); insets = "ok"; } catch (e) { insets = e.message; }
+if (insets === "ok") {
+  await js(`dispatchEvent(new Event("resize")), 1`); await wait(200);
+  const sa = await js(`["--sal", "--sar", "--sat", "--sab"].map((k) => document.documentElement.style.getPropertyValue(k))`);
+  if (sa.join() !== "47px,47px,0px,21px") fail("safe areas 47/47/0/21 read as " + sa);
+  await cdp("Emulation.setSafeAreaInsetsOverride", { insets: {} }); await js(`dispatchEvent(new Event("resize")), 1`);
+  ok("a notch at the side (insets 47, 47, 0, 21): --sal --sar --sat --sab " + sa.join(" "));
+} else console.log("note: this Chrome cannot pretend safe areas (" + insets + "): checked as 0 only");
 if (!(await until("window.__wl > 0", 4000))) fail("the wake lock was not asked for");
 ok("the wake lock asked for (" + (await js("window.__wl")) + "x)");
 if (!(await js(`(() => { const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true }); document.querySelector(".fm1-screen").dispatchEvent(e); return e.defaultPrevented; })()`))) fail("a long press opens a menu in FULL SCREEN");
@@ -149,7 +160,7 @@ if (await js(`document.getElementById("fm").classList.contains("full")`)) await 
 if (await js(`document.documentElement.classList.contains("app-full")`)) fail("out of FULL SCREEN: html.app-full still set");
 if (/user-scalable=no/.test(await js(`document.querySelector('meta[name="viewport"]').content`))) fail("out of FULL SCREEN: the page still cannot zoom");
 if (await js(`!!(history.state && history.state.fmArcaveFull)`)) fail("out of FULL SCREEN: the back guard left in the history");
-ok("out of FULL SCREEN: zoom, scroll and the history as they were");
+ok("out of FULL SCREEN: the viewport (zoom allowed), the page and the history as they were");
 
 // ---- an iPhone (no full screen for pages) ----
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1";
