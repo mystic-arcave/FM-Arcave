@@ -98,6 +98,12 @@ class FmArcave extends AudioWorkletProcessor {
         const pl = p.slice(0, 1 + n * 5), key = pl.join(",");
         if (key !== this.tkey) { this.tkey = key; msg.places = pl; }
       }
+      if (ex.web_touch_arg) {                     // (where Rock is on a rolling picture, TCH_ROLL's argument: the touch HUD's hints)
+        const p = new Int16Array(ex.memory.buffer, ex.web_touch_places(), 481); let a = -1;
+        for (let i = 0; i < p[0]; i++) if (p[5 + i * 5] === 6) { a = ex.web_touch_arg(i); break; }
+        const roll = a < 0 ? "" : ((a & 4095) - 1024) + "," + ((a >>> 12 & 4095) - 1024);
+        if (roll !== this.roll) { this.roll = roll; msg.roll = roll ? roll.split(",").map(Number) : []; }
+      }
       if (ex.web_hud_gen && ex.web_hud_gen() !== this.hgen) {   // (the game's context for the touch HUD, when it changes)
         this.hgen = ex.web_hud_gen();
         msg.hud = new Uint8Array(ex.memory.buffer, ex.web_hud(), ex.web_hud_len()).slice();
