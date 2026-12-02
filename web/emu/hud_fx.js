@@ -87,7 +87,7 @@ export function attach(hud) {
       return does || "EFFECT";
     }
     if (p && p.done && b && b.hold) return b.hold;
-    if (!does && b && b.hold) return "HOLD";
+    if (!does && b && b.hold) return b.hold;   // (a button that only does something held: what holding does)
     return does || "";
   }
   function paintOne(c) {
@@ -375,6 +375,8 @@ export const FX_CSS = `
 .hud .hud-chip.hfx-latched .lamp{background:#7fe6d2;box-shadow:0 0 6px #7fe6d2;opacity:.45;transition:opacity .25s}
 .hud .hud-chip.hfx-latched.hfx-beat .lamp{opacity:1;transition:none}
 .hud .hud-chip.hfx-latched.hfx-beat{box-shadow:0 0 0 1px #7fe6d2,0 0 22px rgba(127,230,210,.55);transition:none}
+.hud .hud-chip.hfx-latched.locked{border-color:#e248c8;box-shadow:0 0 0 1px #e248c8,0 0 14px rgba(226,72,200,.55);background:rgba(40,12,36,.92)}
+.hud .hud-chip.hfx-latched.locked b{color:#fff}
 .hud .hud-chip.hfx-latched.hfx-unlatching{background:rgba(14,15,18,.86);border-color:rgba(125,133,144,.6);box-shadow:none}
 .hud .hud-chip.hfx-latched.hfx-unlatching b,.hud .hud-chip.hfx-latched.hfx-unlatching small{color:#e6e9ec}
 .hud .hud-chip.hfx-latched.hfx-unlatching .lamp{opacity:.15}
@@ -383,7 +385,7 @@ export const FX_CSS = `
 .hud .hud-rail:has(.hud-pane.decked){width:max(136px,min(var(--rw),calc(var(--side,200px) - 2px)))}
 .hud.up .hud-rail:has(.hud-pane.decked){width:auto}
 .hud .hud-pane.decked{justify-content:flex-start}
-.hfx-deck{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+.hfx-deck{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0;max-height:420px;margin:auto 0;container-type:inline-size}
 .hfx-step,.hfx-fader{position:relative;border-radius:11px;background:#0d0e11;border:1px solid rgba(125,133,144,.38);cursor:ns-resize;overflow:hidden}
 .hfx-step{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 8px 8px;min-height:62px}
 .hfx-step.rate{min-height:50px}
@@ -401,7 +403,8 @@ export const FX_CSS = `
 .hfx-faders{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1;min-height:0;grid-auto-rows:minmax(50px,1fr)}
 .hfx-fader{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px}
 .hfx-fader.wide{grid-column:1 / -1}
-.hfx-fader .hfx-fill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,rgba(127,230,210,.30),rgba(127,230,210,.14));border-top:2px solid rgba(127,230,210,.75);pointer-events:none;transition:height .08s}
+.hfx-fader .hfx-fill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,rgba(127,230,210,.22),rgba(127,230,210,.10));border-left:4px solid #7fe6d2;pointer-events:none;transition:height .08s}
+.hfx-fader b,.hfx-fader span,.hfx-fader em{text-shadow:0 1px 2px #000,0 0 6px #000}
 .hfx-fader b{position:relative;font:400 calc(var(--u) * .33)/1 "Jersey 20",ui-monospace,monospace;letter-spacing:.06em;color:#e6e9ec;white-space:nowrap;max-width:96%;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .hfx-fader b.long{font-size:calc(var(--u) * .27)}
 .hfx-fader span{position:relative}
@@ -417,5 +420,7 @@ export const FX_CSS = `
 .hfx-ob.down{background:rgba(26,48,44,.92);border-color:#7fe6d2}
 .hfx-octv{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:28px;color:#8e99a6;font-size:11px}
 .hfx-octv b{font:400 20px/1 "Jersey 20",ui-monospace,monospace;color:#7fe6d2}
+/* a narrow deck (a small phone): the names smaller, whole */
+@container (max-width:170px){.hfx-fader b,.hfx-fader b.long{font-size:13px;letter-spacing:.02em}.hfx-fader span{font-size:10px}.hfx-step.rate b{font-size:15px}}
 @media (prefers-reduced-motion:reduce){.hud .hfx-ring rect,.hfx-fader .hfx-fill{transition:none}}
 `;

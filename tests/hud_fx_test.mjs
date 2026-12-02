@@ -227,12 +227,37 @@ ok(`OCT+: the octave ${o0} -> ${o1}, shown in the rail (${shown1}), by hud.octPa
 await shot("oct-up", 200);
 await tapAt(...(await mid('.hud-rail.l .hud-chip[data-b="0"]')).slice(0, 2), 100);
 
+// ---- a held button that gives the knobs other work: an instrument's ENV held on its chip opens the knobs' side with
+// the shape knobs' names, says what holding does, and closes it again on letting go
+await call("web_to_room"); await wait(2500); await call("web_room_open", 1); await wait(1800);
+await rails(false, false); await wait(400);
+if ((await js(`${H}.state.ctx.scene`)) !== "instrument") fail("not in an instrument: " + (await js(`${H}.state.ctx.id`)));
+await tapAt(...(await mid(".hud-tab.l")).slice(0, 2)); await wait(250);
+const env = await mid('.hud-rail.l .hud-chip[data-b="4"]');
+if (!env) fail("no ENV chip in the instrument's rail");
+if (!(await js(`document.querySelector('.hud-rail.l .hud-chip[data-b="4"]').classList.contains("hfx-hasHold")`))) fail("ENV has no hold mark");
+await fDown(1, env[0], env[1]);
+if (!(await until(`${H}.railOpen("knobs") && [...document.querySelectorAll(".hud-rail .hud-knob b")].some((b) => b.textContent === "ATTACK")`, 2000))) fail("ENV held: the knobs' side did not open with ATTACK");
+const envSays = await js(`document.querySelector('.hud-rail.l .hud-chip[data-b="4"] small').textContent`);
+if (envSays !== "SHAPE KNOBS") fail("ENV held says " + envSays);
+await shot("env-held", 100);
+await fUp(1);
+if (!(await until(`!${H}.railOpen("knobs")`, 1500))) fail("the knobs' side stayed open after ENV was let go");
+ok("an instrument's ENV held: the knobs' side opens with ATTACK ..., the chip says SHAPE KNOBS, it closes on letting go");
+await rails(false, false);
+
 // ---- the deck at the other windows (pictures only): FX held by a lock, then let go
 if (S) {
   for (const [w, h] of [[932, 430], [667, 375], [1180, 820], [390, 844]]) {
     await view(w, h); await wait(900);
     await rails(false, false); await wait(300);
-    if (h > w) { await shot(`deck-${w}x${h}-upright`, 300); continue; }
+    if (h > w) {
+      await wait(1500); await js(`(() => { const t = document.getElementById("turn"); if (t && !t.hidden) t.click(); return 1; })()`); await wait(800);
+      await shot(`rest-${w}x${h}-upright`, 300);
+      const c = await mid('.hud-rail .hud-chip[data-b="2"]');
+      if (c) { await fDown(1, c[0], c[1]); await wait(750); await shot(`deck-${w}x${h}-upright`, 0); await fUp(1); await wait(300); const r = await mid('.hud-rail .hud-chip[data-b="2"]'); if (r) await tapAt(r[0], r[1], 80); }
+      continue;
+    }
     await tapAt(...(await mid(".hud-tab.l")).slice(0, 2)); await wait(250);
     const c = await mid('.hud-rail.l .hud-chip[data-b="2"]');
     await fDown(1, c[0], c[1]); await wait(750);

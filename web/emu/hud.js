@@ -470,6 +470,8 @@ export function mountHud(host, api) {
   }
   addEventListener("resize", () => requestAnimationFrame(layout));
   if (window.visualViewport) visualViewport.addEventListener("resize", () => requestAnimationFrame(layout));
+  // (the picture changes shape after a resize, when the game draws its new margin: the sides measured again then)
+  if (window.ResizeObserver && host.querySelector("canvas")) new ResizeObserver(() => requestAnimationFrame(layout)).observe(host.querySelector("canvas"));
 
   // ---- fed by the page
   let lastId = null, entered = 0;
