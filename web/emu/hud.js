@@ -308,7 +308,7 @@ export function mountHud(host, api) {
     const list = all ? here.concat(ENC_ORDER.filter((id) => !here.includes(id))) : here;
     const sig = JSON.stringify([list, list.map((id) => c.knobs?.[id]?.does || ""), all, upright, !!c.fallback, here.length]);
     if (sig === sigK && !force) return;
-    if (fingers) { pending = true; return; }
+    if (knobPane.querySelector(".hud-knob.down")) { pending = true; return; }   // (a held button's knob page follows at once; only a strip under a finger waits)
     sigK = sig;
     knobList.textContent = "";
     const g = div("hud-knobs n" + Math.min(list.length, 7), knobList);
@@ -338,7 +338,7 @@ export function mountHud(host, api) {
   foot.append(toolSettings, toolExit);
 
   // ---- the chips at rest: locked ones, breathing lights, the screen's offered buttons on entry, a light come on
-  const entry = new Map(), litNew = new Map(), litOffAt = new Map();
+  const entry = new Map(), litNew = new Map(), litOffAt = new Map(), kept = new Set();
   let shown = new Map();                         // btn id -> chip element at rest
   const drawn = (id) => !!state.ctx?.buttons?.[id]?.drawn;
   function restWanted() {
@@ -348,6 +348,7 @@ export function mountHud(host, api) {
     for (const id of locked) add(id, "locked");
     const [b, , , br] = state.leds, lvl = prefs.level;
     if (lvl !== "hidden") {
+      for (const id of kept) add(id, "kept");   // (a module's: FX latched, hud_fx.js)
       for (let id = 0; id < 14; id++) {
         const breath = id === 12 ? !!(b >> 15 & 1) && !(b >> 14 & 1) : !!(br >> id & 1);
         if (breath && !drawn(id)) add(id, "breath");
@@ -469,6 +470,8 @@ export function mountHud(host, api) {
   }
   addEventListener("resize", () => requestAnimationFrame(layout));
   if (window.visualViewport) visualViewport.addEventListener("resize", () => requestAnimationFrame(layout));
+  // (the picture changes shape after a resize, when the game draws its new margin: the sides measured again then)
+  if (window.ResizeObserver && host.querySelector("canvas")) new ResizeObserver(() => requestAnimationFrame(layout)).observe(host.querySelector("canvas"));
 
   // ---- fed by the page
   let lastId = null, entered = 0;
@@ -544,6 +547,9 @@ export function mountHud(host, api) {
     settings: (on) => openSheet(on !== false),
     usedAt: () => usedAt,
     releaseAll,
+    // (for the modules: an event of their own on the hud, e.g. hud_fx.js's "oct"; a chip kept at rest while a module says so)
+    emit: (name, v) => emit(name, v),
+    keep(id, on) { if (on === kept.has(id)) return; if (on) kept.add(id); else kept.delete(id); renderRest(); },
   };
   function offerEntry() {
     entry.clear();
