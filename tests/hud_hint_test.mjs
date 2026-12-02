@@ -194,9 +194,9 @@ const at10 = await waitFor(`!!${HN}.showing`, 1600);
 if (at10 < 0) fail("no hint 10 s after the last touch");
 if ((await showing()) !== "pulse:8") fail("the first hint is " + (await showing()) + ", not HOME's breathing chip");
 {
-  const r = await js(`(() => { const r = ${H}.chipRect(8); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+  const r = await js(`(() => { const r = ${H}.chipRect(8); return [r.left, r.top, r.right, r.bottom]; })()`);
   const a = await lastAt();
-  if (!near(a, r)) fail("the hand taps " + a + ", HOME's chip is at " + r);
+  if (!a || !(a[0] > r[0] + 4 && a[0] < r[2] - 4 && a[1] > r[1] + 4 && a[1] < r[3] - 2)) fail("the hand taps " + a + ", HOME's chip is " + r);
   const vis = await seen('.hud-rest .hud-chip[data-b="8"]');
   if (!vis) fail("HOME breathes but its chip is not at the edge for the hand to tap");
   ok("nothing before 10 s; at 10 s (+" + at10 + " ms) the hand taps HOME's breathing chip at " + a.map(Math.round));
@@ -270,7 +270,7 @@ await js(`${HN}.time(1500), 1`);
 
 // ---- 5. GLO used once: no longer offered; the course with no breathing light: the ground first
 {
-  await js(`${HN}.time(600, 400), fm.leds(0, 0, 0, 0), 1`);
+  await js(`${HN}.time(600, 400), fm.leds(0, 0, 0, 0), fm.roll([120, 130]), 1`);   // (Rock where the page's picture draws him)
   await tap(".hud-tab.l");
   await tap('.hud-rail.l .hud-chip[data-b="7"]');
   await js(`${H}.rail("left", false), 1`); await wait(260);
@@ -281,9 +281,9 @@ await js(`${HN}.time(1500), 1`);
   await waitFor(`${HN}.log.length > ${t0}`, 3000);
   const l = await js(`${HN}.log.at(-1)`);
   if (l.key !== "roll" || l.g !== "slide+tap") fail("the course's hint is " + JSON.stringify(l) + ", not a slide then a tap");
-  const [a, b] = l.at, sr = await rect(".fm1-screen");
-  if (!(a[1] > sr[1] + sr[3] * 0.85 && b[1] < sr[1] + sr[3] * 0.3)) fail("the ground pushed at " + a + " and the air at " + b + ": not low and high on the picture " + sr);
-  ok("a button once used is no longer offered; the course with nothing breathing: the ground pushed (low), then the air tapped (high)");
+  const [a, b] = l.at, sr = await rect(".fm1-screen"), ry = sr[1] + 130 * sr[3] / 240, rx = sr[0] + sr[2] / 2;
+  if (!(a[1] > ry + 4 && b[1] < ry - 30 && Math.abs(b[0] - rx) < 4)) fail("Rock at " + [rx, ry].map(Math.round) + ": the ground pushed at " + a + " (want under him) and the air tapped at " + b + " (want over him)");
+  ok("a button once used is no longer offered; the course with nothing breathing: the ground pushed under Rock, then the air tapped over him");
 }
 
 // ---- the frame strips (SHOTS only): each gesture
@@ -292,7 +292,7 @@ await js(`fm.leds(0, 0, 0, 1 << 8), 1`); await wait(300);
 await film("pulse-tap", "pulse:8", TAP_T);
 await js(`fm.leds(0, 0, 0, 0), 1`); await wait(300);
 await film("roll", "roll", [300, 650, 900, 1200, 1500, 1750, 2100, 2600 + 300, 2600 + 850, 2600 + 1000, 2600 + 1600, 2600 + 2300]);
-await js(`${H}.ctx(${JSON.stringify({ ...CAVE, buttons: { 2: { does: "", hold: "LATCH", prio: 2 } } })}), ${HN}.forget(), 1`); await wait(300);
+await js(`${H}.ctx(${JSON.stringify({ ...CAVE, id: "hold-film", buttons: { 2: { does: "", hold: "LATCH", prio: 2 } } })}), ${HN}.forget(), 1`); await wait(300);
 await film("hold", "offer:2", [300, 700, 900, 1200, 1500, 1800, 2100, 2400]);
 await places([[60, 200, 120, 12, 3]]);
 await js(`${H}.ctx(${JSON.stringify({ ...CAVE, buttons: {} })}), 1`); await wait(200);

@@ -110,7 +110,7 @@ export function attach(hud) {
     for (let id = 0; id < 14; id++) {
       const breath = id === 12 ? !!(b >> 15 & 1) && !(b >> 14 & 1) : !!(br >> id & 1);
       if (breath && drawn(id)) drawnBreath = true;
-      if (breath && !drawn(id)) out.push({ key: "pulse:" + id, scenes: [{ g: chipGesture(id), at: () => centreOf(hud.chipRect(id)) }] });
+      if (breath && !drawn(id)) out.push({ key: "pulse:" + id, scenes: [chipScene(id)] });
     }
     // 2. the ground and the air (the course, the cave)
     const roll = places.find((p) => p[4] === K.ROLL);
@@ -121,7 +121,7 @@ export function attach(hud) {
     // 3. what the screen offers, never used yet
     if (ctx && ctx.buttons) {
       const ids = Object.keys(ctx.buttons).map(Number).filter((id) => ctx.buttons[id] && ctx.buttons[id].prio >= 2 && !ctx.buttons[id].drawn && !usedBtns.has(id));
-      for (const id of ids) if (!out.some((o) => o.key === "pulse:" + id)) out.push({ key: "offer:" + id, scenes: [{ g: chipGesture(id), at: () => centreOf(hud.chipRect(id)) }] });
+      for (const id of ids) if (!out.some((o) => o.key === "pulse:" + id)) out.push({ key: "offer:" + id, scenes: [chipScene(id)] });
     }
     // 4. the most useful drawn place: the whole picture where it is one button (tap anywhere), else a small place
     const whole = places.find((q) => (q[4] === K.SWIPE || q[4] === K.BTN) && q[2] * q[3] >= 28800);
@@ -135,28 +135,37 @@ export function attach(hud) {
     if (ctx && ctx.knobs && hud.railOpen && hud.railOpen("knobs")) {
       const k = Object.keys(ctx.knobs).map(Number).find((id) => ctx.knobs[id] && ctx.knobs[id].prio >= 2);
       const strip = k !== undefined && document.querySelector(`.hud-rail.open .hud-knob[data-e="${k}"]`);
-      if (strip && visible(strip)) out.push({ key: "knob:" + k, scenes: [{ g: "updown", at: () => centreOf(strip.getBoundingClientRect()) }] });
+      if (strip && visible(strip)) out.push({ key: "knob:" + k, scenes: [{ g: "updown", amp: strip.getBoundingClientRect().height * 0.28, at: () => centreOf(strip.getBoundingClientRect()) }] });
     }
     return out;
   }
-  // a chip: tapped, or held where holding is all it does here
-  function chipGesture(id) {
-    const bt = hud.state.ctx?.buttons?.[id];
-    return bt && !bt.does && bt.hold ? "hold" : "tap";
+  // a chip: tapped (low on it, so its name stays readable under the finger), or held where holding is all it does
+  // here. A chip that is not out (tucked into a closed rail): its tab, tapped, which opens the rail where it is
+  const onTab = (r) => [...document.querySelectorAll(".hud-tab")].some((t) => { const q = t.getBoundingClientRect(); return q.left === r.left && q.top === r.top && q.width === r.width; });
+  function chipScene(id) {
+    const bt = hud.state.ctx?.buttons?.[id], r0 = hud.chipRect(id), tab = onTab(r0);
+    const g = !tab && bt && !bt.does && bt.hold ? "hold" : "tap";
+    return { g, at: () => { const r = hud.chipRect(id); return onTab(r) ? centreOf(r) : [r.left + r.width / 2, r.top + r.height * 0.74]; } };
   }
   function keysTool() {
     const z = hud.zone("left");
     if (!z) return null;
     return [...document.querySelectorAll(".hud-tool")].find((t) => /^keys?/i.test(t.dataset.tool || "") || /^KEYS$/i.test(t.textContent.trim())) || null;
   }
-  // Rock is low on the course, a little left of the middle in the cave; the place itself does not say where (the page
-  // gets places without their argument), so the scenes keep to where he always is: the ground under the lower third,
-  // the air high over the middle
+  // The ground and the air round Rock (hud.state.roll: where he is, TCH_ROLL's argument, sent by the worklet): a slide
+  // along the ground just under his middle, forward (to the right), then a tap in the air over him, a hop's height up
+  // (docs/TOUCH.md: under his middle is the ground, 6 px over it the air). Never on another place the picture draws (the
+  // controls box is HOME): the point moves up or down until it is clear. With no position known, the picture's lower
+  // and upper parts
   function rollScenes(p) {
-    const gy = Math.min(p[1] + p[3], 240) - 12, ax = 120, ay = 52;
+    const others = () => (hud.state.places || []).filter((q) => q[4] > 0 && q[4] !== K.ROLL);
+    const free = (x, y) => !others().some((q) => x >= q[0] - 6 && x < q[0] + q[2] + 6 && y >= q[1] - 6 && y < q[1] + q[3] + 6);
+    const rock = () => hud.state.roll || [120, 150];
+    const pick = (x, ys) => ys.find((y) => y > 6 && y < 234 && free(x, y)) ?? ys[0];
+    const ground = () => { const [x, y] = rock(); return [x, pick(x, [y + 14, y + 24, y + 8, y + 36])]; };
     return [
-      { g: "slide", at: () => g2c(78, gy), to: () => g2c(168, gy) },
-      { g: "tap", at: () => g2c(ax, ay) },
+      { g: "slide", at: () => { const [x, y] = ground(); return g2c(x - 48, y); }, to: () => { const [x, y] = ground(); return g2c(x + 48, y); } },
+      { g: "tap", at: () => { const [x, y] = rock(); return g2c(x, pick(x, [y - 62, y - 80, y - 44, y - 100, y - 30])); } },
     ];
   }
   function bestPlace(places) {
@@ -276,7 +285,7 @@ export function attach(hud) {
       if (pressed) dot(x, y, fade);
       hand(x, y, fade * 0.96, pressed);
     } else if (s.g === "updown") {                // a knob strip: dragged up, down, up
-      const p0 = 650, p1 = 2050, A = 26 * U / 1.6;
+      const p0 = 650, p1 = 2050, A = s.amp || 26 * U / 1.6;
       const pressed = t > p0 - 50 && t < p1 + 80, k = (t - p0) / (p1 - p0);
       const dy = t < p0 || t > p1 ? 0 : -Math.sin(k * Math.PI * 3) * A;
       const x = t < p0 ? fx : tx, y = t < p0 ? fy : ty + dy;

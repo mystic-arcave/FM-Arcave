@@ -479,6 +479,7 @@ export function mountFm1(host, on) {
     // the game's context for the touch HUD (frame.hud, when it changed): described by hud_ctx.js if it loaded
     hud(raw) { rawCtx = raw; if (hud && describe) { try { hud.ctx(describe(raw)); } catch (e) { console.warn(e); } } },
     hudObj: () => hud,
+    roll(v) { if (hud) hud.state.roll = v && v.length ? v : null; },   // (where Rock is on a rolling picture: hud_hint.js)
     hint() { ghost = performance.now(); paint(); },
     leds(b, k, dim, br = 0) {
       lastLeds = [b, k, dim, br]; hud?.leds(b, k, dim, br);
