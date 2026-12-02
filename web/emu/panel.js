@@ -198,8 +198,13 @@ export function mountFm1(host, on) {
   host.addEventListener("pointerdown", (e) => { if (host.classList.contains("peek") && !e.target.closest(".fm1-screen")) { clearTimeout(peekT); peekT = setTimeout(() => host.classList.remove("peek"), 5000); } }, true);
   const HINT = "fm-arcave-emu-touch-hint";
   function hint() {                              // the hand drawn tapping, the first three times BIG SCREEN opens
+    // (not when it opens straight into FULL SCREEN on a touch device: there the touch HUD's own hints, hud_hint.js,
+    // show the hand, and two hands of two sizes would disagree. Not counted then either)
     let n = 0; try { n = +localStorage.getItem(HINT) || 0; localStorage.setItem(HINT, n + 1); } catch (e) { /* none kept */ }
-    if (n < 3) setTimeout(() => { ghost = performance.now(); paint(); }, 700);
+    if (n < 3) setTimeout(() => {
+      if (hudOn) { try { localStorage.setItem(HINT, n); } catch (e) { /* */ } return; }   // (given back)
+      ghost = performance.now(); paint();
+    }, 700);
   }
 
   let btnMask = 0, keyMask = 0, activeKnob = 2;

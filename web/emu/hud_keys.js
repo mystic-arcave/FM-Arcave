@@ -21,7 +21,7 @@
 const WHITE = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26];
 const BLACK = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25];
 const MEM_KEY = "fm-arcave-hud-keys";            // { scene: 1 shown | 0 hidden }, the player's choice per kind of screen
-const SOLID_MS = 2000, CHIP_MS = 5000, STEP_PX = 6, GAP = 3, VGAP = 4, EDGE = 6, MID_FREE = 100;
+const SETTLE_MS = 1200, SOLID_MS = 2000, CHIP_MS = 5000, STEP_PX = 6, GAP = 3, VGAP = 4, EDGE = 6, MID_FREE = 100;
 const SIZE = { s: 0.9, m: 1, l: 1.15 };
 // the keyboard as an icon: pills are round-capped strokes, four below and three above between them
 const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4.5 14v5M9.5 14v5M14.5 14v5M19.5 14v5M7 5v4.5M12 5v4.5M17 5v4.5"/></svg>';
@@ -40,7 +40,11 @@ export function attach(hud) {
 
   // ---- the parts: two halves of keys, the octave above the left, the KEYS chip
   const halves = [div("hk-half l", zl), div("hk-half r", zr)];
-  const octBox = div("hk-oct", null, `<div class="hk-ob" data-b="0"><b>OCT -</b></div><div class="hk-ov"><span>OCT</span><b></b></div><div class="hk-ob" data-b="1"><b>OCT +</b></div>`);
+  // the octave above the left half: the FX module's OCT- [octave] OCT+ (hud.octPair, the same piece the HUD uses
+  // everywhere), so there is one octave pair and one look (H7); this file's own pair only if that module is missing
+  const shared = typeof hud.octPair === "function";
+  const octBox = shared ? div("hk-oct shared") : div("hk-oct", null, `<div class="hk-ob" data-b="0"><b>OCT -</b></div><div class="hk-ov"><span>OCT</span><b></b></div><div class="hk-ob" data-b="1"><b>OCT +</b></div>`);
+  if (shared) octBox.appendChild(hud.octPair());
   zl.insertBefore(octBox, halves[0]);
   const chip = div("hk-chip", zl, ICON + "<b>KEYS</b><small>SHOW KEYBOARD</small>");
   chip.setAttribute("role", "button");
@@ -91,17 +95,21 @@ export function attach(hud) {
   try { mem = JSON.parse(localStorage.getItem(MEM_KEY) || "{}") || {}; } catch (e) { /* none kept */ }
   const saveMem = () => { try { localStorage.setItem(MEM_KEY, JSON.stringify(mem)); } catch (e) { /* not kept */ } };
   const sceneOf = () => hud.state.ctx?.scene || "none";
-  let askedHere = null;                          // (the ctx.id where the player asked for it: shown there even if the keys do nothing)
+  let askedHere = null;                          // (the kind of screen, ctx.scene, where the player asked for it: shown there even
+                                                 // if the keys do nothing or the picture is the keys, as long as that screen lasts;
+                                                 // H7: it was the exact ctx.id, and the dish's next stage took the keyboard away)
   const want = () => mem[sceneOf()] === 1;
   const railOpen = { l: false, r: false };
   let shown = false, folded = [false, false];
   function visible() {
     const c = hud.state.ctx;
-    return hud.state.active && want() && !(c && c.keys === 0 && askedHere !== c.id);
+    // (where the keys do nothing, or the picture is itself the keys - drawn keys, the road's lanes, the geode - it
+    // comes only when asked for there: H7, the keyboard laid over the dish's own keys was two keyboards in one place)
+    return hud.state.active && want() && !(c && (c.keys === 0 || c.keysDrawn || (c.keysBy && c.keysBy !== "air")) && askedHere !== c.scene);
   }
   function setShown(on) {
     mem[sceneOf()] = on ? 1 : 0; saveMem();
-    askedHere = on ? hud.state.ctx?.id ?? null : null;
+    askedHere = on ? hud.state.ctx?.scene ?? null : null;
     chipUntil = 0;
     paint();
   }
@@ -109,6 +117,7 @@ export function attach(hud) {
     const v = visible();
     const f = [v && railOpen.l, v && railOpen.r];
     if (v !== shown || f[0] !== folded[0] || f[1] !== folded[1]) {
+      if (v && !shown) layout();                 // (measured again as it comes: the window may have changed since, H7)
       shown = v; folded = f;
       halves.forEach((h, i) => {
         const on = v && !f[i];
@@ -134,13 +143,20 @@ export function attach(hud) {
   const chipSeen = new Set();                    // (the screens the chip came on this visit)
   function offered() {
     const c = hud.state.ctx;
-    return !!c && hud.state.active && c.keys === 1 && !c.keysDrawn && hud.pref("keyboard") !== "asked" && !visible();
+    // (H7: not where the picture is the keys or the air is, the course and the cave, where a tap over Rock is the jump
+    // and the hints show that; not on the title, where PLAY wakes Rock)
+    return !!c && hud.state.active && c.keys === 1 && !c.keysDrawn && !c.keysBy && c.scene !== "title" && hud.pref("keyboard") !== "asked" && !visible();
   }
+  // (H7: the chip only once a screen has settled for a moment: the course's first second, Rock waking, plays keys
+  // and then the air takes over, and the chip came and went at once)
+  let ctxId = null, ctxSince = 0;
   function offer() {
     const o = offered();
     tool.pulse(o);
-    const c = hud.state.ctx, sc = sceneOf();
-    if (o && !chipSeen.has(sc) && !(sc in mem) && hud.pref("level") === "auto" && !railOpen[bSide()]) {
+    const c = hud.state.ctx, sc = sceneOf(), now = performance.now();
+    if ((c?.id ?? null) !== ctxId) { ctxId = c?.id ?? null; ctxSince = now; }
+    if (o && now - ctxSince < SETTLE_MS) { clearTimeout(offer.s); offer.s = setTimeout(offer, SETTLE_MS - (now - ctxSince) + 20); }
+    else if (o && !chipSeen.has(sc) && !(sc in mem) && hud.pref("level") === "auto" && !railOpen[bSide()]) {
       chipSeen.add(sc); chipUntil = performance.now() + CHIP_MS;
       clearTimeout(offer.t); offer.t = setTimeout(paintChip, CHIP_MS + 20);
     }
@@ -157,7 +173,7 @@ export function attach(hud) {
   const bSide = () => (hud.pref("buttons") === "right" ? "r" : "l");
 
   // ---- the octave above the left half: OCT- and OCT+ held through the HUD's own press, the octave between
-  const octV = octBox.querySelector(".hk-ov b");
+  const octV = octBox.querySelector(".hk-ov b") || document.createElement("b");
   for (const b of octBox.querySelectorAll(".hk-ob")) {
     const id = +b.dataset.b;
     let pid = null;
@@ -172,7 +188,8 @@ export function attach(hud) {
   }
   function paintOct() {
     const c = hud.state.ctx, o = c && c.oct !== null && c.oct !== undefined ? c.oct : null;
-    const on = shown && !folded[0] && o !== null && !geo?.up;
+    // (not while the buttons' rail is open, on either side: it has OCT- and OCT+ of its own)
+    const on = shown && !folded[0] && o !== null && !geo?.up && !railOpen[bSide()];
     octBox.classList.toggle("on", on);
     if (o !== null) octV.textContent = o > 0 ? "+" + o : String(o);
     // (what OCT does here when it is not the octave: UNDERSONG's HEY! and YAY!, the title's LANGUAGE)
@@ -290,7 +307,7 @@ export function attach(hud) {
   hud.on("active", (on) => { if (on) { layout(); } else { letGoAll(); askedHere = null; } paint(); });
   hud.on("leds", paintLeds);
   hud.on("ctx", (c) => {
-    if (askedHere !== null && c?.id !== askedHere) askedHere = null;
+    if (askedHere !== null && c?.scene !== askedHere) askedHere = null;
     paint();
   });
   hud.on("pref", ({ key }) => { if (key === "size") layout(); paint(); });
@@ -336,6 +353,9 @@ export const KEYS_CSS = `
 /* the octave, above the left half (clear of the buttons' tab at the edge) */
 .hk-oct{display:none;position:absolute;left:44px;bottom:calc(var(--hk-h) + 8px);gap:4px;align-items:stretch;pointer-events:auto}
 .hk-oct.on{display:flex}
+.hk-oct.shared .hfx-oct{grid-template-columns:52px auto 52px}
+.hk-oct .hfx-ob{background:rgba(14,15,18,.5);transition:background-color .2s}   /* (see-through at rest, as the keys are: H7) */
+.hk-oct.solid .hfx-ob{background:rgba(14,15,18,.86)}
 .hk-ob{display:flex;align-items:center;justify-content:center;min-width:52px;min-height:44px;padding:0 6px;border-radius:10px;cursor:pointer;
   background:rgba(14,15,18,.55);border:1px solid rgba(125,133,144,.38);font:400 17px/1 "Jersey 20",ui-monospace,monospace;letter-spacing:.07em;color:#e6e9ec;transition:background-color .2s}
 .hk-oct.solid .hk-ob{background:rgba(14,15,18,.86)}
