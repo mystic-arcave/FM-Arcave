@@ -377,14 +377,15 @@ export function mountHud(host, api) {
     const octOn = octHere() || w.has("oct");
     const here = hereButtons(c).filter((id) => !named.has(id) && !extraB.includes(id));
     const plan = {};
-    for (const s of SIDES) {
+    let spill = [];                              // (called buttons the buttons' side has no room for: on the other side's column)
+    for (const s of [S.b, S.k]) {
       const isB = s === S.b, isK = s === S.k, H = Math.max(120, rail[s].getBoundingClientRect().height || innerHeight - 16);
       const inner = H - 2 - 16 - (isB ? 66 : 0);
       if (isK && view.all) { plan[s] = { view: "all", knobs: allSeven(S[s].knobs.concat(S[S.b].knobs)), geo: knobGeom(7, inner - 50) }; continue; }
       if (isB && view.more) { plan[s] = { view: "more" }; continue; }
       const knobs = S[s].knobs.concat(isK ? extraK : []);
       const oct = octOn && S.oct === s, moreH = isB || (isK && !c.fallback && namedK.size < 7 && !upright) ? 50 : 0, octH = oct ? u + 6 : 0;
-      let btns = S[s].buttons.concat(isB ? extraB : []);
+      let btns = S[s].buttons.concat(isB ? extraB : spill);
       const nbMin = isB ? Math.max(1, Math.min(2, Math.ceil((btns.length + here.length) / 2))) : Math.ceil(btns.length / 2);
       const geo = knobGeom(knobs.length, inner - moreH - octH - nbMin * (u + 6));
       const rows = upright ? 99 : Math.max(1, Math.floor((inner - (geo.h ? geo.h + 6 : 0) - moreH - octH + 6) / (u + 6)));
@@ -394,7 +395,9 @@ export function mountHud(host, api) {
         if (railOrder && open[s] && !upright) { const at = (id) => { const i = railOrder.indexOf(id); return i < 0 ? 99 + here.indexOf(id) : i; }; more = here.slice().sort((a, b2) => at(a) - at(b2)); }
         const room = Math.max(0, rows * 2 - btns.length);
         cut = Math.max(0, more.length - room);
-        btns = S[s].buttons.concat(more.slice(0, room), extraB);
+        const fitX = Math.max(0, rows * 2 - S[s].buttons.length);
+        spill = extraB.slice(fitX);
+        btns = S[s].buttons.concat(more.slice(0, room), extraB.slice(0, fitX));
       }
       plan[s] = { view: "here", knobs, btns, oct, geo, cut, allBtn: isK && moreH > 0, moreBtn: isB };
     }
@@ -480,6 +483,9 @@ export function mountHud(host, api) {
     t.innerHTML = (svg.trim().startsWith("<svg") ? svg : svgIcon(svg)) + `<span>${label || name.toUpperCase()}</span>`;
     t.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); });
     t.addEventListener("pointerup", (e) => { e.stopPropagation(); onTap(); usedAt = performance.now(); });
+    // (no click after the tap: EXIT changes the page under the finger, and the touch's click landed on what came there -
+    // the drawn FM-1's BIG SCREEN button, round 2, with EXIT at the top right)
+    t.addEventListener("touchend", (e) => { if (e.cancelable) e.preventDefault(); });
     return t;
   }
   const toolSettings = mkTool("settings", ICON.sliders, () => openSheet(true), "HUD");

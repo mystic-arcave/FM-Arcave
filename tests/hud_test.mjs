@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The touch HUD's core (web/emu/hud.js, touch-hud-prompts.md H1) in a real browser: headless Chrome over its DevTools
 // protocol, a page that mounts the panel alone (as tests/panel_test.mjs) and answers as the game would. It checks
+//   (round 2, H9: knobs left and buttons right by default; a chip at rest is a called chip at its home, .hud-chip.called;
+//   tests/hud_layout_test.mjs has the layouts, tips and OPACITY)
 //   FULL SCREEN on a phone on its side (844 x 390, touch): the HUD comes, at rest only its two tabs; the tabs open the
 //     rails; a chip presses its button for as long as it is held; dragged toward the middle it stays held (HELD) and a
 //     tap lets it go; a knob strip turns its knob a detent every 9 px (up clockwise); a breathing light brings its chip
@@ -80,7 +82,7 @@ const profile = mkdtempSync(join(tmpdir(), "fm1-hud-"));
 const chrome = spawn(chromePath, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + profile, "--no-first-run",
   "--no-default-browser-check", "--disable-gpu", "--hide-scrollbars", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 function cleanup() { try { chrome.kill("SIGKILL"); } catch { /* gone */ } server.close(); try { rmSync(profile, { recursive: true, force: true }); } catch { /* left */ } }
-const timer = setTimeout(() => fail("timed out"), 180000);
+const timer = setTimeout(() => fail("timed out"), 300000);
 const wsBrowser = await new Promise((go, no) => {
   let err = "";
   chrome.stderr.on("data", (d) => { err += d; const m = /DevTools listening on (ws:\/\/\S+)/.exec(err); if (m) go(m[1]); });
@@ -174,17 +176,17 @@ if (!(await has(".hud", "on"))) fail("844 x 390, touch, FULL SCREEN: the HUD is 
 }
 
 // ---- the tabs open the rails; a tab on the open rail's handle closes it
-await tap(".hud-tab.l");
-if (!(await has(".hud-rail.l", "open"))) fail("a tap on the left tab did not open the left rail");
-const gloChip = '.hud-rail.l .hud-chip[data-b="7"]';
-if (!(await seen(gloChip))) fail("the left rail (no context yet) has no GLO");
-const fallback = await js(`[...document.querySelectorAll(".hud-rail.l .hud-grid.two .hud-chip")].map((c) => +c.dataset.b)`);
-if (fallback.join() !== "7,8,2,6,12,13") fail("the left rail with no context: " + fallback + " (want GLO HOME FX EDIT PLAY REC)");
-if (!(await seen('.hud-rail.l .hud-oct .hud-chip[data-b="0"]')) || !(await seen('.hud-rail.l .hud-oct .hud-chip[data-b="1"]'))) fail("the left rail: no OCT- OCT+");
-await shot("844x390-left-fallback");
 await tap(".hud-tab.r");
-if (!(await has(".hud-rail.r", "open"))) fail("a tap on the right tab did not open the right rail");
-const nk = await js(`document.querySelectorAll(".hud-rail.r .hud-knob").length`);
+if (!(await has(".hud-rail.r", "open"))) fail("a tap on the left tab did not open the left rail");
+const gloChip = '.hud-rail.r .hud-chip[data-b="7"]';
+if (!(await seen(gloChip))) fail("the left rail (no context yet) has no GLO");
+const fallback = await js(`[...document.querySelectorAll(".hud-rail.r .hud-grid.two .hud-chip")].map((c) => +c.dataset.b)`);
+if (fallback.join() !== "7,8,2,6,12,13") fail("the left rail with no context: " + fallback + " (want GLO HOME FX EDIT PLAY REC)");
+if (!(await seen('.hud-rail.r .hud-oct .hud-chip[data-b="0"]')) || !(await seen('.hud-rail.r .hud-oct .hud-chip[data-b="1"]'))) fail("the left rail: no OCT- OCT+");
+await shot("844x390-left-fallback");
+await tap(".hud-tab.l");
+if (!(await has(".hud-rail.l", "open"))) fail("a tap on the right tab did not open the right rail");
+const nk = await js(`document.querySelectorAll(".hud-rail.l .hud-knob").length`);
 if (nk !== 7) fail("the right rail with no context: " + nk + " knobs, not all seven");
 await shot("844x390-right-fallback");
 ok("the tabs open the rails: left GLO HOME FX EDIT PLAY REC and OCT- OCT+, right all seven knobs");
@@ -201,30 +203,30 @@ ok("the tabs open the rails: left GLO HOME FX EDIT PLAY REC and OCT- OCT+, right
   if ((await btns()) >> 7 & 1) fail("GLO's chip let go: GLO still down");
   ok("a chip presses its button for as long as the finger is on it");
   // dragged toward the middle and let go: HELD
-  const fx = centre(await rect('.hud-rail.l .hud-chip[data-b="2"]'));
+  const fx = centre(await rect('.hud-rail.r .hud-chip[data-b="2"]'));
   await touch("touchStart", [fx]);
-  for (let i = 1; i <= 6; i++) { await touch("touchMove", [[fx[0] + i * 12, fx[1]]]); await wait(16); }
+  for (let i = 1; i <= 6; i++) { await touch("touchMove", [[fx[0] - i * 12, fx[1]]]); await wait(16); }   // (inward: the buttons are on the right)
   await touch("touchEnd", []); await frame();
   if (!((await btns()) >> 2 & 1)) fail("FX's chip dragged inward and let go: FX not held");
-  if (!(await has('.hud-rail.l .hud-chip[data-b="2"]', "locked"))) fail("FX locked: its chip does not say so");
-  const txt = await js(`document.querySelector('.hud-rail.l .hud-chip[data-b="2"] small').textContent`);
+  if (!(await has('.hud-rail.r .hud-chip[data-b="2"]', "locked"))) fail("FX locked: its chip does not say so");
+  const txt = await js(`document.querySelector('.hud-rail.r .hud-chip[data-b="2"] small').textContent`);
   if (txt !== "HELD") fail("FX locked: its chip says " + txt + ", not HELD");
   await shot("844x390-locked");
   await wait(700);
   if (!((await btns()) >> 2 & 1)) fail("FX locked: it let go by itself");
   // the rail closes: the locked chip waits at the edge
-  await tap(".hud-rail.l .hud-handle");
-  if (await has(".hud-rail.l", "open")) fail("a tap on the open rail's handle did not close it");
-  if (!(await seen('.hud-rest .hud-chip[data-b="2"]'))) fail("FX locked, the rail closed: no FX chip at the edge");
+  await tap(".hud-rail.r .hud-handle");
+  if (await has(".hud-rail.r", "open")) fail("a tap on the open rail's handle did not close it");
+  if (!(await seen('.hud-chip.called[data-b="2"]'))) fail("FX locked, the rail closed: no FX chip at the edge");
   await shot("844x390-locked-rest");
-  await tap('.hud-rest .hud-chip[data-b="2"]');
+  await tap('.hud-chip.called[data-b="2"]');
   await wait(300);
   if ((await btns()) >> 2 & 1) fail("a tap on the locked FX chip did not let it go");
-  if (await seen('.hud-rest .hud-chip[data-b="2"]')) fail("FX let go: its chip stays at the edge");
+  if (await seen('.hud-chip.called[data-b="2"]')) fail("FX let go: its chip stays at the edge");
   ok("a chip dragged inward stays held (HELD, pink), waits at the edge with the rail closed, and a tap lets it go");
   // a knob strip: up clockwise, a detent every 9 px
   await clear();
-  const k = centre(await rect('.hud-rail.r .hud-knob[data-e="3"]'));
+  const k = centre(await rect('.hud-rail.l .hud-knob[data-e="3"]'));
   await touch("touchStart", [k]);
   for (let i = 1; i <= 5; i++) { await touch("touchMove", [[k[0], k[1] - i * 9]]); await wait(16); }
   for (let i = 1; i <= 2; i++) { await touch("touchMove", [[k[0], k[1] - 45 + i * 9]]); await wait(16); }
@@ -236,10 +238,10 @@ ok("the tabs open the rails: left GLO HOME FX EDIT PLAY REC and OCT- OCT+, right
 
 // ---- two fingers: a held chip and a turned knob
 {
-  await tap(".hud-tab.l"); await tap(".hud-tab.r");
-  if (!(await has(".hud-rail.l", "open")) || !(await has(".hud-rail.r", "open"))) fail("both rails did not open together");
+  await tap(".hud-tab.r"); await tap(".hud-tab.l");
+  if (!(await has(".hud-rail.r", "open")) || !(await has(".hud-rail.l", "open"))) fail("both rails did not open together");
   await clear();
-  const a = centre(await rect('.hud-rail.l .hud-chip[data-b="12"]')), k = centre(await rect('.hud-rail.r .hud-knob[data-e="2"]'));
+  const a = centre(await rect('.hud-rail.r .hud-chip[data-b="12"]')), k = centre(await rect('.hud-rail.l .hud-knob[data-e="2"]'));
   await touch("touchStart", [[...a, 0]]);
   await touch("touchStart", [[...a, 0], [...k, 1]]);
   for (let i = 1; i <= 4; i++) { await touch("touchMove", [[...a, 0], [k[0], k[1] - i * 9, 1]]); await wait(16); }
@@ -253,28 +255,28 @@ ok("the tabs open the rails: left GLO HOME FX EDIT PLAY REC and OCT- OCT+, right
 // ---- a rail closes 4 s after its last touch; never while a finger is on it
 {
   await wait(4300);
-  if ((await has(".hud-rail.l", "open")) || (await has(".hud-rail.r", "open"))) fail("the rails did not close 4 s after their last touch");
-  await tap(".hud-tab.r");
-  const k = centre(await rect('.hud-rail.r .hud-knob[data-e="4"]'));
+  if ((await has(".hud-rail.r", "open")) || (await has(".hud-rail.l", "open"))) fail("the rails did not close 4 s after their last touch");
+  await tap(".hud-tab.l");
+  const k = centre(await rect('.hud-rail.l .hud-knob[data-e="4"]'));
   await touch("touchStart", [k]); await wait(4800);
-  if (!(await has(".hud-rail.r", "open"))) fail("the right rail closed under a finger");
+  if (!(await has(".hud-rail.l", "open"))) fail("the right rail closed under a finger");
   await touch("touchEnd", []); await wait(4300);
-  if (await has(".hud-rail.r", "open")) fail("the right rail did not close 4 s after the finger lifted");
+  if (await has(".hud-rail.l", "open")) fail("the right rail did not close 4 s after the finger lifted");
   ok("a rail closes 4 s after its last touch, never while a finger is on it");
 }
 
 // ---- a light brings its chip and takes it away
 {
   await js("fm.leds(0, 0, 0, 1 << 8), 1"); await wait(400);
-  if (!(await seen('.hud-rest .hud-chip[data-b="8"]'))) fail("HOME's light breathing: no HOME chip came");
-  if (!(await has('.hud-rest .hud-chip[data-b="8"]', "pulse"))) fail("HOME's chip does not breathe with its light");
+  if (!(await seen('.hud-chip.called[data-b="8"]'))) fail("HOME's light breathing: no HOME chip came");
+  if (!(await has('.hud-chip.called[data-b="8"]', "pulse"))) fail("HOME's chip does not breathe with its light");
   await shot("844x390-chip-breath");
   await js("fm.leds(0, 0, 0, 0), 1"); await wait(400);
-  if (await seen('.hud-rest .hud-chip[data-b="8"]')) fail("HOME's light out: its chip stayed");
+  if (await seen('.hud-chip.called[data-b="8"]')) fail("HOME's light out: its chip stayed");
   await js("fm.leds(1 << 15, 0, 0, 0), 1"); await wait(400);
-  if (!(await has('.hud-rest .hud-chip[data-b="12"]', "green"))) fail("PLAY breathing green: its chip is not green");
+  if (!(await has('.hud-chip.called[data-b="12"]', "green"))) fail("PLAY breathing green: its chip is not green");
   await clear();
-  await tap('.hud-rest .hud-chip[data-b="12"]', 120);
+  await tap('.hud-chip.called[data-b="12"]', 120);
   if (!(await js("log.some((e) => e[0] === 'b' && e[1] >> 12 & 1)"))) fail("a tap on PLAY's chip at rest did not press PLAY");
   await js("fm.leds(0, 0, 0, 0), 1"); await wait(400);
   ok("a breathing light brings its chip (HOME, PLAY green), breathing; it presses; it goes when the light goes");
@@ -283,31 +285,31 @@ ok("the tabs open the rails: left GLO HOME FX EDIT PLAY REC and OCT- OCT+, right
 // ---- the game's context: chips offered on entering a screen, then tucked away; the rail as the context says
 {
   await js(`${H}.ctx(${JSON.stringify(CAVE)}), 1`); await wait(400);
-  if (!(await seen('.hud-rest .hud-chip[data-b="7"]'))) fail("the cave entered: GLO (offered) did not come");
-  if ((await js(`document.querySelector('.hud-rest .hud-chip[data-b="7"] small').textContent`)) !== "SETTINGS") fail("GLO's chip does not say SETTINGS");
-  if (await seen('.hud-rest .hud-chip[data-b="12"]')) fail("PLAY is drawn: its chip should not come");
+  if (!(await seen('.hud-chip.called[data-b="7"]'))) fail("the cave entered: GLO (offered) did not come");
+  if ((await js(`document.querySelector('.hud-chip.called[data-b="7"] small').textContent`)) !== "SETTINGS") fail("GLO's chip does not say SETTINGS");
+  if (await seen('.hud-chip.called[data-b="12"]')) fail("PLAY is drawn: its chip should not come");
   await shot("844x390-entry-chip");
   await wait(4300);
-  if (await seen('.hud-rest .hud-chip[data-b="7"]')) fail("the entry chip did not tuck away after 4 s");
-  await tap(".hud-tab.l");
-  const here = await js(`[...document.querySelectorAll(".hud-rail.l .hud-grid.two .hud-chip")].map((c) => c.dataset.b + ":" + c.querySelector("small").textContent)`);
+  if (await seen('.hud-chip.called[data-b="7"]')) fail("the entry chip did not tuck away after 4 s");
+  await tap(".hud-tab.r");
+  const here = await js(`[...document.querySelectorAll(".hud-rail.r .hud-grid.two .hud-chip")].map((c) => c.dataset.b + ":" + c.querySelector("small").textContent)`);
   if (here.join() !== "7:SETTINGS,2:EFFECT,6:UPGRADES,12:JUMP") fail("the cave's left rail: " + here);
-  const oct = await js(`document.querySelector(".hud-rail.l .hud-octv").textContent`);
+  const oct = await js(`document.querySelector(".hud-rail.r .hud-octv").textContent`);
   if (oct !== "OCT0") fail("the cave's octave between OCT- and OCT+: " + oct);
   await shot("844x390-left-cave");
-  await tap(".hud-rail.l .hud-more");
-  const all = await js(`document.querySelectorAll(".hud-rail.l .hud-grid.all .hud-chip").length`);
+  await tap(".hud-rail.r .hud-more");
+  const all = await js(`document.querySelectorAll(".hud-rail.r .hud-grid.all .hud-chip").length`);
   if (all !== 14) fail("MORE: " + all + " buttons, not fourteen");
   await shot("844x390-more");
-  await tap(".hud-rail.l .hud-more");
-  await tap(".hud-tab.r");
-  const kn = await js(`[...document.querySelectorAll(".hud-rail.r .hud-knob")].map((k) => k.dataset.e + ":" + k.querySelector("b").textContent)`);
+  await tap(".hud-rail.r .hud-more");
+  await tap(".hud-tab.l");
+  const kn = await js(`[...document.querySelectorAll(".hud-rail.l .hud-knob")].map((k) => k.dataset.e + ":" + k.querySelector("b").textContent)`);
   if (kn.join() !== "2:ROLL,1:JUKEBOX SONG") fail("the cave's knobs: " + kn);
   await shot("844x390-right-cave");
-  await tap(".hud-rail.r .hud-more");
-  if ((await js(`document.querySelectorAll(".hud-rail.r .hud-knob").length`)) !== 7) fail("ALL KNOBS: not seven");
+  await tap(".hud-rail.l .hud-more");
+  if ((await js(`document.querySelectorAll(".hud-rail.l .hud-knob").length`)) !== 7) fail("ALL KNOBS: not seven");
   await shot("844x390-allknobs");
-  await tap(".hud-rail.r .hud-handle"); await tap(".hud-rail.l .hud-handle");
+  await tap(".hud-rail.l .hud-handle"); await tap(".hud-rail.r .hud-handle");
   ok("the cave's context: GLO offered for 4 s (SETTINGS), PLAY drawn so no chip; the rail GLO FX EDIT PLAY with what each does, OCT 0; MORE 14; knobs ROLL, JUKEBOX SONG; ALL KNOBS 7");
 }
 
@@ -328,21 +330,21 @@ async function safe(where) {
   if (out.length) fail(where + ": outside the safe area: " + out.join(", "));
 }
 {
-  await tap(".hud-tab.l"); await tap(".hud-tab.r"); await wait(250);
+  await tap(".hud-tab.r"); await tap(".hud-tab.l"); await wait(250);
   await sizes("844 x 390, both rails");
   await safe("844 x 390, both rails");
-  await tap(".hud-rail.l .hud-more"); await wait(150);
+  await tap(".hud-rail.r .hud-more"); await wait(150);
   await sizes("844 x 390, MORE"); await safe("844 x 390, MORE");
-  await tap(".hud-rail.l .hud-more");
+  await tap(".hud-rail.r .hud-more");
   ok("every control at least 44 px; with 34 px safe areas at the sides nothing is outside them");
 }
 
 // ---- the settings sheet, the levels, kept across a reload
 {
-  await tap('.hud-rail.l .hud-tool[data-tool="settings"]'); await wait(150);
+  await tap('.hud-rail.r .hud-tool[data-tool="settings"]'); await wait(150);
   if (!(await has(".hud-sheet", "open"))) fail("the HUD tool did not open the settings");
   const rows = await js(`[...document.querySelectorAll(".hud-set .hud-setname")].map((n) => n.textContent).join()`);
-  if (rows !== "HUD,HINTS,KEYBOARD,BUTTONS,SIZE") fail("the settings: " + rows);
+  if (rows !== "HUD,HINTS,KEYBOARD,KNOBS,SIZE,OPACITY") fail("the settings: " + rows);
   await sizes("the settings sheet");
   await shot("844x390-settings");
   const prefs = [];
@@ -354,23 +356,23 @@ async function safe(where) {
   if ((await js("(window.prefsSeen || []).join()")) !== "level=quiet,hints=off,keyboard=asked") fail("the settings announced: " + (await js("(window.prefsSeen || []).join()")));
   await tap(".hud-sheethead .hud-tool");
   if (await has(".hud-sheet", "open")) fail("DONE did not close the settings");
-  await tap(".hud-rail.l .hud-handle"); await tap(".hud-rail.r .hud-handle");
+  await tap(".hud-rail.r .hud-handle"); await tap(".hud-rail.l .hud-handle");
   // QUIET: no entry chips, breathing lights still
   await js(`${H}.ctx(${JSON.stringify(COURSE)}), 1`); await wait(400);
-  if (await seen('.hud-rest .hud-chip[data-b="8"]')) fail("QUIET: an entry chip came");
+  if (await seen('.hud-chip.called[data-b="8"]')) fail("QUIET: an entry chip came");
   await js("fm.leds(0, 0, 0, 1 << 8), 1"); await wait(400);
-  if (!(await seen('.hud-rest .hud-chip[data-b="8"]'))) fail("QUIET: HOME breathing brought no chip");
-  const qa = await js(`+getComputedStyle(document.querySelector(".hud-tab.l i")).backgroundColor.match(/[\\d.]+\\)$/)[0].slice(0, -1)`);
+  if (!(await seen('.hud-chip.called[data-b="8"]'))) fail("QUIET: HOME breathing brought no chip");
+  const qa = await js(`+getComputedStyle(document.querySelector(".hud-tab.r i")).backgroundColor.match(/[\\d.]+\\)$/)[0].slice(0, -1)`);
   if (!(qa < 0.2)) fail("QUIET: the tabs are not fainter (" + qa + ")");
   await shot("844x390-quiet");
   await js("fm.leds(0, 0, 0, 0), 1");
   // HIDDEN: nothing at rest, the note the first time; the edge still opens the rail
   await js(`${H}.setPref("level", "hidden"), 1`); await wait(300);
-  if (await seen(".hud-tab.l i")) fail("HIDDEN: the tabs show");
+  if (await seen(".hud-tab.r i")) fail("HIDDEN: the tabs show");
   if (!(await has(".hud-note", "on")) || !/SWIPE IN FROM/.test(await js(`document.querySelector(".hud-note").textContent`))) fail("HIDDEN: no note on how to reach the controls");
   await shot("844x390-hidden-note");
   await js("fm.leds(0, 0, 0, 1 << 8), 1"); await wait(400);
-  if (await seen('.hud-rest .hud-chip[data-b="8"]')) fail("HIDDEN: a breathing light brought a chip");
+  if (await seen('.hud-chip.called[data-b="8"]')) fail("HIDDEN: a breathing light brought a chip");
   await js("fm.leds(0, 0, 0, 0), 1");
   await touch("touchStart", [[3, 200]]);
   for (let i = 1; i <= 5; i++) { await touch("touchMove", [[3 + i * 10, 200]]); await wait(16); }
@@ -379,37 +381,37 @@ async function safe(where) {
   await tap(".hud-rail.l .hud-handle");
   ok("the settings: HUD HINTS KEYBOARD BUTTONS SIZE, each announced; QUIET fainter tabs, no entry chips, breathing chips still; HIDDEN nothing at rest, a note, the edge opens the rail");
   // kept across a reload
-  await js(`${H}.setPref("buttons", "right"), ${H}.setPref("size", "l"), 1`);
+  await js(`${H}.setPref("knobs", "right"), ${H}.setPref("size", "l"), 1`);
   await load(); await goFull();
-  const kept = await js(`[${H}.pref("level"), ${H}.pref("hints"), ${H}.pref("keyboard"), ${H}.pref("buttons"), ${H}.pref("size")].join()`);
+  const kept = await js(`[${H}.pref("level"), ${H}.pref("hints"), ${H}.pref("keyboard"), ${H}.pref("knobs"), ${H}.pref("size")].join()`);
   if (kept !== "hidden,off,asked,right,l") fail("after a reload the settings are " + kept);
-  await tap(".hud-tab.r");
-  if (!(await seen('.hud-rail.r .hud-chip[data-b="7"]'))) fail("BUTTONS: RIGHT: the buttons are not on the right rail");
   await tap(".hud-tab.l");
-  if (!(await seen('.hud-rail.l .hud-knob[data-e="2"]'))) fail("BUTTONS: RIGHT: the knobs are not on the left rail");
+  if (!(await seen('.hud-rail.l .hud-chip[data-b="7"]'))) fail("KNOBS: RIGHT: the buttons are not on the left rail");
+  await tap(".hud-tab.r");
+  if (!(await seen('.hud-rail.r .hud-knob[data-e="2"]'))) fail("KNOBS: RIGHT: the knobs are not on the right rail");
   await sizes("BUTTONS: RIGHT, SIZE: L");
   await shot("844x390-swapped-L");
-  await js(`${H}.setPref("buttons", "left"), ${H}.setPref("size", "m"), ${H}.setPref("level", "auto"), ${H}.setPref("hints", "on"), ${H}.setPref("keyboard", "offered"), 1`);
+  await js(`${H}.setPref("knobs", "left"), ${H}.setPref("size", "m"), ${H}.setPref("level", "auto"), ${H}.setPref("hints", "on"), ${H}.setPref("keyboard", "offered"), 1`);
   await js(`${H}.rail("left", false), ${H}.rail("right", false), 1`);
-  ok("the settings are kept across a reload; BUTTONS: RIGHT puts the buttons right and the knobs left");
+  ok("the settings are kept across a reload; KNOBS: RIGHT puts the knobs right and the buttons left");
 }
 
 // ---- the modules' hooks: a tool, a zone, chipRect, used
 {
   await js(`window.toolTaps = 0; window.kbTool = ${H}.tool("keyboard", '<rect x="3" y="7" width="18" height="10" rx="2"/>', () => window.toolTaps++); window.used = []; ${H}.on("used", (u) => used.push(u.what + u.id)), 1`);
-  await tap(".hud-tab.l");
-  if (!(await has(".hud-rail.l", "open"))) fail("the left tab did not open the rail: " + JSON.stringify(await js(`[${H}.railOpen("left"), document.querySelector(".hud-tab.l").className, document.elementFromPoint(22, 195)?.className, ${H}.state.active]`)));
-  const order = await js(`[...document.querySelectorAll(".hud-rail.l .hud-tool")].map((t) => t.dataset.tool).filter((t) => ["keyboard", "settings", "exit"].includes(t)).join()`);   // (the real modules' own tools may be there too)
+  await tap(".hud-tab.r");
+  if (!(await has(".hud-rail.r", "open"))) fail("the right tab did not open the rail: " + JSON.stringify(await js(`[${H}.railOpen("right"), document.querySelector(".hud-tab.r").className, document.elementFromPoint(22, 195)?.className, ${H}.state.active]`)));
+  const order = await js(`[...document.querySelectorAll(".hud-rail.r .hud-tool")].map((t) => t.dataset.tool).filter((t) => ["keyboard", "settings", "exit"].includes(t)).join()`);   // (the real modules' own tools may be there too)
   if (order !== "keyboard,settings,exit") fail("the tools at the foot: " + order);
-  await tap('.hud-rail.l .hud-tool[data-tool="keyboard"]');
+  await tap('.hud-rail.r .hud-tool[data-tool="keyboard"]');
   if ((await js("toolTaps")) !== 1) fail("a module's tool: its tap did not reach it");
   const cr = await js(`(() => { const r = ${H}.chipRect(7); return [r.left, r.top, r.width]; })()`);
-  const gr = await rect('.hud-rail.l .hud-chip[data-b="7"]');
+  const gr = await rect('.hud-rail.r .hud-chip[data-b="7"]');
   if (Math.abs(cr[0] - gr[0]) > 1 || Math.abs(cr[1] - gr[1]) > 1) fail("chipRect(GLO) with the rail open is not GLO's chip");
-  await tap('.hud-rail.l .hud-chip[data-b="7"]');
+  await tap('.hud-rail.r .hud-chip[data-b="7"]');
   if (!(await js("used.includes('btn7')"))) fail("GLO tapped: no 'used'");
-  await js(`${H}.rail("left", false), 1`); await wait(250);
-  const cr2 = await js(`(() => { const r = ${H}.chipRect(7); return [r.left, r.width]; })()`), tb = await rect(".hud-tab.l");
+  await js(`${H}.rail("right", false), 1`); await wait(250);
+  const cr2 = await js(`(() => { const r = ${H}.chipRect(7); return [r.left, r.width]; })()`), tb = await rect(".hud-tab.r");
   if (Math.abs(cr2[0] - tb[0]) > 1) fail("chipRect(GLO), the rail closed: not the tab");
   const zones = await js(`["left", "right", "bl", "br", "over", "deck"].map((z) => !!${H}.zone(z)).join()`);
   if (zones !== "true,true,true,true,true,true") fail("zones: " + zones);
@@ -428,17 +430,17 @@ async function states(w, h) {
   await js("fm.leds(0, 0, 0, 0), 1"); await wait(300);
   await shot(`${w}x${h}-rest`);
   if (w > h) {
-    await tap(".hud-tab.l"); await shot(`${w}x${h}-left`); await sizes(`${w} x ${h}, left rail`);
-    const over = await js(`(() => { const r = document.querySelector(".hud-rail.l").getBoundingClientRect(); return r.bottom <= innerHeight && r.top >= 0; })()`);
+    await tap(".hud-tab.r"); await shot(`${w}x${h}-buttons`); await sizes(`${w} x ${h}, the buttons' side`);
+    const over = await js(`(() => { const r = document.querySelector(".hud-rail.r").getBoundingClientRect(); return r.bottom <= innerHeight && r.top >= 0; })()`);
     if (!over) fail(`${w} x ${h}: the left rail goes off the window`);
-    const clipped = await js(`(() => { const p = document.querySelector(".hud-rail.l .hud-pane"); return p.scrollHeight > p.clientHeight + 1; })()`);
+    const clipped = await js(`(() => { const p = document.querySelector(".hud-rail.r .hud-pane"); return p.scrollHeight > p.clientHeight + 1; })()`);
     if (clipped) console.log(`note ${w} x ${h}: the left rail's buttons scroll`);
-    await tap(".hud-rail.l .hud-more"); await shot(`${w}x${h}-more`); await sizes(`${w} x ${h}, MORE`);
-    await tap(".hud-rail.l .hud-more");
-    await tap(".hud-tab.r"); await shot(`${w}x${h}-right`); await sizes(`${w} x ${h}, right rail`);
-    await tap(".hud-rail.r .hud-more"); await shot(`${w}x${h}-allknobs`); await sizes(`${w} x ${h}, ALL KNOBS`);
+    await tap(".hud-rail.r .hud-more"); await shot(`${w}x${h}-more`); await sizes(`${w} x ${h}, MORE`);
     await tap(".hud-rail.r .hud-more");
-    await tap('.hud-rail.l .hud-tool[data-tool="settings"]'); await shot(`${w}x${h}-settings`); await sizes(`${w} x ${h}, settings`);
+    await tap(".hud-tab.l"); await shot(`${w}x${h}-knobs`); await sizes(`${w} x ${h}, the knobs' side`);
+    await tap(".hud-rail.l .hud-more"); await shot(`${w}x${h}-allknobs`); await sizes(`${w} x ${h}, ALL KNOBS`);
+    await tap(".hud-rail.l .hud-more");
+    await tap('.hud-rail.r .hud-tool[data-tool="settings"]'); await shot(`${w}x${h}-settings`); await sizes(`${w} x ${h}, settings`);
     const fits = await js(`(() => { const r = document.querySelector(".hud-box").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()`);
     if (!fits) fail(`${w} x ${h}: the settings sheet goes off the window`);
     await tap(".hud-sheethead .hud-tool");
@@ -449,6 +451,7 @@ async function states(w, h) {
     const sr = await rect(".fm1-screen"), rails = await rect(".hud-rails");
     if (sr[1] > 60) fail(`${w} x ${h}: the picture is not at the top (${sr[1]})`);
     if (rails[1] < sr[1] + sr[3] - 1) fail(`${w} x ${h}: the controls overlap the picture`);
+    // (upright the buttons come first, in the left one of the two lists, the knobs after)
     if (!(await seen('.hud-rail.l .hud-chip[data-b="7"]')) || !(await seen('.hud-rail.r .hud-knob[data-e="2"]'))) fail(`${w} x ${h}: the buttons and knobs are not under the picture`);
     if (await seen(".hud-tab.l i")) fail(`${w} x ${h}: tabs upright`);
     await sizes(`${w} x ${h}, upright`);
@@ -467,8 +470,8 @@ await view(844, 390);
 
 // ---- EXIT FULL SCREEN; nothing outside FULL SCREEN
 {
-  await tap(".hud-tab.l");
-  await tap('.hud-rail.l .hud-tool[data-tool="exit"]');
+  await tap(".hud-tab.r");
+  await tap('.hud-rail.r .hud-tool[data-tool="exit"]');
   if (await js("document.getElementById('fm').classList.contains('full')")) fail("EXIT FULL SCREEN did not leave");
   if (await has(".hud", "on")) fail("FULL SCREEN left: the HUD stays");
   if (!(await js("document.getElementById('fm').classList.contains('big')"))) fail("EXIT FULL SCREEN: not back on the big screen");

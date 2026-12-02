@@ -197,7 +197,7 @@ if ((await showing()) !== "pulse:8") fail("the first hint is " + (await showing(
   const r = await js(`(() => { const r = ${H}.chipRect(8); return [r.left, r.top, r.right, r.bottom]; })()`);
   const a = await lastAt();
   if (!a || !(a[0] > r[0] + 4 && a[0] < r[2] - 4 && a[1] > r[1] + 4 && a[1] < r[3] - 2)) fail("the hand taps " + a + ", HOME's chip is " + r);
-  const vis = await seen('.hud-rest .hud-chip[data-b="8"]');
+  const vis = await seen('.hud-chip.called[data-b="8"]');   // (round 2: called at its home)
   if (!vis) fail("HOME breathes but its chip is not at the edge for the hand to tap");
   ok("nothing before 10 s; at 10 s (+" + at10 + " ms) the hand taps HOME's breathing chip at " + a.map(Math.round));
 }
@@ -265,15 +265,15 @@ await js(`${HN}.time(1500), 1`);
   await wait(2600);
   const later = (await hintLog()).slice(t0 + 14);
   if (later.includes("rail")) fail("the buttons' rail was opened a second time in one round of hints: " + later);
-  await js(`${H}.rail("left", false), 1`);
+  await js(`${H}.rail("buttons", false), 1`);
 }
 
 // ---- 5. GLO used once: no longer offered; the course with no breathing light: the ground first
 {
   await js(`${HN}.time(600, 400), fm.leds(0, 0, 0, 0), fm.roll([120, 130]), 1`);   // (Rock where the page's picture draws him)
-  await tap(".hud-tab.l");
-  await tap('.hud-rail.l .hud-chip[data-b="7"]');
-  await js(`${H}.rail("left", false), 1`); await wait(260);
+  await tap(".hud-tab.r");                       // (round 2: the buttons on the right)
+  await tap('.hud-rail.r .hud-chip[data-b="7"]');
+  await js(`${H}.rail("right", false), 1`); await wait(260);
   const c = await js(`${HN}.candidates()`);
   if (c.includes("offer:7")) fail("GLO used, and still offered by the hints: " + c);
   if (c[0] !== "roll") fail("the course with nothing breathing: the first hint is " + c[0] + ", not the ground and the air");
