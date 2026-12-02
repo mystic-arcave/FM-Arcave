@@ -410,6 +410,11 @@ export const FX_CSS = `
 .hfx-fader span{position:relative}
 .hfx-fader em{position:relative;font-style:normal;font-size:12px;color:#7fe6d2;letter-spacing:.06em;pointer-events:none}
 .hfx-fader.down b{color:#7fe6d2}
+/* (H7) upright: the five faders in one row, so the deck takes less of the room under the picture */
+.hud.up .hfx-deck{max-height:none}
+.hud.up .hfx-faders{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:64px}
+.hud.up .hfx-fader.wide{grid-column:auto}
+.hud.up .hfx-fader b,.hud.up .hfx-fader b.long{font-size:13px;letter-spacing:.02em}
 /* the octave beside the keys */
 .hfx-oct{display:grid;grid-template-columns:minmax(44px,1fr) auto minmax(44px,1fr);gap:4px;align-items:stretch;pointer-events:auto}
 .hfx-oct.none{display:none}

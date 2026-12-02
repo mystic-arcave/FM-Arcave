@@ -348,6 +348,8 @@ export const KEYS_CSS = `
 .hk-oct{display:none;position:absolute;left:44px;bottom:calc(var(--hk-h) + 8px);gap:4px;align-items:stretch;pointer-events:auto}
 .hk-oct.on{display:flex}
 .hk-oct.shared .hfx-oct{grid-template-columns:52px auto 52px}
+.hk-oct .hfx-ob{background:rgba(14,15,18,.5);transition:background-color .2s}   /* (see-through at rest, as the keys are: H7) */
+.hk-oct.solid .hfx-ob{background:rgba(14,15,18,.86)}
 .hk-ob{display:flex;align-items:center;justify-content:center;min-width:52px;min-height:44px;padding:0 6px;border-radius:10px;cursor:pointer;
   background:rgba(14,15,18,.55);border:1px solid rgba(125,133,144,.38);font:400 17px/1 "Jersey 20",ui-monospace,monospace;letter-spacing:.07em;color:#e6e9ec;transition:background-color .2s}
 .hk-oct.solid .hk-ob{background:rgba(14,15,18,.86)}

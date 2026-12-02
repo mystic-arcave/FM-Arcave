@@ -768,6 +768,11 @@ export const HUD_CSS = `
 .hud.up .hud-knobs{grid-template-columns:repeat(4,1fr);grid-auto-rows:76px;max-height:none}
 .hud.up .hud-pane.knobs .hud-list{flex:none}
 .hud.up .hud-foot{border-top:0}
+/* (H7) upright, what is laid out under the picture can be longer than the room there (the FX deck, the keyboard up):
+   a finger scrolls it, from anywhere but a knob strip or a fader (those take a vertical drag themselves) */
+.hud.up .hud-rails{touch-action:pan-y;overscroll-behavior:contain}
+.hud.up .hud-rails .hud-chip,.hud.up .hud-rails .hud-more,.hud.up .hud-rails .hud-tool,.hud.up .hud-rails .hud-pane,.hud.up .hud-rails .hud-list,.hud.up .hud-rails .hud-grid,.hud.up .hud-rails .hud-rail,.hud.up .hud-rails .hud-oct,.hud.up .hud-rails .hud-foot,.hud.up .hud-rails .hud-octv{touch-action:pan-y}
+.hud.up .hud-rails .hud-chip *{touch-action:pan-y}
 @media (max-width:600px){.hud-set{grid-template-columns:1fr}.hud-about{margin-left:0}}
 /* (H7) a phone on its side: the TOUCH CONTROLS sheet fits whole (it was cut off at SIZE at 844 x 390); a finger can
    still scroll it where a window is lower yet */

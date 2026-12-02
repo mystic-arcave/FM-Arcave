@@ -236,6 +236,20 @@ await wait(4600);
 if (await at('.hud-rest .hud-chip.in[data-b="7"]')) fail("GLO's chip did not tuck away after a few seconds");
 await shot("cave-rest", 0);
 ok("the cave: GLO's chip came by itself and tucked away");
+// the hint for a button offered here and never used, once its chip has tucked away: the hand taps the buttons' tab;
+// the tab tapped, the hand goes on to GLO in the open rail
+if (!(await js(`${HUD}.hints.candidates()`)).includes("offer:7")) fail("no hint offers GLO (offered here, never used): " + (await js(`${HUD}.hints.candidates()`)));
+await js(`${HUD}.hints.show("offer:7")`);
+const handAt = async () => (await js(`${HUD}.hints.log.slice(-1)[0]`)).at[0];
+const tabL = await at(".hud-tab.l"), h1 = await handAt();
+if (Math.abs(h1[0] - tabL[0]) > 4 || Math.abs(h1[1] - tabL[1]) > 4) fail("GLO's hint does not tap the buttons' tab: " + h1 + " / " + tabL);
+await tap(tabL[0], tabL[1]); await wait(500);
+if ((await js(`${HUD}.hints.showing`)) !== "follow:7") fail("the tab tapped after GLO's hint: the hand did not go on to GLO (" + (await js(`${HUD}.hints.showing`)) + ")");
+const gl = await at(chipSel(7)), h2 = await handAt();
+if (h2[0] < gl[0] - gl[2] / 2 || h2[0] > gl[0] + gl[2] / 2 || h2[1] < gl[1] - gl[3] / 2 || h2[1] > gl[1] + gl[3] / 2) fail("the follow-on hand is not on GLO's chip");
+await js(`${HUD}.hints.pose(1300), 1`); await shot("cave-hint-follow", 0);
+await closeRails();
+ok("hints: GLO offered and never used -> the hand taps the tab; the tab tapped -> the hand on GLO in the rail");
 // GLO from the rail: the settings; GLO again: closed
 await railChip(7); await wait(700);
 if (!((await call("web_peek", 0)) & 1)) fail("GLO from the rail did not open the settings");
@@ -291,6 +305,7 @@ await stripTurn(2, 90);
 await until(async () => ((await call("web_peek", 16)) & 15) >= 2, 15000, "the dish's speed taken (spun by KNOB 1)");
 await closeRails();
 await shot("dish-ready");
+note("the dish's hints now: " + (await js(`${HUD}.hints.candidates()`)).join(", "));
 await railChip(13); await closeRails();
 await until(async () => ((await call("web_peek", 16)) & 15) >= 3, 3000, "REC from the rail starting the count");
 await openRail("left"); await tapEl('.hud-rail.open .hud-tool[data-tool="keys"]'); await wait(300); await closeRails();
@@ -305,6 +320,14 @@ await openRail("left"); await tapEl('.hud-rail.open .hud-tool[data-tool="keys"]'
 await call("web_to_ledge", 0); await wait(2000);
 await until(async () => (await ctxId()) === "machine:road:card", 4000, "CRYSTAL ROAD's card");
 await shot("machine-card");
+// keys play here and none are drawn: the KEYS tool is offered; its hint taps the tab, then the tool
+if (!(await js(`${HUD}.hints.candidates()`)).includes("keys")) fail("the machine's card: no KEYS hint (" + (await js(`${HUD}.hints.candidates()`)) + ")");
+await js(`${HUD}.hints.show("keys")`); await tapEl(".hud-tab.l"); await wait(500);
+if ((await js(`${HUD}.hints.showing`)) !== "follow:keys") fail("KEYS' hint: the tab tapped, the hand did not go on to the KEYS tool");
+const kt = await at('.hud-rail.open .hud-tool[data-tool="keys"]'), h3 = (await js(`${HUD}.hints.log.slice(-1)[0]`)).at[0];
+if (Math.hypot(h3[0] - kt[0], h3[1] - kt[1]) > 6) fail("KEYS' follow-on hand is not on the tool");
+await closeRails();
+ok("hints: the KEYS tool (keys play, none drawn) -> tab, then the tool");
 const start = await g2c(120, 166);
 for (let i = 0; i < 6 && (await ctxId()) !== "machine:road:play"; i++) { await tap(start[0], start[1]); await wait(600); }
 if ((await ctxId()) !== "machine:road:play") fail("the drawn PLAY did not start the machine: " + (await ctxId()));
@@ -421,6 +444,14 @@ if ((await ctx()).fx.latched) await tapEl('.hud.up .hud-chip[data-b="2"]');
 await tapEl('.hud.up .hud-tool[data-tool="keys"]'); await wait(400);
 const kbU = await js(`(() => { const h = [...document.querySelectorAll(".hk-half.on")].map((e) => e.getBoundingClientRect()); return h.length === 2 && h.every((r) => r.left >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5); })()`);
 if (!kbU) fail("upright: the keyboard's halves are not both whole on the screen");
+// the knobs, laid out under the buttons, are scrolled to with a finger above the keyboard
+const sc0 = await js(`document.querySelector(".hud-rails").scrollTop`);
+const gU = await at('.hud.up .hud-chip[data-b="7"]');
+await drag(6, gU[0], gU[1] + 30, gU[0], gU[1] - 160, 400, 16); await wait(500);
+const sc1 = await js(`document.querySelector(".hud-rails").scrollTop`);
+const knobSeen = await js(`(() => { const k = document.querySelector('.hud.up .hud-knob[data-e="2"]').getBoundingClientRect(), r = document.querySelector(".hud-rails").getBoundingClientRect(); return k.top >= r.top - 1 && k.bottom <= r.bottom + 1; })()`);
+if (!(sc1 > sc0) || !knobSeen) fail(`upright with the keyboard: the knobs could not be scrolled to (${sc0} -> ${sc1})`);
+await js(`document.querySelector(".hud-rails").scrollTop = 0, 1`);
 await shot("upright-keyboard", 0);
 await tapEl('.hud.up .hud-tool[data-tool="keys"]'); await wait(300);
 await view(844, 390); await wait(900);
