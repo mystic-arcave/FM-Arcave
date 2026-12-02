@@ -19,7 +19,7 @@
  * its ready-made layouts, the sound of each of its voices, and its lesson.
  *
  * The API only grows: an instrument built for MI_API n runs on every firmware whose MI_API is n or more; new
- * functions go at the END of mi_api_t, new facts at the end of mi_ctx_t, nothing is taken out or moved.
+ * functions go at the END of mi_api_t, new facts at the end of mi_ctx_t and mi_head_t, nothing is taken out or moved.
  * docs/MACHINES.md tells how to write one; firmware/instruments/spring.c is the one to start from.
 *
  * Versions (Ben, 2026-11-27: "Machines and instruments going forward should have version numbers"): the header's ver
@@ -34,10 +34,13 @@
 #define MI_H
 #include "mm.h"                                  /* (colours, waves, the file's first twenty bytes) */
 
-#define MI_API 3u                                /* 2 (2026-11-29): a->tone, a->move and the waves MIW_FM on (an
+#ifndef MI_API                                   /* (tools/mm_build.py builds a file for an older API with -DMI_API=<n>u) */
+#define MI_API 4u                                /* 2 (2026-11-29): a->tone, a->move and the waves MIW_FM on (an
                                                     instrument that needs none of them says 1 and runs on more firmwares);
                                                     3 (2026-11-29): held notes (a->hold, a->let, a->sus, c->held, and
-                                                    key() told when a key is let go) */
+                                                    key() told when a key is let go);
+                                                    4 (2026-12-02): EDIT in its own words (h->edn, h->sizen, h->qualn) */
+#endif
 #define MI_MAGIC 0x534E494Du                     /* "MINS", the first word of an instrument */
 #define MI_NSLOT 4u                              /* a slot a place of the room */
 #define MI_STATE_MAX 2048u                       /* the most RAM an instrument may ask for */
@@ -190,6 +193,15 @@ typedef struct mi_head {
     void (*play)(void *st, mi_ctx_t *c, const mi_api_t *a, int on);          /* PLAY pressed */
     void (*voice)(void *st, mi_ctx_t *c, const mi_api_t *a, int voice, int32_t deg, int32_t vel, int32_t size, int32_t qual);
     void (*lesson)(void *st, mi_ctx_t *c, const mi_api_t *a);  /* a frame of step c->step, c->t ms into it (c->t - c->dt <= 0: its first) */
+#if !defined MM_MODULE || MI_API >= 4u           /* (a file built for an older API has a shorter header, the same bytes as
+                                                    before 4; the firmware reads these only when h->api is 4 or more) */
+    /* (MI_API 4) EDIT in the instrument's own words. edn: four names for KNOB 1-4 there; sizen, qualn: eight names
+       for a part's size and its quality, 0..7, shown under the bar. A 0 (the list, or a name in it): the firmware's
+       own, as ever (WHAT, SIZE, NOTE, QUALITY; no word under SIZE and QUALITY) */
+    const char *const *edn;
+    const char *const *sizen;
+    const char *const *qualn;
+#endif
 } mi_head_t;
 
 /* the instrument's one object: MI_INSTRUMENT(spring) = { MI_MAGIC, MI_API, sizeof(my_world_t), ... }; */

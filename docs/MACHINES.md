@@ -48,10 +48,10 @@ the page says so. THE SPRING is the first.
 | A loaded instrument in a place of the room | `firmware/src/arcave/ac_mirun.h`; which stands where, and both kept in the save: `room_kit`, `room_unpack` in `ac_hall.h`; friends with other instruments: `rn_kit` in `ac_roomnet.h` |
 | The bank in flash, run in place; the mark that makes loaded machines rest | `firmware/src/platform.c` (`bank_*`), `firmware/hal/fm1_guard.h` |
 | The machines | `firmware/machines/*.c` (GLOW CAPS: `glowcaps.c`) |
-| The instruments | `firmware/instruments/*.c` (THE SPRING: `spring.c`) |
+| The instruments | `firmware/instruments/*.c` (THE SPRING: `spring.c`; THE DRUM MILL: `mill.c`) |
 | Their files and the catalogue | `tools/mm_build.py` -> `build/machines/` |
 | The page's side | `web/emu/machines.js`, `web/site/machines/index.html` |
-| Tests | `tests/machines_test.mjs`, `tests/room_test.mjs` (its last part), `tests/scripts/glowcaps.txt` (`MOD=1 tests/run_arcave.sh glowcaps 4 3`), `tests/glow_test.sh` (GLOW CAPS' game: `GCPLAY=1` lets it hold its own caps, `GCMODE=n` sets its mode), `tests/scripts/spring.txt` (`INS=2 tests/run_arcave.sh spring 4 11`) |
+| Tests | `tests/machines_test.mjs`, `tests/room_test.mjs` (its last part), `tests/scripts/glowcaps.txt` (`MOD=1 tests/run_arcave.sh glowcaps 4 3`), `tests/glow_test.sh` (GLOW CAPS' game: `GCPLAY=1` lets it hold its own caps, `GCMODE=n` sets its mode), `tests/scripts/spring.txt` (`INS=2 tests/run_arcave.sh spring 4 11`), `tests/scripts/mill.txt` (`INS=2 INSID=23 tests/run_arcave.sh mill 4 11`: `INSID` stands another instrument of `MI_TWINS` in the place by its number; the mill's host build then writes `RH MILL` lines to the log, which `tests/mill_check.py` checks) |
 
 **The bank** is 280 KiB of the FM-1's data area from flash `0x97000`: seven slots of `0xA000`, the ledges' three and
 then the room's four places', ending at `0xDD000` (the first 128 KiB are the platform's slot area, the rest lies
@@ -179,6 +179,13 @@ instrument the same controls and keeps, saves and shares its layout and its laws
 
 - **names**: its own, a short one and two letters; KNOB 1-4's laws, SELECT's, SEQ's device and its four, the kinds of
   thing a part can be (eight at most, the first is "nothing"), PRESETS, the ready-made layouts (`algos[0]` is YOUR OWN)
+  - **MI_API 4** (2026-12-02) lets EDIT speak the instrument's own words. Three lists at the end of the header: `edn`,
+    four names for KNOB 1-4 in EDIT (instead of WHAT, SIZE, NOTE, QUALITY), and `sizen` and `qualn`, eight names each
+    for a part's size and quality 0..7, shown under the bar (a drum machine's size can be its rhythm, FIVE, and its
+    quality when it plays, THE END). A 0 list, or a 0 name in one, is the firmware's own. Every list and name must lie
+    inside the file, as the other names do. An instrument that uses them says `MI_API` (4) and runs only on firmware
+    with MI_API 4 or more; one that does not says less, is built with that API (its line of `INSTRUMENTS` in
+    `tools/mm_build.py` gives it), and its header stays as long as before. THE SPRING says 1
 - **its world**: `init` (set up from the layout, also after every change of it) and `step` (10 ms of it). The world is
   `st`, as many bytes as the header says (up to 2048), zero before `init` is first called. `c->r` is the instrument as
   the room keeps it (the parts `p[16]`, the knobs, `run`, `seq`, `sel`, `preset`); `c->k[4]` are the four laws as the
@@ -228,4 +235,4 @@ steps: add it to `MI_TWINS` in `ac_slots.h` and to `INSTRUMENTS` in `tools/mm_bu
 Change an instrument's kinds, knobs' ranges or layouts and it is another instrument to friends playing together (its
 version is part of what an FM-1 says it has), so give it a new version.
 
-Instrument numbers: 0 to 3 are the firmware's own, by place; 16 THE SPRING; take the next free one for yours.
+Instrument numbers: 0 to 3 are the firmware's own, by place; 16 THE SPRING; 23 THE DRUM MILL; take the next free one for yours.

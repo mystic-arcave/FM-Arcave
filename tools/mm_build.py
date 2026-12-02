@@ -65,10 +65,14 @@ MACHINES = [
      "while it pours and the cap opens, sings and drinks. Three difficulties. Needs FM-ARCAVE with held notes (MM_API 2)."),
 ]
 INSTRUMENTS = [
-    ("spring", 16, "THE SPRING", 1,
+    ("spring", 16, "THE SPRING", 1,              # for MI_API 1, as its source says (so its header is as short as before 4)
      "Warm water over sixteen vents. A vent lets a bubble go when its pressure is up; the bubble is silent until it "
      "meets the surface and pops. A current carries bubbles into each other, lily pads hold them for the beat, and a "
-     "frog jumps in on time."),
+     "frog jumps in on time.", 1),
+    ("mill", 23, "THE DRUM MILL", 1,             # for MI_API 4: EDIT says SOUND, RHYTHM, TUNE, PLAYS
+     "A drum machine. Each key is a drum track: a drum, and over it a cog whose teeth are its rhythm, turning once a "
+     "bar. A great wheel in the middle lets each track play only in its part of the turn, the cogs ride a belt from "
+     "drum to drum, and the miller walks round giving each drum a push. Needs FM-ARCAVE with MI_API 4.", 4),
 ]
 
 

@@ -1,0 +1,58 @@
+# THE DRUM MILL's lesson (INS=2 INSID=23 ROOMLESSON=1 tests/run_arcave.sh milllesson 4 11): SEL opens the mill in THE
+# GEODE's place and, the first time, its lesson of nine steps, each shown on the mill itself (a shot or more a step):
+# the drums named, one track at a time (FOUR, BACK, EIGHTHS), a key lifting a cog and setting it down, the top row by
+# hand and a FILL, EDIT making the empty track 13 a BELL on FIVE, PEGS and SWING, TURNS with TAKING TURNS, SWAP and
+# HOME, SELECT, PRESETS and THE MILLER; SELECT on past the last step ends it. Then the player lifts the kick, HOME held
+# lists the mill's topics, THE TWO ROWS is watched (its lesson lifts and sets down cogs of its own) and HOME twice: back
+# in the room the kick on key 1 is still lifted, as the player left it ("RH MILL lesson over: lifted 0001 shift 0").
+300 shot
+2000 btn 3
+3400 shot
+6600 shot
+9800 enc 0 1
+10400 shot
+12800 shot
+15200 shot
+18100 enc 0 1
+19600 shot
+22800 shot
+25400 enc 0 1
+26400 shot
+29100 shot
+32700 enc 0 1
+34300 shot
+35100 shot
+36300 shot
+38700 shot
+40500 shot
+41500 enc 0 1
+43000 shot
+44500 shot
+47500 shot
+49800 enc 0 1
+51800 shot
+54800 shot
+57300 shot
+58600 enc 0 1
+61100 shot
+63600 shot
+64900 shot
+67400 enc 0 1
+68400 shot
+70200 shot
+74200 shot
+76200 enc 0 1
+77000 keys 0x1
+77150 keys 0
+77500 shot
+78000 btndown 8
+79000 btnup 8
+79500 shot
+80000 enc 0 1
+80100 enc 0 1
+80500 btn 12
+83000 shot
+84000 btn 8
+84600 btn 8
+85500 shot
+86500 end

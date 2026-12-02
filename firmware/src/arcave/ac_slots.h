@@ -41,7 +41,8 @@ static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_te
 static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps};
 #endif
 #include "../../instruments/spring.c"
-static const mi_head_t *const MI_TWINS[] = {&mi_instrument_spring};
+#include "../../instruments/mill.c"
+static const mi_head_t *const MI_TWINS[] = {&mi_instrument_spring, &mi_instrument_mill};
 #endif
 
 static const char *const MACH_NAME[3] = {"CRYSTAL ROAD", "JUICE WORKS", "NIGHT BLOOM"};
@@ -160,15 +161,25 @@ static void mb_check(uint32_t i)
 static void ib_check(uint32_t j)
 {
     uint32_t b = MM_NSLOT + j, k;
-    const uint8_t *p = mb_whole(b, MI_MAGIC, MI_API, MI_STATE_MAX, sizeof(mi_head_t));
+    const uint8_t *p = mb_whole(b, MI_MAGIC, MI_API, MI_STATE_MAX, __builtin_offsetof(mi_head_t, edn));   /* (the header before MI_API 4) */
     const mi_head_t *h = 0;
     mb.ih[j] = 0;
     if (!p) return;
 #ifdef MM_XIP
     {
-        uint32_t size = mb.len[b];
+        uint32_t size = mb.len[b], n;
         const void *const *f;
         h = (const mi_head_t *)(const void *)p;
+        if (h->api >= 4u) {                      /* (MI_API 4: its header is longer by EDIT's three lists, each 0 or inside
+                                                    the slot, as is every name in them; a file for less is never read there) */
+            const char *const *const *t = &h->edn;
+            if (size < sizeof(mi_head_t) + 8u) return;
+            for (k = 0; k < 3u; k++)
+                if (t[k]) {
+                    if (!mb_in(t[k], p, size, (k ? 8u : 4u) * sizeof(char *))) return;
+                    for (n = 0; n < (k ? 8u : 4u); n++) if (t[k][n] && !mb_in(t[k][n], p, size, 2)) return;
+                }
+        }
         if (!mb_in(h->name, p, size, 2) || !mb_in(h->shortn, p, size, 2) || !mb_in(h->tag, p, size, 2) || !mb_in(h->seln, p, size, 2)
             || !mb_in(h->seqn, p, size, 2) || !mb_in(h->kinds, p, size, sizeof(char *)) || !mb_in(h->ksnd, p, size, 1)
             || !mb_in(h->presets, p, size, sizeof(char *)) || !mb_in(h->algos, p, size, sizeof(char *))) return;
@@ -402,12 +413,16 @@ static void mb_test_load(void)
     bank_write((AC_TEST_MOD - 1u) * MM_SLOT, img, sizeof img);
 }
 #endif
-#ifdef AC_TEST_INS                               /* (tests) THE SPRING as if loaded into place AC_TEST_INS - 1 of the music room */
+#ifdef AC_TEST_INS                               /* (tests) THE SPRING as if loaded into place AC_TEST_INS - 1 of the music room
+                                                    (AC_TEST_INSID: another instrument of MI_TWINS by its number, 23 THE DRUM MILL) */
+#ifndef AC_TEST_INSID
+#define AC_TEST_INSID 16
+#endif
 static void ib_test_load(void)
 {
     static uint8_t img[40];
     uint32_t i, c, b = MM_NSLOT + AC_TEST_INS - 1u;
-    static const uint8_t HEAD[12] = {0x4D, 0x49, 0x4E, 0x53, (uint8_t)MI_API, 0, 0, 0, 16, 0, AC_TEST_IVER, 0};
+    static const uint8_t HEAD[12] = {0x4D, 0x49, 0x4E, 0x53, (uint8_t)MI_API, 0, 0, 0, AC_TEST_INSID, 0, AC_TEST_IVER, 0};
     for (i = 0; i < 12u; i++) img[i] = HEAD[i];
     img[12] = sizeof img;
     c = ~mm_crc_run(mm_crc_run(0xFFFFFFFFu, img, 16), img + MM_HEAD, sizeof img - MM_HEAD);

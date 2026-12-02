@@ -1,0 +1,86 @@
+# THE DRUM MILL loaded into THE GEODE's place of the music room (INS=2 INSID=23 tests/run_arcave.sh mill 4 11; its
+# "RH MILL" lines are checked by tests/mill_check.py). 0-53 s: the approved prototype's film, key for key
+# (docs/music-room-proposals/rhythm/proto/film-mill.txt): into its place (GLO held + its key, SEL), three tracks playing,
+# EDIT (the empty track 8 made a BELL with the disc FIVE, the hat's disc made SIXTEENS), PEGS down and up, SWING, TURNS,
+# SWAP, the top row (HOME, a tom by hand) and the kick's key (lifted, set down). Then the PRESETS one by one (SOFT,
+# HEAVY, SHUFFLE, LOOSE, back to MILL), SEQ held (THE MILLER: TRACK 4, EVERY half a bar, FORCE 6, ROLL 3) and a tap
+# of SEQ (off), ALGORITHM four steps on to TAKING TURNS (with KNOB 1 still turning the great wheel) and one more to BROKEN BEAT, and HOME twice: the room, where the mill stands as a ring
+# of cogs.
+600 btndown 7
+900 keys 0x200
+1000 keys 0
+1300 btn 3
+1700 btnup 7
+4400 shot
+6800 btn 6
+7400 keys 0x1000
+7550 keys 0
+8000 enc 2 1
+8600 enc 2 1
+9200 enc 2 1
+9800 enc 2 1
+10400 enc 2 1
+11000 enc 2 1
+11600 enc 2 1
+12300 enc 3 1
+12650 enc 3 1
+13000 enc 3 1
+13350 enc 3 1
+13500 shot
+13700 enc 3 1
+14050 enc 3 1
+14600 btn 12
+16500 keys 0x4000
+16600 shot
+16650 keys 0
+17000 enc 3 1
+19500 btn 6
+19800 enc 5 -2
+22000 enc 5 2
+22200 enc 5 2
+23400 shot
+24400 enc 5 -2
+24600 enc 4 6
+28900 enc 4 -6
+29000 enc 2 3
+38000 enc 3 4
+38150 shot
+46800 enc 3 -4
+47000 keys 0x100000
+47150 keys 0
+47600 keys 0x1
+47750 keys 0
+49800 keys 0x1
+49950 keys 0
+50400 keys 0x2000
+50550 keys 0
+50650 keys 0x2000
+50800 keys 0
+50900 keys 0x2000
+51050 keys 0
+53500 enc 6 1
+56000 enc 6 1
+58500 enc 6 1
+59000 shot
+61000 enc 6 1
+63500 enc 6 1
+64000 btndown 11
+64300 enc 2 4
+64500 enc 3 -1
+64700 enc 4 2
+64900 enc 5 1
+65000 shot
+65200 btnup 11
+68100 shot
+72000 btn 11
+73000 enc 1 1
+73300 enc 1 1
+73600 enc 1 1
+73900 enc 1 1
+75500 shot
+76000 enc 1 1
+78500 shot
+79000 btn 8
+79500 btn 8
+81500 shot
+82000 end

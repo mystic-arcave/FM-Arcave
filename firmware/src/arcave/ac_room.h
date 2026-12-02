@@ -825,10 +825,13 @@ static void ri_strip(int inst)
     col_t c = ri_col(inst);
     if (rm.edit) {
         int s = 0;
+        const mi_head_t *ih = mi_on(inst) && mb.ih[inst]->api >= 4u ? mb.ih[inst] : 0;   /* (MI_API 4: its own words) */
         while (s < RP_N - 1 && !(r->hand >> s & 1u)) s++;
-        for (i = 0; i < 4; i++) n[i] = ED[i];
+        for (i = 0; i < 4; i++) n[i] = ih && ih->edn && ih->edn[i] ? ih->edn[i] : ED[i];
         v[0] = r->p[s].what; mx[0] = d->nkind - 1; w[0] = d->kinds[r->p[s].what];
         v[1] = r->p[s].size + 1; mx[1] = 8; v[2] = r->p[s].note; mx[2] = 20; v[3] = r->p[s].qual + 1; mx[3] = 8;
+        if (ih && ih->sizen) w[1] = ih->sizen[r->p[s].size & 7u];
+        if (ih && ih->qualn) w[3] = ih->qualn[r->p[s].qual & 7u];
         rm_note_name(nb, rm_note(inst, r->p[s].note)); w[2] = nb;
         hint = "HOLD KEYS  ARP: SCATTER  EDIT: CLOSE";
     } else if (RHELD(BTN_LFO)) {
