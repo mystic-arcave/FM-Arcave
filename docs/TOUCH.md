@@ -323,6 +323,7 @@ emulator page in headless Chrome: with the mouse alone in BIG SCREEN, then with 
 | The race back | `ac_intro.h` | the course's ground and air, as ever | (as the course) |
 | The cave, the Hat's box, the prompts | `ac_cave.h` | (F4) | node |
 | The well: lowering the bucket | `ac_cave.h` `cave_draw` | the knob drawn over the well is a ring on KNOB 1 | node, page |
+| DOUBLE JUMP's cutscene: the cue and the charge | `ac_dj.h` `dj_cut_over` | the knob drawn by Rock is a ring on KNOB 1; the ground is not pushed then (a tap in the air would skip it) | node (`hud_ctx_test`) |
 | The jukebox's lamp | `ac_juke.h` `lamp_draw` | each of the four rings dragged round (a notch a click, `LP_N` a turn); the note over the foot is HOME (held: the skip) | node, page |
 | The lamp's hint page | `lamp_hint_draw` | a tap goes back to the rings (HOME); its last line is REC | node |
 | The jukebox's welcome cards | `jk_intro_draw` | a tap or a swipe goes on (PLAY) | (by reading) |

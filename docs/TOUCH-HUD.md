@@ -73,7 +73,7 @@ conditions the draw code uses), and `describe()` (`hud_ctx.js`) marks them `butt
 `keysTip`; a tipped control is always offered. The tips exported (H8): the title's CHANGE LANGUAGE (OCT- / OCT+) and its
 fade in the wide shot; PRESS PLAY TO WAKE UP ROCK; FOR CONTROLS PRESS THE HOME BUTTON; the controls lesson (its foot:
 PRESS HOME TO RETURN and PLAY: SKIP THIS STEP; ROLL: PRESETS; HOP and BIG HOP: the keys; the jump: both); ENTER ARCAVE /
-PRESS PLAY; the cave's PLAY prompts and the Hat's page; the well's TURN A KNOB TO GO DOWN; the lamp's KNOB 1-4 and its
+PRESS PLAY; the cave's PLAY prompts and the Hat's page; the well's TURN A KNOB TO GO DOWN; DOUBLE JUMP's TURN A KNOB TO POWER UP (PRESETS: POWER UP); the lamp's KNOB 1-4 and its
 hint page; the dish's helper pairs; a machine's card (PLAY, REC, HOME, ALGO KNOB, KNOB 1) and REC's box; the room's floor
 boxes and HOME held (the Hat); the settings' foot; KEEP YOUR SONG; GLO held to the music room.
 
