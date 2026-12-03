@@ -61,6 +61,8 @@ static int32_t rkv(int32_t v) { return rset.rock == 1 ? v / 3 : v; }   /* one of
 /* playing together (ac_roomnet.h) */
 static int rn_auth(int inst);                    /* this FM-1 is the one that tends instrument inst, and records it (RI_MIX: the pool's dives) */
 static int rn_deaf(int inst);
+static void rm_set_going(void);
+static const char *ri_short(int i);                  /* (R2, ac_hall.h: the player started or stopped an instrument) */
 
 typedef struct {
     const char *name;
@@ -772,6 +774,55 @@ static void rm_knobs(const char *const n[4], const int32_t v[4], const int32_t m
         if (word && word[i]) gfit(x + 30, RSTRIP_Y + 31, 56, word[i], th->mute, 1);
     }
 }
+/* (R2, Ben 2026-12-03) the status strip, in the top bar of the room and of each instrument: one small disc a place, in
+   its instrument's colour, left to right as they stand in the room (ROOTS, THE GEODE, MUSHROOM RACK, CRYSTAL SEAM or what
+   is loaded there). Filled: playing, with a tick above it on each beat. An outline: stopped. Dim with a bar through:
+   muted. A white ring round it: solo. Dim without the bar: not heard because another is solo. Inside one, its cell is
+   lit behind it. No words: it is read at arm's length */
+enum { RST_PLAY, RST_STOP, RST_MUTE, RST_SOLO, RST_SILENT };
+static const char *const RST_NAME[5] = {"PLAYING", "STOPPED", "MUTED", "SOLO", "SILENT"};
+static int rm_st_of(int i)                       /* what the strip shows for place i (solo before mute: a solo is heard) */
+{
+    int k, any = 0;
+    for (k = 0; k < RI_N; k++) any |= rmx[k].solo;
+    if (rmx[i].solo) return RST_SOLO;
+    if (rmx[i].mute) return RST_MUTE;
+    if (any) return RST_SILENT;
+    return ri[i].run ? RST_PLAY : RST_STOP;
+}
+#define RST_X0 147                               /* the first disc's middle; 10 px apart, the last at 177 (the beat dots at 190) */
+static void rm_status(int cur)                   /* cur: the instrument open (-1: none, the room or the pool) */
+{
+    uint32_t tick = rm.tq8 >> 8;
+    int on_beat = tick % TICKS_BEAT < 20u, i;
+    for (i = 0; i < RI_N; i++) {
+        int32_t x = RST_X0 + i * 10, y = 6;
+        int st = rm_st_of(i);
+        col_t c = ri_col(i);
+        if (i == cur) grect(x - 5, 0, 11, 12, th->panel);
+        if (st == RST_MUTE || st == RST_SILENT) galpha(100);
+        if (ri[i].run) gdisc(x, y, 3, c); else gcirc(x, y, 3, c);
+        galpha(256);
+        if (st == RST_MUTE) gline(x - 4, y + 4, x + 4, y - 4, th->text);
+        if (st == RST_SOLO) gcirc(x, y, 5, th->text);
+        if (ri[i].run && on_beat && st != RST_MUTE && st != RST_SILENT) grect(x - 1, 0, 3, 2, c);
+    }
+#ifdef DINGHY_HOST
+    {
+        static char last[96];
+        char now[96];
+        int n = snprintf(now, sizeof now, "%s%s:", cur < 0 ? (rm.focus == RI_MIX ? "the pool" : "the room") : "in ", cur < 0 ? "" : ri_short(cur));
+        for (i = 0; i < RI_N; i++) n += snprintf(now + n, sizeof now - (size_t)n, " %s", RST_NAME[rm_st_of(i)]);
+        if (strcmp(now, last)) { strcpy(last, now); printf("%6u ms  strip %s\n", fm1_ms, now); }
+    }
+#endif
+}
+/* (R2) the room's own top bar, over the roof: the strip alone, in the middle where the head's beat dots are elsewhere */
+static void rm_room_bar(void)
+{
+    grect(RST_X0 - 8, 0, 4 * 10 + 6, 12, th->bg);
+    rm_status(-1);
+}
 static void rm_head(const char *name, const char *tag, col_t c)
 {
     uint32_t tick = rm.tq8 >> 8, beat = tick / TICKS_BEAT % 4u, k;
@@ -781,7 +832,9 @@ static void rm_head(const char *name, const char *tag, col_t c)
 #endif
     TCH_AT(218, 0, 22, 13, TCH_BTN, BTN_REC);   /* (touch: the header's corner, where REC's dot is, is REC) */
     gtext(4, 3, name, c, 1);
-    if (tag) gtext(8 + gtextw(name, 1), 3, tag, th->text, 1);
+    if (tag && 8 + gtextw(name, 1) + gtextw(tag, 1) < RST_X0 - 7) gtext(8 + gtextw(name, 1), 3, tag, th->text, 1);   /* (a tag that
+                                                    would run into the strip is left out: the strip says it) */
+    rm_status(rm.focus < RI_N ? rm.focus : -1);
     for (k = 0; k < 4u; k++) { if (k == beat) grect(190 + (int32_t)k * 7, 3, 5, 5, k ? th->text : c); else gbox(190 + (int32_t)k * 7, 3, 5, 5, th->mute); }
     if (rm.arm) {                                /* counted in: the beats still to go */
         char nb[2] = {(char)('0' + iclamp((int32_t)((rm.arm - tick + TICKS_BEAT - 1u) / TICKS_BEAT), 1, 9)), 0};
@@ -947,7 +1000,7 @@ static void ri_playing(int inst, const int32_t *kn, int32_t any, uint32_t low, u
     if ((in.bup >> BTN_FX & 1u) && !rm.held_used) { rmx[inst].mute = !rmx[inst].mute; rm_say("MUTE", rmx[inst].mute ? "ON" : "OFF"); }
     if ((in.bup >> BTN_SEQ & 1u) && !rm.held_used) { r->seq = !r->seq; rm_say(d->seqn, r->seq ? "ON" : "OFF"); snd_ui(r->seq ? 84 : 72); }
     if ((in.bup >> BTN_ARP & 1u) && !rm.held_used) { r->arp = !r->arp; r->arp_n = 0; rm_say("TENDS ITSELF", r->arp ? ARP_NAME[r->ar[0] & 3u] : "OFF"); snd_ui(r->arp ? 84 : 72); }
-    if (BDOWN(BTN_PLAY)) { r->run = !r->run; d->play(r->run); }
+    if (BDOWN(BTN_PLAY)) { r->run = !r->run; d->play(r->run); rm_set_going(); }
     for (s = 0; s < 16; s++) if (low >> s & 1u) {
         d->key(s, 200); rn_key_tx(inst, 0, s);
         if (d->up) { if (rm_kto && rm_kto_i != inst) rm_keys_up(0); rm_kto |= (uint16_t)(1u << s); rm_kto_i = (uint8_t)inst; }   /* (it hears it let go) */
@@ -1016,7 +1069,7 @@ static int ri_tick(int inst, int32_t dt)
             for (s = 0; s < RP_N; s++) if (r->hand >> s & 1u) { if (kn[0] || kn[1] || kn[2] || kn[3] || (top & 63u)) ri_strike(inst, s, 150); break; }
         }
         if (in.enc[ENC_ALGORITHM]) { ri_load_algo(inst, (r->algo + d->nalgo + (in.enc[ENC_ALGORITHM] > 0 ? 1 : -1)) % d->nalgo); rm_say("LAYOUT", d->algos[r->algo]); }
-        if (BDOWN(BTN_PLAY)) { r->run = !r->run; d->play(r->run); }   /* hear it turn, still open */
+        if (BDOWN(BTN_PLAY)) { r->run = !r->run; d->play(r->run); rm_set_going(); }   /* hear it turn, still open */
         return 0;
     }
     ri_playing(inst, kn, any, low, top);         /* playing */

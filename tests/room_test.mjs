@@ -70,6 +70,8 @@ const A = await fm("A", 5000);
 run(2500);
 if (st(A).np !== 1 || st(A).tuning || st(A).guest) fail("alone, A is not simply in its own room: " + JSON.stringify(st(A)));
 const REP = byte(A, 9001), N = byte(A, 9002), MIX = 4 * REP;
+// (R2, 2026-12-03: a new room comes in with ROOTS alone playing) A starts the other three in the quick mix, their STOP keys
+A.ex.web_buttons(1 << 7); run(200); for (const g of [1, 2, 3]) key(A, R_LOW[g * 4 + 2]); A.ex.web_buttons(0); run(300);
 open(A, 2, 0);                                              // A, alone: ROOTS, the wind up, back; the geode muted in the quick mix
 A.ex.web_enc(2, 3); run(300);
 tap(A, 8, 500);                                             // HOME: ALL FOUR. Alone, THE LAUNCHER is on: REC and ROOTS'

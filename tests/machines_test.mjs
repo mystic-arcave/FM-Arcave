@@ -269,6 +269,7 @@ ok("the music room's places read: ROOTS, THE GEODE, MUSHROOM RACK, CRYSTAL SEAM;
 
 // played: in the room it runs by itself (its vents let bubbles go, they pop, a sound), a knob is its own law, REC takes its hits
 toRoom(F); F.ex.web_room_open(1); run(300);
+tap(F, 12); run(200);                                       // (R2: a new room comes in with ROOTS alone playing: PLAY starts it)
 if (rk(F, 1).nkind !== 6 || rk(F, 1).k !== 4) fail("THE SPRING as new in its place: " + JSON.stringify(rk(F, 1)));
 let loud = 0;
 for (let t = 0; t < 6000; t += 50) { run(50); loud = Math.max(loud, rk(F, 1).pulse); }

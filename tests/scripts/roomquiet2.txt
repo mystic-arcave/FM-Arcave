@@ -1,0 +1,5 @@
+# a quieter room (R2): the room from a save comes in; THE GEODE opened (the strip inside it) (tests/roomquiet_test.sh)
+1500 shot
+2000 btn 3
+3000 shot
+3500 end
