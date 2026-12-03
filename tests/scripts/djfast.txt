@@ -1,4 +1,4 @@
-# DOUBLE JUMP's cutscene (DJ=2, tests/dj_test.sh): KNOB 2 spun fast from 0.5 s (the charge still takes its 2.8 s);
+# DOUBLE JUMP's cutscene (DJ=2, tests/dj_test.sh): KNOB 1 spun fast from 0.5 s (the charge still takes its 2.8 s);
 # a shot of the banner; the cutscene over by 10 s
 500 enc 2 3
 600 enc 2 3

@@ -416,6 +416,7 @@ EXPORT int32_t web_bank_cmd(uint32_t v)
     return r;
 }
 EXPORT void web_to_cave(void) { if (scene != SC_CAVE) { if (scene == SC_ROOM) room_leave(); to_cave(0); story = 4; } }   /* (tests: into the cave, the jukebox mended) */
+EXPORT void web_dj_due(void) { dj.flags = DJF_UNLOCKED; dj.have = 0; dj_cut_reset(); }   /* (tests: DOUBLE JUMP unlocked, its cutscene due) */
 EXPORT void web_to_ledge(uint32_t i) { if (i < MM_NSLOT) { to_cave(0); story = 4; scene = SC_MACH; ledge_go((int)i); } }
 /* the languages (ac_lang.h): the place's bytes; before web_boot, 0 leaves the built-in packs out (the tests: an FM-1
  * with only English and what is sent to it); the language shown | the one wanted << 8 | the languages here << 16; a

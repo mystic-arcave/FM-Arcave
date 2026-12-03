@@ -7,6 +7,10 @@
 #   the race back: no second jump (the best times stay fair); the music room's floor: it works
 #   three different machines started (SAVEOUT -> SAVEIN between runs): the third unlocks it, the cutscene follows in
 #     the cave, plays once, its bit kept; the same machine on another ledge counts once; a title left does not count
+#   the cutscene (v2, Ben 2026-12-03): its cue waits for a knob as long as it takes (21 s here); turning charges it to
+#     the burst (a steady turn: 3-4 s; a fast spin: no less than 2.8 s); stopped, the charge holds, then eases back a
+#     little but not to nothing; after it, he is the player's with his second jump; left before the burst (the save
+#     as it was then), it starts again
 #   a save from before it with bests on three machines (made from the 0.30 fixture): the cutscene on the next visit
 #   Ben's 0.30 save: read, its NIGHT BLOOM best counted toward it, nothing unlocked
 #   the second jump's note at the jump notes' level (tests/dj_level.py)
@@ -70,18 +74,60 @@ grep -q 'double jump: machine .* started' $L && say "a machine left at its title
 r djm_b env "SAVEIN=$S-a.bin" "SAVEOUT=$S-b.bin" AS=djm_b tests/run_arcave.sh djmach 4 4
 grep -q 'double jump: from the save 1, 0, flags 0' $L || say "the first machine was not kept in the save"
 grep -q 'double jump: machine 1 started (counted)' $L || say "JUICE WORKS's game was not counted"
-r djm_c env "SAVEIN=$S-b.bin" "SAVEOUT=$S-c.bin" AS=djm_c tests/run_arcave.sh djmachlong 4 5
+rm -f "$S-c0.bin"
+r djm_c0 env "SAVEIN=$S-b.bin" "SAVEOUT=$S-c0.bin" AS=djm_c0 tests/run_arcave.sh djmachlong 4 5
+grep -q 'double jump: machine 2 started (the third: unlocked)' $L || say "the third machine did not unlock it"
+grep -q 'double jump: the cutscene at' $L || say "no cutscene back in the cave"
+grep -q 'double jump: full\|the cutscene over' $L && say "the cutscene went on with no knob turned"
+r djm_c1 env "SAVEIN=$S-c0.bin" AS=djm_c1 tests/run_arcave.sh djmach 4 5
+grep -q 'double jump: from the save 1, 2, flags 1' $L || say "left before the burst: the save did not keep it unlocked and unseen"
+grep -q 'double jump: the cutscene at' $L || say "left before the burst: the cutscene did not start again"
+r djm_c env "SAVEIN=$S-b.bin" "SAVEOUT=$S-c.bin" AS=djm_c tests/run_arcave.sh djmachknob 4 5
 grep -q 'double jump: from the save 1, 2, flags 0' $L || say "the first two machines were not kept in the save"
 grep -q 'double jump: machine 2 started (the third: unlocked)' $L || say "the third machine did not unlock it"
 grep -q 'double jump: the cutscene at' $L || say "no cutscene back in the cave"
+grep -q 'double jump: full, the burst' $L || say "turning KNOB 2 did not charge it to the burst"
 grep -q 'double jump: the cutscene over' $L || say "the cutscene did not end"
 grep -A50 'the cutscene over' $L | grep -q 'settings 0 saved' || say "not saved after the cutscene"
-r djm_d env "SAVEIN=$S-c.bin" AS=djm_d tests/run_arcave.sh djmachlong 4 5
+r djm_d env "SAVEIN=$S-c.bin" AS=djm_d tests/run_arcave.sh djmachknob 4 5
 grep -q 'double jump: from the save 1, 2, flags 3' $L || say "unlocked and seen were not kept"
 grep -q 'the cutscene at' $L && say "the cutscene played a second time"
 r djm_skip env DJ=2 AT=300,380 AS=djm_skip tests/run_arcave.sh djskip 4 9
 grep -q 'double jump: the cutscene skipped' $L || say "PLAY after the first second did not skip the cutscene"
 grep -q 'double jump: the cutscene at x 300' $L || say "the cutscene (DJ=2) did not start"
+
+# the cutscene's cue waits for a knob, as long as it takes
+r djc_wait env DJ=2 AT=300,380 AS=djc_wait tests/run_arcave.sh djwait 4 9
+grep -q 'double jump: the cutscene at x 300' $L || say "the cutscene (DJ=2) did not start"
+grep -q 'double jump: full\|the cutscene over\|the cutscene skipped\|double jump at' $L && say "with no knob turned the cutscene went on"
+[ "$(grep 'double jump: charge' $L | grep -vc 'charge 0$')" = 0 ] || say "with no knob turned, a charge"
+[ "$(grep -c 'double jump: charge 0$' $L)" -ge 80 ] || say "the cue did not wait 20 s"
+# turned: the charge, its hold and easing back (djknob: clicks 1.5-3.2 s, none to 5.2 s, then again), the burst, the
+# rest; then he jumps, a second jump with it
+r djc_knob env DJ=2 AT=300,380 AS=djc_knob tests/run_arcave.sh djknob 4 9
+python3 - $L <<'EOF' || say "the charge did not hold and ease back as it should"
+import re, sys
+q = [(int(m.group(1)), int(m.group(2))) for m in re.finditer(r'^ *(\d+) ms  double jump: charge (-?\d+)$', open(sys.argv[1]).read(), re.M)]
+peak = max(v for t, v in q if t < 3800)
+held = [v for t, v in q if 3500 <= t <= 3800]
+eased = [v for t, v in q if 3800 < t <= 5250]
+print("dj_test: charge at the stop %d, held %s, eased to %d (2/3: %d)" % (peak, held, min(eased), peak * 2 // 3))
+assert peak > 300 and held and all(v == peak for v in held), "not held"
+assert min(eased) < peak - 60, "did not ease back"
+assert min(eased) >= peak * 2 // 3 - 1 and min(eased) > 0, "eased back too far"
+EOF
+grep -q 'double jump: full, the burst' $L || say "turning did not charge it to the burst"
+grep -q 'double jump: the cutscene over' $L || say "the cutscene did not end after the burst"
+[ "$(grep -A30 'the cutscene over' $L | grep -c 'double jump at')" = 1 ] || say "after the cutscene, no second jump in play"
+# how long the charge takes: a steady turn (a click every 140 ms) 3-4 s; spun fast, never under 2.8 s
+r djc_steady env DJ=2 AT=300,380 AS=djc_steady tests/run_arcave.sh djsteady 4 9
+b=$(grep 'double jump: full, the burst' $L | sed 's/^ *\([0-9]*\) ms.*/\1/'); [ -n "$b" ] || say "a steady turn did not reach the burst"
+echo "dj_test: a steady turn from 1000 ms: the burst at $b ms"
+[ "$b" -ge 4000 ] && [ "$b" -le 5000 ] || say "a steady turn reached the burst in $((b - 1000)) ms (not 3-4 s)"
+r djc_fast env DJ=2 AT=300,380 AS=djc_fast tests/run_arcave.sh djfast 4 9
+b=$(grep 'double jump: full, the burst' $L | sed 's/^ *\([0-9]*\) ms.*/\1/'); [ -n "$b" ] || say "spun fast, no burst"
+[ "$b" -ge 3300 ] || say "spun fast, the burst after only $((b - 500)) ms"
+grep -q 'double jump: the cutscene over' $L || say "spun fast, the cutscene did not end"
 
 # a save from before it, bests on three machines: Ben's 0.30 NIGHT BLOOM save, with CRYSTAL ROAD's and JUICE WORKS's
 # bests written in (save_t: 4 bytes of the host's place, then magic, 8 bytes, the take (96), best[3] at 112)

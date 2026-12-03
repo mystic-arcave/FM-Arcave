@@ -1,4 +1,4 @@
-# DOUBLE JUMP's cutscene (DJ=2, tests/dj_test.sh): the cue waits; KNOB 2 a click every 140 ms from 1.5 s, stopped
+# DOUBLE JUMP's cutscene (DJ=2, tests/dj_test.sh): the cue waits; KNOB 1 a click every 140 ms from 1.5 s, stopped
 # 3.2-5.2 s (the charge holds, then eases back a little), turned again until the burst; then a jump with a second
 300 shot
 600 shot
