@@ -23,7 +23,7 @@ env AS=m4twindemo tests/run_arcave.sh roaddemo 4 3 > $O/m4twindemo.log 2>&1 &
 wait
 env $L SAVEIN="$SAVE" AS=m4save tests/run_arcave.sh roadold 4 3 > $O/m4save.log 2>&1 &
 env SAVEIN="$SAVE" AS=m4twinsave tests/run_arcave.sh roadold 4 3 > $O/m4twinsave.log 2>&1 &
-env BUILT=2 AT=740,330 AS=m4empty tests/run_arcave.sh mmempty 4 9 > $O/m4empty.log 2>&1 &
+env BUILT=2 AT=750,314 AS=m4empty tests/run_arcave.sh mmempty 4 9 > $O/m4empty.log 2>&1 &
 wait
 bad=0
 no() { echo "ms_m4_test: $*"; bad=1; }

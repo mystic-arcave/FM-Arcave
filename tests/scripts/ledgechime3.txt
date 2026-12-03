@@ -1,0 +1,17 @@
+# the chimes: from the high left ledge (AT=40,181) a white key's hop onto the cap toward them, thrown up and through
+# (pass 3); tests/ledges_test.sh rings all five over the four passes
+200 enc 2 2
+300 enc 2 2
+350 keys 1
+450 keys 0
+1250 shot
+1350 enc 2 1
+1450 enc 2 1
+1550 enc 2 1
+1650 enc 2 1
+1750 enc 2 1
+1850 enc 2 1
+1950 enc 2 1
+1950 shot
+2050 enc 2 1
+3350 end

@@ -608,8 +608,8 @@ static void arcave_init(void)
     if (save_spared) { banner_show("", TR(T_SPARE), 0); save_soon(); }   /* (said, and written where the save belongs) */
     else if (pr_said >= 0) banner_show("", TR(pr_said), 0);
 #if defined AC_TEST_SCENE && !defined AC_TEST_X  /* (tests) where scene 9 puts Rock, unless AT=X,Y says */
-#define AC_TEST_X 466
-#define AC_TEST_Y 274
+#define AC_TEST_X CV_MACH[1][0]                 /* (on ledge 2, by its machine) */
+#define AC_TEST_Y (CV_L2_Y - 14)
 #endif
 #ifdef AC_TEST_SCENE                             /* (tests) straight to a scene: 1 the rings, 2 the dish, 3-5 a machine */
     if (AC_TEST_SCENE == 1) { scene = SC_LAMP; lamp_reset(); }
@@ -1301,7 +1301,7 @@ static void arcave_frame(void)
 #endif
                 if (story < 4u) { to_cave(1); break; }   /* (the jukebox not mended: the Arcave's entrance, as after the roll) */
                 to_cave(0);
-                cv.camx = Q8(CV_TUN_X1 + 30 - 240); cv.camy = iclamp(cv.y - Q8(176), Q8(CV_GROUND - 372), Q8(CV_GROUND - 214)); cv.door = 256;
+                cv.camx = Q8(CV_TUN_X1 + 30 - 240); cv.camy = iclamp(cv.y - Q8(176), Q8(CV_CAM_Y0), Q8(CV_CAM_Y1)); cv.door = 256;
             }
             break;
         }

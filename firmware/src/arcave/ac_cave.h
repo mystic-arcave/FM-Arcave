@@ -114,30 +114,56 @@ static void dlg_draw(void)
 #define CV_XL (-240)                             /* the left wall of the room up on the left */
 #define CV_DOOR_X (CV_XL + 22)                   /* the door outside, in that wall: the way out is through the gift shop */
 #define CV_SHOP_X (-104)                         /* the gift shop, a stall in that room: the upgrades (ac_shop.h) */
+/* The three machines' ledges up the right-hand side, climbed in order 1, 2, 3 with single jumps (and the caps), then the
+ * high right ledge with the tunnel's mouth. Ben, 2026-12-03: spread a bit further apart, higher and out (with every light
+ * on and everything moving, the dense spot round them tore on his FM-1): each is CV_STEP over the one before (was 56),
+ * ledge 2 is further left and ledge 3's machine at its left end, over ledge 1's at its right. The cave is 64 px taller for
+ * it: the high right ledge, the tunnel, the ring and the roof all went up by that much (docs/reports/cave-ledges-REPORT.md) */
+#define CV_STEP 72
+#define CV_L1_Y (CV_GROUND - CV_STEP)            /* ledge 1 (328) */
+#define CV_L2_Y (CV_L1_Y - CV_STEP)              /* ledge 2 (256) */
+#define CV_L3_Y (CV_L2_Y - CV_STEP)              /* ledge 3 (184) */
+#define CV_HR_Y (CV_L3_Y - CV_STEP)              /* the high right ledge, the tunnel's mouth (112) */
+#define CV_HL_Y 190                              /* the high left ledge: the gift shop's room */
+#define CV_L1_X0 640
+#define CV_L1_X1 830
+#define CV_L2_X0 340
+#define CV_L2_X1 540                             /* (a big hop at a good roll off ledge 1's left end reaches it) */
+#define CV_CAPB_X0 566                           /* the cap for ledge 3: under ledge 2's right end, rolled off onto; */
+#define CV_CAPB_Y (CV_L2_Y + 24)
+#define CV_L3_X0 (CV_CAPB_X0 + 26)               /* ledge 3 starts where it ends, so its throw lands there */
+#define CV_L3_X1 780
+#define CV_HR_X0 788
+#define CV_ROOF_Y (CV_HR_Y - 168)                /* the roof's line (its rock hangs 20 to 36 under it) */
+#define CV_CAM_Y0 (CV_ROOF_Y + 20)               /* how high and how low the camera goes */
+#define CV_CAM_Y1 (CV_GROUND - 214)
 typedef struct { int16_t x0, x1, y; uint8_t kind; } cv_plat_t;   /* kind 0: a ledge; 1: a springy cap */
 static const cv_plat_t CV_PLAT[] = {
     {0, CV_W, CV_GROUND, 0},
-    {640, 830, 344, 0},                          /* machine 1 */
-    {372, 560, 288, 0},                          /* machine 2 */
-    {612, 800, 232, 0},                          /* machine 3 */
+    {CV_L1_X0, CV_L1_X1, CV_L1_Y, 0},            /* machine 1 */
+    {CV_L2_X0, CV_L2_X1, CV_L2_Y, 0},            /* machine 2 */
+    {CV_L3_X0, CV_L3_X1, CV_L3_Y, 0},            /* machine 3 */
     {578, 606, 384, 1},                          /* a cap by the first ledge */
-    {586, 612, 312, 1},                          /* one between the first and second, for the third */
-    {CV_XL, 132, 190, 0},                        /* high on the left wall: only the booster reaches it; further in is
+    {CV_CAPB_X0, CV_L3_X0, CV_CAPB_Y, 1},        /* one between the first and second, for the third */
+    {CV_XL, 132, CV_HL_Y, 0},                    /* high on the left wall: only the booster reaches it; further in is
                                                     a room with the gift shop and, past it, the door back outside */
-    {788, 866, 176, 0},                          /* high on the right wall */
+    {CV_HR_X0, 866, CV_HR_Y, 0},                 /* high on the right wall */
     {98, 126, 178, 1},                           /* a cap up there, toward the chimes */
-    {866, 1112, 176, 2},                         /* (mended) the tunnel out of the right wall, off the end of the high
+    {866, 1112, CV_HR_Y, 2},                     /* (mended) the tunnel out of the right wall, off the end of the high
                                                     right ledge: level at its mouth, then down to the music room's door */
 };
 #define CV_TUN 9                                 /* (its place in the list) */
 #ifdef DINGHY_HOST
 static const char *const CV_FLOOR_NAME[] = {"the ground", "ledge 1", "ledge 2", "ledge 3", "the cap by ledge 1", "the cap for ledge 3",
                                              "the high left ledge", "the high right ledge", "the cap toward the chimes", "the tunnel"};   /* (the log's names, CV_PLAT's order) */
+static int32_t cv_air;                           /* (steps of 1/128 s Rock has been in the air) */
 #endif
 #define CV_TUN_X1 1112
 #define CV_TUN_H 46                              /* the tunnel's height */
 #define CV_TDOOR_X 1098                          /* the music room's door, in the tunnel's end */
-static int32_t cave_tun_q8(int32_t x) { return Q8(176) + iclamp(x - Q8(884), 0, Q8(186)) * 60 / 186; }   /* the tunnel's floor under x (Q8) */
+#define CV_TUN_DROP 60                           /* how far the tunnel goes down to the door, */
+#define CV_TUN_Y1 (CV_HR_Y + CV_TUN_DROP)        /* (its floor at the door) */
+static int32_t cave_tun_q8(int32_t x) { return Q8(CV_HR_Y) + iclamp(x - Q8(CV_W + 4), 0, Q8(186)) * CV_TUN_DROP / 186; }   /* the tunnel's floor under x (Q8) */
 #define CV_JUKE_X 522                            /* the jukebox, on the ground past the Hat */
 #define CV_DIP_W 26                              /* the dip it stands in: half its width, and its depth */
 #define CV_DIP_D 4                               /* (the same slight dip as each machine's on its ledge, and the well's) */
@@ -159,25 +185,26 @@ static int32_t cave_floor_q8(int32_t x)          /* the ground's height under x 
     /* a shallow dip in front of the jukebox, and (mended) the well: Rock settles in them */
     return Q8(CV_GROUND) - ((d * d) >> 8) / 80 + cave_dip_q8(x, CV_JUKE_X, CV_DIP_D) + (story >= 4 ? cave_dip_q8(x, CV_WELL_X, CV_DIP_D) : 0);
 }
+#define CV_BOOST_R 556                           /* the right booster's throw (px/s): onto the high right ledge (492 when it was at 176) */
 #define CV_NCHIME 5
 #define CHIME_X(i) (176 + (i) * 34)
 #define CHIME_Y(i) (116 + (i) * (i) * 2)          /* an arch: the far ones hang lower */
 #ifndef CV_RING_X                               /* the ring: out in the air beyond the high right ledge, too high for any hop
                                                    from below; only a big hop at full roll off the ledge's end reaches it */
 #define CV_RING_X 670
-#define CV_RING_Y 60
+#define CV_RING_Y (CV_HR_Y - 116)
 #endif
 #define CV_NPLAT (sizeof CV_PLAT / sizeof CV_PLAT[0])
 typedef struct { int16_t x, y; uint8_t s, c; } cv_shroom_t;
 static const cv_shroom_t CV_SHROOM[] = {
     {100, 400, 90, 3}, {118, 400, 50, 0}, {214, 400, 120, 1}, {300, 400, 60, 4}, {340, 400, 80, 2}, {430, 400, 150, 0},
-    {470, 400, 70, 3}, {558, 400, 90, 2}, {700, 400, 100, 4}, {776, 400, 140, 1}, {662, 344, 70, 2}, {812, 344, 90, 0}, {392, 288, 80, 4},
-    {536, 288, 60, 1}, {634, 232, 70, 3}, {782, 232, 100, 2}, {122, 190, 50, 1}, {854, 176, 50, 4},
-    {-30, 190, 70, 2}, {-56, 190, 40, 0},
+    {470, 400, 70, 3}, {558, 400, 90, 2}, {700, 400, 100, 4}, {776, 400, 140, 1}, {662, CV_L1_Y, 70, 2}, {816, CV_L1_Y, 90, 0},
+    {362, CV_L2_Y, 80, 4}, {520, CV_L2_Y, 60, 1}, {610, CV_L3_Y, 70, 3}, {762, CV_L3_Y, 100, 2}, {122, CV_HL_Y, 50, 1}, {854, CV_HR_Y, 50, 4},
+    {-30, CV_HL_Y, 70, 2}, {-56, CV_HL_Y, 40, 0},
 };
 #define CV_NSHROOM (sizeof CV_SHROOM / sizeof CV_SHROOM[0])
 #define CV_HAT_X 392
-static const int16_t CV_MACH[3][2] = {{740, 344}, {466, 288}, {706, 232}};
+static const int16_t CV_MACH[3][2] = {{750, CV_L1_Y}, {440, CV_L2_Y}, {656, CV_L3_Y}};   /* (ledge 1's short of the ramp's pull, at 770) */
 static int32_t cave_top_q8(uint32_t k, int32_t x)   /* the top of floor k under x (Q8): ledges 1..3 hold the machines
                                                        0..2, each in a slight dip as the jukebox is, to stop in front of */
 {
@@ -204,7 +231,7 @@ enum { CVW_NONE, CVW_HOP, CVW_LOWER, CVW_SNAP };
 #define CVW_STEP 12                              /* how far down a knob's click takes the bucket (of 256) */
 #define CVW_ZMAX 836                             /* how close the camera is with the bucket all the way down */
 #define CV_BOARD_X 824                           /* the scores board, on the small ledge high on the right wall */
-#define CV_BOARD_Y 176
+#define CV_BOARD_Y CV_HR_Y
 static struct {
     int32_t x, y, vx, vy, th, coy, drag, acc, camx, camy, t, fade, roll_px, sq[5], psst, power_t, boost_t, chime_t[CV_NCHIME], ring_t;
     int32_t dive, dive_x, dive_y;                /* dive: ms into the last of the way down (0: not diving); from where */
@@ -336,10 +363,14 @@ static int cave_tick(int32_t dt)
         int32_t e = ease8(imin(256, cv.enter * 256 / 500)), ox = cv.x;
         cv.enter += dt; cv.door = 256;
         cv.x = cv.dive_x + (Q8(CV_TDOOR_X) - cv.dive_x) * e / 256;
-        cv.y = cv.dive_y + (Q8(236 - 22) - cv.dive_y) * e / 256 - ((isin(imin(256, cv.enter * 256 / 500) * 128) * 14) >> 6);
+        cv.y = cv.dive_y + (Q8(CV_TUN_Y1 - 22) - cv.dive_y) * e / 256 - ((isin(imin(256, cv.enter * 256 / 500) * 128) * 14) >> 6);
         cv.th += (cv.x - ox) * 1372 / 256 + dt * 40;
         sy_rumble_want = 0;
-        if (cv.enter >= CV_ENTER_MS) { cv.enter = 0; cv.x = Q8(CV_TDOOR_X - 34); cv.y = cave_tun_q8(cv.x) - rock_rad(cv.th); cv.vx = cv.vy = 0; cv.drag = 0; cv.g = 1; return CVA_ROOM; }
+        if (cv.enter >= CV_ENTER_MS) {
+#ifdef DINGHY_HOST
+            printf("%6u ms  cave: through the door into the music room\n", fm1_ms);
+#endif
+            cv.enter = 0; cv.x = Q8(CV_TDOOR_X - 34); cv.y = cave_tun_q8(cv.x) - rock_rad(cv.th); cv.vx = cv.vy = 0; cv.drag = 0; cv.g = 1; return CVA_ROOM; }
         return CVA_NONE;
     }
     if (cv.dive) {                               /* down the well: a hop over the rim, the drop, the camera after it */
@@ -393,7 +424,7 @@ static int cave_tick(int32_t dt)
                 if (px < 110) a += GR * (110 - px) / 56; else if (px > CV_W - 110) a -= GR * (px - (CV_W - 110)) / 56;
                 /* the booster: over it on the way out and it throws you up the wall */
                 if ((px > 58 && px < 84 && cv.vx < -Q8(50)) || (px > CV_W - 84 && px < CV_W - 58 && cv.vx > Q8(50))) {
-                    cv.vy = px < 200 ? -Q8(474) : -Q8(492); cv.vx = px < 200 ? -Q8(30) : Q8(30); cv.g = 0; cv.coy = 0; cv.boost_t = 500; a = 0;
+                    cv.vy = px < 200 ? -Q8(474) : -Q8(CV_BOOST_R); cv.vx = px < 200 ? -Q8(30) : Q8(30); cv.g = 0; cv.coy = 0; cv.boost_t = 500; a = 0;
                     snd_whoosh(); sfx_ex(50, 0, 500, W_SAW, 2600, 3, 200, 0, 0, 65750);
 #ifdef DINGHY_HOST
                     printf("%6u ms  cave: the %s booster throws Rock up at x %d\n", fm1_ms, px < 200 ? "left" : "right", (int)px);
@@ -410,7 +441,7 @@ static int cave_tick(int32_t dt)
             for (m = 0; m < 6; m++) {            /* the jukebox, the three machines, the well, the gift shop */
                 if (m == 4 && story < 4) continue;   /* (no well before the jukebox is mended) */
                 mx = m == 0 ? CV_JUKE_X : m == 4 ? CV_WELL_X : m == 5 ? CV_SHOP_X : CV_MACH[m - 1][0];
-                my = m == 0 || m == 4 ? CV_GROUND : m == 5 ? 190 : CV_MACH[m - 1][1];
+                my = m == 0 || m == 4 ? CV_GROUND : m == 5 ? CV_HL_Y : CV_MACH[m - 1][1];
                 dx = (cv.x >> 8) - mx;
                 if (cv.g && iabs(dx) < CV_DIP_W && iabs((cv.y >> 8) - my) < 30)
                     cv.vx -= ((GR * dx / 30 * (CV_DIP_W - iabs(dx)) / CV_DIP_W) >> 7) + cv.vx / 60;
@@ -419,14 +450,17 @@ static int cave_tick(int32_t dt)
         if (cv.g) cv.coy = 13; else if (cv.coy > 0) cv.coy--;
         if (first && jump >= 0 && cv.coy > 0) {
             cv.vy = -Q8(JMIN) - (345 - JMIN) * jump; cv.g = 0; cv.coy = 0;   /* (its sound: the key's own note, above) */
+#ifdef DINGHY_HOST
+            printf("%6u ms  cave: Rock hops%s at x %d y %d, rolling %d px/s\n", fm1_ms, jump >= HOP_BIG ? " big" : "", (int)(cv.x >> 8), (int)(cv.y >> 8), (int)(cv.vx >> 8));
+#endif
             deco_jump(KEY_ZONE[imax(in.hikey, 0)], cv.x, cv.y);
         } else if (first && jump >= 0 && dj_can(cv.g, cv.coy))   /* DOUBLE JUMP: once in the air, unlocked */
             dj_go(&cv.vy, Q8(JMIN) + (345 - JMIN) * jump, cv.x, cv.y, 1);
         first = 0;
         cv.x += cv.vx >> 7; cv.y += cv.vy >> 7;
         {   /* the left wall: below the high ledge it stands at the ramp's end, above it the room goes on to its own */
-            int32_t wl = cv.y + rad > Q8(190 + CV_MDIP_D) + 256 ? Q8(14) : Q8(CV_XL + 12);   /* (the ledge, down to the foot of the gift shop's dip) */
-            if (cv.x < wl) { if (wl - cv.x > Q8(6)) cv.y = imin(cv.y, Q8(190) - rad); else cv.x = wl; cv.vx = imax(0, cv.vx); if (cv.x < Q8(CV_XL + 12)) cv.x = Q8(CV_XL + 12); }
+            int32_t wl = cv.y + rad > Q8(CV_HL_Y + CV_MDIP_D) + 256 ? Q8(14) : Q8(CV_XL + 12);   /* (the ledge, down to the foot of the gift shop's dip) */
+            if (cv.x < wl) { if (wl - cv.x > Q8(6)) cv.y = imin(cv.y, Q8(CV_HL_Y) - rad); else cv.x = wl; cv.vx = imax(0, cv.vx); if (cv.x < Q8(CV_XL + 12)) cv.x = Q8(CV_XL + 12); }
         }
         if (cv.x > Q8(CV_W - 14)) {              /* the right wall; mended, the tunnel's mouth is open in it */
             int32_t tf = cave_tun_q8(cv.x);
@@ -454,13 +488,16 @@ static int cave_tick(int32_t dt)
                 } else {
                     if (cv.vy > Q8(150)) { sfx_ex(38, 0, 200, W_SINE, 3600, 2, 200, 0, 0, 64600); sfx(96, 0, 60, W_NOISE, 500, 1, 160); }
 #ifdef DINGHY_HOST
-                    if (cv.vy > Q8(40)) printf("%6u ms  cave: Rock lands on %s at x %d\n", fm1_ms, CV_FLOOR_NAME[k], (int)(cv.x >> 8));   /* (tests: where a hop ends) */
+                    if (cv_air > 16) printf("%6u ms  cave: Rock lands on %s at x %d\n", fm1_ms, CV_FLOOR_NAME[k], (int)(cv.x >> 8));   /* (tests: where a time in the air ends) */
 #endif
                     cv.vy = 0; cv.g = 1;
                 }
                 break;
             }
         }
+#ifdef DINGHY_HOST
+        cv_air = cv.g ? 0 : cv_air + 1;
+#endif
         cv.th += ((cv.vx * 1372) >> 8) >> 7;
         if (cv.g) {
             cv.roll_px += iabs(cv.vx) >> 7;
@@ -479,13 +516,16 @@ static int cave_tick(int32_t dt)
     if (cv.boost_t > 0) cv.boost_t -= dt;
     hx = cv.x >> 8; hy = cv.y >> 8;
     /* high up, where only boosting and bouncing reach: the gift shop, a row of chimes, a ring */
-    if (iabs(hx - CV_SHOP_X) < 44 && iabs(hy - 182) < 24 && !cv.friend_awake) {   /* the shop's keeper wakes as Rock comes */
+    if (iabs(hx - CV_SHOP_X) < 44 && iabs(hy - (CV_HL_Y - 8)) < 24 && !cv.friend_awake) {   /* the shop's keeper wakes as Rock comes */
         cv.friend_awake = 1; sfx(67, 0, 300, W_TRI, 2800, 4, 200); sfx(72, 140, 300, W_TRI, 2800, 4, 200); sfx(76, 280, 600, W_TRI, 2800, 4, 200);
     }
     for (i = 0; i < CV_NCHIME; i++) {
         if (cv.chime_t[i] > 0) cv.chime_t[i] -= dt;
         else if (iabs(hx - CHIME_X(i)) < 13 && iabs(hy - CHIME_Y(i)) < 18) {
             cv.chime_t[i] = 450; cv.chimes |= (uint8_t)(1u << i);
+#ifdef DINGHY_HOST
+            printf("%6u ms  cave: chime %d rung\n", fm1_ms, (int)i);
+#endif
             sfx(84 + SC_PEN[i], 0, 1600, W_SINE, 3400, 2, 230); sfx(96 + SC_PEN[i], 0, 700, W_SINE, 1200, 2, 230);
             if (cv.chimes == (1u << CV_NCHIME) - 1u) cave_secret(1);
         }
@@ -497,7 +537,7 @@ static int cave_tick(int32_t dt)
     }
     /* the camera keeps Rock a third of the way up, and never shows past the walls */
     {
-        int32_t tx = iclamp(cv.x - Q8(120) + cv.vx / 3, cv.y < Q8(200) ? Q8(CV_XL - 8) : 0, cv.x > Q8(CV_W - 14) ? Q8(CV_TUN_X1 + 30 - 240) : Q8(CV_W - 240)), ty = iclamp(cv.y - Q8(176), Q8(CV_GROUND - 372), Q8(CV_GROUND - 214));
+        int32_t tx = iclamp(cv.x - Q8(120) + cv.vx / 3, cv.y < Q8(CV_HL_Y + 10) ? Q8(CV_XL - 8) : 0, cv.x > Q8(CV_W - 14) ? Q8(CV_TUN_X1 + 30 - 240) : Q8(CV_W - 240)), ty = iclamp(cv.y - Q8(176), Q8(CV_CAM_Y0), Q8(CV_CAM_Y1));
         cv.camx += (tx - cv.camx) * imin(160, dt) / 160;
         cv.camy += (ty - cv.camy) * imin(240, dt) / 240;
     }
@@ -535,8 +575,8 @@ static int cave_tick(int32_t dt)
     if (!cv.at_juke) cv.juke_ready = 1;
     if (cv.at_juke && (story < 4 || cv.juke_ready)) cv.near = 2;
     if (iabs(hx - CV_BOARD_X) < 22 && iabs(hy - (CV_BOARD_Y - 8)) < 22) cv.near = 6;
-    if (hx < CV_DOOR_X + 26 && hy > 190 - 40 && hy < 190) cv.near = 7;
-    if (iabs(hx - CV_SHOP_X) < 30 && hy > 190 - 40 && hy < 190) cv.near = 10;   /* the gift shop */
+    if (hx < CV_DOOR_X + 26 && hy > CV_HL_Y - 40 && hy < CV_HL_Y) cv.near = 7;
+    if (iabs(hx - CV_SHOP_X) < 30 && hy > CV_HL_Y - 40 && hy < CV_HL_Y) cv.near = 10;   /* the gift shop */
     if (story >= 4 && iabs(hx - CV_WELL_X) < 20 && hy > CV_GROUND - 40) cv.near = 8;   /* (no well before the jukebox is mended) */
     for (i = 0; i < 3; i++) if (iabs(hx - CV_MACH[i][0]) < 26 && iabs(hy - (CV_MACH[i][1] - 8)) < 22) cv.near = (uint8_t)(3 + i);
     /* the music room's door opens as Rock comes down the tunnel to it, and shuts behind him as he leaves */
@@ -934,7 +974,7 @@ static void cave_pxsweep(void)
         }
         break;
     }
-    for (y = CV_GROUND - 372 - 64; y <= CV_GROUND - 214; y += 4)
+    for (y = CV_CAM_Y0; y <= CV_CAM_Y1; y += 4)
         for (x = CV_XL - 8; x <= CV_TUN_X1 + 30 - 240; x += 8) {
             uint32_t dmax = 0, d3 = 0, d4 = 0, sent = 0, solid, blend, discs;
             cv.camx = Q8(x); cv.camy = Q8(y); cv.t = ot;
@@ -972,7 +1012,7 @@ static void cave_draw(void)
     /* the roof: a ragged line with teeth, lit only where a mushroom is near (or by the jukebox, once it plays) */
     for (i = -1; i < 14; i++) {
         int32_t wx = ((cx / 20) + i) * 20, h0 = 20 + (int32_t)(ihash((uint32_t)(wx / 20 + 900)) * 16u >> 16), h1 = 20 + (int32_t)(ihash((uint32_t)(wx / 20 + 901)) * 16u >> 16);
-        int32_t ry = CV_GROUND - 392;
+        int32_t ry = CV_ROOF_Y;
         galpha(on ? 140 : 40);
         gline(SX(wx), SY(ry + h0), SX(wx + 20), SY(ry + h1), th->rim);
         if (ihash((uint32_t)(wx / 20 + 77)) > 40000u) {
@@ -983,7 +1023,7 @@ static void cave_draw(void)
 #if AC_MX
     for (i = -2 - (ac_mx + 19) / 20; i < 15 + (ac_mx + 19) / 20; i = i == -2 ? 14 : i + 1) {   /* (the sides: the same roof on outward) */
         int32_t wx = ((cx / 20) + i) * 20, h0 = 20 + (int32_t)(ihash((uint32_t)(wx / 20 + 900)) * 16u >> 16), h1 = 20 + (int32_t)(ihash((uint32_t)(wx / 20 + 901)) * 16u >> 16);
-        int32_t ry = CV_GROUND - 392;
+        int32_t ry = CV_ROOF_Y;
         if (wx + 20 < CV_XL || wx > CV_W - 8) continue;   /* (past the walls: rock, no roof) */
         gclip_side(i < 0 ? -1 : AC_W);
         galpha(on ? 140 : 40);
@@ -1029,26 +1069,26 @@ static void cave_draw(void)
                     if (((x / 4 + k * 3) % (5 + k * 2)) < 3 + k) { galpha(150 - k * 40); gline(SX(x), SY(y0 + 3 + k * 4), SX(x + 4), SY(y1 + 3 + k * 4), th->bands[(k + 2) % 5]); }
             }
             galpha(256);
-            gline(SX(p->x1), SY(236 - CV_TUN_H - 4), SX(p->x1), SY(236), th->rim);
+            gline(SX(p->x1), SY(CV_TUN_Y1 - CV_TUN_H - 4), SX(p->x1), SY(CV_TUN_Y1), th->rim);
             for (k = 0; k < 4; k++) {            /* notes drift up the tunnel and out of its mouth: something is down there */
                 int32_t q = (int32_t)((tm / 5u + (uint32_t)k * 250u) % 1000u), nx = CV_TDOOR_X - 20 - q * 230 / 1000;
                 galpha(q < 800 ? 200 : (1000 - q) * 200 / 200);
                 gtext(SX(nx), SY((cave_tun_q8(nx << 8) >> 8) - 24 + (tsin(tm, 22, k * 16000) >> 12)), "\xE2\x99\xAA", th->caps[(k * 2 + 1) % 5], 1);
             }
             galpha(256);
-            cave_tdoor(SX(CV_TDOOR_X), SY(236 - 22), cv.door, tm);
+            cave_tdoor(SX(CV_TDOOR_X), SY(CV_TUN_Y1 - 22), cv.door, tm);
             if (SX(CV_TDOOR_X) < 300) {          /* its name over it */
                 int32_t sc = ts(1, 2);
                 galpha(150 + ipulse(tm, 1500) * 106 / 256);
-                gfit(iclamp(SX(CV_TDOOR_X - 16), 60, 180), SY(236 - 56) - 5 * sc, 232, TR(T_MR_NAME), th->caps[(tm / 500u) % 5u], sc);
+                gfit(iclamp(SX(CV_TDOOR_X - 16), 60, 180), SY(CV_TUN_Y1 - 56) - 5 * sc, 232, TR(T_MR_NAME), th->caps[(tm / 500u) % 5u], sc);
                 galpha(256);
             }
             continue;
         }
         if (p->kind) {                           /* a springy cap on a thin stalk */
-            int32_t q = cv.sq[i - 4] * 256 / 250, mx = (p->x0 + p->x1) / 2, ry = 9 * (256 - q * 4 / 10) / 256, base = i == 4 ? CV_GROUND : i == 5 ? 344 : 190;
+            int32_t q = cv.sq[i - 4] * 256 / 250, mx = (p->x0 + p->x1) / 2, ry = 9 * (256 - q * 4 / 10) / 256, base = i == 4 ? CV_GROUND : i == 5 ? CV_L1_Y : CV_HL_Y;
             col_t c = th->caps[i == 4 ? 2 : i == 5 ? 0 : 3];
-            if (i == 5) { grect(SX(mx - 1), SY(p->y), 2, 14, th->stem); gline(SX(mx), SY(p->y + 14), SX(640), SY(base), th->stem); }
+            if (i == 5) { grect(SX(mx - 1), SY(p->y), 2, 14, th->stem); gline(SX(mx), SY(p->y + 14), SX(CV_L1_X0), SY(base), th->stem); }   /* (to ledge 1's end) */
             else grect(SX(mx - 1), SY(p->y), 3, base - p->y, th->stem);
             galpha(60); gdisc(SX(mx), SY(p->y), 20, c); galpha(256);
             gellf(SX(mx), SY(p->y + 9 - ry + q * 3 / 256), (p->x1 - p->x0) / 2 * (256 + q * 3 / 10) / 256, ry, c, 1);
@@ -1104,7 +1144,7 @@ static void cave_draw(void)
     }
     {   /* the walls, up to the roof: ragged, lit like the floors. Left: from the ramp's end to the high ledge, then the
            room's own wall; right: from the ramp's end all the way */
-        static const int16_t WL[3][3] = {{4, 190, 0}, {CV_XL, CV_GROUND - 360, 190}, {CV_W - 4, CV_GROUND - 360, 0}};
+        static const int16_t WL[3][3] = {{4, CV_HL_Y, 0}, {CV_XL, CV_ROOF_Y + 32, CV_HL_Y}, {CV_W - 4, CV_ROOF_Y + 32, 0}};
         for (i = 0; i < 3; i++) {
             int32_t wx = WL[i][0], ya = WL[i][1], yb = WL[i][2] ? WL[i][2] : cave_floor_q8(wx << 8) >> 8, y, px = wx;
 #if AC_MX
@@ -1117,7 +1157,7 @@ static void cave_draw(void)
                 int32_t nx = wx + (int32_t)(ihash((uint32_t)(y / 8 + i * 77 + 31)) * 5u >> 16) - 2, y1 = imin(yb, y + 8);
                 if (y1 == yb) nx = wx;
                 galpha(imax(on ? 140 : 40, cave_light(wx, y)));
-                if (i == 2 && on && y >= 176 - CV_TUN_H - 6 && y < 176) { px = nx; continue; }   /* (the tunnel's mouth) */
+                if (i == 2 && on && y >= CV_HR_Y - CV_TUN_H - 6 && y < CV_HR_Y) { px = nx; continue; }   /* (the tunnel's mouth) */
                 gline(SX(px), SY(y), SX(nx), SY(y1), th->rim);
                 px = nx;
             }
@@ -1125,7 +1165,7 @@ static void cave_draw(void)
         gclip_xall();
     }
     {   /* the door outside: an arch of the five colours with the evening in it, seen in any light */
-        int32_t x = SX(CV_DOOR_X), y = SY(190);
+        int32_t x = SX(CV_DOOR_X), y = SY(CV_HL_Y);
 #if AC_MX
         gclip_side(x > -40 && x < 280 ? 120 : x);
         if (x > vx0() - 40 && x < vx1() + 40) {
@@ -1143,7 +1183,9 @@ static void cave_draw(void)
     }
     galpha(256);
     if (on) {                                    /* strings of lights from floor to floor */
-        static const int16_t ST[3][4] = {{330, 300, 640, 320}, {560, 262, 640, 300}, {560, 250, 612, 208}};
+        static const int16_t ST[3][4] = {{CV_L2_X0 - 42, CV_L2_Y + 12, CV_L1_X0, CV_L1_Y - 24},   /* (under ledge 2 to ledge 1's end, */
+                                         {CV_L2_X1, CV_L2_Y - 26, CV_L1_X0, CV_L1_Y - 44},          /* ledge 2's end to ledge 1's, */
+                                         {CV_L2_X1, CV_L2_Y - 38, CV_L3_X0, CV_L3_Y - 24}};         /* and to ledge 3's) */
         for (i = 0; i < 3; i++)
             for (k = 0; k <= 8; k++) {
                 int32_t x = ST[i][0] + (ST[i][2] - ST[i][0]) * k / 8, y = ST[i][1] + (ST[i][3] - ST[i][1]) * k / 8 + (k * (8 - k)) * 3 / 4;
@@ -1152,14 +1194,14 @@ static void cave_draw(void)
             }
     }
     /* high up: the gift shop, the chimes hanging from the roof, the ring */
-    cave_shop(SX(CV_SHOP_X), SY(190 + CV_MDIP_D), on, tm);
+    cave_shop(SX(CV_SHOP_X), SY(CV_HL_Y + CV_MDIP_D), on, tm);
     gclip_xall();
     for (i = 0; i < CV_NCHIME; i++) {
         int32_t x = SX(CHIME_X(i)), y = SY(CHIME_Y(i)), on_ = cv.chime_t[i] > 0, xy[8];
         col_t c = th->caps[i % 5];
         int32_t got = cv.chimes >> i & 1;
         galpha(got ? 200 : 60);
-        gline(x, SY(CV_GROUND - 372), x + (on_ ? (tsin(tm, 300, 0) >> 13) : 0), y - 8, th->stem);
+        gline(x, SY(CV_ROOF_Y + 20), x + (on_ ? (tsin(tm, 300, 0) >> 13) : 0), y - 8, th->stem);
         xy[0] = x; xy[1] = y - 8; xy[2] = x + 5; xy[3] = y; xy[4] = x; xy[5] = y + 9; xy[6] = x - 5; xy[7] = y;
         if (got) {                               /* rung: it stays lit, full of its colour, in a glow */
             galpha(70 + (tsin(tm, 25, i * 13000) >> 9)); gdisc(x, y, 13, c);
@@ -1273,9 +1315,9 @@ static void cave_draw(void)
             else if (ledge_empty(cv.near - 3)) s = TR(T_MM_EMPTY);   /* (an empty cabinet: where a machine comes from) */
             px = SX(CV_MACH[cv.near - 3][0]); py = ty - TLH(ts(1, 3)) - 4 - 6 + 6 * ts(1, 3);
         }
-        if (cv.near == 7) { px = iclamp(SX(CV_DOOR_X), 60, 180); py = SY(190) - 102 + ts(1, 3); }   /* the door outside: over the arch, clear of the gift shop beside it */
+        if (cv.near == 7) { px = iclamp(SX(CV_DOOR_X), 60, 180); py = SY(CV_HL_Y) - 102 + ts(1, 3); }   /* the door outside: over the arch, clear of the gift shop beside it */
         if (cv.near == 10) {                     /* the gift shop: its name over its awning, and what PLAY does over that */
-            int32_t ty = SY(190) - 86 - 5 * ts(1, 3);
+            int32_t ty = SY(CV_HL_Y) - 86 - 5 * ts(1, 3);
             gfit(iclamp(SX(CV_SHOP_X), 60, 180), ty, 232, TR(T_GIFT), on ? th->caps[(tm / 500u) % 5u] : th->mute, ts(1, 3));
             if (!on) s = TR(T_NOPOWER);
             px = iclamp(SX(CV_SHOP_X), 60, 180); py = ty - TLH(ts(1, 3)) - 4 - 6 + 6 * ts(1, 3);
@@ -1291,7 +1333,7 @@ static void cave_draw(void)
             if (!on) s = TR(T_NOPOWER);
             px = SX(CV_WELL_X); py = ty - TLH(ts(1, 3)) - 4 - 6 + 6 * ts(1, 3);
         }
-        if (cv.near == 9) { px = iclamp(SX(CV_TDOOR_X - 16), 60, 180); py = SY(236 - 56) - 5 * ts(1, 2) - TLH(ts(1, 3)) - 2 + 6 * ts(1, 3) - 6; }   /* the door: over its name */
+        if (cv.near == 9) { px = iclamp(SX(CV_TDOOR_X - 16), 60, 180); py = SY(CV_TUN_Y1 - 56) - 5 * ts(1, 2) - TLH(ts(1, 3)) - 2 + 6 * ts(1, 3) - 6; }   /* the door: over its name */
         if (cv.near == 2 && on) {                /* the mended jukebox: the same, over its name */
             px = SX(CV_JUKE_X); py = SY(CV_GROUND + CV_DIP_D) - 60 - 5 * ts(1, 3) - TLH(ts(1, 3)) - 4 - 6 + 6 * ts(1, 3);
         }
@@ -1315,7 +1357,7 @@ static void cave_draw(void)
     }
     if (cv.enter) {                              /* the camera goes in through the door after him, into its light */
         int32_t d = cv.enter, q = imin(256, d * 256 / CV_ENTER_MS), z = 256 + (q * q >> 8) * q / 256 * 2600 / 256;
-        gzoom(SX(CV_TDOOR_X), SY(236 - 22), z);
+        gzoom(SX(CV_TDOOR_X), SY(CV_TUN_Y1 - 22), z);
         if (d > 600) gveil(th->pad, (uint32_t)imin(32, (d - 600) * 32 / (CV_ENTER_MS - 660)));
     }
     if (cv.dive) {                               /* the camera goes on in, down the well into the dark */

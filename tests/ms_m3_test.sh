@@ -20,7 +20,7 @@ env AS=m3twinles tests/run_arcave.sh help 4 4 > $O/m3twinles.log 2>&1 &
 wait
 env MOD=2 MJU=1 BUILT=1 DONE=7 SAVEIN="$F" AS=m3save tests/run_arcave.sh juiceold 4 4 > $O/m3save.log 2>&1 &
 env DONE=7 SAVEIN="$F" AS=m3twinsave tests/run_arcave.sh juiceold 4 4 > $O/m3twinsave.log 2>&1 &
-env BUILT=1 AT=466,274 AS=m3empty tests/run_arcave.sh mmempty 4 9 > $O/m3empty.log 2>&1 &
+env BUILT=1 AT=440,242 AS=m3empty tests/run_arcave.sh mmempty 4 9 > $O/m3empty.log 2>&1 &
 wait
 bad=0
 no() { echo "ms_m3_test: $*"; bad=1; }
