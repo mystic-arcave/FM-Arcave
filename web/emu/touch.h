@@ -464,7 +464,8 @@ EXPORT uint32_t web_peek(uint32_t i)
     case 6: return tc_btn;
     case 10: return tc_keys;
     case 11: return (uint32_t)ge.theta & 0xFFFFu;
-    case 13: return (uint32_t)nb.ang[0] | (uint32_t)nb.rings << 24;
+    case 13: { const nb_t *b = (const nb_t *)(const void *)mm_state;   /* (NIGHT BLOOM runs in the machines' frame since M2: its state is theirs) */
+        return mm_cur() == &mm_machine_bloom ? (uint32_t)b->ang[0] | (uint32_t)b->rings << 24 : 0u; }
     case 14: return (uint32_t)tp.step | (uint32_t)tp.phase << 4 | (uint32_t)iclamp(tp.prog, 0, 4095) << 8 | (uint32_t)sh.on << 20 | tp.done << 24;
     case 15: return (uint32_t)lp.pos[0] | (uint32_t)lp.pos[1] << 8 | (uint32_t)lp.pos[2] << 16 | (uint32_t)lp.pos[3] << 24;
     case 16: return (uint32_t)ds.stage | (uint32_t)imin(ds.bpm, 4095) << 4 | (uint32_t)take_fx[0] << 16 | (uint32_t)take_fx[3] << 20 | (uint32_t)(lp.hint ? 1 : 0) << 24 | (uint32_t)scene << 28;
