@@ -2386,7 +2386,7 @@ msgstr "SELECT: KIEZEN   [PLAY]: PAKKEN"
 
 msgctxt "T_DJ_TITLE"
 msgid "DOUBLE JUMP!"
-msgstr "DUBBELE SPRONG!"
+msgstr "DUBBELSPRONG!"
 
 msgctxt "T_DJ_HOW1"
 msgid "JUMP AGAIN IN THE AIR"

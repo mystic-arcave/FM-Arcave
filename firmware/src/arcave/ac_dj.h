@@ -265,19 +265,30 @@ static void dj_cut_under(int32_t rx, int32_t ry, uint32_t tm)
         }
     galpha(256);
 }
+/* the narrowest width (to 220) at which s wraps into as few lines as at 220: its lines even (JUMP AGAIN / IN THE AIR, not
+   JUMP AGAIN IN THE / AIR) */
+static int32_t dj_even(const char *s, int32_t sc)
+{
+    int32_t w = 220, h = gblock_h(220, s, sc);
+    while (w > 100 && gblock_h(w - 8, s, sc) == h) w -= 8;
+    return w;
+}
 /* the banner, u ms after it starts: DOUBLE JUMP! dropping in with a bounce, the two lines under it a size larger than the
-   game's prompts (all of it a size down, the title first, while it would be taller than DJ_BANNER_H) */
+   game's prompts (all of it a size down, the title first, while it would be taller than DJ_BANNER_H: so Rock stays in
+   sight under it) */
 #define DJ_BANNER_H 192
 static void dj_banner(int32_t u, uint32_t tm)
 {
-    int32_t a = ts(1, 3), big = imin(a + 2, 5), s = a + 1, h1, h2, h, top, f, k;
+    int32_t a = ts(1, 3), big = imin(a + 2, 5), s = a + 1, h1, h2, w1, w2, h, top, f, k, y;
     col_t cc = th->caps[(tm / 150u) % 5u];
     for (;;) {
+        while (big > 1 && gtextw(TR(T_DJ_TITLE), big) > 220) big--;
         h1 = gblock_h(220, TR(T_DJ_HOW1), s); h2 = gblock_h(220, TR(T_DJ_HOW2), s);
         h = 8 + 5 * big + 6 + h1 + 4 + h2 + 4;
         if (h <= DJ_BANNER_H) break;
         if (big > s) big--; else if (s > 1) s--; else break;
     }
+    w1 = dj_even(TR(T_DJ_HOW1), s); w2 = dj_even(TR(T_DJ_HOW2), s);
     top = u < 300 ? -h + (18 + h) * u / 300 : 18 + ((isin(imin(u - 300, 400) * 82) * 6) >> 14) * (400 - imin(u - 300, 400)) / 400;
     f = imin(256, imin(u * 256 / 200, (DJB_END - DJB_BANNER - u) * 256 / 300));
     if (f <= 0) return;
@@ -285,12 +296,13 @@ static void dj_banner(int32_t u, uint32_t tm)
     galpha(f); gbox(6, top, 228, h, cc); gbox(7, top + 1, 226, h - 2, cc);
     gfit(121, top + 9, 220, TR(T_DJ_TITLE), th->bg, big);   /* (its shadow) */
     gfit(120, top + 8, 220, TR(T_DJ_TITLE), cc, big);
-    gblock(10, top + 8 + 5 * big + 6, 220, TR(T_DJ_HOW1), th->text, s, 1);
-    gblock(10, top + 8 + 5 * big + 6 + h1 + 4, 220, TR(T_DJ_HOW2), th->pad, s, 1);
+    y = top + 8 + 5 * big + 6;
+    gblock(120 - w1 / 2, y, w1, TR(T_DJ_HOW1), th->text, s, 1);
+    gblock(120 - w2 / 2, y + h1 + 4, w2, TR(T_DJ_HOW2), th->pad, s, 1);
     for (k = 0; k < 8; k++) {                    /* twinkles round its frame */
-        int32_t p = (int32_t)((tm + (uint32_t)k * 173u) % 900u), x = k & 1 ? 6 + (k * 61) % 228 : (k & 2 ? 234 : 6), y = k & 1 ? (k & 2 ? top + h : top) : top + (k * 37) % h;
+        int32_t p = (int32_t)((tm + (uint32_t)k * 173u) % 900u), x = k & 1 ? 6 + (k * 61) % 228 : (k & 2 ? 234 : 6), ty = k & 1 ? (k & 2 ? top + h : top) : top + (k * 37) % h;
         int32_t r = p < 450 ? p * 4 / 450 : (900 - p) * 4 / 450;
-        galpha(f * (p < 450 ? p : 900 - p) / 450); ghl(x - r, x + r + 1, y, th->text); grect(x, y - r, 1, 2 * r + 1, th->text);
+        galpha(f * (p < 450 ? p : 900 - p) / 450); ghl(x - r, x + r + 1, ty, th->text); grect(x, ty - r, 1, 2 * r + 1, th->text);
     }
     galpha(256);
 }
