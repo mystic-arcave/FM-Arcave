@@ -24,6 +24,7 @@
 #include "ac_art.h"
 #include "ac_deco.h"
 #include "ac_rollmus.h"
+#include "ac_dj.h"                               /* DOUBLE JUMP (docs/DOUBLE-JUMP.md): before Rock's three places */
 #include "ac_intro.h"
 #include "ac_slots.h"                            /* (before the cave: what stands on its ledges) */
 #include "ac_cave.h"
@@ -98,11 +99,43 @@ _Static_assert(sizeof svr <= FMR_BUF, "the save no longer fits the remote's buff
 #include "ac_adv.h"                             /* the ADVANCED recording at the jukebox (docs/ADVANCED.md) */
 static int pr_said = -1;                         /* what the profile has to say at the start (a text), once */
 
+/* DOUBLE JUMP (ac_dj.h) in spare bytes that every save before reads as 0: the first two machines' numbers + 1 in
+ * is_.rsv[0..2] and mo.rsv[0] (the second's high byte), its bits in mo.rsv[1] (svr.ins and svr.mo are copied from them) */
+static void dj_pack(void)
+{
+    is_.rsv[0] = (uint8_t)dj.seen[0]; is_.rsv[1] = (uint8_t)(dj.seen[0] >> 8); is_.rsv[2] = (uint8_t)dj.seen[1];
+    mo.rsv[0] = (uint8_t)(dj.seen[1] >> 8); mo.rsv[1] = dj.flags;
+}
+static void dj_unpack(void)                      /* (after the save's bests, ledges and modes are read) */
+{
+    const uint8_t *a = svr.ins.ver == 1u ? svr.ins.rsv : (const uint8_t *)"\0\0\0", *b = svr.mo.ver == 1u ? svr.mo.rsv : (const uint8_t *)"\0\0";
+    uint16_t had[3 + MM_NSLOT];
+    uint32_t n = 0, i, k, w;
+    dj.seen[0] = (uint16_t)(a[0] | a[1] << 8); dj.seen[1] = (uint16_t)(a[2] | b[0] << 8); dj.flags = b[1] & 3u;
+    /* a player from before it (the lead's choice 2): the machines with a best or a mode kept count as played; three of
+       them unlock it, and its cutscene comes on the next visit to the cave */
+    for (w = 0; w < 3u; w++) {
+        int any = best[w] != 0u || (w ? mo.mode[w - 1] || mo.hi[w - 1][0] || mo.hi[w - 1][1] : gh_mode != 0u);
+        for (k = 0; !w && k < JUKE_N * 3u; k++) any |= gh_best[k / 3u][k % 3u] != 0u;
+        if (any) had[n++] = (uint16_t)w;
+    }
+    for (i = 0; i < MM_NSLOT; i++) {             /* (another number: what is kept with its slot) */
+        if (ms.rec[i].id < 3u || !(ms.rec[i].best || mo.mmode[i] || mo.mhi[i][0] || mo.mhi[i][1])) continue;
+        for (k = 0; k < n && had[k] != ms.rec[i].id; k++) { }
+        if (k == n) had[n++] = ms.rec[i].id;
+    }
+    for (k = 0; k < n; k++) dj_played(had[k]);
+    dj.have = (uint8_t)((dj.flags & DJF_SHOWN) != 0u);
+#ifdef DINGHY_HOST
+    printf("%6u ms  double jump: from the save %u, %u, flags %u (%u machines with a best)\n", fm1_ms, (unsigned)dj.seen[0], (unsigned)dj.seen[1], (unsigned)dj.flags, (unsigned)n);
+#endif
+}
 static void save_fill(void)                      /* the save made in svr from the game as it is now; nothing written */
 {
     uint32_t i;
     save1_t *v = &sv.v1;
     room_pack();
+    dj_pack();
     v->magic = SAVE_MAGIC; v->lang = lang_want; v->look = look_i; v->story = story; v->link = link_id; v->track = juke_track;
     v->take_n = take_n; v->take_bpm = take_bpm; v->tsize1 = (uint8_t)(tsize + 1u);
     for (i = 0; i < TAKE_MAX; i++) { v->take[i][0] = take_ev[i][0]; v->take[i][1] = take_ev[i][1]; }
@@ -471,6 +504,10 @@ static void arcave_init(void)
     ms = svr.mach;                               /* the ledges' slots (none in the save: the three machines, as ever) */
     mo = svr.mo; mo_sane(gh_flags & 1u);         /* the machines' modes (none in the save, or ROCK and CRYSTAL not open: PEBBLE) */
     is_ = svr.ins;                               /* the room's places' (none: the four instruments, as ever) */
+    dj_unpack();                                 /* DOUBLE JUMP: unlocked, seen, the machines played toward it */
+#ifdef AC_TEST_DJ                                /* (tests, DJ=1: DOUBLE JUMP unlocked and seen; 2: unlocked, its cutscene due) */
+    dj.flags = AC_TEST_DJ == 1 ? 3u : 1u; dj.have = AC_TEST_DJ == 1;
+#endif
 #ifdef AC_TEST_LANG
     set_lang(AC_TEST_LANG);                      /* (tests: start in that language, TLANG=n tests/run_arcave.sh) */
 #endif
@@ -1054,6 +1091,7 @@ static void arcave_frame(void)
     play_ms += (uint32_t)dt;
     if (play_ms >= 1000u) { play_ms -= 1000u; play_s++; }
     if (scene == SC_CAVE && play_s - play_saved_s >= 900u && !save_dirty) save_soon();
+    if (dj_save_due) { dj_save_due = 0; save_soon(); }   /* (DOUBLE JUMP unlocked, or its cutscene seen) */
     /* a machine on the clock (the run, the bloom) holds still while a sheet or the settings are up: its start moves on */
     {
     int held = mn.on || sh.on || pu.on || (scene == SC_MACH && mc.state == MS_PLAY && (mc.ask || (mc.which == MACH_MM && mb.help)));   /* (and REC's box over a game, a loaded machine's HOME) */

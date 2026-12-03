@@ -52,6 +52,8 @@ touches() {
         tests/roomquiet_test.sh|tests/scripts/roomquiet*.txt) echo roomquiet_test ;;
         tests/fx_f1_test.sh|tests/scripts/f1*.txt) echo fx_f1_test ;;
         tests/mm2_test.sh) echo mm2_test ;;
+        firmware/src/arcave/ac_dj.h) echo course cave room touch_test touch_page_test ;;
+        tests/dj_test.sh|tests/dj_level.py|tests/scripts/dj*.txt) echo dj_test ;;
         tests/mm3_test.sh|tests/fixtures/save-0.30-bloom.bin|tests/scripts/mm3*.txt|tests/scripts/ilock*.txt|tests/scripts/mmempty.txt) echo mm3_test ;;
         tests/ms_m2_test.sh) echo ms_m2_test ;;
         tests/ms_m3_test.sh|tests/juice_*.ref|tests/fixtures/save-0.30-juice.bin|tests/scripts/juiceold.txt|tests/scripts/juicesave.txt) echo ms_m3_test ;;
@@ -136,6 +138,7 @@ tests() {
     run course "Dutch: the title, the wake text, the controls sheet, the settings, ABOUT" play dutch
     run cave "Dutch: into the cave, the Hat, the rings, the dish, the jukebox" play dutchstory 1
     run cave "into the cave, the Hat, the jukebox, the settings" play story 1
+    run cave "DOUBLE JUMP (tests/dj_test.sh): nothing until unlocked; one second jump a time in the air in the cave, on the course and in the music room, back on landing, none in the race back; a knob in its boost moves the landing, after it not; three different machines started unlock it (one machine on two ledges once, a title left not at all), the cutscene once, skipped by PLAY; a save with bests on three: the cutscene; Ben's 0.30 save counted; its note at the jump notes' level" sh tests/dj_test.sh
     run cave "no buzz in the cave before the jukebox is mended (O30): the cave's hum goes into the echo on every sample, so no tones at 5.5, 11 or 16.5 kHz, and the hum at its level (tests/cavebuzz_level.py)" sh -c 'AS=cavebuzz tests/run_arcave.sh cavebuzz 3 9 > build/host/cavebuzz.log 2>&1 && python3 tests/cavebuzz_level.py build/host/cavebuzz > build/host/cavebuzz_level.log 2>&1'
     run cave "the jukebox past the Hat: its name at the screen's edge, Rock settling in its dip, PLAY: the rings" sh -c 'tests/run_arcave.sh juke 2 > build/host/juke.log 2>&1 && grep -q "^sound" build/host/juke.log'
     run machines "JUICE WORKS: HOME, the lesson played through (a glass, pouring to the ticket's line, serving, moving a glass)" play help 4 4

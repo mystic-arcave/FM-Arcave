@@ -1,0 +1,10 @@
+# DOUBLE JUMP (tests/dj_test.sh), the music room's floor (no PLAY: it opens the station Rock stands at): a jump and a second press 300 ms on, in the air; no knob
+1500 keys 0x1
+1550 keys 0
+1800 keys 0x1
+1850 keys 0
+1900 shot
+2050 shot
+2400 shot
+3000 shot
+4000 end

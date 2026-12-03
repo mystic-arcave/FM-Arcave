@@ -2383,6 +2383,18 @@ msgctxt "T_RH_KEYS"
 msgid "SELECT: MOVE   [PLAY]: PICK"
 msgstr "SELECT: MOVER   [PLAY]: ELEGIR"
 
+msgctxt "T_DJ_TITLE"
+msgid "DOUBLE JUMP!"
+msgstr "¡DOBLE SALTO!"
+
+msgctxt "T_DJ_HOW1"
+msgid "JUMP AGAIN IN THE AIR"
+msgstr "SALTA OTRA VEZ EN EL AIRE"
+
+msgctxt "T_DJ_HOW2"
+msgid "TURN A KNOB TO STEER"
+msgstr "GIRA UN MANDO PARA DIRIGIR"
+
 msgctxt "item: PLAIN ROCK"
 msgid "PLAIN ROCK"
 msgstr "PIEDRA SENCILLA"

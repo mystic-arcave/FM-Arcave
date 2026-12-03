@@ -1537,7 +1537,7 @@ static int room_tick(int32_t dt)
     rh.drag -= rh.drag * imin(dt, 100) / 250;
     if (in.kdown && rset.rock < 2) snd_keys(in.kdown, 0);
     if (in.hikey >= 0) deco_key_fx(KEY_ZONE[in.hikey], rh.x, rh.y);
-    pfx_tick(dt); deco_jump_tick(dt, rh.g, rh.x, rh.y);
+    pfx_tick(dt); deco_jump_tick(dt, rh.g, rh.x, rh.y); dj_tick(dt, rh.g, rh.x, rh.y);
     if (rh.g) deco_trail(rh.x, rh.y + rock_rad(rh.th), rh.vx, dt);
     for (i = 0; i < 2; i++) if (rh.sq[i] > 0) rh.sq[i] = imax(0, rh.sq[i] - dt);
     for (i = 0; i < 7; i++) if (rh.chime_t[i] > 0) rh.chime_t[i] -= dt;
@@ -1591,11 +1591,12 @@ static int room_tick(int32_t dt)
                 }
             } else for (k = 0; k < 2; k++) if (px >= RH_PLAT[k].x0 && px <= RH_PLAT[k].x1) a += GR * (RH_PLAT[k].y1 - RH_PLAT[k].y0) * 3 / (RH_PLAT[k].x1 - RH_PLAT[k].x0);   /* a slide */
             rh.vx += a >> 7;
-        } else rh.vx += (knob * 160) >> 7;
+        } else { rh.vx += (knob * 160) >> 7; dj_step(&rh.vx, &rh.vy, knob); }   /* (more in a second jump's boost: DOUBLE JUMP) */
         rh.vx = iclamp(rh.vx, -Q8(210), Q8(210));
         rh.vy += GR >> 7;
         if (rh.g) rh.coy = 13; else if (rh.coy > 0) rh.coy--;
         if (in.hop >= 0 && rh.coy > 0) { rh.vy = -Q8(JMIN) - (345 - JMIN) * in.hop; rh.g = 0; rh.coy = 0; in.hop = -1; deco_jump(KEY_ZONE[imax(in.hikey, 0)], rh.x, rh.y); }
+        else if (in.hop >= 0 && dj_can(rh.g, rh.coy)) { dj_go(&rh.vy, Q8(JMIN) + (345 - JMIN) * in.hop, rh.x, rh.y, rset.rock < 2); in.hop = -1; }   /* DOUBLE JUMP (ac_dj.h) */
         rh.x += rh.vx >> 7; rh.y += rh.vy >> 7;
         if (rh.x < Q8(RH_DOOR_X - 6)) { rh.x = Q8(RH_DOOR_X - 6); rh.vx = imax(0, rh.vx); }
         if (rh.x > Q8(RH_W - 22)) { rh.x = Q8(RH_W - 22); rh.vx = imin(0, rh.vx); }

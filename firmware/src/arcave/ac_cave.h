@@ -239,6 +239,7 @@ __attribute__((noinline)) static void cave_enter(int fresh)
 {
     if (!cv.inited || fresh) { cv.x = Q8(134); cv.y = cave_floor_q8(Q8(134)) - Q8(9); cv.vx = 0; cv.vy = 0; cv.th = 0; cv.inited = 1; cv.camx = 0; cv.camy = Q8(CV_GROUND - 250); cv.psst = 0; }
     cv.fade = 256; cv.drag = 0; cv.t = 0; cv.dive = 0; cv.wl = 0; cv.low = 0; cv.zw = 256; cv.enter = 0;
+    dj.used = 0; dj.boost = 0; dj.t = 0;          /* (DOUBLE JUMP: a cutscene cut short by leaving starts again on the next visit) */
     if (story >= 2) cv.met = 1;                  /* the Hat has said its piece: no calling from off the screen */
     sy_drone_want = story >= 4 ? 0 : 150;
     sy_music_want = 256;
@@ -363,6 +364,15 @@ static int cave_tick(int32_t dt)
     knob = iclamp(cv.drag, -256, 256);
     cv.drag -= cv.drag * imin(dt, 100) / 250;
     jump = in.hop;
+    /* DOUBLE JUMP's cutscene (ac_dj.h): the first time Rock stands in the cave once it is unlocked; while it plays it
+       has the knob and the keys, and PLAY does nothing here */
+    if (!dj.t && dj_due() && cv.g && story >= 4 && cv.x <= Q8(CV_W - 14) && !dlg.on) {
+        dj.t = 1; cv.drag = 0;
+#ifdef DINGHY_HOST
+        printf("%6u ms  double jump: the cutscene at x %d\n", fm1_ms, (int)(cv.x >> 8));
+#endif
+    }
+    if (dj.t && dj_cut_tick(dt, cv.x, cv.y, &knob, &jump)) dj_save_due = 1;
     cv.acc += dt * 128;
     while (cv.acc >= 1000) {
         int32_t py = cv.y, rad = rock_rad(cv.th), bot, a;
@@ -382,7 +392,7 @@ static int cave_tick(int32_t dt)
                 }
             }
             cv.vx += a >> 7;
-        } else cv.vx += (knob * 160) >> 7;       /* a little steering in the air */
+        } else { cv.vx += (knob * 160) >> 7; dj_step(&cv.vx, &cv.vy, knob); }   /* a little steering in the air (more in a second jump's boost) */
         cv.vx = iclamp(cv.vx, -Q8(190), Q8(190));
         cv.vy += GR >> 7;
         {   /* the dips in front of the jukebox, the machines and (mended) the well, all alike: they slow Rock and draw
@@ -401,7 +411,8 @@ static int cave_tick(int32_t dt)
         if (first && jump >= 0 && cv.coy > 0) {
             cv.vy = -Q8(JMIN) - (345 - JMIN) * jump; cv.g = 0; cv.coy = 0;   /* (its sound: the key's own note, above) */
             deco_jump(KEY_ZONE[imax(in.hikey, 0)], cv.x, cv.y);
-        }
+        } else if (first && jump >= 0 && dj_can(cv.g, cv.coy))   /* DOUBLE JUMP: once in the air, unlocked */
+            dj_go(&cv.vy, Q8(JMIN) + (345 - JMIN) * jump, cv.x, cv.y, 1);
         first = 0;
         cv.x += cv.vx >> 7; cv.y += cv.vy >> 7;
         {   /* the left wall: below the high ledge it stands at the ramp's end, above it the room goes on to its own */
@@ -447,6 +458,7 @@ static int cave_tick(int32_t dt)
     sy_rumble_want = cv.g ? imin(60, iabs(cv.vx) >> 9) : 0;
     sy_rumble_pitch = 70 + (iabs(cv.vx) >> 9);
     deco_jump_tick(dt, cv.g, cv.x, cv.y);
+    dj_tick(dt, cv.g, cv.x, cv.y);
     if (cv.g) deco_trail(cv.x, cv.y + rock_rad(cv.th), cv.vx, dt);
     for (i = 0; i < 5; i++) if (cv.sq[i] > 0) cv.sq[i] = imax(0, cv.sq[i] - dt);
     if (cv.boost_t > 0) cv.boost_t -= dt;
@@ -474,6 +486,7 @@ static int cave_tick(int32_t dt)
         cv.camx += (tx - cv.camx) * imin(160, dt) / 160;
         cv.camy += (ty - cv.camy) * imin(240, dt) / 240;
     }
+    if (dj.t) { cv.near = 0; return CVA_NONE; }  /* (the cutscene: nothing else here until it is over) */
     /* someone calls from off the screen until you come */
     if (!cv.met) {
         cv.psst += dt;
@@ -1127,8 +1140,9 @@ static void cave_draw(void)
         gclip_y1 = AC_H;
     } else
     {   /* (what his keys threw off and what he leaves behind, then him, in the jump he wears) */
+        if (dj.t) dj_cut_under(SX(cv.x >> 8), SY(cv.y >> 8), tm);   /* (DOUBLE JUMP's cutscene: the cave dims, a glow round him) */
         pfx_draw(cv.camx & ~255, cv.camy & ~255, 256);
-        prock_live(SX(cv.x >> 8), SY(cv.y >> 8), 256, cv.th, (tm % 3700u) < 160u ? iabs((int32_t)(tm % 3700u) - 80) * 256 / 80 : 256);
+        prock_live(SX(cv.x >> 8) + (dj.t ? dj_cut_dx(tm) : 0), SY(cv.y >> 8), 256, cv.th, (tm % 3700u) < 160u ? iabs((int32_t)(tm % 3700u) - 80) * 256 / 80 : 256);
         TCH_AT(vx0(), 0, vx1() - vx0(), AC_H, TCH_ROLL, TCHXY(SX(cv.x >> 8), SY(cv.y >> 8)));   /* (touch: the ground pushed, the air tapped; the whole picture, sides and all) */
     }
     /* words */
@@ -1181,6 +1195,7 @@ static void cave_draw(void)
         /* (touch: what PLAY does here, where it is written, and a little under it, towards the thing it is over) */
         TCH_AT(px - imin(232, gtextw(s, ts(1, 3))) / 2 - 8, py + 2 - 6 * ts(1, 3), imin(232, gtextw(s, ts(1, 3))) + 16, 5 * ts(1, 3) + 26, TCH_BTN, BTN_PLAY);
     }
+    if (dj.t) dj_cut_over(SX(cv.x >> 8), SY(cv.y >> 8), tm);   /* (the light spiralling in, the flash, the banner) */
     if (cv.power_t > 0) { galpha(cv.power_t * 256 / 1600); grect(0, 0, 240, 240, th->pad); galpha(256); }
 #if AC_MX
     if (cv.power_t > 0) { galpha(cv.power_t * 256 / 1600); grect(vx0(), 0, -vx0(), AC_H, th->pad); grect(AC_W, 0, vx1() - AC_W, AC_H, th->pad); galpha(256); }   /* (the flash: the sides too) */

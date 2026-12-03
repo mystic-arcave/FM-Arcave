@@ -1,0 +1,16 @@
+# DOUBLE JUMP (tests/dj_test.sh): three presses in one time in the air (one second jump only), then a jump after landing
+# and its own second jump (it came back on landing)
+600 btn 12
+1500 keys 0x4
+1550 keys 0
+1800 keys 0x4
+1850 keys 0
+2100 keys 0x4
+2150 keys 0
+2300 keys 0x4
+2350 keys 0
+4500 keys 0x1
+4550 keys 0
+4800 keys 0x1
+4850 keys 0
+6500 end
