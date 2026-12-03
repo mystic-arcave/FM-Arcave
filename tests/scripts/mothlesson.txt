@@ -1,0 +1,61 @@
+# MOTH LANTERN's lesson (INS=2 INSID=25 ROOMLESSON=1 tests/run_arcave.sh mothlesson 4 11): SEL opens the lantern in THE
+# GEODE's place and, the first time, its lesson of nine steps, each shown on the cave itself (a shot or more a step):
+# a GLOW-CAP lit and sung, four kinds one after another, the small moths and then the big ones sent to sleep, THE BAT,
+# EDIT making lantern 7 a PAPER LAMP with a bigger light, a higher note and a FIFTH, a TRIAD, a SEVENTH, the TRIAD
+# filling as moths come, GLOW and EDGE, PULSE and WIND, SELECT, STAY LIT, THE MOON, day and night; SELECT on past the
+# last step ends it. Then the player sends moth 2 to sleep (top key 2), HOME held lists the lantern's topics, THE TOP ROW
+# is watched (its lesson wakes and sends moths to sleep of its own) and HOME twice: back in the room moth 2 is still
+# asleep and nothing is left lit, as the player left it ("RH MOTH ... lesson over: awake 061").
+300 shot
+2000 btn 3
+3400 shot
+6500 shot
+10400 shot
+11000 enc 0 1
+12700 shot
+15800 shot
+19700 shot
+20300 enc 0 1
+22000 shot
+25100 shot
+29000 shot
+29600 enc 0 1
+31300 shot
+33900 shot
+37300 shot
+37900 enc 0 1
+39600 shot
+43200 shot
+47600 shot
+48200 enc 0 1
+49900 shot
+53500 shot
+57900 shot
+58500 enc 0 1
+60200 shot
+63300 shot
+67200 shot
+67800 enc 0 1
+69500 shot
+72600 shot
+76500 shot
+77100 enc 0 1
+78800 shot
+82650 shot
+87300 shot
+87900 enc 0 1
+88800 keys 0x8
+88950 keys 0
+89300 shot
+89800 btndown 8
+90800 btnup 8
+91300 shot
+91800 enc 0 1
+91900 enc 0 1
+92300 btn 12
+94800 shot
+99800 shot
+100800 btn 8
+101400 btn 8
+102300 shot
+103800 end

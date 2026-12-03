@@ -1,0 +1,32 @@
+# MOTH LANTERN's slow swell in step with its light (INS=2 INSID=25 tests/run_arcave.sh mothswell 4 11;
+# tests/moths_swell.py): into its place, PULSE all the way up (KNOB 3), SLEEP long (SELECT), lantern 7 made a FIREFLY JAR
+# in EDIT (KNOB 1 four clicks: its swell at 0.4 Hz), every moth asleep but big moth 1 (top keys 2, 6, 7). Lantern 7 lit:
+# moth 1 sings and the lantern's swell is counted from it. Small moth 6 woken (top key 6): it joins well into a turn.
+# Moth 1 sent to sleep (top key 1): moth 6 sings alone, and its level must sink where the light does, at a quarter of
+# each turn counted from moth 1's start (moths.c mh_turn), not where its own voice of the synth would have swayed.
+600 btndown 7
+900 keys 0x200
+1000 keys 0
+1300 btn 3
+1700 btnup 7
+2600 enc 4 5
+2800 enc 0 5
+3000 keys 0x8
+3100 keys 0
+3300 keys 0x2000
+3400 keys 0
+3600 keys 0x8000
+3700 keys 0
+4000 btn 6
+4400 keys 0x800
+4550 keys 0
+4900 enc 2 4
+5600 btn 6
+6000 keys 0x800
+7300 keys 0x2800
+7400 keys 0x800
+9000 keys 0x802
+9100 keys 0x800
+12000 shot
+28000 keys 0
+32000 end

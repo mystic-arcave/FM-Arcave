@@ -1,0 +1,136 @@
+DR   6000 key down lamp 7
+DR   6040 lamp  7 lit  GLOW-CAP    ONE NOTE
+DR   6120 on   moth  2 BIG    lamp  7  GLOW-CAP    CHOIR     ONE NOTE note 1 of 1  midi 48  attack 1600 ms  release 6400 ms
+DR   6120 on   moth  7 SMALL  lamp  7  GLOW-CAP    CHOIR     ONE NOTE note 1 of 1  midi 72  attack 1200 ms  release 4800 ms
+DR  14000 sleeps  moth  6 SMALL
+DR  14600 sleeps  moth  7 SMALL
+DR  14640 off  moth  7  lamp  7  after  8510 ms  (asleep)
+DR  21000 sleeps  moth  1 BIG
+DR  21400 sleeps  moth  2 BIG
+DR  21440 off  moth  2  lamp  7  after 15310 ms  (asleep)
+DR  22000 wakes  moth  6 SMALL
+DR  22400 wakes  moth  7 SMALL
+DR  23120 on   moth  6 SMALL  lamp  7  GLOW-CAP    CHOIR     ONE NOTE note 1 of 1  midi 72  attack 1200 ms  release 4800 ms
+DR  26960 key up   lamp 7
+DR  27200 wakes  moth  1 BIG
+DR  27320 off  moth  6  lamp  7  after  4200 ms  (the lamp is out)
+DR  27400 wakes  moth  2 BIG
+DR  27480 lamp  7 out
+DR  27600 wakes  moth  3 BIG
+DR  27800 wakes  moth  4 BIG
+DR  28000 wakes  moth  5 BIG
+DR  28200 wakes  moth  8 SMALL
+DR  28400 wakes  moth  9 SMALL
+DR  28600 wakes  moth 10 SMALL
+DR  29000 key down lamp 9
+DR  29040 lamp  9 lit  PAPER LAMP  ONE NOTE
+DR  29680 on   moth  6 SMALL  lamp  9  PAPER LAMP  STRINGS   ONE NOTE note 1 of 1  midi 76  attack  800 ms  release 3400 ms
+DR  30720 on   moth  4 BIG    lamp  9  PAPER LAMP  STRINGS   ONE NOTE note 1 of 1  midi 52  attack 1200 ms  release 4800 ms
+DR  33960 key up   lamp 9
+DR  34000 key down lamp 10
+DR  34040 lamp 10 lit  GLASS LAMP  ONE NOTE
+DR  34320 off  moth  4  lamp  9  after  3590 ms  (into another light)
+DR  34320 on   moth  4 BIG    lamp 10  GLASS LAMP  GLASS     ONE NOTE note 1 of 1  midi 55  attack  800 ms  release 3400 ms
+DR  34320 off  moth  6  lamp  9  after  4630 ms  (the lamp is out)
+DR  34320 on   moth  7 SMALL  lamp 10  GLASS LAMP  GLASS     ONE NOTE note 1 of 1  midi 79  attack  480 ms  release 2200 ms
+DR  34480 lamp  9 out
+DR  38960 key up   lamp 10
+DR  39000 key down lamp 12
+DR  39040 lamp 12 lit  CANDLE      ONE NOTE
+DR  39320 off  moth  4  lamp 10  after  4990 ms  (the lamp is out)
+DR  39320 on   moth  6 SMALL  lamp 12  CANDLE      FLUTE     ONE NOTE note 1 of 1  midi 72  attack  800 ms  release 3400 ms
+DR  39320 off  moth  7  lamp 10  after  4990 ms  (the lamp is out)
+DR  39480 lamp 10 out
+DR  39720 on   moth  4 BIG    lamp 12  CANDLE      FLUTE     ONE NOTE note 1 of 1  midi 60  attack 1200 ms  release 4800 ms
+DR  43960 key up   lamp 12
+DR  44000 key down lamp 13
+DR  44040 lamp 13 lit  FIREFLY JAR ONE NOTE
+DR  44320 on   moth  1 BIG    lamp 13  FIREFLY JAR HUM       ONE NOTE note 1 of 1  midi 62  attack 1200 ms  release 4800 ms
+DR  44320 off  moth  4  lamp 12  after  4570 ms  (into another light)
+DR  44320 off  moth  6  lamp 12  after  4990 ms  (into another light)
+DR  44320 on   moth  6 SMALL  lamp 13  FIREFLY JAR HUM       ONE NOTE note 1 of 1  midi 74  attack  800 ms  release 3400 ms
+DR  44480 lamp 12 out
+DR  48960 key up   lamp 13
+DR  49000 key down lamp 8
+DR  49040 lamp  8 lit  MOON LAMP   ONE NOTE
+DR  49320 off  moth  1  lamp 13  after  4990 ms  (the lamp is out)
+DR  49320 off  moth  6  lamp 13  after  4990 ms  (the lamp is out)
+DR  49440 on   moth 10 SMALL  lamp  8  MOON LAMP   PURE      ONE NOTE note 1 of 1  midi 74  attack  800 ms  release 3400 ms
+DR  49480 on   moth  4 BIG    lamp  8  MOON LAMP   PURE      ONE NOTE note 1 of 1  midi 50  attack 1600 ms  release 4800 ms
+DR  49480 lamp 13 out
+DR  54480 key up   lamp 8
+DR  54840 off  moth  4  lamp  8  after  5350 ms  (the lamp is out)
+DR  54840 off  moth 10  lamp  8  after  5390 ms  (the lamp is out)
+DR  55000 lamp  8 out
+DR  55040 heard  lamp  1  GLOW-CAP    CHOIR     chord ONE NOTE
+DR  55640 heard  lamp  7  GLOW-CAP    CHOIR     chord ONE NOTE
+DR  57040 heard  lamp  7  GLOW-CAP    CHOIR     chord FIFTH
+DR  58560 heard  lamp  7  GLOW-CAP    CHOIR     chord OCTAVE
+DR  60040 heard  lamp  7  GLOW-CAP    CHOIR     chord TRIAD
+DR  63000 key down lamp 7
+DR  63040 lamp  7 lit  GLOW-CAP    TRIAD
+DR  63120 on   moth  1 BIG    lamp  7  GLOW-CAP    CHOIR     TRIAD note 1 of 3  midi 48  attack 2000 ms  release 6400 ms
+DR  63120 on   moth  3 BIG    lamp  7  GLOW-CAP    CHOIR     TRIAD note 2 of 3  midi 52  attack 1600 ms  release 6400 ms
+DR  63120 on   moth  4 BIG    lamp  7  GLOW-CAP    CHOIR     TRIAD note 3 of 3  midi 55  attack 1600 ms  release 4800 ms
+DR  63120 on   moth  7 SMALL  lamp  7  GLOW-CAP    CHOIR     TRIAD note 1 of 3  midi 72  attack 1200 ms  release 4800 ms
+DR  63120 on   moth  8 SMALL  lamp  7  GLOW-CAP    CHOIR     TRIAD note 2 of 3  midi 76  attack 1600 ms  release 6400 ms
+DR  63120 on   moth  9 SMALL  lamp  7  GLOW-CAP    CHOIR     TRIAD note 3 of 3  midi 79  attack 1200 ms  release 4800 ms
+DR  72480 key up   lamp 7
+DR  72840 off  moth  1  lamp  7  after  9720 ms  (the lamp is out)
+DR  72840 off  moth  3  lamp  7  after  9720 ms  (the lamp is out)
+DR  72840 off  moth  4  lamp  7  after  9720 ms  (the lamp is out)
+DR  72840 off  moth  7  lamp  7  after  9720 ms  (the lamp is out)
+DR  72840 off  moth  8  lamp  7  after  9720 ms  (the lamp is out)
+DR  72840 off  moth  9  lamp  7  after  9720 ms  (the lamp is out)
+DR  73000 lamp  7 out
+DR  73040 heard  lamp  7  GLOW-CAP    CHOIR     chord TRIAD
+DR  75040 heard  lamp  7  PAPER LAMP  STRINGS   chord TRIAD
+DR  77520 key down lamp 7
+DR  77560 lamp  7 lit  PAPER LAMP  TRIAD
+DR  77640 on   moth  1 BIG    lamp  7  PAPER LAMP  STRINGS   TRIAD note 1 of 3  midi 48  attack 1200 ms  release 4800 ms
+DR  77640 on   moth  2 BIG    lamp  7  PAPER LAMP  STRINGS   TRIAD note 2 of 3  midi 52  attack 1200 ms  release 4800 ms
+DR  77640 on   moth  3 BIG    lamp  7  PAPER LAMP  STRINGS   TRIAD note 3 of 3  midi 55  attack 1600 ms  release 6400 ms
+DR  77640 on   moth  6 SMALL  lamp  7  PAPER LAMP  STRINGS   TRIAD note 1 of 3  midi 72  attack 1200 ms  release 4800 ms
+DR  77640 on   moth  7 SMALL  lamp  7  PAPER LAMP  STRINGS   TRIAD note 2 of 3  midi 76  attack  800 ms  release 3400 ms
+DR  77640 on   moth  8 SMALL  lamp  7  PAPER LAMP  STRINGS   TRIAD note 3 of 3  midi 79  attack  800 ms  release 3400 ms
+DR  86000 key down lamp 10
+DR  86040 lamp 10 lit  GLASS LAMP  ONE NOTE
+DR  88200 way  moth  1  gives its place away after 10580 ms
+DR  88200 on   moth  4 BIG    lamp 10  GLASS LAMP  GLASS     ONE NOTE note 1 of 1  midi 55  attack  800 ms  release 3400 ms
+DR  88960 off  moth  7  lamp  7  after 11320 ms  (out of the light)
+DR  89040 on   moth  5 BIG    lamp  7  PAPER LAMP  STRINGS   TRIAD note 1 of 3  midi 48  attack 1600 ms  release 4800 ms
+DR  90400 off  moth  6  lamp  7  after 12770 ms  (out of the light)
+DR  90840 on   moth  9 SMALL  lamp  7  PAPER LAMP  STRINGS   TRIAD note 1 of 3  midi 72  attack 1200 ms  release 4800 ms
+DR  91920 off  moth  5  lamp  7  after 14290 ms  (out of the light)
+DR  93880 on   moth  7 SMALL  lamp  7  PAPER LAMP  STRINGS   TRIAD note 2 of 3  midi 76  attack  800 ms  release 3400 ms
+DR  94200 off  moth  9  lamp  7  after 16560 ms  (out of the light)
+DR  94640 off  moth  3  lamp  7  after 17000 ms  (out of the light)
+DR  95000 on   moth  1 BIG    lamp  7  PAPER LAMP  STRINGS   TRIAD note 1 of 3  midi 48  attack 1200 ms  release 4800 ms
+DR  95360 off  moth  8  lamp  7  after 17740 ms  (out of the light)
+DR  95640 off  moth  2  lamp  7  after 18010 ms  (the room's 20 s)
+DR  96080 on   moth  6 SMALL  lamp 10  GLASS LAMP  GLASS     ONE NOTE note 1 of 1  midi 79  attack  480 ms  release 2200 ms
+DR  96920 on   moth 10 SMALL  lamp  7  PAPER LAMP  STRINGS   TRIAD note 3 of 3  midi 79  attack  800 ms  release 3400 ms
+DR  97000 bat
+DR  97560 off  moth 10  lamp  7  after   630 ms  (out of the light)
+DR  98040 off  moth  4  lamp 10  after  9820 ms  (into another light)
+DR  98200 off  moth  6  lamp 10  after  2130 ms  (out of the light)
+DR  98240 off  moth  7  lamp  7  after  4330 ms  (out of the light)
+DR  99000 off  moth  1  lamp  7  after  3980 ms  (out of the light)
+DR 100000 on   moth  3 BIG    lamp  7  PAPER LAMP  STRINGS   TRIAD note 1 of 3  midi 48  attack 1200 ms  release 4800 ms
+DR 100000 on   moth  8 SMALL  lamp  7  PAPER LAMP  STRINGS   TRIAD note 2 of 3  midi 76  attack  800 ms  release 3400 ms
+DR 101320 on   moth  9 SMALL  lamp  7  PAPER LAMP  STRINGS   TRIAD note 3 of 3  midi 79  attack  800 ms  release 3400 ms
+DR 101520 on   moth  2 BIG    lamp  7  PAPER LAMP  STRINGS   TRIAD note 2 of 3  midi 52  attack 1200 ms  release 4800 ms
+DR 101920 on   moth 10 SMALL  lamp  7  PAPER LAMP  STRINGS   TRIAD note 1 of 3  midi 72  attack  800 ms  release 3400 ms
+DR 102280 on   moth  4 BIG    lamp 10  GLASS LAMP  GLASS     ONE NOTE note 1 of 1  midi 55  attack  800 ms  release 3400 ms
+DR 103240 way  moth  3  gives its place away after 3250 ms
+DR 103240 on   moth  6 SMALL  lamp 10  GLASS LAMP  GLASS     ONE NOTE note 1 of 1  midi 79  attack  480 ms  release 2200 ms
+DR 104960 key up   lamp 7
+DR 104960 key up   lamp 10
+DR 105320 off  moth  2  lamp  7  after  3780 ms  (the lamp is out)
+DR 105320 off  moth  4  lamp 10  after  3030 ms  (the lamp is out)
+DR 105320 off  moth  6  lamp 10  after  2050 ms  (the lamp is out)
+DR 105320 off  moth  8  lamp  7  after  5300 ms  (the lamp is out)
+DR 105320 off  moth  9  lamp  7  after  3980 ms  (the lamp is out)
+DR 105320 off  moth 10  lamp  7  after  3380 ms  (the lamp is out)
+DR 105480 lamp  7 out
+DR 105480 lamp 10 out

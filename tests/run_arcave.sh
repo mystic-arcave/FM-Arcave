@@ -36,7 +36,7 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$BIG" ] && D="$D -DAC_TEST_BIG=1"         # BIG=1: as on the emulator's BIG SCREEN (the text a size smaller)
 [ -n "$JUKESONG" ] && D="$D -DAC_TEST_JUKESONG=1"   # JUKESONG=1: with STORY 4, its song kept as YOUR SONG already
 [ -n "$INS" ] && D="$D -DAC_TEST_INS=$INS"         # INS=1|2|3|4: THE SPRING as if loaded into that place of the music room
-[ -n "$INSID" ] && D="$D -DAC_TEST_INSID=$INSID"   # INSID=23: with INS, THE DRUM MILL there instead of THE SPRING (and its "RH MILL" lines in the log)
+[ -n "$INSID" ] && D="$D -DAC_TEST_INSID=$INSID"   # INSID=23: with INS, THE DRUM MILL there instead of THE SPRING (and its "RH MILL" lines in the log); 25 MOTH LANTERN ("RH MOTH")
 [ -n "$MOD" ] && D="$D -DAC_TEST_MOD=$MOD"         # MOD=1|2|3: GLOW CAPS as if loaded into that ledge's slot of the machine bank (SCENE 3-5: straight up to a ledge)
 [ -n "$TLANG" ] && D="$D -DAC_TEST_LANG=$TLANG"   # TLANG=0..6: start in that language (0 English, then Deutsch, Dansk, Français, Español, Türkçe, Nederlands)
 [ -n "$FM1LANG" ] && D="$D -DAC_TEST_FM1LANG=1"   # FM1LANG=1: as an FM-1, without the built-in language packs (English, and what is in its place)
