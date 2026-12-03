@@ -1,0 +1,26 @@
+# the MUSIC ROOM settings line by line (R1, 2026-12-03: LESSONS went with the room's lessons): GLO tap, MUSIC ROOM,
+# then PLAY on every line, SELECT to the next, and once more past the last; GLO closes (and saves)
+3400 btn 7
+4000 btn 12
+4600 shot
+5000 btn 12
+5300 enc 0 1
+5600 btn 12
+5900 enc 0 1
+6200 btn 12
+6500 enc 0 1
+6800 btn 12
+7100 enc 0 1
+7400 btn 12
+7700 enc 0 1
+8000 btn 12
+8300 enc 0 1
+8600 btn 12
+8900 enc 0 1
+9200 btn 12
+9500 enc 0 1
+9800 btn 12
+10100 enc 0 1
+10400 shot
+10700 btn 7
+11900 end

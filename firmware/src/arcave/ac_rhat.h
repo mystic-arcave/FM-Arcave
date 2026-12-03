@@ -185,7 +185,12 @@ static void rhat_tick(int32_t dt)
         rh.zoom += dt;
         if (rh.zoom >= 260) {
             if (!rn_sit(rh.want)) { rh.closing = 1; rh.zoom = 259; rhat.zoomed = 0; }   /* (a friend got there first) */
-            else { rm.focus = (uint8_t)RH_WHO[rh.want - 1]; rm_turned_t = 0; rm.note_t = 0; }
+            else {
+                rm.focus = (uint8_t)RH_WHO[rh.want - 1]; rm_turned_t = 0; rm.note_t = 0;
+#ifdef DINGHY_HOST
+                printf("%6u ms  the Hat: landed in %s\n", fm1_ms, rm.focus == RI_MIX ? "THE POOL" : RD[rm.focus]->name);
+#endif
+            }
         }
     }
     if (fw.on) fw_meter(dt);
@@ -219,7 +224,7 @@ static void rhat_tick(int32_t dt)
         if (rhat_box(dt, play || rec) || (dlg.shown >= dlg.total && rhat.pt > 6000)) {
             rhat.st = RHS_OUT; rhat.t = 0; dlg.on = 0; snd_ui(67);
 #ifdef DINGHY_HOST
-            printf("%6u ms  the Hat floats off\n", fm1_ms);
+            printf("%6u ms  the Hat floats off; instruments running %d%d%d%d\n", fm1_ms, ri[0].run, ri[1].run, ri[2].run, ri[3].run);
 #endif
         }
         break;
@@ -246,6 +251,9 @@ static void rhat_tick(int32_t dt)
         if (rhat.topic == RHT_POOL) rhat_stir(rhat.page == 2);
         if (over) {                              /* the topic heard: the room, the list, the next one chosen */
             rhat.heard |= (uint8_t)(1u << rhat.topic);
+#ifdef DINGHY_HOST
+            printf("%6u ms  the Hat: %s ticked\n", fm1_ms, TX_EN[RHT_NAME[rhat.topic]]);
+#endif
             snd_chime(0);
             rhat_list((rhat.topic + 1) % RHT_N);
         }

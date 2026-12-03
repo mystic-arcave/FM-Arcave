@@ -1,0 +1,16 @@
+# the Hat and stopped instruments (R1, 2026-12-03; ROOMHAT=1): the first run answers NO and sets COMING IN: STOPPED
+# (saved); the next (roomhatstop2, from that save) comes into a room with every instrument stopped, calls the Hat with
+# HOME held and goes through THE INSTRUMENTS: he goes in on ROOTS all the same, and leaves them as they are
+2600 btn 13
+3800 btn 13
+4200 btn 13
+5000 btn 7
+5600 btn 12
+6000 enc 0 1
+6200 enc 0 1
+6400 enc 0 1
+6600 enc 0 1
+7000 btn 12
+7400 shot
+7800 btn 7
+9000 end

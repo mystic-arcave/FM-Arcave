@@ -1,0 +1,10 @@
+# the Hat's first visit answered NO (R1, 2026-12-03; ROOMHAT=1): he drifts in and asks, REC: MAYBE LATER, he floats
+# off and is not seen again by himself (the next run, from the save this one wrote, has no Hat: tests/roomhat_test.sh)
+1000 shot
+2500 shot
+2600 btn 13
+3500 shot
+3800 btn 13
+4200 btn 13
+6000 shot
+9000 end
