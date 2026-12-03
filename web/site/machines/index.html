@@ -74,7 +74,7 @@ section[hidden]{display:none}
 <div class="lead">
   <p class="kicker">Mystic machines and instruments</p>
   <h1>Three ledges, four instruments, yours to fill</h1>
-  <p>The Arcave has three ledges with a machine on each, and a music room with four instruments. A new install brings CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM, and ROOTS, THE GEODE, MUSHROOM RACK and CRYSTAL SEAM. Here you choose what stands where, and load machines and instruments the firmware does not carry into your FM-1, the way presets go into a synth. Nothing in the game changes until you change it here.</p>
+  <p>The Arcave has three ledges with a machine on each, and a music room with four instruments. A new install brings CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM, loaded into the ledges' slots, and ROOTS, THE GEODE, MUSHROOM RACK and CRYSTAL SEAM. Here you choose what stands where, and load machines and instruments the firmware does not carry into your FM-1, the way presets go into a synth. Nothing in the game changes until you change it here.</p>
   <div class="cta" id="doors">
     <button class="btn on" id="d-usb">MY FM-1</button>
     <button class="btn" id="d-bt">MY FM-1 (BLUETOOTH)</button>
@@ -112,10 +112,10 @@ section[hidden]{display:none}
   <p class="kicker">How it works</p>
   <h2>Slots, like presets</h2>
   <table class="how-t">
-    <tr><th>THREE SLOTS</th><td>Each ledge has a slot in the FM-1's memory, 40 KB of it, for one loaded machine. The three machines the firmware carries need no slot: they are always there, and a ledge can show any of them.</td></tr>
+    <tr><th>THREE SLOTS</th><td>Each ledge has a slot in the FM-1's memory, 40 KB of it, for one machine. From this version on, CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM live in the slots too, with their lessons: the INSTALL page loads them as its last step, so the firmware has room for more. An older FM-ARCAVE carries them itself, and a ledge can show any of them without a slot.</td></tr>
     <tr><th>THE MUSIC ROOM</th><td>Its four places have a slot each as well, for one loaded instrument. The firmware's instrument of a place is always there, and the loaded one stands in for it when you choose so. Each keeps its own layout, knobs and lesson, so nothing is lost when you swap; that place's part of the loop is wiped, because it is made of the other one's sounds. Friends who play together in the room need the same instruments in the same places.</td></tr>
     <tr><th>LOADING</th><td>The page sends the machine over the same link PLAY WITH MY FM-1 uses. The FM-1 shows its browser screen meanwhile, checks every byte of what arrived, and starts again with the machine on its ledge. Its best score and tickets are kept with your save.</td></tr>
-    <tr><th>NEVER STUCK</th><td>A machine that arrives damaged, or is made for a newer FM-ARCAVE, is not run: the ledge keeps the firmware's own machine. If the FM-1 ever restarts inside a loaded machine, loaded machines rest until it has been switched off and on.</td></tr>
+    <tr><th>NEVER STUCK</th><td>A machine that arrives damaged, or is made for a newer FM-ARCAVE, is not run: the ledge shows the firmware's own machine, or an empty cabinet where the firmware carries none. An FM-1 whose ledges are all empty waits at FINISHING THE INSTALL until one comes; HOME and REC held five seconds let it play without. If the FM-1 ever restarts inside a loaded machine, loaded machines rest until it has been switched off and on.</td></tr>
     <tr><th>THE BROWSER'S GAME</th><td>The game on the <a href="../emu/">PLAY</a> page has ledges of its own, kept in this browser. Close PLAY before changing them here.</td></tr>
     <tr><th>YOUR SAVE</th><td>Which machine stands where is part of your save, so a <a href="../save/">backup</a> remembers it. The loaded machines themselves are not in the save: load them again from here.</td></tr>
     <tr><th>MAKE ONE</th><td>A machine is one small C file, and so is an instrument. <a href="https://github.com/mystic-arcave/FM-Arcave/blob/main/docs/MACHINES.md">docs/MACHINES.md</a> tells how; GLOW CAPS and THE SPRING are the examples to start from.</td></tr>
@@ -127,6 +127,7 @@ section[hidden]{display:none}
 </div>
 <script type="module">
 import { parseFile, fits, Fm1Bank, BrowserBank, OWN, OWN_INST, ST, WHY } from "../emu/machines.js";
+const carries = (info, k) => !!(info.builtin >> k & 1);   // (an FM-ARCAVE from the machine slots on carries none of the three: they are loaded)
 import { bleAccess } from "../emu/remote.js";
 import { BlePorts, bleSay } from "../emu/ble.js";
 const $ = (id) => document.getElementById(id);
@@ -157,11 +158,12 @@ async function fileOf(m) {
   return files.get(m.file);
 }
 function drawCat() {
-  const rows = OWN.map((name, k) => {
-    const a = el("article"); a.append(el("h3", "", name), el("p", "", OWN_ABOUT[k]), el("p", "tag", "IN THE FIRMWARE"));
+  const rows = OWN.map((name, k) => {       // (the three: in a slot once their files are in the catalogue, else in the firmware)
+    const m = cat.find((x) => x.id === k), a = el("article");
+    a.append(el("h3", "", name), el("p", "", OWN_ABOUT[k]), el("p", "tag", m ? "VERSION " + m.ver + " · LOADED INTO A SLOT · " + (m.bytes / 1024).toFixed(1) + " KB" : "IN THE FIRMWARE"));
     return a;
   });
-  for (const m of cat) {
+  for (const m of cat.filter((x) => x.id > 2)) {
     const a = el("article");
     a.append(el("h3", "", m.name), el("p", "", m.about || ""), el("p", "tag", "VERSION " + m.ver + " · " + (m.fm1 ? "LOADED INTO A SLOT" : "THE BROWSER'S GAME ONLY, IN THIS BUILD") + " · " + (m.bytes / 1024).toFixed(1) + " KB"));
     rows.push(a);
@@ -256,10 +258,11 @@ function drawLedges() {
   for (let i = info.nslot - 1; i >= 0; i--) {      // (the high ledge first, as they hang in the cave)
     const s = info.slots[i], c = el("div", "ledge");
     const m = cat.find((x) => x.id === s.id);
-    c.dataset.c = s.shows === "loaded" ? "3" : String(OWN_CAP[s.own]);
+    c.dataset.c = s.shows === "loaded" ? "3" : s.empty ? "4" : String(OWN_CAP[s.own]);
     c.append(el("p", "n", LEDGE[i] || "LEDGE " + (i + 1)), el("h3", "", s.title));
     let how = s.shows === "loaded" ? "LOADED INTO THIS LEDGE'S SLOT" + " · " + verOf(s.ver) : "THE FIRMWARE'S OWN", dim = false;
-    if (s.shows !== "loaded" && s.st === ST.OK && s.loaded && !info.runs) { how = "ITS LOADED MACHINE (" + s.name + ") RESTS UNTIL THE FM-1 IS SWITCHED OFF AND ON"; dim = true; }
+    if (s.empty) { how = "NOTHING STANDS HERE: PICK A MACHINE TO LOAD INTO ITS SLOT"; dim = true; }
+    else if (s.shows !== "loaded" && s.st === ST.OK && s.loaded && !info.runs) { how = "ITS LOADED MACHINE (" + s.name + ") RESTS UNTIL THE FM-1 IS SWITCHED OFF AND ON"; dim = true; }
     else if (s.shows !== "loaded" && s.st === ST.OTHER) { how = "IN ITS SLOT: A MACHINE THIS FM-ARCAVE CANNOT RUN" + (m ? " (" + m.name + ")" : ""); dim = true; }
     else if (s.shows !== "loaded" && s.st === ST.BAD) { how = "IN ITS SLOT: SOMETHING DAMAGED OR CUT SHORT"; dim = true; }
     else if (s.shows !== "loaded" && s.st === ST.OK) how = "THE FIRMWARE'S OWN · " + s.name + " WAITS IN ITS SLOT";
@@ -270,9 +273,15 @@ function drawLedges() {
       b.setAttribute("aria-pressed", on); b.addEventListener("click", fn); pick.appendChild(b);
     };
     pick.appendChild(el("p", "", "PUT ON THIS LEDGE"));
-    OWN.forEach((name, k) => btn(name, "IN THE FIRMWARE", s.shows === "own" && s.own === k, () => choose(i, k)));
-    const listed = new Set();
-    for (const x of cat) {
+    const listed = new Set([0, 1, 2]);
+    OWN.forEach((name, k) => {
+      if (carries(info, k)) { btn(name, "IN THE FIRMWARE", s.shows === "own" && s.own === k, () => choose(i, k)); return; }
+      const x = cat.find((m) => m.id === k), here = s.st === ST.OK && s.id === k && (!x || s.ver >= x.ver);
+      if (here) btn(name, "IN ITS SLOT", s.shows === "loaded", () => choose(i, 3));
+      else if (x) btn(name, fm1() && !x.fm1 ? "NOT FOR AN FM-1 HERE" : loadLabel(s, x), false, () => load(i, x));
+      else btn(name, "NOT ON THIS SITE YET", false, () => say("This build of the site has no file for " + name + " yet.", true));
+    });
+    for (const x of cat.filter((m) => m.id > 2)) {
       const here = s.st === ST.OK && s.id === x.id && s.ver === x.ver;
       listed.add(x.id);
       btn(x.name, here ? "IN ITS SLOT" : fm1() && !x.fm1 ? "NOT FOR AN FM-1 HERE" : loadLabel(s, x), s.shows === "loaded" && s.id === x.id,
@@ -285,7 +294,8 @@ function drawLedges() {
     cards.push(c);
   }
   $("ledges").replaceChildren(...cards);
-  $("note").textContent = info.bank ? "Pick a machine for a ledge. One the firmware carries is there at once; another is sent into that ledge's slot first."
+  $("note").textContent = info.locked ? "Your FM-1 is finishing its install: it waits for a machine on a ledge before it starts its game. Pick one for each ledge; DONE lets it go."
+    : info.bank ? (info.builtin ? "Pick a machine for a ledge. One the firmware carries is there at once; another is sent into that ledge's slot first." : "Pick a machine for a ledge: it is sent into that ledge's slot. CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM are loaded like any other.")
     : "This FM-1 cannot reach its memory for loaded machines just now, so only the firmware's own three can be placed.";
 }
 // the music room's four places: the firmware's own instrument of each, or one of the catalogue's in its slot

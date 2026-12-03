@@ -9,7 +9,9 @@
 // FIND MY FM-1 on an FM-1 with FM-ARCAVE: the question, INSTALL waiting for its answer; CHOOSE's picker as the FM-1
 // stands; GLOW CAPS picked for ledge 2; INSTALL: the bar up to 100 never back, DONE only after the third machine is in,
 // the do-not-unplug line meanwhile; then THE MACHINES ALONE by USB on an FM-1 with empty ledges where the site has no
-// file for CRYSTAL ROAD: TRY AGAIN, then LEAVE IT OUT, the page naming it.
+// file for CRYSTAL ROAD: TRY AGAIN, then LEAVE IT OUT, the page naming it. The MACHINES page (web/site/machines) on an
+// FM-1 that carries none of the three: empty cabinets, the three offered from the catalogue (four machines for three
+// ledges), one loaded.
 import { readFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { spawn, execFileSync } from "node:child_process";
@@ -58,8 +60,9 @@ const server = createServer((q, r) => {
     else if (f === "/lib/fm1ota.js") body = FAKE_OTA;
     else if (f === "/lib/fm1pkg.js") body = FAKE_PKG;
     else if (f.startsWith("/lib/")) body = readFileSync("web/lib/" + f.slice(5));
-    else if (f === "/emu/machines.js") body = readFileSync("build/emu/machines.js", "utf8").replace("builtin: u[10] & 8 ? u[10] & 7 : 7", "builtin: 0");
+    else if (f === "/emu/machines.js") body = readFileSync("web/emu/machines.js", "utf8").replace("builtin: u[10] & 8 ? u[10] & 7 : 7", "builtin: 0");
     else if (f.startsWith("/emu/")) body = readFileSync("build/emu/" + f.slice(5));
+    else if (f === "/machines/" || f === "/machines/index.html") body = readFileSync("web/site/machines/index.html");
     else if (f === "/machines/catalog.json") body = catalog;
     else if (f.startsWith("/machines/")) body = readFileSync("build/machines/" + f.slice(10));
     else if (f === "/firmware/fm-arcave.fwsc") body = new Uint8Array(8192);
@@ -197,6 +200,26 @@ if (!/LEFT OUT: CRYSTAL ROAD/.test(end)) fail("the end words name what was left 
 const l2 = await js(`[0,1,2].map((i) => window.__fm1.ledge(i))`);
 if (l2[0].loaded || !l2[1].loaded || !l2[2].loaded) fail("the ledges after THE MACHINES ALONE: " + JSON.stringify(l2));
 ok("THE MACHINES ALONE by USB with no file for CRYSTAL ROAD: TRY AGAIN offered and asked again, LEAVE IT OUT, JUICE WORKS and NIGHT BLOOM in, the end words name CRYSTAL ROAD");
+// ---------------------------------------------------------------- 3. the MACHINES page: the three offered from the catalogue
+catalog = catalogFor(true);
+await cdp("Page.navigate", { url: url.replace("/install/", "/machines/") }); await wait(800);
+await until("the MACHINES page did not load", `!!(window.__fm1 && window.__fm1.ex) && document.querySelectorAll("#cat article").length > 0`);
+await js(`window.__fm1.fresh()`); await wait(300);
+const catRows = await js(`[...document.querySelectorAll("#cat article")].map((a) => a.querySelector("h3").textContent + "|" + a.querySelector(".tag").textContent)`);
+if (catRows.length !== 4 || !catRows.slice(0, 3).every((r) => /LOADED INTO A SLOT/.test(r)) || !/^GLOW CAPS\|/.test(catRows[3])) fail("the MACHINES page's catalogue: " + catRows.join(" / "));
+await click("d-usb");
+await until("the MACHINES page did not read the FM-1's ledges", `!document.getElementById("arcave").hidden`);
+const cards = await js(`[...document.querySelectorAll("#ledges .ledge")].map((c) => c.querySelector("h3").textContent + "|" + [...c.querySelectorAll(".pick .btn")].map((b) => b.textContent).join(";"))`);
+if (cards.length !== 3 || !cards.every((c) => /^AN EMPTY CABINET\|CRYSTAL ROADLOAD VERSION 1 · 8\.2 KB;JUICE WORKSLOAD VERSION 1/.test(c) && /GLOW CAPS/.test(c))) fail("the ledges on the MACHINES page: " + cards.join(" / "));
+// CRYSTAL ROAD onto ledge 1 (the last card: the high ledge is drawn first)
+await js(`[...document.querySelectorAll("#ledges .ledge")][2].querySelector(".pick .btn").click()`);
+await until("CRYSTAL ROAD was not loaded from the MACHINES page", `/is loaded/.test(document.getElementById("status").textContent)`);
+if (!(await js(`window.__fm1.ledge(0).loaded && window.__fm1.ledge(0).st === 1`))) fail("ledge 1 after loading CRYSTAL ROAD: " + JSON.stringify(await js(`window.__fm1.ledge(0)`)));
+const card1 = await js(`[...document.querySelectorAll("#ledges .ledge")][2].textContent`);
+// (the stand-in's file is GLOW CAPS' own, number 16: the card shows what the slot holds; with road.mmach it is CRYSTAL ROAD)
+if (!/LOADED INTO THIS LEDGE'S SLOT/.test(card1) || !/GLOW CAPSIN ITS SLOT/.test(card1) || /AN EMPTY CABINET/.test(card1)) fail("ledge 1's card after the load: " + card1);
+await click("d-done");
+ok("the MACHINES page on an FM-1 without the three: the catalogue lists them as loaded into a slot beside GLOW CAPS; each ledge an empty cabinet offering all four; CRYSTAL ROAD (its stand-in) loaded onto ledge 1, the cabinet no longer empty");
 clearTimeout(timer);
 cleanup();
 console.log("install_page_test: passed");

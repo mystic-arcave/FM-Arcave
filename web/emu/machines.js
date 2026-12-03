@@ -8,7 +8,9 @@
 //                           (throws an Error that can be shown)
 //   forSlot(file, slot)     the machine as that slot of the bank holds it: its addresses moved there, its size and
 //                           CRC-32 sealed in. The bank's slots: the ledges' three, then the places' four
-//   parseInfo(bytes)        the bank's state as the FM-1 tells it (ac_slots.h mb_info): .slots the ledges, .places the room's
+//   parseInfo(bytes)        the bank's state as the FM-1 tells it (ac_slots.h mb_info): .slots the ledges, .places the room's;
+//                           .builtin which of the three it carries (bits 0-2), .locked FINISHING THE INSTALL; a ledge's
+//                           .empty: nothing stands there (its own machine not carried, nothing whole in its slot)
 //   Fm1Bank                 an FM-1's bank over PLAY WITH MY FM-1's link (remote.js; an FM-ARCAVE with the slots answers
 //                           protocol 3): open(), load(slot, file), choose(slot, which), empty(slot), close(); for the
 //                           room: loadPlace(place, file), choosePlace(place, loaded), emptyPlace(place)
@@ -26,6 +28,7 @@ export const BANK_SLOTS = 7;                      // the ledges' three, then the
 export const BANK_BYTES = BANK_SLOTS * 0xa000;    // slots of 40 KiB (mm.h)
 export const BANK_KEY = "fm-arcave-emu-bank";     // the browser game's bank: a JSON list, a slot's image in base64 each ("" none)
 export const OWN = ["CRYSTAL ROAD", "JUICE WORKS", "NIGHT BLOOM"];   // the firmware's own three, by number
+export const EMPTY = "AN EMPTY CABINET";          // a ledge with no machine (an FM-ARCAVE without the three, its slot empty)
 export const OWN_INST = ["ROOTS", "THE GEODE", "MUSHROOM RACK", "CRYSTAL SEAM"];   // the firmware's own instrument of each place
 export const ST = { EMPTY: 0, OK: 1, OTHER: 2, BAD: 3 };
 // what an answer to a command means (ac_slots.h mb_cmd)
@@ -67,7 +70,8 @@ export function parseInfo(u) {
     const s = { own: q[0] & 3, loaded: !!(q[0] & 0x80), st: q[1], id: q[2] | q[3] << 8, ver: q[4] | q[5] << 8, len: q[6] | q[7] << 8 | q[8] << 16, name };
     // what stands there: the loaded one, when it is asked for, whole and may be run; else the firmware's own
     s.shows = s.loaded && s.st === ST.OK && o.runs ? "loaded" : "own";
-    if (i < o.nslot) { s.title = s.shows === "loaded" ? s.name : OWN[s.own] || OWN[0]; o.slots.push(s); }
+    // (an FM-ARCAVE that no longer carries a ledge's own machine, MM_API 3: nothing stands there, an empty cabinet)
+    if (i < o.nslot) { s.empty = s.shows === "own" && !(o.builtin >> s.own & 1); s.title = s.shows === "loaded" ? s.name : s.empty ? EMPTY : OWN[s.own] || OWN[0]; o.slots.push(s); }
     else { s.own = i - o.nslot; s.title = s.shows === "loaded" ? s.name : OWN_INST[s.own] || ""; o.places.push(s); }
   }
   return o;
