@@ -46,24 +46,81 @@ section[hidden]{display:none}
 .ledge .pick .btn small{font:400 13px/1 var(--pix);letter-spacing:.1em;color:var(--mute)}
 .ledge .pick .btn.on small{color:#000}
 /* the button pressed to load: it fills left to right with the transfer, then says LOADED or DID NOT GO IN in place */
-.ledge .pick .btn.fill{background:linear-gradient(90deg,color-mix(in srgb,var(--opal) 42%,transparent) var(--fill,0%),transparent var(--fill,0%));box-shadow:inset 0 0 0 1px var(--opal);opacity:1}
-.ledge .pick .btn.fill.done small{color:var(--opal)}
-.ledge .pick .btn.fill.bad{background:transparent;box-shadow:inset 0 0 0 1px var(--amber)}
-.ledge .pick .btn.fill.bad small{color:var(--amber)}
-.cat{display:grid;gap:0;margin-top:30px}
-.cat article{display:grid;grid-template-columns:220px minmax(0,1fr) auto;gap:8px 32px;align-items:start;padding:22px 0;border-top:1px solid var(--line)}
-.cat article:last-child{border-bottom:1px solid var(--line)}
-.cat h3{font-size:17px;color:var(--text)}
-.cat p{color:var(--mute);font-size:15px;max-width:none}
-.cat .tag{font:400 13px/1.6 var(--pix);letter-spacing:.12em;color:var(--mute);text-align:right;white-space:nowrap}
+:is(.ledge .pick,.loads) .btn.fill{background:linear-gradient(90deg,color-mix(in srgb,var(--opal) 42%,transparent) var(--fill,0%),transparent var(--fill,0%));box-shadow:inset 0 0 0 1px var(--opal);opacity:1}
+:is(.ledge .pick,.loads) .btn.fill.done small{color:var(--opal)}
+:is(.ledge .pick,.loads) .btn.fill.bad{background:transparent;box-shadow:inset 0 0 0 1px var(--amber)}
+:is(.ledge .pick,.loads) .btn.fill.bad small{color:var(--amber)}
+.lead .more{margin-top:14px;font:400 16px/1.4 var(--pix);letter-spacing:.08em}
+/* the catalogue: a card each, its picture the game's own screen; a card opens its blurb */
+.cat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 22px;margin-top:30px}
+.cat article{position:relative;display:grid;gap:10px;align-content:start;padding:0 0 4px;border-top:2px solid var(--c,var(--line2))}
+.cat article .px{width:100%;aspect-ratio:1;display:block;background:#000;image-rendering:pixelated;border-bottom:1px solid var(--line);transition:filter .3s cubic-bezier(.16,1,.3,1)}
+.cat article .px.none{background:radial-gradient(circle at 50% 58%,color-mix(in srgb,var(--c,var(--opal)) 30%,#000) 0 18%,#000 19%)}
+.cat h3{font-size:22px;color:var(--text);margin-top:4px}
+.cat h3 button{all:unset;cursor:pointer}
+.cat h3 button::after{content:"";position:absolute;inset:0}
+.cat h3 button:focus-visible{outline:none}
+.cat article:has(button:focus-visible){outline:2px solid var(--opal);outline-offset:4px}
+.cat article:hover h3,.cat article:has(button:focus-visible) h3{color:var(--c,var(--opal))}
+.cat article:hover .px{filter:brightness(1.25)}
+.cat p{color:var(--mute);font-size:15px;line-height:1.5;max-width:none}
+.cat .tag{font:400 13px/1.4 var(--pix);letter-spacing:.12em;color:var(--c,var(--mute))}
+.cat .open{font:400 14px/1 var(--pix);letter-spacing:.1em;color:var(--mute)}
+.cat article:hover .open{color:var(--opal)}
+.cat-h{margin-top:clamp(48px,7vw,80px)}
+/* a blurb: what it is, how you play, its buttons, its numbers, where it loads */
+#blurb{width:min(920px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--line2);border-top:2px solid var(--c,var(--opal));background:var(--rock);color:var(--text)}
+#blurb::backdrop{background:rgba(0,0,0,.78)}
+#blurb .in{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(20px,4vw,40px);padding:clamp(20px,4vw,36px)}
+#blurb .px{width:100%;aspect-ratio:1;background:#000;image-rendering:pixelated;display:block}
+#blurb .px.none{background:radial-gradient(circle at 50% 58%,color-mix(in srgb,var(--c,var(--opal)) 30%,#000) 0 18%,#000 19%)}
+#blurb h3{font:400 clamp(30px,4vw,44px)/1.05 var(--p25);color:var(--text);margin:10px 0 14px}
+#blurb .tag{font:400 15px/1.3 var(--pix);letter-spacing:.12em;color:var(--c,var(--opal))}
+#blurb p{color:var(--mute);font-size:16px}
+#blurb h4{font:400 15px/1 var(--pix);letter-spacing:.14em;color:var(--text);margin:22px 0 8px}
+#blurb dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:0;font-size:15px}
+#blurb dt{font:400 15px/1.4 var(--pix);letter-spacing:.08em;color:var(--text)}
+#blurb dd{margin:0;color:var(--mute)}
+#blurb .facts{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:18px;font:400 15px/1.3 var(--pix);letter-spacing:.1em;color:var(--mute)}
+#blurb .facts b{font-weight:400;color:var(--text)}
+#blurb .loads{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:6px}
+#blurb .loads .btn{justify-content:space-between;text-align:left;width:100%;flex-direction:column;align-items:flex-start;gap:6px}
+#blurb .loads .btn small{font:400 13px/1 var(--pix);letter-spacing:.1em;color:var(--mute)}
+#blurb .loads .btn.on small{color:#000}
+#blurb .foot-b{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+#blurb .x{position:absolute;top:10px;right:10px}
+/* the manual */
+#manual h2+p{max-width:72ch}
+.toc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:30px;padding:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.toc .toc-h{font:400 22px/1.1 var(--p20);letter-spacing:.05em;color:var(--opal);text-decoration:none}
+.toc ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.toc li a{font:400 16px/1.3 var(--pix);letter-spacing:.08em;color:var(--mute);text-decoration:none}
+.toc a:hover{color:#fff}
+.man .part{margin-top:clamp(48px,7vw,80px);scroll-margin-top:16px}
+.man .part>h3{font:400 clamp(30px,4vw,44px)/1.1 var(--p25);color:var(--text);padding-bottom:14px;border-bottom:2px solid var(--opal)}
+.man .entry{padding:28px 0 6px;border-bottom:1px solid var(--line);scroll-margin-top:16px;display:grid;gap:12px}
+.man .entry:target{border-left:2px solid var(--opal);padding-left:16px}
+.man h4{font:400 26px/1.1 var(--p20);letter-spacing:.05em;color:var(--opal);display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.man h4 .lt{font:400 13px/1 var(--pix);letter-spacing:.12em;color:#000;background:var(--opal);padding:4px 7px}
+.man h5{font:400 18px/1.2 var(--pix);letter-spacing:.1em;color:var(--text);margin:10px 0 0;scroll-margin-top:16px}
+.man p,.man li{color:#c4cad1;font-size:16px;max-width:76ch}
+.man strong{color:var(--text);font-weight:600}
+.man ul,.man ol{margin:0;padding-left:22px;display:grid;gap:4px}
+.man li>ul,.man li>ol{margin-top:4px}
+.man .mt{overflow-x:auto}
+.man table{min-width:520px}
+.man td{color:#c4cad1}
+.man thead th{color:var(--mute)}
+.scr{font:400 15px/1 var(--pix);letter-spacing:.06em;color:var(--opal);background:var(--panel);padding:2px 5px;white-space:nowrap}
+.top-link{display:inline-block;margin-top:18px;font:400 15px/1 var(--pix);letter-spacing:.1em}
 .how-t{margin-top:30px}
 .how-t th{width:210px;color:var(--text);padding-top:13px}
 .how-t td{color:var(--mute)}
-@media (max-width:1040px){.ledges.places{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1040px){.ledges.places,.cat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){#blurb .in{grid-template-columns:1fr}#blurb .px{max-width:240px}.toc{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.cat article .px{transition:none}}
 @media (max-width:820px){
   .ledges,.ledges.places{grid-template-columns:1fr}
-  .cat article{grid-template-columns:1fr}
-  .cat .tag{text-align:left}
   .how-t th{width:auto;display:block;border-bottom:0;padding-bottom:0}
   .how-t td{display:block}
 }
@@ -90,6 +147,7 @@ section[hidden]{display:none}
     <div class="xfer-ends"><span>THIS BROWSER</span><span id="xfer-to">YOUR FM-1</span></div>
     <div class="xfer-bar" id="xfer-bar" role="progressbar" aria-label="The machine on its way" aria-valuemin="0" aria-valuemax="100"></div>
   </div>
+  <p class="more"><a href="#catalogue">THE CATALOGUE</a> · <a href="#manual">THE MANUAL: EVERY MACHINE, EVERY INSTRUMENT, THE ROOM'S RULES</a></p>
   <p id="status" class="status" role="status">Whose Arcave? By USB: plug your FM-1 in, switched on, with FM-ARCAVE running. By Bluetooth: switch Bluetooth on in its settings (GLO) first.</p>
 </div>
 
@@ -105,26 +163,381 @@ section[hidden]{display:none}
   </div>
 </section>
 
-<section>
+<section id="catalogue">
   <p class="kicker">The catalogue</p>
-  <h2>Machines to choose from</h2>
+  <h2>Mystic machines</h2>
+  <p>Games for the three ledges of the Arcave. Choose one to read about it and load it.</p>
   <div class="cat" id="cat"></div>
-  <h2 class="cat-h">Instruments to choose from</h2>
+  <h2 class="cat-h">Instruments</h2>
+  <p>Little worlds that play music, for the four places of the music room. Choose one to read about it and load it.</p>
   <div class="cat" id="cat2"></div>
 </section>
+
+<dialog id="blurb" aria-labelledby="b-name">
+  <button class="btn sm x" id="b-close" type="button" aria-label="Close">CLOSE</button>
+  <div class="in">
+    <div><img class="px" id="b-pic" alt="" width="240" height="240"></div>
+    <div>
+      <p class="tag" id="b-kind"></p>
+      <h3 id="b-name"></h3>
+      <p id="b-about"></p>
+      <h4>HOW YOU PLAY</h4>
+      <p id="b-play"></p>
+      <h4>ITS BUTTONS</h4>
+      <dl id="b-buttons"></dl>
+      <div class="facts" id="b-facts"></div>
+      <h4 id="b-load-h">LOAD IT</h4>
+      <p id="b-load-p"></p>
+      <div class="loads" id="b-loads"></div>
+      <div class="foot-b"><a id="b-manual" href="#manual">ALL OF IT IN THE MANUAL</a></div>
+    </div>
+  </div>
+</dialog>
 
 <section>
   <p class="kicker">How it works</p>
   <h2>Slots, like presets</h2>
   <table class="how-t">
     <tr><th>THREE SLOTS</th><td>Each ledge has a slot in the FM-1's memory, 40 KB of it, for one machine. From this version on, CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM live in the slots too, with their lessons: the INSTALL page loads them as its last step, so the firmware has room for more. An older FM-ARCAVE carries them itself, and a ledge can show any of them without a slot.</td></tr>
-    <tr><th>THE MUSIC ROOM</th><td>Its four places have a slot each as well, for one loaded instrument. The firmware's instrument of a place is always there, and the loaded one stands in for it when you choose so. Each keeps its own layout, knobs and lesson, so nothing is lost when you swap; that place's part of the loop is wiped, because it is made of the other one's sounds. Friends who play together in the room need the same instruments in the same places.</td></tr>
+    <tr><th>THE MUSIC ROOM</th><td>Its four places have a slot each as well, for one loaded instrument. The firmware's instrument of a place is always there, and the loaded one stands in for it when you choose so. Each keeps its own layout and knobs, so nothing is lost when you swap; that place's four slots are emptied, because their slabs were made of the other one's sounds. Friends who play together in the room need the same instruments in the same places.</td></tr>
     <tr><th>LOADING</th><td>The page sends the machine over the same link PLAY WITH MY FM-1 uses. The FM-1 shows its browser screen meanwhile, checks every byte of what arrived, and starts again with the machine on its ledge. Its best score and tickets are kept with your save.</td></tr>
     <tr><th>NEVER STUCK</th><td>A machine that arrives damaged, or is made for a newer FM-ARCAVE, is not run: the ledge shows the firmware's own machine, or an empty cabinet where the firmware carries none. An FM-1 whose ledges are all empty waits at FINISHING THE INSTALL until one comes; HOME and REC held five seconds let it play without. If the FM-1 ever restarts inside a loaded machine, loaded machines rest until it has been switched off and on.</td></tr>
     <tr><th>THE BROWSER'S GAME</th><td>The game on the <a href="../emu/">PLAY</a> page has ledges of its own, kept in this browser. Close PLAY before changing them here.</td></tr>
     <tr><th>YOUR SAVE</th><td>Which machine stands where is part of your save, so a <a href="../save/">backup</a> remembers it. The loaded machines themselves are not in the save: load them again from here.</td></tr>
     <tr><th>MAKE ONE</th><td>A machine is one small C file, and so is an instrument. <a href="https://github.com/mystic-arcave/FM-Arcave/blob/main/docs/MACHINES.md">docs/MACHINES.md</a> tells how; GLOW CAPS and THE SPRING are the examples to start from.</td></tr>
   </table>
+</section>
+
+<section id="manual" class="man">
+  <p class="kicker">The manual</p>
+  <h2>How everything works</h2>
+  <p>The FM-1 keeps it short: it has only so much room. Here is all of it, for every machine, the music room and every instrument. The Hat's QR code in the music room brings you here.</p>
+<!-- manual: tools/manual_html.py writes from here (edit docs/manual/*.md) -->
+<nav class="toc" aria-label="The manual's contents">
+<div><a class="toc-h" href="#manual-machines">The Mystic Machines</a><ul><li><a href="#manual-machines-general">Machines in general</a></li><li><a href="#manual-crystal-road">CRYSTAL ROAD</a></li><li><a href="#manual-juice-works">JUICE WORKS</a></li><li><a href="#manual-night-bloom">NIGHT BLOOM</a></li><li><a href="#manual-glow-caps">GLOW CAPS</a></li></ul></div>
+<div><a class="toc-h" href="#manual-room">The Music Room</a><ul><li><a href="#manual-room-getting-in">Getting in</a></li><li><a href="#manual-room-the-room">The room</a></li><li><a href="#manual-room-shared-buttons">The instruments' shared buttons</a></li><li><a href="#manual-room-pool">The pool</a></li><li><a href="#manual-room-all-four">All four at once</a></li><li><a href="#manual-room-launcher">The launcher and the path</a></li><li><a href="#manual-room-settings">The quick mix and the room's settings</a></li><li><a href="#manual-room-saving">Recording and saving</a></li><li><a href="#manual-room-friends">Playing with friends</a></li></ul></div>
+<div><a class="toc-h" href="#manual-instruments">The instruments</a><ul><li><a href="#manual-roots">ROOTS</a></li><li><a href="#manual-the-geode">THE GEODE</a></li><li><a href="#manual-mushroom-rack">MUSHROOM RACK</a></li><li><a href="#manual-crystal-seam">CRYSTAL SEAM</a></li><li><a href="#manual-the-spring">THE SPRING</a></li><li><a href="#manual-the-drum-mill">THE DRUM MILL</a></li><li><a href="#manual-the-cascade">THE CASCADE</a></li><li><a href="#manual-moth-lantern">MOTH LANTERN</a></li></ul></div>
+</nav>
+<div class="part" id="manual-machines"><h3>The Mystic Machines</h3>
+<article class="entry" id="manual-machines-general"><h4>Machines in general</h4>
+<p>The Arcave has three ledges above the cave floor, and a machine stands on each. On a new install they are CRYSTAL ROAD (the lowest ledge, on the right), JUICE WORKS (the middle ledge, on the left) and NIGHT BLOOM (the highest ledge). A ledge can also hold a machine loaded from the FM-ARCAVE site's MACHINES page, such as GLOW CAPS.</p>
+<p><strong>Getting in.</strong> Roll and jump Rock up to a ledge and stand by the machine. Its name shows above it with <code class="scr">PLAY: START</code>. Press PLAY. The machines only work once the jukebox is mended. Before that they are dark and say NO POWER. An empty cabinet says <code class="scr">LOAD A MACHINE: FM-ARCAVE SITE, MACHINES</code> and cannot be entered.</p>
+<p><strong>The start card.</strong> Every machine opens on a card with:</p>
+<ul><li>its name</li><li>the difficulty row (on machines that have modes)</li><li><code class="scr">PRESS PLAY TO START</code>, with your BEST under it</li><li><code class="scr">HOME: FOR CONTROLS</code> and <code class="scr">REC: BACK TO THE ARCAVE</code> at the foot</li></ul>
+<p>PLAY starts a game. REC takes you back to the cave.</p>
+<p><strong>First visit.</strong> Until you have played a game on a built-in machine or opened its HOME, a box in the middle of the card shows a HOME button pressing itself. Touch a key or knob and the box steps aside for three seconds, so you can still use the card. It goes for good once you open HOME or start a game. Loaded machines do not show this box.</p>
+<p><strong>HOME (how to play).</strong> On a built-in machine HOME opens a short lesson, on the card or during a game. Each step plays as a demo (WATCH), then waits for you to do it (YOUR TURN), then ticks off (DONE). Some steps are only shown. PLAY skips a step. If you leave YOUR TURN alone for 9 seconds, the demo plays again. HOME closes the lesson and takes you back to the machine. REC goes straight back to the Arcave. A game is held while the lesson is up.</p>
+<p><strong>Difficulties (PEBBLE, ROCK, CRYSTAL).</strong> CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM and GLOW CAPS each have three modes. Turn any of KNOB 1-4 to choose one on the start card, or on the card after a game. You can also tap a mode on a touch screen. At first only PEBBLE is open, and ROCK and CRYSTAL show padlocks. One rule opens ROCK and CRYSTAL on every machine at once. Do either of these:</p>
+<ul><li>play any song on CRYSTAL ROAD to its end, or</li><li>play a PEBBLE game on another machine whose score pays at least 4 tickets for points: 100 points on JUICE WORKS, 32 on NIGHT BLOOM, 160 on GLOW CAPS.</li></ul>
+<p>The card then shows NEW MODES / ROCK CRYSTAL. Each machine remembers the mode you last chose and keeps a best score for each mode. In ROCK or CRYSTAL the mode's name shows near the hearts during a game.</p>
+<p><strong>Tickets.</strong> When a game ends, tickets roll out: always 1 for playing, plus more for your score (each machine pays differently, see below). Press PLAY or REC to skip to the total. A game pays at most 99 tickets. Spend tickets with EDIT, which opens UPGRADES from anywhere, a machine included. EDIT during a game holds the game.</p>
+<p><strong>Best scores.</strong> PEBBLE bests for JUICE WORKS and NIGHT BLOOM, and your CRYSTAL ROAD crystals (out of 54), are on the scores board in the cave. Turn any knob on the board to see CRYSTAL ROAD's page with every song.</p>
+<p><strong>Leaving mid-game.</strong> Press REC once and the game holds under a box: <code class="scr">PRESS REC AGAIN TO LEAVE THE GAME AND GO BACK TO THE ARCAVE</code> / <code class="scr">PLAY: KEEP PLAYING</code>. While the tickets roll after a game, REC skips them. After that, REC on the card leaves.</p>
+<p><strong>Shared buttons on a built-in machine</strong> (CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM):</p>
+<ul><li><strong>OCT- / OCT+</strong>: move the keys' octave (-1 to +2), as in the cave. This changes the notes the keys play for fun. It never changes the game.</li><li><strong>FX</strong>: a tap fires one screen-and-sound effect. Hold it for half a second to latch the effect on the beat, and tap again to unlatch. While FX is held, all the knobs set the effect and the game gets none of them.</li><li><strong>ALGORITHM</strong>: changes the jukebox song. On CRYSTAL ROAD it only works on the cards (see below). In NIGHT BLOOM during a game it turns a ring instead.</li><li><strong>EDIT</strong>: opens UPGRADES (the game holds).</li><li><strong>GLO</strong>: a tap opens the settings (the game holds). Hold it for 1 second, then through a 3-2-1 count, to beam to the music room.</li></ul>
+<p><strong>On a loaded machine</strong> (GLOW CAPS) the same frame applies (card, PLAY, hearts, score, tickets, REC to leave), with these differences:</p>
+<ul><li>HOME shows the machine's own help text over the screen. HOME or PLAY closes it, and REC leaves.</li><li>OCT is not the keys' octave, and holding GLO does not beam you to the music room.</li></ul>
+</article>
+<article class="entry" id="manual-crystal-road"><h4>CRYSTAL ROAD</h4>
+<p>A song comes down a road towards you as crystals. Play each one on the keys as it reaches the line of light.</p>
+<p><strong>AIM.</strong> Catch every crystal of the song's melody, right on the beat, all the way to the end of the song.</p>
+<p><strong>CONTROLS</strong></p>
+<p>On the start card:</p>
+<ul><li><strong>SELECT, PRESETS or ALGORITHM</strong>: choose the song. Songs go in tempo order, slowest first: OPAL TIDE (72 BPM), SPORE DRIFT (84), MYCELIUM NIGHTS (96), CRYSTAL STEPS (108), ROLL ON (126). YOUR SONG sits wherever its tempo puts it. On a touch screen, tap the arrows or swipe the song box.</li><li><strong>KNOB 1 (or KNOB 2-4)</strong>: choose the difficulty.</li><li><strong>Keys</strong>: play along in the melody's voice. The card also plays a perfect demo of the song and lights the keys as it goes.</li><li><strong>PLAY</strong>: start. If YOUR SONG is chosen and you have not recorded one, the card says RECORD A SONG FIRST and PLAY will not start.</li><li><strong>REC</strong>: back to the Arcave.</li><li><strong>HOME</strong>: the lesson.</li></ul>
+<p>You always arrive on OPAL TIDE.</p>
+<p>In a game:</p>
+<ul><li><strong>Keys</strong>: catch a crystal. The road is the keyboard: low notes on the left, high notes on the right. Rock leaps to the key you press. The keys for the next crystal glow a beat ahead and light up half a beat before it arrives. A key with no crystal in reach plays its own note quietly.</li><li><strong>REC</strong>: hold the game, then REC again to leave.</li><li><strong>HOME</strong>: open the lesson (the game holds).</li></ul>
+<p>After a held game, the song comes back with a fresh count-in from the start of the bar where it stopped. During a game the song cannot be changed.</p>
+<p>After a song:</p>
+<ul><li><strong>Keys</strong>: press any key and the song plays again so you can practise along.</li><li><strong>KNOB 1</strong>: change the mode.</li><li><strong>PLAY</strong>: play again.</li><li>Turning to a new song brings back that song's start card.</li></ul>
+<p><strong>MODES</strong></p>
+<div class="mt"><table><thead><tr><th></th><th>Lanes</th><th>Notes asked for</th><th>Timing window</th><th>Hearts</th></tr></thead><tbody><tr><td>PEBBLE</td><td>4: the keyboard's four colour groups, so any key of the lit colour counts</td><td>one note a beat</td><td>widest</td><td>none: misses cost nothing</td></tr><tr><td>ROCK</td><td>8</td><td>one note every half beat</td><td>medium</td><td>5, and one back for every 8 catches in a row (up to 5)</td></tr><tr><td>CRYSTAL</td><td>16</td><td>every note of the melody</td><td>tight</td><td>5, and one back for every 16 in a row</td></tr></tbody></table></div>
+<p>ROCK and CRYSTAL open once you play any song to its end (see "Machines in general").</p>
+<p><strong>SCORING, LIVES, THE END</strong></p>
+<ul><li>A catch right on the beat is PERFECT: 20 points. A catch within the window is GOOD: 10 points. Both add a run bonus of up to +20, which grows with your catches in a row. The count-up shows as "X" and a number.</li><li>A missed crystal plays a sour note and breaks your run. In ROCK and CRYSTAL it also costs a heart. In those modes, a key pressed with no crystal of its lane in reach breaks the run too.</li><li>The game ends when the song reaches its end, or when you run out of hearts (GAME OVER).</li><li>A song played to its end earns crystals for that song and mode: 1 crystal for 60% of notes caught, 2 for 80%, 3 for 95%. There are 54 in all.</li><li>Each song keeps its own best score in each mode.</li><li>Tickets: 1 for playing, plus 1 for every 6 notes caught (every 3 in ROCK, every 2 in CRYSTAL), 4 for each crystal earned, and 3 for reaching the song's end.</li></ul>
+<p><strong>TIPS</strong></p>
+<ul><li>Start on OPAL TIDE in PEBBLE. Any key of the lit colour group counts, and misses cost nothing.</li><li>Watch the keys on the FM-1 rather than the screen. A glowing key is a beat away, and a lit key means play now.</li><li>A note played a little early still sounds on its beat, so press early rather than late.</li><li>Use the card's demo, or press a key after a song, to hear the melody and practise before you play.</li><li>In ROCK and CRYSTAL, don't tap keys at random: a wrong press breaks your run.</li></ul>
+</article>
+<article class="entry" id="manual-juice-works"><h4>JUICE WORKS</h4>
+<p>A mushroom-juice bar with four taps. Pour layered drinks to match the order tickets, and don't spill.</p>
+<p><strong>AIM.</strong> Make each drink exactly as its ticket shows: the right juices, in the right order from the bottom, each filled to its mark. Serve it before the ticket runs out.</p>
+<p><strong>CONTROLS</strong></p>
+<ul><li><strong>KNOB 1, 2, 3, 4</strong>: open and close taps 1-4 (pink, white, green, blue, left to right). Each tap has three clicks: a trickle, a pour and a gush. Turn back to close. The three bars beside each tap show how far it is open.</li><li><strong>Keys</strong>: the keyboard is split into four groups, left to right, one under each tap.<ul><li>Press a key under an empty bay to put a glass down.</li><li>Press a key under that glass again and release it to serve.</li><li>To move a glass, hold a key under it and press a key under another, empty bay.</li><li>Serving an empty glass just puts it back, at no cost.</li></ul></li><li><strong>SELECT</strong>: stirs the tune (it opens up).</li><li><strong>ARP</strong>: shakes the bar (the arpeggio answers, the glasses slop).</li><li><strong>SEQ held</strong>: hushes the drums.</li><li><strong>ALGORITHM</strong>: changes the jukebox song, even during a game.</li><li><strong>REC / HOME</strong>: as on every machine.</li></ul>
+<p>SELECT, ARP and SEQ only play with the music. They never score or cost anything.</p>
+<p>The keys under a bay with a glass are lit. A game starts with ORDER UP! and the first ticket a moment later. On your first drink, if you do nothing for 5 seconds, a hint shows you each step: PRESS A KEY UNDER THIS TAP FOR A GLASS, then TURN KNOB # TO POUR, then PRESS THE SAME KEY AGAIN TO DELIVER THE DRINK.</p>
+<p><strong>How a drink builds.</strong> Juice from a tap goes into the glass under that tap. Move the glass to another tap and the next juice sits on top as a new layer. A glass holds three layers and six parts, with a mark for each part. A fourth juice just adds to the top layer and spoils it. The ticket shows the drink in a glass of exactly the same size, with the same marks. "x2" or "x3" on a ticket means it wants that drink two or three times.</p>
+<p><strong>MODES</strong></p>
+<div class="mt"><table><thead><tr><th></th><th>Drops (lives)</th><th>Orders</th><th>Patience</th><th>Fill accuracy</th><th>Points</th></tr></thead><tbody><tr><td>PEBBLE</td><td>5</td><td>one juice at first; two juices after 3 served, three after 12; the first two mixed drinks wait twice as long</td><td>longest</td><td>about 3/4 of a part either side</td><td>x1</td></tr><tr><td>ROCK</td><td>4</td><td>mixed drinks from the first order; some tickets x2</td><td>3/4 of PEBBLE's</td><td>tighter</td><td>x2</td></tr><tr><td>CRYSTAL</td><td>3</td><td>three-juice drinks early; more x2, single juices up to x3; some fills sit halfway between two marks</td><td>5/8 of PEBBLE's</td><td>tightest (3/8 of a part)</td><td>x3</td></tr></tbody></table></div>
+<p>New orders come faster as you serve more, and faster again in ROCK and CRYSTAL.</p>
+<p><strong>SCORING, LIVES, THE END</strong></p>
+<ul><li>A drink served right scores 10 for each juice in it, +10 if it is PERFECT (every layer within a quarter of a part), up to +10 for speed (how much of the ticket's time was left) and up to +10 for a run of good drinks. That total is multiplied by 2 in ROCK and 3 in CRYSTAL.</li><li>You lose a drop (OUCH) for:<ul><li>a glass that matches no ticket</li><li>a glass run over the brim</li><li>juice poured with no glass under it until a puddle forms</li><li>a ticket left until it runs out</li></ul></li><li>The game ends when the drops run out.</li><li>Tickets: 1 for playing, plus 1 for every 25 points.</li></ul>
+<p><strong>TIPS</strong></p>
+<ul><li>Close a tap as soon as the fill reaches its mark. An open tap with no glass under it makes a puddle, and that costs a drop.</li><li>Start the bottom layer first. Pour the ticket's bottom juice, then move the glass under the next tap for the next layer.</li><li>Use a trickle near the mark and a gush for big fills. A little over or under the line still counts.</li><li>Keep glasses filling under two or three taps at once when the orders stack up.</li><li>The bar on each ticket shows its time, and the ticket blinks when time is short. Serve the oldest ticket first.</li></ul>
+</article>
+<article class="entry" id="manual-night-bloom"><h4>NIGHT BLOOM</h4>
+<p>A flower at night, with up to four rings of petals that you turn with the knobs. Spores drift in from the corners. Catch each spore on the petal of its own colour.</p>
+<p><strong>AIM.</strong> Turn each ring so that its petal sits where a spore of its colour is arriving. Let none reach the flower.</p>
+<p><strong>CONTROLS</strong></p>
+<ul><li><strong>Ring knobs</strong>. The four rings join one at a time as you catch more spores. When a new ring joins, an arrow on the screen points towards its knob, and that ring's first spore comes in alone with a ring around it.</li></ul>
+<p>| Ring | Knob | Colour | Position | |---|---|---|---| | 1 | KNOB 1 | yellow | innermost | | 2 | SELECT | white | | | 3 | ALGORITHM | green | | | 4 | KNOB 2 | blue | outermost |</p>
+<p>One click turns a petal a twenty-fourth of a turn. Turning the knob of a ring that has not joined yet only plays with its part of the tune.</p>
+<ul><li><strong>Keys</strong>: play notes in the tune's key and add sparkle. They never score.</li><li><strong>SEQ</strong>: hush (the drums rest for a bar).</li><li><strong>LFO held</strong>: a breeze (the tune opens out).</li><li><strong>REC / HOME</strong>: as on every machine.</li></ul>
+<p>During a game ALGORITHM turns ring 3 and does not change the song. On the cards, ALGORITHM changes the song as usual. The foot of the screen says <code class="scr">KEYS: SPARKLE  SEQ: HUSH  LFO: BREEZE</code> for the first 9 seconds.</p>
+<p><strong>When a spore can be caught.</strong> A spore drifts in for several beats and pauses at its ring. You can catch it from half a beat before it arrives until about two thirds of a beat after. It is caught if its petal is under it at any moment in that window, so you can turn the petal onto a spore that is waiting.</p>
+<p><strong>MODES</strong></p>
+<div class="mt"><table><thead><tr><th></th><th>Rings join at (spores caught)</th><th>Spore's way in</th><th>Petal width</th><th>Extra</th></tr></thead><tbody><tr><td>PEBBLE</td><td>6, 28, 58</td><td>7 beats</td><td>widest</td><td>none</td></tr><tr><td>ROCK</td><td>4, 14, 30</td><td>6 beats</td><td>narrower</td><td>a wind turns every petal slowly, the rings in opposite directions, so none can be set and left; more spores between the beats</td></tr><tr><td>CRYSTAL</td><td>3, 9, 20</td><td>5 beats</td><td>narrowest</td><td>stronger wind; one spore in three arrives disguised in another ring's colour with a white diamond around it, and shows its true colour only as it nears the rings</td></tr></tbody></table></div>
+<p>The pace also picks up: from 90 spores caught (60 in ROCK, 40 in CRYSTAL), a spore comes every beat, and soon on half beats too.</p>
+<p><strong>SCORING, LIVES, THE END</strong></p>
+<ul><li>Each catch scores 1, plus 1 more for every 5 catches in a row. That is multiplied by 2 in ROCK and 3 in CRYSTAL.</li><li>A spore that passes its ring breaks your run. When it reaches the flower, a petal falls (OUCH).</li><li>You have five petals in every mode, shown on the flower. The game ends when the last one falls.</li><li>Tickets: 1 for playing, plus 1 for every 8 points.</li></ul>
+<p><strong>TIPS</strong></p>
+<ul><li>Turn the petal while the spore is still on its way in. Don't wait for it to arrive.</li><li>When the arrow appears, find the new knob first. Its first spore comes alone, and the other rings pause for a moment.</li><li>Ring 2 (SELECT) and ring 3 (ALGORITHM) are on the left of the FM-1, and KNOB 1 and KNOB 2 are on the right. Keep a hand on each side.</li><li>In CRYSTAL, judge a diamond-ringed spore by where it is heading, not by its colour at first.</li><li>Long runs pay: every 5 catches in a row adds a point to each catch.</li></ul>
+</article>
+<article class="entry" id="manual-glow-caps"><h4>GLOW CAPS</h4>
+<p>A loaded machine with sixteen mushroom caps in a row, one for each key of the bottom row. Light pours down onto the caps, and you hold each cap's key to drink it.</p>
+<p><strong>AIM.</strong> When light pours onto a cap, hold that cap's key for as long as the light lasts, then let go. The cap opens, sings its note and drinks the light.</p>
+<p><strong>CONTROLS</strong></p>
+<ul><li><strong>Bottom-row keys (16)</strong>: each key is the cap above it, in the keyboard's four colours.<ul><li>The light builds as an icicle on the roof over a cap. Its length shows how long the light will last.</li><li>A drop falls, then the light pours. Hold the key while it pours.</li><li>A key pressed early waits, humming, at no cost. A key pressed late still drinks the rest, and you are given a little of what you missed.</li><li>A key held in the dark hums. After a short breath the cap falls asleep (grey) until you let go.</li><li>On the FM-1, a glowing key means light is coming, and a lit key means hold now. The keys drawn in the ground under the caps show the same.</li></ul></li><li><strong>Top-row keys</strong>: a quiet note an octave up and a sparkle. They never score.</li><li><strong>KNOB 1-4, SELECT, ALGORITHM, PRESETS, ARP, SEQ, ENV, LFO, SAVE, SEL</strong>: each leans on a part of the tune. None of them score. ALGORITHM also changes the jukebox song, as it does in every machine.</li><li><strong>FX held</strong>: rests the drums. A tap also fires the screen effect, and while FX is held the knobs belong to the effect.</li><li><strong>EDIT</strong>: opens UPGRADES (the game holds).</li><li><strong>HOME</strong>: the machine's own help text. HOME or PLAY closes it, and REC leaves.</li><li><strong>REC</strong>: as on every machine.</li><li>OCT does nothing here.</li></ul>
+<p><strong>MODES</strong></p>
+<div class="mt"><table><thead><tr><th></th><th>Hearts</th><th>Free lights at the start</th><th>Heart lost if you drink less than</th><th>Breath in the dark</th><th>Heart back after</th><th>Points</th></tr></thead><tbody><tr><td>PEBBLE</td><td>5</td><td>8</td><td>a quarter of a light</td><td>1.5 beats</td><td>5 full lights in a row</td><td>x1</td></tr><tr><td>ROCK</td><td>4</td><td>2</td><td>a third</td><td>1 beat</td><td>10 full lights in a row</td><td>x2</td></tr><tr><td>CRYSTAL</td><td>3</td><td>1</td><td>half</td><td>3/4 beat, and a cap falling asleep in your hand costs a heart</td><td>never</td><td>x3</td></tr></tbody></table></div>
+<p>The warning before a light pours also gets shorter in ROCK and CRYSTAL.</p>
+<p>PEBBLE starts with one three-beat light at a time, on the bar. The first light is always on the cap next to Rock. As you drink more, new patterns arrive, each announced on screen:</p>
+<ul><li>longer and shorter lights</li><li>TWO AT A TIME (lights that overlap)</li><li>TOGETHER (two lights at once)</li><li>A LONG ONE</li><li>QUICK DROPS</li><li>CARRY THE LIGHT (a light that wanders to a neighbouring cap)</li><li>FASTER (a light every beat; not in PEBBLE)</li></ul>
+<p>ROCK and CRYSTAL bring these in much sooner. HOLD ITS KEY is shown over your first PEBBLE lights until you have once drunk a light to the last drop.</p>
+<p><strong>SCORING, LIVES, THE END</strong></p>
+<ul><li>You score 1 point for every half beat of light drunk.</li><li>A light drunk to the last drop scores 1 to 6 more points (more for longer lights), with a puff of spores. "Last drop" means 3/4 of the light in PEBBLE, 7/8 in ROCK and 15/16 in CRYSTAL.</li><li>To carry a wandering light, hold both caps as it crosses over: 3 more points.</li><li>All points are multiplied by 2 in ROCK and 3 in CRYSTAL.</li><li>Once the free lights are used, a light drunk too little costs a heart. The game ends when the hearts run out.</li><li>Tickets: 1 for playing, plus 1 for every 40 points. A PEBBLE game of 160 points opens ROCK and CRYSTAL.</li></ul>
+<p><strong>TIPS</strong></p>
+<ul><li>Follow the light with your hands. Holding every key earns nothing, because caps in the dark fall asleep.</li><li>Press as the drop falls, not after. Early presses are free, but late ones lose part of the light.</li><li>Let go when the icicle has melted. This matters most in CRYSTAL, where a cap falling asleep costs a heart.</li><li>On a wandering light (the line along the roof), keep the first cap held and add the neighbour as the light moves over.</li><li>Full lights in a row win back hearts in PEBBLE (every 5) and ROCK (every 10).</li></ul>
+</article>
+</div>
+<div class="part" id="manual-room"><h3>The Music Room</h3>
+<p>The music room is a great hollow geode under the cave. Four instruments stand in it, and a pool lies in the middle. Every instrument is a small world of moving things. A sound comes when something in that world meets something else. All four keep playing while you roll about.</p>
+<article class="entry" id="manual-room-getting-in"><h4>Getting in</h4>
+<p><strong>By the tunnel.</strong> Once the jukebox is mended, a tunnel opens in the cave's right wall, off the end of the high right ledge. Roll down it. The room's door opens as you come near. Press <strong>PLAY</strong> at the door to go in. As you come down the tunnel, the jukebox's tune fades and the room's music fades in.</p>
+<p><strong>By GLO.</strong> Hold <strong>GLO</strong> almost anywhere outside the room. After one second a box counts 3, 2, 1 with a bar filling. Keep holding to the end and a beam of light carries Rock into the middle of the music room. Let go during the count and nothing happens. Let go before the count starts and GLO is an ordinary tap: the settings open. This works even in a new game, before the jukebox is mended. It does not work on the title screen, inside a loaded machine, or while the settings or another page are open.</p>
+<p><strong>By the settings.</strong> Once the jukebox is mended, the settings (tap <strong>GLO</strong>) have a line TELEPORT TO MUSIC ROOM. It does the same as holding GLO.</p>
+<p><strong>Coming back.</strong> If you switch the FM-1 off while in the music room, the game starts there again next time.</p>
+<p><strong>First visit.</strong> You roll in through the door on the left as the room opens in rings of colour, under the words MUSIC ROOM. The instruments are already playing (unless COMING IN is set to STOPPED: see <a href="#manual-room-settings">THE QUICK MIX AND THE ROOM'S SETTINGS</a>). Roll up to any instrument and a box tells you its name and that <strong>PLAY</strong> plays it.</p>
+<p><strong>The Hat.</strong> The first time you come in, the Hat drifts in and asks whether he should show you around. <strong>PLAY</strong> (breathing green) is yes, <strong>REC</strong> (red) is no. Say yes and he tells you about the room, then gives you a list of topics: THE INSTRUMENTS, THE POOL, ALL FOUR AT ONCE, MORE QUESTIONS? and THAT'S ALL. SELECT or any knob moves in the list, <strong>PLAY</strong> picks, <strong>REC</strong> is THAT'S ALL. For a topic he goes into an instrument, the pool or the four-way view to show you. The music never stops while he talks. <strong>Hold HOME</strong> anywhere in the room and he comes back, straight to the list. With friends in the room he comes only on your own screen.</p>
+<p><strong>Getting out.</strong> Roll left to the door. A line says PLAY: BACK TO THE CAVE. Press <strong>PLAY</strong>. You come out at the door at the end of the tunnel. (If you came in by GLO before the jukebox was mended, you come out at the Arcave's entrance.)</p>
+</article>
+<article class="entry" id="manual-room-the-room"><h4>The room</h4>
+<p>The room is long. From left to right stand:</p>
+<div class="mt"><table><thead><tr><th>Place</th><th>What it is</th><th>Its button</th></tr></thead><tbody><tr><td>ROOTS</td><td>pods hanging on roots: a rattling drum kit</td><td><strong>FX</strong></td></tr><tr><td>THE GEODE</td><td>a turning shell with stones loose inside</td><td><strong>SEL</strong></td></tr><tr><td>THE POOL</td><td>the mixer, in the middle of the room</td><td><strong>ENV</strong></td></tr><tr><td>MUSHROOM RACK</td><td>pods bouncing along a row of caps: an acid bass</td><td><strong>LFO</strong></td></tr><tr><td>CRYSTAL SEAM</td><td>crystals that grow, break and rain shards: lead and glitter</td><td><strong>EDIT</strong></td></tr></tbody></table></div>
+<p>Any of the four instrument places may hold a different instrument loaded from the site's MACHINES page. A loaded instrument stands in the same place and answers the same shared buttons (<a href="#manual-room-shared-buttons">THE INSTRUMENTS' SHARED BUTTONS</a>). Its version shows under its box.</p>
+<p><strong>Rolling about.</strong> Turn any knob to roll Rock left or right. Press a key to hop (a top-row key hops higher). The floor is a marimba: it lights and plays a soft note where Rock rolls. There are other ways about:</p>
+<ul><li>Two crystal slides high on the walls slope down toward the middle.</li><li>A springy cap at the foot of each slide throws Rock up onto it, singing a chord.</li><li>The right end of the floor curves up to a booster. Roll into it fast and it throws Rock onto the right slide.</li><li>Bubbles rise off the pool every two beats. Roll into one and it carries Rock up. Turn a knob to steer it. Press a key to pop out.</li><li>Seven chimes hang under the roof. Touch them to ring them. Ring all seven and a shower of notes falls.</li></ul>
+<p>Rock's sounds in the room (floor, caps, chimes, bubbles) follow ROCK in the game's SOUND MIXER (in the settings).</p>
+<p><strong>Opening a place.</strong> Roll up to a place and press <strong>PLAY</strong>. The picture zooms into it, full screen. Or press its button (see the table) from anywhere in the room: Rock is carried to it and it opens. While Rock is loose in the room those five buttons are lit.</p>
+<p><strong>Coming out.</strong> Tap <strong>HOME</strong> inside an instrument or the pool. That opens ALL FOUR (<a href="#manual-room-all-four">ALL FOUR AT ONCE</a>). Tap <strong>HOME</strong> again there to be back in the room with Rock loose.</p>
+<p><strong>Starting and stopping.</strong> Inside an instrument, <strong>PLAY</strong> starts or stops it. At the pool, <strong>PLAY</strong> stops everything, or starts everything again. A stopped instrument shows STOPPED in its title. Its world stands still and makes no sound.</p>
+<p><strong>SAVE</strong> anywhere in the room keeps the whole room in the save at once. (See section 8 for when it is kept by itself.)</p>
+</article>
+<article class="entry" id="manual-room-shared-buttons"><h4>The instruments' shared buttons</h4>
+<p>Every instrument, built-in or loaded, has the same set of controls. Each instrument names its own knobs. Along the foot of the screen a strip shows what the four knobs do right now. It changes while you hold a button.</p>
+<p><strong>Tap or hold.</strong> Many buttons do one thing when tapped and another when held while you turn a knob. If you turn a knob while holding the button, letting go does not count as a tap.</p>
+<h5 id="manual-room-the-knobs">The knobs</h5>
+<div class="mt"><table><thead><tr><th>Control</th><th>What it does</th></tr></thead><tbody><tr><td>KNOB 1-4</td><td>The world's four laws. Each instrument names its own.</td></tr><tr><td>SELECT</td><td>A fifth law, named by the instrument.</td></tr><tr><td>PRESETS</td><td>What is loose in the world (each instrument has its own list).</td></tr><tr><td>ALGORITHM</td><td>Ready-made layouts. The first one is your own: whatever you change by hand goes there.</td></tr></tbody></table></div>
+<h5 id="manual-room-the-keys">The keys</h5>
+<div class="mt"><table><thead><tr><th>Control</th><th>What it does</th></tr></thead><tbody><tr><td>Bottom row (16 keys)</td><td>Strike a part of the world by hand. One part to each key.</td></tr><tr><td>Top row</td><td>The instrument's own (each instrument explains its own).</td></tr></tbody></table></div>
+<h5 id="manual-room-the-buttons">The buttons</h5>
+<div class="mt"><table><thead><tr><th>Button</th><th>Tap</th><th>Hold and turn knobs</th></tr></thead><tbody><tr><td><strong>PLAY</strong></td><td>Start or stop this instrument.</td><td>—</td></tr><tr><td><strong>FX</strong></td><td>Mute or unmute this instrument. FX breathes while it is muted.</td><td>KNOB 1 ECHO, KNOB 2 REVERB, KNOB 3 DRIVE, KNOB 4 LEVEL. This is the instrument's strip of the mixer.</td></tr><tr><td><strong>LFO</strong></td><td>All swings on or off.</td><td>KNOB 1-4: how far that law swings by itself, in time. SELECT: how slowly (1 BEAT, 2 BEATS, 1 BAR, 2 BARS, 4 BARS, 8 BARS). LFO is lit while swings are on.</td></tr><tr><td><strong>ENV</strong></td><td>—</td><td>KNOB 1 ATTACK, KNOB 2 LENGTH, KNOB 3 BEND, KNOB 4 BRIGHT: the shape of every hit. A part sounds as you turn, so you can hear it.</td></tr><tr><td><strong>ARP</strong></td><td>The layout tends itself: on or off. ARP is lit while it is on.</td><td>KNOB 1 HOW (TURN, CREEP, SWAP, BLOOM), KNOB 2 EVERY (1, 2, 4 or 8 bars), KNOB 3 AMOUNT, KNOB 4 HOME (YES: after eight changes it goes back to your layout).</td></tr><tr><td><strong>SEQ</strong></td><td>The instrument's steady device on or off (each instrument has its own: a plectrum, a beetle and so on). SEQ is lit while it is on.</td><td>KNOB 1-4 set the device. Turning them also switches it on.</td></tr><tr><td><strong>SEL</strong></td><td>The next scale, for the whole room: MAJOR PENTA, MINOR PENTA, MAJOR, MINOR, DORIAN, PHRYGIAN, HARMONIC, WHOLE TONE.</td><td>KNOB 1: the root note, for the whole room.</td></tr><tr><td><strong>OCT-</strong> / <strong>OCT+</strong></td><td>This instrument's octave, from -2 to +2. A part sounds so you hear the change.</td><td>—</td></tr><tr><td><strong>EDIT</strong></td><td>Opens the world for changing by hand. The world stops while it is open. <strong>EDIT</strong> again closes it and the world goes on. (Each instrument's own words for its parts are covered with that instrument.)</td><td>—</td></tr><tr><td><strong>REC</strong></td><td>Keeps the last bars of this instrument (see <a href="#manual-room-saving">RECORDING AND SAVING</a>).</td><td>Hold REC: keys 1-4 of the bottom row are this instrument's four slots. They light up, and play no notes while REC is held.</td></tr><tr><td><strong>SAVE</strong></td><td>Keeps the whole room in the save.</td><td>—</td></tr><tr><td><strong>HOME</strong></td><td>ALL FOUR, the four-way view (<a href="#manual-room-all-four">ALL FOUR AT ONCE</a>).</td><td>—</td></tr><tr><td><strong>GLO</strong></td><td>The settings. Their first line is MUSIC ROOM, the room's own settings (<a href="#manual-room-settings">THE QUICK MIX AND THE ROOM'S SETTINGS</a>).</td><td>THE QUICK MIX (<a href="#manual-room-settings">THE QUICK MIX AND THE ROOM'S SETTINGS</a>).</td></tr></tbody></table></div>
+<p><strong>Inside EDIT</strong> (shared by all instruments): hold bottom keys to take those parts in hand (they stay in hand after you let go). KNOB 1-4 then set the parts' WHAT, SIZE, NOTE and QUALITY (a loaded instrument may use its own words). SELECT walks one part round. The top row: the first keys set a kind at one press, then turn left, turn right, mirror, clear and scatter. <strong>ARP</strong> opens the scatter menu, which fills the layout at random under conditions (FILL, CLUMPS, SIZES, NOTES, QUALITY, REPEAT, WHERE): SELECT or ALGORITHM picks a row, any knob sets it, the top row picks which kinds it may use, <strong>PLAY</strong> scatters, <strong>ARP</strong> or <strong>EDIT</strong> closes the menu. <strong>PLAY</strong> inside EDIT lets you hear the world turn while it is still open. ALGORITHM still steps through the layouts.</p>
+</article>
+<article class="entry" id="manual-room-pool"><h4>The pool</h4>
+<p>The pool is the mixer. Each instrument is a stone afloat in it. Near the front is loud; far back is quiet. Left and right is where you hear it.</p>
+<div class="mt"><table><thead><tr><th>Control</th><th>What it does</th></tr></thead><tbody><tr><td>KNOB 1-4</td><td>How near each stone is: the level of ROOTS, THE GEODE, MUSHROOM RACK, CRYSTAL SEAM.</td></tr><tr><td>SELECT</td><td>Which stone is in hand.</td></tr><tr><td>PRESETS</td><td>Moves the stone in hand left or right.</td></tr><tr><td>ALGORITHM</td><td>The tempo, 50 to 200, two at a click.</td></tr><tr><td><strong>PLAY</strong></td><td>Everything stops, or everything starts.</td></tr><tr><td><strong>SEL</strong></td><td>Tap: the next scale. Hold and turn KNOB 1: the root.</td></tr><tr><td><strong>OCT-</strong> / <strong>OCT+</strong></td><td>All four instruments an octave down or up.</td></tr><tr><td><strong>SAVE</strong></td><td>Keeps the whole room.</td></tr><tr><td><strong>EDIT</strong></td><td>The pool's menu (below).</td></tr><tr><td><strong>SEQ</strong></td><td>THE PATH (<a href="#manual-room-launcher">THE LAUNCHER AND THE PATH</a>).</td></tr><tr><td><strong>REC</strong></td><td>Says that recording happens in ALL FOUR (HOME).</td></tr><tr><td><strong>HOME</strong></td><td>ALL FOUR.</td></tr></tbody></table></div>
+<p><strong>The bottom row: four keys a stone.</strong> Keys 1-4 are ROOTS, 5-8 THE GEODE, 9-12 MUSHROOM RACK, 13-16 CRYSTAL SEAM. For each stone the four keys are:</p>
+<ol><li><strong>MUTE</strong>: muted or heard.</li><li><strong>SOLO</strong>: alone, or with the rest. While any stone is solo, only solo stones are heard.</li><li><strong>STOP</strong>: its world stops or plays.</li><li><strong>LIVE</strong>: if it is playing back a kept recording, it goes back to playing live on the next bar line.</li></ol>
+<p>A strip of sixteen keys under the pool shows which are on.</p>
+<p><strong>The current (LFO).</strong> Tap <strong>LFO</strong>: the current carries the stones round, so the mix moves by itself. Hold <strong>LFO</strong>: KNOB 1 how far they drift, KNOB 2 how slowly (one turn in 1, 2, 4 or 8 bars).</p>
+<p><strong>Dives (ARP).</strong> Tap <strong>ARP</strong>: by turns a stone goes under for a while and cannot be heard. Hold <strong>ARP</strong>: KNOB 1 how often (every 1, 2, 4 or 8 bars), KNOB 2 how many may be under at once (1 to 3).</p>
+<p><strong>Echo and THE WATER (FX).</strong> Hold <strong>FX</strong>: KNOB 1 the echo's time (an eighth, 3 sixteenths, a quarter, 3 eighths), KNOB 2 how long the echo goes on, KNOB 3 THE WATER, an effect for the room: STILL (none), EDDY, RIPPLES, CURRENT, DRIPS, SILT, GRAVEL, TIDE, SWELL, DEEP, GLASS, MIST, SPRAY, WHIRLPOOL. Still holding FX, the first key of a stone's four puts that stone under the water (WET) or takes it out (DRY). Only wet stones go through THE WATER.</p>
+<p><strong>Tone (ENV).</strong> Hold <strong>ENV</strong>: KNOB 1-4 the tone of each instrument, darker or brighter.</p>
+<p><strong>The pool's menu (EDIT).</strong> Every setting of the room in one list. SELECT picks a row. Turn a knob to set it. On the rows that have one value per instrument, KNOB 1-4 each set one instrument. ALGORITHM is still the tempo. <strong>EDIT</strong> again closes it. The rows:</p>
+<div class="mt"><table><thead><tr><th>Row</th><th>What it sets</th></tr></thead><tbody><tr><td>TEMPO</td><td>the room's tempo</td></tr><tr><td>SCALE, ROOT</td><td>the room's scale and root note</td></tr><tr><td>ECHO TIME, ECHO LASTS</td><td>as FX held</td></tr><tr><td>CURRENT, CURRENT TURNS IN</td><td>as LFO held</td></tr><tr><td>DIVES EVERY, DIVES AT ONCE</td><td>as ARP held</td></tr><tr><td>LEVEL, LEFT - RIGHT, ECHO, REVERB, DRIVE, TONE</td><td>each instrument's strip, KNOB 1-4 one each</td></tr><tr><td>OCTAVE</td><td>each instrument's octave, KNOB 1-4 one each</td></tr><tr><td>KEEP AS A SONG</td><td><strong>PLAY</strong>: THE PATH kept as a song with your rock (<a href="#manual-room-saving">RECORDING AND SAVING</a>)</td></tr><tr><td>CLEAR ALL SLOTS</td><td><strong>PLAY</strong>: every slot emptied at once</td></tr><tr><td>ROOM AS NEW</td><td><strong>PLAY</strong>: the whole room back as new, slots and path emptied</td></tr></tbody></table></div>
+<p>CLEAR ALL SLOTS and ROOM AS NEW act at once, without asking.</p>
+<p>The game-wide volumes (jukebox, Rock's sounds, the buttons' blips) are in the SOUND MIXER in the settings. The room's instruments are not on it: their volume is VOLUME in the room's own settings (<a href="#manual-room-settings">THE QUICK MIX AND THE ROOM'S SETTINGS</a>).</p>
+</article>
+<article class="entry" id="manual-room-all-four"><h4>All four at once</h4>
+<p>Tap <strong>HOME</strong> anywhere in the room (loose, in an instrument, or at the pool) to open ALL FOUR. The screen splits into four boxes, one instrument each, with the pool's dish in the middle:</p>
+<ul><li>ROOTS top left, THE GEODE top right, MUSHROOM RACK bottom left, CRYSTAL SEAM bottom right.</li><li>Each box shows its instrument at half size. The louder it plays, the brighter its colours.</li><li>A thin bar over each top box (under each bottom box) shows where it is heard, left or right.</li><li>A small square by a name means that instrument is stopped.</li><li>The dish is the pool seen from above. Its water turns once a bar while the room plays; its stones sit where the mix puts them.</li></ul>
+<p>The one chosen at first is the instrument you came from, or the place nearest Rock.</p>
+<div class="mt"><table><thead><tr><th>Control</th><th>What it does</th></tr></thead><tbody><tr><td>SELECT</td><td>Moves the frame round: ROOTS, THE GEODE, THE POOL, MUSHROOM RACK, CRYSTAL SEAM.</td></tr><tr><td>KNOB 1-4, PRESETS, ALGORITHM</td><td>What they do with the chosen one open. With FX, LFO, ENV, SEQ or ARP held, too. The chosen one's strip shows while you turn.</td></tr><tr><td>Button taps (FX, LFO, ARP, SEQ)</td><td>As with the chosen one open. With the dish chosen, also SEL and OCT, as at the pool.</td></tr><tr><td><strong>PLAY</strong> tap</td><td>Starts or stops the chosen one (when you let go). The dish: everything stops or starts.</td></tr><tr><td><strong>PLAY</strong> held</td><td>After about half a second (a bar fills under HOLD PLAY: FULL SCREEN), the chosen one opens full screen. It does not start or stop it.</td></tr><tr><td>Bottom row, top row, <strong>REC</strong></td><td>THE LAUNCHER (<a href="#manual-room-launcher">THE LAUNCHER AND THE PATH</a>).</td></tr><tr><td><strong>SAVE</strong></td><td>Keeps the whole room.</td></tr><tr><td><strong>HOME</strong></td><td>Back to the room, Rock loose.</td></tr></tbody></table></div>
+<p>A short help box shows what SELECT, PLAY held and HOME do for a few seconds after ALL FOUR opens.</p>
+</article>
+<article class="entry" id="manual-room-launcher"><h4>The launcher and the path</h4>
+<p>THE LAUNCHER is how you record and arrange in the music room. It lives in ALL FOUR. An instrument is either <strong>LIVE</strong> (its world playing, its box in colour) or <strong>playing back a SLAB</strong>, a few bars you kept (its world turned to stone and still, its box grey). Never both.</p>
+<h5 id="manual-room-slots">Slots</h5>
+<p>In ALL FOUR the sixteen bottom keys are sixteen slots, four for each instrument in the boxes' order: ROOTS 1-4, THE GEODE 5-8, MUSHROOM RACK 9-12, CRYSTAL SEAM 13-16. Marks on each box's inner edge show its four slots. A slot key acts when you <strong>let go</strong> of it. A slot holds either a <strong>SLAB</strong> (bars you kept), or an <strong>AMBER</strong> (a snapshot of the knobs), or nothing.</p>
+<h5 id="manual-room-keeping-a-slab">Keeping a slab</h5>
+<p>Every instrument remembers its last few bars all the time, as you hear them.</p>
+<ul><li>Tap <strong>REC</strong> in ALL FOUR: KEEP LAST n BARS, PICK A SLOT. Turn PRESETS to choose 1, 2 or 4 bars (2 to begin with).</li><li>Press a slot key. The last whole bars of <strong>that slot's instrument</strong> are kept there, ending at the last bar line. Timing stays exactly as you played it.</li><li>If the slot is full it asks KEEP OVER IT?. Press the same key again for yes.</li><li>If the room was too busy to remember that many bars, it keeps fewer and says so.</li><li>Tap <strong>HOME</strong> while it is waiting for a slot: not now.</li></ul>
+<p>You can also keep bars from inside an instrument (<a href="#manual-room-saving">RECORDING AND SAVING</a>).</p>
+<h5 id="manual-room-ambers">Ambers</h5>
+<p>Tap <strong>REC</strong> twice in ALL FOUR: KEEP AN AMBER, PICK A SLOT. A slot key keeps that instrument's settings as they are now: the four knobs, the LFO swings and speed, the ENV shape, SEQ and ARP settings, and the octave. (The layout and PRESETS are not kept.) Tap <strong>REC</strong> a third time: not now.</p>
+<h5 id="manual-room-launching">Launching</h5>
+<ul><li><strong>A slab's key:</strong> press its key. It blinks while it waits. At the next switch the instrument turns to stone and plays the slab round and round.</li><li><strong>The same key again:</strong> live again on the next bar line. Pressed again while it still waits: not after all.</li><li><strong>Another slot of the same instrument:</strong> that one instead.</li><li><strong>An amber's key:</strong> at the next switch the knobs travel to the amber over one bar. The instrument stays (or goes) live. A knob you turn during the travel stays where you put it.</li><li><strong>An empty slot:</strong> a soft blip and SLOT EMPTY.</li><li>The pool's fourth key of each stone (LIVE) also sends that instrument back to live on the bar line.</li></ul>
+<p>When "the next switch" is depends on WHEN TO SWITCH in the room's settings: BAR LINE (to begin with), BEAT or AT ONCE. Going back to live always waits for the bar line.</p>
+<p>The knobs of a stone instrument still change its world underneath. You hear it when it comes back to live. Turning them does not wake it.</p>
+<p><strong>Clearing a slot:</strong> hold <strong>REC</strong> and press the slot's key. If it is playing, it goes live on the bar line first.</p>
+<h5 id="manual-room-the-slab-editor">THE SLAB EDITOR</h5>
+<p>Hold a slab's key in ALL FOUR and press <strong>EDIT</strong>: the slab opens on a screen of its own. On a strip you see the slab as it is now; under it, the slab as it was when you opened it, with a beat either side. Every change goes into the slot at once, and you hear it at once if it is playing.</p>
+<div class="mt"><table><thead><tr><th>Control</th><th>What it does</th></tr></thead><tbody><tr><td>KNOB 1, KNOB 2</td><td>its start and its end, by sixteenths: trim it in, or stretch it out up to a beat past what was kept</td></tr><tr><td>KNOB 3</td><td>SLIDE: both ends together, the length kept</td></tr><tr><td>KNOB 4</td><td>VARIANCE 0-7: each pass a little different (a hit left out, a little early or late, softer or louder)</td></tr><tr><td>ALGORITHM</td><td>SHIFT: round by a sixteenth</td></tr><tr><td>PRESETS</td><td>SCALE: up or down the scale, a step a click</td></tr><tr><td>EDIT</td><td>SPEED: as kept, half as fast, or twice as fast</td></tr><tr><td>SELECT, PLAY</td><td>choose a hit; drop it, or take it back</td></tr><tr><td><strong>OCT-</strong> / <strong>OCT+</strong></td><td>UNDO / REDO, three steps each way</td></tr><tr><td><strong>REC</strong> held a second</td><td>CLEAR THE SLOT</td></tr><tr><td><strong>HOME</strong></td><td>done</td></tr></tbody></table></div>
+<h5 id="manual-room-scenes">Scenes</h5>
+<p>The top row's eleven keys are scenes.</p>
+<ul><li><strong>Hold</strong> a scene key for a second: it keeps what all four are doing now (the slot each plays, or the amber it last went to, or live).</li><li><strong>Tap</strong> it: all four go there at the next switch.</li><li>A scene does not keep the pool's mix. Kept scenes are lit dim; the last one brought is lit bright.</li></ul>
+<h5 id="manual-room-the-path">THE PATH</h5>
+<p>THE PATH is your launches written down bar by bar: up to 16 bars, four channels (one per instrument). Each cell is:</p>
+<ul><li>a <strong>STONE</strong>: that instrument plays the slab in that slot;</li><li>a <strong>DROP</strong>: the knobs go to the amber in that slot;</li><li><strong>WATER</strong>: the instrument plays live.</li></ul>
+<p><strong>Writing it while you play.</strong> Hold <strong>REC</strong> in ALL FOUR for a second (without pressing a key). From the next bar line (after a count of clicks if COUNT-IN is on) each bar line writes one column: what every instrument is doing. Launch as you like. Tap <strong>REC</strong> to finish (at 16 bars it finishes by itself). The path then plays from the next bar line.</p>
+<p><strong>Changing it by hand.</strong> At the pool, tap <strong>SEQ</strong>:</p>
+<div class="mt"><table><thead><tr><th>Control</th><th>What it does</th></tr></thead><tbody><tr><td>SELECT</td><td>along the path, bar by bar</td></tr><tr><td>ALGORITHM</td><td>up and down the four channels</td></tr><tr><td>PRESETS</td><td>the cell: water, or slot 1-4</td></tr><tr><td>Bottom key</td><td>go to that bar</td></tr><tr><td><strong>PLAY</strong></td><td>lift the cell; <strong>PLAY</strong> again sets it down where you are now (the two swap)</td></tr><tr><td><strong>EDIT</strong></td><td>copy the cell onto the next bar</td></tr><tr><td><strong>ARP</strong></td><td>a drop: JUMP (there at once on its bar line) or GLIDE (the knobs travel over the water bars before it)</td></tr><tr><td><strong>OCT-</strong> / <strong>OCT+</strong></td><td>the path shorter or longer (1 to 16 bars)</td></tr><tr><td><strong>SEQ</strong></td><td>THE PATH plays (from the next bar line) or rests</td></tr><tr><td><strong>REC</strong> held a second</td><td>the whole path cleared to water</td></tr><tr><td><strong>HOME</strong></td><td>ALL FOUR</td></tr></tbody></table></div>
+<p>Changing a cell makes the path play. Rock hops along the top over the bar that is playing. A hollow cell means its slot is empty now. A launch by hand while the path plays overrules the path for that instrument until the path's next change there.</p>
+</article>
+<article class="entry" id="manual-room-settings"><h4>The quick mix and the room's settings</h4>
+<h5 id="manual-room-the-quick-mix-glo-held">The quick mix (GLO held)</h5>
+<p>Hold <strong>GLO</strong> anywhere in the room. After a moment the QUICK MIX comes up over whatever you are doing. Let go of GLO and it is gone.</p>
+<div class="mt"><table><thead><tr><th>Control</th><th>What it does</th></tr></thead><tbody><tr><td>Bottom row</td><td>Four keys an instrument, as at the pool: MUTE, SOLO, STOP, LIVE.</td></tr><tr><td>KNOB 1-4</td><td>The four instruments' levels.</td></tr><tr><td><strong>PLAY</strong></td><td>Everything stops, or everything starts.</td></tr><tr><td><strong>FX</strong>, <strong>SEL</strong>, <strong>ENV</strong>, <strong>LFO</strong>, <strong>EDIT</strong></td><td>Go straight to ROOTS, THE GEODE, THE POOL, MUSHROOM RACK or CRYSTAL SEAM, from anywhere in the room. Rock is set down by it.</td></tr></tbody></table></div>
+<p>Each row shows the instrument's name, its level, and whether it is PLAYING, STOPPED, MUTED, SOLO or SILENT (another is solo). WET shows if its stone is under THE WATER.</p>
+<p>A quick tap on <strong>GLO</strong> still opens the settings.</p>
+<h5 id="manual-room-the-room-s-settings-glo-then-music-room">The room's settings (GLO, then MUSIC ROOM)</h5>
+<p>Tap <strong>GLO</strong> in the room. The settings open on their first line, MUSIC ROOM. Choose it to open MUSIC ROOM SETTINGS. The room plays on underneath, so you can hear the click as you set it.</p>
+<p>ALGORITHM, SELECT or KNOB 1 moves between lines. PRESETS or KNOB 2 changes a line (PLAY and OCT+ step it forward, OCT- back). <strong>GLO</strong> or <strong>HOME</strong> closes it, and the settings are kept.</p>
+<div class="mt"><table><thead><tr><th>Line</th><th>Values</th><th>What it does</th></tr></thead><tbody><tr><td>METRONOME</td><td>OFF, ON, REC ONLY</td><td>A click on every beat, higher on the first beat of the bar. It is never recorded.</td></tr><tr><td>COUNT-IN</td><td>OFF, ON</td><td>Holding REC in ALL FOUR to write THE PATH waits for the next bar line and clicks you in (at least two beats).</td></tr><tr><td>WHEN TO SWITCH</td><td>BAR LINE, BEAT, AT ONCE</td><td>When a slab or an amber launched by hand starts. Back to live is always on the bar line.</td></tr><tr><td>VOLUME</td><td>a bar, 0-8</td><td>How loud the room's instruments are, all together.</td></tr><tr><td>COMING IN</td><td>PLAYING, STOPPED</td><td>Whether the instruments are playing when Rock comes in, or wait for PLAY at the pool.</td></tr><tr><td>TOGETHER</td><td>ON, OFF</td><td>With a Link page open, friends in their music rooms share one room (<a href="#manual-room-friends">PLAYING WITH FRIENDS</a>).</td></tr><tr><td>I HEAR</td><td>ALL, MY OWN</td><td>Playing together: the whole room on every FM-1, or on each only the instrument its player is on.</td></tr></tbody></table></div>
+</article>
+<article class="entry" id="manual-room-saving"><h4>Recording and saving</h4>
+<p><strong>There is no shared loop.</strong> Older versions of the room had one loop that REC recorded onto. It is gone. Now every instrument remembers its own last bars all the time, and you keep them in slots (<a href="#manual-room-launcher">THE LAUNCHER AND THE PATH</a>).</p>
+<p><strong>REC inside an instrument.</strong> With an instrument open full screen:</p>
+<ul><li><strong>Tap REC</strong>: its last bars (1, 2 or 4, as last chosen in ALL FOUR) are kept as a SLAB in the first of its four slots that is empty. Slots holding an amber count as taken. If all four are taken, nothing is kept and it tells you to hold REC and tap a key 1-4.</li><li><strong>Hold REC and tap a key 1-4</strong>: kept into that slot, over whatever is there, without asking.</li></ul>
+<p>Play the slabs from ALL FOUR (<a href="#manual-room-launcher">THE LAUNCHER AND THE PATH</a>).</p>
+<p><strong>REC at the pool</strong> only tells you that recording is in ALL FOUR.</p>
+<p><strong>How much fits.</strong> All sixteen slots share one small space in the save, about 290 hits in all. A keep that does not fit is refused, and it says how many hits it needed and how many fit. A busy instrument such as ROOTS fills it fastest.</p>
+<p><strong>What the save keeps of the room:</strong> the scale, root, tempo and echo; each instrument's layout (and your own layout), laws, swings, ENV shape, SEQ and ARP settings, octave and whether it is playing; the mixer (levels, left-right, echo, reverb, drive, tone, mute and solo); the current, the dives and THE WATER; the room's settings; the sixteen slots, the eleven scenes and THE PATH.</p>
+<p><strong>When it is kept.</strong> Press <strong>SAVE</strong> for the whole room at once. The room is also kept every time the game saves, for example as you leave the room. Closing the room's settings keeps them too.</p>
+<p><strong>Changing an instrument.</strong> If the MACHINES page puts a different instrument into a place, the room keeps the old one's settings aside. The slots of that place are emptied, since their bars were the other instrument's sounds.</p>
+<p><strong>MUSIC ROOM LOOP (a song kept with your rock).</strong> At the pool open the menu (<strong>EDIT</strong>), choose KEEP AS A SONG and press <strong>PLAY</strong>. What THE PATH plays is written into the MUSIC ROOM LOOP, one of the two songs kept with your rock (the other is YOUR SONG, from the jukebox). The stones are written bar by bar; drops and water are live and write nothing. If a MUSIC ROOM LOOP is already kept, it asks first: <strong>PLAY</strong> (or SAVE) for yes, <strong>HOME</strong> (or REC) for no. If the path is empty it says THE PATH IS EMPTY. Up to 256 hits are kept.</p>
+<p>Outside the room, turn ALGORITHM in the cave to choose what the jukebox plays: the MUSIC ROOM LOOP is in the list once one is kept. In the cave there is also MUSIC ROOM LIVE: the room itself, heard as it plays now.</p>
+</article>
+<article class="entry" id="manual-room-friends"><h4>Playing with friends</h4>
+<p>Up to four players can share one music room. Each FM-1 (or emulator window) joins through the Link page on the website, the same way as UNDERSONG: LOCAL for FM-1s on one computer, or ONLINE in a private lobby. There is nothing to press in the game: anyone who is in their music room, with TOGETHER on, is in the shared room.</p>
+<ul><li><strong>Whose room.</strong> It is the room of whoever was there first. When you join you see TUNING IN for a few seconds while the room is sent over. Your own room stays as it was in your save. It is yours again the next time you play alone, or as soon as you turn TOGETHER off.</li><li><strong>Keeping a friend's room.</strong> Press <strong>SAVE</strong> in a friend's room to keep it as your own.</li><li><strong>One player to an instrument.</strong> Each instrument, and the pool, belongs to one player at a time. Their Rock sits on it with their name. PLAY and its button do nothing for the others until it is free (the screen says who IS PLAYING IT). If two arrive at once, the earlier seat keeps it. The quick mix is everyone's.</li><li><strong>Watching.</strong> Hold <strong>GLO</strong> and press a station's button to go onto a friend's instrument anyway, to watch. Only HOME works there. Both screens show who is watching whom.</li><li><strong>Swapping.</strong> The player and the watcher both press <strong>OCT-</strong> and <strong>OCT+</strong> together, within one and a half seconds of each other: they swap places.</li><li><strong>What is shared.</strong> Every FM-1 plays the whole room itself on one shared clock. The tempo, scale, laws, layouts, mixer, THE WATER, the dives and the keys played by hand are the same for everyone. Small loose things in each world (stones, pods, shards) may fall a little differently on each FM-1.</li><li><strong>The launcher rests.</strong> While friends are in, every instrument plays live. REC says PLAYING TOGETHER: THE LAUNCHER RESTS. Your slots, scenes and path stay on your FM-1 for later.</li><li><strong>I HEAR: MY OWN</strong> (room settings): each FM-1 plays only the instrument its player is on. Use it when you are in one real room with a loudspeaker each.</li><li><strong>Same instruments needed.</strong> All FM-1s need the same instrument in each place. An FM-1 with different instruments steps out and keeps its own room.</li></ul>
+</article>
+</div>
+<div class="part" id="manual-instruments"><h3>The instruments</h3>
+<p>The music room has four places. Each place has the firmware's own instrument (ROOTS, THE GEODE, MUSHROOM RACK, CRYSTAL SEAM). You can also load an instrument from the MACHINES page of the FM-ARCAVE site into a place. It then stands there instead of the firmware's own. Each one keeps its own layout and settings, so you lose nothing when you swap back and forth. Only that place's four slots are emptied, because their slabs were made of the other instrument's sounds.</p>
+<p>Every instrument is a small world with 16 parts, one for each key of the bottom row. A sound comes only when something in that world meets something else. The controls that every instrument shares (PLAY, REC, EDIT, LFO, ENV, FX, ARP, SEL, OCT) are in <a href="#manual-room-shared-buttons">THE INSTRUMENTS' SHARED BUTTONS</a>. This part covers only what each instrument does differently.</p>
+<p>In EDIT, hold a bottom key and use KNOB 1-4 to set that part's WHAT, SIZE, NOTE and QUALITY. Below, each entry says what those four mean for that instrument.</p>
+<article class="entry" id="manual-roots"><h4>ROOTS</h4>
+<p><strong>What it is.</strong> Sixteen roots hang from the roof of the cave, most with a pod at the tip. The roots make no sound themselves. A pod sounds when it is struck, or when the wind knocks two neighbouring pods together. The harder the knock, the louder the sound. This is the room's drum kit: shakers, woodblocks, bells, low drums and a snare.</p>
+<p>What can hang on a root (EDIT, KNOB 1):</p>
+<ul><li>NOTHING: a bare root, silent.</li><li>POD: a dry shaker.</li><li>NUT: a tuned woodblock.</li><li>BELL: it rings.</li><li>GOURD: a low drum.</li><li>HUSK: it snaps like a snare.</li></ul>
+<p><strong>THE KEYS.</strong></p>
+<ul><li>Bottom row: pluck that root. The pod sounds, then swings, so it may knock its neighbours.</li><li>Top row: a puff of wind from that place along the roof. It blows the nearby roots apart.</li></ul>
+<p><strong>THE KNOBS.</strong></p>
+<ul><li>KNOB 1 WIND: how strong the wind is. The wind rises and falls slowly. It does not switch on and off.</li><li>KNOB 2 GUST: a steady wind, or a gust every 4 bars, 2 bars, bar, half bar, beat, half beat or quarter beat. The gusts follow the clock.</li><li>KNOB 3 LENGTH: long roots swing more slowly and reach their neighbours.</li><li>KNOB 4 STIFF: how soon a root comes to rest.</li><li>SEQ held (THE BEETLE): KNOB 1 PACE (half notes, quarters, eighths, sixteenths or thirty-seconds). KNOB 2 PATH (forward, back, to and fro, or random). KNOB 3 FORCE. KNOB 4 STRIDE (it moves 1, 3, 5 or 7 roots each step).</li><li>EDIT, with a root's key held: KNOB 1 what hangs there. KNOB 2 its SIZE, which is its weight. KNOB 3 its NOTE. KNOB 4 its QUALITY, which colours the sound.</li></ul>
+<p><strong>Its own buttons.</strong></p>
+<ul><li>SELECT, LEAN: which way the wind blows. 0 is hard left, 4 blows to and fro, and 8 is hard right.</li><li>PRESETS, the weather. BREEZE is an uneven wind with soft swells. PULSE blows every fourth root into its neighbour on each gust, a different four each time, so the pattern lasts four gusts. WAVE sends a gust along the row. STORM brings gusts at random.</li><li>SEQ wakes THE BEETLE. It flies from root to root in time and taps every pod it lands on. In a new room the beetle is already awake, so ROOTS plays a pattern from the start.</li><li>ALGORITHM, ready-made roots: YOUR OWN, FIRST KIT, SHAKERS, WOOD, CHIMES, DRUM CIRCLE, TWO HALVES, ALL OF IT.</li></ul>
+<p><strong>TIPS.</strong></p>
+<ul><li>A heavy pod (a big SIZE) swings slowly, the wind moves it less, and it knocks harder.</li><li>If a steady wind keeps a long root leaning far over for half a beat, the root starts to hum a held note. The hum stops when a gust reaches it or the wind drops.</li><li>A POD knocked very hard also makes its root ring.</li><li>For a beat that repeats, lower the WIND and let THE BEETLE play. For something looser, turn the WIND up and pick STORM.</li></ul>
+</article>
+<article class="entry" id="manual-the-geode"><h4>THE GEODE</h4>
+<p><strong>What it is.</strong> A round shell turns, with loose stones inside. The shell is silent. A sound comes only when a stone, or the plectrum, meets one of the 16 things that grow on the inside of the shell. The bottom row of keys is bent into a ring, with its two ends at the bottom. The sounds mix clicks, glassy rings, an acid bass, noise and sung chords.</p>
+<p>What can grow in the shell (EDIT, KNOB 1):</p>
+<ul><li>BARE ROCK: a click.</li><li>CRYSTAL: a clear ring. Hit it often enough and it breaks, then grows back.</li><li>MUSHROOM: it throws the stone back, with an acid bass note.</li><li>MOSS: sticky and quiet, a tuned noise. It carries a stone up.</li><li>OOZE: the stone sinks in, and a chord from the scale sounds.</li></ul>
+<p><strong>THE KEYS.</strong></p>
+<ul><li>Bottom row: knock that part by hand.</li><li>Top row: flick every stone toward that side of the shell.</li></ul>
+<p><strong>THE KNOBS.</strong></p>
+<ul><li>KNOB 1 SPIN: the middle is still. Turn it either way and the shell makes one turn in 4 bars, 2 bars, a bar or half a bar, in that direction. It is tied to the clock.</li><li>KNOB 2 WEIGHT: how hard the stones fall.</li><li>KNOB 3 GRIP: how much the shell drags the stones along with it.</li><li>KNOB 4 STONES: how many stones there are, from none to four.</li><li>SEQ held (THE PLECTRUM): KNOB 1 PLACE (where it stands). KNOB 2 COUNT (1 to 4 plectrums, spaced evenly). KNOB 3 FORCE. KNOB 4 REACH (a short one touches only tall things).</li><li>EDIT, with a part's key held: KNOB 1 what grows there. KNOB 2 its SIZE. KNOB 3 its NOTE. KNOB 4 its QUALITY.</li></ul>
+<p><strong>Its own buttons.</strong></p>
+<ul><li>SELECT, TILT: which way is down, from 0 to 15.</li><li>PRESETS, the stones: PEBBLE, BOULDER, SEEDS or DROP. SEEDS gives twice as many small stones.</li><li>SEQ swings in THE PLECTRUM. It stays in one place and plucks every part that passes, so it keeps time.</li><li>PLAY: stopping the shell is a brake, so it slows down rather than halting at once.</li><li>ALGORITHM, ready-made shells: YOUR OWN, FIRST SHELL, BELL RING, ACID WHEEL, MOSS BED, OOZE CHOIR, HALF AND HALF, ALL OF IT.</li><li>In EDIT, ARP opens SCATTER: a new shell made at random, using only the kinds you pick with the top row.</li></ul>
+<p><strong>TIPS.</strong></p>
+<ul><li>A CRYSTAL breaks after a number of hits set by its QUALITY. The hit before the break sounds sour, so you can hear the break coming.</li><li>A stone that comes to rest in OOZE holds the ooze's chord until the turning shell carries it out. QUALITY picks which chord.</li><li>With no stones (KNOB 4 at zero), THE PLECTRUM alone turns the geode into a steady sequencer.</li><li>A slow SPIN with a lot of GRIP carries the stones round. A fast SPIN with little GRIP leaves them tumbling at the bottom.</li></ul>
+</article>
+<article class="entry" id="manual-mushroom-rack"><h4>MUSHROOM RACK</h4>
+<p><strong>What it is.</strong> A rack of 16 mushroom caps stands in a row, one for each bottom key. Spore pods bounce from cap to cap. Each landing is an acid bass note. The cap sets the pitch, since a taller cap is a higher note. The speed of the landing sets how loud the note is and how far the filter opens. This is the room's bass line.</p>
+<p>The kinds of cap (EDIT, KNOB 1):</p>
+<ul><li>A GAP: the pod falls through to the net, rests, and is thrown back up. This is a rest in the line.</li><li>ROUND: an ordinary bounce.</li><li>FLAT: a short, low hop. Quick notes, and soft ones after it.</li><li>SPRING: a high bounce. It is slow, and the next note is loud.</li><li>STICKY: the pod sticks for a moment and the note slides from the last one.</li><li>TWIN: it sends the pod back the way it came.</li></ul>
+<p><strong>THE KEYS.</strong></p>
+<ul><li>Bottom row: drop a pod on that cap now. With no pods about, the key plays the cap by hand.</li><li>Top row: move the whole line up or down the scale. The middle key is the line as you made it, keys to the left move it down, and keys to the right move it up. The screen shows LINE and the number of steps.</li></ul>
+<p><strong>THE KNOBS.</strong></p>
+<ul><li>KNOB 1 SPRING: how high every cap throws, which sets the pace of the whole line.</li><li>KNOB 2 TILT: which way the pods travel and how far each bounce goes. At the middle they bounce in place. Further out they move every other bounce, then 1 cap, then 1 and 2, then 2 caps.</li><li>KNOB 3 SIEVE: at zero the timing is raw physics. Turned up, every landing waits for the clock's next sixteenth.</li><li>KNOB 4 PODS: how many pods, from none to four.</li><li>SEQ held (THE RESET): KNOB 1 LENGTH (4, 8, 12, 16, 24, 32, 48 or 64 sixteenths). KNOB 2 START (the cap the pods start on). KNOB 3 SPREAD (how many caps apart they start. At 0 they all start on one cap, a sixteenth apart). KNOB 4 ACCENT (every so many landings is accented. 0 means none).</li><li>EDIT, with a cap's key held: KNOB 1 its kind. KNOB 2 its SIZE (a wider, springier cap throws higher, so its bounce takes longer). KNOB 3 its NOTE (its height). KNOB 4 its QUALITY, the SQUELCH.</li></ul>
+<p><strong>Its own buttons.</strong></p>
+<ul><li>SELECT, ENDS: what happens at the ends of the rack. WRAP sends a pod round to the other end, BOUNCE sends it back, and FALL drops it off so it falls in again.</li><li>PRESETS, the pods: SPORE (soft), ACORN (heavy: low bounces, hard accents), DROP (wet: every note slides), TWINS (each landing echoes an octave up).</li><li>SEQ is THE RESET. Every so many sixteenths, all the pods go back to their starting caps, so the line repeats exactly as a riff.</li><li>ALGORITHM, ready-made lines: YOUR OWN, FIRST LINE, RUNNER, PING PONG, SLIDER, HOLES, HEAVY SPRINGS, STAIRS.</li></ul>
+<p><strong>TIPS.</strong></p>
+<ul><li>To lock a riff, turn SIEVE all the way up and switch on THE RESET.</li><li>GAPS make rests. A few gaps in a row of ROUND caps make a groove.</li><li>A big cap is a low note, an octave down from its NOTE.</li><li>Use the top row to move a riff to another chord while it plays.</li></ul>
+</article>
+<article class="entry" id="manual-crystal-seam"><h4>CRYSTAL SEAM</h4>
+<p><strong>What it is.</strong> A seam of 16 crystals grows out of a slope of rock. A crystal grows until it is full-grown. Then, under enough stress, it breaks: it rings its note, throws shards and starts to grow again. Where a shard lands on another crystal, that crystal rings softly and is stressed, so one break can set off more. This is the room's lead and glitter: glassy rings, bells and shimmer.</p>
+<p>What can grow there (EDIT, KNOB 1):</p>
+<ul><li>NOTHING.</li><li>QUARTZ: a clear ring. It cracks.</li><li>AMETHYST: a bell. It is tough, and throws a few heavy shards.</li><li>SALT: short and bright. It is brittle, and throws many small shards.</li><li>OPAL: a soft shimmer. It throws no shards, but its neighbours feel it.</li><li>STONE: never breaks. It rings only when a shard lands on it.</li></ul>
+<p><strong>THE KEYS.</strong></p>
+<ul><li>Bottom row: tap a crystal. A well-grown crystal under stress breaks.</li><li>Top row: shake the rock at that place. Every crystal nearby is stressed and chips fly.</li></ul>
+<p><strong>THE KNOBS.</strong></p>
+<ul><li>KNOB 1 GROW: how fast everything grows, from a quarter of the time to four times as long. It is tied to the clock.</li><li>KNOB 2 STRESS: how readily a full-grown crystal breaks by itself, on a sixteenth. At 0, crystals break only when hit or tapped.</li><li>KNOB 3 SHARDS: how many shards fly, and how far.</li><li>KNOB 4 RING: how much a ringing crystal sets its neighbours, and the crystals with notes that go with it, ringing too.</li><li>SEQ held (THE DRIP): KNOB 1 PACE (a drop every 2 bars, bar, 3 beats, half bar, 3 eighths, beat, 3 sixteenths or eighth). KNOB 2 PLACE. KNOB 3 FORCE. KNOB 4 WALK (how many crystals it moves along after each drop).</li><li>EDIT, with a crystal's key held: KNOB 1 what grows there. KNOB 2 its SIZE, which is how long it takes to grow, so every crystal keeps its own time. KNOB 3 its NOTE. KNOB 4 its QUALITY, which is how brittle it is (and its sound).</li></ul>
+<p><strong>Its own buttons.</strong></p>
+<ul><li>SELECT, FALL: the lean of the seam, and so which way the shards fall. 7 is level.</li><li>PRESETS, how the shards behave: CLEAR, FROST (they ring an octave up and float), HEAVY (few and big. They bounce and ring the crystal itself), DUST (many and tiny).</li><li>SEQ starts THE DRIP. A drop falls in time and taps the crystal under it. The drip does not break the crystal, it only adds stress.</li><li>ALGORITHM, ready-made seams: YOUR OWN, FIRST, STAIR, BELL VEIN, SALT PAN, OPAL BED, TEETH, ALL OF IT.</li></ul>
+<p><strong>TIPS.</strong></p>
+<ul><li>Each crystal keeps its own time: a big one takes longer to grow. Mix sizes to get rhythms that drift against each other.</li><li>With STRESS at 0 the seam waits for you. Every full-grown crystal stays still until you tap it, or until the drip or a shard reaches it.</li><li>A crystal close to breaking sings a thin, quiet tone that climbs until the break.</li><li>Put STONE crystals where the shards land. They never break, so they ring every time a shard lands on them.</li></ul>
+</article>
+<article class="entry" id="manual-the-spring"><h4>THE SPRING<span class="lt">LOADABLE</span></h4>
+<p><strong>Version 1. File spring.minst, 13,440 bytes. Needs FM-ARCAVE MI_API 1, so it runs on any FM-ARCAVE that can load instruments.</strong></p>
+<p><strong>What it is.</strong> Warm water sits over sixteen vents in the floor of a pool. A vent with something growing in it builds pressure and, on a sixteenth, lets a bubble go. The bubble is silent until it reaches the surface and pops. Then you hear what grows in its vent. It is a gentle mix of plips, whistles, bass bloops, buzzes and bells.</p>
+<p>What can grow in a vent (EDIT, KNOB 1):</p>
+<ul><li>NOTHING.</li><li>PEBBLE: a plip.</li><li>REED: a whistle.</li><li>CLAY: a bloop of a bass note.</li><li>EMBER: a bright buzz.</li><li>SHELL: a bell.</li></ul>
+<p><strong>THE KEYS.</strong></p>
+<ul><li>Bottom row: squeeze a vent. It sounds now, and again when its bubble comes up.</li><li>Top row: throw a pebble in at that place. Everything near it pops, and the pebble splashes.</li></ul>
+<p><strong>THE KNOBS.</strong></p>
+<ul><li>KNOB 1 HEAT: how fast the pressure builds. Small vents are quick and big ones are slow (SIZE in EDIT).</li><li>KNOB 2 DEPTH: how deep the water is, so how long a bubble takes to come up (one to nine sixteenths).</li><li>KNOB 3 CURRENT: a flow to the left or the right. The middle is still. Small bubbles are carried faster than big ones. Bubbles that meet become one and pop as one, so two or three notes sound at once.</li><li>KNOB 4 FIZZ: little bubbles that rise with each bubble and get there first.</li><li>SEQ held (THE FROG): KNOB 1 PLACE. KNOB 2 EVERY (a beat, two beats, a bar or two bars). KNOB 3 SPLASH (how far the splash reaches). KNOB 4 CROAK (how loud it croaks. 0 means no croak).</li><li>EDIT, with a vent's key held: KNOB 1 what grows there. KNOB 2 SIZE (how quickly it lets bubbles go: small is quick). KNOB 3 NOTE. KNOB 4 QUALITY, which colours the sound.</li></ul>
+<p><strong>Its own buttons.</strong></p>
+<ul><li>SELECT, LILY PADS: from 0 to 4 pads float on the water. A bubble under a pad waits, and on the beat the pad lets them all go together.</li><li>PRESETS, the water: WATER, HONEY (slow and soft), SODA (quick), MUD (bubbles never meet).</li><li>SEQ wakes THE FROG. On the beat it jumps in, and everything near it pops.</li><li>ALGORITHM, ready-made pools: YOUR OWN, FIRST POOL, SLOW CLAY, REED CHOIR, PEBBLE RAIN, EMBERS, ALL OF IT.</li></ul>
+<p><strong>TIPS.</strong></p>
+<ul><li>Lily pads tidy a busy pool. Every bubble under a pad pops together on the beat.</li><li>Turn the CURRENT and bubbles merge into small chords. Pick MUD to keep every note on its own.</li><li>Deep water delays every note. A vent squeezed by hand sounds twice: now, and an echo later when the bubble arrives.</li><li>The frog with a CROAK sings the note of the vent it jumps at.</li></ul>
+</article>
+<article class="entry" id="manual-the-drum-mill"><h4>THE DRUM MILL<span class="lt">LOADABLE</span></h4>
+<p><strong>Version 1. File mill.minst, 20,612 bytes. Needs FM-ARCAVE MI_API 4.</strong></p>
+<p><strong>What it is.</strong> A drum machine. Each key of the bottom row is a drum track: a drum, with a cog over it. The cog turns once a bar, and every tooth that comes round strikes the drum. The teeth are the rhythm. A great wheel turns slowly in the middle, and each track plays only in its own part of that turn, so tracks come in, drop out and take turns. The cogs also ride a belt from drum to drum, so the same rhythm gets played by other sounds. THE MILLER walks round giving the drums a push.</p>
+<p>The drums (EDIT, KNOB 1 SOUND): KICK, SNARE, HAT, OPEN HAT, CLAP, TOM, BELL, or NOTHING.</p>
+<p><strong>THE KEYS.</strong></p>
+<ul><li>Bottom row: lift that track's cog off its drum, and that track goes quiet. Press the same key again to set it back down. A key with no drum does nothing.</li><li>Top row:<ul><li>Keys 1 to 7 play a drum by hand: KICK, SNARE, HAT, OPEN HAT, CLAP, TOM, BELL.</li><li>Key 8, FILL: every tooth stands up until the end of the bar.</li><li>Key 9, HOME: every cog goes back to its own drum.</li><li>Key 10: sets every cog down.</li><li>Key 11: lifts every cog.</li></ul></li></ul>
+<p><strong>THE KNOBS.</strong></p>
+<ul><li>KNOB 1 TURNS: how long the great wheel takes for a turn. It can stand still, or take 8, 4, 2 or 1 bars, half a bar or a beat.</li><li>KNOB 2 SWAP: how often the cogs move on to the next drum. Never, or every 8, 4 or 2 bars, or every bar.</li><li>KNOB 3 SWING: how late every second sixteenth comes.</li><li>KNOB 4 PEGS: at the middle, every cog has its own teeth. Below the middle, cogs lose teeth, the weak ones first. Above it, soft ghost teeth grow.</li><li>SEQ held (THE MILLER): KNOB 1 TRACK (where he starts). KNOB 2 EVERY (a beat, half a bar, a bar or two bars). KNOB 3 FORCE (how hard). KNOB 4 ROLL (how many softer hits follow, on thirty-seconds).</li><li>EDIT, with a track's key held. The screen shows the mill's own names:<ul><li>KNOB 1 SOUND: the drum.</li><li>KNOB 2 RHYTHM: its cog. FOUR, BACK, OFFS, EIGHTHS, SIXTEENS, THREES, FIVE or CLAVE.</li><li>KNOB 3 TUNE: the drum's note.</li><li>KNOB 4 PLAYS: its part of the great wheel's turn. ALWAYS, FIRST HALF, SECOND HALF, 1ST AND 3RD, 2ND AND 4TH, NOT THE END, THE END or THE START.</li></ul></li></ul>
+<p><strong>Its own buttons.</strong></p>
+<ul><li>SELECT, SPEED: the cogs turn once in two bars, once a bar, or twice a bar.</li><li>PRESETS, how the teeth strike: MILL (as designed), SOFT, HEAVY (strong beats harder, weak ones softer), SHUFFLE (every second sixteenth at least a triplet's swing late), LOOSE (each hit a little harder or softer, by chance).</li><li>SEQ wakes THE MILLER. Every so often he gives the track he comes to a push: one hard hit, then a short roll.</li><li>ALGORITHM, ready-made mills: YOUR OWN, FIRST BEAT, BARE, CLATTER, TAKING TURNS, BROKEN BEAT.</li></ul>
+<p><strong>TIPS.</strong></p>
+<ul><li>Lift cogs with the bottom row to strip a beat down, then set them down again to bring it back. This works like muting tracks live.</li><li>Turn SWAP up for a beat that keeps changing, then press top key 9 (HOME) to put every rhythm back on its own drum.</li><li>Give two tracks opposite parts of the turn (FIRST HALF and SECOND HALF) and they take turns.</li><li>Press top key 8 (FILL) just before a bar line for an instant fill.</li></ul>
+</article>
+<article class="entry" id="manual-the-cascade"><h4>THE CASCADE<span class="lt">LOADABLE</span></h4>
+<p><strong>Version 1. File cascade.minst, 20,940 bytes. Needs FM-ARCAVE MI_API 3 (held notes).</strong></p>
+<p><strong>What it is.</strong> Four streams fall down a cliff into nine bowls. Each stream is a voice and each bowl is a note. A bowl sings, and keeps singing, while water falls into it, in the voice of the stream that fills it. Sixteen stones sit in the cliff. The keys push stones into the water to move it from bowl to bowl. So the knobs decide who sings, the stones decide which notes, and no key is a note. This is a slow, soft pad: held chords that shift as the water moves.</p>
+<p>The kinds of stone (EDIT, KNOB 1):</p>
+<ul><li>NOTHING.</li><li>SPLITTER: sends each drop left or right, by chance.</li><li>LEFT RAMP: sends all its water left.</li><li>RIGHT RAMP: sends all its water right.</li></ul>
+<p><strong>THE KEYS.</strong></p>
+<ul><li>Bottom row: sixteen stones, four to a row down the cliff. A key puts its stone into the water's path, and the same key takes it out.</li><li>Top row:<ul><li>Keys 1 to 9: lay a leaf over that bowl, so its water runs off to a neighbour. Press the key again to take the leaf away.</li><li>Key 10: takes every stone out.</li><li>Key 11, SHAKE: the cliff puts stones in and takes them out as it likes.</li></ul></li></ul>
+<p><strong>THE KNOBS.</strong></p>
+<p>Each knob sets how much water flows in one stream.</p>
+<ul><li>KNOB 1 CHOIR: a voice.</li><li>KNOB 2 GLASS: glass, an octave or two up.</li><li>KNOB 3 STRINGS: soft strings, close together.</li><li>KNOB 4 DEEP: nearly a pure tone, always in the bass.</li><li>A thin stream falls as single drops, so its bowls drip and sing only now and then. A full stream is a steady note. At the start only CHOIR flows.</li><li>SEQ held (THE TURNING STONE): KNOB 1 WHICH (which stone). KNOB 2 EVERY (1, 2, 4 or 8 bars). KNOB 3 WIND (which way a splitter's drops lean). KNOB 4 does nothing.</li><li>EDIT, with a stone's key held: KNOB 1 sets the kind of stone.</li></ul>
+<p><strong>Its own buttons.</strong></p>
+<ul><li>PLAY: FREEZE. Every drop hangs where it is and the chord stays. Press PLAY again and the water falls on.</li><li>SELECT, SPARKLE: from 0 to 8. A drop that falls into a singing bowl may ring a small bell high above the bowl's note, and the water glitters. The more water, the more bells. 0 means none.</li><li>PRESETS, the bowls' notes: OPEN, FIFTHS, CLOSE. The same water in the same bowls gives another chord.</li><li>SEQ starts THE TURNING STONE: one stone goes in and out by itself.</li><li>ALGORITHM, ready-made stones: YOUR OWN, SPLITTERS, RAMPS AND SPLITTERS.</li></ul>
+<p><strong>TIPS.</strong></p>
+<ul><li>At most six bowls sing at once. A seventh takes the place of the one that has sung longest.</li><li>Use the knobs like faders. Bring the DEEP stream up under the CHOIR for a bass, or let only GLASS flow for something high and thin.</li><li>Use FREEZE to hold a chord you like while you change stones or knobs. The chord moves again when you press PLAY.</li><li>Switching PRESETS changes the chord without touching the water. It is a quick way to change key colour.</li></ul>
+</article>
+<article class="entry" id="manual-moth-lantern"><h4>MOTH LANTERN<span class="lt">LOADABLE</span></h4>
+<p><strong>Version 1. File moths.minst, 20,964 bytes. Needs FM-ARCAVE MI_API 4.</strong></p>
+<p><strong>What it is.</strong> Sixteen lanterns hang in a cave, one on each key of the bottom row. Each lantern is a note, a sound and a chord. A key lights its lantern. A moth sings while it flies in a lit lantern's light. The first moth to arrive takes the chord's first note, the next moth takes the next, so the chord fills as moths come in. Big moths sing low and small ones sing high. The light glows and fades with the sound. This is a soft, breathing pad and drone.</p>
+<p>The kinds of lantern, each with its own sound (EDIT, KNOB 1 KIND):</p>
+<ul><li>GLOW-CAP: a choir.</li><li>PAPER LAMP: strings.</li><li>GLASS LAMP: glass.</li><li>CANDLE: a flute.</li><li>FIREFLY JAR: a hum.</li><li>MOON LAMP: a pure tone.</li></ul>
+<p><strong>THE KEYS.</strong></p>
+<ul><li>Bottom row: the sixteen lanterns. A lantern is lit while you hold its key. With PRESETS on STAY LIT, one press lights it and the next press puts it out.</li><li>Top row:<ul><li>Keys 1 to 5: the five BIG moths. Each key wakes its moth or sends it to sleep under the roof. Big moths sing an octave down.</li><li>Keys 6 to 10: the five SMALL moths, which sing an octave up.</li><li>Key 11: THE BAT. It flies through once, and every moth near its path flees into the dark, then comes back.</li></ul></li></ul>
+<p><strong>THE KNOBS.</strong></p>
+<ul><li>KNOB 1 GLOW: how far the lanterns' light reaches.</li><li>KNOB 2 EDGE: how soft the edge of the light is. With a hard edge a note sounds at once. With a soft edge it swells in slowly.</li><li>KNOB 3 PULSE: how deep the slow swell of each lantern's sound is. The light swells with it, in step.</li><li>KNOB 4 WIND: a draught that carries the moths through the lights. The middle is still.</li><li>SEQ held (THE MOON): KNOB 1 PACE (4, 8, 16 or 32 bars for the moonbeam to cross the cave). KNOB 2 WIDTH (how wide the beam is). KNOB 3 and KNOB 4 do nothing.</li><li>EDIT, with a lantern's key held. The screen shows the lantern's own names:<ul><li>KNOB 1 KIND: its sound.</li><li>KNOB 2 LIGHT: how big its light is.</li><li>KNOB 3 NOTE.</li><li>KNOB 4 CHORD: ONE NOTE, FIFTH, OCTAVE, TRIAD, SUS, SEVENTH, OPEN or NINTH, built from the room's scale.</li><li>Every change is heard at once.</li></ul></li></ul>
+<p><strong>Its own buttons.</strong></p>
+<ul><li>PLAY: night or day. By day the moths sleep under the roof.</li><li>SELECT, SLEEP: how long a moth stays in a light before it has had enough.</li><li>PRESETS, the lanterns: WHILE HELD or STAY LIT.</li><li>SEQ: THE MOON. A beam crosses the cave by itself and lights the lanterns it falls on.</li><li>ALGORITHM, ready-made caves: YOUR OWN, THE CAVE, ALL CHORDS.</li></ul>
+<p><strong>TIPS.</strong></p>
+<ul><li>At most six moths sing at once. When six are singing, a newcomer waits its turn.</li><li>Wake only a few moths for a thin, single line. Wake all ten for full chords.</li><li>Use STAY LIT and THE MOON together, and the lantern plays by itself while you shape it with the knobs.</li><li>Send THE BAT to clear the lights for a moment, a soft break in the sound.</li></ul>
+</article>
+</div>
+<!-- manual: to here -->
+  <a class="top-link" href="#manual">BACK TO THE CONTENTS</a>
 </section>
 
 <footer class="foot"><p>FM-ARCAVE is free software, GPL-3.0-only. Loading writes only to the seven slots kept for machines and instruments; one from anywhere but this page is code you run on your FM-1 at your own risk.</p></footer>
@@ -162,29 +575,149 @@ async function fileOf(m) {
   if (!files.has(m.file)) files.set(m.file, parseFile(await (await fetch(m.file)).arrayBuffer()));
   return files.get(m.file);
 }
-function drawCat() {
-  const rows = OWN.map((name, k) => {       // (the three: in a slot once their files are in the catalogue, else in the firmware)
-    const m = cat.find((x) => x.id === k), a = el("article");
-    a.append(el("h3", "", name), el("p", "", OWN_ABOUT[k]), el("p", "tag", m ? "VERSION " + m.ver + " · LOADED INTO A SLOT · " + (m.bytes / 1024).toFixed(1) + " KB" : "IN THE FIRMWARE"));
-    return a;
-  });
-  for (const m of cat.filter((x) => x.id > 2)) {
-    const a = el("article");
-    a.append(el("h3", "", m.name), el("p", "", m.about || ""), el("p", "tag", "VERSION " + m.ver + " · " + (m.fm1 ? "LOADED INTO A SLOT" : "THE BROWSER'S GAME ONLY, IN THIS BUILD") + " · " + (m.bytes / 1024).toFixed(1) + " KB"));
-    rows.push(a);
-  }
-  $("cat").replaceChildren(...rows);
-  const rows2 = OWN_INST.map((name, k) => {
-    const a = el("article"); a.append(el("h3", "", name), el("p", "", INST_ABOUT[k]), el("p", "tag", "IN THE FIRMWARE"));
-    return a;
-  });
-  for (const m of cat2) {
-    const a = el("article");
-    a.append(el("h3", "", m.name), el("p", "", m.about || ""), el("p", "tag", "VERSION " + m.ver + " · " + (m.fm1 ? "LOADED INTO A SLOT" : "THE BROWSER'S GAME ONLY, IN THIS BUILD") + " · " + (m.bytes / 1024).toFixed(1) + " KB"));
-    rows2.push(a);
-  }
-  $("cat2").replaceChildren(...rows2);
+// a catalogue entry: { kind "machine" | "instrument", name, own (the firmware's own number, or -1), m (its catalogue
+// entry: a file to load, or null), about }. A card each; choosing one opens its blurb (#blurb), with its load buttons
+const CAPS = ["pink", "violet", "teal", "opal", "blue"];
+const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// what the blurb says of the ones this site knows (the manual says it all: #manual-<slug>)
+const INFO = {
+  "CRYSTAL ROAD": { play: "Pick a song on the card: five of the jukebox's, or your own. The song comes down the road as crystals; press a key as each reaches the line of light. PEBBLE wants any key of the lit colour, CRYSTAL every note of the tune.",
+    buttons: [["KEYS", "catch a crystal; low notes left, high notes right"], ["SELECT, ALGORITHM", "the song, on the card"], ["KNOB 1", "PEBBLE, ROCK or CRYSTAL"], ["HOME", "the lesson"], ["REC", "back to the Arcave"]] },
+  "JUICE WORKS": { play: "Orders come in on tickets. Put a glass down under a tap, open the tap to the mark, move the glass on for the next layer, and serve it before the ticket runs out. Spill, and you lose a drop.",
+    buttons: [["KNOB 1-4", "the four taps: trickle, pour, gush"], ["KEYS", "a glass down; the same key again serves; hold one and press another to move it"], ["HOME", "the lesson"], ["REC", "back to the Arcave"]] },
+  "NIGHT BLOOM": { play: "Spores drift in to a flower at night. Turn each ring so its petal meets the spores of its colour. New rings join as you catch more; an arrow shows the knob.",
+    buttons: [["KNOB 1", "the first ring"], ["SELECT", "the second ring"], ["ALGORITHM", "the third ring"], ["KNOB 2", "the fourth ring"], ["KEYS", "sparkle (they never score)"], ["HOME", "the lesson"]] },
+  "GLOW CAPS": { play: "Light gathers on the roof and pours down on a cap. Hold that cap's key while it pours, and let go when it is gone: the cap opens, sings and drinks. A cap held in the dark falls asleep.",
+    buttons: [["KEYS", "the sixteen caps of the bottom row"], ["KNOBS, BUTTONS", "lean on the tune; they never score"], ["FX held", "the drums rest"], ["HOME", "its help"], ["REC", "back to the Arcave"]] },
+  "ROOTS": { play: "Sixteen roots hang from the roof, each with a pod, a nut, a bell, a gourd or a husk. The wind swings them into each other, and a beetle flies from root to root in time. The room's drum kit.",
+    buttons: [["KEYS", "pluck a root; the top row puffs wind"], ["KNOB 1-4", "WIND, GUST, LENGTH, STIFF"], ["SELECT", "which way the wind leans"], ["SEQ", "THE BEETLE"]] },
+  "THE GEODE": { play: "A round shell turns with stones loose inside. Whatever a stone meets sounds: bare rock clicks, crystal rings, a mushroom bounces an acid bass note, ooze sings a chord.",
+    buttons: [["KEYS", "knock a part; the top row flicks the stones"], ["KNOB 1-4", "SPIN, WEIGHT, GRIP, STONES"], ["SELECT", "TILT"], ["SEQ", "THE PLECTRUM"]] },
+  "MUSHROOM RACK": { play: "Pods bounce along a row of sixteen caps. Every landing is an acid bass note: a taller cap is a higher note, a harder landing a brighter one. The room's bass line.",
+    buttons: [["KEYS", "drop a pod on a cap; the top row moves the line up or down the scale"], ["KNOB 1-4", "SPRING, TILT, SIEVE, PODS"], ["SELECT", "what the ends do"], ["SEQ", "THE RESET: a riff that repeats"]] },
+  "CRYSTAL SEAM": { play: "Crystals grow out of a slope of rock. Full grown and stressed, one breaks: it rings, throws shards and grows again, and the shards set others ringing. Lead and glitter.",
+    buttons: [["KEYS", "tap a crystal; the top row shakes the rock"], ["KNOB 1-4", "GROW, STRESS, SHARDS, RING"], ["SELECT", "the seam's lean"], ["SEQ", "THE DRIP"]] },
+  "THE SPRING": { play: "Warm water over sixteen vents. A vent lets a bubble go when its pressure is up; you hear it only when it pops at the surface. Lily pads hold bubbles for the beat, and a frog jumps in on time.",
+    buttons: [["KEYS", "squeeze a vent; the top row throws a pebble in"], ["KNOB 1-4", "HEAT, DEPTH, CURRENT, FIZZ"], ["SELECT", "LILY PADS"], ["SEQ", "THE FROG"]] },
+  "THE DRUM MILL": { play: "A drum machine. Each key is a drum with a cog over it that turns once a bar; its teeth are the rhythm. A great wheel lets each track play only in its part of the turn, so tracks take turns, and the miller gives the drums a push.",
+    buttons: [["KEYS", "lift a cog off its drum, or set it back; the top row plays drums, FILL and more"], ["KNOB 1-4", "TURNS, SWAP, SWING, PEGS"], ["SELECT", "SPEED"], ["SEQ", "THE MILLER"]] },
+  "THE CASCADE": { play: "Four streams fall down a cliff into nine bowls. Each stream is a voice, each bowl a note, and a bowl sings while water falls into it. The keys push stones into the water to move it from bowl to bowl: a slow pad of held chords.",
+    buttons: [["KEYS", "a stone in or out; the top row lays leaves over bowls"], ["KNOB 1-4", "how much flows: CHOIR, GLASS, STRINGS, DEEP"], ["SELECT", "SPARKLE"], ["PLAY", "FREEZE the falls"]] },
+  "MOTH LANTERN": { play: "Sixteen lanterns in a cave, each a note, a sound and a chord. Hold a key to light its lantern; a moth sings while it flies in the light, and the chord fills as moths come in. Big moths sing low, small ones high.",
+    buttons: [["KEYS", "light a lantern; the top row wakes moths and sends THE BAT"], ["KNOB 1-4", "GLOW, EDGE, PULSE, WIND"], ["SELECT", "SLEEP"], ["SEQ", "THE MOON"]] },
+};
+const PICS = new Set(["crystal-road", "juice-works", "night-bloom", "glow-caps", "roots", "the-geode", "mushroom-rack", "crystal-seam", "the-spring", "the-drum-mill", "the-cascade", "moth-lantern"]);
+function entries() {
+  const mach = OWN.map((name, k) => ({ kind: "machine", name, own: k, m: cat.find((x) => x.id === k) || null, about: OWN_ABOUT[k], c: CAPS[OWN_CAP[k]] }));
+  for (const m of cat.filter((x) => x.id > 2)) mach.push({ kind: "machine", name: m.name, own: -1, m, about: m.about || "", c: "opal" });
+  const inst = OWN_INST.map((name, j) => ({ kind: "instrument", name, own: j, m: null, about: INST_ABOUT[j], c: CAPS[INST_CAP[j]] }));
+  for (const m of cat2) inst.push({ kind: "instrument", name: m.name, own: -1, m, about: m.about || "", c: "opal" });
+  return { mach, inst };
 }
+function tagOf(e) {
+  if (!e.m) return "IN THE FIRMWARE";
+  return "VERSION " + e.m.ver + " · " + (e.m.fm1 ? "LOADED INTO A SLOT" : "THE BROWSER'S GAME ONLY, IN THIS BUILD") + " · " + (e.m.bytes / 1024).toFixed(1) + " KB";
+}
+function pic(img, e) {
+  const s = slug(e.name);
+  if (PICS.has(s)) { img.src = "img/" + s + ".png"; img.classList.remove("none"); }
+  else { img.removeAttribute("src"); img.classList.add("none"); }
+  img.alt = e.name + ", on the FM-1's screen";
+}
+function card(e) {
+  const a = el("article"), img = el("img", "px"), h = el("h3"), b = el("button", "", e.name);
+  a.style.setProperty("--c", "var(--" + e.c + ")");
+  a.dataset.manual = "manual-" + slug(e.name);
+  img.width = img.height = 240; img.loading = "lazy"; pic(img, e);
+  b.type = "button"; b.setAttribute("aria-haspopup", "dialog"); b.addEventListener("click", () => openBlurb(e));
+  h.appendChild(b);
+  const short = e.about.split(/(?<=\.)\s/)[0];
+  a.append(img, el("p", "tag", tagOf(e)), h, el("p", "", short), el("p", "open", "READ MORE AND LOAD"));
+  return a;
+}
+function drawCat() {
+  const { mach, inst } = entries();
+  $("cat").replaceChildren(...mach.map(card));
+  $("cat2").replaceChildren(...inst.map(card));
+  if (shown) {                                    // (the blurb open: drawn again with the bank as it is now)
+    const now = [...mach, ...inst].find((x) => x.name === shown.name && x.kind === shown.kind);
+    if (now) drawBlurb(now);
+  }
+}
+// ---------------------------------------------------------------- a blurb
+let shown = null;
+function openBlurb(e) {
+  drawBlurb(e);
+  if (!$("blurb").open) $("blurb").showModal();
+}
+function drawBlurb(e) {
+  shown = e;
+  const inst = e.kind === "instrument", info = INFO[e.name], d = $("blurb");
+  d.style.setProperty("--c", "var(--" + e.c + ")");
+  d.dataset.name = e.name;
+  pic($("b-pic"), e);
+  $("b-kind").textContent = (inst ? "INSTRUMENT" : "MYSTIC MACHINE") + " · " + tagOf(e);
+  $("b-name").textContent = e.name;
+  $("b-about").textContent = e.about;
+  $("b-play").textContent = info ? info.play : "Its own help tells how: HOME in a machine.";
+  $("b-buttons").replaceChildren(...(info ? info.buttons : []).flatMap(([k, v]) => [el("dt", "", k), el("dd", "", v)]));
+  $("b-buttons").previousElementSibling.hidden = $("b-buttons").hidden = !info;
+  const facts = [];
+  const fact = (k, v) => { const f = el("span"); f.append(k + " ", el("b", "", v)); facts.push(f); };
+  if (e.m) { fact("VERSION", String(e.m.ver)); fact("SIZE", (e.m.bytes / 1024).toFixed(1) + " KB"); fact("NEEDS", (inst ? "MI_API " : "MM_API ") + e.m.api); }
+  else fact("COMES WITH", "THE FIRMWARE");
+  fact(inst ? "GOES INTO" : "STANDS ON", inst ? (e.own >= 0 ? "ITS OWN PLACE, " + (e.own + 1) : "ANY OF THE FOUR PLACES") : "ANY OF THE THREE LEDGES");
+  $("b-facts").replaceChildren(...facts);
+  const man = "manual-" + slug(e.name);
+  $("b-manual").href = "#" + man;
+  $("b-manual").hidden = !document.getElementById(man);
+  drawLoads(e);
+}
+// the blurb's load buttons: one for each ledge (or place) of the Arcave connected above, the same as on its card there
+function drawLoads(e) {
+  const inst = e.kind === "instrument", box = $("b-loads"), out = [];
+  const btn = (label, small, on, fn, key) => {
+    const b = el("button", "btn sm" + (on ? " on" : "")); b.type = "button"; b.append(el("span", "", label), el("small", "", small));
+    b.setAttribute("aria-pressed", on); b.addEventListener("click", fn); b.disabled = busy;
+    if (key) { b.dataset.key = key; showFill(b); }
+    out.push(b);
+  };
+  if (!bank || !bank.info) {
+    $("b-load-p").textContent = "Connect first: your FM-1 by USB or Bluetooth, or the browser's game. Then choose " + (inst ? "a place of the music room" : "a ledge") + " for it here.";
+    btn("MY FM-1", "USB", false, () => connect("usb"));
+    btn("MY FM-1", "BLUETOOTH", false, () => connect("bt"));
+    btn("THE BROWSER'S GAME", "THIS BROWSER", false, () => connect("browser"));
+    box.replaceChildren(...out);
+    return;
+  }
+  const info = bank.info;
+  if (!inst) {
+    $("b-load-p").textContent = "Which ledge? One the firmware carries is there at once; another is sent into that ledge's slot first.";
+    for (let i = info.nslot - 1; i >= 0; i--) {
+      const s = info.slots[i], where = LEDGE[i] || "LEDGE " + (i + 1), x = e.m;
+      if (e.own >= 0 && carries(info, e.own)) btn(where, s.shows === "own" && s.own === e.own ? "STANDS HERE" : "PUT IT HERE", s.shows === "own" && s.own === e.own, () => choose(i, e.own));
+      else if (x) {
+        const here = s.st === ST.OK && s.id === x.id && (e.own >= 0 ? s.ver >= x.ver : s.ver === x.ver);
+        btn(where, here ? (s.shows === "loaded" ? "STANDS HERE" : "IN ITS SLOT: PUT IT HERE") : fm1() && !x.fm1 ? "NOT FOR AN FM-1 HERE" : loadLabel(s, x),
+          here && s.shows === "loaded", () => (here ? choose(i, 3) : load(i, x)), keyOf("ledge", i, x.id));
+      } else btn(where, "NOT ON THIS SITE YET", false, () => say("This build of the site has no file for " + e.name + " yet.", true));
+    }
+  } else {
+    $("b-load-p").textContent = e.own >= 0 ? "It is the firmware's own instrument of place " + (e.own + 1) + ": put it back there at once." : "Which place of the music room? It is sent into that place's slot, and stands in for the firmware's own there.";
+    for (let j = 0; j < info.nplace; j++) {
+      const s = info.places[j], where = PLACE[j] || "PLACE " + (j + 1), x = e.m;
+      if (e.own >= 0) { if (j === e.own) btn(where, s.shows === "own" ? "STANDS HERE" : "PUT IT BACK HERE", s.shows === "own", () => choosePlace(j, false)); continue; }
+      const here = s.st === ST.OK && s.id === x.id && s.ver === x.ver;
+      btn(where, here ? (s.shows === "loaded" ? "STANDS HERE" : "IN ITS SLOT: PUT IT HERE") : fm1() && !x.fm1 ? "NOT FOR AN FM-1 HERE" : loadLabel(s, x),
+        here && s.shows === "loaded", () => (here ? choosePlace(j, true) : loadPlace(j, x)), keyOf("place", j, x.id));
+    }
+  }
+  box.replaceChildren(...out);
+}
+$("b-close").addEventListener("click", () => $("blurb").close());
+$("blurb").addEventListener("close", () => { shown = null; });
+$("blurb").addEventListener("click", (ev) => { if (ev.target === $("blurb")) $("blurb").close(); });   // (outside the box)
+$("b-manual").addEventListener("click", () => $("blurb").close());
 
 // ---------------------------------------------------------------- an Arcave: an FM-1's, or the browser game's
 let bank = null, via = "", busy = false, ble = null, btPort = null, btAcc = null, midi = null, wasm = null;
