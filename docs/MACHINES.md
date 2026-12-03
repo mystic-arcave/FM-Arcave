@@ -219,12 +219,35 @@ JUICE WORKS and NIGHT BLOOM can become loaded machines with nothing lost:
   `MMW_FLASH` (the screen's MISS flash: x ms, or -1 to draw it), `MMW_GAME_MS` (the frame's game clock), `MMW_HELD`
   (ms the game was held by the frame's pauses: subtract it from the clock), `MMW_PAGE_MS` (the lesson page's clock).
 
+- **Its own cards** (`MMF_CARD`, 8, `MM_API` 3): the machine ticks and draws its start card, its card after a game
+  and its HUD itself (`c->state` still says which is up), where the frame would draw them (CRYSTAL ROAD: its song
+  picker, a best and three crystals for every song and mode, the demo, practice). The firmware does not clear its RAM
+  when a game starts, starts a game on PLAY only when the card's last frame said `MMW_CARD_OK` 1 (else the refusal
+  sound), and the machine ends its own game with `MMW_OVER_OWN` (x tickets; the round counted for numbers 0-2). The
+  frame keeps REC, the tickets, the HOME box of a first visit and REC's question over the game.
+- **CRYSTAL ROAD's keys** (64..95, `MMW_N64` the next free). The songs stay the firmware's: the machine reads the chart
+  the firmware builds of the song it plays (`MMW_CHART` builds it, `MMW_CHART_PTR` / `MMW_CHART_N` read it, a byte a
+  step) and asks for each note (`MMW_NOTE_AT`); it never copies a song. The card: `MMW_CARD_OK`, `MMW_OVER_OWN`,
+  `MMW_GAME_MS_SET`, `MMW_STATE_SET`, `MMW_FLASH_LEFT`, `MMW_CARD_FOOT` (HOME and REC at the foot, as every card),
+  `MMW_TCH_COVER`, `MMW_LOCK`, `MMW_ROAD_TEXT` (its words of the firmware's table), `MMW_ALPHA`. The save: `MMW_MODE`,
+  `MMW_MODES_OPEN`, `MMW_ROAD_SAVE` (the bests and crystals where 0.30 kept them, `gh_best`, `gh_gem`). The songs and
+  the music: `MMW_SONG_NAME`, `MMW_SONG_BPM`, `MMW_SONG_NEXT` (slowest first), `MMW_TUNE`, `MMW_TUNE_SET`,
+  `MMW_TAKE_N`, `MMW_SOLO` (the jukebox leaves the melody to the machine), `MMW_DEMO`, `MMW_STEP0`, `MMW_MEL`,
+  `MMW_TAKE_VOICE`, `MMW_KBSH`, `MMW_FAR` (the cave's far hills). Its lesson's own song, FIRST LIGHT: `MMW_LES_SONG`
+  (on, or the tune given back; answers the tempo), `MMW_LES_PLAY`, `MMW_LES_STEP0`, `MMW_LES_PITCH`. mm.h says what
+  each takes and answers.
+
 **NIGHT BLOOM** moved first (stage M2): `firmware/machines/bloom.c`, number 2, its lesson in the file. The FM-1 image
 (`MM_XIP`) no longer carries it (`MACH_BUILTIN` 3); the browser and the host build it in as a **twin**: where its
 ledge's slot holds nothing, `ledge_go` enters the twin through the loaded machines' frame (`mm_enter_twin`, `mb_twin`,
 `mm_cur()`), so the browser runs the very code an FM-1 loads. A twin keeps nothing in the slot's save (`c->keep` is
 RAM only), as NIGHT BLOOM kept nothing before. Host tests: `MOD=3 MBL=1` loads it into the third ledge's slot,
 `BUILT=n` sets `MACH_BUILTIN` (`tests/ms_m2_test.sh`).
+
+**CRYSTAL ROAD** moved second (stage M4): `firmware/machines/road.c`, number 0, its cards and its lesson in the file
+(`MACH_BUILTIN` 2 on the FM-1). It is a twin in the browser and the host as NIGHT BLOOM is; a 0.30 save's bests,
+crystals, open modes and last mode are read where they always were. Host tests: `MOD=1 MRD=1 BUILT=2` loads it into
+the first ledge's slot (`tests/ms_m4_test.sh`).
 
 LESSON TEST (`firmware/machines/test_api3.c`, number 32766, in no catalogue) is the smallest machine with a lesson of
 its own: a step with a demo and a turn, a step only shown. `tools/mm_build.py` builds it beside the catalogue
