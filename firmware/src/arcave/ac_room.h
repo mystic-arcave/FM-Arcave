@@ -1088,6 +1088,7 @@ static int ri_tick(int inst, int32_t dt)
     ri_playing(inst, kn, any, low, top);         /* playing */
     return 0;
 }
+static uint16_t mi_lit[4];                       /* (MI_API 5, ac_mirun.h) a loaded instrument's top-row lights, a->lights */
 /* the lights while an instrument is open */
 static void ri_leds(int inst)
 {
@@ -1100,6 +1101,11 @@ static void ri_leds(int inst)
     }
     if (rm.menu) { for (s = 1; s < RD[inst]->nkind; s++) if (rm.sc_mask >> s & 1u) led_key_want |= 1u << R_TOP[s - 1]; }
     else if (rm.edit) for (s = 0; s < 11; s++) led_key_dim_want |= 1u << R_TOP[s];
+    else for (s = 0; s < 11; s++) if (mi_lit[inst & 3] >> s & 1u) led_key_want |= 1u << R_TOP[s];   /* (a loaded one's own: MOTH LANTERN's moths) */
+#ifdef DINGHY_HOST
+    { static uint32_t was; uint32_t t = 0; for (s = 0; s < 11; s++) if (led_key_want >> R_TOP[s] & 1u) t |= 1u << s;
+      if (t != was) { was = t; printf("%6u ms  room: top keys lit %03x (%s open)\n", fm1_ms, (unsigned)t, RD[inst]->name); } }
+#endif
     if (rm.edit) led_btn_want |= 1u << BTN_EDIT;
     if (r->seq) led_btn_want |= 1u << BTN_SEQ;
     if (r->arp) led_btn_want |= 1u << BTN_ARP;

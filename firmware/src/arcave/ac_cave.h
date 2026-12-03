@@ -94,7 +94,9 @@ static void dlg_draw(void)
     lines = gtext_wrap(0, 0, 216, dlg_buf, 0, sc, TLH(sc), -1, 0, 0, 0, sc >= 3 ? 4 : 6, 0);
     h = 6 + TLH(sn) + 2 + lines * TLH(sc) + 6;
     y = dlg.top ? 4 : 236 - h;
+    if (dlg_sc) galpha(176);                     /* (R3, Ben: the music room's Hat, his box see-through, the room under it) */
     grect(4, y, 232, h, th->panel);
+    galpha(256);
     gbox(4, y, 232, h, th->rim);
     TCH_AT(4, y, 232, h, TCH_BTN, BTN_PLAY);       /* (touch: the box, its next page) */
     gtext(12, y + 5 + 2 * sn, TR(dlg.name_id), th->caps[3], sn);
@@ -535,7 +537,8 @@ static int cave_tick(int32_t dt)
         if (cv.near == 1) dlg_open(T_HAT, story < 4 ? T_HAT_REMIND : hat_pick());   /* (nothing he must say: Ben's line, 2026-11-27;
                                                     FREE PLAY is no longer said) */
 #ifdef DINGHY_HOST
-        if (cv.near == 1) printf("%6u ms  the Hat: %s\n", fm1_ms, story < 4 ? "the jukebox, over there" : hat_line == 0 ? "what the Arcave is" : "a line from his pool");
+        if (cv.near == 1) { printf("%6u ms  the Hat: %s\n", fm1_ms, story < 4 ? "the jukebox, over there" : hat_line == 0 ? "what the Arcave is" : "a line from his pool");
+                            if (story >= 4 && hat_line == 0) printf("%6u ms  the Hat says: %s\n", fm1_ms, TX_EN[T_HAT_ARCAVE]); }   /* (the else below is the host's too) */
 #endif
         else if (cv.near == 2) act = story < 4 ? CVA_LAMP : CVA_DISH;   /* mended: the dish again, for a new song */
         else if (cv.near == 6) act = CVA_SCORES;

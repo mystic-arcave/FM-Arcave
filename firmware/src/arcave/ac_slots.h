@@ -32,6 +32,8 @@
 #define AC_TEST_MVER 4                           /* (GLOW CAPS version 4 since F1: EDIT its own) */
 #if defined AC_TEST_INSID && AC_TEST_INSID == 24
 #define AC_TEST_IVER 2                           /* (THE CASCADE version 2 since F1: THROW, NOTE, RING) */
+#elif defined AC_TEST_INSID && AC_TEST_INSID == 25
+#define AC_TEST_IVER 2                           /* (MOTH LANTERN version 2 since R3: its moths' keys lit) */
 #else
 #define AC_TEST_IVER 1
 #endif

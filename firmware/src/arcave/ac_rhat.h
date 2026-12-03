@@ -58,6 +58,14 @@ static void rhat_say(int text_id)
     printf("%6u ms  the Hat: %s\n", fm1_ms, TX_EN[text_id]);
 #endif
 }
+/* his box on page pg, its words coming in afresh (whole: at once, as OCT- shows the page before) */
+static void rhat_goto(int32_t pg, int whole)
+{
+    dlg.page = (uint8_t)pg; dlg.win = 0; dlg.t = whole ? 100000 : 0; dlg.shown = 0; rhat.page = (uint8_t)pg; rhat.pt = 0; snd_ui(whole ? 67 : 72);
+#ifdef DINGHY_HOST
+    printf("%6u ms  the Hat: page %d\n", fm1_ms, (int)pg + 1);
+#endif
+}
 /* the box's words come in as the cave's do; PLAY: all of the page, else the next boxful, else the next page. Returns 1
    when PLAY is pressed on the last page, all of it shown */
 static int rhat_box(int32_t dt, int play)
@@ -76,13 +84,7 @@ static int rhat_box(int32_t dt, int play)
         const char *p = TR(dlg.text_id);
         int32_t k = dlg.page + 1;
         while (k > 0 && *p) { if (*p == '|') k--; p++; }
-        if (k == 0) {
-            dlg.page++; dlg.win = 0; dlg.t = 0; dlg.shown = 0; rhat.page = dlg.page; rhat.pt = 0; snd_ui(72);
-#ifdef DINGHY_HOST
-            printf("%6u ms  the Hat: page %d\n", fm1_ms, dlg.page + 1);
-#endif
-            return 0;
-        }
+        if (k == 0) { rhat_goto(dlg.page + 1, 0); return 0; }
     }
     return 1;
 }
@@ -109,6 +111,9 @@ static void rhat_stir(int on)
 /* back in the room from what he showed: out of the instrument or the pool, ALL FOUR closed */
 static void rhat_out_of(void)
 {
+#ifdef DINGHY_HOST
+    if (rhat.zoomed) printf("%6u ms  the Hat: back out of what he showed\n", fm1_ms);
+#endif
     rhat_stir(0);
     if (fw.on) fw.on = 0;
     if (rm.focus != RI_WALK) room_back();
@@ -118,7 +123,7 @@ static void rhat_out_of(void)
 static void rhat_list(int row)
 {
     rhat_out_of();
-    rhat.st = RHS_LIST; rhat.row = (uint8_t)row; rhat.t = 0;
+    rhat.st = RHS_LIST; rhat.row = (uint8_t)row; rhat.t = 0; rhat.wait = 0;
     dlg_ins = 0; dlg_sc = ts(1, 2); dlg_open(T_HAT, T_RH_OPEN); dlg.top = 0; dlg.page = 1; dlg.t = 100000;   /* (the list's own words, whole) */
 #ifdef DINGHY_HOST
     printf("%6u ms  the Hat: the list, %s chosen\n", fm1_ms, TX_EN[RHT_NAME[row]]);
@@ -162,6 +167,7 @@ static void rhat_topic(int k)
     printf("%6u ms  the Hat: topic %s\n", fm1_ms, TX_EN[RHT_NAME[k]]);
 #endif
     rhat_say(RHT_TEXT[k]);
+    if (k == RHT_INST) dlg.top = 1;              /* (R3, Ben: the box in the top half, the instrument he goes in on under it) */
     if (k == RHT_POOL) rhat_zoom(3);
     if (k == RHT_FOUR) fw_open(RI_WALK);
 }
@@ -175,7 +181,8 @@ static int rhat_first(void)
 }
 static void rhat_tick(int32_t dt)
 {
-    int play = BDOWN(BTN_PLAY), rec = BDOWN(BTN_REC);
+    int play = BDOWN(BTN_PLAY), rec = BDOWN(BTN_REC), back = BDOWN(BTN_OCT_DOWN);
+    if (rhat.st != RHS_LIST) play |= BDOWN(BTN_OCT_UP);   /* (R3, Ben: OCT+ on as PLAY is, OCT- a page back, while he talks) */
     rhat.t += dt;
     if (rm_turned_t > 0) rm_turned_t -= dt;
     if (rm.note_t > 0) rm.note_t -= dt;
@@ -199,7 +206,7 @@ static void rhat_tick(int32_t dt)
         uint32_t bl = 0;
         if (rhat.st == RHS_TOPIC && rhat.topic == RHT_INST && rhat.page == 4) bl = 1u << BTN_FX;
         if (rhat.st == RHS_TOPIC && rhat.topic == RHT_INST && rhat.page == 5) bl = 1u << BTN_LFO | 1u << BTN_ENV | 1u << BTN_ARP;
-        if (rhat.st == RHS_TOPIC && rhat.topic == RHT_POOL && rhat.page == 2) bl = 1u << BTN_LFO;
+        if (rhat.st == RHS_TOPIC && rhat.topic == RHT_POOL && rhat.page >= 4) bl = 1u << BTN_LFO;
         led_play_breathe = 1; led_btn_want |= 1u << BTN_REC;
         if ((rhat.pt / 300) % 2 == 0) led_btn_want |= bl;
 #ifdef DINGHY_HOST
@@ -246,9 +253,26 @@ static void rhat_tick(int32_t dt)
             rh.camx += ((span / 2 - ((span / 2) * a >> 14)) - rh.camx) * imin(160, dt) / 160;
         }
         if (rec) { snd_ui(67); rhat_list(rhat.topic); break; }
+        if (rhat.wait) {                         /* THE INSTRUMENTS: back out in the room, and only then its last page */
+            rhat_box(dt, 0);
+            if (rm.focus == RI_WALK && !rh.zoom) { rhat.wait = 0; rhat_goto(6, 0); }
+            break;
+        }
+        if (back) { if (dlg.win) rhat_goto(rhat.page, 1); else if (rhat.page) rhat_goto(rhat.page - 1, 1); }
+        else if (rhat.topic == RHT_INST && rhat.page == 5 && play && rhat.zoomed && dlg.shown >= dlg.total && !dlg.rest) {
+            rhat_out_of(); rhat.wait = 1; snd_ui(72);   /* (the picture comes back out first: R3, Ben) */
+#ifdef DINGHY_HOST
+            printf("%6u ms  the Hat: back out in the room before the last page\n", fm1_ms);
+#endif
+            break;
+        }
         over = rhat_box(dt, play);
-        if (rhat.topic == RHT_INST && was == 1 && rhat.page == 2) { int st = rhat_first(); if (st) rhat_zoom(st); }
-        if (rhat.topic == RHT_POOL) rhat_stir(rhat.page == 2);
+        if (rhat.topic == RHT_INST && was != rhat.page) {   /* in on an instrument for pages 3-6 (its buttons), out for the rest */
+            int in_ = rhat.page >= 2 && rhat.page <= 5;
+            if (in_ && !rhat.zoomed) { int st = rhat_first(); if (st) rhat_zoom(st); }
+            else if (!in_ && rhat.zoomed) rhat_out_of();
+        }
+        if (rhat.topic == RHT_POOL) rhat_stir(rhat.page >= 4);
         if (over) {                              /* the topic heard: the room, the list, the next one chosen */
             rhat.heard |= (uint8_t)(1u << rhat.topic);
 #ifdef DINGHY_HOST
@@ -266,12 +290,12 @@ static void rhat_tick(int32_t dt)
 }
 
 /* ---------------------------------------------------------------- drawing him */
-static int32_t rhat_box_top(void)                /* where dlg_draw puts the box's top */
+static int32_t rhat_box_h(void)                  /* how tall dlg_draw makes the box */
 {
     int32_t sc = dlg_sc ? dlg_sc : ts(2, 4), sn = ts(1, 2), lines;
     dlg_layout(0, 0);
     lines = gtext_wrap(0, 0, 216, dlg_buf, 0, sc, TLH(sc), -1, 0, 0, 0, sc >= 3 ? 4 : 6, 0);
-    return 236 - (6 + TLH(sn) + 2 + lines * TLH(sc) + 6);
+    return 6 + TLH(sn) + 2 + lines * TLH(sc) + 6;
 }
 static void rhat_qr(int32_t top)                 /* the manual's QR code, as big as fits over the box: from the screen's top
                                                     down to the box's top line, which may cover the white's last row (in
@@ -309,11 +333,17 @@ static void rhat_draw(void)
     int32_t top, hx, hy, k, bl;
     uint32_t tm = fm1_ms;
     if (rhat.st == RHS_IN || rhat.st == RHS_OUT) top = 180;
-    else top = rhat_box_top();
+    else if (rhat.st == RHS_LIST) top = 230;     /* (R3, Ben: with the list there, no box: only the list) */
+    else if (dlg.top) top = 4 + rhat_box_h() + 50;   /* (the box at the top: he floats under it, at its right) */
+    else top = 236 - rhat_box_h();
     TCH_COVER();                                 /* (touch: the room under him is not touched while he talks; a tap is PLAY,
                                                     the YES/NO tag REC, the list's rows its rows) */
     TCH_AT(0, 0, 240, 240, TCH_IF(rhat.st != RHS_LIST && rhat.st != RHS_IN && rhat.st != RHS_OUT, TCH_BTN), BTN_PLAY);
-    if (rhat.st == RHS_LIST) { gveil(th->bg, 14); rhat_list_draw(top); }
+    if (rhat.st == RHS_LIST) {
+        int32_t w = gtextw(TR(T_RH_KEYS), 1) + 10;
+        gveil(th->bg, 14); rhat_list_draw(top);
+        grect(10, top - 12, w, 11, th->panel); gtext(15, top - 10, TR(T_RH_KEYS), th->mute, 1);
+    }
     if (rhat.st == RHS_TOPIC && rhat.topic == RHT_MORE && rhat.page == 1) { gveil(th->bg, 20); rhat_qr(top); }
     /* the Hat: above the box at the right, bobbing; drifting in from the right, or off again */
     k = rhat.st == RHS_IN ? 256 - imin(256, rhat.t * 256 / RH_DRIFT) : rhat.st == RHS_OUT ? imin(256, rhat.t * 256 / RH_DRIFT) : 0;
@@ -321,16 +351,19 @@ static void rhat_draw(void)
     bl = (tm % 4300u) < 180u ? iabs((int32_t)(tm % 4300u) - 90) * 256 / 90 : 256;
     galpha(34); gdisc(hx, hy - 6, 30, th->pad); galpha(256);
     hat_draw(hx, hy, 120, th->dark ? HEXC(0x0c1216) : th->hat, th->hat_eye, th->hat_pupil, bl, rhat.st == RHS_LIST ? -200 : -90, th->dark, th->hat_rim, 256);
-    if (rhat.st == RHS_IN || rhat.st == RHS_OUT) return;
+#ifdef DINGHY_HOST
+    {   /* (tests: where his box is, told when it changes) */
+        static int32_t was = -2; int32_t now = rhat.st == RHS_IN || rhat.st == RHS_OUT || rhat.st == RHS_LIST || rhat.wait ? -1 : dlg.top ? 4 : 236 - rhat_box_h();
+        if (now != was) { was = now; if (now < 0) printf("%6u ms  the Hat: box hidden%s\n", fm1_ms, rhat.st == RHS_LIST ? " (the list alone)" : "");
+                          else printf("%6u ms  the Hat: box at y %d to %d\n", fm1_ms, (int)now, (int)(now + rhat_box_h())); }
+    }
+#endif
+    if (rhat.st == RHS_IN || rhat.st == RHS_OUT || rhat.st == RHS_LIST || rhat.wait) return;
     dlg_draw();
     if (rhat.st == RHS_ASK && dlg.shown >= dlg.total) {   /* PLAY: yes, REC: no */
         int32_t w = gtextw(TR(T_RH_YESNO), 1) + 10;
         grect(10, top - 12, w, 11, th->panel); gbox(10, top - 12, w, 11, th->pad);
         gtext(15, top - 10, TR(T_RH_YESNO), th->text, 1);
         TCH_AT(10, top - 12, w, 11, TCH_BTN, BTN_REC);
-    }
-    if (rhat.st == RHS_LIST) {
-        int32_t w = gtextw(TR(T_RH_KEYS), 1) + 10;
-        grect(10, top - 12, w, 11, th->panel); gtext(15, top - 10, TR(T_RH_KEYS), th->mute, 1);
     }
 }

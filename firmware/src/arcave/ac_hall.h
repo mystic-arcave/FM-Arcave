@@ -817,7 +817,7 @@ static void mix_leds(void)
  * let go if this press was a hold (so the settings do not open). Up after 140 ms, or at once with the first key. */
 /* the Hat in the room: on, what he is doing (RHS_...), the topic he tells, the list's row, the topics heard (bit a topic:
    this time the FM-1 is on, not saved), how far his page has got for its stage directions; t: ms in what he does */
-static struct { uint8_t on, st, topic, row, heard, page, zoomed, stirred, keep_stir, keep_stir_on; int32_t t, pt; } rhat;
+static struct { uint8_t on, st, topic, row, heard, page, zoomed, stirred, keep_stir, keep_stir_on, wait; int32_t t, pt; } rhat;   /* (wait, R3: THE INSTRUMENTS' last page waits for the picture to come back out) */
 static void rhat_close(void);
 static void rhat_call(int from);
 #define RH_FOUR 254                              /* (rhat_call: from ALL FOUR) */
@@ -1859,16 +1859,19 @@ static void room_draw_in(void)
         if (rh.near == 6) { galpha(160 + ipulse(tm, 1400) * 96 / 256); gfit(iclamp(SX(RH_DOOR_X), 60, 180), 92, 232, TR(T_MR_OUT), th->text, s1); galpha(256); }
         else {
             const char *nm = RH_WHO[st] == RI_MIX ? "THE POOL" : RD[RH_WHO[st]]->name;
-            int32_t w = imax(gtextw(nm, sc), imax(gtextw(TR(T_MR_OPEN), s1), gtextw(TR(T_MR_HOW), s1))) + 16, h = TLH(sc) + TLH(s1) * (RH_WHO[st] == RI_MIX ? 1 : 2) + 8;
+            int32_t w = imax(gtextw(nm, sc), gtextw(TR(T_MR_OPEN), s1)) + 16, h = TLH(sc) + TLH(s1) + 8;   /* (R3, Ben: the box as wide
+                                                    as its words, no HOLD HOME line, a little see-through) */
             w = imin(w, 236); x = iclamp(SX(RH_ST[st]) - w / 2, 2, 238 - w);
-            grect(x, y, w, h, th->panel); gbox(x, y, w, h, ri_col(RH_WHO[st]));
-            TCH_AT(x, y, w, h, TCH_BTN, BTN_PLAY);    /* (touch: the box is PLAY, its last line HOME) */
-            TCH_AT(x, y + 4 + TLH(sc) + TLH(s1), w, h - 4 - TLH(sc) - TLH(s1), TCH_IF(RH_WHO[st] != RI_MIX, TCH_BTN), BTN_HOME);
+#ifdef DINGHY_HOST
+            { static int was = -1; if (was != st) { was = st; printf("%6u ms  room: the box over %s, %d x %d (with HOLD HOME: HOW TO PLAY it was %d wide)\n", fm1_ms, nm, (int)w,
+                                                                    (int)h, (int)imin(imax(w, gtextw(TR(T_MR_HOW), s1) + 16), 236)); } }
+#endif
+            galpha(216); grect(x, y, w, h, th->panel); galpha(256); gbox(x, y, w, h, ri_col(RH_WHO[st]));
+            TCH_AT(x, y, w, h, TCH_BTN, BTN_PLAY);    /* (touch: the box is PLAY) */
             gfit(x + w / 2, y + 4 + 2 * sc, w - 8, nm, ri_col(RH_WHO[st]), sc);
             galpha(160 + ipulse(tm, 1400) * 96 / 256);
             gfit(x + w / 2, y + 4 + TLH(sc) + 2 * s1, w - 8, TR(T_MR_OPEN), th->text, s1);
             galpha(256);
-            if (RH_WHO[st] != RI_MIX) gfit(x + w / 2, y + 4 + TLH(sc) + TLH(s1) + 2 * s1, w - 8, TR(T_MR_HOW), th->mute, s1);
             if (RH_WHO[st] != RI_MIX && mi_on(RH_WHO[st])) {   /* (a loaded one: its version, under the box) */
                 const char *vs = mb_ver_str(MM_NSLOT + (uint32_t)RH_WHO[st]);
                 int32_t vw = gtextw(vs, 1) + 8;

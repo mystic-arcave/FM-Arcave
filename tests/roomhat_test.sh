@@ -21,7 +21,7 @@ ROOMHAT=1 tests/run_arcave.sh roomhat 4 11 > $L 2>&1 || say "the Hat's walk did 
 grep -q 'the Hat: THERE YOU ARE, ROCK! THIS IS THE MUSIC ROOM. SHALL I SHOW YOU AROUND?' $L || say "he did not ask"
 pages() { awk -v t="the Hat: topic $1" 'index($0, t) {on = 1; n = 1; next} on && /the Hat: page / {n = $NF} on && /the Hat: the list/ {print n; exit}' $L; }
 [ "$(pages 'THE INSTRUMENTS')" = 7 ] || say "THE INSTRUMENTS did not show its 7 pages ($(pages 'THE INSTRUMENTS'))"
-[ "$(pages 'THE POOL')" = 3 ] || say "THE POOL did not show its 3 pages"
+[ "$(pages 'THE POOL')" = 6 ] || say "THE POOL did not show its 6 pages (R3: each split in two)"
 [ "$(pages 'ALL FOUR AT ONCE')" = 2 ] || say "ALL FOUR AT ONCE did not show its 2 pages"
 [ "$(pages 'MORE QUESTIONS?')" = 2 ] || say "MORE QUESTIONS? did not show its 2 pages"
 grep -q 'the Hat: landed in ROOTS' $L || say "THE INSTRUMENTS did not go in on ROOTS"
@@ -33,8 +33,29 @@ grep -q 'the Hat: blinking LFO$' $L || say "LFO did not blink on THE POOL's page
 for t in 'THE INSTRUMENTS' 'THE POOL' 'ALL FOUR AT ONCE' 'MORE QUESTIONS?'; do grep -q "the Hat: $t ticked" $L || say "$t was not ticked"; done
 grep -q "the Hat: HAVE FUN! HOLD HOME IF YOU WANT ME AGAIN." $L || say "THAT'S ALL did not say goodbye"
 grep -q 'the Hat floats off; instruments running 1111' $L || say "he did not float off with the room playing as it was"
-python3 tests/roomhat_qr.py $H/roomhat-14325.ppm | grep -q "^PASS .* of 3 px" || say "the QR code on the screen is not the manual's at 3 px modules ($(python3 tests/roomhat_qr.py $H/roomhat-14325.ppm))"
+qr=0; for f in $H/roomhat-*.ppm; do python3 tests/roomhat_qr.py "$f" | grep -q "^PASS .* of 3 px" && qr=1; done
+[ $qr = 1 ] || say "no shot of the walk has the manual's QR code at 3 px modules"
 awk '/the Hat floats off/ {gone = 1} gone && /the Hat: called \(HOME held\)/ {c = 1} c && /the Hat: the list, THE INSTRUMENTS chosen/ {ok = 1} END {exit !ok}' $L || say "HOME held after he left did not bring him back to his list"
+# R3 (Ben, 2026-12-03): the box see-through, the list alone, THE INSTRUMENTS' box on top and its new pages, the picture
+# out before HOME TWICE, OCT+ and OCT-, the room's PLAY IT boxes, MOTH LANTERN's keys, the ARCAVE line
+grep -q 'the Hat: FOUR INSTRUMENTS, EACH IN ITS OWN LITTLE WORLD.|YOU CAN ROLL UP TO ONE AND PRESS PLAY.|WHAT THE KEYS AND KNOBS DO IS FOR YOU TO DISCOVER.|BUT THE BUTTONS ARE THE SAME IN EACH:|FX BUTTON$' $L || say "THE INSTRUMENTS' pages are not Ben's R3 words"
+grep -q '^TAP TO MUTE/UNMUTE$' $L && grep -q '^HOLD + KNOB 1-4 ADJUST SENDS|LFO, ENV, ARP$' $L && grep -q '^HOLD + KNOB 1-4 ADJUST VALUES|HOME TWICE BRINGS YOU BACK HERE.$' $L || say "THE INSTRUMENTS' button pages are not three lines each"
+L=$H/roomhatoct.log
+ROOMHAT=1 tests/run_arcave.sh roomhatoct 4 11 > $L 2>&1 || say "the OCT run failed"
+ev() { grep -E 'the Hat: (page|box|in on|back out|the list|topic|blinking)|top keys' $L | sed 's/^ *[0-9]* ms  //'; }
+awk '/the Hat: the list, THE INSTRUMENTS chosen/ {l = 1} l && /the Hat: box hidden \(the list alone\)/ {ok = 1} END {exit !ok}' $L || say "his box did not go while the list shows"
+awk '/the Hat: the list/ {l = 1} /the Hat: (topic|HAVE FUN)/ {l = 0} l && /the Hat: box at/ {bad = 1} END {exit bad}' $L || say "his box came back while the list showed"
+awk '/the Hat: topic THE INSTRUMENTS/ {i = 1} /the Hat: THE INSTRUMENTS ticked/ {i = 0} i && /the Hat: box at y/ {n++; if ($8 + 0 != 4 || $10 + 0 > 120) bad = 1} END {exit bad || !n}' $L || say "THE INSTRUMENTS' box is not in the top half"
+[ "$(ev | sed -n '/topic THE INSTRUMENTS/,/the list, THE POOL/p' | grep -E '^the Hat: (page|in on|back out)' | tr '
+' ',')" = \
+  "the Hat: page 2,the Hat: page 1,the Hat: page 2,the Hat: page 3,the Hat: in on ROOTS,the Hat: page 2,the Hat: back out of what he showed,the Hat: page 3,the Hat: in on ROOTS,the Hat: page 4,the Hat: page 5,the Hat: page 6,the Hat: back out of what he showed,the Hat: back out in the room before the last page,the Hat: page 7,the Hat: page 6,the Hat: in on ROOTS,the Hat: back out of what he showed,the Hat: back out in the room before the last page,the Hat: page 7," ] \
+  || say "OCT+/OCT- did not page THE INSTRUMENTS as written ($(ev | sed -n '/topic THE INSTRUMENTS/,/the list, THE POOL/p' | tr '
+' ','))"
+awk '/the Hat: topic THE INSTRUMENTS/ {t = 1} t && /the Hat: page/ {exit} t && /the Hat: page 0/ {bad = 1} END {exit bad}' $L || say "OCT- on the first page did something"
+awk '/back out in the room before the last page/ {w = 1; next} w && /the Hat: box at/ {bad = 1} w && /the Hat: page 7/ {w = 0} END {exit bad}' $L || say "HOME TWICE showed before the picture was back out"
+ev | sed -n '/topic THE POOL/,$p' | grep -q 'the Hat: page 5' || say "OCT+ did not page THE POOL to its fifth page"
+awk '/topic THE POOL/ {p = 1} p && /the Hat: page 5/ {f = 1} f && /blinking LFO$/ {b = 1} b && /the Hat: page 4/ {k = 1} k && /blinking nothing/ {ok = 1} END {exit !ok}' $L || say "THE POOL's LFO part did not start on page 5 and stop on OCT- back"
+grep -q 'room: the box over ROOTS, 133 x 40 (with HOLD HOME: HOW TO PLAY it was 236 wide)' $L || say "ROOTS' PLAY IT box is not as wide as its words without the HOW line"
 L=$H/roomhatno.log
 rm -f $H/rh-no.bin
 ROOMHAT=1 SAVEOUT="$PWD/$H/rh-no.bin" tests/run_arcave.sh roomhatno 4 11 > $L 2>&1 || say "the NO run failed"

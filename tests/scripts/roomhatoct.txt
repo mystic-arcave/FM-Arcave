@@ -1,0 +1,53 @@
+# the Hat, round 2 (R3, Ben 2026-12-03): OCT+ turns his pages as PLAY does, OCT- goes a page back (on the first page it
+# does nothing). THE INSTRUMENTS: its box in the top half; OCT- from its third page takes the picture back out of ROOTS,
+# OCT+ in again; after its sixth page the picture comes out before HOME TWICE; OCT- from there goes back in. The list
+# without his box. THE POOL: six pages, the current turning from the fifth, OCT- from it stops it. REC: the list, REC:
+# THAT'S ALL, REC: he floats off. Then the room with ROOTS' PLAY IT box.
+2600 btn 12
+2950 btn 12
+3300 btn 12
+3650 btn 12
+3900 shot
+4000 btn 12
+4300 btn 0
+4600 btn 1
+4800 btn 1
+5000 btn 0
+5200 btn 1
+5400 btn 1
+5600 btn 1
+6000 btn 0
+6300 btn 1
+6600 btn 1
+6800 btn 1
+7000 btn 1
+7200 btn 1
+7500 shot
+7600 btn 1
+7800 btn 1
+8100 shot
+8200 btn 1
+8400 btn 1
+9000 shot
+9200 btn 0
+9700 btn 1
+10200 btn 1
+10400 btn 1
+10700 btn 12
+11000 shot
+11200 btn 1
+11400 btn 1
+11600 btn 1
+11800 btn 1
+12000 btn 1
+12200 btn 1
+12400 btn 1
+12600 btn 1
+12900 shot
+13000 btn 0
+13300 btn 13
+13600 btn 13
+13900 btn 13
+15500 shot
+21000 shot
+21500 end
