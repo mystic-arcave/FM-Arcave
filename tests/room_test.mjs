@@ -122,7 +122,7 @@ A.ex.web_buttons(1 << 7); run(200); key(A, R_LOW[13]); key(A, R_LOW[0]); key(A, 
 agree("A's quick mix");
 D.ex.web_buttons(1 << 2); run(150); D.ex.web_enc(4, 9); run(150); key(D, R_LOW[8]); D.ex.web_buttons(0); run(200);   // D, at the pool: FX held, THE WATER to DEEP (KNOB 3), the rack's stone under (O28 stage 2)
 agree("D's water");
-if (live().some((f) => byte(f, N - 2) !== 9 || byte(f, N - 1) !== 4)) fail("D's water: " + live().map((f) => byte(f, N - 2) + "/" + byte(f, N - 1)));
+if (live().some((f) => byte(f, N - 6) !== 9 || byte(f, N - 5) !== 4 || byte(f, N - 2) !== 4)) fail("D's water: " + live().map((f) => byte(f, N - 6) + "/" + byte(f, N - 5) + "/" + byte(f, N - 2)));   // (F1: THE WATER, the wet bits, then each one's send: the rack's at the middle)
 console.log("D put the rack under the water, DEEP, on all four");
 
 // ---- THE LAUNCHER rests while together (2026-12-01: the one shared loop is gone; each FM-1's slots are its own and
@@ -201,7 +201,7 @@ agree("B's knob, the host gone");
 
 tap(D, 8, 500); tap(D, 8, 500);                            // D: out of the pool (by ALL FOUR), the settings, MUSIC ROOM, TOGETHER off
 tap(D, 7, 400); tap(D, 12, 400);
-for (let i = 0; i < 5; i++) { D.ex.web_enc(0, 1); run(120); }   // (TOGETHER the sixth line: ROCK'S SOUNDS and UI SOUNDS went to the SOUND MIXER, 2026-12-01; LESSONS with the lessons, R1 2026-12-03)
+for (let i = 0; i < 4; i++) { D.ex.web_enc(0, 1); run(120); }   // (TOGETHER the fifth line: ROCK'S SOUNDS and UI SOUNDS went to the SOUND MIXER, 2026-12-01; LESSONS with the lessons, R1 2026-12-03; METRONOME, F1)
 const before = sum(B);
 tap(D, 12, 600);
 until("D is not alone in its own room", () => st(D).np === 1 && !st(D).guest, 4000);

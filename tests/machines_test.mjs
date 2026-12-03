@@ -66,8 +66,8 @@ if (existsSync("build/machines/glowcaps.mmach")) {
   real = parseFile(readFileSync("build/machines/glowcaps.mmach"));
   const a = new DataView(real.img.buffer), b = new DataView(forSlot(real, 1, SLOT).buffer);
   if (real.code) {
-    // (version 3 is built for MM_API 2: an FM-1 whose FM-ARCAVE has MM_API 1 is told so before anything is sent)
-    if (real.api !== 2 || real.ver !== 3) fail("the built GLOW CAPS: MM_API " + real.api + ", version " + real.ver);
+    // (version 4 (F1: it claims EDIT) is built for MM_API 2: an FM-1 whose FM-ARCAVE has MM_API 1 is told so before anything is sent)
+    if (real.api !== 2 || real.ver !== 4) fail("the built GLOW CAPS: MM_API " + real.api + ", version " + real.ver);
     if (!/needs a newer FM-ARCAVE than this FM-1 has: update it on the INSTALL page first/.test(fits(real, { api: 1, slotBytes: SLOT, stateMax: 4096 }, true))) fail("fits(): the built GLOW CAPS for an FM-1 with MM_API 1");
     if (fits(real, { api: 2, slotBytes: SLOT, stateMax: 4096 }, true) !== "") fail("fits(): the built GLOW CAPS for an FM-1 with MM_API 2: " + fits(real, { api: 2, slotBytes: SLOT, stateMax: 4096 }, true));
     if (real.id !== 16 || real.rel.length < 6) fail("the built GLOW CAPS: number " + real.id + ", " + real.rel.length + " addresses");
