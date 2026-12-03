@@ -302,7 +302,7 @@ Each knob sets how much water flows in one stream.
 
 ## MOTH LANTERN (loadable) {#manual-moth-lantern}
 
-**Version 1. File moths.minst, 20,964 bytes. Needs FM-ARCAVE MI_API 4.**
+**Version 2. File moths.minst, 21,036 bytes. Needs FM-ARCAVE MI_API 4; its moths' keys light up with MI_API 5.**
 
 **What it is.** Sixteen lanterns hang in a cave, one on each key of the bottom row. Each lantern is a note, a sound and a chord. A key lights its lantern. A moth sings while it flies in a lit lantern's light. The first moth to arrive takes the chord's first note, the next moth takes the next, so the chord fills as moths come in. Big moths sing low and small ones sing high. The light glows and fades with the sound. This is a soft, breathing pad and drone.
 
@@ -319,6 +319,7 @@ The kinds of lantern, each with its own sound (EDIT, KNOB 1 KIND):
 - Top row:
   - Keys 1 to 5: the five BIG moths. Each key wakes its moth or sends it to sleep under the roof. Big moths sing an octave down.
   - Keys 6 to 10: the five SMALL moths, which sing an octave up.
+  - A moth's key is lit while that moth sings in a light, and dark otherwise.
   - Key 11: THE BAT. It flies through once, and every moth near its path flees into the dark, then comes back.
 
 **THE KNOBS.**

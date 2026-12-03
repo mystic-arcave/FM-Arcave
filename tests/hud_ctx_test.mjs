@@ -288,6 +288,7 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   g.press(BTN.PLAY); g.run(600);
   c = check(g.ctx(), "the Hat's topic");
   want(c.id === "room:hat" && has(c, BTN.PLAY, "ON") && !has(c, BTN.HOME, "ALL FOUR"), "the Hat's topic: " + c.id);
+  want(has(c, BTN.OCT_DOWN, "PAGE BACK") && has(c, BTN.OCT_UP, "ON"), "the Hat's topic: OCT- PAGE BACK, OCT+ ON (R3)");
   g.press(BTN.REC); g.run(300); g.press(BTN.REC); g.run(300); g.press(BTN.REC); g.run(300); g.press(BTN.REC); g.run(1200);
   ok("straight to: the room's settings, the Hat's list (PLAY: a topic; REC: back, THAT'S ALL)");
 }
