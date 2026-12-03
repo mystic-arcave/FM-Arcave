@@ -137,6 +137,8 @@ typedef struct {
     int32_t combo, over;                         /* drinks served in a row (the frame's mc.combo when it was built in); lost */
 } jw_t;
 static int jw_zone(const mm_ctx_t *c, int key) { return c->zone[key]; }
+/* a glass copied (a = b would want memcpy, which a loaded machine has not got) */
+static void jw_copy(jw_glass_t *d, const jw_glass_t *g) { int k; d->n = g->n; for (k = 0; k < 3; k++) { d->c[k] = g->c[k]; d->v[k] = g->v[k]; } }
 static int32_t jw_total(const jw_glass_t *g) { return (g->n > 0 ? g->v[0] : 0) + (g->n > 1 ? g->v[1] : 0) + (g->n > 2 ? g->v[2] : 0); }
 static void jw_hurt(jw_t *jw, mm_ctx_t *c, const mm_api_t *a, int k)   /* a drop lost; k: the bay it happened in, or -1 */
 {
@@ -179,7 +181,7 @@ static void jw_serve(jw_t *jw, mm_ctx_t *c, const mm_api_t *a, int z)
 {
     jw_glass_t *g = &jw->g[z];
     int32_t i, k, best_i = -1, best_e = 0x7FFFFFFF;
-    jw->has[z] = 0; jw->out = *g; jw->out_t = 500; jw->out_x = JW_X(z); jw->out_ok = 0;
+    jw->has[z] = 0; jw_copy(&jw->out, g); jw->out_t = 500; jw->out_x = JW_X(z); jw->out_ok = 0;
     jw->hs = 3;                                  /* (served: the hints are done with) */
     if (!g->n) { a->ui(60); return; }            /* an empty glass back on the shelf: nothing lost */
     for (i = 0; i < JW_NTK; i++) {
@@ -266,7 +268,7 @@ static void juice_tick(void *st, mm_ctx_t *c, const mm_api_t *a)
             if (!jw->has[z]) {
                 for (i = 0; i < 4; i++) if (i != z && jw->has[i] && (zheld >> i & 1u)) m = (int)i;
                 if (m >= 0) {                    /* held there, pressed here: the glass moves */
-                    jw->g[z] = jw->g[m]; jw->has[z] = 1; jw->has[m] = 0; jw->used[m] = 1; jw->used[z] = 1;
+                    jw_copy(&jw->g[z], &jw->g[m]); jw->has[z] = 1; jw->has[m] = 0; jw->used[m] = 1; jw->used[z] = 1;
                     a->snd(76, 0, 120, MM_TRI, 2200, 2, 120); a->snd(96, 0, 60, 4, 500, 1, 60);
                 } else {                         /* a fresh glass */
                     jw->has[z] = 1; jw->g[z].n = 0; jw->used[z] = 1;
