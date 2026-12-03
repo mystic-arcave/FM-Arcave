@@ -73,6 +73,10 @@ INSTRUMENTS = [
      "A drum machine. Each key is a drum track: a drum, and over it a cog whose teeth are its rhythm, turning once a "
      "bar. A great wheel in the middle lets each track play only in its part of the turn, the cogs ride a belt from "
      "drum to drum, and the miller walks round giving each drum a push. Needs FM-ARCAVE with MI_API 4.", 4),
+    ("cascade", 24, "THE CASCADE", 1,           # for MI_API 3: held notes
+     "Four streams fall down a cliff, each a voice, into nine bowls, each a note. A bowl sings while water falls into "
+     "it. The knobs say how much flows in each stream; the keys push stones into the water to move it from bowl to "
+     "bowl. SPARKLE rings small bells, PLAY freezes the falls. Needs FM-ARCAVE with held notes (MI_API 3).", 3),
 ]
 
 
