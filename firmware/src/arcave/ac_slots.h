@@ -35,14 +35,15 @@
 #ifndef MM_XIP
 #include "../../machines/glowcaps.c"            /* (GLOW CAPS version 3: built for MM_API 2, the newest) */
 #include "../../machines/bloom.c"               /* (NIGHT BLOOM, number 2: the browser's game and the tests carry it as ever) */
+#include "../../machines/juice.c"               /* (JUICE WORKS, number 1: the same, since stage M3) */
 #ifdef AC_TEST_MM2                               /* (tests, MM2=1: a small machine built for MM_API 2, not in the catalogue) */
 #include "../../machines/test_api2.c"
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_bloom, &mm_machine_test_api2};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_bloom, &mm_machine_juice, &mm_machine_test_api2};
 #elif defined AC_TEST_MM3                        /* (tests, MM3=1: LESSON TEST, a machine with a lesson of its own, MM_API 3) */
 #include "../../machines/test_api3.c"
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_bloom, &mm_machine_test_api3};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_bloom, &mm_machine_juice, &mm_machine_test_api3};
 #else
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_bloom};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_bloom, &mm_machine_juice};
 #endif
 #include "../../instruments/spring.c"
 #include "../../instruments/mill.c"
@@ -56,10 +57,11 @@ static const char *const MACH_NAME[3] = {"CRYSTAL ROAD", "JUICE WORKS", "NIGHT B
  * game and the tests carry all three; the FM-1's image less as they move into the ledges' slots (docs/MACHINES.md).
  * A ledge whose slot holds no working machine and whose own one this build does not carry is an EMPTY CABINET: dark,
  * nothing to enter. All three so: the FM-1 is not finished installing (arcave.c, the install lock). (Tests: NOBUILT=1,
- * none carried). The FM-1 (MM_XIP): NIGHT BLOOM is in its slot since stage M2 (firmware/machines/bloom.c) */
+ * none carried). The FM-1 (MM_XIP): NIGHT BLOOM is in its slot since stage M2 (firmware/machines/bloom.c), JUICE WORKS
+ * since stage M3 (firmware/machines/juice.c) */
 #ifndef MACH_BUILTIN
 #ifdef MM_XIP
-#define MACH_BUILTIN 3u
+#define MACH_BUILTIN 1u
 #else
 #define MACH_BUILTIN 7u
 #endif
@@ -458,6 +460,8 @@ static void mb_test_load(void)
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, AC_TEST_TID3 & 255, AC_TEST_TID3 >> 8, 1, 0};
 #elif defined AC_TEST_MBL                        /* (MBL=1: NIGHT BLOOM itself, number 2, MM_API 3, as the MACHINES page sends it) */
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, 2, 0, 1, 0};
+#elif defined AC_TEST_MJU                        /* (MJU=1: JUICE WORKS itself, number 1, MM_API 3, as the MACHINES page sends it) */
+    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, 1, 0, 1, 0};
 #else
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 2, 0, 0, 0, 16, 0, AC_TEST_MVER, 0};   /* (GLOW CAPS: MM_API 2) */
 #endif

@@ -398,7 +398,11 @@ EXPORT uint32_t web_room_part(uint32_t j, uint32_t s) { const rpart_t *q = &ri[j
 EXPORT uint32_t web_room_loop(uint32_t j) { uint32_t n = 0, i; for (i = 0; i < 4u; i++) if (lx_type((int)((j & 3u) * 4u + i)) == LT_SLAB) n += (uint32_t)lx_n((int)((j & 3u) * 4u + i)); return n; }   /* (THE LAUNCHER: its slabs' hits) */
 EXPORT uint32_t web_room_k(uint32_t j, uint32_t i) { return ri[j & 3u].k[i & 3u] | (uint32_t)ri[j & 3u].algo << 8 | (uint32_t)RD[j & 3u]->nkind << 16 | (uint32_t)rm.pulse[j & 3u] << 24; }
 EXPORT uint32_t web_ledge(uint32_t i) { return i < MM_NSLOT ? ms.slot[i] | (uint32_t)mb.st[i] << 8 | (uint32_t)mb.id[i] << 16 : 0u; }
-EXPORT uint32_t web_mach(void) { return mc.which | (uint32_t)mc.state << 4 | (uint32_t)(scene == SC_MACH) << 8 | (uint32_t)mb.cur << 12 | (uint32_t)mb.help << 16; }
+static uint32_t web_mach_no(void)     /* the machine's number, a twin (NIGHT BLOOM, JUICE WORKS since M2, M3) by its own */
+{
+    return mc.which == MACH_MM && mm_cur() == &mm_machine_bloom ? 2u : mc.which == MACH_MM && mm_cur() == &mm_machine_juice ? 1u : mc.which;
+}
+EXPORT uint32_t web_mach(void) { return web_mach_no() | (uint32_t)mc.state << 4 | (uint32_t)(scene == SC_MACH) << 8 | (uint32_t)mb.cur << 12 | (uint32_t)mb.help << 16; }
 EXPORT int32_t web_mach_score(void) { return mc.score; }
 /* (tests/modes_test.mjs) the modes: the one on the screen, how many are open, the two kept for JUICE WORKS and NIGHT
    BLOOM, the three kept for the ledges' loaded machines; the best of the machine on the screen in mode m */
@@ -662,7 +666,7 @@ static void hud_fill(void)
     b[HUD_CARDS] = (uint8_t)((ac.adv ? 1 : 0) | (ac.can_from ? 2 : 0));
     b[HUD_ADVTAB] = adv.tab;
     b[HUD_ADV] = (uint8_t)((adv.rec ? 1 : 0) | (adv.ask ? 2 : 0) | (adv.help ? 4 : 0) | (av_on ? 8 : 0) | (adv.kask ? 16 : 0) | (avr.ask ? 32 : 0));
-    b[HUD_MACH] = mc.which == MACH_MM && mm_cur() == &mm_machine_bloom ? 2u : mc.which;   /* (NIGHT BLOOM in the machines' frame since M2: still its rings) */
+    b[HUD_MACH] = web_mach_no();
     b[HUD_MST] = (uint8_t)((mc.state & 3u) | (mc.ask ? 4 : 0) | (mb.help ? 8 : 0) | (mc.hb && mc.hb_al > 0 ? 16 : 0) | (scene == SC_MACH && mach_modes() ? 32 : 0));
     b[HUD_DUST] = du.state; b[HUD_DUMIS] = du.mission;
     b[HUD_DU] = (uint8_t)((du.page & 3u) | (du.seat & 3u) << 2 | (du.on && du_peer() ? 16 : 0) | (du_ask > 0 ? 32 : 0) | (du.ready[du.seat & 3u] ? 64 : 0));

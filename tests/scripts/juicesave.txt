@@ -1,0 +1,17 @@
+# how tests/fixtures/save-0.30-juice.bin was written (stage M3), by the build from before the move (f5f7c4c, JUICE WORKS
+# built in), DONE=7, scene 4, twice: TSCORE=204 into an empty save, then TSCORE=202 from that one. KNOB 1 on the card
+# (locked the first time: PEBBLE stays; open the second: ROCK); PLAY; all four taps opened wide over no glass, so the
+# drops go to the floor and the game is lost at once with the points it began with; PLAY past the tickets; REC: back
+# to the Arcave (saved). So the save holds JUICE WORKS' bests 204 in PEBBLE and 202 in ROCK, CRYSTAL open, ROCK chosen last
+300 shot
+400 enc 2 1
+600 btn 12
+1000 enc 2 3
+1020 enc 3 3
+1040 enc 4 3
+1060 enc 5 3
+3500 shot
+4000 btn 12
+6000 shot
+6500 btn 13
+8000 end

@@ -48,6 +48,7 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$MM3" ] && D="$D -DAC_TEST_MM3=$MM3"   # MM3=1: with MOD, the loaded machine is LESSON TEST (firmware/machines/test_api3.c), MM_API 3: HOME is its own lesson (tests/mm3_test.sh)
 [ -n "$TID" ] && D="$D -DAC_TEST_TID=$TID"   # TID=n: with MM3, LESSON TEST is loaded as number n (0 CRYSTAL ROAD, 1 JUICE WORKS, 2 NIGHT BLOOM: what the save keeps for that one is its)
 [ -n "$MBL" ] && D="$D -DAC_TEST_MBL=$MBL"   # MBL=1: with MOD, the loaded machine is NIGHT BLOOM itself (firmware/machines/bloom.c, number 2), as the FM-1 gets it
+[ -n "$MJU" ] && D="$D -DAC_TEST_MJU=$MJU"   # MJU=1: with MOD, the loaded machine is JUICE WORKS itself (firmware/machines/juice.c, number 1), as the FM-1 gets it
 [ -n "$BUILT" ] && D="$D -DMACH_BUILTIN=$BUILT"   # BUILT=n: the machines this build carries itself, a bit each (1 CRYSTAL ROAD, 2 JUICE WORKS, 4 NIGHT BLOOM); 3: as the FM-1 since M2
 [ -n "$NOBUILT" ] && D="$D -DMACH_BUILTIN=0"   # NOBUILT=1: none of the three machines built in, as the FM-1 will be: empty cabinets, the install lock
 [ -n "$MODAT" ] && D="$D -DAC_TEST_MODAT=$MODAT"   # MODAT=ms: with MOD, the machine is loaded at that moment, not before the start (as the install page does)
