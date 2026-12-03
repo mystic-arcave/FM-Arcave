@@ -1,0 +1,16 @@
+# F1 item 2 (Ben 2026-12-03): ALL FOUR with a box chosen, OCT+ twice and OCT- once move its octave; SEL held brings up
+# the scales (SELECT two on, KNOB 1 the root up one), let go they are gone; SELECT then goes to the next box again
+# (tests/fx_f1_test.sh)
+1500 btn 8
+2500 btn 1
+2800 btn 1
+3100 btn 0
+3500 btndown 3
+3800 enc 0 1
+4000 enc 0 1
+4200 enc 2 1
+4600 shot
+5000 btnup 3
+5400 shot
+5600 enc 0 1
+6000 end

@@ -104,7 +104,7 @@ static void rm_set_going(void)                   /* the player started or stoppe
    MUSHROOM RACK, CRYSTAL SEAM); lv: each one's loudness as heard, smoothed (0..256); pn: where it is heard, left -256
    .. right 256; hint: ms the foot's hint still shows; pd, pt: PLAY down and held how long (a tap acts as it is let go,
    held RHOME_MS the chosen one opens full screen: Ben 2026-12-01) */
-static struct { uint8_t on, sel, pd; int32_t lv[RI_N], pn[RI_N], raw[RI_N], hint, pt; } fw;
+static struct { uint8_t on, sel, pd; int32_t lv[RI_N], pn[RI_N], raw[RI_N], hint, pt, selt; } fw;   /* selt: SEL held how long, on a box (F1) */
 
 static int32_t rm_lvl_eff(int inst)
 {
@@ -1165,6 +1165,30 @@ static void fw_tick(int32_t dt)
         return;
     }
     if (BDOWN(BTN_SAVE)) { room_keep(); rm_say("SAVED", "THE WHOLE ROOM"); snd_chime(0); }
+    if (who != RI_MIX && rn_free(st + 1)) {      /* (F1, Ben 2026-12-03) a box chosen: OCT and SEL as inside it */
+        if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP)) {   /* its octave: the same limits, the same saved value */
+            ri[who].oct = (int8_t)iclamp(ri[who].oct + (BDOWN(BTN_OCT_UP) ? 1 : -1), -2, 2); rm_say_n("OCTAVE", ri[who].oct); ri_strike(who, 0, 160);
+#ifdef DINGHY_HOST
+            printf("%6u ms  ALL FOUR: OCT, %s octave %d\n", fm1_ms, RD[who]->name, (int)ri[who].oct);
+#endif
+        }
+        if (BHELD(BTN_SEL)) {                    /* held: the scales up (fw_scales); SELECT picks one, KNOB 1 the root */
+            if (!fw.selt) {
+#ifdef DINGHY_HOST
+                printf("%6u ms  ALL FOUR: SEL held, the scales up\n", fm1_ms);
+#endif
+            }
+            fw.selt += dt;
+            if (in.enc[ENC_SELECT]) { rm.scale = (uint8_t)((rm.scale + RSC_N + (in.enc[ENC_SELECT] > 0 ? 1 : -1)) % RSC_N); in.enc[ENC_SELECT] = 0; rm.held_used = 1; rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }
+            if (kn[0]) { rm.root = (uint8_t)((rm.root + 12 + (kn[0] > 0 ? 1 : 11)) % 12); kn[0] = 0; rm_turned_t = 0; rm.held_used = 1; rm_say("ROOT", NOTE_NAME[rm.root]); }
+        } else if (fw.selt) {
+#ifdef DINGHY_HOST
+            printf("%6u ms  ALL FOUR: SEL let go, the scales gone (%s %s)\n", fm1_ms, NOTE_NAME[rm.root], RSC_NAME[rm.scale]);
+#endif
+            fw.selt = 0;
+        }
+        if ((in.bup >> BTN_SEL & 1u) && !rm.held_used) { rm.scale = (uint8_t)((rm.scale + 1) % RSC_N); rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }   /* (a tap: the next, as inside) */
+    } else fw.selt = 0;
     if (in.enc[ENC_SELECT]) {                     /* SELECT: the next place, round */
         fw.sel = (uint8_t)((fw.sel + 5 + (in.enc[ENC_SELECT] > 0 ? 1 : -1)) % 5); in.enc[ENC_SELECT] = 0; snd_ui(64 + fw.sel * 3);
         st = fw.sel; who = RH_WHO[st]; rm_turned_t = 0; rm.note_t = 0;
@@ -1306,6 +1330,17 @@ static void fw_draw(void)
         grect(x, 14, w, 16, th->panel); gbox(x, 14, w, 16, th->pad);
         gtextc(120, 17, TR(T_FW_PLAY), th->text, 1);
         grect(x + 3, 25, (w - 6) * imin(fw.pt, RHOME_MS) / RHOME_MS, 2, th->pad);
+    }
+    if (fw.selt > 0 && BHELD(BTN_SEL) && RH_WHO[fw.sel] != RI_MIX) {   /* (F1) SEL held on a box: the room's scales, the one on lit */
+        int32_t k, x = 30, y = 40, w = 180, h = 112;
+        grect(x, y, w, h, th->panel); gbox(x, y, w, h, ri_col(RH_WHO[fw.sel]));
+        gtext(x + 6, y + 5, "SCALE", th->text, 1); gtextr(x + w - 6, y + 5, NOTE_NAME[rm.root], th->pad, 1);
+        for (k = 0; k < RSC_N; k++) {
+            int32_t ry = y + 18 + k * 10, on = k == rm.scale;
+            if (on) { grect(x + 3, ry - 2, w - 6, 9, th->bg); gtext(x + 6, ry, "\xE2\x86\x92", th->pad, 1); }
+            gtext(x + 16, ry, RSC_NAME[k], on ? th->text : th->mute, 1);
+        }
+        gtextc(120, y + h - 11, "SELECT: SCALE  KNOB 1: ROOT", th->mute, 1);
     }
     lch_keep_draw();                               /* (THE LAUNCHER: keeping) */
     lch_ed_draw();                                 /* (THE LAUNCHER: a slab opened, over it all) */
