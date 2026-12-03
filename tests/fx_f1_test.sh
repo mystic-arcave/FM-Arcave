@@ -4,6 +4,8 @@
 # game's own lines. One part per item:
 #   1  CLEAR ALL SLOTS and ROOM AS NEW at the pool: a tap and an early let-go do nothing, PLAY held 3 s does it
 #   2  ALL FOUR, a box chosen: OCT moves its octave; SEL held shows the scales (SELECT a scale, KNOB 1 the root)
+#   3  OCT in GLOW CAPS (loaded) moves the keys' octave; 4  its EDIT nudges the bass and opens no UPGRADES, while the
+#      same file without MMF_EDIT (TVER=1) still opens them
 cd "$(dirname "$0")/.." && mkdir -p build/host/f1 || exit 1
 say() { echo "FAIL fx_f1: $1"; exit 1; }
 H=build/host/f1
@@ -27,4 +29,12 @@ has four 'ALL FOUR: SEL held, the scales up' "SEL held did not bring up the scal
 has four 'ALL FOUR: SEL let go, the scales gone (A# MINOR)' "SELECT and KNOB 1 with SEL held did not pick the scale two on and the root one up"
 awk '/SEL held, the scales up/ {h=1} /SEL let go/ {h=0} h && /ALL FOUR: SELECT, / {bad=1} END {exit bad}' $H/four.log || say "SELECT moved the box while SEL was held"
 awk '/SEL let go/ {g=1} g && /ALL FOUR: SELECT, / {ok=1} END {exit !ok}' $H/four.log || say "SELECT did not move the box again after SEL was let go"
-echo "ok   fx_f1: (1) the pool's CLEAR ALL SLOTS and ROOM AS NEW act only on PLAY held 3 s; (2) OCT and SEL held work in ALL FOUR"
+# 3, 4. GLOW CAPS: OCT and EDIT
+MOD=1 MZ=1 tests/run_arcave.sh f1glow 4 3 > $H/glow.log 2>&1 || say "the GLOW CAPS run failed"
+has glow "the keys' octave 1" "OCT+ in GLOW CAPS did not move the keys' octave"
+has glow 'nudge 1 up (level' "EDIT in GLOW CAPS did not nudge the bass"
+hasnt glow 'EDIT: UPGRADES open' "EDIT in GLOW CAPS opened UPGRADES"
+MOD=1 MZ=1 TVER=1 AS=f1glowold tests/run_arcave.sh f1glow 4 3 > $H/glowold.log 2>&1 || say "the old GLOW CAPS run failed"
+has glowold 'EDIT: UPGRADES open' "EDIT in a machine without MMF_EDIT did not open UPGRADES"
+hasnt glowold 'nudge 1 up (level' "a machine without MMF_EDIT saw EDIT"
+echo "ok   fx_f1: (1) the pool's CLEAR ALL SLOTS and ROOM AS NEW act only on PLAY held 3 s; (2) OCT and SEL held work in ALL FOUR; (3) OCT is the keys' octave in GLOW CAPS; (4) its EDIT is its own, an old file's is UPGRADES"

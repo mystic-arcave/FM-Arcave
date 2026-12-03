@@ -51,7 +51,8 @@ static const uint8_t HT_SIGN[32] = {0, 0, 0x3F, 0xFC, 0x20, 0x04, 0x2F, 0xF4, 0x
                                     0x2B, 0xD4, 0x28, 0x14, 0x2F, 0xF4, 0x20, 0x04, 0x3F, 0xFC, 0, 0, 0, 0, 0, 0};
 MM_MACHINE(test_api2) = {
     MM_MAGIC, 2, sizeof(ht_t), 32767, 1, 0, 0,   /* built for MM_API 2; its number is the tests' own */
-    1, 3, 2, MMF_MODES,                          /* three hearts; a ticket for every 2 points; three difficulties */
+    1, 3, 2, MMF_MODES | MMF_OCT,                /* three hearts; a ticket for every 2 points; three difficulties; OCT is its
+                                                    own (F1: OCT+ holds a note, OCT- ends the game) */
     "HUM TEST", HT_HELP, HT_SIGN,
     ht_start, ht_tick, ht_draw,
 };

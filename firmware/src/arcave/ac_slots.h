@@ -24,12 +24,12 @@
 #include "mi.h"
 #define MB_NSLOT (MM_NSLOT + MI_NSLOT)           /* the bank's slots: the ledges', then the room's places' */
 
-/* (tests) the version a loaded file says: TVER=n (AC_TEST_VER) for both kinds, else GLOW CAPS' (3) and THE SPRING's (1) */
+/* (tests) the version a loaded file says: TVER=n (AC_TEST_VER) for both kinds, else GLOW CAPS' (4) and THE SPRING's (1) */
 #ifdef AC_TEST_VER
 #define AC_TEST_MVER AC_TEST_VER
 #define AC_TEST_IVER AC_TEST_VER
 #else
-#define AC_TEST_MVER 3
+#define AC_TEST_MVER 4                           /* (GLOW CAPS version 4 since F1: EDIT its own) */
 #define AC_TEST_IVER 1
 #endif
 #ifndef MM_XIP

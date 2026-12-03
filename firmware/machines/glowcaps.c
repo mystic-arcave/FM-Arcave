@@ -509,9 +509,11 @@ static const uint8_t GC_SIGN[32] = {
     0x03, 0xC0, 0x03, 0xC0, 0x03, 0xC0, 0x03, 0xC0, 0x03, 0xC0, 0x07, 0xE0, 0x07, 0xE0, 0x00, 0x00,
 };
 MM_MACHINE(glowcaps) = {
-    MM_MAGIC, MM_API, sizeof(gc_t), 16, 3, 0, 0,   /* version 3 (2026-12-01): the holding game, for MM_API 2 */
-    3, 5, 40, MMF_SIDES | MMF_MODES,             /* the fourth of the five colours; five hearts (the game sets its mode's own);
-                                                    a ticket for every 40 points; it draws its sides; three difficulties */
+    MM_MAGIC, MM_API, sizeof(gc_t), 16, 4, 0, 0,   /* version 4 (F1, 2026-12-03): EDIT is its own (the bass nudge); 3 (2026-12-01):
+                                                    the holding game, for MM_API 2 */
+    3, 5, 40, MMF_SIDES | MMF_MODES | MMF_EDIT,  /* the fourth of the five colours; five hearts (the game sets its mode's own);
+                                                    a ticket for every 40 points; it draws its sides; three difficulties; EDIT
+                                                    nudges the bass (firmware before MM_REV 3 still opens UPGRADES there) */
     "GLOW CAPS", GC_HELP, GC_SIGN,
     gc_start, gc_tick, gc_draw,
 };

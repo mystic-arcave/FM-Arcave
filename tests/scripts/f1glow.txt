@@ -1,0 +1,9 @@
+# F1 items 3 and 4 (Ben 2026-12-03): GLOW CAPS loaded (MOD=1). PLAY: a game; OCT+ moves the keys' octave as in the cave;
+# EDIT is the machine's (MMF_EDIT): the bass nudged, no UPGRADES. As a file without the flag (TVER=1) EDIT still opens
+# UPGRADES (tests/fx_f1_test.sh)
+1000 btn 12
+2000 btn 1
+2400 shot
+2600 btn 6
+3200 shot
+3600 end

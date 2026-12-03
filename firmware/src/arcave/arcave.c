@@ -1002,7 +1002,8 @@ static void arcave_frame(void)
     }
     /* elsewhere they are the keys' octave, where they are free: the course past its title, the cave, the machines (not a
        loaded one: its buttons are its own). Not over the settings, a sheet, the profile's pages or the languages card */
-    kb_live = (scene == SC_INTRO && G.phase != IP_TITLE) || scene == SC_CAVE || (scene == SC_MACH && mach_no() != MACH_MM);   /* (the three, built in or loaded) */
+    kb_live = (scene == SC_INTRO && G.phase != IP_TITLE) || scene == SC_CAVE || (scene == SC_MACH && !mach_claims(MMF_OCT));   /* (F1: every machine, loaded or
+                                                    not, unless it claims OCT for itself) */
     if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP) && kb_live && !mn.on && !lp_card_on && !pu.on && !sh.on && !tele_t && !lang_tip_up())
         kb_step(BDOWN(BTN_OCT_UP) ? 1 : -1);
     /* GLO: a tap opens the settings (as it is let go). Wiping the save is in there, on its last line, and nowhere else */
@@ -1134,8 +1135,12 @@ static void arcave_frame(void)
             }
         } else if (in.enc[ENC_ALGORITHM] && scene != SC_INTRO && scene != SC_LAMP && scene != SC_DISH && scene != SC_DUO && scene != SC_ROOM && scene < SC_CARDS
             && !(scene == SC_MACH && mach_no() == 2 && mc.state == MS_PLAY)) juke_change(in.enc[ENC_ALGORITHM]);
-        if (BDOWN(BTN_EDIT) && !(scene == SC_INTRO && G.phase == IP_TITLE) && scene != SC_DUO && scene != SC_ROOM && scene < SC_CARDS && !dish_rec_screen()) {
+        if (BDOWN(BTN_EDIT) && !(scene == SC_INTRO && G.phase == IP_TITLE) && scene != SC_DUO && scene != SC_ROOM && scene < SC_CARDS && !dish_rec_screen()
+            && !(scene == SC_MACH && mach_claims(MMF_EDIT))) {   /* (F1: a machine that claims EDIT has it; GLOW CAPS' bass nudge) */
             pu_open(PU_SHOP, 0); in.bdown &= ~(1u << BTN_EDIT);   /* (the scores: the board in the cave, or the profile) */
+#ifdef DINGHY_HOST
+            printf("%6u ms  EDIT: UPGRADES open\n", fm1_ms);
+#endif
         }
         else if (scene == SC_INTRO && G.phase == IP_PLAY && BDOWN(BTN_HOME)) sheet_open(SH_INTRO);
         if (!sh.on && !pu.on) switch (scene) {

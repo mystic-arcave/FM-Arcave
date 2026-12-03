@@ -60,7 +60,8 @@ RELOC = 0x4C524D4D                             # "MMRL"
 # nothing newer goes on running on every FM-ARCAVE from that API up, and its file stays the same bytes when the API
 # grows (GLOW CAPS version 2 was built for MM_API 1 so; version 3 uses held notes and says 2).
 MACHINES = [
-    ("glowcaps", 16, "GLOW CAPS", 3,             # 3 (2026-12-01): the holding game, for MM_API 2 (2: its sides, MMF_SIDES)
+    ("glowcaps", 16, "GLOW CAPS", 4,             # 4 (F1, 2026-12-03): EDIT its own (MMF_EDIT, the bass nudge); 3 (2026-12-01):
+                                                 # the holding game, for MM_API 2 (2: its sides, MMF_SIDES)
      "Sixteen caps, one for each key of the bottom row. Light gathers on the roof and pours down on a cap: hold its key "
      "while it pours and the cap opens, sings and drinks. Three difficulties. Needs FM-ARCAVE with held notes (MM_API 2).", 2),
     ("road", 0, "CRYSTAL ROAD", 1,               # 1 (M4, 2026-12-03): the built-in machine moved out, its cards and lesson too

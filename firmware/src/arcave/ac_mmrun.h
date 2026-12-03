@@ -21,7 +21,10 @@ static void mmh_sfx(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t w
     sfx(note, delay_ms, dur_ms, wave & 3u, vol > 6000u ? 6000u : vol, att_ms, send);
 }
 static void mmh_key_voice(int32_t key, int32_t note) { if (key >= 0 && key < AC_NKEY) pf_key_voice((int)key, note); }
-static int32_t mmh_key_note(int32_t key) { return key_play(iclamp(key, 0, AC_NKEY - 1)); }
+/* (F1) in the keys' octave, as the built-in machines' notes from a key always were, for a machine built for MM_API 1 or
+   2 (GLOW CAPS): it has no MMW_KBSH to ask. One built for 3 or more adds MMW_KBSH itself where it wants it (CRYSTAL
+   ROAD). kb_sh() is 0 where the machine claims OCT (MMF_OCT: kb_live, arcave.c) */
+static int32_t mmh_key_note(int32_t key) { return key_play(iclamp(key, 0, AC_NKEY - 1)) + (mm_h() && mm_h()->api < 3u ? kb_sh() : 0); }
 static void mmh_over(void) { mb.over = 1; }
 static void mmh_say(const char *s) { mb.say = s; mc.msg = 0; mc.msg_t = 700; }
 static void mmh_keep(void) { save_dirty = 1; }

@@ -54,8 +54,11 @@
  *   2  2026-11-27  the wide picture (docs/WIDE.md): c->mx, the byte that was spare after tsize, says how far the
  *                  picture reaches past the 240 columns at each side (MM_VX0, MM_VX1); a machine that draws its sides
  *                  sets MMF_SIDES in its header's flags (the byte that was spare after per_ticket). A machine without
- *                  it (every one built before) is told 0 and kept to the 240 columns, its sides plain (MMC_BG). */
-#define MM_REV 2
+ *                  it (every one built before) is told 0 and kept to the 240 columns, its sides plain (MMC_BG).
+ *   3  2026-12-03  (F1) a machine may claim EDIT (MMF_EDIT) and OCT- / OCT+ (MMF_OCT) in its header's flags. Firmware
+ *                  before this reads neither bit: there EDIT still opens UPGRADES and OCT is the machine's alone, as
+ *                  always, so a machine that sets them runs everywhere */
+#define MM_REV 3
 #define MMF_SIDES 1u                             /* its header's flags: it draws its own sides, MM_VX0(c) .. MM_VX1(c) - 1 */
 #define MMF_MODES 2u                             /* (MM_API 2) it has three difficulties, PEBBLE, ROCK and CRYSTAL: its start card
                                                     shows them (KNOB 1 chooses, as on CRYSTAL ROAD), c->mode says which, and the
@@ -68,6 +71,11 @@
                                                     start a game only when the last frame said MMW_CARD_OK 1, and the
                                                     machine ends its own game with MMW_OVER_OWN (CRYSTAL ROAD: its song
                                                     picker, bests per song, the demo) */
+#define MMF_EDIT 16u                             /* (MM_REV 3) EDIT is the machine's: the firmware does not open UPGRADES on it
+                                                    while the machine is up (in the cave and every other machine it still does) */
+#define MMF_OCT 32u                              /* (MM_REV 3) OCT- and OCT+ are the machine's own. Without it they are also the
+                                                    keys' octave there, as in the cave: what a key sounds through MMW_KEYSOUND
+                                                    (and MMW_KBSH) moves with them. The bits reach c->btn either way */
 #define MM_VX0(c) (-(int32_t)(c)->mx)           /* the left edge of the picture (0 with no sides) */
 #define MM_VX1(c) (240 + (int32_t)(c)->mx)       /* one past its right edge (240 with no sides) */
 #define MM_MAGIC 0x48434D4Du                     /* "MMCH", the first word of a machine */

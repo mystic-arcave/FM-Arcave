@@ -97,6 +97,7 @@ static void gh_lock(int32_t x, int32_t y, col_t c)   /* a padlock, 7 x 9, its to
 #define MODE_OPEN_TICKETS 4                      /* a PEBBLE game whose score pays this many tickets opens ROCK and CRYSTAL */
 #define MODE_ROW_H 40                            /* the start card's line of modes and "KNOB 1: DIFFICULTY" under it */
 /* has the machine on the screen the three modes (CRYSTAL ROAD: its own, on its own card) */
+static int mach_claims(uint32_t f) { return mc.which == MACH_MM && mm_cur() && (mm_cur()->flags & f) != 0u; }   /* (F1: MMF_EDIT, MMF_OCT) */
 static int mach_modes(void) { return (mc.which == MACH_MM && mm_cur() && (mm_cur()->flags & MMF_MODES)); }
 static uint8_t *mach_mode_kept(void) { int w = mach_no(); return w == MACH_MM ? &mo.mmode[mb.cur] : w ? &mo.mode[w - 1] : &gh_mode; }
 /* a point score that pays one ticket on the machine on the screen (0: its score pays none) */
