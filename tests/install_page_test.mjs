@@ -4,7 +4,7 @@
 // made-up updater served in place of web/lib/fm1ota.js (its steps as fm1ota.js reports them; the FM-1 "restarts" with
 // its save and slots), the package a made-up one. machines.js is served with info.builtin 0 (an FM-1 image without
 // the three, as tests/install_flow_test.mjs's NoBuilt), and a catalogue whose CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM
-// are GLOW CAPS' file until their stages give them their own.
+// are GLOW CAPS' file (in place of the catalogue's own, so a site without CRYSTAL ROAD's file can be made).
 //   node tests/install_page_test.mjs     (after web/emu/build.sh and tools/mm_build.py; Chrome from $CHROME)
 // FIND MY FM-1 on an FM-1 with FM-ARCAVE: the question, INSTALL waiting for its answer; CHOOSE's picker as the FM-1
 // stands; GLOW CAPS picked for ledge 2; INSTALL: the bar up to 100 never back, DONE only after the third machine is in,
@@ -47,7 +47,7 @@ let catalog = null;
 function catalogFor(withRoad) {
   const c = JSON.parse(readFileSync("build/machines/catalog.json", "utf8"));
   const three = [[0, "CRYSTAL ROAD"], [1, "JUICE WORKS"], [2, "NIGHT BLOOM"]].filter(([k]) => withRoad || k).map(([id, name]) => ({ id, name, ver: 1, api: 2, file: "glowcaps.mmach", bytes: 8360, fm1: true, about: "" }));
-  c.machines = [...three, ...c.machines];
+  c.machines = [...three, ...c.machines.filter((m) => m.id > 2)];   // (the stand-ins in place of the catalogue's own 0-2: road.mmach, bloom.mmach)
   return JSON.stringify(c);
 }
 const TYPES = { ".css": "text/css", ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".json": "application/json" };
