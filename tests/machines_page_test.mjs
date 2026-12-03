@@ -3,6 +3,7 @@
 // clicked as a player would. The page is served as the site serves it: the page and its pictures from web/site, the
 // catalogue and the files from build/machines (tools/mm_build.py), the browser build's modules from build/emu.
 //   node tests/machines_page_test.mjs     (after web/emu/build.sh and tools/mm_build.py; Chrome from $CHROME)
+//   SHOTS=dir node ...                    also keeps pictures of the page there (the catalogue, a blurb, the manual, a phone)
 // The page loads with no error; a card for each machine and instrument (the firmware's own and every one in
 // catalog.json), each with its picture; a card opens its blurb (name, how you play, its buttons, its numbers, a link to
 // its manual entry); with no Arcave connected the blurb offers to connect; THE BROWSER'S GAME connected, the blurb's
@@ -10,7 +11,7 @@
 // and places above showing it; #manual with its contents, every link of it and of the manual landing on an entry,
 // #manual-machines, #manual-room and #manual-<name> for every catalogue entry; the manual is what docs/manual/*.md make
 // (tools/manual_html.py --check); and a phone-wide window has nothing wider than itself.
-import { readFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { createServer } from "node:http";
 import { spawn, execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -75,6 +76,14 @@ ws.onmessage = (m) => {
 const cdp = (method, params = {}) => new Promise((go, no) => { const id = ++seq; waiting.set(id, (d) => (d.error ? no(new Error(method + ": " + d.error.message)) : go(d.result))); ws.send(JSON.stringify({ id, method, params })); });
 const js = async (expr) => { const r = await cdp("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) fail("page: " + (r.exceptionDetails.exception?.description || r.exceptionDetails.text)); return r.result.value; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let shotN = 0;
+const shot = async (name, sel) => {
+  if (!process.env.SHOTS) return;
+  if (sel) await js(`document.querySelector(${JSON.stringify(sel)}).scrollIntoView({ block: "start", behavior: "instant" })`);
+  await wait(250);
+  const r = await cdp("Page.captureScreenshot", { format: "png" });
+  writeFileSync(join(process.env.SHOTS, `${String(++shotN).padStart(2, "0")}-${name}.png`), Buffer.from(r.data, "base64"));
+};
 async function until(what, expr, ms = 20000) { for (let t = 0; t < ms; t += 100) { if (await js(expr)) return; await wait(100); } fail(what); }
 await cdp("Page.enable"); await cdp("Runtime.enable");
 await cdp("Emulation.setDeviceMetricsOverride", { width: 1280, height: 860, deviceScaleFactor: 1, mobile: false });
@@ -89,6 +98,7 @@ const names = await js(`[["#cat"], ["#cat2"]].map(([s]) => [...document.querySel
 if (names[0].join() !== wantM.join()) fail("the machines' cards: " + names[0].join(", ") + " (wanted " + wantM.join(", ") + ")");
 if (names[1].join() !== wantI.join()) fail("the instruments' cards: " + names[1].join(", ") + " (wanted " + wantI.join(", ") + ")");
 await until("a card's picture did not load", `[...document.querySelectorAll(".cat article img")].every((i) => i.complete && i.naturalWidth === 240)`);
+await shot("top", "body"); await shot("catalogue", "#catalogue"); await shot("instruments", "#cat2");
 ok("a card for each of the " + wantM.length + " machines and " + wantI.length + " instruments (the firmware's own and catalog.json's), in order, each with its picture of the game's screen");
 
 // ---------------------------------------------------------------- the manual: an entry for every one of them, every link landing
@@ -118,9 +128,11 @@ const b1 = await js(`(() => ({ name: document.getElementById("b-name").textConte
   buttons: document.querySelectorAll("#b-buttons dt").length, href: document.getElementById("b-manual").getAttribute("href"),
   loads: [...document.querySelectorAll("#b-loads .btn")].map((b) => b.textContent), pic: document.getElementById("b-pic").naturalWidth }))()`);
 if (b1.name !== "NIGHT BLOOM" || b1.play.length < 40 || b1.buttons < 3 || b1.href !== "#manual-night-bloom" || b1.pic !== 240) fail("NIGHT BLOOM's blurb: " + JSON.stringify(b1));
+await shot("blurb");
 if (b1.loads.length !== 3 || !/BROWSER/.test(b1.loads[2])) fail("the blurb with nothing connected should offer to connect: " + b1.loads.join(" / "));
 await js(`document.getElementById("b-manual").click()`);
 await until("the manual link did not close the blurb and go to the entry", `!document.getElementById("blurb").open && location.hash === "#manual-night-bloom"`);
+await shot("manual-entry"); await shot("manual", "#manual");
 ok("NIGHT BLOOM's card opens its blurb: how you play, " + b1.buttons + " buttons, its picture; nothing connected, it offers MY FM-1 (USB, Bluetooth) and THE BROWSER'S GAME; its manual link closes it and lands on #manual-night-bloom");
 
 // ---------------------------------------------------------------- THE BROWSER'S GAME: loads from a blurb
@@ -139,6 +151,7 @@ await wait(300);
 const sp = await js(`(() => { const b = document.querySelector('#b-loads [data-key="place:1:16"]');
   return { open: document.getElementById("blurb").open, c: b.className, w: b.querySelector("small").textContent, f: b.style.getPropertyValue("--fill"),
     place: [...document.querySelectorAll("#places .ledge")][1].querySelector("h3").textContent, status: document.getElementById("status").textContent }; })()`);
+await shot("blurb-loaded");
 if (!sp.open || !/\bfill\b/.test(sp.c) || !/\bdone\b/.test(sp.c) || sp.w !== "LOADED" || sp.f !== "100%") fail("THE SPRING's button after loading: " + JSON.stringify(sp));
 if (sp.place !== "THE SPRING") fail("place 2 above after loading THE SPRING: " + sp.place);
 ok("THE BROWSER'S GAME connected from the blurb: THE SPRING offered for the four places; PLACE 2's button filled to LOADED (100%), the blurb still open, place 2 above showing THE SPRING");
@@ -168,6 +181,7 @@ if (wide.length) fail("wider than a phone (390 px): " + wide.join(", "));
 await openCard("MOTH LANTERN");
 await until("MOTH LANTERN's blurb on a phone", `document.getElementById("blurb").open`);
 const dlg = await js(`(() => { const r = document.getElementById("blurb").getBoundingClientRect(); return [r.left, r.right]; })()`);
+await shot("phone-blurb"); await js(`document.getElementById("blurb").close()`); await shot("phone-catalogue", "#catalogue"); await shot("phone-manual", "#manual-roots");
 if (dlg[0] < 0 || dlg[1] > 390) fail("the blurb on a phone: " + dlg.join(" .. "));
 ok("a phone-wide window (390 px): nothing wider than it (the manual's tables scroll in their own box), a blurb inside it");
 
