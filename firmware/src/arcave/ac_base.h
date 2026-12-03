@@ -350,13 +350,18 @@ static uint32_t fnt_glyph(uint32_t cp)
 #define PB "\xEE\x80\x80"
 #define PLAY_GREEN HEXC(0x35d05c)
 static int32_t gtextw(const char *s, int32_t sc);
+/* (2026-12-03, R4, Ben: the music room's Hat between the two sizes) while gt_half, text is drawn at sc and a half: a
+ * glyph's column or row b starts at gpx(b, sc) = (b(2sc + 1) + 1) / 2, so at 2 its strokes are 3, 2, 3, 2, 3 px and
+ * every letter is drawn the same wherever it stands (each glyph starts the pattern afresh) */
+static uint8_t gt_half;
+static int32_t gpx(int32_t n, int32_t sc) { return gt_half ? (n * (2 * sc + 1) + 1) >> 1 : n * sc; }
 /* the button's size: its own letters at half the text's size, rounded up from 3 on (so it stands taller than the line),
  * and at size 2 the same letters in a roomier key */
 static int32_t play_big;                         /* > 0: the button at this size whatever the text's (the first time it is shown) */
 static int32_t play_u(int32_t sc) { return play_big ? play_big : sc >= 3 ? (sc + 1) / 2 : 1; }
 static int32_t play_m(int32_t sc) { return !play_big && sc == 2 ? 2 : play_u(sc); }   /* its margin, and the gaps round its line */
 static int32_t play_w(int32_t sc) { return sc == 1 && !play_big ? 11 : gtextw("PLAY", play_u(sc)) + 2 * play_m(sc) + 2 * play_u(sc); }
-static int32_t glyph_adv(uint32_t cp, int32_t sc) { return cp == CP_PLAY ? play_w(sc) + sc : (FNT_W[fnt_glyph(cp)] + 1) * sc; }
+static int32_t glyph_adv(uint32_t cp, int32_t sc) { return cp == CP_PLAY ? play_w(sc) + sc : gpx(FNT_W[fnt_glyph(cp)] + 1, sc); }
 static int32_t gtextw(const char *s, int32_t sc)
 {
     int32_t w = 0;
@@ -380,17 +385,18 @@ static int32_t gtext(int32_t x, int32_t y, const char *s, col_t c, int32_t sc)
     if (gh_on) return x + gtextw(s, sc);         /* (half size: no text) */
     while (*s) {
         uint32_t cp = utf8_next(&s), g, r, b;
-        if (cp == CP_PLAY) { play_draw(x, y, sc); x += play_w(sc) + sc; continue; }
+        if (cp == CP_PLAY) { uint8_t h = gt_half; int32_t dy = (gpx(5, sc) - 5 * sc) / 2; gt_half = 0; play_draw(x, y + dy, sc); gt_half = h; x += play_w(sc) + sc; continue; }
         g = fnt_glyph(cp);
         for (r = 0; r < 8u; r++) {
             uint32_t row = FNT_ROW[g][r];
             for (b = 0; row; b++, row = (row << 1) & 0xFFu)
                 if (row & 0x80u) {
-                    if (sc == 1) gp(x + (int32_t)b, y + (int32_t)r - 2, c);
-                    else grect(x + (int32_t)b * sc, y + ((int32_t)r - 2) * sc, sc, sc, c);
+                    if (sc == 1 && !gt_half) gp(x + (int32_t)b, y + (int32_t)r - 2, c);
+                    else { int32_t px = gpx((int32_t)b, sc), py = gpx((int32_t)r, sc);
+                           grect(x + px, y + py - gpx(2, sc), gpx((int32_t)b + 1, sc) - px, gpx((int32_t)r + 1, sc) - py, c); }
                 }
         }
-        x += (FNT_W[g] + 1) * sc;
+        x += gpx(FNT_W[g] + 1, sc);
     }
     return x;
 }

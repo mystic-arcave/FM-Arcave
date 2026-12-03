@@ -2,13 +2,16 @@
 # does nothing). THE INSTRUMENTS: its box in the top half; OCT- from its third page takes the picture back out of ROOTS,
 # OCT+ in again; after its sixth page the picture comes out before HOME TWICE; OCT- from there goes back in. The list
 # without his box. THE POOL: six pages, the current turning from the fifth, OCT- from it stops it. REC: the list, REC:
-# THAT'S ALL, REC: he floats off. Then the room with ROOTS' PLAY IT box.
+# THAT'S ALL, REC: he floats off. Then the room with ROOTS' PLAY IT box. (R4: the opening's first page in two boxfuls,
+# THE POOL's second too, at his larger size: a PLAY more for each; the shot at 4200 is the list with PICK A TOPIC.)
 2600 btn 12
 2950 btn 12
 3300 btn 12
 3650 btn 12
-3900 shot
 4000 btn 12
+4100 btn 12
+4200 shot
+4250 btn 12
 4300 btn 0
 4600 btn 1
 4800 btn 1
@@ -43,7 +46,9 @@
 12200 btn 1
 12400 btn 1
 12600 btn 1
-12900 shot
+12750 btn 1
+12850 btn 1
+12950 shot
 13000 btn 0
 13300 btn 13
 13600 btn 13

@@ -2376,6 +2376,10 @@ msgctxt "T_RH_KEYS"
 msgid "SELECT: MOVE   [PLAY]: PICK"
 msgstr "SELECT: WÄHLEN   [PLAY]: NEHMEN"
 
+msgctxt "T_RH_PICK"
+msgid "PICK A TOPIC"
+msgstr "WÄHLE EIN THEMA"
+
 msgctxt "T_DJ_TITLE"
 msgid "DOUBLE JUMP!"
 msgstr "DOPPELSPRUNG!"

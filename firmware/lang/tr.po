@@ -2384,6 +2384,10 @@ msgctxt "T_RH_KEYS"
 msgid "SELECT: MOVE   [PLAY]: PICK"
 msgstr "SELECT: GEZ   [PLAY]: SEÇ"
 
+msgctxt "T_RH_PICK"
+msgid "PICK A TOPIC"
+msgstr "BİR KONU SEÇ"
+
 msgctxt "T_DJ_TITLE"
 msgid "DOUBLE JUMP!"
 msgstr "ÇİFT ZIPLAMA!"

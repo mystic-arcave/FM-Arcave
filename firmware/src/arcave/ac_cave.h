@@ -38,12 +38,32 @@ static void banner_draw(int32_t dt)
 static struct { int32_t shown, total, t, rest; uint16_t name_id, text_id; uint8_t on, top, page, lang_seen; uint16_t win; } dlg;
 static char dlg_buf[220];
 static const char *dlg_ins;                      /* what a '~' in the words stands for (the name of a thing bought) */
-static int32_t dlg_sc;                           /* (2026-12-03, the music room's Hat, ac_rhat.h: his words at this scale over a
-                                                    room or an instrument; 0, as ever in the cave: ts(2, 4)) */
+static int32_t dlg_sc2;                          /* (2026-12-03, the music room's Hat, ac_rhat.h: his words at this size over a
+                                                    room or an instrument, in half steps (R4, Ben: between the cave's size and
+                                                    the small one: 5 = 2 and a half, gt_half); 0, as ever in the cave: ts(2, 4)) */
+static int32_t dlg_scale(void) { return dlg_sc2 ? dlg_sc2 >> 1 : ts(2, 4); }
+static int32_t dlg_lh(void) { int32_t h; gt_half = (uint8_t)(dlg_sc2 & 1); h = gpx(8, dlg_scale()); gt_half = 0; return h; }   /* a line */
+/* lines a boxful: the room's Hat 5 (4 at 3 and up), so his box is at most 130 px tall at the bottom and ends by y 120
+   at the top (THE INSTRUMENTS); the cave's as ever */
+static int32_t dlg_maxl(void) { return dlg_sc2 ? (dlg_sc2 >= 6 ? 4 : 5) : dlg_scale() >= 3 ? 4 : 6; }
+static int32_t dlg_per;                          /* the lines this boxful holds (dlg_layout) */
+/* the box's top lines: the speaker's name and the PLAY arrow at sn, the gaps round them. The room's Hat at the top
+   (THE INSTRUMENTS: R4, his words larger and the box still ending by y 120) has them small and the box nearer the top */
+static int32_t dlg_sn(void) { return dlg_sc2 && dlg.top ? 1 : ts(1, 2); }
+static int32_t dlg_pad(void) { return dlg_sc2 && dlg.top ? 4 : 6; }
+/* the box's words wrapped (as dlg_layout and dlg_draw lay them out); the lines */
+static int32_t dlg_wrap(int32_t y0, col_t c, int32_t shown, int32_t *total, int draw, int32_t maxl, const char **rest)
+{
+    int32_t n, sc = dlg_scale();
+    gt_half = (uint8_t)(dlg_sc2 & 1);
+    n = gtext_wrap(12, y0, 216, dlg_buf, c, sc, gpx(8, sc), shown, 0, total, draw, maxl, rest);
+    gt_half = 0;
+    return n;
+}
 static void dlg_layout(int draw, int32_t y0)     /* the box's words from where it stands; fills total and rest */
 {
     const char *p = TR(dlg.text_id), *rest = 0, *q;
-    int32_t n = 0, k = dlg.page, sc = dlg_sc ? dlg_sc : ts(2, 4), lines;
+    int32_t n = 0, k = dlg.page;
     while (k > 0 && *p) { if (*p == '|') k--; p++; }
     for (; *p && *p != '|' && n < 218; p++)      /* the page, its '~' filled in, then from where the window stands */
         if (*p == '~' && dlg_ins) for (q = dlg_ins; *q && n < 218; ) dlg_buf[n++] = *q++;
@@ -51,9 +71,14 @@ static void dlg_layout(int draw, int32_t y0)     /* the box's words from where i
     for (k = 0; k + dlg.win < n; k++) dlg_buf[k] = dlg_buf[k + dlg.win];
     n = imax(0, n - dlg.win);
     dlg_buf[n] = 0;
-    lines = gtext_wrap(12, y0, 216, dlg_buf, th->text, sc, TLH(sc), draw ? dlg.shown : -1, 0, &dlg.total, draw, sc >= 3 ? 4 : 6, &rest);
+    dlg_per = dlg_maxl();
+    if (dlg_sc2) {                               /* (R4: the room's Hat shares a long page out evenly, 8 lines as 4 and 4, 6 as
+                                                    3 and 3, so no boxful is left with a line or two) */
+        int32_t all = dlg_wrap(0, 0, -1, 0, 0, 0, 0), boxes = (all + dlg_per - 1) / dlg_per;
+        if (boxes > 1) dlg_per = (all + boxes - 1) / boxes;
+    }
+    dlg_wrap(y0, th->text, draw ? dlg.shown : -1, &dlg.total, draw, dlg_per, &rest);
     dlg.rest = *rest ? (int32_t)(rest - dlg_buf) : 0;
-    (void)lines;
 }
 static void dlg_open(int name_id, int text_id)
 {
@@ -86,24 +111,28 @@ static int dlg_tick(int32_t dt)
     if (dlg.shown >= dlg.total) led_play_breathe = 1;
     return 1;
 }
+static int32_t dlg_h(void)                       /* how tall the box is, its words as they stand */
+{
+    dlg_layout(0, 0);
+    return 2 * dlg_pad() + TLH(dlg_sn()) + 2 + dlg_wrap(0, 0, -1, 0, 0, dlg_per, 0) * dlg_lh();
+}
 static void dlg_draw(void)
 {
-    int32_t sc = dlg_sc ? dlg_sc : ts(2, 4), sn = ts(1, 2), lines, h, y;
+    int32_t sn = dlg_sn(), pd = dlg_pad(), h, y, acc;
     if (!dlg.on) return;
-    dlg_layout(0, 0);
-    lines = gtext_wrap(0, 0, 216, dlg_buf, 0, sc, TLH(sc), -1, 0, 0, 0, sc >= 3 ? 4 : 6, 0);
-    h = 6 + TLH(sn) + 2 + lines * TLH(sc) + 6;
-    y = dlg.top ? 4 : 236 - h;
-    if (dlg_sc) galpha(176);                     /* (R3, Ben: the music room's Hat, his box see-through, the room under it) */
+    h = dlg_h();
+    y = dlg.top ? (dlg_sc2 ? 2 : 4) : 236 - h;
+    gt_half = (uint8_t)(dlg_sc2 & 1); acc = gpx(2, dlg_scale()); gt_half = 0;   /* (room for the first line's accents) */
+    if (dlg_sc2) galpha(176);                     /* (R3, Ben: the music room's Hat, his box see-through, the room under it) */
     grect(4, y, 232, h, th->panel);
     galpha(256);
     gbox(4, y, 232, h, th->rim);
     TCH_AT(4, y, 232, h, TCH_BTN, BTN_PLAY);       /* (touch: the box, its next page) */
-    gtext(12, y + 5 + 2 * sn, TR(dlg.name_id), th->caps[3], sn);
-    dlg_layout(1, y + 6 + TLH(sn) + 2 + 2 * sc);
+    gtext(12, y + pd - 1 + 2 * sn, TR(dlg.name_id), th->caps[3], sn);
+    dlg_layout(1, y + pd + TLH(sn) + 2 + acc);
     if (dlg.shown >= dlg.total) {                /* the page is all there: the PLAY button breathes, as the one on the panel does */
         galpha(56 + ipulse((uint32_t)dlg.t, 2400) * 200 / 256);
-        gtextr(228, y + 5 + 2 * sn, dlg.rest ? PB " \xE2\x86\x93" : PB " \xE2\x86\x92", th->pad, sn);
+        gtextr(228, y + pd - 1 + 2 * sn, dlg.rest ? PB " \xE2\x86\x93" : PB " \xE2\x86\x92", th->pad, sn);
         galpha(256);
     }
 }

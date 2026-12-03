@@ -41,11 +41,11 @@ awk '/the Hat floats off/ {gone = 1} gone && /the Hat: called \(HOME held\)/ {c 
 grep -q 'the Hat: FOUR INSTRUMENTS, EACH IN ITS OWN LITTLE WORLD.|YOU CAN ROLL UP TO ONE AND PRESS PLAY.|WHAT THE KEYS AND KNOBS DO IS FOR YOU TO DISCOVER.|BUT THE BUTTONS ARE THE SAME IN EACH:|FX BUTTON$' $L || say "THE INSTRUMENTS' pages are not Ben's R3 words"
 grep -q '^TAP TO MUTE/UNMUTE$' $L && grep -q '^HOLD + KNOB 1-4 ADJUST SENDS|LFO, ENV, ARP$' $L && grep -q '^HOLD + KNOB 1-4 ADJUST VALUES|HOME TWICE BRINGS YOU BACK HERE.$' $L || say "THE INSTRUMENTS' button pages are not three lines each"
 L=$H/roomhatoct.log
-ROOMHAT=1 tests/run_arcave.sh roomhatoct 4 11 > $L 2>&1 || say "the OCT run failed"
+ROOMHAT=1 RHFIT=1 tests/run_arcave.sh roomhatoct 4 11 > $L 2>&1 || say "the OCT run failed"
 ev() { grep -E 'the Hat: (page|box|in on|back out|the list|topic|blinking)|top keys' $L | sed 's/^ *[0-9]* ms  //'; }
 awk '/the Hat: the list, THE INSTRUMENTS chosen/ {l = 1} l && /the Hat: box hidden \(the list alone\)/ {ok = 1} END {exit !ok}' $L || say "his box did not go while the list shows"
 awk '/the Hat: the list/ {l = 1} /the Hat: (topic|HAVE FUN)/ {l = 0} l && /the Hat: box at/ {bad = 1} END {exit bad}' $L || say "his box came back while the list showed"
-awk '/the Hat: topic THE INSTRUMENTS/ {i = 1} /the Hat: THE INSTRUMENTS ticked/ {i = 0} i && /the Hat: box at y/ {n++; if ($8 + 0 != 4 || $10 + 0 > 120) bad = 1} END {exit bad || !n}' $L || say "THE INSTRUMENTS' box is not in the top half"
+awk '/the Hat: topic THE INSTRUMENTS/ {i = 1} /the Hat: THE INSTRUMENTS ticked/ {i = 0} i && /the Hat: box at y/ {n++; if ($8 + 0 != 2 || $10 + 0 > 120) bad = 1} END {exit bad || !n}' $L || say "THE INSTRUMENTS' box is not in the top half"
 [ "$(ev | sed -n '/topic THE INSTRUMENTS/,/the list, THE POOL/p' | grep -E '^the Hat: (page|in on|back out)' | tr '
 ' ',')" = \
   "the Hat: page 2,the Hat: page 1,the Hat: page 2,the Hat: page 3,the Hat: in on ROOTS,the Hat: page 2,the Hat: back out of what he showed,the Hat: page 3,the Hat: in on ROOTS,the Hat: page 4,the Hat: page 5,the Hat: page 6,the Hat: back out of what he showed,the Hat: back out in the room before the last page,the Hat: page 7,the Hat: page 6,the Hat: in on ROOTS,the Hat: back out of what he showed,the Hat: back out in the room before the last page,the Hat: page 7," ] \
@@ -56,6 +56,20 @@ awk '/back out in the room before the last page/ {w = 1; next} w && /the Hat: bo
 ev | sed -n '/topic THE POOL/,$p' | grep -q 'the Hat: page 5' || say "OCT+ did not page THE POOL to its fifth page"
 awk '/topic THE POOL/ {p = 1} p && /the Hat: page 5/ {f = 1} f && /blinking LFO$/ {b = 1} b && /the Hat: page 4/ {k = 1} k && /blinking nothing/ {ok = 1} END {exit !ok}' $L || say "THE POOL's LFO part did not start on page 5 and stop on OCT- back"
 grep -q 'room: the box over ROOTS, 133 x 40 (with HOLD HOME: HOW TO PLAY it was 236 wide)' $L || say "ROOTS' PLAY IT box is not as wide as its words without the HOW line"
+# R4 (Ben, 2026-12-03): his words halfway between the cave's size and R1's, the list a little see-through with PICK A
+# TOPIC over it, the Hat right by it. RHFIT=1: every page in every language at every text size and on BIG SCREEN laid
+# out at his size (tests/../ac_rhat.h rhat_fit): no box past y 120 at the top or taller than 130 at the bottom, no word
+# wider than the line
+grep -q 'the Hat fit: size 1 lang 0 scale 2.5: ' $L || say "his words are not at 2 and a half at the medium size"
+grep -q 'the Hat fit: size 3 lang 0 scale 1.5: ' $L || say "his words are not at 1 and a half on BIG SCREEN"
+grep -q 'the Hat fit: size 2 lang 0 scale 3.0: ' $L || say "his words are not at 3 at the large size"
+[ "$(grep -c 'the Hat fit: size . lang . scale' $L)" = 28 ] || say "the fit check did not go through 4 sizes x 7 languages"
+grep 'the Hat fit: TOO LONG' $L && say "a page of his does not fit"
+grep -q 'the Hat fit: size 1 lang 0 text 2 page 1: 8 lines in 2 boxfuls' $L || say "the opening's long page was not shared out 4 and 4"
+awk '/the Hat: topic THE INSTRUMENTS/ {i = 1} /the Hat: THE INSTRUMENTS ticked/ {i = 0} i && /the Hat: box at y/ && $10 + 0 > 100 {n++} END {exit !n}' $L || say "THE INSTRUMENTS' box did not grow with his larger words"
+grep -q 'the Hat: heading PICK A TOPIC at ' $L || say "no PICK A TOPIC over the list"
+awk '/the Hat: heading PICK A TOPIC/ {hy = $13; hh = $17} /the Hat: by the list/ {ly = $23 + 0; x = $10; y = $12; b = $25; if (hy + hh != ly + 1 || b != 208 || x < 196 || x > 206 || y + 7 > ly + 3 || y < ly - 10) bad = 1; n++}
+     END {exit bad || !n}' $L || say "the heading, the list's blend (208) or the Hat's place by the list's top right is not as R4 has it"
 L=$H/roomhatno.log
 rm -f $H/rh-no.bin
 ROOMHAT=1 SAVEOUT="$PWD/$H/rh-no.bin" tests/run_arcave.sh roomhatno 4 11 > $L 2>&1 || say "the NO run failed"

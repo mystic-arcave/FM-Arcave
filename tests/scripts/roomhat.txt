@@ -1,5 +1,5 @@
 # the Hat in the music room (ac_rhat.h), the first time in it (ROOMHAT=1): he drifts in and asks; PLAY: yes; his two
-# opening pages, the list; then PLAY every 350 ms (R3: THE POOL six pages): every topic in turn (after one the list has the next chosen), every
+# opening pages (R4: the first in two boxfuls at his larger size), the list; then PLAY every 350 ms (R3: THE POOL six pages): every topic in turn (after one the list has the next chosen), every
 # page of each (a first PLAY shows all of a page, a second turns it): THE INSTRUMENTS (the pan, in on ROOTS, FX blinks,
 # LFO ENV ARP blink, out), THE POOL (in on it, the current turning), ALL FOUR AT ONCE (the four-way view), MORE
 # QUESTIONS? (the QR code), THAT'S ALL (he floats off). A key, a knob and a station's button while he talks do nothing.
@@ -15,6 +15,7 @@
 3650 btn 12
 3825 shot
 4000 btn 12
+4150 btn 12
 4175 shot
 4300 keys 0x10
 4350 btn 12
@@ -102,16 +103,20 @@
 18175 shot
 18350 btn 12
 18525 shot
-20800 shot
-25800 btndown 8
-26600 btnup 8
-26800 shot
-27100 enc 0 1
-27400 enc 0 1
-27600 shot
-27800 btn 13
-28400 shot
-28500 btn 13
-29800 shot
-33800 shot
-34300 end
+18700 btn 12
+18875 shot
+19050 btn 12
+19225 shot
+21300 shot
+26300 btndown 8
+27100 btnup 8
+27300 shot
+27600 enc 0 1
+27900 enc 0 1
+28100 shot
+28300 btn 13
+28900 shot
+29000 btn 13
+30300 shot
+34300 shot
+34800 end
