@@ -30,6 +30,17 @@ the page says so. THE SPRING is the first.
   sends the machines; once one is in, the title follows by itself. HOME and REC held together for five seconds: `PLAY
   WITHOUT MACHINES`, the title with empty cabinets. The lock comes back at the next start while all three are empty. If the FM-1 ever restarts while inside a loaded machine, loaded
   machines rest until it has been switched off and on, so a machine that hangs cannot keep the FM-1 from starting.
+- **The INSTALL page** puts the machines in as its second step, on the same bar as the firmware: the firmware
+  written, the restart, the language pack if one was chosen, then each machine sent and checked (`MACHINE 2 OF 3:
+  JUICE WORKS`). It says `DO NOT UNPLUG UNTIL THIS PAGE SAYS DONE` throughout, and DONE comes only after the last
+  machine's check. A fresh FM-1 gets CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM on ledges 1-3 with no question. An FM-1
+  that already runs FM-ARCAVE is asked first: `YOUR FM-1 HAS FM-ARCAVE. CHANGE ITS MYSTIC MACHINES OR INSTRUMENTS?`
+  KEEP THEM leaves every ledge and place as it is, except that a ledge that showed one of the three gets that machine
+  loaded into its slot (the new firmware no longer carries it); CHOOSE opens a picker for the three ledges and the
+  four places, starting from what the FM-1 holds. A machine that does not go in is sent again once by itself, then
+  the page offers TRY AGAIN or LEAVE IT OUT. THE MACHINES ALONE (on the same page) sends the machines without the
+  firmware, by USB or by Bluetooth, to an FM-1 that shows FINISHING THE INSTALL. The rule the page follows is
+  `web/lib/install_flow.js` (`plan`): a ledge without a working machine gets the machine its save puts there.
 - A loaded machine has the same frame as the others: a start card, PLAY, the score and hearts, tickets after a game,
   REC to leave. HOME shows the machine's own words on how it is played. Its best score is kept in your save; which
   machine stands where is in the save too, the loaded machines themselves are not ([SAVES](https://mystic-arcave.github.io/FM-Arcave/save/)).
@@ -57,7 +68,7 @@ the page says so. THE SPRING is the first.
 | The instruments | `firmware/instruments/*.c` (THE SPRING: `spring.c`; THE DRUM MILL: `mill.c`; THE CASCADE: `cascade.c`; MOTH LANTERN: `moths.c`) |
 | Their files and the catalogue | `tools/mm_build.py` -> `build/machines/` |
 | The page's side | `web/emu/machines.js`, `web/site/machines/index.html` |
-| Tests | `tests/mm3_test.sh` (`MM_API` 3: LESSON TEST's lesson, a 0.30 save's bests, the install lock, an empty cabinet; `MM3=1`, `TID=n`, `NOBUILT=1`, `MODAT=ms`, `SAVEIN=file` in `tests/run_arcave.sh`), `tests/machines_test.mjs`, `tests/room_test.mjs` (its last part), `tests/scripts/glowcaps.txt` (`MOD=1 tests/run_arcave.sh glowcaps 4 3`), `tests/glow_test.sh` (GLOW CAPS' game: `GCPLAY=1` lets it hold its own caps, `GCMODE=n` sets its mode), `tests/scripts/spring.txt` (`INS=2 tests/run_arcave.sh spring 4 11`), `tests/scripts/mill.txt` (`INS=2 INSID=23 tests/run_arcave.sh mill 4 11`: `INSID` stands another instrument of `MI_TWINS` in the place by its number; the mill's host build then writes `RH MILL` lines to the log, which `tests/mill_check.py` checks), `tests/scripts/cascade.txt` and `cascadelesson.txt` (`INS=2 INSID=24 tests/run_arcave.sh cascade 4 11`: THE CASCADE's host build writes `DR` lines, which `tests/cascade_check.py` holds to the approved preview's trace, `tests/cascade_film.ref`), `tests/scripts/moths.txt` (`INS=2 INSID=25 tests/run_arcave.sh moths 4 11`, `RH MOTH` lines, `tests/moths_check.py`; also `mothlesson`, `mothswell` with `tests/moths_swell.py`, `mothlevel` with `tests/moths_level.py`) |
+| Tests | `tests/install_flow_test.mjs` and `tests/install_page_test.mjs` (the INSTALL page's machine step and the MACHINES page), `tests/mm3_test.sh` (`MM_API` 3: LESSON TEST's lesson, a 0.30 save's bests, the install lock, an empty cabinet; `MM3=1`, `TID=n`, `NOBUILT=1`, `MODAT=ms`, `SAVEIN=file` in `tests/run_arcave.sh`), `tests/machines_test.mjs`, `tests/room_test.mjs` (its last part), `tests/scripts/glowcaps.txt` (`MOD=1 tests/run_arcave.sh glowcaps 4 3`), `tests/glow_test.sh` (GLOW CAPS' game: `GCPLAY=1` lets it hold its own caps, `GCMODE=n` sets its mode), `tests/scripts/spring.txt` (`INS=2 tests/run_arcave.sh spring 4 11`), `tests/scripts/mill.txt` (`INS=2 INSID=23 tests/run_arcave.sh mill 4 11`: `INSID` stands another instrument of `MI_TWINS` in the place by its number; the mill's host build then writes `RH MILL` lines to the log, which `tests/mill_check.py` checks), `tests/scripts/cascade.txt` and `cascadelesson.txt` (`INS=2 INSID=24 tests/run_arcave.sh cascade 4 11`: THE CASCADE's host build writes `DR` lines, which `tests/cascade_check.py` holds to the approved preview's trace, `tests/cascade_film.ref`), `tests/scripts/moths.txt` (`INS=2 INSID=25 tests/run_arcave.sh moths 4 11`, `RH MOTH` lines, `tests/moths_check.py`; also `mothlesson`, `mothswell` with `tests/moths_swell.py`, `mothlevel` with `tests/moths_level.py`) |
 
 **The bank** is 280 KiB of the FM-1's data area from flash `0x97000`: seven slots of `0xA000`, the ledges' three and
 then the room's four places', ending at `0xDD000` (the first 128 KiB are the platform's slot area, the rest lies
