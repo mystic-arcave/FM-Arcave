@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """FM-ARCAVE's language packs (docs/LANGUAGES.md).
 
-English is in the firmware (firmware/src/arcave/ac_text.h, TX_EN, and the first caption of each lesson step of the
-four instruments); every other language is a file firmware/lang/<tag>.po, made into a pack the FM-1 keeps in flash.
+English is in the firmware (firmware/src/arcave/ac_text.h, TX_EN, and TRE("...")); every other language is a file firmware/lang/<tag>.po, made into a pack the FM-1 keeps in flash.
 
     python3 tools/gen_lang.py              the packs (build/lang/<tag>.fmlang, build/lang/index.json) and their
                                            built-in copy for the browser and the host (firmware/gen/arcave_lang.h)
@@ -15,6 +14,7 @@ four instruments); every other language is a file firmware/lang/<tag>.po, made i
     python3 tools/gen_lang.py --new TAG NUMBER "OWN NAME"    a new language's .po file, every text untranslated
     python3 tools/gen_lang.py --selftest   the format read back as the firmware reads it: older, newer, damaged, cut
     python3 tools/gen_lang.py --qr         the languages card's QR code of the LANGUAGES page, for ac_lang.h
+    python3 tools/gen_lang.py --qr-manual  the music room Hat's QR code of the manual online, for ac_rhat.h
     python3 tools/gen_lang.py --testpacks DIR   (tests) German made for an older and a newer firmware, and a newer format
 """
 import json
@@ -123,59 +123,17 @@ def text_source():
     return names, en
 
 
-SHARED_LESSONS = {"RT_SHARED": "EVERY INSTRUMENT", "RT_POOL": "THE POOL", "RT_LAUNCH": "THE LAUNCHER"}   # (ac_rtutor.h: not one instrument's)
-
-
 def keyed_source():
-    """[(context, salt, English bytes)] of the texts found by their English: the lessons' first captions and TRE("...").
-    An instrument's own lesson is keyed by its name and the English (two instruments may say one sentence their own
-    way); the lessons every instrument shares and TRE("...") by the English alone (ac_lang.h lp_key)"""
+    """[(context, salt, English bytes)] of the texts found by their English: TRE("..."), by the English alone (ac_lang.h
+    lp_key). (The music room's lessons, their captions keyed here too, went on 2026-12-03: the Hat in the room)"""
     out = []
-    owner = {}
-    for f in sorted(ARC.glob("*.h")):
-        src = f.read_text(encoding="utf-8")
-        for m in re.finditer(r'static const rdesc_t \w+ = \{\s*"([^"]+)"(.*?)\};', src, re.S):
-            for a in re.findall(r"\b(\w+_LESSON)\b", m.group(2)):
-                owner[a] = m.group(1)
     for f in sorted(ARC.glob("*.h")) + [ARC / "arcave.c"]:
         src = f.read_text(encoding="utf-8")
-        for m in re.finditer(r"static const rt_step_t (\w+)\[\w*\]\s*=\s*\{", src):
-            arr = m.group(1)
-            k = 0
-            depth = 1                            # 1: the array; 2: a step {ms, {captions}, fn}; 3: its captions
-            cap, first = [], False
-            for t in TOK.finditer(src[m.end():]):
-                x = t.group(0)
-                if x == "{":
-                    depth += 1
-                    if depth == 3:
-                        cap, first = [], True
-                    continue
-                if x == "}":
-                    if depth == 3 and first:
-                        k += 1; out.append(lesson(arr, k, owner, cap)); first = False
-                    depth -= 1
-                    if depth == 0:
-                        break
-                    continue
-                if depth == 3 and first:
-                    if x == ",":
-                        k += 1; out.append(lesson(arr, k, owner, cap)); first = False
-                    else:
-                        cap.append(x)
         for m in re.finditer(r"\bTRE\s*\(((?:\s*(?:\"(?:[^\"\\\n]|\\.)*\"|PB))+)\s*\)", src):
             out.append(("TRE", "", strexpr(toks(m.group(1)))))
     for n in item_names():                       # the gift shop's items, by their English (ac_shop.h: TRE(it->name);
         out.append((f"item: {n}", "", n.encode("utf-8")))   # docs/PROFILE.md, choice 6); one entry for a name on two shelves
     return out
-
-
-def lesson(arr, k, owner, cap):
-    if arr in SHARED_LESSONS:
-        return (f"lesson: {SHARED_LESSONS[arr]} {k}", "", strexpr(cap))
-    if arr not in owner:
-        raise SystemExit(f"gen_lang: the lesson {arr} is no instrument's (no rdesc_t names it)")
-    return (f"lesson: {owner[arr]} {k}", owner[arr], strexpr(cap))
 
 
 def ident(ctx, english):
@@ -533,6 +491,9 @@ def main(argv):
     if "--qr" in argv:
         print(qr_c(QR_URL), end="")
         return 0
+    if "--qr-manual" in argv:
+        print(qr_bytes_c(QR_MANUAL), end="")
+        return 0
     names, en, keyed = sources()
     want = wanted(names, en, keyed)
     if "--new" in argv:
@@ -635,6 +596,8 @@ def main(argv):
             faults.append(f"{GEN.relative_to(ROOT)} is not as the .po files make it: python3 tools/gen_lang.py")
         if qr_c(QR_URL) not in (ARC / "ac_lang.h").read_text(encoding="utf-8"):
             faults.append(f"ac_lang.h's LG_QR is not the QR code of {QR_URL}: python3 tools/gen_lang.py --qr")
+        if qr_bytes_c(QR_MANUAL) not in (ARC / "ac_rhat.h").read_text(encoding="utf-8"):
+            faults.append(f"ac_rhat.h's RH_QR is not the QR code of {QR_MANUAL}: python3 tools/gen_lang.py --qr-manual")
         for f in faults:
             print("  FAIL", f)
         for f in warns:
@@ -812,6 +775,24 @@ def qr_c(text):
     rows = [sum(1 << x for x in range(len(r)) if r[x]) for r in q]
     return (f"#define LG_QR_N {len(q)}\nstatic const uint32_t LG_QR[LG_QR_N] = {{   /* {text}: a row a word, bit x the module x"
             f" (tools/gen_lang.py --qr) */\n    " + ", ".join(f"0x{r:08X}u" for r in rows) + "};\n")
+
+
+# the music room Hat's QR code of the manual online (ac_rhat.h RH_QR, the MORE QUESTIONS? topic): the same code; 33
+# modules wide (version 4), so a row is five bytes, bit x of the row the module x
+QR_MANUAL = "https://mystic-arcave.github.io/FM-Arcave/machines/#manual"
+
+
+def qr_bytes_c(text):
+    q = qr(text)
+    n = len(q)
+    nb = (n + 7) // 8
+    rows = []
+    for r in q:
+        v = sum(1 << x for x in range(n) if r[x])
+        rows.append("{" + ", ".join(f"0x{(v >> (8 * k)) & 255:02X}" for k in range(nb)) + "}")
+    lines = ["    " + ", ".join(rows[i:i + 4]) for i in range(0, n, 4)]
+    return (f"#define RH_QR_N {n}\nstatic const uint8_t RH_QR[RH_QR_N][{nb}] = {{   /* {text}: a row {nb} bytes, bit x the module x"
+            f" (tools/gen_lang.py --qr-manual) */\n" + ",\n".join(lines) + "};\n")
 
 
 def selftest(langs, names, en, keyed):

@@ -1005,7 +1005,7 @@ static void arcave_frame(void)
         kb_step(BDOWN(BTN_OCT_UP) ? 1 : -1);
     /* GLO: a tap opens the settings (as it is let go). Wiping the save is in there, on its last line, and nowhere else */
     mn_room_ok = scene == SC_ROOM;
-    if (BDOWN(BTN_GLO)) glo_used = mn.on || pu.on || (scene == SC_ROOM && rsm.on);
+    if (BDOWN(BTN_GLO)) glo_used = mn.on || pu.on || (scene == SC_ROOM && (rsm.on || rhat.on));   /* (the Hat talking: only PLAY and REC act) */
     /* in the music room GLO held is the quick mix (ac_hall.h): only a tap opens the settings */
     if (scene == SC_ROOM && !mn.on && !pu.on && !sh.on && !tele_t && rq_tick(dt)) glo_used = 1;
     if (BDOWN(BTN_GLO)) { gt_armed = (uint8_t)!glo_used; gt_t = 0; }

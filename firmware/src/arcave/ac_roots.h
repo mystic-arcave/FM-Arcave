@@ -438,99 +438,10 @@ static void roo_draw(int edit)
     }
 }
 
-/* ---- its lesson: the roots themselves, played by the lesson */
-static void rol_reset(void)
-{
-    rinst_t *r = &ri[RI_ROOTS];
-    int i;
-    ri_load_algo(RI_ROOTS, 1);
-    for (i = 0; i < 4; i++) { r->k[i] = ROO_KDEF[i]; r->lfo[i] = 0; r->env[i] = 4; r->sq[i] = ROO_SQDEF[i]; }
-    r->k[0] = 0; r->seq = 0; r->arp = 0; r->run = 1; r->sel = 6; r->preset = 0; r->oct = 0;
-    rm.edit = 0; rm.menu = 0;
-    roo_rest();
-}
-static void rol_say(const char *s) { rt.label = s; rt.label_t = 1000; }
-static void rol_1(int32_t t, int32_t dt)
-{
-    static const uint8_t K[5] = {2, 7, 12, 4, 15};
-    int i;
-    if (RT_FIRST) rol_reset();
-    rt.icon = RTI_LOW;
-    for (i = 0; i < 5; i++) if (RT_AT(900 + i * 850)) roo_key(K[i], 200);
-}
-static void rol_2(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_ROOTS];
-    int i;
-    if (RT_FIRST) {
-        for (i = 0; i < RP_N; i++) r->p[i].what = ROO_BARE;
-        for (i = 0; i < 5; i++) { rpart_t *p = &r->p[1 + i * 3]; p->what = (uint8_t)(1 + i); p->size = 4; p->note = (uint8_t)(i == 3 ? 0 : i * 2); p->qual = 3; }
-        r->k[2] = 1; roo.lk = ri_k(RI_ROOTS, 2) * 8; roo_rest();
-    }
-    rt.icon = RTI_LOW;
-    for (i = 0; i < 5; i++) if (RT_AT(700 + i * 1100)) { roo_key(1 + i * 3, 200); rol_say(ROO_KINDS[1 + i]); }
-}
-static void rol_3(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_ROOTS];
-    if (RT_FIRST) { ri_load_algo(RI_ROOTS, 7); r->k[0] = 3; r->k[1] = 0; r->k[2] = 6; }
-    rt.icon = t < 3600 ? RTI_K1 : RTI_K2;
-    if (RT_AT(1200)) r->k[0] = 5;
-    if (RT_AT(2200)) r->k[0] = 7;
-    if (RT_AT(3800)) { r->k[1] = 5; r->preset = 1; }
-}
-static void rol_4(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_ROOTS];
-    if (RT_FIRST) { r->k[0] = 6; r->k[1] = 5; r->preset = 1; }
-    rt.icon = t < 1700 ? RTI_K3 : t < 3200 ? RTI_K4 : t < 4700 ? RTI_SELECT : RTI_PRESETS;
-    if (RT_AT(300)) r->k[2] = 2;
-    if (RT_AT(1000)) r->k[2] = 8;
-    if (RT_AT(1900)) r->k[3] = 7;
-    if (RT_AT(2600)) r->k[3] = 1;
-    if (RT_AT(3400)) r->sel = 1;
-    if (RT_AT(4100)) r->sel = 7;
-    if (RT_AT(4900)) { r->preset = 2; r->k[1] = 4; rol_say(ROO_WEATHER[2]); }
-}
-static void rol_5(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_ROOTS];
-    if (RT_FIRST) { ri_load_algo(RI_ROOTS, 1); r->k[0] = 1; r->k[1] = 5; r->k[2] = 4; r->k[3] = 4; r->sel = 6; r->preset = 0; r->seq = 1; }
-    rt.icon = t < 3600 ? RTI_BTN + BTN_SEQ : RTI_K4;
-    if (RT_AT(4000)) r->sq[3] = 1;
-}
-static void rol_6(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_ROOTS];
-    if (RT_FIRST) { r->seq = 0; r->sq[3] = 0; rm.edit = 1; r->run = 0; r->hand = 1u << 2; }
-    rt.icon = t < 1400 ? RTI_BTN + BTN_EDIT : t < 2200 ? RTI_LOW : t < 3200 ? RTI_K1 : t < 4700 ? RTI_K2 : t < 6200 ? RTI_K3 : RTI_K4;
-    if (RT_AT(1500)) { r->hand = 1u << 11; ri[RI_ROOTS].fl[11] = 200; }
-    if (RT_AT(2400)) { r->p[11].what = ROO_BELL; r->p[11].size = 1; r->p[11].note = 2; r->p[11].qual = 3; ri_strike(RI_ROOTS, 11, 150); }
-    if (RT_AT(3400) || RT_AT(3800) || RT_AT(4200)) { r->p[11].size += 2; ri_strike(RI_ROOTS, 11, 150); }
-    if (RT_AT(4900) || RT_AT(5300) || RT_AT(5700)) { r->p[11].note += 2; ri_strike(RI_ROOTS, 11, 150); }
-    if (RT_AT(6400) || RT_AT(6900)) { r->p[11].qual += 2; ri_strike(RI_ROOTS, 11, 150); }
-}
-static void rol_7(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_ROOTS];
-    if (RT_FIRST) { rm.edit = 0; r->run = 1; r->k[0] = 0; r->hand = 1; }
-    rt.icon = t < 2600 ? RTI_TOP : t < 3700 ? RTI_BTN + BTN_REC : t < 4800 ? RTI_BTN + BTN_SAVE : RTI_BTN + BTN_HOME;
-    if (RT_AT(600)) roo_top(2);
-    if (RT_AT(1500)) roo_top(8);
-}
-static const rt_step_t ROO_LESSON[7] = {
-    {5500, {"SIXTEEN ROOTS HANG FROM THE ROOF, MOST WITH A POD AT THE TIP. A POD SOUNDS ONLY WHEN SOMETHING STRIKES IT. THE BOTTOM ROW PLUCKS THE ROOTS."}, rol_1},
-    {6500, {"FIVE THINGS CAN HANG THERE. POD IS A DRY SHAKER. NUT IS A WOODBLOCK. BELL RINGS. GOURD IS A LOW DRUM. HUSK SNAPS LIKE A SNARE."}, rol_2},
-    {6500, {"KNOB 1 IS THE WIND. PODS THAT KNOCK INTO EACH OTHER SOUND TOO: THE HARDER THE KNOCK, THE LOUDER. KNOB 2: HOW OFTEN THE WIND GUSTS, IN TIME WITH THE CLOCK."}, rol_3},
-    {6000, {"KNOB 3: LONGER ROOTS SWING SLOWER AND REACH THEIR NEIGHBOURS. KNOB 4: STIFF ROOTS COME TO REST SOONER. SELECT: WHICH WAY THE WIND LEANS. PRESETS: THE WEATHER."}, rol_4},
-    {7000, {"SEQ WAKES THE BEETLE. IT GOES FROM ROOT TO ROOT IN TIME AND TAPS EVERY POD IT LANDS ON. HOLD SEQ AND TURN KNOB 1 TO 4: ITS PACE, PATH, FORCE AND STRIDE."}, rol_5},
-    {8000, {"EDIT STILLS THE ROOTS. HOLD A KEY OF THE BOTTOM ROW: THAT ROOT IS IN HAND. KNOB 1: WHAT HANGS THERE. KNOB 2: ITS WEIGHT. KNOB 3: ITS NOTE. KNOB 4: ITS QUALITY."}, rol_6},
-    {6000, {"THE TOP ROW BLOWS A PUFF OF WIND FROM THAT PLACE ALONG THE ROOF. REC RECORDS WHAT SOUNDS ONTO THE LOOP. SAVE KEEPS THE ROOM. HOME GOES BACK TO IT. NOW YOU!"}, rol_7},
-};
 static const rdesc_t ROOTS_DESC = {
     "ROOTS", {"WIND", "GUST", "LENGTH", "STIFF"}, {8, 7, 8, 8}, {4, 5, 4, 4}, {0, 0, 0, 0},
     "LEAN", 8, 6,
     "SEQ: THE BEETLE", {"PACE", "PATH", "FORCE", "STRIDE"}, {4, 3, 8, 3}, {3, 0, 5, 0},
     ROO_KINDS, ROO_NK, ROO_SND, ROO_WEATHER, 4, ROO_ALGOS, 8,
-    roo_init, roo_step, roo_draw, roo_key, roo_top, roo_layout, roo_play, ROO_LESSON, 7,
+    roo_init, roo_step, roo_draw, roo_key, roo_top, roo_layout, roo_play,
 };

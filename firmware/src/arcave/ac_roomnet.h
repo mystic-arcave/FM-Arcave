@@ -57,7 +57,7 @@ typedef struct {
     char nm[PF_NAME_MAX + 2];
 } rn_peer_t;
 static struct {
-    uint8_t on, nonce, tag, seat, np, st, tuning, guest, src, ra, rb, rc, hello_i, reinit, was_lesson, dump_on, kicked, out;   /* out: stepped out (other instruments) */
+    uint8_t on, nonce, tag, seat, np, st, tuning, guest, src, ra, rb, rc, hello_i, reinit, dump_on, kicked, out;   /* out: stepped out (other instruments) */
     uint8_t vw, svw, ask;                        /* the station this player watches (and last said); 1 + the seat asking for ours */
     uint32_t swap_t, chord_t, ask_t, last_sit;
     uint8_t ros[4];                              /* the numbers in the room, by seat */
@@ -67,7 +67,7 @@ static struct {
     uint16_t la[4][3], dump, scan, scrub_i, got, total;
     uint8_t la_ok[4];
     int16_t px, py;
-    uint8_t sh[RN_N], pend[(RN_N + 7) / 8];      /* the room as last told or heard; bytes heard while a lesson had the room */
+    uint8_t sh[RN_N];                            /* the room as last told or heard */
 } rn;
 
 static int rn_live(int i) { return rn.p[i].nonce && fm1_ms - rn.p[i].last < 2500u; }
@@ -84,7 +84,6 @@ static uint32_t rn_kit(void)
     return h ? 1u + h % 1023u : 0u;
 }
 static int rn_act(void) { return rn.on && rn.nonce && rn.np > 1u && rn.seat < 4u; }   /* with at least one friend, and a seat */
-static int rn_lesson(void) { return rt.on && rt.list != 1; }   /* a lesson has the room: it is not the shared one just now */
 static rn_peer_t *rn_at(int seat) { return seat >= 0 && seat < 4 && rn.slot[seat] >= 0 ? &rn.p[rn.slot[seat]] : 0; }
 static int rn_guest(void) { return rn.guest; }
 static int rn_tuning(void) { return rn.on && rn.tuning; }
@@ -211,7 +210,6 @@ static void rn_put(int i, uint32_t v)
     if (i < 0 || i >= RN_N) return;
     x = rn_sane(i, v);
     rn.sh[i] = x;
-    if (rn_lesson()) { rn.pend[i >> 3] |= (uint8_t)(1u << (i & 7)); return; }   /* (the lesson has the room: it is put there after) */
     if (*rn_byte(i) != x) { *rn_byte(i) = x; rn_applied(i); }
 }
 static void rn_key_tx(int inst, int top, int i) { if (rn_act() && rn.tag && !rn.tuning) rn_tx(RO_KEY, (uint32_t)inst | (uint32_t)top << 2, (uint32_t)i, 100); }
@@ -329,17 +327,17 @@ static void rn_op(int s, uint32_t op, uint32_t a, uint32_t b, uint32_t c)   /* s
         /* fall through */
     case RO_POKE: rn_put((int)(a << 3 | (b & 7u)), (b >> 3 & 1u) << 7 | c); break;
     case RO_KEY:
-        if (rn_lesson() || rn.tuning) break;
+        if (rn.tuning) break;
         if (a & 4u) { if (b < 11u) RD[a & 3u]->top((int)b); } else if (b < 16u) RD[a & 3u]->key((int)b, 200);
         break;
-    case RO_KUP: if (!rn_lesson() && !rn.tuning && b < 16u && RD[a & 3u]->up) RD[a & 3u]->up((int)b); break;
+    case RO_KUP: if (!rn.tuning && b < 16u && RD[a & 3u]->up) RD[a & 3u]->up((int)b); break;
     /* RO_LA, RO_SLA, RO_LB, RO_SLB, RO_WIPE: the old shared loop's hits and wipes (before THE LAUNCHER, 2026-12-01).
        The loop is gone: they are heard and let be (an FM-1 of before still sends them; nothing here sends them) */
     case RO_NEED: if (a == rn.nonce && rn.tag && !rn.tuning) { rn.dump_on = 1; rn.dump = 0; } break;   /* (asked for the room: all of it, from the start) */
     case RO_SNAP0:
         if (rn.tuning && q->nonce == rn.src) {
             if (!rn.guest) { room_save_now(); rn.guest = 1; }   /* (this FM-1's own room is kept as it is, first) */
-            if (rt.on) rtutor_close();
+            rhat_close();
             rn.tuning = 2; rn.got = 0; rn.total = (uint16_t)imax(1, (int32_t)(a << 7 | b)); rn.snap_rx = fm1_ms;
         }
         break;
@@ -349,7 +347,6 @@ static void rn_op(int s, uint32_t op, uint32_t a, uint32_t b, uint32_t c)   /* s
     case RO_DONE:
         if (rn.tuning == 2u && q->nonce == rn.src) {
             rn.tuning = 0; rn.tag = (uint8_t)a; rn.reinit = 15; rn_shadow();
-            for (i = 0; i < (int)sizeof rn.pend; i++) rn.pend[i] = 0;
             banner_show("MUSIC ROOM", rn_name(s), 0); snd_chime(0);
 #ifdef DINGHY_HOST
             printf("%6u ms  tuned in: seat %d's room, %u of %u heard\n", fm1_ms, s, rn.got, rn.total);
@@ -423,7 +420,7 @@ static void room_keep(void)                      /* SAVE: the room as it is now 
 static void rn_frame(int32_t dt)
 {
     uint32_t now = fm1_ms, room;
-    int i, s, st, src = -1, lesson = rn_lesson();
+    int i, s, st, src = -1;
     if (!rn.on) return;
     if (rset.alone) {                            /* TOGETHER turned off: gone from the others' rooms, one's own room again */
         if (rn.nonce) { if (rn.np > 1u) rn_tx(RO_BYE, 0, 0, 0); if (rn.guest) rn_unpack_own(); rn_enter(); }
@@ -464,7 +461,7 @@ static void rn_frame(int32_t dt)
             if (rn.seat == 0u && !rn.tag && now - rn.listen > 1500u) { rn.tag = rn.nonce; rn_shadow(); }
         } else if (src != (int)rn.seat && rn_at(src)->tag != rn.tag && !rn.tuning) {
             rn.tuning = 1; rn.src = rn_at(src)->nonce; rn.last_need = now - 2000u; rn.dump_on = 0;
-            if (rm.focus != RI_WALK || rt.on) { if (rt.on) rtutor_close(); room_back(); rh.zoom = 0; rh.closing = 0; }
+            if (rm.focus != RI_WALK || rhat.on) { rhat_close(); room_back(); rh.zoom = 0; rh.closing = 0; }
 #ifdef DINGHY_HOST
             printf("%6u ms  tuning in to seat %d (number %u)\n", fm1_ms, src, rn.src);
 #endif
@@ -477,26 +474,19 @@ static void rn_frame(int32_t dt)
             if (rn.tuning == 1u && now - rn.last_need >= 1500u) { rn.last_need = now; rn_tx(RO_NEED, rn.src, 0, 0); }
         }
     }
-    if (!rn_act()) { rn.was_lesson = (uint8_t)lesson; rn.vw = 0; return; }
-    /* a lesson is over: what was heard while it had the room is put in now */
-    if (rn.was_lesson && !lesson) {
-        for (i = 0; i < RN_N; i++) if (rn.pend[i >> 3] >> (i & 7) & 1u) { if (*rn_byte(i) != rn.sh[i]) { *rn_byte(i) = rn.sh[i]; rn_applied(i); } }
-        for (i = 0; i < (int)sizeof rn.pend; i++) rn.pend[i] = 0;
-        rm.rec = rn.sh[RN_REC];
-    }
-    rn.was_lesson = (uint8_t)lesson;
+    if (!rn_act()) { rn.vw = 0; return; }
     /* where this player sits, or what it watches: said when it changes (watching, every second); a lower seat on the
        same one, and this player is back in the room. Just after a swap the others' word of it may be on its way */
     if (rn.vw && rn_st_of(rm.focus) != rn.vw) rn.vw = 0;
     if (rn.vw && rn_free(rn.vw) && now - rn.swap_t > RN_BOTH) { rn.vw = 0; banner_show("NOBODY ON IT", "YOU PLAY IT", 0); snd_chime(0); }
-    st = rt.on ? rn.st : rn.vw ? 0 : rn_st_of(rm.focus);
+    st = rn.vw ? 0 : rn_st_of(rm.focus);
     if (st != rn.st || rn.vw != rn.svw || (rn.vw && now - rn.last_sit >= 1000u)) {
         rn.st = (uint8_t)st; rn.svw = rn.vw; rn.last_sit = now; rn_tx(RO_SIT, (uint32_t)st, rn.vw, 0);
     }
     if (rn.st) {
         s = rn_seat_on(rn.st);
         if (s >= 0 && s < (int)rn.seat && now - rn.swap_t > RN_BOTH) {
-            if (rt.on) rtutor_close();
+            rhat_close();
             room_back(); rn.st = 0; rn_tx(RO_SIT, 0, 0, 0);
             banner_show(rn_name(s), "IS PLAYING IT", 0); snd_ui(55);
         }
@@ -512,7 +502,7 @@ static void rn_frame(int32_t dt)
         if (rn.dump == 0u && room) { uint32_t tot = (uint32_t)RN_N; rn_tx(RO_SNAP0, tot >> 7, tot & 127u, 0); room--; }
         while (room && rn.dump < RN_N) { uint32_t v = *rn_byte(rn.dump); rn_tx(RO_SPOKE, (uint32_t)rn.dump >> 3, (rn.dump & 7u) | (v >> 7) << 3, v & 127u); rn.dump++; room--; }
         if (room && rn.dump >= RN_N) { rn_tx(RO_DONE, rn.tag, 0, 0); rn.dump_on = 0; }
-    } else if (rn.tag && !rn.tuning && !lesson) {
+    } else if (rn.tag && !rn.tuning) {
         /* what was changed here since it was last told: a few bytes a frame, from where the last frame stopped */
         for (i = 0; i < RN_N && room; i++) {
             int k = (rn.scan + i) % RN_N;
@@ -528,7 +518,7 @@ static void rn_frame(int32_t dt)
             rn_tx(RO_SCRUB, (uint32_t)rn.scrub_i >> 3, (rn.scrub_i & 7u) | (v >> 7) << 3, v & 127u);
         }
     }
-    if (rn.reinit && !lesson) { for (i = 0; i < RI_N; i++) if (rn.reinit >> i & 1u) RD[i]->init(); rn.reinit = 0; }
+    if (rn.reinit) { for (i = 0; i < RI_N; i++) if (rn.reinit >> i & 1u) RD[i]->init(); rn.reinit = 0; }
 }
 
 /* ---------------------------------------------------------------- what is seen of the others */
