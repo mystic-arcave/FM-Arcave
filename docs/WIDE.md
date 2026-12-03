@@ -153,7 +153,7 @@ a 21:9 window or wider gets 560 x 240.
 | The music room's hall, and the rings that open it as Rock comes in | **filled**: more of the hall; rock past its walls; dark outside the rings | O16 |
 | THE POOL, ROOTS, CRYSTAL SEAM, THE GEODE | **filled**: the head's line and the strip on to the edges; each its own background (below) | O16 |
 | MUSHROOM RACK, an instrument loaded into a place (mi.h) | **filled**: the head's line and the strip on to the edges; plain background. The rack stands on its own legs on the stage; a loaded instrument is kept to the 240 columns (O19, as a machine without `MMF_SIDES`) | O16, O19 |
-| The music room's lessons (HOW TO PLAY), HOW IT WORKS's topics | **filled**: each instrument's own sides as in the room; the caption's panel and its line across; the topics' page, head and foot lines to the edges | O19 |
+| The music room's lessons (HOW TO PLAY), HOW IT WORKS's topics | gone with the lessons (R1, 2026-12-03); the Hat (`ac_rhat.h`) draws over the room as it is, in the 240 columns, not yet looked at wide | O19, R1 |
 | CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM, their cards, REC's box and the HOME box over them, the tickets | **filled**: each its own background (below) | O17 |
 | Their lessons (HOME in a machine), JUICE WORKS' opening | **filled**: the page plain; the scene's own drawing past its edges; the pipe, the floor, the counter, the stars on | O17 |
 | A loaded machine (mm.h), its HOME page of words | **filled**: by the machine if it says `MMF_SIDES` (GLOW CAPS does); else plain, in its background | O17 |
@@ -348,7 +348,7 @@ under `#if AC_MX` or a `SIDE_RECT` / `AC_SIDES_BG` beside the stage's own line, 
 - **Every foot line** (`gfoot`, `ac_base.h`): its cleared strip runs on across the sides, as every band behind words
   does since O18 (`DU_FOOT_SIDES` is now nothing: gfoot does it). The gift shop's page keeps its feet between its
   shutters (`gfoot_framed`).
-- **The music room's lessons and topics** (`ac_rtutor.h`): a lesson draws the instrument with its own sides (ROOTS'
+- **The music room's lessons and topics** (`ac_rtutor.h`, gone since R1, 2026-12-03: the Hat explains the room now): a lesson drew the instrument with its own sides (ROOTS'
   roots, THE GEODE's crystals, CRYSTAL SEAM's rock) and its caption's panel and line across; HOW IT WORKS's page with
   its head and foot lines to the edges. **A loaded instrument** (`ac_mirun.h`) is kept to the 240 columns while it
   draws, as a machine without `MMF_SIDES` is: the room's frame runs on beside it.
@@ -489,6 +489,6 @@ Made while building O15 (mine):
 `docs/wide/undersong.txt`, `make.sh`. O19: `ac_base.h` (`side_rect`/`SIDE_RECT` moved here, `AC_SIDES_BG`,
 `gfoot`, `gfoot_framed`), `ac_mach.h` (`side_at` stays), `ac_juke.h`, `ac_tutor.h` (`tu_side_stars`, `tu_ground_sides`),
 `ac_sheet.h` (`sheet_page`, `fx_sides`, `fx_rotate_sides`), `ac_shop.h` (`pu_draw`), `ac_menu.h` (the languages card),
-`ac_rtutor.h`, `ac_mirun.h`, `ac_duo.h` (`DU_FOOT_SIDES` now nothing; `AC_TEST_GONE`, the someone-gone line in the
+`ac_rtutor.h` (gone since R1), `ac_mirun.h`, `ac_duo.h` (`DU_FOOT_SIDES` now nothing; `AC_TEST_GONE`, the someone-gone line in the
 host's log); `tests/run_arcave.sh` (`GONE=`), `tests/run_arcave_tests.sh`, `tests/scripts/duogone.txt`;
 `docs/wide/o19.txt`, `all.py`, `make.sh`; `README.md`, `web/emu/index.html`.

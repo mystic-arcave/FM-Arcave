@@ -81,7 +81,7 @@ rescue).
 | **Keys** | jump: the bottom row a hop, the top row a big one. In the cave and NIGHT BLOOM every key plays its note in the tune's key |
 | **GLO** | the settings, over the paused game: the player's profile, a teleport, language (the line with the globe, its name turning through all seven languages), text size, child ear protection, look, LINK, Bluetooth, about, replay the intro, skip to the Mystic Arcave, UNDERSONG's story again, FX HELPERS, the version, and last, erasing everything (PLAY held three seconds on that line, and nowhere else). In there PLAY or OCT+ confirms. The FM-1's battery level is in their corner; a low battery flashes there on any screen |
 | **OCT- / OCT+** | on the title, the language: English and the language pack the FM-1 holds (the browser game: English, German, Danish, French, Spanish, Turkish and Dutch; after the title, the settings' LANGUAGE line). With no pack, the languages card: each language by its own name and a QR code of the LANGUAGES page. On the course, in the cave and in the machines, the keys' octave: what the keys play (Rock's key voice, the note a machine sounds from a key) moves down one or up two octaves; a quarter of the keys glows a moment to show which, and OCT+ or OCT- stays lit while the keys are moved that way; kept in the save. In UNDERSONG, a sung "yay!" (OCT+) or "hey!" (OCT-) in your key voice, your Rock bouncing on every player's screen. Elsewhere they belong to the screen they are on: the music room's octave, the jukebox's keys, the settings' steps, NAME YOUR ROCK, a loaded machine's own buttons |
-| **HOME** | how it is played: the controls on the course, a lesson in each machine and instrument |
+| **HOME** | how it is played: the controls on the course, a lesson in each machine; in the music room, HOME held brings the Hat |
 | **EDIT** | the upgrades (outside the music room) |
 | **FX** | one of a dozen effects, picture and sound. Held half a second: latched, the chosen one on the beat until FX is tapped; held, the knobs set it: PRESETS which, SELECT how often (every 2 bars to every 16th), ALGORITHM a glitch, KNOB 4 its volume, KNOB 3 and 2 two qualities, KNOB 1 its strength ([docs/FX.md](docs/FX.md)) |
 | **REC** | in the middle of any game, a box: REC again leaves for the Arcave, PLAY plays on |
@@ -170,15 +170,20 @@ lines, REC records onto the room's loop, SAVE keeps the whole room, HOME goes ba
   loop), KNOB 1-4 the levels, PLAY stops or starts everything. **FX, SEL, ENV, LFO or EDIT goes straight to that
   instrument**, from the floor or from another instrument.
 - **A tap on GLO:** the settings, whose first line here is MUSIC ROOM: Rock's sounds, the metronome, the count-in,
-  the volume, whether the instruments play when Rock comes in, the lessons, playing together, and I HEAR. The room
+  the volume, whether the instruments play when Rock comes in, playing together, and I HEAR. The room
   plays on under the settings, wherever in it GLO was tapped.
 - **HOME: ALL FOUR**, from anywhere in the room: the screen in four boxes, each an instrument's own picture at half
   size, moving as it plays, each as bright and coloured as it is loud, a thin bar for where it sits left to right; the pool's dish in the middle. SELECT chooses a
   box or the dish, and KNOB 1-4 then do what they do with that one open. A tap on PLAY starts or stops the chosen
   one as PLAY is let go; PLAY held opens it full screen (the dish: THE POOL). HOME again: the room.
-- **HOME held: HOW IT WORKS**, the lessons by topic: each instrument's own, and what LFO, ENV, FX, ARP, SEL, the
-  presets, REC and the quick mix do. This is the way to the lessons (with LESSONS turned on in the room's settings,
-  the first opening of an instrument plays its whole lesson too).
+- **The Hat** drifts in the first time Rock comes into the room and asks whether to show him around (PLAY yes, REC
+  no; he asks once). **HOME held**, anywhere in the room, brings him back: his list of topics, THE INSTRUMENTS, THE
+  POOL, ALL FOUR AT ONCE, MORE QUESTIONS? and THAT'S ALL (SELECT or any knob moves, PLAY picks, REC is THAT'S ALL).
+  Each topic is a few pages; he goes in on an instrument, the pool or the four-way view to show what he means, and
+  the buttons he names blink. The music plays on while he talks; only PLAY and REC answer him. MORE QUESTIONS?
+  shows a QR code of the manual online. A topic heard is ticked until the FM-1 is switched off
+  (`firmware/src/arcave/ac_rhat.h`; the room's lessons, the HOW IT WORKS topics and the LESSONS setting are gone
+  since 2026-12-03).
 
 The four places are slots: each holds its own instrument or one loaded from the MACHINES page (THE SPRING is the first:
 vents, bubbles, lily pads and a frog).
@@ -342,7 +347,7 @@ firmware/src/arcave/     the game, one unity build (arcave.c includes the rest),
   ac_room.h              the music room's shared controls, sounds and loop
   ac_roots.h, ac_geode.h, ac_rack.h, ac_seam.h   the four instruments
   ac_hall.h              the room itself, THE POOL, the quick mix, the room's settings
-  ac_rtutor.h            HOW IT WORKS                   ac_roomnet.h the music room with friends
+  ac_rhat.h              the Hat in the room            ac_roomnet.h the music room with friends
   ac_duo.h               UNDERSONG; ac_duoplace.h its places, ac_potlesson.h POTION CHOIR's lesson, ac_onevoice.h ONE VOICE
   ac_prof.h, ac_deco.h, ac_shop.h   the profile, Rock dressed, the upgrades
   ac_sync.h              LINK                           ac_remote.h  PLAY WITH MY FM-1

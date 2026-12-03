@@ -75,7 +75,7 @@ fade in the wide shot; PRESS PLAY TO WAKE UP ROCK; FOR CONTROLS PRESS THE HOME B
 PRESS HOME TO RETURN and PLAY: SKIP THIS STEP; ROLL: PRESETS; HOP and BIG HOP: the keys; the jump: both); ENTER ARCAVE /
 PRESS PLAY; the cave's PLAY prompts and the Hat's page; the well's TURN A KNOB TO GO DOWN; the lamp's KNOB 1-4 and its
 hint page; the dish's helper pairs; a machine's card (PLAY, REC, HOME, ALGO KNOB, KNOB 1) and REC's box; the room's floor
-boxes and HOW IT WORKS held; the settings' foot; KEEP YOUR SONG; GLO held to the music room.
+boxes and HOME held (the Hat); the settings' foot; KEEP YOUR SONG; GLO held to the music room.
 
 ### The layouts
 
@@ -187,7 +187,7 @@ what is the layout's ([round 2](#the-layouts)); by default the knobs are at the 
   (`PRESETS` / `ROLL`), dragged up (clockwise) or down, a detent every 9 px; ALL KNOBS for the seven.
 - **Held buttons.** A chip is held as long as the finger is on it; dragged toward the middle and let go it stays held
   (HELD, pink); a tap lets it go. A button that does something when held shows a small ring mark; held, the chip says
-  what holding does (QUICK MIX, SHAPE KNOBS, HOW IT WORKS ...), and where holding gives the knobs other work (an
+  what holding does (QUICK MIX, SHAPE KNOBS, HOW TO PLAY ...), and where holding gives the knobs other work (an
   instrument's SEL / ENV / LFO / ARP / SEQ / FX, GLO's quick mix) the knobs' side opens by itself with their new names.
 
 **FX** (H4, [16](touch-hud/844x390/16-cave-fx-held.png), [18](touch-hud/844x390/18-cave-fx-deck.png)). Held, a ring
@@ -385,7 +385,7 @@ What a player who has never seen it may still stumble on:
 - flicking a control away is not taught anywhere (a flick toward the edge); a half of the keys goes only with a quick
   flick out past its outer edge, which a quick glissando to the edge would also do;
 - round 2 tips not exported (H8's list): UNDERSONG's lines, the advanced dish's footers, the profile and shop footers,
-  JUICE WORKS' in-play hints, NIGHT BLOOM's tune line, the room's instrument lessons, ALL FOUR's footers, the scores
+  JUICE WORKS' in-play hints, NIGHT BLOOM's tune line, the room's instrument lessons (gone since R1), ALL FOUR's footers, the scores
   sheet's foot. There, controls come only by round 1's rules;
 - the note "TOUCH IN FULL SCREEN IS NOT ALL TESTED YET ..." (Ben's, 2026-12-01) shows over the top of the picture for
   7 s on the first FULL SCREEN of a visit: for a new player that is over the title's art (not over a tip).

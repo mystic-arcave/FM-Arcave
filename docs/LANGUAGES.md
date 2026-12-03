@@ -66,14 +66,12 @@ is written down in `firmware/lang/ids.txt` and `gen_lang.py --check` (part of th
 numbered texts, and the newer ones show in English; a pack made for a newer firmware has more, and this firmware never
 asks for them.
 
-**Keyed texts** are found by their English: the music room's lesson captions now, and any English-only text later
-wrapped in `TRE("...")`. The key is a hash of the English, so a text whose English changes is no longer found and
-shows in English until it is translated again: never an old translation of a sentence that now says something else.
-An instrument's own lesson is keyed by the instrument's name and the English together (THE GEODE and MUSHROOM RACK
-end their lessons with the same English sentence, translated a little differently in each, and both must stay as
-they were); the lessons every instrument shares (`RT_SHARED`, `RT_POOL`) by the English alone. Those shared lessons
-were English only and still are: they are in every `.po` file now, untranslated, 15 texts. `gen_lang.py` refuses two
-texts with one key.
+**Keyed texts** are found by their English: any English-only text wrapped in `TRE("...")`, and a loadable machine's or
+instrument's texts. The key is a hash of the English, so a text whose English changes is no longer found and shows in
+English until it is translated again: never an old translation of a sentence that now says something else.
+`gen_lang.py` refuses two texts with one key. (The music room's lesson captions were the first keyed texts, each
+instrument's by its name and the English; they went with the room's lessons on 2026-12-03, R1, when the Hat took over
+explaining the room. `gen_lang.py --update` left their translations in the `.po` files as obsolete entries, `#~`.)
 
 The language is named by a lasting number in the save (one byte, the byte the save always had) and by a tag and its
 own name in the pack. An FM-1 holding a save in Français and no pack shows English and keeps 3 in the save, so the
@@ -204,7 +202,7 @@ one per number 0-6. From now:
 
 - a number it has a text for (0-6): its own text, as before;
 - a language it has no place for (7 and on), or a place it left empty: the game looks its English up in the pack
-  (`TRE`; a lesson caption by the instrument's name and its English), so a pack can translate a loadable machine's or
+  (`TRE`), so a pack can translate a loadable machine's or
   instrument's texts too; else the English.
 - `mm_ctx_t.lang` and `mi_ctx_t.lang` are the language's number only for 0-6; a language past them is told as 0, so a
   loaded thing built against API 1 never reads past its seven places.

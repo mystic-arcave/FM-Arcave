@@ -21,8 +21,7 @@ beside ALGORITHM: it has no pages to turn there.
 | THE STEPPING STONES (SEQ at the pool, O25: docs/ARRANGE.md) | new | **SELECT** along the path, **ALGORITHM** the channels, **PRESETS** the stone's bar (its option) |
 | An instrument while EDIT is open | SELECT the part in hand; ALGORITHM the layout | unchanged: both are play |
 | ALL FOUR, the music room's four-way view (HOME anywhere in the room, 2026-11-30) | new | **SELECT** moves the frame round the four boxes and the dish (ROOTS, THE GEODE, THE POOL, MUSHROOM RACK, CRYSTAL SEAM); KNOB 1-4, PRESETS, ALGORITHM and what is held with them do what they do with the chosen one open, with its strip along the foot while they turn. **PLAY** (2026-12-01, Ben): a tap starts or stops the chosen one as it is let go; held 0.6 s (a bar fills under HOLD PLAY: FULL SCREEN) it opens the chosen one full screen, THE POOL for the dish, and starts or stops nothing |
-| The music room's lessons (HOME held, HOW IT WORKS topics) | each step went on by itself; PLAY next | **no step goes on by itself** (its demonstration plays round again); **SELECT** next and back; PLAY next; **ALGORITHM** scrolls a caption longer than four lines |
-| HOW IT WORKS (the list of topics) | any knob up and down | unchanged (ALGORITHM among them) |
+| The Hat in the music room (HOME held; R1, 2026-12-03: the room's lessons and HOW IT WORKS went) | new | while he talks no knob does anything (the music plays on): **PLAY** on, **REC** no or back; in his list **SELECT** or any knob moves, PLAY picks, REC is THAT'S ALL |
 | The scores (EDIT in the Arcave's board) | any knob turns to CRYSTAL ROAD's page | unchanged (SELECT among them) |
 | The effects page (HOME at the dish) | any knob scrolls | unchanged (ALGORITHM among them) |
 | UNDERSONG's story and game cards | any knob moves the card; TWIN ROAD's songs any knob | unchanged (each is one list; every knob already moves it) |

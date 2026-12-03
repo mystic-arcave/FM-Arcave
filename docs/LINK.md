@@ -296,8 +296,10 @@ The Link page holds 21, 22 and 23 until their 24-27 comes and passes the four on
 | 19 bye | | leaving, or TOGETHER turned off |
 | 20 swap | station, 0, 0: "OCT- and OCT+, from the one watching it"; station, 1, seat: "seat plays it now, I watch it" | the first from the one watching, the second from the one playing |
 
-Everything that comes in is brought into range before it is believed (`rn_sane`). A lesson (HOME) has the room to
-itself on the FM-1 it plays on: what the others change meanwhile is put in when it ends.
+Everything that comes in is brought into range before it is believed (`rn_sane`). The Hat (HOME held, `ac_rhat.h`) is
+on one's own screen only: the room and what the others change go on under him, and he never takes or stops a
+friend's instrument (R1, 2026-12-03; the lessons before him had the room to themselves and put the others' changes
+in when they ended).
 
 Tested by `tests/room_test.mjs` (four browser builds through undersong.js's gathering, at 0 and 150 ms each way).
 Not yet tried between real FM-1s.
