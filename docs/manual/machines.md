@@ -24,7 +24,7 @@ PLAY starts a game. REC takes you back to the cave.
 
 The card then shows NEW MODES / ROCK CRYSTAL. Each machine remembers the mode you last chose and keeps a best score for each mode. In ROCK or CRYSTAL the mode's name shows near the hearts during a game.
 
-**Tickets.** When a game ends, tickets roll out: always 1 for playing, plus more for your score (each machine pays differently, see below). Press PLAY or REC to skip to the total. A game pays at most 99 tickets. Spend tickets with EDIT, which opens UPGRADES from anywhere, a machine included. EDIT during a game holds the game.
+**Tickets.** When a game ends, tickets roll out: always 1 for playing, plus more for your score (each machine pays differently, see below). Press PLAY or REC to skip to the total. A game pays at most 99 tickets. Spend tickets with EDIT, which opens UPGRADES from anywhere, a machine included (except a machine that uses EDIT itself, as GLOW CAPS does). EDIT during a game holds the game.
 
 **Best scores.** PEBBLE bests for JUICE WORKS and NIGHT BLOOM, and your CRYSTAL ROAD crystals (out of 54), are on the scores board in the cave. Turn any knob on the board to see CRYSTAL ROAD's page with every song.
 
@@ -39,7 +39,7 @@ The card then shows NEW MODES / ROCK CRYSTAL. Each machine remembers the mode yo
 
 **On a loaded machine** (GLOW CAPS) the same frame applies (card, PLAY, hearts, score, tickets, REC to leave), with these differences:
 - HOME shows the machine's own help text over the screen. HOME or PLAY closes it, and REC leaves.
-- OCT is not the keys' octave, and holding GLO does not beam you to the music room.
+- OCT- / OCT+ are the keys' octave, as in the cave (unless the machine uses them itself). EDIT opens UPGRADES unless the machine uses it itself (GLOW CAPS does). Holding GLO does not beam you to the music room.
 
 
 ---
@@ -225,11 +225,11 @@ A loaded machine with sixteen mushroom caps in a row, one for each key of the bo
   - On the FM-1, a glowing key means light is coming, and a lit key means hold now. The keys drawn in the ground under the caps show the same.
 - **Top-row keys**: a quiet note an octave up and a sparkle. They never score.
 - **KNOB 1-4, SELECT, ALGORITHM, PRESETS, ARP, SEQ, ENV, LFO, SAVE, SEL**: each leans on a part of the tune. None of them score. ALGORITHM also changes the jukebox song, as it does in every machine.
+- **EDIT**: leans on the bass: it climbs an octave over the tune and walks to the chord's middle note. (Version 4. Up to version 3, EDIT opened UPGRADES here.)
 - **FX held**: rests the drums. A tap also fires the screen effect, and while FX is held the knobs belong to the effect.
-- **EDIT**: opens UPGRADES (the game holds).
 - **HOME**: the machine's own help text. HOME or PLAY closes it, and REC leaves.
 - **REC**: as on every machine.
-- OCT does nothing here.
+- **OCT- / OCT+**: the keys' octave, as in the cave: the caps' and the top row's notes move with it. It never changes the game.
 
 **MODES**
 
