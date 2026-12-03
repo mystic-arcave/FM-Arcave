@@ -1,5 +1,5 @@
-# the CRYSTAL SEAM: open it (its lesson the first time, 7 steps), then it plays by itself; every control in turn; EDIT; PLAY off and on
-# (the lessons no longer go on by themselves, Ben 2026-11-27: SELECT turns to the next step where they used to)
+# the CRYSTAL SEAM: open it, then it plays by itself; every control in turn; EDIT; PLAY off and on
+# (2026-12-03, R1: the room's lessons are gone, the Hat explains the room; the SELECT turns of their steps stay, as plain turns)
 300 shot
 1500 btn 6
 5500 shot

@@ -1,0 +1,101 @@
+# the Hat in the music room (ac_rhat.h), the first time in it (ROOMHAT=1): he drifts in and asks; PLAY: yes; his two
+# opening pages, the list; then PLAY every 350 ms: every topic in turn (after one the list has the next chosen), every
+# page of each (a first PLAY shows all of a page, a second turns it): THE INSTRUMENTS (the pan, in on ROOTS, FX blinks,
+# LFO ENV ARP blink, out), THE POOL (in on it, the current turning), ALL FOUR AT ONCE (the four-way view), MORE
+# QUESTIONS? (the QR code), THAT'S ALL (he floats off). A key, a knob and a station's button while he talks do nothing.
+# Then HOME held: the list again, SELECT moves it; REC: THAT'S ALL; REC: he floats off, and does not come by himself again
+1200 shot
+2000 shot
+2600 btn 12
+2775 shot
+2950 btn 12
+3125 shot
+3300 btn 12
+3475 shot
+3650 btn 12
+3825 shot
+4000 btn 12
+4175 shot
+4300 keys 0x10
+4350 btn 12
+4400 keys 0
+4500 btn 3
+4525 shot
+4600 enc 2 3
+4700 btn 12
+4875 shot
+5050 btn 12
+5225 shot
+5400 btn 12
+5575 shot
+5750 btn 12
+5925 shot
+6100 btn 12
+6275 shot
+6450 btn 12
+6625 shot
+6800 btn 12
+6975 shot
+7150 btn 12
+7325 shot
+7500 btn 12
+7675 shot
+7850 btn 12
+8025 shot
+8200 btn 12
+8375 shot
+8550 btn 12
+8725 shot
+8900 btn 12
+9075 shot
+9250 btn 12
+9425 shot
+9600 btn 12
+9775 shot
+9950 btn 12
+10125 shot
+10300 btn 12
+10475 shot
+10650 btn 12
+10825 shot
+11000 btn 12
+11175 shot
+11350 btn 12
+11525 shot
+11700 btn 12
+11875 shot
+12050 btn 12
+12225 shot
+12400 btn 12
+12575 shot
+12750 btn 12
+12925 shot
+13100 btn 12
+13275 shot
+13450 btn 12
+13625 shot
+13800 btn 12
+13975 shot
+14150 btn 12
+14325 shot
+14500 btn 12
+14675 shot
+14850 btn 12
+15025 shot
+15200 btn 12
+15375 shot
+15550 btn 12
+15725 shot
+18000 shot
+23000 btndown 8
+23800 btnup 8
+24000 shot
+24300 enc 0 1
+24600 enc 0 1
+24800 shot
+25000 btn 13
+25600 shot
+25700 btn 13
+27000 shot
+31000 shot
+31500 end

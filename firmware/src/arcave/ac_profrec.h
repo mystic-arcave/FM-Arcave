@@ -643,7 +643,7 @@ static void pz_setup(const uint8_t *g)
     pz_on = 0; pz_done = 0;
     for (k = 0; k < g[1] && k < 8u; k++) { pz_place[k] = 255; if (g[at + 7] == MPX_ROOMHIT && g[at + 6] >= 6u && !g[at + 11]) any = 1; at += g[at] + mp_le16(g + at + 4) * g[at + 6]; }
     if (!any) return;
-    rm.scale = (uint8_t)(g[20] < RSC_N ? g[20] : 0u); rm.root = (uint8_t)(g[19] % 12u); rm.tut = 0;
+    rm.scale = (uint8_t)(g[20] < RSC_N ? g[20] : 0u); rm.root = (uint8_t)(g[19] % 12u);
     mx.dive_on = 0; mx.stir_on = 0;
     for (i = 0; i < RI_N; i++) { rmx[i].mute = 0; rmx[i].solo = 0; }
     for (at = g[0], k = 0; k < g[1] && k < 8u; k++) {

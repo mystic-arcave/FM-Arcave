@@ -326,6 +326,14 @@ enum {
     MMW_PAGE_MS,                                 /* ms since HOME's page (the lesson) opened: its animations' clock */
     MMW_N16
 };
+/* JUICE WORKS' block (stage M3, 2026-12-03): what it took from the firmware itself when it was built in. Any machine
+ * may use them */
+enum {
+    MMW_J_FLASH = 32,                            /* ms left of the screen's flash (MMW_FLASH set it), whatever word is up
+                                                    since: 0 none */
+    MMW_BLOCK_H,                                 /* the height a->block would draw text x at: y = its width | its scale << 16 */
+    MMW_N32
+};
 /* CRYSTAL ROAD's block (stage M4, 2026-12-03): the songs, its bests and its own cards. The songs stay the firmware's: the
  * machine reads the chart the firmware builds of the song it plays, never a copy of it. Any machine may use them */
 enum {
@@ -379,7 +387,8 @@ enum {
 enum { MMC_TH_BG, MMC_TH_GROUND, MMC_TH_RIM, MMC_TH_BANDS, MMC_TH_FAR1 = MMC_TH_BANDS + 5, MMC_TH_FAR2, MMC_TH_FAR_STEM, MMC_TH_ROCK, MMC_TH_ROCK_RIM,
        MMC_TH_EYE, MMC_TH_PUPIL, MMC_TH_MOSS, MMC_TH_TEXT, MMC_TH_CAPS, MMC_TH_STEM = MMC_TH_CAPS + 5, MMC_TH_MOUNT, MMC_TH_MRIM, MMC_TH_PAD, MMC_TH_MUTE,
        MMC_TH_HAT, MMC_TH_HAT_EYE, MMC_TH_HAT_PUPIL, MMC_TH_HAT_RIM, MMC_TH_PANEL, MMC_TH_N };
-enum { MMS_MISS, MMS_GAMEOVER, MMS_DELIVER, MMS_N };   /* MMW_MSG, MMW_TEXT: MISS!, GAME OVER, DELIVER THIS ORDER! */
+enum { MMS_MISS, MMS_GAMEOVER, MMS_DELIVER, MMS_PERFECT, MMS_GOOD, MMS_N };   /* MMW_MSG, MMW_TEXT: MISS!, GAME OVER,
+                                                    DELIVER THIS ORDER!, PERFECT!, GOOD! */
 
 typedef struct mm_head {
     uint32_t magic;                              /* MM_MAGIC */

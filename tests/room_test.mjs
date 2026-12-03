@@ -61,7 +61,7 @@ function shot(f, label) {
   for (let i = 0; i < 57600; i++) { const c = px[i]; o[i * 3] = (c >> 11) * 255 / 31; o[i * 3 + 1] = (c >> 5 & 63) * 255 / 63; o[i * 3 + 2] = (c & 31) * 255 / 31; }
   writeFileSync(`${OUT}/roomtest-${String(shots++).padStart(2, "0")}-${label}-${f.name}.ppm`, Buffer.concat([Buffer.from("P6 240 240 255\n"), o]));
 }
-function open(f, btn, who) {                                // its button (LESSONS is OFF in a new room: no lesson starts)
+function open(f, btn, who) {                                // its button (no lesson: the room's lessons went in R1; web_to_room: the Hat already met)
   tap(f, btn, 600);
   if (st(f).focus !== who) fail(`${f.name} did not get instrument ${who}: ${JSON.stringify(st(f))}`);
 }
@@ -199,7 +199,7 @@ agree("B's knob, the host gone");
 
 tap(D, 8, 500); tap(D, 8, 500);                            // D: out of the pool (by ALL FOUR), the settings, MUSIC ROOM, TOGETHER off
 tap(D, 7, 400); tap(D, 12, 400);
-for (let i = 0; i < 6; i++) { D.ex.web_enc(0, 1); run(120); }   // (TOGETHER the seventh line, after WHEN TO SWITCH: ROCK'S SOUNDS and UI SOUNDS went to the SOUND MIXER, 2026-12-01)
+for (let i = 0; i < 5; i++) { D.ex.web_enc(0, 1); run(120); }   // (TOGETHER the sixth line: ROCK'S SOUNDS and UI SOUNDS went to the SOUND MIXER, 2026-12-01; LESSONS with the lessons, R1 2026-12-03)
 const before = sum(B);
 tap(D, 12, 600);
 until("D is not alone in its own room", () => st(D).np === 1 && !st(D).guest, 4000);

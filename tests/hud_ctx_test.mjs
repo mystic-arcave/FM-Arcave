@@ -222,9 +222,9 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   g.run(500); g.ex.web_to_room(); g.run(2500);
   let c = check(g.ctx(), "the music room's floor");
   want(c.scene === "room" && c.id.startsWith("room:floor") && kn(c, ENC.PRESETS, "ROLL"), "the floor: " + c.id);
-  want(has(c, BTN.SEL, "THE GEODE") && has(c, BTN.ENV, "THE POOL") && has(c, BTN.FX, "ROOTS") && has(c, BTN.HOME, "ALL FOUR") && c.buttons[BTN.HOME].hold === "HOW IT WORKS", "the floor: the stations' buttons, HOME ALL FOUR");
+  want(has(c, BTN.SEL, "THE GEODE") && has(c, BTN.ENV, "THE POOL") && has(c, BTN.FX, "ROOTS") && has(c, BTN.HOME, "ALL FOUR") && c.buttons[BTN.HOME].hold === "HOW TO PLAY", "the floor: the stations' buttons, HOME ALL FOUR");
   want(c.buttons[BTN.GLO].hold === "QUICK MIX" && !kn(c, ENC.ALGORITHM, "JUKEBOX SONG") && !c.fx.can, "the room: GLO held the quick mix, ALGORITHM and FX the room's");
-  ok("the room's floor: ROLL, each station's button, HOME ALL FOUR (held HOW IT WORKS), GLO held the quick mix");
+  ok("the room's floor: ROLL, each station's button, HOME ALL FOUR (held HOW TO PLAY: the Hat), GLO held the quick mix");
   g.ex.web_room_open(1); g.run(1500);
   c = check(g.ctx(), "THE GEODE");
   if (c.modal) { g.press(BTN.HOME); g.run(600); c = check(g.ctx(), "THE GEODE"); }   // (its first lesson, if it came)
@@ -283,10 +283,13 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   c = check(at(9, 300), "the room's settings");
   want(c.id === "room:settings" && c.modal && has(c, BTN.GLO, "CLOSE"), "the room's settings: " + c.id);
   g.press(BTN.GLO); g.run(300);
-  c = check(at(10, 400), "HOW IT WORKS");
-  want(c.id === "room:how-it-works" && has(c, BTN.PLAY, "WATCH"), "HOW IT WORKS: " + c.id);
-  g.press(BTN.HOME); g.run(300);
-  ok("straight to: the room's settings, HOW IT WORKS");
+  c = check(at(10, 400), "the Hat's list");
+  want(c.id === "room:hat-list" && has(c, BTN.PLAY, "PICK") && has(c, BTN.REC, "THAT'S ALL"), "the Hat's list: " + c.id);
+  g.press(BTN.PLAY); g.run(600);
+  c = check(g.ctx(), "the Hat's topic");
+  want(c.id === "room:hat" && has(c, BTN.PLAY, "ON") && !has(c, BTN.HOME, "ALL FOUR"), "the Hat's topic: " + c.id);
+  g.press(BTN.REC); g.run(300); g.press(BTN.REC); g.run(300); g.press(BTN.REC); g.run(300); g.press(BTN.REC); g.run(1200);
+  ok("straight to: the room's settings, the Hat's list (PLAY: a topic; REC: back, THAT'S ALL)");
 }
 
 // ---- round 2: the opening, picture by picture, from power-on to the cave's mouth. Two copies of the game in lockstep,

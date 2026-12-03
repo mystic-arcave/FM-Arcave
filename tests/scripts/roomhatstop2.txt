@@ -1,0 +1,20 @@
+# (the second run of tests/scripts/roomhatstop.txt: see there)
+1500 shot
+3000 btndown 8
+4000 btnup 8
+4500 btn 12
+5200 btn 12
+5900 btn 12
+6600 btn 12
+7300 btn 12
+8000 btn 12
+8700 btn 12
+9400 btn 12
+10100 btn 12
+10800 shot
+11300 btn 13
+11800 btn 13
+12300 btn 13
+12800 btn 13
+13800 shot
+14300 end

@@ -26,6 +26,9 @@ enum {
                     itself is touched, so rings inside each other each answer for their own   arg: TCHR(...) */
     TCH_KEYS,     /* a row of keys laid across the place (a picture that is its keys): where across (or up) the finger
                     is picks the key, held while it stays, stroked as it slides     arg: TCHKS(row, up, typed) */
+    TCH_LINK,     /* a page of the site, opened by the page itself in a new tab as the finger goes down (the game does
+                    nothing with it: the finger is dead to it; web/emu/panel.js)     arg: 1 the manual online (the Hat's
+                    QR code, ac_rhat.h). The page knows the place's kind only, so 1 is the one link there is */
     TCH_N
 };
 #define TCHK_ONLY 0x100u                          /* TCH_KEY: a key typed, not stroked (no sliding on to the next) */

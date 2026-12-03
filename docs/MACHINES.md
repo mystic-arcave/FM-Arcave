@@ -45,8 +45,8 @@ the page says so. THE SPRING is the first.
   REC to leave. HOME shows the machine's own words on how it is played. Its best score is kept in your save; which
   machine stands where is in the save too, the loaded machines themselves are not ([SAVES](https://mystic-arcave.github.io/FM-Arcave/save/)).
 - **The music room** is on the same page, under the ledges: pick an instrument for a place. A loaded instrument is an
-  instrument like the others: the same knobs and buttons, EDIT, the loop, the mixer, its own lesson the first time
-  and its topics under HOME held. The firmware's instrument of that place and the loaded one each keep their own
+  instrument like the others: the same knobs and buttons, EDIT, the loop, the mixer; HOME held in it brings the Hat (since
+  2026-12-03 the firmware no longer plays an instrument's own lesson or topics: `mi.h` still carries them, unused). The firmware's instrument of that place and the loaded one each keep their own
   layout and settings in the save, so swapping back and forth loses neither; only that place's part of the loop is
   wiped, because it is made of the other one's sounds.
 - **Playing together** needs the same instruments in the same places on every FM-1, since each plays the whole room
@@ -209,15 +209,18 @@ JUICE WORKS and NIGHT BLOOM can become loaded machines with nothing lost:
   drawn key going down (`a->press`).
 - **`a->fw(what, x, y)`**, one door for the firmware's own facts so the API needs no new function for each: the look's
   colours (`MMW_THEME`, `MMC_TH_...`), the song clock (`MMW_CLOCK`), a number as text (`MMW_NUM`), the frame's messages
-  (`MMW_MSG`, `MMW_TEXT`: MISS!, GAME OVER, DELIVER THIS ORDER!), the wide screen's sides (`MMW_SIDE`, `MMW_CLIPSIDE`),
+  (`MMW_MSG`, `MMW_TEXT`: MISS!, GAME OVER, DELIVER THIS ORDER!, PERFECT!, GOOD!), the wide screen's sides (`MMW_SIDE`, `MMW_CLIPSIDE`),
   the keys' sound and the whoosh (`MMW_KEYSOUND`, `MMW_WHOOSH`). An unknown `what` answers 0. The stages that move the
   three in take keys in blocks of their own: the frame's 0.., NIGHT BLOOM's 16.., JUICE WORKS' 32.., CRYSTAL ROAD's 64..
   (`MMW_N0`). A key is the firmware's, not the machine's: any machine may ask any of them.
 - **NIGHT BLOOM's keys** (16..23, `MMW_N16` the next free): `MMW_LEDS` (the keys and buttons lit, in `MMB_` order; x
-  the lit ones, y the breathing ones), `MMW_SKY` (the cave's night sky drawn behind), `MMW_TUNE_AGE` (ms since the
+  the lit ones, y the breathing ones; PLAY breathes by its own green light, as the frame's cards breathe it), `MMW_SKY` (the cave's night sky drawn behind), `MMW_TUNE_AGE` (ms since the
   song's last note: what the fireflies breathe on), `MMW_SFX_EX` (a catch sound with pan: x points to ten int32),
   `MMW_FLASH` (the screen's MISS flash: x ms, or -1 to draw it), `MMW_GAME_MS` (the frame's game clock), `MMW_HELD`
   (ms the game was held by the frame's pauses: subtract it from the clock), `MMW_PAGE_MS` (the lesson page's clock).
+- **JUICE WORKS' keys** (32..33, `MMW_N32` the next free): `MMW_J_FLASH` (ms left of the screen's flash, whatever word
+  is up since: `MMW_FLASH`'s answer is only for a MISS still showing), `MMW_BLOCK_H` (the height `a->block` would
+  draw text x at, y = its width | its scale << 16: a box sized to its words before they are drawn).
 
 - **Its own cards** (`MMF_CARD`, 8, `MM_API` 3): the machine ticks and draws its start card, its card after a game
   and its HUD itself (`c->state` still says which is up), where the frame would draw them (CRYSTAL ROAD: its song
@@ -244,10 +247,15 @@ ledge's slot holds nothing, `ledge_go` enters the twin through the loaded machin
 RAM only), as NIGHT BLOOM kept nothing before. Host tests: `MOD=3 MBL=1` loads it into the third ledge's slot,
 `BUILT=n` sets `MACH_BUILTIN` (`tests/ms_m2_test.sh`).
 
-**CRYSTAL ROAD** moved second (stage M4): `firmware/machines/road.c`, number 0, its cards and its lesson in the file
-(`MACH_BUILTIN` 2 on the FM-1). It is a twin in the browser and the host as NIGHT BLOOM is; a 0.30 save's bests,
-crystals, open modes and last mode are read where they always were. Host tests: `MOD=1 MRD=1 BUILT=2` loads it into
-the first ledge's slot (`tests/ms_m4_test.sh`).
+**JUICE WORKS** moved second (stage M3): `firmware/machines/juice.c`, number 1, its lesson and its opening (the front
+of the shop, where the tickets come from) in the file, its texts in the seven languages the firmware had. Host tests:
+`MOD=2 MJU=1` loads it into the second ledge's slot (`tests/ms_m3_test.sh`; a 0.30 save written by the build from
+before the move, `tests/fixtures/save-0.30-juice.bin`).
+
+**CRYSTAL ROAD** moved third (stage M4): `firmware/machines/road.c`, number 0, its cards and its lesson in the file. It
+is a twin in the browser and the host as the others are; a 0.30 save's bests, crystals, open modes and last mode are
+read where they always were. Host tests: `MOD=1 MRD=1` loads it into the first ledge's slot (`tests/ms_m4_test.sh`).
+The FM-1 image now carries no machine (`MACH_BUILTIN` 0); the browser and the host build all three in as twins.
 
 LESSON TEST (`firmware/machines/test_api3.c`, number 32766, in no catalogue) is the smallest machine with a lesson of
 its own: a step with a demo and a turn, a step only shown. `tools/mm_build.py` builds it beside the catalogue
@@ -310,7 +318,8 @@ instrument the same controls and keeps, saves and shares its layout and its laws
     A sound still held when the player leaves the room is let go then, and nothing stays held past 20 s. None of the
     four built-in instruments holds notes, and THE SPRING still says 1
 - **its lesson**: steps (a caption in seven languages each, 0 for the English), one function that plays the instrument
-  while a step is up, and the topics HOME held lists
+  while a step is up, and the topics HOME held listed. Since 2026-12-03 (R1) the firmware shows none of it: the Hat
+  explains the room for every instrument. The fields stay in `mi.h`, so instruments made before still load
 
 ```c
 #include "../src/arcave/mi.h"

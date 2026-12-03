@@ -112,7 +112,7 @@ static void mmh_touch(int32_t x, int32_t y, int32_t w, int32_t h, int32_t kind, 
 static uint32_t mm_held_t;
 _Static_assert(MMC_TH_PANEL * 2 == __builtin_offsetof(look_t, panel) && MMC_TH_CAPS * 2 == __builtin_offsetof(look_t, caps), "mm.h: the look's colours (MMC_TH_)");
 /* the firmware's texts a machine may show, by mm.h's MMS_ (a text's own number moves when texts are added) */
-static const uint16_t MMS_T[MMS_N] = {T_MISS, T_GAMEOVER, T_JT_DELIVER};
+static const uint16_t MMS_T[MMS_N] = {T_MISS, T_GAMEOVER, T_JT_DELIVER, T_PERFECT, T_GOOD};
 /* (CRYSTAL ROAD's block, MMW_CARD_OK ..: stage M4) PLAY may start a game from the machine's own card (MMF_CARD) */
 static uint8_t mm_card_ok;
 /* the lesson's own song (FIRST LIGHT) in place of the tune while a lesson wants it, and the tune given back after */
@@ -147,6 +147,7 @@ static intptr_t mmh_fw(int32_t what, intptr_t x, intptr_t y)
             if ((lit & free_) >> i & 1u) led_btn_want |= 1u << MM_BTN[i];
             if ((br & free_) >> i & 1u) led_breathe_want |= 1u << MM_BTN[i];
         }
+        if (br >> MMB_PLAY & 1u) led_play_breathe = 1;   /* (PLAY breathes by its own light: ac_leds_end) */
         return 1;
     }
     case MMW_SKY: sky_draw(); return 1;
@@ -158,6 +159,9 @@ static intptr_t mmh_fw(int32_t what, intptr_t x, intptr_t y)
     case MMW_GAME_MS: return mc.t;
     case MMW_HELD: return (intptr_t)mm_held_t;
     case MMW_PAGE_MS: return (intptr_t)mt_page_ms();
+    /* (JUICE WORKS' block, MMW_J_FLASH ..) */
+    case MMW_J_FLASH: return mc.flash > 0 ? mc.flash : 0;
+    case MMW_BLOCK_H: return gblock_h((int32_t)(y & 0xFFFF), (const char *)x, (int32_t)(y >> 16));
     /* CRYSTAL ROAD's (stage M4) */
     case MMW_CARD_OK: mm_card_ok = (uint8_t)(x != 0); return 1;
     case MMW_OVER_OWN:                           /* (its own card after the game: the frame's own end, but its score and
@@ -277,6 +281,9 @@ static void mm_start(void)
     mc.score = mb.c.score; mc.lives = mb.c.lives;
 #ifdef AC_TEST_BMODE                             /* (tests, BMODE=n: NIGHT BLOOM plays every game in mode n, and the frame says so) */
     if (mm_h()->id == 2u) mc.mode = mb.c.mode;
+#endif
+#ifdef AC_TEST_JMODE                             /* (tests, JMODE=n: JUICE WORKS plays every game in mode n, and the frame says so) */
+    if (mm_h()->id == 1u) mc.mode = mb.c.mode;
 #endif
 }
 static void mm_tick(int32_t dt)

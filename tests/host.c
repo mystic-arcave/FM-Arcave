@@ -418,7 +418,7 @@ static void perf_report(void)
                (unsigned long long)(perf_insns / perf_frames), (unsigned long long)perf_frames);
 }
 
-/* FRAMEBUDGET=ms: a watchdog for the tests (tests/rtall_test.sh). Every game millisecond must be over within that many
+/* FRAMEBUDGET=ms: a watchdog for the tests (first for tests/rtall_test.sh, gone with the room's lessons in R1). Every game millisecond must be over within that many
  * real milliseconds, or the run stops with "STOPPED: no frame for n ms at <game ms>" and exit 3: an endless loop in
  * the game fails instead of hanging the suite. A crash says "STOPPED: signal n" the same way (the log so far is kept) */
 static volatile uint32_t host_budget;

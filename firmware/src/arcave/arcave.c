@@ -311,10 +311,11 @@ static void save_wipe(void)
 static void ledge_go(int i)
 {
     if (ledge_loaded(i)) { mm_enter(i); mach_enter(MACH_MM); }
-#ifndef MM_XIP                                   /* (CRYSTAL ROAD, NIGHT BLOOM: the build's own copy, where it carries one; on an
-                                                    FM-1 those ledges are empty unless the slot holds them) */
+#ifndef MM_XIP                                   /* (CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM: the build's own copy, where it
+                                                    carries one; on an FM-1 those ledges are empty unless the slot holds them) */
     else if ((MACH_BUILTIN & 1u) != 0u && ledge_which(i) == 0) { mm_enter_twin(i, &mm_machine_road); mach_enter(MACH_MM); }
     else if ((MACH_BUILTIN & 4u) != 0u && ledge_which(i) == 2) { mm_enter_twin(i, &mm_machine_bloom); mach_enter(MACH_MM); }
+    else if ((MACH_BUILTIN & 2u) != 0u && ledge_which(i) == 1) { mm_enter_twin(i, &mm_machine_juice); mach_enter(MACH_MM); }   /* (JUICE WORKS too, since M3) */
 #endif
     else mach_enter(ledge_which(i));
     if (mach_no() == 0) { juke_track = 4; mus_set(MUS_JUKE, juke_track); }
@@ -1006,7 +1007,7 @@ static void arcave_frame(void)
         kb_step(BDOWN(BTN_OCT_UP) ? 1 : -1);
     /* GLO: a tap opens the settings (as it is let go). Wiping the save is in there, on its last line, and nowhere else */
     mn_room_ok = scene == SC_ROOM;
-    if (BDOWN(BTN_GLO)) glo_used = mn.on || pu.on || (scene == SC_ROOM && rsm.on);
+    if (BDOWN(BTN_GLO)) glo_used = mn.on || pu.on || (scene == SC_ROOM && (rsm.on || rhat.on));   /* (the Hat talking: only PLAY and REC act) */
     /* in the music room GLO held is the quick mix (ac_hall.h): only a tap opens the settings */
     if (scene == SC_ROOM && !mn.on && !pu.on && !sh.on && !tele_t && rq_tick(dt)) glo_used = 1;
     if (BDOWN(BTN_GLO)) { gt_armed = (uint8_t)!glo_used; gt_t = 0; }

@@ -1,0 +1,11 @@
+# back in the room after the Hat was answered (R1; ROOMHAT=1, SAVEIN= the save tests/scripts/roomhatno.txt wrote):
+# no Hat comes by himself; HOME held still brings him
+1500 shot
+5000 shot
+6000 btndown 8
+7000 btnup 8
+7600 shot
+8000 btn 13
+8500 btn 13
+9000 btn 13
+10500 end

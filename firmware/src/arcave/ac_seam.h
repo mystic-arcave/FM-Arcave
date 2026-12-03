@@ -567,97 +567,10 @@ static void sea_draw(int edit)
     }
 }
 
-/* ---- its lesson: the seam itself, played by the lesson */
-static void sl_reset(void)
-{
-    rinst_t *r = &ri[RI_SEAM];
-    int i;
-    ri_load_algo(RI_SEAM, 1);
-    r->k[0] = 5; r->k[1] = 8; r->k[2] = 0; r->k[3] = 0; r->seq = 0; r->arp = 0; r->run = 1; r->sel = 7; r->preset = 0; r->oct = 0;
-    for (i = 0; i < 4; i++) { r->lfo[i] = 0; r->env[i] = 4; r->sq[i] = SEA_SQDEF[i]; }
-    rm.edit = 0; rm.menu = 0;
-    sea_clear();
-}
-static void sl_say(const char *s) { rt.label = s; rt.label_t = 1000; }
-static void sl_1(int32_t t, int32_t dt)
-{
-    if (RT_FIRST) sl_reset();
-    rt.icon = RTI_K1;
-    if (RT_AT(2600)) ri[RI_SEAM].k[0] = 6;
-    if (RT_AT(4000)) ri[RI_SEAM].k[0] = 7;
-}
-static void sl_2(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_SEAM];
-    if (RT_FIRST) { r->k[0] = 7; r->k[1] = 0; }
-    rt.icon = t < 2600 ? RTI_K2 : t < 5400 ? RTI_LOW : RTI_K2;
-    if (RT_AT(2800) || RT_AT(3300)) sea_key(2, 200);
-    if (RT_AT(3900) || RT_AT(4400)) sea_key(8, 200);
-    if (RT_AT(4800) || RT_AT(5200)) sea_key(11, 200);
-    if (RT_AT(5600)) r->k[1] = 6;
-}
-static void sl_3(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_SEAM];
-    if (RT_FIRST) { r->k[0] = 6; r->k[1] = 5; r->k[2] = 3; }
-    rt.icon = t < 3800 ? RTI_K3 : RTI_SELECT;
-    if (RT_AT(1800)) r->k[2] = 6;
-    if (RT_AT(4000)) r->sel = 10;
-    if (RT_AT(5000)) r->sel = 13;
-}
-static void sl_4(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_SEAM];
-    if (RT_FIRST) { r->sel = 9; r->k[2] = 4; r->k[3] = 4; }
-    rt.icon = t < 3000 ? RTI_K4 : RTI_PRESETS;
-    if (RT_AT(1500)) r->k[3] = 7;
-    if (RT_AT(3200)) { r->preset = 1; sl_say(SEA_PRE[1]); }
-    if (RT_AT(4400)) { r->preset = 2; sl_say(SEA_PRE[2]); }
-    if (RT_AT(5600)) { r->preset = 3; sl_say(SEA_PRE[3]); }
-}
-static void sl_5(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_SEAM];
-    if (RT_FIRST) { r->preset = 0; r->k[0] = 3; r->k[1] = 0; r->k[2] = 3; r->k[3] = 2; r->seq = 1; r->sq[0] = 6; r->sq[1] = 2; r->sq[3] = 0; sea.drip_n = 0; }
-    rt.icon = t < 3000 ? RTI_BTN + BTN_SEQ : t < 5000 ? RTI_K4 : RTI_K1;
-    if (RT_AT(3200)) r->sq[3] = 2;
-    if (RT_AT(5200)) r->sq[0] = 7;
-}
-static void sl_6(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_SEAM];
-    int i;
-    if (RT_FIRST) { r->seq = 0; rm.edit = 1; r->run = 0; r->hand = 1u << 2; }
-    rt.icon = t < 1200 ? RTI_BTN + BTN_EDIT : t < 2000 ? RTI_LOW : t < 5200 ? RTI_K1 : t < 6300 ? RTI_K2 : t < 7300 ? RTI_K3 : RTI_K4;
-    if (RT_AT(1300)) { r->hand = 1u << 5; ri_strike(RI_SEAM, 5, 150); }
-    for (i = 1; i < SEA_NK; i++) if (RT_AT(1500 + i * 600)) { r->p[5].what = (uint8_t)i; r->p[5].size = 2; r->p[5].note = 3; ri_strike(RI_SEAM, 5, 150); }
-    if (RT_AT(5300)) { r->p[5].what = SEA_QUARTZ; ri_strike(RI_SEAM, 5, 150); }
-    if (RT_AT(5500) || RT_AT(5800) || RT_AT(6100)) { r->p[5].size++; ri_strike(RI_SEAM, 5, 150); }
-    if (RT_AT(6500) || RT_AT(6800) || RT_AT(7100)) { r->p[5].note += 2; ri_strike(RI_SEAM, 5, 150); }
-    if (RT_AT(7500) || RT_AT(7900)) { r->p[5].qual += 2; ri_strike(RI_SEAM, 5, 150); }
-}
-static void sl_7(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_SEAM];
-    if (RT_FIRST) { rm.edit = 0; r->run = 1; r->k[0] = 5; r->k[1] = 2; r->k[2] = 5; r->k[3] = 3; r->sel = 8; }
-    rt.icon = t < 2200 ? RTI_TOP : t < 3400 ? RTI_BTN + BTN_REC : t < 4600 ? RTI_BTN + BTN_SAVE : RTI_BTN + BTN_HOME;
-    if (RT_AT(600)) sea_top(2);
-    if (RT_AT(1300)) sea_top(7);
-    if (RT_AT(1900)) sea_top(4);
-}
-static const rt_step_t SEA_LESSON[7] = {
-    {6000, {"CRYSTALS GROW OUT OF THE ROCK. A FULL-GROWN ONE BREAKS, RINGS ITS NOTE AND GROWS AGAIN. KNOB 1: HOW FAST THEY GROW."}, sl_1},
-    {7000, {"EACH CRYSTAL IS ITS OWN CLOCK: A BIG ONE TAKES LONGER. KNOB 2 IS THE STRESS. AT NOTHING THEY WAIT, FULL-GROWN, UNTIL SOMETHING HITS THEM. THE BOTTOM ROW TAPS THEM."}, sl_2},
-    {6500, {"KNOB 3: A BREAKING CRYSTAL THROWS SHARDS. WHERE A SHARD LANDS, THAT CRYSTAL RINGS AND IS STRESSED: BREAKS SET OFF BREAKS. SELECT LEANS THE SEAM, AND THE SHARDS FALL THAT WAY."}, sl_3},
-    {7000, {"KNOB 4: A RINGING CRYSTAL SETS ITS NEIGHBOURS AND THE NOTES THAT GO WITH IT RINGING TOO. PRESETS CHANGE THE SHARDS: CLEAR, FROST, HEAVY, DUST."}, sl_4},
-    {7500, {"SEQ STARTS THE DRIP: A DROP FALLS IN TIME AND TAPS THE CRYSTAL UNDER IT. HOLD SEQ AND TURN KNOB 1 TO 4: PACE, PLACE, FORCE, AND WALK, WHICH MOVES IT ALONG AFTER EVERY DROP."}, sl_5},
-    {8500, {"EDIT STOPS THE SEAM. HOLD A KEY OF THE BOTTOM ROW: THAT PART IS IN HAND. KNOB 1: WHAT GROWS THERE. KNOB 2: ITS SIZE, SO HOW LONG IT GROWS. KNOB 3: ITS NOTE. KNOB 4: HOW BRITTLE."}, sl_6},
-    {6000, {"THE TOP ROW SHAKES THE ROCK WHERE YOU PRESS. REC RECORDS WHAT SOUNDS ONTO THE LOOP. SAVE KEEPS THE ROOM. HOME GOES BACK TO IT. NOW YOU!"}, sl_7},
-};
 static const rdesc_t SEAM_DESC = {
     "CRYSTAL SEAM", {"GROW", "STRESS", "SHARDS", "RING"}, {8, 8, 8, 8}, {4, 4, 4, 3}, {0, 0, 0, 0},
     "FALL", 14, 9,
     "SEQ: THE DRIP", {"PACE", "PLACE", "FORCE", "WALK"}, {7, 15, 8, 3}, {5, 4, 5, 0},
     SEA_KINDS, SEA_NK, SEA_SND, SEA_PRE, 4, SEA_ALGOS, 8,
-    sea_init, sea_step, sea_draw, sea_key, sea_top, sea_layout, sea_play, SEA_LESSON, 7,
+    sea_init, sea_step, sea_draw, sea_key, sea_top, sea_layout, sea_play,
 };

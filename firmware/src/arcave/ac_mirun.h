@@ -8,9 +8,8 @@
  * Every call into a loaded instrument is marked for the platform (bank_mark): an FM-1 that restarts inside one does
  * not run anything loaded again until it has been switched off and on. */
 _Static_assert(SK_N == MIS_N && SK_NONE == MI_SILENT && W_HAT == MI_HAT && W_NOISE == MI_NOISE, "mi.h: the sounds");
-_Static_assert(RTI_TOP == MII_TOP && RTI_BTN == MII_BTN && TICKS_STEP == MI_TICKS_STEP && L_N == 7, "mi.h: the lesson's hand, the clock, the languages");
+_Static_assert(TICKS_STEP == MI_TICKS_STEP && L_N == 7, "mi.h: the clock, the languages");
 _Static_assert(W_FM == MIW_FM && W_SWARM == MIW_SWARM && MI_API >= 3u, "mi.h: the waves of MI_API 2, held notes of 3");
-_Static_assert(sizeof(rt_step_t) == sizeof(mi_step_t) && __builtin_offsetof(rt_step_t, tx) == __builtin_offsetof(mi_step_t, tx), "mi.h: a step of a lesson");
 
 static uint8_t mi_state[MI_NSLOT][MI_STATE_MAX];
 static rdesc_t mi_desc[MI_NSLOT];
@@ -43,8 +42,10 @@ static void mih_sus(int32_t level, int32_t rel) { if (mi_voicing && rhold_cur) {
 static void mih_flt(int mode, int32_t cut, int32_t res, int32_t fenv, int32_t ms) { if (mi_voicing) rflt(mode == 2 ? 2 : 1, cut, res, fenv, ms); }
 static void mih_glide(int32_t semis, int32_t ms) { if (mi_voicing) sfx_glide(semis, ms); }
 static void mih_std(int32_t kind, int32_t deg, int32_t vel, int32_t size, int32_t qual) { if (mi_voicing && kind >= 0 && kind < SK_N) rm_std(mi_cur, (int)kind, deg, vel, iclamp(size, 0, 7), iclamp(qual, 0, 7)); }
-static void mih_icon(int32_t i) { rt.icon = (uint8_t)(i >= MII_BTN ? RTI_BTN + MM_BTN[(i - MII_BTN) % 14] : i < 0 ? 0 : i); }
-static void mih_label(const char *s) { rt.label = s; rt.label_t = 1000; }
+/* (a lesson's hand and caption: the room's lessons are gone (2026-12-03, the Hat in the room): an instrument's own lesson is
+   never played, so these two have nothing to show) */
+static void mih_icon(int32_t i) { (void)i; }
+static void mih_label(const char *s) { (void)s; }
 static void mih_open(int edit, int menu, uint32_t kinds)
 {
     rm.edit = edit || menu; rm.menu = menu != 0;
@@ -138,14 +139,6 @@ static void mi_small(int j, int32_t x, int32_t fy)
     galpha(256);
     MI_OUT();
 }
-/* a frame of step i of its lesson (ac_rtutor.h) */
-static void mi_lesson(int j, int i, int32_t t, int32_t dt)
-{
-    MI_IN(j);
-    c->step = i; c->t = t; c->dt = dt;
-    if (h->nstep && i >= 0 && i < h->nstep) h->lesson(w, c, &MI_HOST);
-    MI_OUT();
-}
 #define MI_PLACE(j) \
     static void mi_init##j(void) { mi_init_(j); } static void mi_step##j(void) { mi_step_(j); } \
     static void mi_draw##j(int e) { (void)e; mi_draw_(j); } static void mi_key##j(int i, int v) { mi_key_(j, i, v); } \
@@ -176,7 +169,6 @@ static const rdesc_t *mi_set(int j, int on)
     d->seln = h->seln; d->selmax = h->selmax; d->seldef = (uint8_t)imin(h->seldef, h->selmax); d->seqn = h->seqn;
     d->kinds = h->kinds; d->nkind = h->nkind; d->ksnd = h->ksnd; d->presets = h->presets; d->npreset = h->npreset; d->algos = h->algos; d->nalgo = h->nalgo;
     d->init = F_INIT[j]; d->step = F_STEP[j]; d->draw = F_DRAW[j]; d->key = F_KEY[j]; d->top = F_TOP[j]; d->layout = F_LAY[j]; d->play = F_PLAY[j];
-    d->lesson = (const rt_step_t *)(const void *)h->steps; d->nlesson = h->nstep;
     d->up = h->api >= 3u ? F_UP[j] : 0;          /* (one built for MI_API 2 or less never hears a key let go) */
     mi_up |= (uint8_t)(1u << j);
     return d;

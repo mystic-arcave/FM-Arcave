@@ -1,0 +1,4 @@
+  2321 ms  juice: order 1: 1 juices, 0.0.0 of 6.0.0 half parts, x1, waits 42000 ms
+  4281 ms  juice: served (off by 53), 30 points
+ 10521 ms  juice: a glass of 5 half parts nobody asked for
+ 10841 ms  juice: order 2: 1 juices, 0.0.0 of 8.0.0 half parts, x1, waits 40900 ms

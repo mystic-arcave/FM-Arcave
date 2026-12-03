@@ -16,7 +16,7 @@ card             name        4     9     -                       8000   # the pr
 settings         name        4     9     -                       10500  # the settings over the course: the course veiled to the edges
 fx-mosaic        fx          4     -     -                       11250  # FX MOSAIC over the whole picture, on the stage's grid
 fx-rings         fx          4     -     -                       9950   # FX RINGS going out past the stage
-topics           roomtopics  4     11    -                       4000   # HOW IT WORKS's topics: the page and its lines to the edges
-room-lesson      roomtopics  4     11    -                       10300  # a lesson in the music room: THE GEODE's own sides, the caption's panel across
-rack-lesson      rack        4     11    -                       12800  # MUSHROOM RACK's lesson: its panel across, the rack on the stage
+hat-list         roomhatback 4    11    -                       7600   # the Hat's list in the music room (R1): its panel the whole width, the Hat on it
+hat-roots        roomhatstop2 4   11    -                       8000   # the Hat over ROOTS (THE INSTRUMENTS, page 3): his box across, the instrument on the stage
+rack             rack        4     11    -                       12800  # MUSHROOM RACK playing (its lesson went with the room's lessons, R1)
 gone             duogone     4     10    DUO=0,CATCH=1,GONE=14000 17500 # UNDERSONG, someone gone: its veil and bars across

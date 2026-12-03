@@ -111,6 +111,10 @@ enum {
     T_BLOOM_TUNE,
     /* (2026-12-03, docs/MACHINES.md) a ledge with no machine (an empty cabinet); the install lock's screen and its way out */
     T_MM_EMPTY, T_IL_WAIT, T_IL_ESCAPE,
+    /* (2026-12-03) the Hat in the music room (ac_rhat.h): his question and its answers, his opening, the topics' names,
+       each topic ('|' a page: ac_rhat.h acts on the pages by their number, so a translation keeps every '|'), the list's keys */
+    T_RH_ASK, T_RH_YESNO, T_RH_NO, T_RH_OPEN, T_RH_TINST, T_RH_TPOOL, T_RH_TFOUR, T_RH_TMORE, T_RH_TALL,
+    T_RH_INST, T_RH_POOL, T_RH_FOUR, T_RH_MORE, T_RH_BYE, T_RH_KEYS,
     T_N
 };
 
@@ -716,5 +720,26 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_MM_EMPTY] = "LOAD A MACHINE: FM-ARCAVE SITE, MACHINES",
     [T_IL_WAIT] = "FINISHING THE INSTALL\nKEEP THE CABLE IN",
     [T_IL_ESCAPE] = "PLAY WITHOUT MACHINES",
+    /* the Hat in the music room: Ben's words (2026-12-03), but for THE POOL, ALL FOUR AT ONCE and MORE QUESTIONS? (the lead's) */
+    [T_RH_ASK] = "THERE YOU ARE, ROCK! THIS IS THE MUSIC ROOM. SHALL I SHOW YOU AROUND?",
+    [T_RH_YESNO] = "" PB " YES   REC: NO",
+    [T_RH_NO] = "MAYBE LATER! HOLD HOME IF YOU WANT ME.",
+    [T_RH_OPEN] = "EVERYTHING HERE PLAYS ALONG TOGETHER, ALWAYS IN TIME. YOU CANNOT BREAK IT, SO TRY ANYTHING.|IF YOU WANT TO KNOW MORE HERE ARE SOME TOPICS:",
+    [T_RH_TINST] = "THE INSTRUMENTS",
+    [T_RH_TPOOL] = "THE POOL",
+    [T_RH_TFOUR] = "ALL FOUR AT ONCE",
+    [T_RH_TMORE] = "MORE QUESTIONS?",
+    [T_RH_TALL] = "THAT'S ALL",
+    [T_RH_INST] = "FOUR INSTRUMENTS, EACH IN ITS OWN LITTLE WORLD.|ROLL UP TO ONE AND PRESS PLAY.|WHAT THE KEYS AND KNOBS DO IS FOR YOU TO DISCOVER.|"
+                  "BUT THE BUTTONS ARE THE SAME IN EACH:|TAP FX TO MUTE/UNMUTE / HOLD FX AND KNOB 1-4  ADJUST SENDS|"
+                  "TAP LFO, ENV, ARP TO TURN EACH ON/OFF / HOLD AND KNOB 1-4 ADJUST PARAMETERS|HOME TWICE BRINGS YOU BACK HERE.",
+    [T_RH_POOL] = "THE POOL IS THE MIXER. EACH INSTRUMENT IS A STONE AFLOAT: NEAR THE FRONT IS LOUD, FAR AWAY IS QUIET.|"
+                  "KNOB 1 TO 4 MOVE THE FOUR STONES. THE BOTTOM KEYS MUTE OR SOLO THEM. ALGORITHM IS THE TEMPO.|"
+                  "TAP LFO AND THE STONES SWIRL ROUND, SO THE MIX MOVES BY ITSELF. HOLD LFO: KNOB 1 HOW FAR, KNOB 2 HOW SLOWLY.",
+    [T_RH_FOUR] = "PRESS HOME: ALL FOUR INSTRUMENTS AT ONCE, EACH IN ITS OWN BOX.|HOLD PLAY ON ONE TO OPEN IT BIG. HOME AGAIN BRINGS YOU BACK HERE.",
+    [T_RH_MORE] = "I KEEP IT SHORT IN HERE: THE FM-1 HAS ONLY SO MUCH ROOM.|"
+                  "EVERY MACHINE, EVERY INSTRUMENT AND ALL THE ROOM'S RULES ARE IN THE MANUAL ONLINE. SCAN ME!",
+    [T_RH_BYE] = "HAVE FUN! HOLD HOME IF YOU WANT ME AGAIN.",
+    [T_RH_KEYS] = "SELECT: MOVE   " PB ": PICK",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

@@ -371,13 +371,13 @@ function undersong(c, r, btn, knob, set, glo, fxbtn, finish) {
 }
 
 // the music room (ac_hall.h room_tick, ac_room.h ri_tick / ri_playing, mix_tick / mix_playing, fw_tick, arr_tick,
-// rq_tick, rsm_tick; ac_rtutor.h; ac_launch.h). FX, ALGORITHM, EDIT are the room's own here: never the Arcave's
+// rq_tick, rsm_tick; ac_rhat.h, the Hat; ac_launch.h). FX, ALGORITHM, EDIT are the room's own here: never the Arcave's
 function room(c, r, btn, knob, set, held, txt, s8, finish) {
   const focus = r[HUD.FOCUS], rm = r[HUD.RM], rm2 = r[HUD.RM2], inst = r[HUD.INST], over = r[HUD.OVER];
   const NAME = [txt(0), txt(1), txt(2), txt(3)];
   const short = ["ROOTS", "GEODE", "RACK", "SEAM"];  // (the pool's own short names, mix_knobs_draw)
   const glo = () => btn(B.GLO, "SETTINGS", 1, "QUICK MIX");
-  const home = (tap = "ALL FOUR") => btn(B.HOME, tap, 1, "HOW IT WORKS");
+  const home = (tap = "ALL FOUR") => btn(B.HOME, tap, 1, "HOW TO PLAY");   // (held: the Hat, ac_rhat.h)
   const save = () => btn(B.SAVE, "SAVE ROOM");
   if (rm & 4) {                                     // the room's settings
     set("settings", "room:settings", true);
@@ -385,9 +385,9 @@ function room(c, r, btn, knob, set, held, txt, s8, finish) {
     knob(E.ALGO, "MOVE", 2); knob(E.SELECT, "MOVE"); knob(E.K1, "MOVE"); knob(E.PRESETS, "CHANGE", 2); knob(E.K2, "CHANGE");
     return finish(c, r);
   }
-  if (rm & 16) {                                    // a lesson, or the list of topics (HOW IT WORKS)
-    if (rm & 32) { set("lesson", "room:how-it-works", true); knob(E.K1, "CHOOSE TOPIC", 2); btn(B.PLAY, "WATCH", 2); btn(B.HOME, "CLOSE"); btn(B.REC, "CLOSE"); }
-    else { set("lesson", "room:lesson", true); btn(B.PLAY, "NEXT STEP", 2); knob(E.SELECT, "STEP", 1); knob(E.ALGO, "SCROLL"); btn(B.HOME, "CLOSE"); btn(B.REC, "CLOSE"); }
+  if (rm & 16) {                                    // the Hat talking (ac_rhat.h): only PLAY and REC act; in his list SELECT and the knobs move
+    if (rm & 32) { set("lesson", "room:hat-list", true); knob(E.SELECT, "MOVE", 2); knob(E.K1, "MOVE"); btn(B.PLAY, "PICK", 2); btn(B.REC, "THAT'S ALL"); }
+    else { set("lesson", "room:hat", true); btn(B.PLAY, "ON", 2); btn(B.REC, "NO / BACK"); }
     return finish(c, r);
   }
   if (rm & 8) {                                     // the quick mix: GLO held
@@ -500,7 +500,7 @@ function pool(c, r, btn, knob, held, NAME, short, open) {
   btn(B.LFO, "THE CURRENT", 1, "CURRENT KNOBS"); btn(B.ARP, "DIVES", 1, "DIVE KNOBS"); btn(B.FX, "", 1, "WATER KNOBS");
   btn(B.ENV, "", 1, "TONE KNOBS"); btn(B.SEL, "SCALE", 1, "ROOT"); if (open) btn(B.SEQ, "ARRANGE", 1);
   btn(B.OCTD, "ALL DOWN"); btn(B.OCTU, "ALL UP");
-  c.keys = 2;                                       // (four keys a stone: mute, solo, stop, wipe)
+  c.keys = 2;                                       // (four keys a stone: mute, solo, stop, live)
   knob(E.ALGO, "TEMPO", 1);
   if (held(B.LFO)) { knob(E.K1, "HOW FAR", 2); knob(E.K2, "HOW SLOW", 2); }
   else if (held(B.ARP)) { knob(E.K1, "HOW OFTEN", 2); knob(E.K2, "AT ONCE", 2); }

@@ -52,31 +52,16 @@ static struct { uint8_t lvl, pan, echo, rev, drv, tone, mute, solo; } rmx[RI_N];
  *   metro     a click on every beat: 0 off, 1 on, 2 only while recording
  *   countin   REC waits for the next bar line, counted in by clicks
  *   silent    coming in, every instrument is stopped (the pool's PLAY starts them)
- *   nolesson  an instrument opened for the first time does not start its lesson
  *   uioff     UI SOUNDS off: no blip from a menu, a choice or a button in the room, none going to an instrument by its button
  *   vol       the room's own volume, 0..8
  *   alone     playing together is off: this FM-1 does not say it is here (ac_roomnet.h)
  *   mine      playing together, only the instrument this player is on is heard here (one FM-1, one instrument) */
-static struct { uint8_t rock, metro, countin, silent, nolesson, vol, alone, mine, uioff, when; } rset;   /* when: THE LAUNCHER's WHEN TO SWITCH (0 BAR LINE, 1 BEAT, 2 AT ONCE) */
+static struct { uint8_t rock, metro, countin, silent, vol, alone, mine, uioff, when; } rset;   /* when: THE LAUNCHER's WHEN TO SWITCH (0 BAR LINE, 1 BEAT, 2 AT ONCE) */
 static int32_t rkv(int32_t v) { return rset.rock == 1 ? v / 3 : v; }   /* one of Rock's sounds, as loud as the setting has it */
 /* playing together (ac_roomnet.h) */
 static int rn_auth(int inst);                    /* this FM-1 is the one that tends instrument inst, and records it (RI_MIX: the pool's dives) */
 static int rn_deaf(int inst);
 
-/* a lesson (ac_rtutor.h): steps, each a caption in every language and what the demonstration does while it is up */
-typedef struct { uint16_t ms; const char *tx[L_N]; void (*act)(int32_t t, int32_t dt); } rt_step_t;
-enum { RTI_NONE, RTI_K1, RTI_K2, RTI_K3, RTI_K4, RTI_SELECT, RTI_PRESETS, RTI_ALGO, RTI_LOW, RTI_TOP, RTI_BTN = 16 };   /* (RTI_BTN + BTN_...) */
-static struct {
-    uint8_t on, who, step, icon, then;
-    uint8_t vhold;                               /* a button the lesson holds down, + 1: the strip shows its page */
-    uint8_t list, row, lo, hi;                   /* the list of topics is up (of who); its row; steps lo..hi-1 are what plays */
-    const rt_step_t *steps;                      /* the steps being played */
-    int32_t t, label_t; const char *label;
-    int16_t scroll, smax;                        /* the caption scrolled (ALGORITHM), and how far it can go (its draw says) */
-} rt;
-#define RHELD(b) (BHELD(b) || (rt.on && rt.vhold == (b) + 1))
-#define RT_AT(ms_) (t >= (ms_) && t - dt < (ms_))  /* in a lesson's act: this frame is the one where ms_ goes by */
-#define RT_FIRST (t - dt <= 0)
 typedef struct {
     const char *name;
     const char *kn[4]; uint8_t kmax[4], kdef[4], kmid[4];   /* (kmid: its bar grows from the middle) */
@@ -93,7 +78,6 @@ typedef struct {
     void (*top)(int i);                          /* a top key (playing) */
     void (*layout)(int n);                       /* a ready-made layout into p[], n >= 1 */
     void (*play)(int on);                        /* PLAY pressed */
-    const rt_step_t *lesson; uint8_t nlesson;
     void (*up)(int i);                           /* a bottom key whose press went to key() let go (0: it does not care:
                                                     the firmware's own, a loaded one built for MI_API 2 or less) */
 } rdesc_t;
@@ -134,7 +118,7 @@ static const char *const SCR_VAL[SCR_N][5] = {{0}, {0}, {"KEEP", "ALL ALIKE", "V
                                               {"KEEP", "VARIED", "WILD"}, {"NONE", "MIRROR", "HALVES", "QUARTERS"}, {"ALL PARTS", "IN HAND"}};
 
 static struct {
-    uint8_t on, focus, edit, menu, mrow, scale, root, bars, rec, quant, etime, efb, bpm, loop_off, tut, dirty;   /* tut: a lesson is on, of instrument tut - 1: only it is heard */
+    uint8_t on, focus, edit, menu, mrow, scale, root, bars, rec, quant, etime, efb, bpm, loop_off, dirty;
     uint8_t scv[SCR_N], sc_mask;                 /* the scatter's conditions; which kinds it may use (bit = kind) */
     uint8_t held_used;                           /* a knob was turned while a button was held: its tap does nothing */
     uint8_t water, wet;                          /* (O28 stage 2) THE WATER: the pool's EFFECT (EF_..., 0 STILL); the instruments
@@ -299,8 +283,8 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
     const rinst_t *r = &ri[inst];
     int32_t k, any = 0;
     for (k = 0; k < RI_N; k++) any |= rmx[k].solo;
-    if (rm.tut && rm.tut <= RI_N ? inst != rm.tut - 1 : (rmx[inst].mute || (any && !rmx[inst].solo))) return;   /* (the pool's lesson: all four) */
-    if (!rm.tut && rn_deaf(inst)) return;
+    if (rmx[inst].mute || (any && !rmx[inst].solo)) return;
+    if (rn_deaf(inst)) return;
     vel = iclamp(vel, 1, 255); size = iclamp(size, 0, 7); qual = iclamp(qual, 0, 7);
     rc.vol = (96 + vel * 160 / 255) * rm_lvl_eff(inst) / 12 * rset.vol / 8 * rm_gain / 256;
     rc.pan = rm_pan_eff(inst); rc.send = imin(255, rmx[inst].echo * 30); rc.rs = imin(255, rmx[inst].rev * 30); rc.drv = rmx[inst].drv;
@@ -628,7 +612,7 @@ static void rm_play_ev(int inst, int kind, int32_t deg, int32_t vel, int32_t siz
     } else rm_voice(inst, kind, deg, vel, size, qual, delay);
 }
 #include "ac_launch.h"                         /* THE LAUNCHER (docs/LAUNCHER.md) */
-/* HOME in the room: a tap acts as it is let go; held, the lessons by topic come up (ac_rtutor.h) */
+/* HOME in the room: a tap acts as it is let go; held, the Hat comes with his topics (ac_rhat.h) */
 #define RHOME_MS 600
 static struct { int32_t t; uint8_t down; } rhome;
 static int rm_home(int32_t dt)                   /* 0: nothing; 1: a tap, just let go; 2: held long enough */
@@ -639,7 +623,7 @@ static int rm_home(int32_t dt)                   /* 0: nothing; 1: a tap, just l
     rhome.down = 0;
     return 1;
 }
-static void rtopics_open(int who, int then);
+static void rhat_call(int from);
 /* a part of an instrument struck: its kind's sound, its flash */
 static void ri_strike(int inst, int s, int32_t vel)
 {
@@ -834,16 +818,16 @@ static void ri_strip(int inst)
         if (ih && ih->qualn) w[3] = ih->qualn[r->p[s].qual & 7u];
         rm_note_name(nb, rm_note(inst, r->p[s].note)); w[2] = nb;
         hint = "HOLD KEYS  ARP: SCATTER  EDIT: CLOSE";
-    } else if (RHELD(BTN_LFO)) {
+    } else if (BHELD(BTN_LFO)) {
         for (i = 0; i < 4; i++) { n[i] = d->kn[i]; v[i] = r->lfo[i]; mx[i] = 8; }
         hint = r->lfo_on ? "LFO: SWING   SELECT: HOW SLOW" : "LFO: SWING (OFF: TAP LFO)"; w[0] = LR[r->lfo_rate % 6u];
-    } else if (RHELD(BTN_ENV)) { for (i = 0; i < 4; i++) { n[i] = EN[i]; v[i] = r->env[i]; mx[i] = 8; } mid = M8; hint = "ENV: THE SHAPE OF A HIT"; }
-    else if (RHELD(BTN_FX)) {
+    } else if (BHELD(BTN_ENV)) { for (i = 0; i < 4; i++) { n[i] = EN[i]; v[i] = r->env[i]; mx[i] = 8; } mid = M8; hint = "ENV: THE SHAPE OF A HIT"; }
+    else if (BHELD(BTN_FX)) {
         for (i = 0; i < 4; i++) n[i] = FN[i];
         v[0] = rmx[inst].echo; v[1] = rmx[inst].rev; v[2] = rmx[inst].drv; v[3] = rmx[inst].lvl; mx[0] = mx[1] = mx[2] = 8; mx[3] = 16;
         hint = rmx[inst].mute ? "FX: MUTED (TAP FX)" : "FX: ITS STRIP OF THE MIXER";
-    } else if (RHELD(BTN_SEQ)) { for (i = 0; i < 4; i++) { n[i] = d->sqn[i]; v[i] = r->sq[i]; mx[i] = d->sqmax[i]; } hint = d->seqn; }
-    else if (RHELD(BTN_ARP)) {
+    } else if (BHELD(BTN_SEQ)) { for (i = 0; i < 4; i++) { n[i] = d->sqn[i]; v[i] = r->sq[i]; mx[i] = d->sqmax[i]; } hint = d->seqn; }
+    else if (BHELD(BTN_ARP)) {
         for (i = 0; i < 4; i++) { n[i] = AN[i]; v[i] = r->ar[i]; }
         mx[0] = 3; mx[1] = 3; mx[2] = 3; mx[3] = 1; w[0] = ARP_NAME[r->ar[0] & 3u]; w[1] = EV[r->ar[1] & 3u]; w[3] = r->ar[3] ? "YES" : "NO";
         hint = "ARP: THE LAYOUT TENDS ITSELF";
@@ -984,7 +968,7 @@ static int ri_tick(int inst, int32_t dt)
     if (rm.note_t > 0) rm.note_t -= dt;
     if (BDOWN(BTN_LFO) || BDOWN(BTN_ENV) || BDOWN(BTN_FX) || BDOWN(BTN_SEQ) || BDOWN(BTN_ARP) || BDOWN(BTN_SEL)) rm.held_used = 0;
     i = rm_home(dt);
-    if (i == 2) { if (rm.edit) r->run = 1; rtopics_open(inst, inst); return 0; }   /* held: how it works, topic by topic (EDIT is closed, its world goes on) */
+    if (i == 2) { rm.menu = 0; if (rm.edit) { rm.edit = 0; r->run = 1; } rhat_call(inst); return 0; }   /* held: the room, the Hat with his topics (EDIT is closed, its world goes on) */
     if (i == 1) { rm.menu = 0; if (rm.edit) { rm.edit = 0; r->run = 1; } return 2; }   /* a tap: ALL FOUR (the four-way view, ac_hall.h) */
     if (BDOWN(BTN_SAVE)) { room_keep(); rm_say("SAVED", "THE WHOLE ROOM"); snd_chime(0); }
     if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP)) { r->oct = (int8_t)iclamp(r->oct + (BDOWN(BTN_OCT_UP) ? 1 : -1), -2, 2); rm_say_n("OCTAVE", r->oct); ri_strike(inst, 0, 160); }
@@ -1081,7 +1065,7 @@ static void rm_frame(int32_t dt)
                 uint32_t bi;
                 if (rm_cross(TICKS_BEAT, 0, &bi)) {
                     int click = rm.arm || rset.metro == 1 || (rset.metro == 2 && rm.rec);
-                    if (click && !rm.tut) sfx(bi % 4u ? 89 : 96, (uint32_t)rm.sub, 30, W_SQUARE, bi % 4u ? 1500 : 2600, 0, 0);
+                    if (click) sfx(bi % 4u ? 89 : 96, (uint32_t)rm.sub, 30, W_SQUARE, bi % 4u ? 1500 : 2600, 0, 0);
                 }
             }
             for (i = 0; i < RI_N; i++) {

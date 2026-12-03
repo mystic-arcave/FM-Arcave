@@ -310,7 +310,10 @@ EXPORT uint32_t web_tick(void) { return tr_tick; }
  * what is open << 12 (255: Rock loose), a friend's room << 20, the room's number << 21; a sum of everything that is the
  * same on every FM-1 (the shared bytes, and the loop whatever its order); one of those bytes */
 EXPORT uint32_t web_room(void) { return rn.seat | (uint32_t)rn.np << 3 | (uint32_t)rn.tuning << 6 | (uint32_t)rn.st << 8 | (uint32_t)rm.focus << 12 | (uint32_t)rn.guest << 20 | (uint32_t)rn.tag << 21 | (uint32_t)rn.vw << 28; }
-EXPORT void web_to_room(void) { if (scene != SC_ROOM) { to_cave(0); story = 4; scene = SC_ROOM; room_enter(); } }   /* (tests: straight into the music room) */
+static uint8_t web_hat;                          /* (tests: 1, the Hat comes by himself on web_to_room as for a player new to the room) */
+EXPORT void web_room_hat(uint32_t on) { web_hat = (uint8_t)on; }
+EXPORT void web_to_room(void) { if (scene != SC_ROOM) { to_cave(0); story = 4; scene = SC_ROOM; room_enter(); if (!web_hat) room_seen |= RSEEN_HAT; } }   /* (tests: straight into the music room;
+                                                    the Hat already met unless web_room_hat(1), as the host's tests without ROOMHAT) */
 EXPORT void web_room_rev(uint32_t r) { rn_rev = (uint8_t)r; }
 EXPORT void web_launcher_off(void) { lch.off = 1; }   /* (tests: THE LAUNCHER off; the room as when playing together) */
 EXPORT uint32_t web_room_sum(void)
@@ -395,7 +398,12 @@ EXPORT uint32_t web_room_part(uint32_t j, uint32_t s) { const rpart_t *q = &ri[j
 EXPORT uint32_t web_room_loop(uint32_t j) { uint32_t n = 0, i; for (i = 0; i < 4u; i++) if (lx_type((int)((j & 3u) * 4u + i)) == LT_SLAB) n += (uint32_t)lx_n((int)((j & 3u) * 4u + i)); return n; }   /* (THE LAUNCHER: its slabs' hits) */
 EXPORT uint32_t web_room_k(uint32_t j, uint32_t i) { return ri[j & 3u].k[i & 3u] | (uint32_t)ri[j & 3u].algo << 8 | (uint32_t)RD[j & 3u]->nkind << 16 | (uint32_t)rm.pulse[j & 3u] << 24; }
 EXPORT uint32_t web_ledge(uint32_t i) { return i < MM_NSLOT ? ms.slot[i] | (uint32_t)mb.st[i] << 8 | (uint32_t)mb.id[i] << 16 : 0u; }
-EXPORT uint32_t web_mach(void) { return mc.which | (uint32_t)mc.state << 4 | (uint32_t)(scene == SC_MACH) << 8 | (uint32_t)mb.cur << 12 | (uint32_t)mb.help << 16; }
+static uint32_t web_mach_no(void)     /* the machine's number, a twin (NIGHT BLOOM, JUICE WORKS, CRYSTAL ROAD since M2, M3, M4) by its own */
+{
+    return mc.which == MACH_MM && mm_cur() == &mm_machine_bloom ? 2u : mc.which == MACH_MM && mm_cur() == &mm_machine_juice ? 1u
+         : mc.which == MACH_MM && mm_cur() == &mm_machine_road ? 0u : mc.which;
+}
+EXPORT uint32_t web_mach(void) { return web_mach_no() | (uint32_t)mc.state << 4 | (uint32_t)(scene == SC_MACH) << 8 | (uint32_t)mb.cur << 12 | (uint32_t)mb.help << 16; }
 EXPORT int32_t web_mach_score(void) { return mc.score; }
 /* (tests/modes_test.mjs) the modes: the one on the screen, how many are open, the two kept for JUICE WORKS and NIGHT
    BLOOM, the three kept for the ledges' loaded machines; the best of the machine on the screen in mode m */
@@ -620,8 +628,8 @@ static void hud_tips(uint32_t *b, uint32_t *k, int *keys)
         else if (mach_no() != 0 && mc.state == MS_TITLE && mach_modes() && !mc.hb) TK(ENC_KNOB1);   /* mach_modes_draw(big): KNOB 1: DIFFICULTY */
         break;
     case SC_ROOM:                                  /* room_draw (ac_hall.h) */
-        if (rt.on) break;
-        if (rhome.down && rhome.t > 150) TB(BTN_HOME);   /* HOME: HOW IT WORKS, a bar filling */
+        if (rhat.on) { TB(BTN_PLAY); TB(BTN_REC); break; }   /* the Hat: PLAY on, yes; REC no, enough (ac_rhat.h) */
+        if (rhome.down && rhome.t > 150) TB(BTN_HOME);   /* HOME: HOW TO PLAY (the Hat), a bar filling */
         if (rm.focus == RI_WALK && !fw.on && !rsm.on && rh.near && !rh.zoom) {   /* the floor's box by a station: PLAY: PLAY IT,
                                                     HOLD HOME: HOW TO PLAY; by the door, PLAY: BACK TO THE CAVE */
             TB(BTN_PLAY);
@@ -659,12 +667,12 @@ static void hud_fill(void)
     b[HUD_CARDS] = (uint8_t)((ac.adv ? 1 : 0) | (ac.can_from ? 2 : 0));
     b[HUD_ADVTAB] = adv.tab;
     b[HUD_ADV] = (uint8_t)((adv.rec ? 1 : 0) | (adv.ask ? 2 : 0) | (adv.help ? 4 : 0) | (av_on ? 8 : 0) | (adv.kask ? 16 : 0) | (avr.ask ? 32 : 0));
-    b[HUD_MACH] = mc.which == MACH_MM && mm_cur() == &mm_machine_bloom ? 2u : mc.which == MACH_MM && mm_cur() == &mm_machine_road ? 0u : mc.which;   /* (NIGHT BLOOM since M2, CRYSTAL ROAD since M4: in the machines' frame as twins, still their own numbers) */
+    b[HUD_MACH] = web_mach_no();
     b[HUD_MST] = (uint8_t)((mc.state & 3u) | (mc.ask ? 4 : 0) | (mb.help ? 8 : 0) | (mc.hb && mc.hb_al > 0 ? 16 : 0) | (scene == SC_MACH && mach_modes() ? 32 : 0));
     b[HUD_DUST] = du.state; b[HUD_DUMIS] = du.mission;
     b[HUD_DU] = (uint8_t)((du.page & 3u) | (du.seat & 3u) << 2 | (du.on && du_peer() ? 16 : 0) | (du_ask > 0 ? 32 : 0) | (du.ready[du.seat & 3u] ? 64 : 0));
     b[HUD_FOCUS] = rm.focus;
-    b[HUD_RM] = (uint8_t)((rm.edit ? 1 : 0) | (rm.menu ? 2 : 0) | (rsm.on ? 4 : 0) | (rq.on ? 8 : 0) | (rt.on ? 16 : 0) | (rt.list ? 32 : 0)
+    b[HUD_RM] = (uint8_t)((rm.edit ? 1 : 0) | (rm.menu ? 2 : 0) | (rsm.on ? 4 : 0) | (rq.on ? 8 : 0) | (rhat.on ? 16 : 0) | (rhat.on && rhat.st == RHS_LIST ? 32 : 0)
                 | (mx.menu ? 64 : 0) | (mx.arr ? 128 : 0));
     b[HUD_RM2] = (uint8_t)((fw.on ? 1 : 0) | (lch_on() ? 2 : 0) | (lch.ed.on ? 4 : 0) | (rn.vw ? 8 : 0) | (ar.lift ? 16 : 0) | (lch.keep ? 32 : 0));
     b[HUD_FWSEL] = fw.sel; b[HUD_RNEAR] = rh.near;

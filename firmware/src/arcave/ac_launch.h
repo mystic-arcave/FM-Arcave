@@ -261,7 +261,7 @@ static int lch_take(int inst, int kind, int32_t deg, int32_t vel, int32_t size, 
 {
     lph_t *e;
     int i;
-    if (!lch_on() || rm.tut || inst >= RI_N || lch.cur[inst]) return 0;
+    if (!lch_on() || inst >= RI_N || lch.cur[inst]) return 0;
     i = lch.rh; lch.rh = (uint16_t)((i + 1) % LCH_RN);
     e = &lch_ring[i];
     if (e->vel && (uint16_t)(lch_now() - e->t) < 6u * TICKS_BAR) {   /* (a hit still wanted let go: what is older is no longer whole) */

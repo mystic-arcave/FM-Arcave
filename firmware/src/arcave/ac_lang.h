@@ -108,13 +108,6 @@ static __attribute__((noinline)) const char *lp_key(const char *salt, const char
     return en;
 }
 #define TRE(s) lp_key(0, s)
-/* a lesson step's caption (tx: its seven places, mi.h mi_step_t): a loaded instrument's own text in the language
- * shown, else the pack's for its English (owner: the instrument's name, 0 for the lessons all instruments share) */
-static const char *lp_step(const char *const *tx, const char *owner)
-{
-    if (lang && lang < LG_KNOWN && tx[lang]) return tx[lang];
-    return lp_key(owner, tx[0]);
-}
 
 /* ---------------------------------------------------------------- where the packs are */
 #if !defined MM_XIP && !defined AC_LANG_NONE
