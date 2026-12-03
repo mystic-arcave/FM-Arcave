@@ -12,6 +12,7 @@
 #      KNOB 2 THROW sends the water two columns aside or lets it fall past; all three kept in the save
 #   7  the room's settings have no METRONOME (COUNT-IN first); COUNT-IN still clicks REC in; a save made with the old
 #      METRONOME ON (F1OLDMETRO) loads, and nothing clicks
+#   8  Ben's 0.30 save loads (the four 0.30 saves in tests/fixtures)
 cd "$(dirname "$0")/.." && mkdir -p build/host/f1 || exit 1
 say() { echo "FAIL fx_f1: $1"; exit 1; }
 H=build/host/f1
@@ -77,4 +78,13 @@ awk '/count-in click/ && $1 < 6600 {f=1} END {exit f}' $H/count.log || say "a cl
 SAVEIN="$PWD/$H/m0.bin" AS=f1metroold tests/run_arcave.sh f1still 4 11 > $H/metroold.log 2>&1 || say "a save with the old METRONOME ON did not load"
 has metroold '^sound' "the run from a save with the old METRONOME ON did not finish"
 hasnt metroold 'count-in click' "a save with the old METRONOME ON clicks"
-echo "ok   fx_f1: (1) the pool's CLEAR ALL SLOTS and ROOM AS NEW act only on PLAY held 3 s; (2) OCT and SEL held work in ALL FOUR; (3) OCT is the keys' octave in GLOW CAPS; (4) its EDIT is its own, an old file's is UPGRADES; (5) FX KNOB 4 is the send into THE WATER, kept, old saves the middle; (6) THE CASCADE's THROW, NOTE and RING change what is heard and are kept; (7) no METRONOME, COUNT-IN clicks, an old save's METRONOME ON reads off"
+# 8. Ben's 0.30 save loads: the four 0.30 saves in tests/fixtures (his kind: a room, NIGHT BLOOM, JUICE WORKS, CRYSTAL
+#    ROAD) come in, the room read again from the save at 5 s (WATERSAVE): no send (they had no stone in the water),
+#    the last level the middle, nothing clicking (their METRONOME bits are left); the bests: the machines' own tests
+for f in room-lessons-off bloom juice road; do
+    WATERSAVE=1 SAVEIN="$PWD/tests/fixtures/save-0.30-$f.bin" AS=f1ben$f tests/run_arcave.sh f1still 4 11 > $H/ben$f.log 2>&1 || say "the 0.30 save $f did not load"
+    has ben$f '^sound' "the run from the 0.30 save $f did not finish"
+    has ben$f 'water sends: 0 0 0 0 (last 4 4 4 4)' "the 0.30 save $f: the room's water sends not as a save from before F1 reads"
+    hasnt ben$f 'count-in click' "the 0.30 save $f clicks"
+done
+echo "ok   fx_f1: (1) the pool's CLEAR ALL SLOTS and ROOM AS NEW act only on PLAY held 3 s; (2) OCT and SEL held work in ALL FOUR; (3) OCT is the keys' octave in GLOW CAPS; (4) its EDIT is its own, an old file's is UPGRADES; (5) FX KNOB 4 is the send into THE WATER, kept, old saves the middle; (6) THE CASCADE's THROW, NOTE and RING change what is heard and are kept; (7) no METRONOME, COUNT-IN clicks, an old save's METRONOME ON reads off; (8) Ben's 0.30 saves load"
