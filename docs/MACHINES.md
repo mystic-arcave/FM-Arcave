@@ -1,8 +1,9 @@
 # Mystic machines and instruments: the slots, and writing one
 
-The Arcave has three ledges with a machine on each. The firmware carries three machines (CRYSTAL ROAD, JUICE WORKS,
-NIGHT BLOOM), and a new install shows them as ever. Each ledge also has a **slot**: 40 KiB of the FM-1's data flash for
-one machine that is *loaded*, not built in. The site's [MACHINES page](https://mystic-arcave.github.io/FM-Arcave/machines/)
+The Arcave has three ledges with a machine on each. Each ledge has a **slot**: 40 KiB of the FM-1's data flash for
+one machine that is *loaded*, not built in. Since 0.31 the three machines of a new install (CRYSTAL ROAD, JUICE WORKS,
+NIGHT BLOOM) are loaded machines too: the INSTALL page sends them into the slots after the firmware, and a new
+install shows them as ever (the browser's game and the host build still carry them). The site's [MACHINES page](https://mystic-arcave.github.io/FM-Arcave/machines/)
 chooses what stands on each ledge and sends loaded machines to an FM-1, the way presets go into a synth. Nothing in
 the game itself chooses machines, and a loaded machine costs the firmware image nothing.
 

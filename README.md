@@ -56,15 +56,21 @@ small synth you can hold in your hands.
 
 ## Status
 
-**Version 0.30.** Releases up to 0.29 have been installed and played on real FM-1s (the newer FM-1, the one with
-M-VAVE printed under the screen), UNDERSONG among them on two FM-1s at once. 0.30 is a big one: the music room's
-launcher (ALL FOUR, slabs, ambers, scenes, THE PATH) and THE SLAB EDITOR, THE GROUNDS' held sounds, the jukebox's
-ADVANCED recording, held notes and new sounds, the SOUND MIXER, language packs, touch on the screen, the keys' octave
-everywhere, a cleaner font. The newest parts have so far been tested in the browser build and in scripted runs (see
-[Tests](#tests)), not yet on an FM-1:
+**Version 0.31.** Releases up to 0.30 have been installed and played on real FM-1s (the newer FM-1, the one with
+M-VAVE printed under the screen), UNDERSONG among them on two FM-1s at once. 0.31 adds the **double jump** (play three different machines and Rock
+powers up in the cave: a second jump in the air); the Hat showing Rock round the music room, in place of the room's
+lessons; three loadable instruments for the music room, played on an FM-1 before release: THE DRUM MILL (a drum
+machine), THE CASCADE (four streams down a cliff, nine singing bowls) and MOTH LANTERN (drones and pads); REC on an
+instrument's own screen keeping its last bars as a slab; and CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM moved out of
+the firmware into the ledges' slots, which the installer fills as its second step. 0.30 brought the music room's launcher (ALL FOUR, slabs, ambers, scenes, THE PATH) and THE SLAB
+EDITOR, THE GROUNDS' held sounds, the jukebox's ADVANCED recording, held notes and new sounds, the SOUND MIXER,
+language packs, touch on the screen, the keys' octave everywhere, a cleaner font. Some parts have so far been tested
+in the browser build and in scripted runs (see [Tests](#tests)), not yet on an FM-1:
 
 - the launcher and THE SLAB EDITOR, the jukebox's ADVANCED recording, the SOUND MIXER;
-- machines and instruments loaded into the FM-1's slots, and running from its flash;
+- the installer's second step (the three machines sent after the firmware) and those machines running from the
+  FM-1's flash;
+- the double jump and its scene, the cave's ledges further apart, the Hat in the music room;
 - the music room with friends (up to four), watching a friend's instrument and swapping it;
 - UNDERSONG's ONE VOICE, and the opening roll's rescue hop;
 - the SAVES page and the spare copy of the save against a real FM-1.
@@ -117,6 +123,11 @@ hat with no body. The jukebox that powered the three arcade machines has gone ou
 - **The scores board** hangs on the small ledge high on the right wall: the best scores and the time played. Beside
   it, a tunnel leads down to the **music room**.
 - **The well** appears, a surprise, once the jukebox is mended: UNDERSONG.
+- **The double jump.** Once three different machines have been played, Rock stands shimmering in the cave: TURN A
+  KNOB TO POWER UP. The knob charges him, the picture closes in and the cave goes dark, and at full charge he bursts
+  out with a second jump. From then on a jump in the air jumps again, once each time in the air, in the cave, on the
+  course in free play and on the music room's floor; a knob turned just after it bends the jump
+  ([docs/DOUBLE-JUMP.md](docs/DOUBLE-JUMP.md)).
 - **Secrets:** a row of chimes, a ring, and the hollow behind the start of the course.
 
 ### The jukebox
@@ -144,7 +155,7 @@ REC goes back to the Arcave. Every round ends with a strip of tickets.
 | **CRYSTAL ROAD** | a song's melody comes down a road as crystals and the keys play it, Rock leaping to wherever a key is pressed. Each jukebox tune has a melody written for it; SELECT, PRESETS or ALGORITHM picks the song, KNOB 1-4 the difficulty (PEBBLE, then ROCK, then CRYSTAL), and the start card plays the song as a perfect player would. Every song keeps a best score and up to three crystals in each difficulty |
 | **JUICE WORKS** | four taps of mushroom juice on KNOB 1-4; glasses put down, moved and served with the keys; tickets show the layered drink to pour. Each juice is a part of the jukebox's tune: its tank and bubbles move with it, an open tap leans on it; SELECT stirs, ARP shakes, SEQ held hushes the drums. ROCK and CRYSTAL: mixed drinks at once, less patience, exact fills, drinks wanted two or three times ([docs/MACHINE-MUSIC.md](docs/MACHINE-MUSIC.md)). Its lesson opens at the shop's front, where a rock orders a drink from Rock the barista |
 | **NIGHT BLOOM** | KNOB 1, then SELECT, then ALGORITHM each turn a petal, and KNOB 2 joins once fifty spores are caught; catch each spore on its own colour. Each ring is a part of the tune and its knob leans on it; the keys add sparkle, SEQ hushes the drums for a bar, LFO held is a breeze. ROCK and CRYSTAL (KNOB 1 on the card): faster, a wind on the petals, and in CRYSTAL spores in disguise |
-| **GLOW CAPS** | the first machine that is not built in: loaded from the MACHINES page onto a ledge ([slots](#mystic-machines-and-instruments-the-slots)) |
+| **GLOW CAPS** | a fourth machine: loaded from the MACHINES page onto a ledge ([slots](#mystic-machines-and-instruments-the-slots)) |
 
 ### The music room
 
@@ -169,7 +180,7 @@ lines, REC records onto the room's loop, SAVE keeps the whole room, HOME goes ba
 - **GLO held: THE QUICK MIX**, gone when GLO is let go. Four bottom keys for each instrument (mute, solo, stop, wipe its
   loop), KNOB 1-4 the levels, PLAY stops or starts everything. **FX, SEL, ENV, LFO or EDIT goes straight to that
   instrument**, from the floor or from another instrument.
-- **A tap on GLO:** the settings, whose first line here is MUSIC ROOM: Rock's sounds, the metronome, the count-in,
+- **A tap on GLO:** the settings, whose first line here is MUSIC ROOM: Rock's sounds, the count-in,
   the volume, whether the instruments play when Rock comes in, playing together, and I HEAR. The room
   plays on under the settings, wherever in it GLO was tapped.
 - **HOME: ALL FOUR**, from anywhere in the room: the screen in four boxes, each an instrument's own picture at half
@@ -252,11 +263,12 @@ code). Emulator windows in one browser find each other by themselves. The protoc
 
 As presets go into a synth, machines and instruments go into the FM-1's slots. The [MACHINES
 page](https://mystic-arcave.github.io/FM-Arcave/machines/) chooses which machine stands on each of the Arcave's three
-ledges and which instrument stands in each of the music room's four places, and loads ones the firmware does not
-carry, by USB or Bluetooth (or into the browser's game). The FM-1 has seven slots of 40 KiB in its flash, one for each
-ledge and each place; a new install has the built-in ones (CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM; ROOTS, THE GEODE,
-MUSHROOM RACK, CRYSTAL SEAM), which always stay in the firmware to go back to. Each keeps its own scores, layout and
-settings in the save, whichever stands there.
+ledges and which instrument stands in each of the music room's four places, and loads them by USB or Bluetooth (or
+into the browser's game). The FM-1 has seven slots of 40 KiB in its flash, one for each ledge and each place. The
+three machines of a new install (CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM) are loaded machines since 0.31: the INSTALL
+page sends them into the ledges' slots after the firmware, and a ledge with nothing in its slot shows an empty
+cabinet. The room's four instruments (ROOTS, THE GEODE, MUSHROOM RACK, CRYSTAL SEAM) stay in the firmware to go back
+to. Each keeps its own scores, layout and settings in the save, whichever stands there.
 
 A machine or an instrument is one C file against a small API (`firmware/src/arcave/mm.h`, `mi.h`): no globals, the
 firmware's drawing and sound through a table of functions. `tools/mm_build.py` makes the files the page loads
@@ -323,10 +335,10 @@ FM-1 build (JieLi's toolchain runs in a container; [docs/MAKE-IT-YOURS.md](docs/
 ```
 python3 tools/gen_tables.py && python3 tools/gen_course.py   # the tables (already in firmware/gen)
 tests/run_arcave.sh intro            # the game on this computer: build/host/intro.png (screens), intro.wav
-web/emu/build.sh 0.30                # the browser build
+web/emu/build.sh 0.31                # the browser build
 ./build.sh                           # the FM-1 package build/fm-arcave.fwsc
 python3 tools/mm_build.py            # the loadable machines and instruments (build/machines)
-python3 tools/make_site.py 0.30 build/fm-arcave.fwsc    # the whole site in build/site
+python3 tools/make_site.py 0.31 build/fm-arcave.fwsc    # the whole site in build/site
 sh tests/run_arcave_tests.sh         # every test; none needs an FM-1
 ```
 
