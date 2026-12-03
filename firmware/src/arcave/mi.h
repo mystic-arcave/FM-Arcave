@@ -39,7 +39,8 @@
                                                     instrument that needs none of them says 1 and runs on more firmwares);
                                                     3 (2026-11-29): held notes (a->hold, a->let, a->sus, c->held, and
                                                     key() told when a key is let go);
-                                                    4 (2026-12-02): EDIT in its own words (h->edn, h->sizen, h->qualn) */
+                                                    4 (2026-12-02): EDIT in its own words (h->edn, h->sizen, h->qualn),
+                                                    a->move's sway started where asked (a del_ms below 0) */
 #endif
 #define MI_MAGIC 0x534E494Du                     /* "MINS", the first word of an instrument */
 #define MI_NSLOT 4u                              /* a slot a place of the room */
@@ -145,7 +146,11 @@ typedef struct mi_api {
     void (*move)(int32_t rate, int32_t del_ms, int32_t vib, int32_t trem, int32_t filt, int32_t pwm);   /* it sways, at
                                                     rate tenths of a hertz (55: 5.5 Hz), coming in after del_ms: its pitch
                                                     vib cents (up to 100), its level trem 0..255, flt's cutoff filt
-                                                    semitones (up to 48), a square's width pwm 0..255 */
+                                                    semitones (up to 48), a square's width pwm 0..255. (MI_API 4) In a
+                                                    held voice, a del_ms below 0 is no wait, and the wave starts at -1 -
+                                                    del_ms of 256 a turn (its level lowest at 64), not where the synth's
+                                                    voice has it: an instrument can keep a sway in step with its picture
+                                                    (MOTH LANTERN). Firmware before that waits 0 */
     /* (MI_API 3) held notes. a->hold is a->hit whose sound stays: h->voice is called with c->held 1, and each a->vo in
        it rises over att_ms, falls over dur_ms to its sustain (a->sus) and stays there until a->let lets it go, then
        fades. One held sound is known by its voice and its step (as a key and its note): a->let(voice, deg) lets go

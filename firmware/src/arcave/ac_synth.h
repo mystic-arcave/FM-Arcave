@@ -79,10 +79,12 @@ typedef struct {
 typedef struct { uint8_t t0, t1, ratio; uint16_t tms; } sy_tm_t;
 /* how a note moves (sfx_move): the wave's rate in 0.1 Hz; the wait before it starts, 10 ms units; vibrato, cents either
    way; tremolo 0..255 (255: down to nothing at its trough); the filter's cutoff, semitones either way; a square's width,
-   0..255 (255: from about 5% to 95%) */
-typedef struct { uint8_t rate, del, vib, trem, filt, pwm; } sy_mv_t;
-static void sy_mv_set(sy_mv_t *d, const sy_mv_t *s) { d->rate = s->rate; d->del = s->del; d->vib = s->vib; d->trem = s->trem; d->filt = s->filt; d->pwm = s->pwm; }
-static void sy_mv_clear(sy_mv_t *d) { d->rate = d->del = d->vib = d->trem = d->filt = d->pwm = 0; }
+   0..255 (255: from about 5% to 95%); ph (MI_API 4, a loaded instrument's a->move with a wait below 0): 0, the wave
+   starts where its voice's place has it, as ever; else 128 + where it starts, 128 a turn */
+typedef struct __attribute__((aligned(4))) { uint8_t rate, del, vib, trem, filt, pwm, ph, rsv; } sy_mv_t;   /* (two words: copied and
+                                                    cleared as such, 240 B less of the image than field by field) */
+static void sy_mv_set(sy_mv_t *d, const sy_mv_t *s) { *d = *s; }
+static void sy_mv_clear(sy_mv_t *d) { static const sy_mv_t z; *d = z; }
 static sy_voice_t sy_v[SY_NV];
 
 typedef struct {
@@ -158,6 +160,7 @@ static void sy_move_to(sy_mv_t *m, int32_t rate, int32_t del_ms, int32_t vib, in
     m->rate = (uint8_t)iclamp(rate, 1, 255); m->del = (uint8_t)iclamp(del_ms / 10, 0, 255);
     m->vib = (uint8_t)iclamp(vib, 0, 100); m->trem = (uint8_t)iclamp(trem, 0, 255);
     m->filt = (uint8_t)iclamp(filt, 0, 48); m->pwm = (uint8_t)iclamp(pwm, 0, 255);
+    m->ph = 0;                                   /* (where it starts: only a loaded instrument asks, ac_mirun.h mih_move) */
 }
 static void sfx_move(int32_t rate, int32_t del_ms, int32_t vib, int32_t trem, int32_t filt, int32_t pwm) { sy_move_to(&sy_x.mv, rate, del_ms, vib, trem, filt, pwm); }
 static void sy_move(int32_t rate, int32_t del_ms, int32_t vib, int32_t trem, int32_t filt, int32_t pwm) { sy_move_to(&sy_mv_irq, rate, del_ms, vib, trem, filt, pwm); }
@@ -290,7 +293,8 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
     v->vib = e->mv.vib; v->trem = e->mv.trem; v->filt = e->fmode ? e->mv.filt : 0; v->pwm = e->wave == W_SQUARE ? e->mv.pwm : 0;
     if (v->vib | v->trem | v->filt | v->pwm) {
         v->minc = (uint32_t)e->mv.rate * 311661u;   /* 0.1 Hz a step, a block at a time */
-        v->mph = (uint32_t)pick * 0x2F000000u;   /* (voices side by side, a chorus's copies, sway out of step) */
+        v->mph = e->mv.ph ? (uint32_t)e->mv.ph << 25 : (uint32_t)pick * 0x2F000000u;   /* (voices side by side, a chorus's copies, sway
+                                                    out of step; or where it was asked to start, ph's top bit shifted out) */
         v->mdel = (uint16_t)((uint32_t)e->mv.del * 441u / 32u);
         v->mg = v->mdel ? 0 : 65536;
     }

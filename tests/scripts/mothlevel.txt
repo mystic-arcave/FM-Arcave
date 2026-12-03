@@ -1,0 +1,112 @@
+# MOTH LANTERN's six kinds, one held note each, as loud as each other (INS=2 INSID=25 tests/run_arcave.sh mothlevel 4 11;
+# tests/moths_level.py reads the log and the sound): into its place, PULSE to 0, every moth asleep but big moth 1 (top
+# keys 2, 6, 7), then lantern 7 made each kind in turn in EDIT (KNOB 1 one click on) and lit for 9 s: one note, midi 48.
+# Then only small moth 6 awake, the same six again: midi 72.
+600 btndown 7
+900 keys 0x200
+1000 keys 0
+1300 btn 3
+1700 btnup 7
+3000 enc 4 -3
+3300 keys 0x8
+3400 keys 0
+3600 keys 0x2000
+3700 keys 0
+3900 keys 0x8000
+4000 keys 0
+#M 4200 13200 kind0
+4200 keys 0x800
+13200 keys 0
+17200 btn 6
+17600 keys 0x800
+17750 keys 0
+18100 enc 2 1
+18800 btn 6
+#M 19200 28200 kind1
+19200 keys 0x800
+28200 keys 0
+32200 btn 6
+32600 keys 0x800
+32750 keys 0
+33100 enc 2 1
+33800 btn 6
+#M 34200 43200 kind2
+34200 keys 0x800
+43200 keys 0
+47200 btn 6
+47600 keys 0x800
+47750 keys 0
+48100 enc 2 1
+48800 btn 6
+#M 49200 58200 kind3
+49200 keys 0x800
+58200 keys 0
+62200 btn 6
+62600 keys 0x800
+62750 keys 0
+63100 enc 2 1
+63800 btn 6
+#M 64200 73200 kind4
+64200 keys 0x800
+73200 keys 0
+77200 btn 6
+77600 keys 0x800
+77750 keys 0
+78100 enc 2 1
+78800 btn 6
+#M 79200 88200 kind5
+79200 keys 0x800
+88200 keys 0
+92200 keys 0x2000
+92300 keys 0
+92500 keys 0x2
+92600 keys 0
+93000 btn 6
+93400 keys 0x800
+93550 keys 0
+93900 enc 2 -5
+94600 btn 6
+#M 95000 104000 kind0
+95000 keys 0x800
+104000 keys 0
+108000 btn 6
+108400 keys 0x800
+108550 keys 0
+108900 enc 2 1
+109600 btn 6
+#M 110000 119000 kind1
+110000 keys 0x800
+119000 keys 0
+123000 btn 6
+123400 keys 0x800
+123550 keys 0
+123900 enc 2 1
+124600 btn 6
+#M 125000 134000 kind2
+125000 keys 0x800
+134000 keys 0
+138000 btn 6
+138400 keys 0x800
+138550 keys 0
+138900 enc 2 1
+139600 btn 6
+#M 140000 149000 kind3
+140000 keys 0x800
+149000 keys 0
+153000 btn 6
+153400 keys 0x800
+153550 keys 0
+153900 enc 2 1
+154600 btn 6
+#M 155000 164000 kind4
+155000 keys 0x800
+164000 keys 0
+168000 btn 6
+168400 keys 0x800
+168550 keys 0
+168900 enc 2 1
+169600 btn 6
+#M 170000 179000 kind5
+170000 keys 0x800
+179000 keys 0
+183000 end

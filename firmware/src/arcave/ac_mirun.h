@@ -32,7 +32,11 @@ static void mih_vo(int32_t note, uint32_t delay, int32_t dur, int wave, int32_t 
     if (mi_voicing) rvo(iclamp(note, 0, 127), delay > 2000u ? 2000u : delay, iclamp(dur, 1, 8000), wave >= 0 && wave <= top ? wave : W_SINE, iclamp(vol, 0, 8000), iclamp(att, 0, 2000), det, pan);
 }
 static void mih_tone(int32_t t0, int32_t t1, int32_t ms, int32_t ratio16) { if (mi_voicing) sfx_tone(t0, t1, ms, ratio16); }
-static void mih_move(int32_t rate, int32_t del, int32_t vib, int32_t trem, int32_t filt, int32_t pwm) { if (mi_voicing) sfx_move(rate, del, vib, trem, filt, pwm); }
+static void mih_move(int32_t rate, int32_t del, int32_t vib, int32_t trem, int32_t filt, int32_t pwm)
+{
+    if (mi_voicing) { sfx_move(rate, del, vib, trem, filt, pwm); if (del < 0) sy_x.mv.ph = (uint8_t)(128 + (~del >> 1)); }   /* (MI_API 4: a
+                                                    del of -1..-256 is no wait, and the sway starts at -1 - del of 256 a turn) */
+}
 static void mih_hold(int32_t voice, int32_t deg, int32_t vel, int32_t size, int32_t qual) { if (!mi_voicing) rm_hold_key(mi_cur, (int)(voice & 15), deg, iclamp(vel, 1, 255), size, qual); }
 static void mih_let(int32_t voice, int32_t deg) { if (!mi_voicing) rm_let(mi_cur, (int)(voice & 15), deg); }
 static void mih_sus(int32_t level, int32_t rel) { if (mi_voicing && rhold_cur) { rc.sus = iclamp(level, 0, 255); rc.rel = iclamp(rel, 20, 8000); } }

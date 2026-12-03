@@ -1,0 +1,50 @@
+# THE CASCADE's lesson (INS=2 INSID=24 ROOMLESSON=1 tests/run_arcave.sh cascadelesson 4 11): SEL opens the cascade in
+# THE GEODE's place and, the first time, its lesson of nine steps, each shown on the cascade itself: the CHOIR stream
+# into its bowl; STRINGS, DEEP and a thin GLASS that drips; a stone, then another; EDIT making the first stone a LEFT
+# RAMP and a RIGHT RAMP; a leaf, SHAKE and every stone out; SPARKLE; PRESETS; FREEZE and thaw; SEQ's turning stone and
+# WIND. SELECT on past the last step ends it. Then the player pushes stone 1 in, HOME held lists the cascade's topics,
+# one is watched (its lesson moves stones of its own) and HOME twice: back in the place stone 1 is still in, as the
+# player left it ("DR ... lesson over: stones 1000000000000000 leaves 000000000").
+300 shot
+2000 btn 3
+5133 shot
+7966 shot
+11100 enc 0 1
+14766 shot
+18433 shot
+22400 enc 0 1
+25233 shot
+28066 shot
+31200 enc 0 1
+37200 shot
+42700 shot
+43500 enc 0 1
+46666 shot
+49833 shot
+53300 enc 0 1
+55966 shot
+58633 shot
+61600 enc 0 1
+64600 shot
+67600 shot
+70900 enc 0 1
+73400 shot
+75900 shot
+78700 enc 0 1
+81866 shot
+85033 shot
+88500 enc 0 1
+90000 keys 0x1
+90150 keys 0
+91000 shot
+92000 btndown 8
+93000 btnup 8
+93500 shot
+94000 enc 0 1
+94100 enc 0 1
+94500 btn 12
+98000 shot
+102000 btn 8
+102600 btn 8
+104000 shot
+105000 end

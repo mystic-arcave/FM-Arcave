@@ -1,0 +1,118 @@
+# MOTH LANTERN loaded into THE GEODE's place of the music room (INS=2 INSID=25 tests/run_arcave.sh moths 4 11; its
+# "RH MOTH" lines are checked by tests/moths_check.py). 0-112 s: the approved preview's film, key for key
+# (docs/music-room-proposals/drones/proto/film-moths3.txt, its trace kept as tests/moths_film.ref): into its place
+# (GLO held + its key, SEL), REVERB and ECHO up, a GLOW-CAP lit, the small moths and then the big ones sent to sleep and
+# woken, the six kinds of lantern one after another, EDIT giving lantern 7 a FIFTH, an OCTAVE, a TRIAD (heard at each
+# click), the TRIAD filling as moths come, a PAPER LAMP made of it, PULSE, THE BAT. Then: PRESETS STAY LIT (a press
+# lights lantern 7 and it stays, a second puts it out), SEQ (THE MOON lights lanterns by itself), PLAY (day: every moth
+# goes up under the roof and lets go; night again), ALGORITHM to ALL CHORDS, and HOME twice: the room.
+2600 btndown 7
+2750 keys 0x200
+2850 keys 0
+3000 btn 3
+3350 btnup 7
+3450 btndown 2
+3550 enc 3 6
+3650 enc 2 2
+3850 btnup 2
+#! start 5300
+#! still 36000
+#! still 69000
+#@ 5300 Sixteen lanterns hang in a cave. A key lights one, and a moth that flies into its light sings its note. This one is a GLOW-CAP: a choir. A big moth sings low, a small one high.
+6000 keys 0x800
+#@ 14000 The top row is the moths, a key each. Keys 6 to 10 are the small ones. Both sent to sleep: only the low note is left.
+14000 keys 0x2800
+14150 keys 0x800
+14600 keys 0x8800
+14750 keys 0x800
+#@ 21000 Keys 1 to 5 are the big ones. They sleep, the small ones wake: only the high note.
+21000 keys 0x802
+21150 keys 0x800
+21400 keys 0x808
+21550 keys 0x800
+22000 keys 0x2800
+22150 keys 0x800
+22400 keys 0x8800
+22550 keys 0x800
+#@ 28000 All ten awake. Each kind of lantern is a sound of its own. PAPER LAMP: strings.
+27000 keys 0
+27200 keys 0x2
+27300 keys 0
+27400 keys 0x8
+27500 keys 0
+27600 keys 0x20
+27700 keys 0
+27800 keys 0x100
+27900 keys 0
+28000 keys 0x400
+28100 keys 0
+28200 keys 0x20000
+28300 keys 0
+28400 keys 0x100000
+28500 keys 0
+28600 keys 0x400000
+28700 keys 0
+29000 keys 0x4000
+#@ 34000 GLASS LAMP: glass.
+34000 keys 0x10000
+#@ 39000 CANDLE: a flute.
+39000 keys 0x80000
+#@ 44000 FIREFLY JAR: a hum.
+44000 keys 0x200000
+#@ 49000 MOON LAMP: a pure tone.
+49000 keys 0x1000
+#@ 55000 EDIT, then a lantern's key. KNOB 4 gives it a chord, heard at each click: FIFTH, OCTAVE, TRIAD.
+54500 keys 0
+55000 btn 6
+55600 keys 0x800
+55750 keys 0
+57000 enc 5 1
+58500 enc 5 1
+60000 enc 5 1
+#@ 63000 Lit, the chord fills as the moths come: the first takes its first note, the next the next. Big ones low, small ones high.
+62300 btn 6
+63000 keys 0x800
+#@ 73000 EDIT again. KNOB 1 changes the lantern's kind: the same chord, now from a PAPER LAMP.
+72500 keys 0
+73000 btn 6
+73500 keys 0x800
+73650 keys 0
+75000 enc 2 1
+77000 btn 6
+77500 keys 0x800
+#@ 85000 KNOB 3, PULSE: the sound slowly swells and sinks, and the lantern's light with it. A GLASS LAMP is lit as well.
+85000 enc 4 3
+85400 enc 4 2
+86000 keys 0x10800
+#@ 97000 The last key of the top row sends THE BAT. The moths near its path flee into the dark, and the chord is torn open.
+97000 keys 0x2010800
+97150 keys 0x10800
+#@ 105000 Let go: the lanterns go out, and the notes fade.
+105000 keys 0
+#@ 112000 PRESETS: STAY LIT. A press lights the lantern and it stays lit, the key let go; a second press puts it out.
+112000 enc 6 1
+112500 keys 0x800
+112650 keys 0
+113000 shot
+118000 shot
+118500 keys 0x800
+118650 keys 0
+#@ 122000 SEQ: THE MOON. Its beam crosses the cave by itself and lights the lanterns it falls on.
+122000 btn 11
+126000 shot
+134000 shot
+136000 btn 11
+137000 keys 0x800
+137150 keys 0
+#@ 140000 PLAY: day. The moths go up under the roof and every note fades. PLAY again: night.
+140000 btn 12
+141000 shot
+144000 btn 12
+#@ 146000 ALGORITHM: ALL CHORDS, a chord on every lantern. HOME twice: back in the music room, where it stands.
+146000 enc 1 1
+146400 enc 1 1
+147000 shot
+150000 btn 8
+150600 btn 8
+152000 shot
+153000 end
