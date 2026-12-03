@@ -23,6 +23,10 @@ static struct { uint8_t which, state; int32_t t, score, lives, combo, msg_t, fla
  * GH_ROCK, GH_CRYSTAL; always GH_PEBBLE on a machine without modes; CRYSTAL ROAD keeps its own, gh_mode); unlocked: the
  * game just over opened ROCK and CRYSTAL */
 static uint32_t best[4];                         /* the firmware's three; [MACH_MM]: the loaded machine's, while it is played */
+/* the number the save keeps the machine on the screen's things by (docs/MACHINES.md, "Machine numbers"): CRYSTAL ROAD,
+ * JUICE WORKS and NIGHT BLOOM are 0, 1 and 2 built in or loaded (their bests, modes, first-visit HOME, rounds done:
+ * where they always were); any other loaded machine MACH_MM (what is kept with its slot: ms.rec, mo.mmode, mo.mhi) */
+static int mach_no(void) { return mc.which != MACH_MM ? mc.which : mb.id[mb.cur] < MACH_MM ? mb.id[mb.cur] : MACH_MM; }
 static uint8_t save_dirty;
 /* (the wide picture, docs/WIDE.md "The machines") a machine's screen is fixed at 240: its sides continue its own
  * background, and play stays in the middle. SIDE_RECT(y, h, c) (ac_base.h since O19): rows y .. y + h - 1 across both
@@ -87,14 +91,15 @@ static void gh_lock(int32_t x, int32_t y, col_t c)   /* a padlock, 7 x 9, its to
 #define MODE_ROW_H 40                            /* the start card's line of modes and "KNOB 1: DIFFICULTY" under it */
 /* has the machine on the screen the three modes (CRYSTAL ROAD: its own, on its own card) */
 static int mach_modes(void) { return mc.which == 1 || mc.which == 2 || (mc.which == MACH_MM && mb.h[mb.cur] && (mb.h[mb.cur]->flags & MMF_MODES)); }
-static uint8_t *mach_mode_kept(void) { return mc.which == MACH_MM ? &mo.mmode[mb.cur] : &mo.mode[mc.which - 1]; }
+static uint8_t *mach_mode_kept(void) { int w = mach_no(); return w == MACH_MM ? &mo.mmode[mb.cur] : w ? &mo.mode[w - 1] : &gh_mode; }
 /* a point score that pays one ticket on the machine on the screen (0: its score pays none) */
 static int32_t mach_per_ticket(void) { return mc.which == MACH_MM ? mb.h[mb.cur]->per_ticket : mc.which == 1 ? 25 : 8; }
 /* the best score of the machine on the screen in mode m, and where it is kept */
 static uint32_t *mach_best_kept(int m)
 {
-    if (m <= 0 || !mach_modes()) return &best[mc.which];
-    return mc.which == MACH_MM ? &mo.mhi[mb.cur][m - 1] : &mo.hi[mc.which - 1][m - 1];
+    int w = mach_no();
+    if (m <= 0 || !mach_modes() || !w) return &best[w];
+    return w == MACH_MM ? &mo.mhi[mb.cur][m - 1] : &mo.hi[w - 1][m - 1];
 }
 static uint32_t mach_best(int m) { return *mach_best_kept(m); }
 /* the three modes in a row at y, as on CRYSTAL ROAD's cards: the chosen one boxed, a locked one with a padlock.
@@ -165,7 +170,7 @@ static void mach_hud(void)
     num_str(b, mc.score);
     gtextr(234, 8, b, th->text, 2);
     for (i = 0; i < imin(mc.lives, 8); i++) gtext(8 + i * 9, 8, "\xE2\x99\xA5", th->caps[0], 1);
-    if (mc.mode) gtext(mc.which == 1 ? 50 : 8, mc.which == 1 ? 8 : 18, GH_MODE[mc.mode], th->caps[0], 1);   /* (ROCK or CRYSTAL: said under the hearts, as on the Road; JUICE WORKS has a tank there: beside them) */
+    if (mc.mode) gtext(mach_no() == 1 ? 50 : 8, mach_no() == 1 ? 8 : 18, GH_MODE[mc.mode], th->caps[0], 1);   /* (ROCK or CRYSTAL: said under the hearts, as on the Road; JUICE WORKS has a tank there: beside them) */
     if (mc.msg_t > 0) { galpha(imin(256, mc.msg_t * 256 / 300)); gfit(120, 40 - (700 - mc.msg_t) / 60, 232, mc.which == MACH_MM && mb.say ? mb.say : TR(mc.msg), mc.msg == T_MISS ? th->caps[0] : th->pad, ts(2, 4)); galpha(256); }
 }
 /* the start (and the end) of a machine: its name; PLAY starts; HOME shows how it is played; REC goes back */
@@ -175,7 +180,7 @@ static void mach_card(const char *name, col_t c)
     /* (the modes' line: not on a first visit, while HOME's box waits over the card: PLAY's line stays clear of the box) */
     int32_t y, a = ts(1, 3), used, n = 0, modes = mach_modes() && !mc.hb, newm = modes && mc.state == MS_OVER && mc.unlocked && mc.t < 3200;
     uint32_t bst = mach_best(mc.mode);           /* (a machine with modes: the best of the mode chosen) */
-    if (mc.which == 2 && mc.state == MS_TITLE) {   /* (NIGHT BLOOM's start: its garden in colour, a shade behind the words only) */
+    if (mach_no() == 2 && mc.state == MS_TITLE) {   /* (NIGHT BLOOM's start: its garden in colour, a shade behind the words only) */
         int32_t sh = 14 + 2 * ts(3, 4) + 5 * (tsz() ? 3 : 2) + 4 + 2 * TLH(ts(1, 3)) + (modes ? MODE_ROW_H : 0), yy;
         for (yy = 0; yy < sh + 24; yy++) { galpha(yy < sh ? 150 : 150 * (sh + 24 - yy) / 24); grect(0, yy, AC_W, 1, th->bg); SIDE_RECT(yy, 1, th->bg); }
         galpha(256);
@@ -238,7 +243,7 @@ static void home_big_draw(uint32_t tm)
     grect(x, y, w, h, th->panel);
     TCH_AT(x, y, w, h, TCH_BTN, BTN_HOME);         /* (touch: the box is HOME) */
     galpha(al * (150 + ipulse(tm, 900) * 106 / 256) / 256);
-    { col_t mcol = th->caps[mc.which ? mc.which * 2 % 5 : 0]; gbox(x, y, w, h, mcol); gbox(x + 1, y + 1, w - 2, h - 2, mcol); }
+    { col_t mcol = th->caps[mach_no() * 2 % 5]; gbox(x, y, w, h, mcol); gbox(x + 1, y + 1, w - 2, h - 2, mcol); }
     galpha(al);
     down = (tm % 1400u) < 200u;                  /* the key pressing itself: down, lit */
     kx = 120 - bw / 2; ky = y + 12 + (down ? 2 : 0) + (tsin(tm, 70, 0) + 16384) * 2 / 32768;
@@ -256,14 +261,11 @@ static void mach_over(void)
     mach_modes_over();                           /* (its score against the best of its mode; what a good PEBBLE game opens) */
     if (!mc.unlocked) { sfx(60, 0, 500, W_TRI, 3000, 5, 150); sfx(55, 180, 500, W_TRI, 3000, 5, 150); sfx(48, 360, 1200, W_TRI, 3000, 5, 150); }   /* (the game that opened ROCK and CRYSTAL ends on their chime instead) */
     /* the tickets: JUICE WORKS one for every 25 points, NIGHT BLOOM one for every 8, and one for having played */
-    if (mc.which == MACH_MM) {                   /* a loaded machine: its best is kept with its slot, its tickets as its header says */
-        const mm_head_t *h = mb.h[mb.cur];
-        if (ms.rec[mb.cur].best != best[MACH_MM]) { ms.rec[mb.cur].best = best[MACH_MM]; save_dirty = 1; }
-        tix_pay(1 + (h->per_ticket ? mc.score / h->per_ticket : 0), th->caps[h->cap % 5u]);
-        return;
-    }
-    pf_round_done(mc.which);
-    tix_pay(1 + mc.score / (mc.which == 1 ? 25 : 8), th->caps[mc.which * 2 % 5]);
+    /* a machine loaded that is not one of the firmware's three: its best is kept with its slot; the three (built in or
+       loaded) a round done; the tickets as its header says (the three: 25, 8) */
+    if (mach_no() == MACH_MM) { if (ms.rec[mb.cur].best != best[MACH_MM]) { ms.rec[mb.cur].best = best[MACH_MM]; save_dirty = 1; } }
+    else pf_round_done(mach_no());
+    tix_pay(1 + (mach_per_ticket() ? mc.score / mach_per_ticket() : 0), th->caps[mc.which == MACH_MM ? mb.h[mb.cur]->cap % 5u : mc.which * 2u % 5u]);
 }
 
 /* ---------------------------------------------------------------- CRYSTAL ROAD */
@@ -1835,7 +1837,7 @@ static void bloom_draw(void)
 static void mach_start(void)
 {
     mc.state = MS_PLAY; mc.score = 0; mc.combo = 0; mc.t = 0; mc.msg_t = 0; mc.flash = 0; mc.ask = 0; tix.on = 0;
-    if (mc.which != MACH_MM) pf_home_read(mc.which);
+    if (mach_no() < MACH_MM) pf_home_read(mach_no());
     mc.hb = 0;                                   /* (played once: the HOME box is done with, its line back) */
     mc.unlocked = 0; mc.mode = (uint8_t)(mach_modes() ? imin(mc.mode, gh_open() - 1) : 0);   /* (the mode the game is played in) */
     mz_nudge_clear();
@@ -1854,7 +1856,7 @@ static void mach_start(void)
 static void mach_enter(int which)
 {
     mc.which = (uint8_t)which; mc.state = MS_TITLE; mc.t = 0; mc.msg_t = 0; mc.flash = 0; mc.score = 0; mc.lives = 0; mc.ask = 0; tix.on = 0;
-    mc.hb = (uint8_t)(which != MACH_MM && pf_home_new(which)); mc.hb_t = 0; mc.hb_rest = 0; mc.hb_al = 0;
+    mc.hb = (uint8_t)(mach_no() < MACH_MM && pf_home_new(mach_no())); mc.hb_t = 0; mc.hb_rest = 0; mc.hb_al = 0;
     mc.unlocked = 0; mc.mode = (uint8_t)(mach_modes() ? imin(*mach_mode_kept(), gh_open() - 1) : 0);   /* (the mode last chosen here) */
     mz_nudge_clear();
     gh.card_track = (uint8_t)(mus_track % JUKE_N); gh.swap_t = -10000; gh.demo_track = 255;
@@ -1869,7 +1871,7 @@ static int mach_tick(int32_t dt)
     mc.t += dt;
     if (mc.msg_t > 0) mc.msg_t -= dt;
     if (mc.flash > 0) mc.flash -= dt;
-    if (mc.which == MACH_MM) {                   /* a loaded machine: HOME is its own words, over it */
+    if (mc.which == MACH_MM && !mm_tut()) {      /* a loaded machine: HOME is its own words, over it (or its own lesson, MM_API 3: below) */
         if (BDOWN(BTN_HOME)) { mb.help ^= 1u; snd_ui(mb.help ? 74 : 67); return 0; }
         if (mb.help) {
             if (BDOWN(BTN_REC)) { mb.help = 0; return -1; }
@@ -1877,8 +1879,8 @@ static int mach_tick(int32_t dt)
             led_btn_want |= 1u << BTN_HOME; led_breathe_want |= 1u << BTN_REC;
             return 0;
         }
-    } else if (BDOWN(BTN_HOME)) { pf_home_read(mc.which); mc.hb = 0; return 1; }
-    if (mc.hb && !pf_home_new(mc.which)) mc.hb = 0;   /* (a round finished: not new any more) */
+    } else if (BDOWN(BTN_HOME)) { if (mach_no() < MACH_MM) pf_home_read(mach_no()); mc.hb = 0; return 1; }
+    if (mc.hb && !pf_home_new(mach_no())) mc.hb = 0;   /* (a round finished: not new any more) */
     if (mc.state != MS_PLAY) {
         if (mc.hb && !tix.on && mc.state == MS_TITLE) {   /* the HOME box: in after a moment; a touch sets it aside */
             int k, touched = in.kdown != 0, want;

@@ -109,6 +109,8 @@ enum {
     T_MIX, T_MIX_JUKE, T_MIX_UI, T_MIX_ROCK, T_MIX_MAIN, T_MIX_EAR,
     /* (2026-12-01) NIGHT BLOOM and the music: what touches the tune, at the foot of a game's first seconds */
     T_BLOOM_TUNE,
+    /* (2026-12-03, docs/MACHINES.md) a ledge with no machine (an empty cabinet); the install lock's screen and its way out */
+    T_MM_EMPTY, T_IL_WAIT, T_IL_ESCAPE,
     T_N
 };
 
@@ -711,5 +713,8 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_MIX_MAIN] = "MASTER LEVEL",
     [T_MIX_EAR] = "HOLD REC TWO SECONDS TO TURN IT ON OR OFF",
     [T_BLOOM_TUNE] = "KEYS: SPARKLE  SEQ: HUSH  LFO: BREEZE",
+    [T_MM_EMPTY] = "LOAD A MACHINE: FM-ARCAVE SITE, MACHINES",
+    [T_IL_WAIT] = "FINISHING THE INSTALL\nKEEP THE CABLE IN",
+    [T_IL_ESCAPE] = "PLAY WITHOUT MACHINES",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

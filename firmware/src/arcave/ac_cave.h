@@ -534,7 +534,7 @@ static int cave_tick(int32_t dt)
             cv.wl = CVW_HOP; cv.wt = 0; cv.low = 0; cv.zw = 256; cv.wturned = 0; cv.dive_x = cv.x; cv.dive_y = cv.y; cv.near = 0;
             sfx(72, 0, 120, W_TRI, 2200, 2, 120); sfx(96, 0, 70, W_NOISE, 500, 1, 160);
         }
-        else if (story >= 4 && cv.near <= 5) act = CVA_M1 + cv.near - 3;
+        else if (story >= 4 && cv.near <= 5 && !ledge_empty(cv.near - 3)) act = CVA_M1 + cv.near - 3;   /* (an empty cabinet: nothing to enter) */
         else { banner_show("", TR(T_NOPOWER), 0); sfx_ex(43, 0, 260, W_SAW, 2400, 2, 120, 0, 0, 65300); }
     }
     led_key_want |= in.keys;
@@ -1097,7 +1097,9 @@ static void cave_draw(void)
     }
     for (i = 0; i < 3; i++) {                    /* on each ledge: the firmware's own machine its slot names, or the one loaded into it (ac_slots.h) */
         int32_t lx = SX(CV_MACH[i][0]), ly = SY(CV_MACH[i][1] + CV_MDIP_D), ll = cave_light(CV_MACH[i][0], CV_MACH[i][1] - 20);
-        if (ledge_loaded(i)) mm_cabinet(lx, ly, mb.h[i], on, ll, tm); else cave_cabinet(lx, ly, ledge_which(i), ll, tm);
+        if (ledge_loaded(i) && mb.id[i] < 3u) cave_cabinet(lx, ly, mb.id[i], ll, tm);   /* (one of the firmware's three, loaded: its own cabinet) */
+        else if (ledge_loaded(i) || ledge_empty(i)) mm_cabinet(lx, ly, mb.h[i], on && !ledge_empty(i), ll, tm);   /* (empty: dark, its sign off) */
+        else cave_cabinet(lx, ly, ledge_which(i), ll, tm);
     }
     /* the Hat, a little off the ground, watching */
     {
@@ -1139,8 +1141,9 @@ static void cave_draw(void)
         int32_t px = SX(cv.x >> 8), py = SY(cv.y >> 8) - 30;
         if (cv.near >= 3 && cv.near <= 5) {      /* a machine: its name over it, and what PLAY does over that (clear of the machine) */
             int32_t ty = SY(CV_MACH[cv.near - 3][1]) - 76 - 5 * ts(1, 3);
-            gfit(SX(CV_MACH[cv.near - 3][0]), ty, 232, ledge_name(cv.near - 3), on ? th->caps[ledge_cap(cv.near - 3)] : th->mute, ts(1, 3));
+            if (!ledge_empty(cv.near - 3)) gfit(SX(CV_MACH[cv.near - 3][0]), ty, 232, ledge_name(cv.near - 3), on ? th->caps[ledge_cap(cv.near - 3)] : th->mute, ts(1, 3));
             if (!on) s = TR(T_NOPOWER);
+            else if (ledge_empty(cv.near - 3)) s = TR(T_MM_EMPTY);   /* (an empty cabinet: where a machine comes from) */
             px = SX(CV_MACH[cv.near - 3][0]); py = ty - TLH(ts(1, 3)) - 4 - 6 + 6 * ts(1, 3);
         }
         if (cv.near == 7) { px = iclamp(SX(CV_DOOR_X), 60, 180); py = SY(190) - 102 + ts(1, 3); }   /* the door outside: over the arch, clear of the gift shop beside it */

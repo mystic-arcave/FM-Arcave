@@ -37,6 +37,9 @@
 #ifdef AC_TEST_MM2                               /* (tests, MM2=1: a small machine built for MM_API 2, not in the catalogue) */
 #include "../../machines/test_api2.c"
 static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_test_api2};
+#elif defined AC_TEST_MM3                        /* (tests, MM3=1: LESSON TEST, a machine with a lesson of its own, MM_API 3) */
+#include "../../machines/test_api3.c"
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_test_api3};
 #else
 static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps};
 #endif
@@ -48,6 +51,14 @@ static const mi_head_t *const MI_TWINS[] = {&mi_instrument_spring, &mi_instrumen
 #endif
 
 static const char *const MACH_NAME[3] = {"CRYSTAL ROAD", "JUICE WORKS", "NIGHT BLOOM"};
+/* Which of the three this build carries itself, a bit each (1 CRYSTAL ROAD, 2 JUICE WORKS, 4 NIGHT BLOOM). The browser's
+ * game and the tests carry all three; the FM-1's image less as they move into the ledges' slots (docs/MACHINES.md).
+ * A ledge whose slot holds no working machine and whose own one this build does not carry is an EMPTY CABINET: dark,
+ * nothing to enter. All three so: the FM-1 is not finished installing (arcave.c, the install lock). (Tests: NOBUILT=1,
+ * none carried) */
+#ifndef MACH_BUILTIN
+#define MACH_BUILTIN 7u
+#endif
 #define MACH_MM 3                                /* mc.which: the machine loaded into the ledge's slot */
 #define MS_LOADED 0x80u                          /* ms.slot[i]: the loaded machine stands there (else, and under it: 0..2) */
 typedef struct { uint16_t id; uint8_t flags, rsv; uint32_t best; uint8_t keep[8]; } mach_rec_t;   /* what is kept for a loaded machine */
@@ -146,16 +157,33 @@ static void mb_check(uint32_t i)
         if (!mb_in(h->help[0], p, size, 2)) return;
         for (k = 1; k < 7u; k++) if (h->help[k] && !mb_in(h->help[k], p, size, 2)) return;
         if (!mb_name_ok(h->name)) return;
+        if (h->api >= 3u && (h->flags & MMF_TUTOR)) {   /* (MM_API 3: its lesson, every address in it inside the slot) */
+            const mm_tutor_t *t = h->tutor;
+            const void *const *q;
+            if (size < sizeof(mm_head_t) + 8u || !mb_in(t, p, size, sizeof *t) || !mb_in((const void *)(uintptr_t)t->scene, p, size, 2)) return;
+            for (q = (const void *const *)(const void *)t->words; q < (const void *const *)(const void *)(t + 1); q++) if (*q && !mb_in(*q, p, size, 2)) return;
+            for (k = 0; k < 2u * MM_LES_MAX; k++) {
+                uint32_t j;
+                if (t->words[k]) for (j = 0; j < 7u; j++) if (t->words[k][j] && !mb_in(t->words[k][j], p, size, 2)) return;
+            }
+        }
         mb.h[i] = h;
     }
 #else
     for (k = 0; k < sizeof MM_TWINS / sizeof MM_TWINS[0]; k++) if (MM_TWINS[k]->id == mb.id[i]) mb.h[i] = MM_TWINS[k];
+#ifdef AC_TEST_TID                               /* (tests, MM3=1 TID=n: LESSON TEST loaded as number n, as one of the three will be) */
+    if (mb.id[i] == AC_TEST_TID) mb.h[i] = &mm_machine_test_api3;
+#endif
     if (!mb.h[i]) return;
 #if defined AC_TEST_MOD && AC_TEST_MVER < 2      /* (tests: TVER=0 or 1, a file as from before MM_REV 2: GLOW CAPS' game with a
                                                     header that has no flags, so no MMF_SIDES (and no modes)) */
     if (mb.h[i] == &mm_machine_glowcaps) { static mm_head_t old; old = mm_machine_glowcaps; old.flags = 0; mb.h[i] = &old; }
 #endif
 #endif
+    if (mb.h[i]->api >= 3u && (mb.h[i]->flags & MMF_TUTOR)) {   /* (a lesson: 1 to 8 steps, its RAM after the game's) */
+        const mm_tutor_t *t = mb.h[i]->tutor;
+        if (!t->n || t->n > MM_LES_MAX || ((mb.h[i]->state + 3u) & ~3u) + t->state > MM_STATE_MAX) { mb.h[i] = 0; return; }
+    }
     mb.st[i] = MBS_OK;
 }
 /* the instrument in place j's slot (bank slot MM_NSLOT + j). Every address its header holds must lie inside its own
@@ -248,6 +276,8 @@ static uint32_t place_kind(int j) { return place_loaded(j) ? IK_LOADED | mb.id[M
 
 /* a ledge: is it the loaded machine that stands there; else which of the firmware's own; its name and its colour */
 static int ledge_loaded(int i) { return (ms.slot[i] & MS_LOADED) && mb.st[i] == MBS_OK && bank_runs(); }
+static int ledge_empty(int i) { return !ledge_loaded(i) && !(MACH_BUILTIN >> (ms.slot[i] & 3u) & 1u); }
+static int mach_none(void) { return ledge_empty(0) && ledge_empty(1) && ledge_empty(2); }   /* (the install lock) */
 static int ledge_which(int i) { return ms.slot[i] & 3u; }
 static const char *ledge_name(int i) { return ledge_loaded(i) ? mb.h[i]->name : MACH_NAME[ledge_which(i)]; }
 static int ledge_cap(int i) { return ledge_loaded(i) ? mb.h[i]->cap % 5 : ledge_which(i) * 2 % 5; }
@@ -358,7 +388,7 @@ static void mb_poll(void)
 }
 /* the bank's state for the page: 2, the machines' API, the ledges, a slot's KiB, the RAM a machine may ask for / 256,
  * loaded things run (0: not this time), there is a bank, the room's places, the instruments' API, the RAM one may
- * ask for / 256, six zeros; then 32 bytes a bank slot (the ledges', then the places'): its ms.slot or is_.slot, its
+ * ask for / 256, (MM_API 3) the machines carried and the lock (o[10]: 8 + the three's bits, + 16 locked), five zeros; then 32 bytes a bank slot (the ledges', then the places'): its ms.slot or is_.slot, its
  * MBS_..., the number and version of what it holds (two bytes each, low first), its length (three), 0, its name (up
  * to 20 letters, then zeros) */
 static uint32_t mb_info(void)
@@ -368,6 +398,9 @@ static uint32_t mb_info(void)
     for (i = 0; i < sizeof mb_infob; i++) o[i] = 0;
     o[0] = 2; o[1] = (uint8_t)MM_API; o[2] = (uint8_t)MM_NSLOT; o[3] = (uint8_t)(MM_SLOT / 1024u); o[4] = (uint8_t)(MM_STATE_MAX / 256u);
     o[5] = (uint8_t)bank_runs(); o[6] = bank_at(0) != 0; o[7] = (uint8_t)MI_NSLOT; o[8] = (uint8_t)MI_API; o[9] = (uint8_t)(MI_STATE_MAX / 256u);
+    o[10] = (uint8_t)(MACH_BUILTIN | 8u | mach_none() << 4);   /* (MM_API 3) the three this firmware carries itself (bits 0-2),
+                                                    bit 3: it says so (0 from an older firmware: all three), bit 4: no ledge
+                                                    holds a working machine (it is locked at its next start) */
     for (i = 0; i < MB_NSLOT; i++) {
         uint8_t *q = o + 16u + 32u * i;
         const char *nm = i < MM_NSLOT ? (mb.h[i] ? mb.h[i]->name : 0) : mb.ih[i - MM_NSLOT] ? mb.ih[i - MM_NSLOT]->name : 0;
@@ -401,9 +434,16 @@ static void mb_test_load(void)
 {
     static uint8_t img[40];
     uint32_t i, c;
-#ifdef AC_TEST_MM2                               /* (MM2=1: the test machine, built for MM_API 2; MM2=3: a file saying MM_API 3,
+#ifdef AC_TEST_MM2                               /* (MM2=1: the test machine, built for MM_API 2; MM2=4: a file saying MM_API 4,
                                                     newer than this firmware: refused, the firmware's own machine stands there) */
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, (uint8_t)(AC_TEST_MM2 > 2 ? AC_TEST_MM2 : 2), 0, 0, 0, 0xFF, 0x7F, 1, 0};
+#elif defined AC_TEST_MM3                        /* (MM3=1: LESSON TEST, built for MM_API 3; TID=n: as number n) */
+#ifndef AC_TEST_TID
+#define AC_TEST_TID3 32766
+#else
+#define AC_TEST_TID3 AC_TEST_TID
+#endif
+    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, AC_TEST_TID3 & 255, AC_TEST_TID3 >> 8, 1, 0};
 #else
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 2, 0, 0, 0, 16, 0, AC_TEST_MVER, 0};   /* (GLOW CAPS: MM_API 2) */
 #endif

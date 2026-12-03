@@ -63,13 +63,8 @@ enum { TP_WATCH, TP_TRY, TP_DONE, TP_END };
 #define TP_IDLE_MS 9000                          /* left alone this long at your turn: the step is shown again */
 #define TP_SWAP_MS 800                           /* "YOUR TURN" over the scene as the hands go */
 #define TP_LONG 100000
-static struct {
-    int32_t step, phase, pt, prev, idle, idle_max, seen, started;   /* idle_max: how long left alone before the demo again */
-    int32_t prog, goal, meter;                   /* how much of the step is done, of how much; meter: the same, 0..256 */
-    int32_t ev, evk, kev;                        /* ms since a press that the step answered, its key; ms since a knob turned */
-    int32_t v[8];                                /* the step's own state */
-    uint32_t done;                               /* the steps ticked off, a bit each */
-} tp;
+/* tp: the lesson's state, mm.h's mm_lesson_t (a loaded machine's lesson reads it as c->les), defined in ac_mmrun.h */
+_Static_assert(TP_WATCH == MML_WATCH && TP_END == MML_END && TU_SCENE_H == MM_LES_H, "mm.h: a lesson's phases, its scene");
 static void tp_go(int32_t step)
 {
     tp.step = step; tp.phase = TP_WATCH; tp.pt = 0; tp.prev = -1; tp.idle = 0; tp.idle_max = TP_IDLE_MS; tp.seen = 0; tp.started = 0;

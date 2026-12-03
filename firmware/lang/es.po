@@ -2303,6 +2303,19 @@ msgctxt "T_BLOOM_TUNE"
 msgid "KEYS: SPARKLE  SEQ: HUSH  LFO: BREEZE"
 msgstr ""
 
+msgctxt "T_MM_EMPTY"
+msgid "LOAD A MACHINE: FM-ARCAVE SITE, MACHINES"
+msgstr ""
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_IL_WAIT"
+msgid "FINISHING THE INSTALL\nKEEP THE CABLE IN"
+msgstr ""
+
+msgctxt "T_IL_ESCAPE"
+msgid "PLAY WITHOUT MACHINES"
+msgstr ""
+
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
 msgstr "EL MANDO 1 HACE GIRAR LA CÁSCARA, Y SIGUE GIRANDO. LA PIEDRA DE DENTRO ESTÁ SUELTA."

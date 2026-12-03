@@ -51,7 +51,8 @@ enum { MTA_PINCH, MTA_THUMB, MTA_FINGER };
 /* a hand: a pinch on knob a (f: turning), a thumb on key a (0..15 the bottom row, 16.. the top row's sharps; f: how far
  * down, 0..256), a finger on button a (the grid's 0..11; f as the thumb's). side: 1 the hand comes from the right, -1
  * the left (a pinch's side follows its knob). sl: how far out to the side it still is */
-typedef struct { uint8_t kind, a; int8_t side; int32_t f, sl; } mt_act_t;
+typedef mm_hand_t mt_act_t;                      /* (mm.h's: a loaded machine's lesson names its hands so) */
+_Static_assert(MTA_FINGER == MMH_FINGER && MK_K4 == MMK_K4, "mm.h: the hands, the knobs");
 static void mt_keyxy(int a, int32_t *x, int32_t *y)
 {
     if (a < 16) { *x = TU_DX + 14 + a * 8; *y = TU_DY + 75; }
@@ -692,9 +693,22 @@ static int mt_bloom(int32_t step, int32_t u, uint32_t tm, mt_act_t *act, uint32_
 }
 
 /* ---------------------------------------------------------------- the lesson: sounds, lights, the page */
+/* (MM_API 3) a loaded machine's own lesson, when HOME is it: the same page, its scene, words and doings its own */
+static const mm_tutor_t *mt_lt(void) { return mc.which == MACH_MM ? mm_tut() : 0; }
+static void mtl_start(void) { const mm_tutor_t *T = mt_lt(); if (T->start) T->start(mm_ls(), &mb.c, &MM_HOST); }
+static void mtl_live(int32_t dt) { const mm_tutor_t *T = mt_lt(); if (T->live) T->live(mm_ls(), &mb.c, &MM_HOST, dt); }
+static const char *mt_word(const char *const *w)   /* a step's words in the player's language (none: the English, or the pack's) */
+{
+    const char *s;
+    if (!w) return 0;
+    s = lang < LG_KNOWN ? w[lang] : 0;
+    return s ? s : TRE(w[0]);
+}
 /* how long a step's demo lasts: CRYSTAL ROAD's first three, through the count-in and the step's notes */
 static int32_t mt_watch_ms(int w)
 {
+    const mm_tutor_t *T = mt_lt();
+    if (T) return T->ms[tp.step] ? T->ms[tp.step] : T->watch ? T->watch(mm_ls(), &mb.c, &MM_HOST) : 0;
     if (w == 0 && tp.step < 3) {
         if (les.step != tp.step || les.ph != TP_WATCH) return tp.pt + 1000;   /* (the song starts this frame) */
         return tp.pt + les_ms(imax(0, les.nt[les.n - 1] + 144 - les_now()));   /* (a beat and a half after its last note) */
@@ -791,7 +805,16 @@ static void mjo_back(uint32_t tm)
     int32_t t = mj_op - MJO_B - 600;
     if (t > 0) say_box(TR(T_JT_DELIVER), 108, imin(256, t * 256 / 200), tm);
 }
-static void mtutor_open(void) { if (mc.which == 0) les_open(); mj_op = mc.which == 1 ? 0 : MJO_END; }
+static void mtutor_open(void)
+{
+    const mm_tutor_t *T = mt_lt();
+    mj_op = mc.which == 1 ? 0 : MJO_END;
+    if (mc.which == 0) les_open();
+    if (!T) return;
+    { uint8_t *p = mm_ls(); uint32_t k; for (k = 0; k < T->state; k++) p[k] = 0; }   /* (a loaded machine's: its RAM zero, then its open) */
+    mm_fill(0);
+    if (T->open) T->open(mm_ls(), &mb.c, &MM_HOST);
+}
 static void mtutor_close(void) { les_close(); }
 static void mtutor_tick(int32_t dt)
 {
@@ -805,6 +828,15 @@ static void mtutor_tick(int32_t dt)
         {{0, 2600, 3}, {1, 1300, 3}, {1, 3000, 3}, {2, 3000, 3}, {3, 3000, 3}, {-1, 0, 0}},
     };
     int w = mc.which, k;
+    const mm_tutor_t *T = mt_lt();
+    if (T) {                                     /* a loaded machine's own (MM_API 3): its opening, the steps, its sounds */
+        mm_fill(dt);
+        led_breathe_want |= 1u << BTN_REC;
+        if (T->opening && T->opening(mm_ls(), &mb.c, &MM_HOST, dt)) return;
+        tp_run(dt, T->n, mt_watch_ms(w), (int)(T->info >> tp.step & 1u), mtl_start, mtl_live);
+        if (T->tick) T->tick(mm_ls(), &mb.c, &MM_HOST, dt);
+        return;
+    }
     if (w == 1 && mj_op < MJO_END) { mjo_tick(dt); return; }   /* (JUICE WORKS: its opening first) */
     tp.idle_max = w == 0 && tp.step < 2 ? 0x7FFFFFFF : TP_IDLE_MS;   /* (CRYSTAL ROAD's song goes round until the notes are caught) */
     tp_run(dt, MT_DEF[w].n, mt_watch_ms(w), (int)(MT_DEF[w].info >> tp.step & 1u), START[w], LIVE[w]);
@@ -834,15 +866,19 @@ static void mtutor_draw(void)
     int w = mc.which, live = tp_live();
     int32_t step = tp.step, u, k, n = 0, a;
     uint32_t tm = (uint32_t)sh.t, lit = 0, rowmask = 0;
-    int blit = -1, bdown = -1;
-    mt_act_t act[4];
-    col_t c = th->caps[w * 2 % 5];
+    int blit = -1, bdown = -1, nst;
+    mt_act_t *act;
+    mm_scene_t sc;
+    const mm_tutor_t *T = mt_lt();
+    col_t c = th->caps[(T ? mm_h()->cap : w * 2) % 5];
+    const char *t1, *t2;
+    act = sc.hand; nst = T ? T->n : MT_DEF[w].n;
     AC_SIDES(); SIDE_RECT(0, AC_H, th->bg);      /* (the wide picture: a page, plain to the edges; what the scene draws past
                                                     its edges shows there, as the road's mushrooms; the device stays in the middle) */
-    if (tp.phase == TP_END) { tp_end_card(MT_DEF[w].n, c, tm); tp_foot(3, tm); return; }
+    if (tp.phase == TP_END) { tp_end_card(nst, c, tm); tp_foot(3, tm); return; }
     TCH_AT(0, 0, AC_W, AC_H, TCH_IF(!live, TCH_SWIPE), TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_PLAY), 0));   /* (touch: while it is shown, a tap skips it, as PLAY) */
     mj_tkdx = 0;
-    if (w == 1 && mj_op < MJO_END) {             /* JUICE WORKS' opening: the front, sliding away to the back room */
+    if (!T && w == 1 && mj_op < MJO_END) {       /* JUICE WORKS' opening: the front, sliding away to the back room */
         if (mj_op < MJO_B) {
             mjo_front(-240 * ease8(iclamp((mj_op - 5000) * 256 / 500, 0, 256)) / 256, tm);
             tp_foot(3, tm);
@@ -853,18 +889,24 @@ static void mtutor_draw(void)
             mj_tkdx = -250 * (256 - f) / 256 * (256 - f) / 256;
         }
     }
-    u = MT_DEF[w].ms[step] ? tp.pt % MT_DEF[w].ms[step] : tp.pt;
+    mt_step_ms = T ? T->ms[step] : MT_DEF[w].ms[step];
+    u = mt_step_ms ? tp.pt % mt_step_ms : tp.pt;
     for (k = 0; k < 27; k++) mt_age[k] = -1;
     mt_lv = live; mt_hl = 0;
     grect(0, 0, AC_W, AC_H, th->bg);
     gclip_y1 = TU_SCENE_H;
-    mt_step_ms = MT_DEF[w].ms[step];
-    if (w == 0) {
+    if (T) {                                     /* a loaded machine's scene (MM_API 3): what it says, besides its picture */
+        mm_fill(0);
+        sc.u = u; sc.alt = (tp.pt / 3500) & 1; sc.lit = 0; sc.blit = sc.bdown = -1; sc.glow = 0; sc.n = 0;
+        if (T->scene(mm_ls(), &mb.c, &MM_HOST, &sc)) { gclip_xall(); gclip_y0 = 0; gclip_y1 = AC_H; tp_foot(3, tm); return; }   /* (an opening, the whole page) */
+        u = sc.u; lit = sc.lit; blit = sc.blit; bdown = sc.bdown; mt_hl = sc.glow; n = iclamp(sc.n, 0, 4);
+        gclip_xall(); gclip_y0 = 0;
+    } else if (w == 0) {
         if (live && step == 3) { u = 1000; mt_hl = 1u << MK_K1 | 1u << MK_ALGO; }
         n = mt_road(mt_road_scene(step), u, tm, act, &lit, &blit, &bdown);
     } else if (w == 1) n = mt_juice(MJ_OLD[step], u / MT_SLOW[1], tm, act, &lit, &blit, &bdown);
     else n = mt_bloom(step, u, tm, act, &lit, &blit, &bdown);
-    if (w == 0 && step < 3) { if (!live) u = 1000; }   /* (the song's own count-in: no fade) */
+    if (!T && w == 0 && step < 3) { if (!live) u = 1000; }   /* (the song's own count-in: no fade) */
     if (live) {                                  /* your turn: no hands; the key the player pressed goes down */
         n = 0;
         if (tp.evk >= 0 && tp.ev < 420) mt_age[mt_bit((int)tp.evk)] = tp.ev;
@@ -874,12 +916,19 @@ static void mtutor_draw(void)
     gclip_y1 = TU_SCENE_H; tp_overlay(40, c); gclip_y1 = AC_H;
     if (!live && u < 250) { galpha(256 - u * 256 / 250); grect(0, 0, AC_W, TU_SCENE_H, th->bg); SIDE_RECT(0, TU_SCENE_H, th->bg); galpha(256); }   /* each demo fades in */
     /* under the scene, a mark for each step (the machine is the one just left: the scene is all its own) */
-    tp_pips(MT_DEF[w].n, TU_SCENE_H + 1, mt_watch_ms(w), c, tm);
+    tp_pips(nst, TU_SCENE_H + 1, mt_watch_ms(w), c, tm);
     {   /* the step's line, under the scene, over the device; a second taking turns with it (CRYSTAL ROAD: a bar each) */
         char buf[120];
-        int alt = MT_DEF[w].text2[step] && (w == 0 && step < 3 ? les_now() >= 0 && (les_now() / 384) & 1 : (tp.pt / 3500) & 1);
-        const char *s = TR(alt ? MT_DEF[w].text2[step] : MT_DEF[w].text[step]);
-        int32_t m = 0, ln = alt ? MT_DEF[w].line2[step] : MT_DEF[w].line[step], h;
+        int alt;
+        const char *s;
+        int32_t m = 0, ln, h;
+        if (T) { t1 = mt_word(T->words[2 * step]); t2 = mt_word(T->words[2 * step + 1]); alt = t2 && sc.alt; }   /* (a loaded machine's: its own words) */
+        else {
+            t1 = TR(MT_DEF[w].text[step]); t2 = MT_DEF[w].text2[step] ? TR(MT_DEF[w].text2[step]) : 0;
+            alt = t2 && (w == 0 && step < 3 ? les_now() >= 0 && (les_now() / 384) & 1 : (tp.pt / 3500) & 1);
+        }
+        s = alt ? t2 : t1; ln = T ? 9 : alt ? MT_DEF[w].line2[step] : MT_DEF[w].line[step];
+        if (!s) s = "";
         while (ln > 0 && ln != 9 && *s) { if (*s == '\n') ln--; s++; }
         while (*s && (*s != '\n' || ln == 9) && m < 118) buf[m++] = *s++;
         buf[m] = 0;
@@ -894,12 +943,13 @@ static void mtutor_draw(void)
         }
         while (a > 1 && gblock_h(232, buf, a) > 3 * TLH(a)) a--;
         h = gblock_h(232, buf, a);
-        galpha(live || MT_DEF[w].text2[step] ? 256 : imin(256, u * 256 / 250));
+        galpha(live || t2 ? 256 : imin(256, u * 256 / 250));
         gblock(4, TU_SCENE_H + 5 + imax(0, (3 * TLH(ts(1, 2)) - h) / 2), 232, buf, th->text, a, 1);
         galpha(256);
     }
     mt_device(lit, mt_keyage, blit, bdown, act, (int)n, c, tm);
-    if (w == 1 && mj_op < MJO_END) mjo_back(tm);
+    if (T) { if (T->over) T->over(mm_ls(), &mb.c, &MM_HOST); }
+    else if (w == 1 && mj_op < MJO_END) mjo_back(tm);
     /* the lights on the FM-1 itself: the keys the step is about, and any going down */
     for (k = 0; k < 27; k++) {
         int top = k >= 16, idx = top ? k - 16 : k;

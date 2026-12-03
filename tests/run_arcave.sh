@@ -44,7 +44,11 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$API2" ] && D="$D -DAC_TEST_API2=$API2"   # API2=2|1: with INS, THE SPRING sounds an FM bell with every voice, its header saying MI_API 2 (or 1: a sine)
 [ -n "$HELD" ] && D="$D -DAC_TEST_HELD=$HELD"   # HELD=3|2: with INS, THE SPRING sounds a pad on each key, held while the key is (its header saying MI_API 3), or hit (saying 2)
 [ -n "$TVER" ] && D="$D -DAC_TEST_VER=$TVER"   # TVER=n: with MOD or INS, the loaded file says version n (0: one from before versions)
-[ -n "$MM2" ] && D="$D -DAC_TEST_MM2=$MM2"   # MM2=1: with MOD, the loaded machine is HUM TEST (firmware/machines/test_api2.c), built for MM_API 2; MM2=3: a file saying MM_API 3 (newer than the firmware: refused)
+[ -n "$MM2" ] && D="$D -DAC_TEST_MM2=$MM2"   # MM2=1: with MOD, the loaded machine is HUM TEST (firmware/machines/test_api2.c), built for MM_API 2; MM2=4: a file saying MM_API 4 (newer than the firmware: refused)
+[ -n "$MM3" ] && D="$D -DAC_TEST_MM3=$MM3"   # MM3=1: with MOD, the loaded machine is LESSON TEST (firmware/machines/test_api3.c), MM_API 3: HOME is its own lesson (tests/mm3_test.sh)
+[ -n "$TID" ] && D="$D -DAC_TEST_TID=$TID"   # TID=n: with MM3, LESSON TEST is loaded as number n (0 CRYSTAL ROAD, 1 JUICE WORKS, 2 NIGHT BLOOM: what the save keeps for that one is its)
+[ -n "$NOBUILT" ] && D="$D -DMACH_BUILTIN=0"   # NOBUILT=1: none of the three machines built in, as the FM-1 will be: empty cabinets, the install lock
+[ -n "$MODAT" ] && D="$D -DAC_TEST_MODAT=$MODAT"   # MODAT=ms: with MOD, the machine is loaded at that moment, not before the start (as the install page does)
 [ -n "$TSCORE" ] && D="$D -DAC_TEST_SCORE=$TSCORE"   # TSCORE=n: a game of JUICE WORKS, NIGHT BLOOM or a loaded machine starts with n points
 [ -n "$MZ" ] && D="$D -DAC_TEST_MZ=1"   # MZ=1: the tune touched and watched (tests/mz_test.sh); the run itself reads NUDGE=1..7 (that nudge leaned on at 3 s; 8: all at once; 9: all, again and again for 6 s; 10: all but HUSH so) and TAP=1 (the tap says what the tune does)
 # (new switches for JUICE WORKS, NIGHT BLOOM and GLOW CAPS, changed side by side: each under its own line)

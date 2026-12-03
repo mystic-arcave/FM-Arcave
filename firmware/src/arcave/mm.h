@@ -38,8 +38,14 @@
  * (A machine's source writes MM_API in its header and so says the newest; one that needs less is built with the
  * number its line of the catalogue gives, tools/mm_build.py: -DMM_API=1u, which is how GLOW CAPS version 2 stays the
  * very bytes it was.) */
+/* MM_API 3 (2026-12-03, docs/MACHINES.md "MM_API 3"): what CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM need to leave the
+ * firmware's image for the ledges' slots, their deep lessons with them. A machine's HOME can be its own lesson
+ * (MMF_TUTOR and h->tutor: the firmware's lesson engine runs it, the same WATCH / YOUR TURN / DONE, the drawn FM-1 with
+ * the hands, the FM-1's own small screen, the step's words), more of the firmware's drawing and sound (a->px ...
+ * a->touch), and the rest of the firmware by number (a->fw: MMW_...). The three keep their numbers, 0 1 2, and with
+ * them everything the save keeps for them (their bests, modes, first-visit marks): by number, built in or loaded. */
 #ifndef MM_API
-#define MM_API 2u
+#define MM_API 3u
 #endif
 /* This file's own revision, raised when it gains something a machine may use, within the same MM_API because older
  * firmware already gives the right answer for it (so a machine using it still runs on every FM-1 out there). It is never
@@ -54,7 +60,9 @@
 #define MMF_MODES 2u                             /* (MM_API 2) it has three difficulties, PEBBLE, ROCK and CRYSTAL: its start card
                                                     shows them (KNOB 1 chooses, as on CRYSTAL ROAD), c->mode says which, and the
                                                     firmware keeps a best score for each. Without it: no such line, c->mode 0 */
-#define MM_VX0(c) (-(int32_t)(c)->mx)            /* the left edge of the picture (0 with no sides) */
+#define MMF_TUTOR 4u                             /* (MM_API 3) HOME is its own lesson, h->tutor (mm_tutor_t below), in place of
+                                                    the help text (which it must still have: the browser's and a page's own) */
+#define MM_VX0(c) (-(int32_t)(c)->mx)           /* the left edge of the picture (0 with no sides) */
 #define MM_VX1(c) (240 + (int32_t)(c)->mx)       /* one past its right edge (240 with no sides) */
 #define MM_MAGIC 0x48434D4Du                     /* "MMCH", the first word of a machine */
 #define MM_NSLOT 3u                              /* a slot a ledge */
@@ -117,6 +125,9 @@ typedef struct mm_ctx {
     /* (MM_API 2: a machine whose header says 1 must not read past here) */
     uint8_t mode, rsv2[3];                       /* MM_PEBBLE, MM_ROCK or MM_CRYSTAL, as chosen on the start card (always
                                                     MM_PEBBLE without MMF_MODES): what each changes is the machine's own */
+    /* (MM_API 3: a machine whose header says 2 or less must not read past here) */
+    struct mm_lesson *les;                       /* HOME's lesson as the firmware runs it (mm_lesson_t below): read it, and
+                                                    while a step is the player's write its prog, goal, idle_max and v[] */
 } mm_ctx_t;
 
 typedef struct mm_api {
@@ -179,7 +190,118 @@ typedef struct mm_api {
     /* ... and touched: lean on MMN_... by amount (64 lasts half a bar, 128 a bar, 255 two bars); it fades by itself */
     void (*nudge)(int32_t which, int32_t amount);
     int32_t (*nudge_level)(int32_t which);       /* 0..255 now */
+    /* ---- (MM_API 3: a machine whose header says 2 or less must not call past here) the firmware's own drawing, as
+       its three machines drew with it */
+    void (*px)(int32_t x, int32_t y, mm_col_t c);
+    void (*hline)(int32_t x0, int32_t x1, int32_t y, mm_col_t c);   /* x0 .. x1 - 1 */
+    void (*circ)(int32_t cx, int32_t cy, int32_t r, mm_col_t c);   /* an outline */
+    void (*line2)(int32_t x0, int32_t y0, int32_t x1, int32_t y1, mm_col_t c);   /* two pixels wide */
+    void (*ell)(int32_t cx, int32_t cy, int32_t rx, int32_t ry, mm_col_t c, int part);   /* filled (part 1: the top half, 2 the bottom) */
+    void (*polyline)(const int32_t *xy, int32_t n, int closed, mm_col_t c);
+    void (*textc)(int32_t cx, int32_t y, const char *s, mm_col_t c, int32_t scale);
+    void (*textr)(int32_t xr, int32_t y, const char *s, mm_col_t c, int32_t scale);
+    void (*clip)(int32_t x0, int32_t y0, int32_t x1, int32_t y1);   /* draw only inside (all of it: MM_VX0(c), 0, MM_VX1(c), 240) */
+    void (*rock_as)(int32_t x, int32_t y, int32_t size, int32_t turn, int32_t eyes, mm_col_t body, mm_col_t rim, int has_rim,
+                    mm_col_t moss, mm_col_t eye, mm_col_t pupil);   /* a rock dressed otherwise (a customer, a friend) */
+    void (*mush)(int32_t x, int32_t y, int32_t s, mm_col_t cap, mm_col_t stem, int32_t glow);   /* a mushroom of the cave */
+    void (*say_box)(const char *s, int32_t ym, int32_t a256, uint32_t ms);   /* words from someone off the screen on the left */
+    /* sound */
+    void (*snd)(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wave, uint32_t vol, uint32_t attack_ms, uint32_t echo);
+                                                 /* sfx, with every wave of the firmware's (4 noise, 5 a hat ...) */
+    void (*chime)(int32_t big);                  /* the chime of a thing done (big: the end of something) */
+    /* touch (the browser's): a place of the picture is a key, a button, a knob ... (ac_base.h TCH_AT; on an FM-1 nothing) */
+    void (*touch)(int32_t x, int32_t y, int32_t w, int32_t h, int32_t kind, int32_t arg);
+    /* the lesson (scene()): drawn key a (as mm_hand_t's) goes down at ms at of the step's demo, now at u */
+    void (*press)(int32_t key, int32_t u, int32_t at);
+    /* the rest of the firmware, by number (MMW_...): 0 for a number it does not know */
+    intptr_t (*fw)(int32_t what, intptr_t x, intptr_t y);
 } mm_api_t;
+
+/* ---- (MM_API 3) a machine's own lesson: HOME in it, as CRYSTAL ROAD's, JUICE WORKS' and NIGHT BLOOM's always were.
+ * Steps, each WATCH (its scene plays once, the hands on the drawn FM-1 doing what it says), YOUR TURN (the hands go, the
+ * scene answers the real knobs and keys: the machine's live() says how far the step is done, les->prog of les->goal)
+ * and DONE (a tick, a chime); a step that only tells (info) is its WATCH alone. PLAY skips a step, HOME returns, REC
+ * leaves for the Arcave; at the end a card, ALL DONE. The firmware draws the page: the scene's band at the top (the
+ * machine's scene(), clipped to MM_LES_H rows), the FM-1's own small screen inside the drawn FM-1 (the scene again, a
+ * third of its size), YOUR TURN and the tick over the scene, a mark a step under it, the step's words under them, the
+ * drawn FM-1 with the hands the scene asked for, the foot (HOME / PLAY / REC), and the FM-1's own lights. */
+#define MM_LES_H 79                              /* the scene's rows */
+#define MM_LES_MAX 8                             /* steps at most */
+enum { MML_WATCH, MML_TRY, MML_DONE, MML_END };  /* les->phase */
+typedef struct mm_lesson {                       /* (ac_tutor.h's own state: every lesson of the game runs on it) */
+    int32_t step, phase, pt, prev, idle, idle_max, seen, started;   /* pt: ms into the phase (prev: the frame before);
+                                                    idle_max: left alone so long at YOUR TURN, the step is shown again */
+    int32_t prog, goal, meter;                   /* how much of the step is done, of how much (the firmware's meter: 0..256) */
+    int32_t ev, evk, kev;                        /* ms since a press the step answered (the machine sets ev 0 and evk, its
+                                                    key: the drawn key goes down), ms since a knob turned */
+    int32_t v[8];                                /* the step's own numbers */
+    uint32_t done;                               /* the steps ticked off, a bit each */
+} mm_lesson_t;
+#define MM_AT(l, ms) ((l)->prev < (ms) && (l)->pt >= (ms))   /* the demo has just passed ms (a sound, a light) */
+enum { MMH_PINCH, MMH_THUMB, MMH_FINGER };       /* a hand on the drawn FM-1 */
+typedef struct {
+    uint8_t kind, a;                             /* a pinch on knob a (MMK_...), a thumb on key a (0..15 the bottom row's
+                                                    white keys, 16..26 the top row's), a finger on button a (the grid's
+                                                    0..11: FX .. GLO, HOME .. REC) */
+    int8_t side;                                 /* 1: the hand comes from the right, -1 the left (a pinch: from its knob) */
+    int32_t f, sl;                               /* how far down 0..256 (a pinch: turning, 0 or 1); how far out to the side */
+} mm_hand_t;
+enum { MMK_MASTER, MMK_SELECT, MMK_PRESETS, MMK_ALGO, MMK_K1, MMK_K2, MMK_K3, MMK_K4 };   /* the drawn knobs */
+typedef struct {                                 /* what scene() says, besides its picture (the firmware clears it first) */
+    int32_t u;                                   /* in: ms into the step's demo (at YOUR TURN as it stood), out: the same,
+                                                    or changed (the demo's fade-in reads it) */
+    int32_t alt;                                 /* in: 1 every other 3.5 s; out: 1 shows the step's second line */
+    uint32_t lit;                                /* drawn keys lit, a bit each as mm_hand_t's a */
+    int32_t blit, bdown;                         /* a drawn button lit, one going down (-1: none) */
+    uint32_t glow;                               /* drawn knobs glowing at YOUR TURN, a bit each (MMK_...) */
+    int32_t n;                                   /* hands, up to four */
+    mm_hand_t hand[4];
+} mm_scene_t;
+typedef struct mm_tutor {
+    uint8_t n, info, rsv[2];                     /* steps (1..MM_LES_MAX); a bit for each that only tells */
+    uint16_t state, rsv2;                        /* the lesson's own RAM, as many bytes after the game's (st + the header's
+                                                    state, rounded up to 4): all zero when HOME opens it */
+    uint16_t ms[MM_LES_MAX];                     /* each step's demo, ms (0: as long as watch() says) */
+    const char *const *words[2 * MM_LES_MAX];    /* step k's line, [2k], and a second taking turns with it, [2k + 1] (0:
+                                                    none); each seven texts as help is (0: the English one) */
+    /* each is handed ls, the lesson's RAM; any may be 0 but scene */
+    void (*open)(void *ls, mm_ctx_t *c, const struct mm_api *a);    /* HOME opened it */
+    int (*opening)(void *ls, mm_ctx_t *c, const struct mm_api *a, int32_t dt);   /* a frame, before the steps run (the
+                                                    place to set les->idle_max). Not 0: an opening of its own is on, and
+                                                    the steps wait (PLAY is the opening's, to skip it) */
+    void (*tick)(void *ls, mm_ctx_t *c, const struct mm_api *a, int32_t dt);   /* a frame, after the steps ran: the
+                                                    demo's sounds (MM_AT(c->les, ms)) */
+    int32_t (*watch)(void *ls, mm_ctx_t *c, const struct mm_api *a);   /* this step's demo, ms, when ms[] says 0 */
+    void (*start)(void *ls, mm_ctx_t *c, const struct mm_api *a);   /* a step's YOUR TURN, the first time it comes */
+    void (*live)(void *ls, mm_ctx_t *c, const struct mm_api *a, int32_t dt);   /* YOUR TURN (and DONE): the knobs and keys */
+    int (*scene)(void *ls, mm_ctx_t *c, const struct mm_api *a, mm_scene_t *s);   /* its picture now; not 0: it drew the whole
+                                                    page itself (an opening), the firmware adds only the foot */
+    void (*over)(void *ls, mm_ctx_t *c, const struct mm_api *a);    /* drawn last, over the page (a voice off the screen) */
+} mm_tutor_t;
+
+/* ---- (MM_API 3) the rest of the firmware, by number: a->fw(what, x, y). A number this firmware does not know
+ * answers 0. The numbers are given out in blocks (the frame's 0.., NIGHT BLOOM's 16.., JUICE WORKS' 32.., CRYSTAL ROAD's
+ * 64..: docs/MACHINES.md), and a number once given never changes its meaning */
+enum {
+    MMW_THEME,                                   /* x: a colour of the look the player chose, by its place in ac_art.h's
+                                                    look_t (MMC_TH_ below); y 1: the look's fill and dark flags (bit 0, bit 1) */
+    MMW_CLOCK,                                   /* the jukebox's own clock, 96 ticks a beat, << 8 (c->beat_q8 is the game's) */
+    MMW_NUM,                                     /* the number y as the firmware writes scores, into x (char[12]) */
+    MMW_TICKETS,                                 /* x tickets paid out now, in colour y (the card's run of them) */
+    MMW_MSG,                                     /* the firmware's own word over the game for a moment: x, a text number
+                                                    (MMS_...) */
+    MMW_SIDE,                                    /* (the wide picture) where the x-th of the things placed over the widest
+                                                    side stands, salt y (MM_VX0 .. 0 or 240 .. MM_VX1) */
+    MMW_CLIPSIDE,                                /* draw only into the side that x lies in (x: a column; 120: no clip) */
+    MMW_KEYSOUND,                                /* every key just pressed (x: their bits) plays its note (y: an octave up) */
+    MMW_WHOOSH,                                  /* a whoosh */
+    MMW_TEXT,                                    /* the firmware's text number x in the player's language (MMS_...) */
+    MMW_N0
+};
+enum { MMC_TH_BG, MMC_TH_GROUND, MMC_TH_RIM, MMC_TH_BANDS, MMC_TH_FAR1 = MMC_TH_BANDS + 5, MMC_TH_FAR2, MMC_TH_FAR_STEM, MMC_TH_ROCK, MMC_TH_ROCK_RIM,
+       MMC_TH_EYE, MMC_TH_PUPIL, MMC_TH_MOSS, MMC_TH_TEXT, MMC_TH_CAPS, MMC_TH_STEM = MMC_TH_CAPS + 5, MMC_TH_MOUNT, MMC_TH_MRIM, MMC_TH_PAD, MMC_TH_MUTE,
+       MMC_TH_HAT, MMC_TH_HAT_EYE, MMC_TH_HAT_PUPIL, MMC_TH_HAT_RIM, MMC_TH_PANEL, MMC_TH_N };
+enum { MMS_MISS, MMS_GAMEOVER, MMS_DELIVER, MMS_N };   /* MMW_MSG, MMW_TEXT: MISS!, GAME OVER, DELIVER THIS ORDER! */
 
 typedef struct mm_head {
     uint32_t magic;                              /* MM_MAGIC */
@@ -196,6 +318,11 @@ typedef struct mm_head {
     void (*start)(void *st, mm_ctx_t *c, const mm_api_t *a);   /* a game begins */
     void (*tick)(void *st, mm_ctx_t *c, const mm_api_t *a);    /* a frame of the game */
     void (*draw)(void *st, mm_ctx_t *c, const mm_api_t *a);    /* its picture, under the cards too (c->state) */
+#if MM_API >= 3
+    const mm_tutor_t *tutor;                     /* (MM_API 3, read only when its header says 3 or more and MMF_TUTOR) its
+                                                    lesson, HOME. A machine built for less has no such field: its file is
+                                                    the very bytes it was */
+#endif
 } mm_head_t;
 
 /* the machine's one object: MM_MACHINE(glowcaps) = { MM_MAGIC, MM_API, sizeof(my_state_t), ... }; */

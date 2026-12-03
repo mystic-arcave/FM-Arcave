@@ -9,7 +9,7 @@
 #   the modes: MMF_MODES puts the three modes on its cards; a PEBBLE game worth five tickets opens ROCK and CRYSTAL;
 #   c->mode reaches the machine (a key is worth 2 in ROCK); a best for each mode
 #   the nudges and the tap reach it (KNOB 1 leans on the bass: the level rises)
-#   a file that says MM_API 3 (newer than this firmware) is refused: the firmware's own machine stands on the ledge
+#   a file that says MM_API 4 (newer than this firmware) is refused: the firmware's own machine stands on the ledge
 #   GLOW CAPS (version 3, for MM_API 2 as well) holds its notes and has its modes; nothing is left held when its game
 #   is over (its own test: tests/glow_test.sh)
 cd "$(dirname "$0")/.." && mkdir -p build/host || exit 1
@@ -36,7 +36,7 @@ grep -q 'machine 3: mode ROCK (open)' $L || say "KNOB 1 did not choose ROCK"
 grep -q 'nudge 1 up (level 128)' $L || say "the machine's nudge did not reach the tune"
 grep -q 'nudge 1 back to nothing' $L || say "the nudge did not fall back"
 # a file for a newer MM_API: refused, CRYSTAL ROAD stands on the first ledge as ever
-MOD=1 MM2=3 AS=mm2newer tests/run_arcave.sh machver 4 3 > build/host/mm2newer.log 2>&1 || exit 1
+MOD=1 MM2=4 AS=mm2newer tests/run_arcave.sh machver 4 3 > build/host/mm2newer.log 2>&1 || exit 1
 grep -q 'chart tune 1 PEBBLE' build/host/mm2newer.log || say "a machine for a newer MM_API was not refused"
 grep -q 'machine: note' build/host/mm2newer.log && say "a machine for a newer MM_API ran"
 # GLOW CAPS version 3, the catalogue's machine, built for MM_API 2: it holds notes (the open voice and the hum), the

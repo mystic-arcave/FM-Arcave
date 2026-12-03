@@ -94,6 +94,31 @@ static int32_t mmh_height(int32_t part) { return mz_height((int)part); }
 static uint32_t mmh_stamp(int32_t part) { return mz_stamp((int)part); }
 static void mmh_nudge(int32_t which, int32_t amount) { mz_nudge((int)which, amount); }
 static int32_t mmh_level(int32_t which) { return mz_level((int)which); }
+/* ---- MM_API 3 (mm.h): the firmware's own drawing and sounds, the lesson, the rest by number */
+static mm_lesson_t tp;                           /* every lesson's state (ac_tutor.h's tp; a loaded machine's lesson: c->les) */
+static void mt_press(int a, int32_t u, int32_t at);   /* (ac_mtutor.h) */
+static void mmh_clip(int32_t x0, int32_t y0, int32_t x1, int32_t y1) { gclip_x(x0, x1); gclip_y0 = imax(y0, 0); gclip_y1 = imin(y1, AC_H); }
+static void mmh_touch(int32_t x, int32_t y, int32_t w, int32_t h, int32_t kind, int32_t arg) { TCH_AT(x, y, w, h, kind, arg); (void)x; (void)y; (void)w; (void)h; (void)kind; (void)arg; }
+_Static_assert(MMC_TH_PANEL * 2 == __builtin_offsetof(look_t, panel) && MMC_TH_CAPS * 2 == __builtin_offsetof(look_t, caps), "mm.h: the look's colours (MMC_TH_)");
+/* the firmware's texts a machine may show, by mm.h's MMS_ (a text's own number moves when texts are added) */
+static const uint16_t MMS_T[MMS_N] = {T_MISS, T_GAMEOVER, T_JT_DELIVER};
+static intptr_t mmh_fw(int32_t what, intptr_t x, intptr_t y)
+{
+    switch (what) {
+    case MMW_THEME: return y ? th->fill | th->dark << 1 : (uint32_t)x < MMC_TH_N ? ((const col_t *)th)[x] : 0;
+    case MMW_CLOCK: return (intptr_t)tr_now_q8();
+    case MMW_NUM: num_str((char *)x, (int32_t)y); return 1;
+    case MMW_MSG: if ((uint32_t)x < MMS_N) mach_msg(MMS_T[x]); return 1;
+    case MMW_TEXT: return (uint32_t)x < MMS_N ? (intptr_t)TR(MMS_T[x]) : 0;
+#if AC_MX
+    case MMW_SIDE: return side_at((uint32_t)x, (uint32_t)y);
+#endif
+    case MMW_CLIPSIDE: gclip_side((int32_t)x); return 1;
+    case MMW_KEYSOUND: snd_keys((uint32_t)x, (int32_t)y); return 1;
+    case MMW_WHOOSH: snd_whoosh(); return 1;
+    }
+    return 0;
+}
 static const mm_api_t MM_HOST = {
     MM_API,
     galpha, grect, gbox, gline, gdisc, garc, gpoly, gveil, gtext, gtextw, gfit, gblock, ts, prock_draw,
@@ -103,7 +128,12 @@ static const mm_api_t MM_HOST = {
     mmh_hold, mmh_let, mmh_let_in, mmh_holding, sfx_tone, mmh_move,
     mmh_env, mmh_note, mmh_height, mmh_stamp, mz_pos, mz_beat,
     mmh_nudge, mmh_level,
+    gp, ghl, gcirc, gline2, gellf, gpolyline, gtextc, gtextr, mmh_clip, rock_draw, mush_draw, say_box,
+    sfx, snd_chime, mmh_touch, mt_press, mmh_fw,
 };
+/* (MM_API 3) the lesson of the machine being played, when HOME is its own (MMF_TUTOR); its RAM, after the game's */
+static const mm_tutor_t *mm_tut(void) { const mm_head_t *h = mm_h(); return h->api >= 3u && (h->flags & MMF_TUTOR) ? h->tutor : 0; }
+static void *mm_ls(void) { return mm_state + ((mm_h()->state + 3u) & ~3u); }
 
 static void mm_fill(int32_t dt)
 {
@@ -122,6 +152,7 @@ static void mm_fill(int32_t dt)
     for (i = 0; i < 4u; i++) mb.col[MMC_ZONE0 + i] = PF_KEYCOL[i];
     c->col = mb.col; c->zone = KEY_ZONE; c->keep = ms.rec[mb.cur].keep;
     c->mode = mc.mode;                           /* (MM_API 2: 0 for a machine without MMF_MODES) */
+    c->les = &tp;                                /* (MM_API 3) */
 #if AC_MX
     c->mx = (uint8_t)(mm_h()->flags & MMF_SIDES ? ac_mx : 0);   /* (MM_REV 2: the sides, to a machine that draws them) */
 #endif
