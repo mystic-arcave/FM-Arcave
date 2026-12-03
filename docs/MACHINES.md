@@ -183,8 +183,8 @@ JUICE WORKS and NIGHT BLOOM can become loaded machines with nothing lost:
 
 - **Its own lesson on HOME.** `MMF_TUTOR` in the header's flags and `tutor` at the header's end (a field only a source
   built for 3 has: a file built for less is the very bytes it was) point to an `mm_tutor_t`: its steps (1 to 8), which
-  are only shown (`info`, a bit a step), each step's demo time (`ms`, or the `watch` hook), its words (`words`, two lines
-  a step, each seven languages like `help`), the bytes of RAM the lesson wants after the game's (`state`), and hooks:
+  are only shown (`info`, a bit a step), each step's demo time (`ms`, or the `watch` hook), its words (`words`, a line
+  a step and a second taking turns with it, each seven languages like `help`), the bytes of RAM the lesson wants after the game's (`state`), and hooks:
   `open` (the lesson opens; its RAM zero), `opening` (a scene before the steps; nonzero while it plays), `start` (a
   step's YOUR TURN begins: set `c->les->goal`), `live` (YOUR TURN: count `c->les->prog` up to the goal), `tick`
   (every frame, after the steps), `scene` (the picture over the drawn FM-1: fill `mm_scene_t` with the keys lit, the
