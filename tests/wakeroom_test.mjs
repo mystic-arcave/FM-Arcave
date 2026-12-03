@@ -29,6 +29,8 @@ async function game(bytes = null) {
     x() { return ex.web_peek(3) & 0xFFFF; },
     cam() { return ex.web_peek(31); },
     door() {                                    // (rolled to the room's door, PLAY; until Rock is out of it, and where the camera is then)
+      for (let i = 0; i < 8 && (ex.web_peek(19) >>> 14 & 1); i++) { g.press(13); g.run(400); }   // (the Hat, new to the room: REC, MAYBE LATER)
+      g.run(900);
       for (let i = 0; i < 8; i++) { ex.web_enc(2, -6); g.run(150); } g.run(1200); g.press(BTN.PLAY);
       for (let i = 0; i < 150 && g.scene() === SC_ROOM; i++) g.run(20);
       g.cam0 = g.cam(); g.run(2500); return g;   // (the save 1.5 s after the room is left)

@@ -306,6 +306,9 @@ static void rhat_draw(void)
     uint32_t tm = fm1_ms;
     if (rhat.st == RHS_IN || rhat.st == RHS_OUT) top = 180;
     else top = rhat_box_top();
+    TCH_COVER();                                 /* (touch: the room under him is not touched while he talks; a tap is PLAY,
+                                                    the YES/NO tag REC, the list's rows its rows) */
+    TCH_AT(0, 0, 240, 240, TCH_IF(rhat.st != RHS_LIST && rhat.st != RHS_IN && rhat.st != RHS_OUT, TCH_BTN), BTN_PLAY);
     if (rhat.st == RHS_LIST) { gveil(th->bg, 14); rhat_list_draw(top); }
     if (rhat.st == RHS_TOPIC && rhat.topic == RHT_MORE && rhat.page == 1) { gveil(th->bg, 20); rhat_qr(top); }
     /* the Hat: above the box at the right, bobbing; drifting in from the right, or off again */

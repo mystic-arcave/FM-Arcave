@@ -12,7 +12,7 @@
 //   the jukebox: the dish spun by the knobs' strip, REC from the rail, a song played on the keyboard;
 //   a machine: started on its card, paused and left by REC from the rail;
 //   the music room: an instrument's knob strip turns its knob; SEL held gives the knobs their page; GLO held the quick
-//     mix; HOME held HOW IT WORKS; PLAY held on ALL FOUR opens; the pool's levels by a strip; OCT+ in the instrument;
+//     mix; HOME held the Hat; PLAY held on ALL FOUR opens; the pool's levels by a strip; OCT+ in the instrument;
 //   every button and knob reachable from the edges on each screen, at AUTO and at HIDDEN (where nothing shows at rest);
 //   QUIET and HIDDEN with FX latched; upright (the controls under the picture, the FX deck and the keyboard there),
 //     turned back to landscape with nothing stuck; the browser's back; EXIT FULL SCREEN.
@@ -459,13 +459,14 @@ await call("web_to_room"); await wait(2500);
 await until(async () => (await ctxId()).startsWith("room:floor"), 4000, "the room's floor");
 await shot("room-floor");
 await reachAll("the room's floor");
-// HOME held: HOW IT WORKS
+// HOME held: the Hat, his list
 rel = await holdChip(8, 1300);
 const hw = await ctxId(); await rel();
-if (hw !== "room:how-it-works") fail("HOME held in the room did not open HOW IT WORKS: " + hw);
-await railChip(8); await wait(600);     // (HOME: closed)
+if (hw !== "room:hat-list") fail("HOME held in the room did not bring the Hat's list: " + hw);
+await railChip(13); await wait(500); await railChip(13); await wait(500); await railChip(13); await wait(1200);   // (REC: THAT'S ALL; his goodbye shown, then over)
+if ((await ctxId()).startsWith("room:hat")) fail("REC three times: the Hat still there");
 await closeRails();
-ok("HOME held (its chip): HOW IT WORKS");
+ok("HOME held (its chip): the Hat's list; REC (its chip): he goes");
 // GLO held: the quick mix, the knobs' side opening with the mix's names
 rel = await holdChip(7, 1200);
 const qm = await ctxId(); const kn = await js(`[...document.querySelectorAll(".hud-rail.open .hud-knob b")].map((e) => e.textContent)`);

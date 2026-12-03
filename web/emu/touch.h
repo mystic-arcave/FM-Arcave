@@ -433,7 +433,7 @@ EXPORT void web_touch_goto(uint32_t n)
     else if (n == 7u) { pu_open(PU_NAME, 0); pu.on = PU_HELLO; pu.t = 0; }
     else if (n == 8u) { to_cave(0); story = 4; scene = SC_DUO; duo_enter(); }
     else if (n == 9u && scene == SC_ROOM) rsm_open();
-    else if (n == 10u && scene == SC_ROOM) rtopics_open(RI_MIX, RI_MIX);
+    else if (n == 10u && scene == SC_ROOM) rhat_call(RI_WALK);   /* (the Hat's list, as HOME held on the floor) */
     else if (n == 13u) { to_cave(0); story = 4; scene = SC_ADV; adv_open(0); }   /* (F8 stage 8) the advanced dish, empty */
     else if (n == 12u) { to_cave(0); story = 4; scene = SC_CAVE; cv.x = Q8(CV_WELL_X + 8); cv.y = cave_floor_q8(cv.x) - rock_rad(cv.th); cv.vx = cv.vy = 0; }
 }
@@ -470,7 +470,7 @@ EXPORT uint32_t web_peek(uint32_t i)
     case 16: return (uint32_t)ds.stage | (uint32_t)imin(ds.bpm, 4095) << 4 | (uint32_t)take_fx[0] << 16 | (uint32_t)take_fx[3] << 20 | (uint32_t)(lp.hint ? 1 : 0) << 24 | (uint32_t)scene << 28;
     case 17: return (uint32_t)sh.on | (uint32_t)sh.scroll << 8 | (uint32_t)pu.on << 16 | (uint32_t)pu.sel << 20 | (uint32_t)pu.cat << 24;
     case 18: return (uint32_t)jw.valve[0] | (uint32_t)jw.valve[1] << 4 | (uint32_t)(jw.has[0] | jw.has[1] << 1 | jw.has[2] << 2 | jw.has[3] << 3) << 8 | (uint32_t)pf.tickets << 16;
-    case 19: return (uint32_t)rm.focus | (uint32_t)rsm.on << 8 | (uint32_t)rsm.row << 9 | (uint32_t)rq.on << 13 | (uint32_t)rt.on << 14 | (uint32_t)rt.list << 15 | (uint32_t)rt.row << 16 | (uint32_t)rm.menu << 22 | (uint32_t)rm.edit << 23 | (uint32_t)mx.menu << 24 | (uint32_t)(rset.metro & 3u) << 25 | (uint32_t)(rt.step & 15) << 27;
+    case 19: return (uint32_t)rm.focus | (uint32_t)rsm.on << 8 | (uint32_t)rsm.row << 9 | (uint32_t)rq.on << 13 | (uint32_t)rhat.on << 14 | (uint32_t)(rhat.on && rhat.st == RHS_LIST) << 15 | (uint32_t)rhat.row << 16 | (uint32_t)rm.menu << 22 | (uint32_t)rm.edit << 23 | (uint32_t)mx.menu << 24 | (uint32_t)(rset.metro & 3u) << 25 | (uint32_t)(rhat.page & 15) << 27;
     case 20: { int k; uint32_t v = (uint32_t)du.dial[du.seat & 3u] | (uint32_t)du.state << 8 | (uint32_t)du.mission << 12 | (uint32_t)du.cur << 16 | (uint32_t)du.page << 20; for (k = 0; k < 2; k++) v |= (uint32_t)(du.ready[k] ? 1 : 0) << (24 + k); return v | (uint32_t)(du.seat & 3u) << 28; }
     case 21: return (uint32_t)cv.wl | (uint32_t)cv.low << 8;
     case 22: { int k; uint32_t v = (uint32_t)(kb_oct + 1) | (uint32_t)du.emo_seen << 12 | (led_btn_now & 0xFFFFu) << 16;
