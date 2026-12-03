@@ -63,6 +63,10 @@ MACHINES = [
     ("glowcaps", 16, "GLOW CAPS", 3,             # 3 (2026-12-01): the holding game, for MM_API 2 (2: its sides, MMF_SIDES)
      "Sixteen caps, one for each key of the bottom row. Light gathers on the roof and pours down on a cap: hold its key "
      "while it pours and the cap opens, sings and drinks. Three difficulties. Needs FM-ARCAVE with held notes (MM_API 2).", 2),
+    ("road", 0, "CRYSTAL ROAD", 1,               # 1 (M4, 2026-12-03): the built-in machine moved out, its cards and lesson too
+     "A song of the jukebox, or your own, comes down the road as crystals; play each on its key as it reaches the line. "
+     "Three difficulties, a best and three crystals for every song, and a lesson that shows how. Was built into "
+     "FM-ARCAVE up to 0.30; needs MM_API 3.", 3),
     ("bloom", 2, "NIGHT BLOOM", 1,               # 1 (M2, 2026-12-03): the built-in machine moved out, its lesson too
      "Spores drift down the night; turn the ring and catch them in the bloom's cup. Five lives, three difficulties, "
      "and a lesson that shows how. Was built into FM-ARCAVE up to 0.30; needs MM_API 3.", 3),

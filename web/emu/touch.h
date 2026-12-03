@@ -144,14 +144,24 @@ static int tc_keys_at(const tch_place_t *p, int32_t x16, int32_t y16)
 static int tc_top_key(int32_t x) { return R_TOP[iclamp(x * 11 / 240, 0, 10)]; }
 static void tc_hold_key(tch_fing_t *f, int k) { if (f->key == k) return; if (f->key >= 0) tc_let_go(1, f->key, f->t0); f->key = (int8_t)k; if (k >= 0) { tc_hold(1, k, 1); f->t0 = fm1_ms; } }
 
-/* CRYSTAL ROAD: the lane under (x, y) on the road, seen in its perspective; its lowest key */
-static int tc_road_key(int32_t x, int32_t y)
+/* CRYSTAL ROAD (a loaded machine since stage M4, firmware/machines/road.c): the lane under (x, y) on the road, seen in
+ * its perspective, of L lanes (the place's argument); its lowest key. The road's measures as road.c draws it (GH_YH,
+ * GH_YS, GH_HW) and its lanes as ac_mach.h's gh_key_lane cuts the keyboard */
+#define TCR_YH 84
+#define TCR_YS 190
+#define TCR_HW 116
+static int tc_road_key(int32_t x, int32_t y, uint32_t L)
 {
-    int32_t p = iclamp((y - GH_YH) * 256 / (GH_YS - GH_YH), 0, 300), half = 12 + (GH_HW - 12) * p / 256, u, i, best = -1, bd = 1 << 30;
+    int32_t p = iclamp((y - TCR_YH) * 256 / (TCR_YS - TCR_YH), 0, 300), half = 12 + (TCR_HW - 12) * p / 256, u, i, k, best = -1, bd = 1 << 30;
     u = (x - 120) * 256 / imax(1, half);
-    if (u < -300 || u > 300 || !gh.L) return -1;
-    for (i = 0; i < gh.L; i++) { int32_t d = iabs(gh_lane_u((int)i) - u); if (d < bd) { bd = d; best = i; } }
-    for (i = 0; i < AC_NKEY; i++) if (gh.lane_keys[best] >> i & 1u) return (int)i;
+    if (u < -300 || u > 300 || L < 1u || L > 16u) return -1;
+    for (i = 0; i < (int32_t)L; i++) {
+        int32_t lo = 999, hi = -1, d;
+        for (k = 0; k < AC_NKEY; k++) if (gh_key_lane((int)k, (int)L) == i) { lo = imin(lo, gh_key_x((int)k)); hi = imax(hi, gh_key_x((int)k)); }
+        d = iabs(((lo + hi) / 2 - 120) * 256 / TCR_HW - u);
+        if (d < bd) { bd = d; best = i; }
+    }
+    for (k = 0; k < AC_NKEY; k++) if (gh_key_lane((int)k, (int)L) == best) return (int)k;
     return -1;
 }
 
@@ -184,7 +194,7 @@ static void tc_down(tch_fing_t *f)
         }
         break;
     }
-    case TCH_ROAD: tc_hold_key(f, tc_road_key(x, y)); break;
+    case TCH_ROAD: tc_hold_key(f, tc_road_key(x, y, p->arg)); break;
     case TCH_KEYS: tc_hold_key(f, tc_keys_at(p, f->x, f->y)); break;
     case TCH_RING: f->ang = tc_atan2(f->y - (int32_t)(p->arg >> 8 & 255u) * 16, f->x - (int32_t)(p->arg & 255u) * 16); break;
     case TCH_GEODE: {
@@ -260,7 +270,7 @@ static void tc_move(tch_fing_t *f)
         }
         if (iabs(tx) > 6 * 16 || f->mode == TM_DRAG) { if (f->mode != TM_DRAG) { f->mode = TM_DRAG; dx = tx; } tc_roll_drag(f, dx); }
         break;
-    case TCH_ROAD: { int k = tc_road_key(x, y); if (k >= 0) tc_hold_key(f, k); break; }
+    case TCH_ROAD: { int k = tc_road_key(x, y, a); if (k >= 0) tc_hold_key(f, k); break; }
     case TCH_KEYS: if (!(a >> 5 & 1u)) tc_hold_key(f, tc_keys_at(p, f->x, f->y)); break;   /* (stroked along the row) */
     case TCH_RING: {                             /* the ring follows the finger round: a detent every so many degrees */
         int32_t an = tc_atan2(f->y - (int32_t)(a >> 8 & 255u) * 16, f->x - (int32_t)(a & 255u) * 16), step = 65536 / imax(1, (int32_t)(a >> 27 & 31u)), n;
@@ -481,7 +491,7 @@ EXPORT uint32_t web_peek(uint32_t i)
     case 30: return (uint32_t)mxl[0] | (uint32_t)mxl[1] << 4 | (uint32_t)mxl[2] << 8 | (uint32_t)mxl[3] << 12 | (uint32_t)(sy_ear ? 1 : 0) << 16
                   | (uint32_t)mn.mix << 17 | (uint32_t)story << 20 | (uint32_t)scene << 24;   /* (2026-12-01) the SOUND MIXER, the story, the scene */
     case 31: return (uint32_t)(cv.camx >> 8) & 0xFFFFu;   /* (2026-12-01) the cave's camera: where Rock comes out of the music room */
-    case 7: return (uint32_t)gh.hits | (uint32_t)gh_mode << 16 | (uint32_t)(mus_track % JUKE_N) << 20;
+    case 7: return (uint32_t)(mc.which == MACH_MM && mm_cur() == &mm_machine_road ? ((const rd_t *)mm_state)->hits : 0) | (uint32_t)gh_mode << 16 | (uint32_t)(mus_track % JUKE_N) << 20;   /* (CRYSTAL ROAD's notes caught: its RAM, road.c) */
     case 8: return (uint32_t)(uint8_t)pu.buf[0] | (uint32_t)(uint8_t)pu.buf[1] << 8 | (uint32_t)(uint8_t)pu.buf[2] << 16 | (uint32_t)(uint8_t)pu.buf[3] << 24;
     case 9: return (uint32_t)rm.focus | (uint32_t)(rm.edit ? 1 : 0) << 8 | (uint32_t)ge.omega << 16;
     case 24: return (uint32_t)(scene == SC_ADV) | (uint32_t)adv.tab << 4 | (uint32_t)adv.trk << 8 | (uint32_t)adv.srow << 12 | (uint32_t)adv.row << 16

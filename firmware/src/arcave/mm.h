@@ -62,6 +62,12 @@
                                                     firmware keeps a best score for each. Without it: no such line, c->mode 0 */
 #define MMF_TUTOR 4u                             /* (MM_API 3) HOME is its own lesson, h->tutor (mm_tutor_t below), in place of
                                                     the help text (which it must still have: the browser's and a page's own) */
+#define MMF_CARD 8u                              /* (MM_API 3) it draws and ticks its own start card, card after a game and
+                                                    HUD (c->state still says which is up); the firmware does not clear
+                                                    its RAM when a game starts (start runs on it as it is), lets PLAY
+                                                    start a game only when the last frame said MMW_CARD_OK 1, and the
+                                                    machine ends its own game with MMW_OVER_OWN (CRYSTAL ROAD: its song
+                                                    picker, bests per song, the demo) */
 #define MM_VX0(c) (-(int32_t)(c)->mx)           /* the left edge of the picture (0 with no sides) */
 #define MM_VX1(c) (240 + (int32_t)(c)->mx)       /* one past its right edge (240 with no sides) */
 #define MM_MAGIC 0x48434D4Du                     /* "MMCH", the first word of a machine */
@@ -319,6 +325,55 @@ enum {
                                                     own clock, tick for tick (c->beat_q8 is rounded to whole beats) */
     MMW_PAGE_MS,                                 /* ms since HOME's page (the lesson) opened: its animations' clock */
     MMW_N16
+};
+/* CRYSTAL ROAD's block (stage M4, 2026-12-03): the songs, its bests and its own cards. The songs stay the firmware's: the
+ * machine reads the chart the firmware builds of the song it plays, never a copy of it. Any machine may use them */
+enum {
+    MMW_CARD_OK = 64,                            /* (MMF_CARD) x 1: PLAY may start a game from the card up now; 0: not */
+    MMW_OVER_OWN,                                /* (MMF_CARD) the game is over now: x tickets paid out (and the round counted) */
+    MMW_GAME_MS_SET,                             /* MMW_GAME_MS becomes x */
+    MMW_STATE_SET,                               /* c->state becomes x (MM_TITLE ...), as the firmware keeps it */
+    MMW_FLASH_LEFT,                              /* the ms left of the screen's flash (MMW_FLASH) */
+    MMW_MODE,                                    /* x 0 or more: the difficulty the player last chose becomes x (kept in
+                                                    the save with the next write). Any x: answers it */
+    MMW_MODES_OPEN,                              /* x 1: ROCK and CRYSTAL are open from now on. Answers how many are open
+                                                    (1 or 3) */
+    MMW_ROAD_SAVE,                               /* x 0: the bests in the save (uint16_t, three a song); 1: the crystals won
+                                                    (uint8_t, one a song); write them, then a->keep_changed() */
+    MMW_SONG_NAME,                               /* the name of the jukebox's song x (0..5) */
+    MMW_SONG_BPM,                                /* its tempo */
+    MMW_SONG_NEXT,                               /* the song y steps on from song x, past those with nothing in them */
+    MMW_TUNE,                                    /* the song the jukebox plays (low byte), and 256 when it plays one */
+    MMW_TUNE_SET,                                /* the jukebox plays song x */
+    MMW_TAKE_N,                                  /* the notes of the player's own recorded song (song 0) */
+    MMW_CHART,                                   /* the firmware builds the chart of song x, its notes in groups of y
+                                                    steps: answers how many crystals */
+    MMW_CHART_PTR,                               /* the chart: a byte a step (16th) of the song, 0 or a crystal's place
+                                                    across the road + 1 (1..16, low notes left); 512 at most */
+    MMW_CHART_N,                                 /* its length; y 1: it becomes x */
+    MMW_SOLO,                                    /* x 1: the jukebox leaves the melody to the machine; 0: plays it */
+    MMW_DEMO,                                    /* x 0 or more: the jukebox plays the melody softly (the card's demo) or not.
+                                                    Any x: answers it */
+    MMW_STEP0,                                   /* x 0 or more: the song's first step is at the beat x / 4. Any x: answers it */
+    MMW_NOTE_AT,                                 /* song x's melody at step y: 0, or its note | part << 8 | 1 << 16 */
+    MMW_MEL,                                     /* x points to three int32_t, note, vol (256: full), delay_ms: the
+                                                    melody's voice plays it */
+    MMW_TAKE_VOICE,                              /* the player's recorded voice plays note x after y ms */
+    MMW_KBSH,                                    /* the keys' octave, in semitones */
+    MMW_FAR,                                     /* x points to seven int32_t: the far hills of the cave, drawn as the
+                                                    firmware's own scenes draw them */
+    MMW_CARD_FOOT,                               /* the card's foot, x its size: HOME and REC as every card has them;
+                                                    answers the row above them */
+    MMW_TCH_COVER,                               /* (touch) what is under the card is not touched */
+    MMW_LOCK,                                    /* a padlock at x, y */
+    MMW_ROAD_TEXT,                               /* the firmware's text x in the player's language (machines/road.c RT_) */
+    MMW_ALPHA,                                   /* the alpha set now, 0..256 */
+    MMW_LES_SONG,                                /* x 1: the lesson's own song (FIRST LIGHT) plays; 0: what played before */
+    MMW_LES_PLAY,                                /* the lesson's song: x its melody's bits (1 << 8 the first part, 1 << 16
+                                                    the second), y 1: the firmware plays the melody itself */
+    MMW_LES_STEP0,                               /* as MMW_STEP0, for the lesson's song */
+    MMW_LES_PITCH,                               /* the lesson's note x steps up its scale */
+    MMW_N64
 };
 enum { MMC_TH_BG, MMC_TH_GROUND, MMC_TH_RIM, MMC_TH_BANDS, MMC_TH_FAR1 = MMC_TH_BANDS + 5, MMC_TH_FAR2, MMC_TH_FAR_STEM, MMC_TH_ROCK, MMC_TH_ROCK_RIM,
        MMC_TH_EYE, MMC_TH_PUPIL, MMC_TH_MOSS, MMC_TH_TEXT, MMC_TH_CAPS, MMC_TH_STEM = MMC_TH_CAPS + 5, MMC_TH_MOUNT, MMC_TH_MRIM, MMC_TH_PAD, MMC_TH_MUTE,

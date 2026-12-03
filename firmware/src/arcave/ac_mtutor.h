@@ -3,26 +3,24 @@
  * each a little scene of the machine over a line drawing of the FM-1, the hands doing what the step says, and on the
  * FM-1's own screen the same scene, very small. The words are the machine's own help lines, one to a step, so every
  * language has them.
- *   CRYSTAL ROAD  a crystal at the line: a key of its lit group (twice, a line of words each); the far side of the
- *                 keyboard, the far side of the road (twice); a crystal missed; KNOB 1: the difficulty, ALGO: the song
+ *   CRYSTAL ROAD  (since stage M4, its own lesson in its slot: firmware/machines/road.c, MM_API 3, the same steps
+ *                 as they were here; the page is this file's, below: a loaded machine's lesson)
  *   JUICE WORKS   keys under a tap: a glass; KNOB 1: pour; to the ticket's line; the same keys: serve; hold and press
  *                 under another tap: the glass moves
  *   NIGHT BLOOM   (since stage M2, its own lesson in its slot: firmware/machines/bloom.c, MM_API 3; the page is this
  *                 file's still, below: a loaded machine's lesson)
  * Each step is shown, then waits for the player to do it (ac_tutor.h: WATCH, YOUR TURN, DONE), or is only shown (info):
- *   CRYSTAL ROAD  on its own song, on the beat: a low crystal; a high one then a low one; the miss (info); KNOB 1
- *                 through the modes and ALGO to another song
  *   JUICE WORKS   a key under tap 1: a glass; KNOB 1 pours it to the ticket's line, then closes; the same keys serve;
  *                 hold one and press under tap 2: it moves
  * HOME again returns; REC goes back to the Arcave. */
 
 #define MT_MAXS 4
-/* each machine's steps: how long each demo lasts (CRYSTAL ROAD's first three: as long as the song takes), its words (a
- * text and its line; line 9: all its lines) and, taking turns with them, a second (text2, 0: none; CRYSTAL ROAD's
- * change with the song's bars, the others every few seconds); info: the steps only shown, a bit each */
+/* each machine's steps: how long each demo lasts, its words (a text and its line; line 9: all its lines) and, taking
+ * turns with them, a second (text2, 0: none; it changes every few seconds); info: the steps only shown, a bit each.
+ * By mc.which: 0 was CRYSTAL ROAD's, its own since stage M4 (firmware/machines/road.c) */
 typedef struct { uint8_t n, info; uint16_t ms[MT_MAXS]; int16_t text[MT_MAXS]; uint8_t line[MT_MAXS]; int16_t text2[MT_MAXS]; uint8_t line2[MT_MAXS]; } mt_def_t;
 static const mt_def_t MT_DEF[2] = {
-    {4, 1u << 2, {0, 0, 0, 4200}, {T_ROAD_1, T_ROAD_2, T_ROAD_3, T_ROAD_4}, {0, 0, 0, 9}, {T_ROAD_1, T_ROAD_2, 0, 0}, {1, 1, 0, 0}},
+    {0, 0, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},   /* (CRYSTAL ROAD: a loaded machine's lesson now) */
     {4, 0, {4800, 7200, 4800, 7600}, {T_TABLE_2, T_TABLE_1, T_TABLE_2, T_TABLE_2}, {0, 0, 1, 2}, {0, T_TABLE_3, 0, 0}, {0, 0, 0, 0}},
 };
 static int32_t mj_tkdx;                          /* JUICE WORKS: the ticket, still sliding in from the front (px to the right) */
@@ -153,270 +151,13 @@ static int32_t mt_age[27];                       /* how long ago each key went d
 static int32_t mt_keyage(int a) { return mt_age[a]; }
 static void mt_press(int a, int32_t u, int32_t at) { if (u >= at && u - at < 420) mt_age[a] = u - at; }
 
-/* CRYSTAL ROAD, small: the road from a horizon at y 6 to the line at y 64, PEBBLE's four lanes (or KNOB 1's choice) */
-#define MT_RY0 6
-#define MT_RY1 64
-static void mt_rproj(int32_t u, int32_t z, int32_t *x, int32_t *y, int32_t *s)
-{
-    int32_t p;
-    z = iclamp(z, 0, 330);
-    p = (z * z / 256 * 3 + z) / 4;
-    *y = MT_RY0 + (MT_RY1 - MT_RY0) * p / 256;
-    *x = 120 + u * (14 + 96 * p / 256) / 256;
-    *s = 30 + 150 * p / 256;
-}
 static int mt_bit(int k)                         /* a key of the 27 -> its bit as mt_device draws it */
 {
     int i, n = 0;
     for (i = 0; i < k; i++) if (KEY_IS_SHARP[i] == KEY_IS_SHARP[k]) n++;
     return KEY_IS_SHARP[k] ? 16 + n : n;
 }
-static uint32_t mt_lane_bits(int lane, int L)
-{
-    uint32_t m = 0; int k;
-    for (k = 0; k < AC_NKEY; k++) if (gh_key_lane(k, L) == lane) m |= 1u << mt_bit(k);
-    return m;
-}
 static int32_t mt_step_ms;                       /* how long the step being drawn lasts */
-/* CRYSTAL ROAD's lesson. Its first three steps run on the lesson's own song (FIRST LIGHT, ac_music.h): a bar of
- * count-in, then two bars round and round, the crystals coming down the road four beats ahead of their notes and
- * judged as in the game, PEBBLE's way (a key of the note's lane within GH_WIN of its beat; PERFECT within GH_PERFECT):
- *   A  one low note, on the second bar's one                       (the words: WHEN A CRYSTAL... / PRESS A KEY..., a bar each)
- *   B  a high note on the first bar's three, then the low one      (THE ROAD IS THE KEYBOARD / LOW NOTES LEFT...)
- *   C  only shown: the low note let go by, sour, a hole in the song
- * The demo plays its notes itself, on the beat, the thumbs pressing; at your turn a missed note is sour and the song
- * goes round again until the step's notes are caught in one pass (B: the high one, then the low one). Every step
- * starts the song from a fresh count-in. The last step (KNOB 1, ALGO) has the song going on under it. */
-#define LES_LOOP 768                             /* two bars, in ticks (96 a beat) */
-#define LES_WIN 40                               /* (GH_WIN[GH_PEBBLE]) */
-static struct {
-    int32_t n, nt[2], nd[2];                     /* the step's notes in a pass: their ticks in it, their ladder steps */
-    int32_t next;                                /* the next note to judge, counted from the song's start (pass * n + j) */
-    uint8_t st[8];                               /* each judged note, by its number & 7: 1 PERFECT, 2 GOOD, 3 missed */
-    int32_t judge_k, judge_t;                    /* the last judged note, and when (ticks) */
-    int32_t rx0, rx1, rt;                        /* Rock's leap: from, to, when (ticks) */
-    int auto_, ph, step;                         /* the demo: 1 catches its notes, 2 lets them go; the phase and step it began for */
-    uint8_t prev_mode, prev_track, on;           /* the music before the lesson, given back after it */
-} les;
-static int32_t mt_rx = 120;                      /* where Rock stands on the line, from step to step */
-static int32_t mt_lane_x(int lane) { return 120 + ((2 * lane + 1) * 512 / 8 - 256) * 110 / 256; }
-static int mt_road_scene(int32_t step) { return (int)step; }   /* (A, B, C, the modes) */
-static int32_t les_now(void) { return (int32_t)((tr_now_q8() >> 8) - les_step0 * 24u); }
-static int32_t les_tick(int32_t k) { int32_t n = imax(1, les.n); return k / n * LES_LOOP + les.nt[k % n]; }
-static int les_lane(int32_t k) { return (int)(les.nd[k % imax(1, les.n)] * 4 / 16); }
-static int32_t les_ms(int32_t ticks) { return ticks * 60000 / ((int32_t)(tr_bpm_q8 >> 8) * 96); }
-static void les_begin(int sc, int auto_);
-static void les_open(void)                       /* HOME in CRYSTAL ROAD: the lesson's song in place of the tune */
-{
-    les.prev_mode = mus_mode; les.prev_track = mus_track; les.on = 1; les.ph = -1; les.step = -1; mt_rx = 120;
-    mus_set(MUS_LESSON, 0);
-    les_begin(0, 1);                             /* (the first step's song at once: the page is drawn before its first tick) */
-}
-static void les_close(void)
-{
-    if (!les.on) return;
-    les.on = 0; les_mask = 0; les_auto = 0;
-    mus_set(les.prev_mode, les.prev_track);
-}
-/* the song again from a fresh count-in, for step sc: auto 1 the demo catching its notes, 2 missing them, 0 your turn */
-static void les_begin(int sc, int auto_)
-{
-    les.n = sc == 1 ? 2 : 1;
-    if (sc == 1) { les.nt[0] = 192; les.nd[0] = 13; les.nt[1] = 384; les.nd[1] = 2; }
-    else { les.nt[0] = 384; les.nd[0] = 2; }
-    les_mask = sc == 1 ? (1u << 8 | 1u << 16) : 1u << 16;
-    les_auto = (uint8_t)(auto_ == 1);
-    les_step0 = ((tr_now_q8() >> 8) / 96u + 1u) * 4u + 16u;   /* (from the next beat: four beats of count-in) */
-    les.auto_ = auto_; les.next = 0; les.judge_k = -1; les.judge_t = -100000; les.rx0 = les.rx1 = mt_rx; les.rt = -100000;
-    tp.prog = 0;
-#ifdef AC_TEST_SCENE                             /* (tests) when the song's notes land, to press keys by */
-    {
-        int32_t j, k;
-        printf("%6u ms  lesson step %d (%s): notes at", fm1_ms, sc, auto_ == 1 ? "demo" : auto_ == 2 ? "demo, missed" : "your turn");
-        for (k = 0; k < 2; k++) for (j = 0; j < les.n; j++) printf(" %d", (int32_t)fm1_ms + les_ms(les_tick(k * les.n + j) - les_now()));
-        printf(" ms\n");
-    }
-#endif
-}
-static void les_rock(int lane, int32_t now)      /* Rock leaps to a lane */
-{
-    int32_t f = ease8(iclamp((now - les.rt) * 256 / 16, 0, 256));
-    les.rx0 = les.rx0 + (les.rx1 - les.rx0) * f / 256; les.rx1 = mt_lane_x(lane); les.rt = now; mt_rx = les.rx1;
-}
-static void les_sour(int32_t k) { int32_t p = les_pitch(les.nd[k % imax(1, les.n)]); sfx(p + 1, 0, 260, W_SAW, 2400, 2, 20); sfx(p - 6, 0, 260, W_SQUARE, 1300, 2, 20); }
-/* a frame of the song's notes: the demo's own catches and misses, or (your turn) the player's keys */
-static void les_judge(int32_t dt, int yours)
-{
-    int32_t now = les_now(), nowj = now - (dt * (int32_t)(tr_bpm_q8 >> 8) * 96 / 60000) / 2, k;
-    if (les.auto_ == 1)
-        for (; les_tick(les.next) <= now; les.next++) {   /* (the tune itself plays the note, on its step) */
-            les.st[les.next & 7] = 1; les.judge_k = les.next; les.judge_t = now; les_rock(les_lane(les.next), now);
-            sfx(84 + SC_PEN[les.next % 5], 0, 180, W_SINE, 900, 1, 40);
-        }
-    else if (les.auto_ == 2)
-        for (; les_tick(les.next) + LES_WIN < now; les.next++) { les.st[les.next & 7] = 3; les.judge_k = les.next; les.judge_t = now; les_sour(les.next); }
-    if (les.auto_ || !yours) {                   /* (DONE: what comes down goes by) */
-        if (!les.auto_) while (les_tick(les.next) + LES_WIN < now) { les.st[les.next & 7] = 0; les.next++; }
-        return;
-    }
-    for (k = 0; k < AC_NKEY; k++) {              /* a key: the note on its way, if it is of the key's lane and in reach */
-        int lane;
-        int32_t d;
-        if (!(in.kdown >> k & 1u)) continue;
-        lane = gh_key_lane((int)k, 4);
-        les_rock(lane, now); tp.ev = 0; tp.evk = k;
-        d = les_tick(les.next) - nowj;
-        if (les_lane(les.next) == lane && iabs(d) <= LES_WIN) {
-            int j = (int)(les.next % les.n), perf = iabs(d) <= GH_PERFECT;
-            les.st[les.next & 7] = (uint8_t)(perf ? 1 : 2); les.judge_k = les.next; les.judge_t = now;
-            mus_mel_voice(les_pitch(les.nd[j]), 0, 256, (uint32_t)les_ms(imax(0, d)));   /* (early: it waits for the beat) */
-            if (perf) sfx(84 + SC_PEN[j + 2], (uint32_t)les_ms(imax(0, d)), 180, W_SINE, 900, 1, 40);
-            if (j == 0) tp.prog = 1; else if (tp.prog == j) tp.prog = j + 1;   /* (in order, in one pass) */
-#ifdef AC_TEST_SCENE
-            printf("%6u ms  lesson: caught note %d, %s (%d ticks off)\n", fm1_ms, les.next, perf ? "PERFECT" : "GOOD", d);
-#endif
-            les.next++;
-        } else sfx(key_play(k) + 12, 0, 400, W_TRI, 1500, 6, 120);   /* nothing of its lane in reach: its own note, quietly */
-    }
-    for (; les_tick(les.next) + LES_WIN < nowj; les.next++) {   /* gone by untouched: sour, and the pass starts over */
-        les.st[les.next & 7] = 3; les.judge_k = les.next; les.judge_t = now; les_sour(les.next); tp.prog = 0;
-#ifdef AC_TEST_SCENE
-        printf("%6u ms  lesson: missed note %d, the song goes round again\n", fm1_ms, les.next);
-#endif
-    }
-}
-/* the last step's own state: KNOB 1's mode, the modes seen (a bit each), the song ALGO picks, ALGO turned */
-#define MV_MODE tp.v[4]
-#define MV_SEEN tp.v[5]
-#define MV_SONG tp.v[6]
-#define MV_ALGO tp.v[7]
-static void mt_road_start(void)
-{
-    MV_MODE = 0; MV_SEEN = 1; MV_SONG = (int32_t)gh.track; MV_ALGO = 0;
-    tp.goal = tp.step == 3 ? 3 : tp.step == 1 ? 2 : 1;
-}
-static void mt_road_live(int32_t dt)
-{
-    if (tp.step < 3) { les_judge(dt, tp.phase == TP_TRY); return; }
-    if (tp.phase != TP_TRY) return;
-    if (in.enc[ENC_KNOB1]) {                     /* KNOB 1 through the modes, ALGO to another song */
-        int32_t m = iclamp(MV_MODE + in.enc[ENC_KNOB1], 0, 2);
-        tp.kev = 0;
-        if (m != MV_MODE) { MV_MODE = m; MV_SEEN |= 1 << m; snd_ui(79); }
-    }
-    if (in.enc[ENC_ALGORITHM]) { MV_SONG = (int32_t)gh_song_step((uint32_t)MV_SONG, in.enc[ENC_ALGORITHM]); MV_ALGO = 1; snd_ui(84); }
-    tp.prog = ((MV_SEEN >> 1) & 1) + ((MV_SEEN >> 2) & 1) + MV_ALGO;
-}
-/* the road under every step: L lanes, the beats coming down it to land on the line on the song's beat, mushrooms by it */
-static void mt_road_bg(int32_t L, int32_t now, int32_t beat)
-{
-    int32_t i, x, y, s, x2, y2, s2, ph = ((now % 96) + 96) % 96;
-    for (i = 0; i < 5; i++) {                    /* the beats coming down */
-        int32_t z = 256 - (i * 96 - ph) * 256 / 384;
-        if (z < 0 || z > 256) continue;
-        mt_rproj(-256, z, &x, &y, &s); mt_rproj(256, z, &x2, &y2, &s2);
-        galpha(30 + z / 3); ghl(x, x2 + 1, y, th->bands[i & 3]);
-    }
-    for (i = 0; i <= L; i++) {                   /* the lanes */
-        int32_t u_ = (i * 512 / L) - 256;
-        mt_rproj(u_, 0, &x, &y, &s); mt_rproj(u_, 256, &x2, &y2, &s2);
-        galpha(i == 0 || i == L ? 230 : !(i % (L / 4)) ? 90 : 40);
-        gline(x, y, x2, y2, i == 0 || i == L ? th->rim : th->bands[1]);
-    }
-    galpha(256);
-    for (i = 0; i < 4; i++) {                    /* mushrooms by the road, a beat apart */
-        int32_t z = 256 - (i * 96 + 48 - ph) * 256 / 384;
-        if (z < 0 || z > 256) continue;
-        mt_rproj((i & 1) ? 330 : -330, z, &x, &y, &s);
-        galpha(70 + z / 2); mush_draw(x, y, s * 200 / 256, th->caps[i % 5], th->stem, beat);
-    }
-    galpha(256);
-}
-static void mt_road_rock(int32_t x0, int32_t x1, int32_t f, uint32_t tm)
-{
-    int32_t hop = 12 * f * (256 - f) / 16384;
-    prock_draw(x0 + (x1 - x0) * f / 256, MT_RY1 - 6 - hop, 180, (int32_t)tm * 40, (tm % 3100u) < 150u ? 40 : 256);
-}
-/* steps A, B, C: the lesson's song on the road */
-static int mt_road_song(uint32_t tm, mt_act_t *act, uint32_t *lit)
-{
-    static const int8_t KEY[4] = {4, 9, 16, 23}, SIDE[4] = {-1, -1, 1, 1};   /* (the key the thumb presses: a white one of the lane) */
-    int32_t now = les_now(), ph = ((now % 96) + 96) % 96, beat = 256 - imin(256, ph * 256 / 40), k, x, y, s, n = 0, j;
-    mt_road_bg(4, now, now < -384 ? 0 : beat);
-    for (k = imax(0, les.next - 2); tp.phase != TP_DONE && les_tick(k) - now <= 384; k++) {   /* the notes coming down */
-        int32_t dz = les_tick(k) - now, st = k < les.next ? les.st[k & 7] : 0, lane = les_lane(k), lu = ((2 * lane + 1) * 512 / 8) - 256;
-        col_t c = GH_ZONE[lane];
-        if (st == 0 && dz >= -LES_WIN) {         /* on its way (or waiting for its key, just past the line) */
-            mt_rproj(lu, 256 - dz * 256 / 384, &x, &y, &s);
-            gh_crystal(x, y, s, c, beat, 1, 0);
-            if (dz <= 96) *lit |= mt_lane_bits(lane, 4);   /* its keys light a beat ahead */
-        } else if (st == 3 && now - les.judge_t < 120 && k == les.judge_k) {   /* missed: gone dark */
-            mt_rproj(lu, 256 + (now - les.judge_t) * 64 / 120, &x, &y, &s);
-            galpha(256 - (now - les.judge_t) * 256 / 120); gh_crystal(x, y, s, c, 0, 1, 1); galpha(256);
-        }
-    }
-    if (les.judge_k >= 0 && now - les.judge_t < 60 && les.st[les.judge_k & 7] != 3) {   /* caught: shards, a ring, PERFECT */
-        int32_t q = (now - les.judge_t) * 34 / 60, lane = les_lane(les.judge_k);
-        col_t c = GH_ZONE[lane];
-        x = mt_lane_x(lane);
-        galpha(256 - q * 7); gcirc(x, MT_RY1 - 6, 5 + q, c);
-        for (j = 0; j < 7; j++) {
-            int32_t a = -28000 + j * 9300, d0 = 3 + q, d1 = 7 + q * 2;
-            gline2(x + ((d0 * icos(a)) >> 14), MT_RY1 - 8 + ((d0 * isin(a)) >> 14), x + ((d1 * icos(a)) >> 14), MT_RY1 - 8 + ((d1 * isin(a)) >> 14), j & 1 ? th->text : c);
-        }
-        galpha(256 - (now - les.judge_t) * 256 / 60);
-        gfit(x, MT_RY1 - 30 - (now - les.judge_t) / 4, 100, TR(les.st[les.judge_k & 7] == 1 ? T_PERFECT : T_GOOD), les.st[les.judge_k & 7] == 1 ? th->text : th->pad, 1);
-        galpha(256);
-    }
-    if (les.judge_k >= 0 && les.st[les.judge_k & 7] == 3 && now - les.judge_t < 150) {   /* a hole where the note was */
-        galpha(200 - (now - les.judge_t) * 200 / 150); gfit(120, 30, 200, "\xE2\x99\xAA ?", th->mute, 2); galpha(256);
-    }
-    if (now < 0 && now >= -384) {                /* the count-in: 1 2 3 4, large, on its beats */
-        char cnt[2] = {(char)('1' + (now + 384) / 96), 0};
-        galpha(beat); gfit(120, 22, 60, cnt, th->text, 3); galpha(256);
-    }
-    galpha(150 + beat * 106 / 256); grect(4, MT_RY1, 232, 2, th->rim); galpha(256);
-    mt_road_rock(les.rx0, les.rx1, ease8(iclamp((now - les.rt) * 256 / 16, 0, 256)), tm);
-    if (les.auto_ && tp.phase == TP_WATCH)       /* the demo: a thumb on each note's key, pressing it on the beat (or not) */
-        for (j = 0; j < les.n; j++) {
-            int lane = (int)(les.nd[j] * 4 / 16);
-            int32_t p = (now - les.nt[j] + LES_LOOP / 2) / LES_LOOP, age = les_ms(now - (p * LES_LOOP + les.nt[j]));
-            if (now - les.nt[j] + LES_LOOP / 2 < 0) age = -1000;
-            act[n].kind = MTA_THUMB; act[n].a = (uint8_t)mt_bit(KEY[lane]); act[n].side = SIDE[lane];
-            act[n].f = les.auto_ == 1 ? tu_press(age) : 0; act[n].sl = 0; n++;
-            if (les.auto_ == 1 && age >= 0 && age < 420) mt_age[mt_bit(KEY[lane])] = age;
-        }
-    return (int)n;
-}
-/* the last step: KNOB 1 turns from PEBBLE to ROCK to CRYSTAL, ALGO to another song (the demo, or the player's) */
-static int mt_road(int32_t step, int32_t u, uint32_t tm, mt_act_t *act, uint32_t *lit, int *blit, int *bdown)
-{
-    int32_t now = les_now(), beat = 256 - imin(256, (((now % 96) + 96) % 96) * 256 / 40), n = 0, k;
-    int32_t L = mt_lv ? 4 << MV_MODE : u < 1100 ? 4 : u < 2200 ? 8 : 16;
-    int sel = L == 4 ? 0 : L == 8 ? 1 : 2;
-    (void)blit; (void)bdown;
-    if (step < 3) return mt_road_song(tm, act, lit);
-    mt_road_bg(L, now, beat);
-    galpha(150 + beat * 106 / 256); grect(4, MT_RY1, 232, 2, th->rim); galpha(256);
-    mt_road_rock(120, 120, 256, tm);
-    for (k = 0; k < 3; k++) {
-        int32_t mx = 44 + k * 76;
-        if (k == sel) { galpha(220); grect(mx - 32, 4, 64, 15, th->panel); galpha(256); gbox(mx - 32, 4, 64, 15, th->caps[0]); }
-        gfit(mx, 8, 60, GH_MODE[k], k == sel ? th->text : th->mute, 1);
-    }
-    {   /* and ALGO, to another song: its name under the modes */
-        uint32_t song = mt_lv ? (uint32_t)MV_SONG : u < 3000 ? gh.track : gh_song_step(gh.track, 1);
-        galpha(mt_lv || u >= 2300 ? 256 : 110); gfit(120, 24, 220, gh_song_name(song), gh_song_col(song), 1); galpha(256);
-    }
-    if (!mt_lv) {
-        act[n].kind = MTA_PINCH; act[n].a = MK_K1; act[n].side = 1; act[n].f = (u > 700 && u < 1150) || (u > 1800 && u < 2250);
-        act[n].sl = imax(mt_in(u), mt_out(u, mt_step_ms)); n++;
-        act[n].kind = MTA_PINCH; act[n].a = MK_ALGO; act[n].side = -1; act[n].f = u > 2700 && u < 3150;
-        act[n].sl = imax(mt_in(u - 2300), mt_out(u, mt_step_ms)); n++;
-    }
-    *lit = 0;
-    return (int)n;
-}
 
 static void mt_tank(int32_t x, int k, int valve)
 {
@@ -574,15 +315,11 @@ static const char *mt_word(const char *const *w)   /* a step's words in the play
     s = lang < LG_KNOWN ? w[lang] : 0;
     return s ? s : TRE(w[0]);
 }
-/* how long a step's demo lasts: CRYSTAL ROAD's first three, through the count-in and the step's notes */
+/* how long a step's demo lasts (a loaded machine's may ask its own watch) */
 static int32_t mt_watch_ms(int w)
 {
     const mm_tutor_t *T = mt_lt();
     if (T) return T->ms[tp.step] ? T->ms[tp.step] : T->watch ? T->watch(mm_ls(), &mb.c, &MM_HOST) : 0;
-    if (w == 0 && tp.step < 3) {
-        if (les.step != tp.step || les.ph != TP_WATCH) return tp.pt + 1000;   /* (the song starts this frame) */
-        return tp.pt + les_ms(imax(0, les.nt[les.n - 1] + 144 - les_now()));   /* (a beat and a half after its last note) */
-    }
     return MT_DEF[w].ms[tp.step];
 }
 /* ---------------------------------------------------------------- JUICE WORKS' opening: where the tickets come from.
@@ -679,21 +416,20 @@ static void mtutor_open(void)
 {
     const mm_tutor_t *T = mt_lt();
     mj_op = mc.which == 1 ? 0 : MJO_END;
-    if (mc.which == 0) les_open();
     if (!T) return;
     { uint8_t *p = mm_ls(); uint32_t k; for (k = 0; k < T->state; k++) p[k] = 0; }   /* (a loaded machine's: its RAM zero, then its open) */
     mm_fill(0);
     if (T->open) T->open(mm_ls(), &mb.c, &MM_HOST);
 }
-static void mtutor_close(void) { les_close(); }
+static void mtutor_close(void) { les_song_off(); }   /* (CRYSTAL ROAD's lesson song, if it was on: the tune back) */
 static void mtutor_tick(int32_t dt)
 {
-    static void (*const START[2])(void) = {mt_road_start, mt_juice_start};
-    static void (*const LIVE[2])(int32_t) = {mt_road_live, mt_juice_live};
+    static void (*const START[2])(void) = {0, mt_juice_start};   /* (0: CRYSTAL ROAD's own since stage M4) */
+    static void (*const LIVE[2])(int32_t) = {0, mt_juice_live};
     /* the demos' moments that sound: {step, ms, what} - 0 a low key, 1 a high key, 6 a knob's click, 3 a catch, 4 a
      * glass, 5 served */
     static const int16_t EV[2][8][3] = {
-        {{3, 1100, 6}, {3, 2200, 6}, {3, 3000, 6}, {-1, 0, 0}},   /* (the first three: the song plays them) */
+        {{-1, 0, 0}},
         {{0, 700, 4}, {2, 700, 5}, {3, 200, 4}, {3, 1500, 0}, {-1, 0, 0}},
     };
     int w = mc.which, k;
@@ -712,16 +448,9 @@ static void mtutor_tick(int32_t dt)
         return;
     }
     if (w == 1 && mj_op < MJO_END) { mjo_tick(dt); return; }   /* (JUICE WORKS: its opening first) */
-    tp.idle_max = w == 0 && tp.step < 2 ? 0x7FFFFFFF : TP_IDLE_MS;   /* (CRYSTAL ROAD's song goes round until the notes are caught) */
+    tp.idle_max = TP_IDLE_MS;
     tp_run(dt, MT_DEF[w].n, mt_watch_ms(w), (int)(MT_DEF[w].info >> tp.step & 1u), START[w], LIVE[w]);
     led_breathe_want |= 1u << BTN_REC;
-    if (w == 0 && (les.ph != tp.phase || les.step != tp.step)) {   /* CRYSTAL ROAD: each demo and each turn, the song afresh */
-        les.ph = tp.phase; les.step = tp.step;
-        if (tp.step < 3 && tp.phase == TP_WATCH) les_begin(tp.step, tp.step == 2 ? 2 : 1);
-        else if (tp.step < 3 && tp.phase == TP_TRY) { les_begin(tp.step, 0); tp.goal = les.n; }
-        else { les_mask = 0; les_auto = 0; les.auto_ = 0; }   /* (done, or the last step: the melody whole, softly) */
-    }
-    if (w == 0 && tp.step < 3 && tp.phase == TP_WATCH) les_judge(dt, 0);   /* (the demo's own catches) */
     if (tp.phase != TP_WATCH) return;
     for (k = 0; k < 8 && EV[w][k][0] >= 0; k++) {
         if (EV[w][k][0] != tp.step || !TP_AT(EV[w][k][1] * MT_SLOW[w])) continue;
@@ -774,11 +503,7 @@ static void mtutor_draw(void)
         if (T->scene(mm_ls(), &mb.c, &MM_HOST, &sc)) { gclip_xall(); gclip_y0 = 0; gclip_y1 = AC_H; tp_foot(3, tm); return; }   /* (an opening, the whole page) */
         u = sc.u; lit = sc.lit; blit = sc.blit; bdown = sc.bdown; mt_hl = sc.glow; n = iclamp(sc.n, 0, 4);
         gclip_xall(); gclip_y0 = 0;
-    } else if (w == 0) {
-        if (live && step == 3) { u = 1000; mt_hl = 1u << MK_K1 | 1u << MK_ALGO; }
-        n = mt_road(mt_road_scene(step), u, tm, act, &lit, &blit, &bdown);
     } else n = mt_juice(MJ_OLD[step], u / MT_SLOW[1], tm, act, &lit, &blit, &bdown);
-    if (!T && w == 0 && step < 3) { if (!live) u = 1000; }   /* (the song's own count-in: no fade) */
     if (live) {                                  /* your turn: no hands; the key the player pressed goes down */
         n = 0;
         if (tp.evk >= 0 && tp.ev < 420) mt_age[mt_bit((int)tp.evk)] = tp.ev;
@@ -789,7 +514,7 @@ static void mtutor_draw(void)
     if (!live && u < 250) { galpha(256 - u * 256 / 250); grect(0, 0, AC_W, TU_SCENE_H, th->bg); SIDE_RECT(0, TU_SCENE_H, th->bg); galpha(256); }   /* each demo fades in */
     /* under the scene, a mark for each step (the machine is the one just left: the scene is all its own) */
     tp_pips(nst, TU_SCENE_H + 1, mt_watch_ms(w), c, tm);
-    {   /* the step's line, under the scene, over the device; a second taking turns with it (CRYSTAL ROAD: a bar each) */
+    {   /* the step's line, under the scene, over the device; a second taking turns with it (a loaded machine says when: sc.alt) */
         char buf[120];
         int alt;
         const char *s;
@@ -797,7 +522,7 @@ static void mtutor_draw(void)
         if (T) { t1 = mt_word(T->words[2 * step]); t2 = mt_word(T->words[2 * step + 1]); alt = t2 && sc.alt; }   /* (a loaded machine's: its own words) */
         else {
             t1 = TR(MT_DEF[w].text[step]); t2 = MT_DEF[w].text2[step] ? TR(MT_DEF[w].text2[step]) : 0;
-            alt = t2 && (w == 0 && step < 3 ? les_now() >= 0 && (les_now() / 384) & 1 : (tp.pt / 3500) & 1);
+            alt = t2 && (tp.pt / 3500) & 1;
         }
         s = alt ? t2 : t1; ln = T ? 9 : alt ? MT_DEF[w].line2[step] : MT_DEF[w].line[step];
         if (!s) s = "";
@@ -809,7 +534,7 @@ static void mtutor_draw(void)
             int32_t j;
             for (j = 0; buf[j] && !(buf[j] == '.' && buf[j + 1] == ' '); j++) ;
             if (buf[j]) {
-                if (live ? !((tp.pt / 3500) & 1) : u < MT_DEF[w].ms[step] / 2) buf[j + 1] = 0;
+                if (live ? !((tp.pt / 3500) & 1) : u < mt_step_ms / 2) buf[j + 1] = 0;   /* (mt_step_ms: a loaded machine's too) */
                 else { int32_t q = 0; j += 2; while (buf[j]) buf[q++] = buf[j++]; buf[q] = 0; }
             }
         }

@@ -232,7 +232,7 @@ static void to_cave(int fresh)
     pfx_clear();
     duo_leave();                                 /* (out of the well, if that is where Rock was: the friend is told) */
     cave_enter(fresh);
-    mus_solo = 0; mus_demo = 0; gh.playing = 0;  /* (CRYSTAL ROAD's song or its demo, if one was under way, is over) */
+    mus_solo = 0; mus_demo = 0;                  /* (CRYSTAL ROAD's song or its demo, if one was under way, is over) */
     mz_nudge_clear();                            /* (a machine's touches on the tune stay in the machine) */
     if (live_on) live_start();                   /* (MUSIC ROOM LIVE on: out of the room it goes on being heard) */
     else if (story >= 4) {
@@ -306,21 +306,18 @@ static void save_wipe(void)
     sfx(60, 0, 400, W_TRI, 3000, 4, 150); sfx(48, 200, 900, W_TRI, 3000, 4, 150);
 }
 
-/* into a machine; CRYSTAL ROAD always starts on its slowest song, OPAL TIDE */
-static void mach_go(int which)
-{
-    if (which == 0) { juke_track = 4; mus_set(MUS_JUKE, juke_track); }
-    mach_enter(which);
-}
-/* up to a ledge's machine: the one loaded into its slot, or the firmware's own that stands there */
+/* up to a ledge's machine: the one loaded into its slot, or the firmware's own that stands there. CRYSTAL ROAD (loaded
+ * or the build's own) always starts on its slowest song, OPAL TIDE */
 static void ledge_go(int i)
 {
     if (ledge_loaded(i)) { mm_enter(i); mach_enter(MACH_MM); }
-#ifndef MM_XIP                                   /* (NIGHT BLOOM: the build's own copy, where it carries one; on an FM-1 that
-                                                    ledge is empty unless the slot holds it) */
+#ifndef MM_XIP                                   /* (CRYSTAL ROAD, NIGHT BLOOM: the build's own copy, where it carries one; on an
+                                                    FM-1 those ledges are empty unless the slot holds them) */
+    else if ((MACH_BUILTIN & 1u) != 0u && ledge_which(i) == 0) { mm_enter_twin(i, &mm_machine_road); mach_enter(MACH_MM); }
     else if ((MACH_BUILTIN & 4u) != 0u && ledge_which(i) == 2) { mm_enter_twin(i, &mm_machine_bloom); mach_enter(MACH_MM); }
 #endif
-    else mach_go(ledge_which(i));
+    else mach_enter(ledge_which(i));
+    if (mach_no() == 0) { juke_track = 4; mus_set(MUS_JUKE, juke_track); }
 }
 /* the install lock (docs/MACHINES.md): no ledge holds a working machine and this firmware carries none of its own, so
  * the install page has more to send. No title: FINISHING THE INSTALL, KEEP THE CABLE IN and a slow bar, the link answered
@@ -573,7 +570,7 @@ static void fmr_game_enter(void)
     if (du.on) duo_leave();
     save_dirty = 0; save_fill();
     mm_let_all("a page plays with this FM-1");
-    mus_set(MUS_OFF, 0); mus_solo = 0; mus_demo = 0; gh.playing = 0;
+    mus_set(MUS_OFF, 0); mus_solo = 0; mus_demo = 0;
     sy_drone_want = 0; sy_rumble_want = 0;
 #ifdef DINGHY_HOST
     printf("%6u ms  remote: a page plays with this FM-1 (%u bytes of save sent)\n", fm1_ms, (unsigned)sizeof svr);
@@ -712,7 +709,7 @@ static void juke_change(int32_t d)
     }
     ps_stop();
     mus_set(MUS_JUKE, juke_track);
-    if (!(scene == SC_MACH && mc.which == 0))   /* (CRYSTAL ROAD's card shows the song itself) */
+    if (!(scene == SC_MACH && mach_no() == 0))   /* (CRYSTAL ROAD's card shows the song itself) */
         banner_show(TR(T_NOWPLAYING), juke_track ? SONGS[juke_track].name : TR(T_SONG_JUKE), 1);
 #ifdef DINGHY_HOST
     printf("%6u ms  jukebox: track %u (%s)\n", fm1_ms, (unsigned)juke_track, juke_track ? SONGS[juke_track].name : "YOUR SONG");
@@ -1059,12 +1056,13 @@ static void arcave_frame(void)
     {
     int held = mn.on || sh.on || pu.on || (scene == SC_MACH && mc.state == MS_PLAY && (mc.ask || (mc.which == MACH_MM && mb.help)));   /* (and REC's box over a game, a loaded machine's HOME) */
     if (held && !was_paused) {
-        was_paused = 1; pause_tick = tr_now_q8() >> 8; gh_pause();
+        was_paused = 1; pause_tick = tr_now_q8() >> 8;
+        if (scene == SC_MACH) { mus_solo = 0; mus_demo = 0; }   /* (CRYSTAL ROAD's song and its demo stop: it starts them again, MMW_HELD) */
         mz_nudge_clear();                        /* (the tune as it is while the game is held) */
         if (scene == SC_MACH && mc.which == MACH_MM) mm_let_all("the game is held");   /* (a loaded machine never leaves a note hanging) */
     }
     mm_hold_poll();
-    if (!held && was_paused) { uint32_t d = (tr_now_q8() >> 8) - pause_tick; was_paused = 0; gh_resume(); if (scene == SC_MACH && mc.which == MACH_MM) mm_held(d); }
+    if (!held && was_paused) { uint32_t d = (tr_now_q8() >> 8) - pause_tick; was_paused = 0; if (scene == SC_MACH && mc.which == MACH_MM) mm_held(d); }
     }
     mn_tele_ok = story >= 4u && scene != SC_ROOM && !tele_t;   /* (the settings offer the teleport once the tunnel is mended) */
     room_bg = scene == SC_ROOM && (mn.on || pu.on || sh.on);   /* (the room plays on under them: room_under, below) */
@@ -1127,7 +1125,7 @@ static void arcave_frame(void)
         if (scene != SC_ROOM && scene != SC_ADV && scene != SC_CARDS) fx_input(dt);   /* FX: a tap, the latch, the knobs while it is held (first: held, the knobs are its) */
         else fx_unlatch();                       /* (the music room's buttons are its own) */
         /* (in NIGHT BLOOM the ALGORITHM knob turns a ring, and CRYSTAL ROAD's song plays on: the jukebox waits) */
-        if (scene == SC_MACH && mc.which == 0) { /* CRYSTAL ROAD's cards: SELECT, PRESETS and ALGORITHM all turn the song */
+        if (scene == SC_MACH && mach_no() == 0) { /* CRYSTAL ROAD's cards: SELECT, PRESETS and ALGORITHM all turn the song */
             int32_t d = in.enc[ENC_ALGORITHM] + in.enc[ENC_SELECT] + in.enc[ENC_PRESETS];
             if (d && mc.state != MS_PLAY) {      /* (in their own order: slowest first) */
                 juke_track = (uint8_t)gh_song_step(juke_track, d);

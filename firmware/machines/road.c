@@ -71,16 +71,16 @@ enum { RD_TCH_NONE, RD_TCH_BTN, RD_TCH_KEY, RD_TCH_ENC, RD_TCH_LINE, RD_TCH_SWIP
 #define RD_NOBTN 15
 #define RD_TCH_IF(cond, kind) ((cond) ? (kind) : RD_TCH_NONE)
 
-#define GH_YH 84                                 /* the horizon */
-#define GH_YS 190                                /* the line of light: where a crystal is played */
-#define GH_LOOK 384                              /* a crystal is seen four beats ahead */
-#define GH_HW 116                                /* half the road's width at the line */
-#define GH_KB 208                                /* the top of the keyboard drawn at the foot */
-#define GH_PERFECT 9                             /* ticks either side: PERFECT (MYSTIC RUN's own figure) */
+#define RG_YH 84                                 /* the horizon */
+#define RG_YS 190                                /* the line of light: where a crystal is played */
+#define RG_LOOK 384                              /* a crystal is seen four beats ahead */
+#define RG_HW 116                                /* half the road's width at the line */
+#define RG_KB 208                                /* the top of the keyboard drawn at the foot */
+#define RG_PERFECT 9                             /* ticks either side: PERFECT (MYSTIC RUN's own figure) */
 /* how close a key must be to its note (ticks either side, 96 a beat): wide in PEBBLE, kind in ROCK. A note caught early
  * still sounds on its beat (the game waits for it); only PERFECT is celebrated */
-static const uint8_t GH_LANES[3] = {4, 8, 16}, GH_GROUP[3] = {4, 2, 1}, GH_WIN[3] = {40, 30, 22}, GH_HEART[3] = {0, 8, 16};
-static const mm_col_t GH_ZONE[4] = {MM_RGB(255, 214, 40), MM_RGB(255, 255, 255), MM_RGB(40, 224, 96), MM_RGB(48, 112, 255)};
+static const uint8_t RG_LANES[3] = {4, 8, 16}, RG_GROUP[3] = {4, 2, 1}, RG_WIN[3] = {40, 30, 22}, RG_HEART[3] = {0, 8, 16};
+static const mm_col_t RG_ZONE[4] = {MM_RGB(255, 214, 40), MM_RGB(255, 255, 255), MM_RGB(40, 224, 96), MM_RGB(48, 112, 255)};
 
 typedef struct {
     uint8_t init;                                /* walked up to: the card's first frame has set it up */
@@ -146,20 +146,20 @@ static int32_t rd_song_pos(const mm_api_t *a, uint32_t t)
     return n;
 }
 /* each song its own colour and its own road: so it is clear which tune is playing before a word is read */
-static const uint8_t GH_SCOL[RD_SONGS] = {9, 3, 0, 4, 1, 2};   /* (9: the light of the dish, th->pad) */
-static mm_col_t rd_song_col(const mm_ctx_t *c, uint32_t t) { t %= RD_SONGS; return GH_SCOL[t] > 4 ? c->col[MMC_PAD] : c->col[MMC_CAP0 + GH_SCOL[t]]; }
+static const uint8_t RG_SCOL[RD_SONGS] = {9, 3, 0, 4, 1, 2};   /* (9: the light of the dish, th->pad) */
+static mm_col_t rd_song_col(const mm_ctx_t *c, uint32_t t) { t %= RD_SONGS; return RG_SCOL[t] > 4 ? c->col[MMC_PAD] : c->col[MMC_CAP0 + RG_SCOL[t]]; }
 
 /* ---------------------------------------------------------------- the keyboard and its lanes */
-static int gh_key_lane(const mm_ctx_t *c, int k, int L) { return L == 4 ? c->zone[k] : (k * 15 / 26) * L / 16; }   /* (four: the keyboard's colours) */
+static int rg_key_lane(const mm_ctx_t *c, int k, int L) { return L == 4 ? c->zone[k] : (k * 15 / 26) * L / 16; }   /* (four: the keyboard's colours) */
 /* where key k sits on a strip 240 px wide: the 16 keys of the bottom row 15 px apart, the 11 of the top row between */
-static int32_t gh_key_x(int k)
+static int32_t rg_key_x(int k)
 {
     int i, w = 0;
     for (i = 0; i < k; i++) if (!RD_SHARP[i]) w++;
     return RD_SHARP[k] ? w * 15 : w * 15 + 7;
 }
-static mm_col_t gh_col(int lane, int L) { return GH_ZONE[lane * 4 / L]; }
-static void gh_lanes(rd_t *gh, const mm_ctx_t *c, int L)   /* each lane's keys and the middle of them */
+static mm_col_t rg_col(int lane, int L) { return RG_ZONE[lane * 4 / L]; }
+static void rg_lanes(rd_t *gh, const mm_ctx_t *c, int L)   /* each lane's keys and the middle of them */
 {
     int i, k;
     gh->L = L;
@@ -167,27 +167,27 @@ static void gh_lanes(rd_t *gh, const mm_ctx_t *c, int L)   /* each lane's keys a
         int32_t lo = 999, hi = -1;
         gh->lane_keys[i] = 0;
         for (k = 0; k < MM_NKEY; k++)
-            if (gh_key_lane(c, k, L) == i) { gh->lane_keys[i] |= 1u << k; lo = rd_min(lo, gh_key_x(k)); hi = rd_max(hi, gh_key_x(k)); }
+            if (rg_key_lane(c, k, L) == i) { gh->lane_keys[i] |= 1u << k; lo = rd_min(lo, rg_key_x(k)); hi = rd_max(hi, rg_key_x(k)); }
         gh->lane_x[i] = (int16_t)((lo + hi) / 2);
     }
 }
-static int gh_lane_at(const rd_t *gh, const uint8_t *ch, int32_t s) { return (ch[s] - 1) * gh->L / 16; }
-static int32_t gh_now(const rd_t *gh, const mm_api_t *a) { return (int32_t)((rd_clock(a) >> 8) - gh->t0); }
-static int32_t gh_end_tick(const mm_api_t *a) { return rd_chart_n(a) * 24 + 32; }
+static int rg_lane_at(const rd_t *gh, const uint8_t *ch, int32_t s) { return (ch[s] - 1) * gh->L / 16; }
+static int32_t rg_now(const rd_t *gh, const mm_api_t *a) { return (int32_t)((rd_clock(a) >> 8) - gh->t0); }
+static int32_t rg_end_tick(const mm_api_t *a) { return rd_chart_n(a) * 24 + 32; }
 
 /* the road's perspective. u: across it (-256..256 edge to edge); z: 0 at the horizon .. 256 at the line (more: past) */
-static void gh_proj(int32_t u, int32_t z, int32_t *x, int32_t *y, int32_t *s)
+static void rg_proj(int32_t u, int32_t z, int32_t *x, int32_t *y, int32_t *s)
 {
     int32_t p;
     z = rd_clamp(z, 0, 330);
     p = (z * z / 256 * 3 + z) / 4;               /* far things crawl, near things rush */
-    *y = GH_YH + (GH_YS - GH_YH) * p / 256;
-    *x = 120 + u * (12 + (GH_HW - 12) * p / 256) / 256;
+    *y = RG_YH + (RG_YS - RG_YH) * p / 256;
+    *x = 120 + u * (12 + (RG_HW - 12) * p / 256) / 256;
     *s = 44 + 212 * p / 256;
 }
-static int32_t gh_lane_u(const rd_t *gh, int lane) { return (gh->lane_x[lane] - 120) * 256 / GH_HW; }
+static int32_t rg_lane_u(const rd_t *gh, int lane) { return (gh->lane_x[lane] - 120) * 256 / RG_HW; }
 /* a crystal standing at (x, y), s its size (Q8); wide: a cluster (a lane of many keys); dead: missed */
-static void gh_crystal(const mm_ctx_t *c, const mm_api_t *a, int32_t x, int32_t y, int32_t s, mm_col_t col, int32_t beat, int wide, int dead)
+static void rg_crystal(const mm_ctx_t *c, const mm_api_t *a, int32_t x, int32_t y, int32_t s, mm_col_t col, int32_t beat, int wide, int dead)
 {
     int32_t hh = 30 * s / 256, hw = (wide ? 15 : 8) * s / 256, k, xy[6];
     if (hh < 2) { a->px(x, y - 1, col); return; }
@@ -201,13 +201,13 @@ static void gh_crystal(const mm_ctx_t *c, const mm_api_t *a, int32_t x, int32_t 
 }
 /* the keyboard at the foot of the screen: the FM-1's two rows as they lie under the hands. A lit key is filled in its
  * lane's colour, a glowing one outlined in it, a held one white */
-static void gh_kb(const mm_ctx_t *c, const mm_api_t *a, int32_t y0, uint32_t lit, uint32_t dim, uint32_t down, int L)
+static void rg_kb(const mm_ctx_t *c, const mm_api_t *a, int32_t y0, uint32_t lit, uint32_t dim, uint32_t down, int L)
 {
     int k;
     a->rect(0, y0 - 4, 240, 240 - y0 + 4, c->col[MMC_BG]);
     for (k = 0; k < MM_NKEY; k++) {
-        int32_t x = gh_key_x(k), sh = RD_SHARP[k], bx = sh ? x - 4 : x - 6, by = sh ? y0 : y0 + 11, w = sh ? 9 : 13, h = sh ? 9 : 14;
-        mm_col_t col = gh_col(gh_key_lane(c, k, L), L);
+        int32_t x = rg_key_x(k), sh = RD_SHARP[k], bx = sh ? x - 4 : x - 6, by = sh ? y0 : y0 + 11, w = sh ? 9 : 13, h = sh ? 9 : 14;
+        mm_col_t col = rg_col(rg_key_lane(c, k, L), L);
         a->touch(bx, by, w, h, RD_TCH_KEY, k);    /* (touch: a key, as on the FM-1; stroked along, they play in turn) */
         if (down >> k & 1u) { a->rect(bx, by + 1, w, h, c->col[MMC_TEXT]); continue; }
         if (lit >> k & 1u) { a->rect(bx, by, w, h, col); continue; }
@@ -216,25 +216,25 @@ static void gh_kb(const mm_ctx_t *c, const mm_api_t *a, int32_t y0, uint32_t lit
     }
 }
 /* a grade crystal (of three): earned, filled; not, an outline */
-static void gh_gem_draw(const mm_ctx_t *c, const mm_api_t *a, int32_t x, int32_t y, int32_t s, mm_col_t col, int on)
+static void rg_gem_draw(const mm_ctx_t *c, const mm_api_t *a, int32_t x, int32_t y, int32_t s, mm_col_t col, int on)
 {
     int32_t xy[8];
     xy[0] = x; xy[1] = y - s; xy[2] = x + s * 2 / 3; xy[3] = y; xy[4] = x; xy[5] = y + s; xy[6] = x - s * 2 / 3; xy[7] = y;
     if (on) { a->alpha(70); a->disc(x, y, s + 3, col); a->alpha(256); a->poly(xy, 4, col); a->line(x, y - s, x, y + s, c->col[MMC_TEXT]); }
     else { a->alpha(120); a->polyline(xy, 4, 1, c->col[MMC_MUTE]); a->alpha(256); }
 }
-static void gh_gems(const mm_ctx_t *c, const mm_api_t *a, int32_t cx, int32_t y, int32_t s, int n, mm_col_t col)
+static void rg_gems(const mm_ctx_t *c, const mm_api_t *a, int32_t cx, int32_t y, int32_t s, int n, mm_col_t col)
 {
     int k;
-    for (k = 0; k < 3; k++) gh_gem_draw(c, a, cx + (k - 1) * (s * 2 + 4), y, s, col, k < n);
+    for (k = 0; k < 3; k++) rg_gem_draw(c, a, cx + (k - 1) * (s * 2 + 4), y, s, col, k < n);
 }
 /* what the save keeps for it, the firmware's (each song's best in each mode, its crystals two bits a mode) */
 static uint16_t *rd_best(const mm_api_t *a, uint32_t t) { return (uint16_t *)a->fw(MMW_ROAD_SAVE, 0, 0) + (t % RD_SONGS) * 3u; }
 static uint8_t *rd_gem(const mm_api_t *a, uint32_t t) { return (uint8_t *)a->fw(MMW_ROAD_SAVE, 1, 0) + t % RD_SONGS; }
-static int gh_gems_of(const mm_api_t *a, int t, int m) { return *rd_gem(a, (uint32_t)t) >> (m * 2) & 3; }
+static int rg_gems_of(const mm_api_t *a, int t, int m) { return *rd_gem(a, (uint32_t)t) >> (m * 2) & 3; }
 
 /* ---------------------------------------------------------------- playing */
-static void gh_demo_stop(rd_t *gh, const mm_api_t *a) { rd_set_demo(a, 0); rd_solo(a, 0); gh->demo_track = 255; }
+static void rg_demo_stop(rd_t *gh, const mm_api_t *a) { rd_set_demo(a, 0); rd_solo(a, 0); gh->demo_track = 255; }
 /* the card's own things when the ledge is walked up to (the frame did these in mach_enter) */
 static void rd_init(rd_t *gh, const mm_ctx_t *c, const mm_api_t *a)
 {
@@ -248,7 +248,7 @@ static void rd_init(rd_t *gh, const mm_ctx_t *c, const mm_api_t *a)
         uint32_t t, m, i;
         for (t = 0; t < RD_SONGS; t++)
             for (m = 0; m < 3u; m++) {
-                int32_t h[16] = {0}, k, tot = (int32_t)a->fw(MMW_CHART, (intptr_t)t, GH_GROUP[m]), n = rd_chart_n(a);
+                int32_t h[16] = {0}, k, tot = (int32_t)a->fw(MMW_CHART, (intptr_t)t, RG_GROUP[m]), n = rd_chart_n(a);
                 const uint8_t *ch = rd_chart(a);
                 for (i = 0; i < (uint32_t)n; i++) if (ch[i]) h[ch[i] - 1]++;
                 printf("chart tune %u %-7s %3d notes:", t, RD_MODE[m], tot);
@@ -261,7 +261,7 @@ static void rd_init(rd_t *gh, const mm_ctx_t *c, const mm_api_t *a)
 }
 /* a caught note, in the melody's voice, `early` ticks before its beat (it waits for the beat); sour: missed, a note that
  * does not fit */
-static void gh_note_sound(rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int32_t s, int sour, int32_t early)
+static void rg_note_sound(rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int32_t s, int sour, int32_t early)
 {
     int32_t p, part, r;
     uint32_t delay = early > 0 ? (uint32_t)early * 60000u / ((c->bpm_q8 >> 8) * 96u) : 0u;
@@ -271,7 +271,7 @@ static void gh_note_sound(rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int32_
     if (sour) { a->snd(p + 1, 0, 260, MM_SAW, 2400, 2, 20); a->snd(p - 6, 0, 260, MM_SQUARE, 1300, 2, 20); return; }
     if (part == 2) a->fw(MMW_TAKE_VOICE, p, (intptr_t)delay); else rd_mel(a, p, 256, (int32_t)delay);
 }
-static void gh_end(rd_t *gh, mm_ctx_t *c, const mm_api_t *a, int cleared)
+static void rg_end(rd_t *gh, mm_ctx_t *c, const mm_api_t *a, int cleared)
 {
     int32_t t = (int32_t)(gh->track % RD_SONGS), pct = gh->total ? gh->hits * 100 / gh->total : 0, g, m = gh->mode;
     uint16_t *bs = rd_best(a, (uint32_t)t);
@@ -281,7 +281,7 @@ static void gh_end(rd_t *gh, mm_ctx_t *c, const mm_api_t *a, int cleared)
     g = cleared ? (pct >= 95 ? 3 : pct >= 80 ? 2 : pct >= 60 ? 1 : 0) : 0;
     gh->gems = (uint8_t)g;
     if (c->score > bs[m]) { bs[m] = (uint16_t)rd_min(c->score, 65535); gh->newbest = 1; a->keep_changed(); }
-    if (g > gh_gems_of(a, t, m)) { *gm = (uint8_t)((*gm & ~(3u << (m * 2))) | (uint32_t)g << (m * 2)); a->keep_changed(); }
+    if (g > rg_gems_of(a, t, m)) { *gm = (uint8_t)((*gm & ~(3u << (m * 2))) | (uint32_t)g << (m * 2)); a->keep_changed(); }
     if (cleared && rd_open(a) < 3) { a->fw(MMW_MODES_OPEN, 1, 0); gh->unlocked = 1; a->keep_changed(); }
     if (cleared) { a->chime(1); if (gh->unlocked) a->fw(MMW_WHOOSH, 0, 0); }
     else { a->snd(60, 0, 500, MM_TRI, 3000, 5, 150); a->snd(55, 180, 500, MM_TRI, 3000, 5, 150); a->snd(48, 360, 1200, MM_TRI, 3000, 5, 150); }
@@ -289,20 +289,20 @@ static void gh_end(rd_t *gh, mm_ctx_t *c, const mm_api_t *a, int cleared)
      * a crystal, three for reaching the song's end. The card after it, the round done (the firmware's) */
     a->fw(MMW_OVER_OWN, 1 + gh->hits * (m + 1) / 6 + g * 4 + (cleared ? 3 : 0), 0);
 }
-static void gh_rock_to(rd_t *gh, int32_t x, int32_t now)   /* Rock leaps toward x from wherever he is */
+static void rg_rock_to(rd_t *gh, int32_t x, int32_t now)   /* Rock leaps toward x from wherever he is */
 {
     int32_t f = rd_ease(rd_clamp((now - gh->rock_t) * 256 / 16, 0, 256));
     gh->rock_x0 = gh->rock_x0 + (gh->rock_x1 - gh->rock_x0) * f / 256;
     gh->rock_x1 = x; gh->rock_t = now;
 }
-static void gh_catch(rd_t *gh, mm_ctx_t *c, const mm_api_t *a, const uint8_t *ch, int32_t s, int perfect, int32_t now)
+static void rg_catch(rd_t *gh, mm_ctx_t *c, const mm_api_t *a, const uint8_t *ch, int32_t s, int perfect, int32_t now)
 {
-    int lane = gh_lane_at(gh, ch, s);
+    int lane = rg_lane_at(gh, ch, s);
     gh->st[s] = (uint8_t)(perfect ? 1 : 2);
     gh->combo++; gh->hits++;
     c->score += (perfect ? 20 : 10) + rd_min(gh->combo, 20);
-    if (GH_HEART[gh->mode] && !(gh->combo % GH_HEART[gh->mode]) && c->lives < 5) c->lives++;   /* a run of hits: a heart back */
-    gh_note_sound(gh, c, a, s, 0, s * 24 - now);
+    if (RG_HEART[gh->mode] && !(gh->combo % RG_HEART[gh->mode]) && c->lives < 5) c->lives++;   /* a run of hits: a heart back */
+    rg_note_sound(gh, c, a, s, 0, s * 24 - now);
     if (perfect) {                               /* right on the beat: a star bursts over the line, a chime over the note */
         gh->pstreak++; gh->perf_t = now; gh->perf_x = gh->lane_x[lane]; gh->perf_lane = (uint8_t)lane;
         a->snd(84 + RD_PEN[rd_min(gh->pstreak, 4)], (uint32_t)rd_max(0, s * 24 - now) * 60000u / ((c->bpm_q8 >> 8) * 96u), 180, MM_SINE, 900, 1, 40);
@@ -310,27 +310,27 @@ static void gh_catch(rd_t *gh, mm_ctx_t *c, const mm_api_t *a, const uint8_t *ch
     gh->bur[gh->nbur % 6u].t = now; gh->bur[gh->nbur % 6u].x = gh->lane_x[lane]; gh->bur[gh->nbur % 6u].lane = (uint8_t)lane; gh->nbur++;
     gh->judge_t = now; gh->judge_x = gh->lane_x[lane]; gh->judge_perf = (uint8_t)perfect;
 }
-static void gh_miss(rd_t *gh, mm_ctx_t *c, const mm_api_t *a, int32_t s)
+static void rg_miss(rd_t *gh, mm_ctx_t *c, const mm_api_t *a, int32_t s)
 {
     gh->st[s] = 3; gh->combo = 0; gh->pstreak = 0;
-    gh_note_sound(gh, c, a, s, 1, 0);            /* a sour note where the melody should have been */
+    rg_note_sound(gh, c, a, s, 1, 0);            /* a sour note where the melody should have been */
     if (gh->mode == MM_PEBBLE) return;
     c->lives--; a->fw(MMW_FLASH, 300, 0);
     rd_sfx_ex(a, 45, 300, MM_SAW, 2600, 2, 100, 65100);
-    if (c->lives <= 0) gh_end(gh, c, a, 0);
+    if (c->lives <= 0) rg_end(gh, c, a, 0);
 }
 static void road_start(void *st, mm_ctx_t *c, const mm_api_t *a)
 {
     rd_t *gh = (rd_t *)st;
     uint32_t abs_ = rd_clock(a) >> 8, i;
     rd_init(gh, c, a);
-    gh_demo_stop(gh, a); gh->practice = 0;
+    rg_demo_stop(gh, a); gh->practice = 0;
     gh->track = rd_track_now(a);
     a->fw(MMW_TUNE_SET, (intptr_t)gh->track, 0); /* (the song's own tempo: scores must compare) */
     gh->mode = (uint8_t)rd_min(gh->mode, rd_open(a) - 1);
     a->fw(MMW_MODE, gh->mode, 0);
-    gh_lanes(gh, c, GH_LANES[gh->mode]);
-    gh->total = (int32_t)a->fw(MMW_CHART, (intptr_t)gh->track, GH_GROUP[gh->mode]);
+    rg_lanes(gh, c, RG_LANES[gh->mode]);
+    gh->total = (int32_t)a->fw(MMW_CHART, (intptr_t)gh->track, RG_GROUP[gh->mode]);
     for (i = 0; i < RD_CHART_MAX; i++) gh->st[i] = 0;
     gh->t0 = (abs_ / 384u + 2u) * 384u;          /* the rest of this bar and one more: the count-in */
     rd_set_step0(a, gh->t0 / 24u);
@@ -339,7 +339,7 @@ static void road_start(void *st, mm_ctx_t *c, const mm_api_t *a)
     gh->combo = 0; gh->state = MM_PLAY;
     c->lives = gh->mode == MM_PEBBLE ? 0 : 5;
     gh->held = (uint32_t)a->fw(MMW_HELD, 0, 0);   /* (the frame starts a game's count of it at 0) */
-    rd_solo(a, GH_GROUP[gh->mode]);
+    rd_solo(a, RG_GROUP[gh->mode]);
 #ifdef RD_TEST                                   /* (tests) the chart: how many notes, and on which of the 16 steps */
     {
         int32_t h[16] = {0}, k, n = rd_chart_n(a);
@@ -353,7 +353,7 @@ static void road_start(void *st, mm_ctx_t *c, const mm_api_t *a)
 }
 /* back from a sheet or the settings (the firmware held the game: MMW_HELD grew): a fresh count-in, then the song again
  * from the start of the bar it stopped in (the notes already caught in that bar stay caught) */
-static void gh_resume(rd_t *gh, const mm_api_t *a)
+static void rg_resume(rd_t *gh, const mm_api_t *a)
 {
     uint32_t held = (uint32_t)a->fw(MMW_HELD, 0, 0), abs_, bar, d = held - gh->held;
     if (held == gh->held) return;
@@ -365,28 +365,28 @@ static void gh_resume(rd_t *gh, const mm_api_t *a)
     gh->t0 = (abs_ / 384u + 2u) * 384u - bar * 384u;
     rd_set_step0(a, gh->t0 / 24u);
     gh->rock_t = -100000; gh->judge_t = -100000;
-    rd_solo(a, GH_GROUP[gh->mode]);
+    rd_solo(a, RG_GROUP[gh->mode]);
 }
 static void road_tick(rd_t *gh, mm_ctx_t *c, const mm_api_t *a)
 {
     const uint8_t *ch = rd_chart(a);
-    int32_t now = gh_now(gh, a), n = rd_chart_n(a), win = GH_WIN[gh->mode], s, k;
+    int32_t now = rg_now(gh, a), n = rd_chart_n(a), win = RG_WIN[gh->mode], s, k;
     int32_t dtt = c->dt * (int32_t)(c->bpm_q8 >> 8) * 96 / 60000, nowj = now - dtt / 2;   /* (a key went down, on average, half a frame ago) */
     uint32_t lit = 0, dim = 0;
 #ifdef AC_TEST_CATCH                             /* (tests) every note caught on its tick */
     for (s = rd_max(0, gh->done_s); s < n && s * 24 <= now; s++)
-        if (ch[s] && !gh->st[s]) { gh_rock_to(gh, gh->lane_x[gh_lane_at(gh, ch, s)], now); gh_catch(gh, c, a, ch, s, 1, now); }
+        if (ch[s] && !gh->st[s]) { rg_rock_to(gh, gh->lane_x[rg_lane_at(gh, ch, s)], now); rg_catch(gh, c, a, ch, s, 1, now); }
 #endif
     for (k = 0; k < MM_NKEY; k++) {              /* each key pressed: the nearest note of its lane within reach */
         int32_t lane, best = -1, bd = win + 1;
         if (!(c->kdown >> k & 1u)) continue;
-        lane = gh_key_lane(c, k, gh->L);
-        gh_rock_to(gh, gh->lane_x[lane], now);
+        lane = rg_key_lane(c, k, gh->L);
+        rg_rock_to(gh, gh->lane_x[lane], now);
         for (s = rd_max(0, (nowj - win) / 24); s <= (nowj + win) / 24 + 1 && s < n; s++) {
             int32_t d = rd_abs(s * 24 - nowj);
-            if (ch[s] && !gh->st[s] && gh_lane_at(gh, ch, s) == lane && d <= win && d < bd) { bd = d; best = s; }
+            if (ch[s] && !gh->st[s] && rg_lane_at(gh, ch, s) == lane && d <= win && d < bd) { bd = d; best = s; }
         }
-        if (best >= 0) gh_catch(gh, c, a, ch, best, bd <= GH_PERFECT, now);
+        if (best >= 0) rg_catch(gh, c, a, ch, best, bd <= RG_PERFECT, now);
         else {                                   /* nothing of its lane in reach: its own note, quietly */
             a->snd(a->key_note(k) + 12 + (int32_t)a->fw(MMW_KBSH, 0, 0), 0, 400, MM_TRI, 1500, 6, 120);
             if (gh->mode != MM_PEBBLE && now >= 0) { gh->combo = 0; gh->pstreak = 0; }
@@ -394,13 +394,13 @@ static void road_tick(rd_t *gh, mm_ctx_t *c, const mm_api_t *a)
     }
     while (gh->done_s < n && gh->done_s * 24 + win < nowj) {   /* gone past the line untouched: missed */
         s = gh->done_s++;
-        if (ch[s] && !gh->st[s]) { gh_miss(gh, c, a, s); if (gh->state != MM_PLAY) return; }
+        if (ch[s] && !gh->st[s]) { rg_miss(gh, c, a, s); if (gh->state != MM_PLAY) return; }
     }
-    if (now >= gh_end_tick(a)) { gh_end(gh, c, a, 1); return; }
+    if (now >= rg_end_tick(a)) { rg_end(gh, c, a, 1); return; }
     for (s = rd_max(0, now / 24); s <= (now + 96) / 24 && s < n; s++)   /* the next notes' keys: glowing a beat ahead, lit half a beat */
         if (ch[s] && !gh->st[s] && s * 24 >= now - 8) {
-            if (s * 24 - now <= 48) lit |= gh->lane_keys[gh_lane_at(gh, ch, s)];
-            else dim |= gh->lane_keys[gh_lane_at(gh, ch, s)];
+            if (s * 24 - now <= 48) lit |= gh->lane_keys[rg_lane_at(gh, ch, s)];
+            else dim |= gh->lane_keys[rg_lane_at(gh, ch, s)];
         }
     c->led_keys |= lit; c->led_glow |= dim & ~lit;
     if (((now % 96) + 96) % 96 < 12) a->fw(MMW_LEDS, (intptr_t)(1u << MMB_PLAY), 0);   /* (PLAY's green light, on the beat) */
@@ -422,8 +422,8 @@ static void road_sides_sky(const mm_ctx_t *c, const mm_api_t *a, uint32_t t, uin
 }
 static void road_sides_ground(const mm_ctx_t *c, const mm_api_t *a, mm_col_t sc)   /* the ground on to the edges, the horizon's line in the song's colour */
 {
-    rd_side_rect(c, a, GH_YH, 240 - GH_YH, RD_TH(MMC_TH_GROUND));
-    a->alpha(120); rd_side_rect(c, a, GH_YH, 1, sc); a->alpha(256);
+    rd_side_rect(c, a, RG_YH, 240 - RG_YH, RD_TH(MMC_TH_GROUND));
+    a->alpha(120); rd_side_rect(c, a, RG_YH, 1, sc); a->alpha(256);
 }
 /* a second row of the song's things by the road, farther out, on the whole beats (the stage's own row is on the half
  * beats): only ever in a side, coming in faintly at its edge so nothing is cut there */
@@ -431,15 +431,15 @@ static void road_sides_row(const mm_ctx_t *c, const mm_api_t *a, int32_t now, in
 {
     int32_t b, x, y, s;
     for (b = b0 + 4; b >= b0 - 1; b--) {
-        int32_t z = 256 - (b * 96 - now) * 256 / GH_LOOK, u = ((b & 1) ? -1 : 1) * (600 + (int32_t)(a->hash((uint32_t)b * 5u + 3u) % 90u)), d, al;
+        int32_t z = 256 - (b * 96 - now) * 256 / RG_LOOK, u = ((b & 1) ? -1 : 1) * (600 + (int32_t)(a->hash((uint32_t)b * 5u + 3u) % 90u)), d, al;
         if (z < 8) continue;
-        gh_proj(u, z, &x, &y, &s);
+        rg_proj(u, z, &x, &y, &s);
         d = rd_abs(x - 120) - 120;               /* (how far into its side) */
         if (d <= 8) continue;
         al = rd_min(256, (d - 8) * 256 / 48);
         a->fw(MMW_CLIPSIDE, x, 0);
         a->alpha((70 + rd_min(z, 300) / 2) * al / 256);
-        if (t == 2) gh_crystal(c, a, x, y, s * 7 / 8, c->col[MMC_CAP0 + (uint32_t)(b + 2) % 5u], beat, 0, 0);
+        if (t == 2) rg_crystal(c, a, x, y, s * 7 / 8, c->col[MMC_CAP0 + (uint32_t)(b + 2) % 5u], beat, 0, 0);
         else if (t == 5 && !(b & 2)) a->rock(x, y - 6 * s / 256 - beat * s / 1600, s, now * 500 * (u > 0 ? -1 : 1), 256);
         else a->mush(x, y, s * 200 / 256 + beat * s / 1800, c->col[MMC_CAP0 + (uint32_t)(b + 2) % 5u], RD_TH(MMC_TH_STEM), beat);
     }
@@ -480,7 +480,7 @@ static void road_scene(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int
     t %= RD_SONGS;
     a->fw(MMW_SKY, 0, 0);
     if (t == 0) {                                /* YOUR SONG: the dish it was recorded on, rising over the horizon, and its stars */
-        for (i = 0; i < 3; i++) { a->alpha(40 + i * 20 + beat / 8); a->arc(120, GH_YH, 26 + i * 12, 26 + i * 12, 32768, 65536, sc, 0); }
+        for (i = 0; i < 3; i++) { a->alpha(40 + i * 20 + beat / 8); a->arc(120, RG_YH, 26 + i * 12, 26 + i * 12, 32768, 65536, sc, 0); }
         for (i = 0; i < 14; i++) {
             int32_t sx = (int32_t)(a->hash((uint32_t)i * 7u + 1u) % 236u) + 2, sy = 8 + (int32_t)(a->hash((uint32_t)i * 3u + 5u) % 60u), tw = rd_pulse(a, tm + (uint32_t)i * 300u, 1400);
             a->alpha(60 + tw * 3 / 4); a->line(sx - 2, sy, sx + 2, sy, text); a->line(sx, sy - 2, sx, sy + 2, text);
@@ -490,26 +490,26 @@ static void road_scene(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int
     if (c->mx) road_sides_sky(c, a, t, tm);
     {
         int fill = (int)(a->fw(MMW_THEME, 0, 1) & 1);
-        rd_far(a, now / 8, GH_YH - 20, 0, RD_TH(MMC_TH_FAR1), fill);
-        rd_far(a, now / 4, GH_YH - 6, 1, RD_TH(MMC_TH_FAR2), fill);
+        rd_far(a, now / 8, RG_YH - 20, 0, RD_TH(MMC_TH_FAR1), fill);
+        rd_far(a, now / 4, RG_YH - 6, 1, RD_TH(MMC_TH_FAR2), fill);
     }
-    a->rect(0, GH_YH, 240, 240 - GH_YH, RD_TH(MMC_TH_GROUND));
-    a->alpha(120); a->hline(0, 240, GH_YH, sc); a->alpha(256);
+    a->rect(0, RG_YH, 240, 240 - RG_YH, RD_TH(MMC_TH_GROUND));
+    a->alpha(120); a->hline(0, 240, RG_YH, sc); a->alpha(256);
     if (c->mx) road_sides_ground(c, a, sc);
     if (t == 3)                                  /* MYCELIUM NIGHTS: glowing threads in the dark ground, either side of the road */
         for (i = 0; i < 6; i++) {
             int32_t side = (i & 1) ? 1 : -1, k, px = 0, py = 0;
             for (k = 0; k <= 12; k++) {
                 int32_t z = k * 22, u = side * (300 + (int32_t)(a->hash((uint32_t)i) % 120u)) + (a->sin(k * 9000 + i * 7000 + now * 60) >> 9);
-                gh_proj(u, z, &x, &y, &s);
+                rg_proj(u, z, &x, &y, &s);
                 if (k) { a->alpha(110 + (rd_pulse(a, tm + (uint32_t)(i * 500 + k * 90), 2200) >> 1)); a->line(px, py, x, y, sc); a->line(px, py + 1, x, y + 1, sc); }
                 px = x; py = y;
             }
         }
     a->alpha(256);
-    for (b = b0 + 1; b * 96 < now + GH_LOOK; b++) {   /* the beats, coming down the road: a bar's brighter */
-        int32_t z = 256 - (b * 96 - now) * 256 / GH_LOOK, bb = b & 3;
-        gh_proj(-256, z, &x, &y, &s); gh_proj(256, z, &x2, &y2, &s2);
+    for (b = b0 + 1; b * 96 < now + RG_LOOK; b++) {   /* the beats, coming down the road: a bar's brighter */
+        int32_t z = 256 - (b * 96 - now) * 256 / RG_LOOK, bb = b & 3;
+        rg_proj(-256, z, &x, &y, &s); rg_proj(256, z, &x2, &y2, &s2);
         a->alpha(bb ? 30 + z / 4 : 70 + z / 2);
         if (t == 4) {                            /* OPAL TIDE: the beats come in as waves */
             int32_t xx, amp = 2 + z / 40;
@@ -517,18 +517,18 @@ static void road_scene(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int
         } else a->hline(x, x2 + 1, y, bb ? (t == 2 ? sc : band[bb]) : (t ? sc : rim));
     }
     for (i = 0; i <= L; i++) {                   /* the lanes: the four key groups' edges stand out; the road's edges in the song's colour */
-        int32_t u = i == 0 ? -256 : i == L ? 256 : (gh_lane_u(gh, i - 1) + gh_lane_u(gh, i)) / 2, edge = i == 0 || i == L, grp = !(i % (L / 4));
-        gh_proj(u, 0, &x, &y, &s); gh_proj(u, 256, &x2, &y2, &s2);
+        int32_t u = i == 0 ? -256 : i == L ? 256 : (rg_lane_u(gh, i - 1) + rg_lane_u(gh, i)) / 2, edge = i == 0 || i == L, grp = !(i % (L / 4));
+        rg_proj(u, 0, &x, &y, &s); rg_proj(u, 256, &x2, &y2, &s2);
         a->alpha(edge ? 230 : grp ? 90 : 36);
         a->line(x, y, x2, y2, edge ? sc : band[1]);
     }
     a->alpha(256);
     for (b = b0 + 4; b >= b0 - 1; b--) {         /* by the road, on the beat: mushrooms, or the song's own things */
-        int32_t z = 256 - (b * 96 + 48 - now) * 256 / GH_LOOK, side = (b & 1) ? 330 : -330;
+        int32_t z = 256 - (b * 96 + 48 - now) * 256 / RG_LOOK, side = (b & 1) ? 330 : -330;
         if (z < 8) continue;
-        gh_proj(side, z, &x, &y, &s);
+        rg_proj(side, z, &x, &y, &s);
         a->alpha(70 + rd_min(z, 300) / 2);
-        if (t == 2) gh_crystal(c, a, x, y, s * 7 / 8, c->col[MMC_CAP0 + (uint32_t)b % 5u], beat, 0, 0);   /* CRYSTAL STEPS: crystals */
+        if (t == 2) rg_crystal(c, a, x, y, s * 7 / 8, c->col[MMC_CAP0 + (uint32_t)b % 5u], beat, 0, 0);   /* CRYSTAL STEPS: crystals */
         else if (t == 5 && (b & 1)) {           /* ROLL ON: rock friends rolling along, a bounce on the beat */
             int32_t hop = beat * s / 1600;
             a->rock(x, y - 6 * s / 256 - hop, s, now * 500 * (side > 0 ? -1 : 1), 256);
@@ -548,73 +548,73 @@ static void road_scene(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int
             a->alpha(rd_pulse(a, tm + (uint32_t)i * 377u, 1700)); a->disc(fx, fy, 2, c->col[MMC_CAP2]); a->alpha(256);
         }
     if (play) {
-        for (st = rd_min(n - 1, (now + GH_LOOK) / 24); st >= 0 && st >= now / 24 - 4; st--) {   /* the crystals, far to near */
+        for (st = rd_min(n - 1, (now + RG_LOOK) / 24); st >= 0 && st >= now / 24 - 4; st--) {   /* the crystals, far to near */
             int32_t lane, dt = st * 24 - now, z;
             mm_col_t col;
             if (!ch[st] || gh->st[st] == 1 || gh->st[st] == 2) continue;
-            lane = gh_lane_at(gh, ch, st); col = gh_col(lane, L);
-            z = 256 - dt * 256 / GH_LOOK;
-            gh_proj(gh_lane_u(gh, lane), z, &x, &y, &s);
-            if (gh->st[st] == 3) { if (-dt < 60) { a->alpha(rd_max(0, 256 + dt * 4)); gh_crystal(c, a, x, y, s, col, 0, L == 4, 1); a->alpha(256); } }
-            else if (dt > -30) { a->alpha(rd_min(256, z * 3 + 40)); gh_crystal(c, a, x, y, s, col, beat, L == 4, 0); a->alpha(256); }
+            lane = rg_lane_at(gh, ch, st); col = rg_col(lane, L);
+            z = 256 - dt * 256 / RG_LOOK;
+            rg_proj(rg_lane_u(gh, lane), z, &x, &y, &s);
+            if (gh->st[st] == 3) { if (-dt < 60) { a->alpha(rd_max(0, 256 + dt * 4)); rg_crystal(c, a, x, y, s, col, 0, L == 4, 1); a->alpha(256); } }
+            else if (dt > -30) { a->alpha(rd_min(256, z * 3 + 40)); rg_crystal(c, a, x, y, s, col, beat, L == 4, 0); a->alpha(256); }
         }
         for (i = 0; i < 6 && i < gh->nbur; i++) { /* caught: a burst of shards and a ring of light */
             int32_t q = now - gh->bur[i].t, k;
             mm_col_t col;
             if (q < 0 || q >= 34) continue;
-            col = gh_col(gh->bur[i].lane, L); x = gh->bur[i].x;
+            col = rg_col(gh->bur[i].lane, L); x = gh->bur[i].x;
             a->alpha(256 - q * 7);
-            a->circ(x, GH_YS - 8, 6 + q, col);
+            a->circ(x, RG_YS - 8, 6 + q, col);
             for (k = 0; k < 7; k++) {
                 int32_t an = -28000 + k * 9300 + gh->bur[i].t * 300, d0 = 4 + q, d1 = 9 + q * 2;
-                a->line2(x + ((d0 * rd_cos(a, an)) >> 14), GH_YS - 10 + ((d0 * a->sin(an)) >> 14), x + ((d1 * rd_cos(a, an)) >> 14), GH_YS - 10 + ((d1 * a->sin(an)) >> 14), k & 1 ? text : col);
+                a->line2(x + ((d0 * rd_cos(a, an)) >> 14), RG_YS - 10 + ((d0 * a->sin(an)) >> 14), x + ((d1 * rd_cos(a, an)) >> 14), RG_YS - 10 + ((d1 * a->sin(an)) >> 14), k & 1 ? text : col);
             }
             a->alpha(256);
         }
         if (now - gh->perf_t >= 0 && now - gh->perf_t < 44) {   /* PERFECT: a pillar of light up the lane, a star, two rings */
             int32_t q = now - gh->perf_t, k, px = gh->perf_x, al = 256 - q * 256 / 44;
-            mm_col_t col = gh_col(gh->perf_lane, L);
-            a->alpha(al * 90 / 256); a->rect(px - 7 + q / 8, GH_YS - 110 + q, 14 - q / 4, 110 - q, col);
-            a->alpha(al); a->rect(px - 1, GH_YS - 100 + q * 2, 3, 100 - q * 2, text);
-            a->circ(px, GH_YS - 8, 10 + q * 2, text); a->circ(px, GH_YS - 8, 6 + q, col);
+            mm_col_t col = rg_col(gh->perf_lane, L);
+            a->alpha(al * 90 / 256); a->rect(px - 7 + q / 8, RG_YS - 110 + q, 14 - q / 4, 110 - q, col);
+            a->alpha(al); a->rect(px - 1, RG_YS - 100 + q * 2, 3, 100 - q * 2, text);
+            a->circ(px, RG_YS - 8, 10 + q * 2, text); a->circ(px, RG_YS - 8, 6 + q, col);
             for (k = 0; k < 8; k++) {
                 int32_t ang = k * 8192 + q * 300, r0 = 6 + q / 2, r1 = 16 + q;
-                a->line2(px + ((r0 * rd_cos(a, ang)) >> 14), GH_YS - 8 + ((r0 * a->sin(ang)) >> 14), px + ((r1 * rd_cos(a, ang)) >> 14), GH_YS - 8 + ((r1 * a->sin(ang)) >> 14), k & 1 ? col : text);
+                a->line2(px + ((r0 * rd_cos(a, ang)) >> 14), RG_YS - 8 + ((r0 * a->sin(ang)) >> 14), px + ((r1 * rd_cos(a, ang)) >> 14), RG_YS - 8 + ((r1 * a->sin(ang)) >> 14), k & 1 ? col : text);
             }
             a->alpha(256);
         }
     }
-    a->alpha(150 + beat * 106 / 256); a->rect(4, GH_YS, 232, 2, now - gh->perf_t >= 0 && now - gh->perf_t < 20 ? text : rim); a->alpha(256);
+    a->alpha(150 + beat * 106 / 256); a->rect(4, RG_YS, 232, 2, now - gh->perf_t >= 0 && now - gh->perf_t < 20 ? text : rim); a->alpha(256);
     for (i = 0; i < L; i++) {                    /* each lane's keys, bracketed under the line */
         uint32_t m = gh->lane_keys[i]; int k; int32_t lo = 999, hi = -1;
-        for (k = 0; k < MM_NKEY; k++) if (m >> k & 1u) { lo = rd_min(lo, gh_key_x(k)); hi = rd_max(hi, gh_key_x(k)); }
+        for (k = 0; k < MM_NKEY; k++) if (m >> k & 1u) { lo = rd_min(lo, rg_key_x(k)); hi = rd_max(hi, rg_key_x(k)); }
         a->alpha(L == 16 ? 110 : 200);
-        a->rect(lo - 5, 201, hi - lo + 11, 2, gh_col(i, L));
+        a->rect(lo - 5, 201, hi - lo + 11, 2, rg_col(i, L));
     }
     a->alpha(256);
     {   /* Rock, on the line: he leaps to the lane of the key pressed */
         int32_t f = rd_ease(rd_clamp((now - gh->rock_t) * 256 / 16, 0, 256)), hop = (L == 4 ? 16 : 9) * f * (256 - f) / 16384;
         int32_t spin = play && now - gh->perf_t >= 0 && now - gh->perf_t < 30 ? (now - gh->perf_t) * 65536 / 30 : 0;   /* (a PERFECT: a spin) */
         if (!play) f = 256;
-        a->rock(gh->rock_x0 + (gh->rock_x1 - gh->rock_x0) * f / 256, GH_YS - 8 - hop - (spin ? 6 : 0), 256, now * 300 + spin, (tm % 3100u) < 150u ? 40 : 256);
+        a->rock(gh->rock_x0 + (gh->rock_x1 - gh->rock_x0) * f / 256, RG_YS - 8 - hop - (spin ? 6 : 0), 256, now * 300 + spin, (tm % 3100u) < 150u ? 40 : 256);
     }
     if (play) {
         for (st = rd_max(0, now / 24); st <= (now + 96) / 24 && st < n; st++)
             if (ch[st] && !gh->st[st] && st * 24 >= now - 8) {
-                if (st * 24 - now <= 48) lit |= gh->lane_keys[gh_lane_at(gh, ch, st)]; else dim |= gh->lane_keys[gh_lane_at(gh, ch, st)];
+                if (st * 24 - now <= 48) lit |= gh->lane_keys[rg_lane_at(gh, ch, st)]; else dim |= gh->lane_keys[rg_lane_at(gh, ch, st)];
             }
     }
-    a->touch(0, GH_YH - 6, 240, GH_KB - GH_YH - 2, RD_TCH_IF(play, RD_TCH_ROAD), L);   /* (touch: the road itself, lane by lane) */
-    rd_side_rect(c, a, GH_KB - 4, 240 - GH_KB + 4, c->col[MMC_BG]);   /* (the keyboard's band on to the edges) */
-    gh_kb(c, a, GH_KB, lit, dim & ~lit, play ? c->keys : 0, L);
+    a->touch(0, RG_YH - 6, 240, RG_KB - RG_YH - 2, RD_TCH_IF(play, RD_TCH_ROAD), L);   /* (touch: the road itself, lane by lane) */
+    rd_side_rect(c, a, RG_KB - 4, 240 - RG_KB + 4, c->col[MMC_BG]);   /* (the keyboard's band on to the edges) */
+    rg_kb(c, a, RG_KB, lit, dim & ~lit, play ? c->keys : 0, L);
 }
-static void gh_hud(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int32_t now)
+static void rg_hud(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int32_t now)
 {
     char b[16]; int32_t i, n = rd_chart_n(a), beat = 256 - rd_min(256, (((now % 96) + 96) % 96) * 256 / 40);
     mm_col_t scol = rd_song_col(c, gh->track);
     a->rect(0, 0, 240, 2, c->col[MMC_PANEL]); a->rect(0, 0, 240 * rd_clamp(now, 0, n * 24) / rd_max(1, n * 24), 2, scol);
     a->alpha(150 + beat * 106 / 256); a->text(4, 7 - beat / 200, rd_song_name(a, gh->track), scol, 1); a->alpha(256);   /* (on the song's beat) */
-    a->text(4, 16, RD_MODE[gh->mode], gh->mode ? c->col[MMC_CAP0] : GH_ZONE[0], 1);
+    a->text(4, 16, RD_MODE[gh->mode], gh->mode ? c->col[MMC_CAP0] : RG_ZONE[0], 1);
     for (i = 0; i < rd_min(c->lives, 5); i++) a->text(4 + i * 9, 26, "\xE2\x99\xA5", c->col[MMC_CAP0], 1);
     rd_num(a, b, c->score); a->textr(236, 7, b, c->col[MMC_TEXT], 2);
     if (gh->combo >= 2) { b[0] = 'X'; rd_num(a, b + 1, gh->combo); a->textr(236, 21, b, c->col[MMC_PAD], 1); }
@@ -622,9 +622,9 @@ static void gh_hud(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int32_t
         int32_t age = now - gh->judge_t;
         a->alpha(256 - age * 256 / 70);
         if (gh->judge_perf) {                    /* PERFECT: large, and how many in a row */
-            a->fit(rd_clamp(gh->judge_x, 60, 180), GH_YS - 46 - age / 5, 120, RD_TR(RT_PERFECT), c->col[MMC_TEXT], 2);
-            if (gh->pstreak >= 2) { b[0] = 'X'; rd_num(a, b + 1, gh->pstreak); a->textc(rd_clamp(gh->judge_x, 60, 180), GH_YS - 30 - age / 5, b, gh_col(gh->perf_lane, gh->L), 1); }
-        } else a->fit(rd_clamp(gh->judge_x, 40, 200), GH_YS - 34 - age / 6, 120, RD_TR(RT_GOOD), c->col[MMC_PAD], 1);
+            a->fit(rd_clamp(gh->judge_x, 60, 180), RG_YS - 46 - age / 5, 120, RD_TR(RT_PERFECT), c->col[MMC_TEXT], 2);
+            if (gh->pstreak >= 2) { b[0] = 'X'; rd_num(a, b + 1, gh->pstreak); a->textc(rd_clamp(gh->judge_x, 60, 180), RG_YS - 30 - age / 5, b, rg_col(gh->perf_lane, gh->L), 1); }
+        } else a->fit(rd_clamp(gh->judge_x, 40, 200), RG_YS - 34 - age / 6, 120, RD_TR(RT_GOOD), c->col[MMC_PAD], 1);
         a->alpha(256);
     }
     if (now < 0) {                               /* the count-in: the song's name, then its last bar's beats */
@@ -637,7 +637,7 @@ static void gh_hud(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int32_t
 /* ---------------------------------------------------------------- the cards. Before a song: the machine's name, the song
  * (the ALGORITHM knob turns through the jukebox: the firmware's), the three modes (KNOB 1; two locked until a song is
  * finished), PLAY. After: how it went, and what it opened */
-static void gh_card(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a)
+static void rg_card(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a)
 {
     char b[40];
     int32_t sa = a->ts(1, 2), k, t = (int32_t)rd_track_now(a), y, yf, open = rd_open(a);
@@ -652,7 +652,7 @@ static void gh_card(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a)
         t = (int32_t)gh->track;
         a->fit(120, 12, 232, rd_song_name(a, (uint32_t)t), c->col[MMC_MUTE], 2);
         a->fit(120, 30, 232, RD_MODE[gh->played], nc, 1);
-        if (gh->cleared) gh_gems(c, a, 120, 58, 11, tm > 300 ? (tm > 600 ? (tm > 900 ? gh->gems : rd_min(gh->gems, 2)) : rd_min(gh->gems, 1)) : 0, nc);
+        if (gh->cleared) rg_gems(c, a, 120, 58, 11, tm > 300 ? (tm > 600 ? (tm > 900 ? gh->gems : rd_min(gh->gems, 2)) : rd_min(gh->gems, 1)) : 0, nc);
         else a->fit(120, 52, 232, RD_TR(RT_GAMEOVER), c->col[MMC_CAP0], 2);
         rd_num(a, b, c->score); a->textc(120, 80, b, c->col[MMC_TEXT], 4);
         rd_num(a, b, gh->hits); for (n = 0; b[n]; n++) ;
@@ -725,7 +725,7 @@ static void gh_card(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a)
             if (k == gh->mode) { a->rect(x - 35, 93, 70, 36, c->col[MMC_PANEL]); a->box(x - 35, 93, 70, 36, nc); }
             a->touch(x - 35, 93, 70, 36, RD_TCH_IF(on, RD_TCH_LINE), (int32_t)RD_TCHL(k, k == gh->mode, MME_KNOB1, RD_NOENC, RD_NOBTN, 0));   /* (touch: a difficulty chosen) */
             a->fit(x, 98, 64, RD_MODE[k], col, 1);
-            if (on) gh_gems(c, a, x, 116, 5, gh_gems_of(a, t, k), nc);
+            if (on) rg_gems(c, a, x, 116, 5, rg_gems_of(a, t, k), nc);
             else a->fw(MMW_LOCK, x - 3, 110);
         }
         bs = rd_best(a, (uint32_t)t)[gh->mode];  /* the best of this song at this difficulty, large */
@@ -746,19 +746,19 @@ static void gh_card(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a)
 /* the start card plays the song as a perfect player would at the chosen difficulty, round and round, from the next bar
  * line: the melody's notes in its own voice, the ones the difficulty leaves out softly, and the keys light as each is
  * played (glowing a beat before it) */
-static void gh_demo_tick(rd_t *gh, mm_ctx_t *c, const mm_api_t *a)
+static void rg_demo_tick(rd_t *gh, mm_ctx_t *c, const mm_api_t *a)
 {
     uint32_t t = rd_track_now(a), ab = rd_clock(a) >> 8, len, s0, want = 0, dim = 0;
     int32_t pos, s, n;
     const uint8_t *ch;
-    if (!rd_juke_on(a) || (t == 0u && !rd_take_n(a))) { if (rd_demo(a)) gh_demo_stop(gh, a); return; }
+    if (!rd_juke_on(a) || (t == 0u && !rd_take_n(a))) { if (rd_demo(a)) rg_demo_stop(gh, a); return; }
     if (!rd_demo(a) || gh->demo_track != t || gh->demo_mode != gh->mode) {
         rd_set_demo(a, 0);
-        gh_lanes(gh, c, GH_LANES[gh->mode]);
-        a->fw(MMW_CHART, (intptr_t)t, GH_GROUP[gh->mode]);   /* (mus_solo is off while it is built) */
+        rg_lanes(gh, c, RG_LANES[gh->mode]);
+        a->fw(MMW_CHART, (intptr_t)t, RG_GROUP[gh->mode]);   /* (mus_solo is off while it is built) */
         rd_set_step0(a, (ab / 24u / 16u + 1u) * 16u);
         gh->demo_track = (uint8_t)t; gh->demo_mode = gh->mode;
-        rd_set_demo(a, 1); rd_solo(a, GH_GROUP[gh->mode]);
+        rd_set_demo(a, 1); rd_solo(a, RG_GROUP[gh->mode]);
     }
     ch = rd_chart(a);
     n = rd_chart_n(a); len = (uint32_t)(n + 16) * 24u;   /* (the song and the bar between) */
@@ -771,8 +771,8 @@ static void gh_demo_tick(rd_t *gh, mm_ctx_t *c, const mm_api_t *a)
         if (!ch[s]) continue;
         d = s * 24 - pos;
         if (d < -(int32_t)len / 2) d += (int32_t)len; else if (d > (int32_t)len / 2) d -= (int32_t)len;
-        if (d <= 0 && d > -(int32_t)GH_GROUP[gh->mode] * 16) want |= gh->lane_keys[gh_lane_at(gh, ch, s)];   /* being played (2/3 of its share of time) */
-        else if (d > 0 && d <= 96) dim |= gh->lane_keys[gh_lane_at(gh, ch, s)];   /* next */
+        if (d <= 0 && d > -(int32_t)RG_GROUP[gh->mode] * 16) want |= gh->lane_keys[rg_lane_at(gh, ch, s)];   /* being played (2/3 of its share of time) */
+        else if (d > 0 && d <= 96) dim |= gh->lane_keys[rg_lane_at(gh, ch, s)];   /* next */
     }
     c->led_keys |= want; c->led_glow |= dim & ~want;
 #ifdef RD_TEST                                   /* (tests) each change of the demo's lit keys */
@@ -781,7 +781,7 @@ static void gh_demo_tick(rd_t *gh, mm_ctx_t *c, const mm_api_t *a)
 }
 /* the cards' own controls (SELECT, PRESETS and ALGORITHM turn the song: the firmware's): KNOB 1-4 the difficulty. Says
  * whether PLAY may start (MMW_CARD_OK) */
-static void gh_card_tick(rd_t *gh, mm_ctx_t *c, const mm_api_t *a)
+static void rg_card_tick(rd_t *gh, mm_ctx_t *c, const mm_api_t *a)
 {
     int32_t d = c->enc[MME_KNOB1] + c->enc[MME_KNOB2] + c->enc[MME_KNOB3] + c->enc[MME_KNOB4], k;
     uint32_t t = rd_track_now(a);
@@ -797,10 +797,10 @@ static void gh_card_tick(rd_t *gh, mm_ctx_t *c, const mm_api_t *a)
     if (d && gh->state == MM_OVER && rd_tm(a) < 3200) a->fw(MMW_GAME_MS_SET, 3200, 0);   /* (the difficulties show at once) */
     if (d) {
         int m = rd_clamp(gh->mode + (d > 0 ? 1 : -1), 0, rd_open(a) - 1);
-        if (m != gh->mode) { gh->mode = (uint8_t)m; a->fw(MMW_MODE, m, 0); gh_lanes(gh, c, GH_LANES[m]); a->ui(76 + m * 3); a->keep_changed(); gh->swap_t = rd_tm(a) - 120; }
+        if (m != gh->mode) { gh->mode = (uint8_t)m; a->fw(MMW_MODE, m, 0); rg_lanes(gh, c, RG_LANES[m]); a->ui(76 + m * 3); a->keep_changed(); gh->swap_t = rd_tm(a) - 120; }
         else a->ui(60);
     }
-    if (gh->state == MM_TITLE || gh->practice) gh_demo_tick(gh, c, a); else if (rd_demo(a)) gh_demo_stop(gh, a);
+    if (gh->state == MM_TITLE || gh->practice) rg_demo_tick(gh, c, a); else if (rd_demo(a)) rg_demo_stop(gh, a);
     a->fw(MMW_CARD_OK, !(t == 0u && !rd_take_n(a)), 0);   /* (no song recorded yet: no start) */
 }
 static void road_tick_all(void *st, mm_ctx_t *c, const mm_api_t *a)
@@ -808,8 +808,8 @@ static void road_tick_all(void *st, mm_ctx_t *c, const mm_api_t *a)
     rd_t *gh = (rd_t *)st;
     rd_init(gh, c, a);
     gh->state = c->state;
-    gh_resume(gh, a);
-    if (c->state == MM_PLAY) road_tick(gh, c, a); else gh_card_tick(gh, c, a);
+    rg_resume(gh, a);
+    if (c->state == MM_PLAY) road_tick(gh, c, a); else rg_card_tick(gh, c, a);
 }
 static void road_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
 {
@@ -817,19 +817,19 @@ static void road_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
     int32_t now, fl;
     rd_init(gh, c, a);
     gh->state = c->state;
-    now = gh->playing || c->state == MM_PLAY ? gh_now(gh, a) : (int32_t)(rd_clock(a) >> 8);
-    if (!gh->L) gh_lanes(gh, c, GH_LANES[gh->mode]);
+    now = gh->playing || c->state == MM_PLAY ? rg_now(gh, a) : (int32_t)(rd_clock(a) >> 8);
+    if (!gh->L) rg_lanes(gh, c, RG_LANES[gh->mode]);
     road_scene(gh, c, a, now, c->state == MM_PLAY, (uint32_t)rd_tm(a), c->state == MM_PLAY || c->state == MM_OVER ? gh->track : rd_track_now(a));
     fl = (int32_t)a->fw(MMW_FLASH_LEFT, 0, 0);
     if (fl > 0) { a->alpha(fl * 110 / 300); a->rect(0, 0, 240, 240, c->col[MMC_CAP0]); rd_side_rect(c, a, 0, 240, c->col[MMC_CAP0]); a->alpha(256); }
-    if (c->state == MM_PLAY) gh_hud(gh, c, a, now);
-    else gh_card(gh, c, a);
+    if (c->state == MM_PLAY) rg_hud(gh, c, a, now);
+    else rg_card(gh, c, a);
 }
 
 /* ---------------------------------------------------------------- HOME: its lesson (as ac_mtutor.h ran and drew it).
  * Its first three steps run on the lesson's own song (FIRST LIGHT, the firmware's: MMW_LES_SONG): a bar of count-in,
  * then two bars round and round, the crystals coming down the road four beats ahead of their notes and judged as in the
- * game, PEBBLE's way (a key of the note's lane within GH_WIN of its beat; PERFECT within GH_PERFECT):
+ * game, PEBBLE's way (a key of the note's lane within RG_WIN of its beat; PERFECT within RG_PERFECT):
  *   A  one low note, on the second bar's one                       (the words: WHEN A CRYSTAL... / PRESS A KEY..., a bar each)
  *   B  a high note on the first bar's three, then the low one      (THE ROAD IS THE KEYBOARD / LOW NOTES LEFT...)
  *   C  only shown: the low note let go by, sour, a hole in the song
@@ -841,7 +841,7 @@ static void road_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
 #define MT_RY0 6
 #define MT_RY1 64
 #define LES_LOOP 768                             /* two bars, in ticks (96 a beat) */
-#define LES_WIN 40                               /* (GH_WIN[GH_PEBBLE]) */
+#define LES_WIN 40                               /* (RG_WIN[RG_PEBBLE]) */
 typedef struct {
     int32_t n, nt[2], nd[2];                     /* the step's notes in a pass: their ticks in it, their ladder steps */
     int32_t next;                                /* the next note to judge, counted from the song's start (pass * n + j) */
@@ -849,8 +849,9 @@ typedef struct {
     int32_t judge_k, judge_t;                    /* the last judged note, and when (ticks) */
     int32_t rx0, rx1, rt;                        /* Rock's leap: from, to, when (ticks) */
     int auto_, ph, step;                         /* the demo: 1 catches its notes, 2 lets them go; the phase and step it began for */
-    int32_t mt_rx;                               /* where Rock stands on the line, from step to step */
+    int32_t rmt_rx;                               /* where Rock stands on the line, from step to step */
 } rl_t;
+_Static_assert(((sizeof(rd_t) + 3u) & ~3u) + sizeof(rl_t) <= MM_STATE_MAX, "CRYSTAL ROAD: its game and its lesson fit the RAM a machine has");
 /* the last step's own state: KNOB 1's mode, the modes seen (a bit each), the song ALGO picks, ALGO turned */
 #define MV_MODE l->v[4]
 #define MV_SEEN l->v[5]
@@ -866,7 +867,7 @@ static int32_t rl_press(int32_t age)             /* a thumb going down on a key 
     if (age < 150) return 256;
     return 256 - (age - 150) * 256 / 270;
 }
-static void mt_rproj(int32_t u, int32_t z, int32_t *x, int32_t *y, int32_t *s)   /* the road, small: a horizon at y 6, the line at 64 */
+static void rmt_rproj(int32_t u, int32_t z, int32_t *x, int32_t *y, int32_t *s)   /* the road, small: a horizon at y 6, the line at 64 */
 {
     int32_t p;
     z = rd_clamp(z, 0, 330);
@@ -875,81 +876,81 @@ static void mt_rproj(int32_t u, int32_t z, int32_t *x, int32_t *y, int32_t *s)  
     *x = 120 + u * (14 + 96 * p / 256) / 256;
     *s = 30 + 150 * p / 256;
 }
-static int mt_bit(int k)                         /* a key of the 27 -> its bit as the drawn FM-1 has it */
+static int rmt_bit(int k)                         /* a key of the 27 -> its bit as the drawn FM-1 has it */
 {
     int i, n = 0;
     for (i = 0; i < k; i++) if (RD_SHARP[i] == RD_SHARP[k]) n++;
     return RD_SHARP[k] ? 16 + n : n;
 }
-static uint32_t mt_lane_bits(const mm_ctx_t *c, int lane, int L)
+static uint32_t rmt_lane_bits(const mm_ctx_t *c, int lane, int L)
 {
     uint32_t m = 0; int k;
-    for (k = 0; k < MM_NKEY; k++) if (gh_key_lane(c, k, L) == lane) m |= 1u << mt_bit(k);
+    for (k = 0; k < MM_NKEY; k++) if (rg_key_lane(c, k, L) == lane) m |= 1u << rmt_bit(k);
     return m;
 }
-static int32_t mt_lane_x(int lane) { return 120 + ((2 * lane + 1) * 512 / 8 - 256) * 110 / 256; }
-static int32_t les_now(const mm_api_t *a) { return (int32_t)((rd_clock(a) >> 8) - (uint32_t)a->fw(MMW_LES_STEP0, -1, 0) * 24u); }
-static int32_t les_tick(const rl_t *les, int32_t k) { int32_t n = rd_max(1, les->n); return k / n * LES_LOOP + les->nt[k % n]; }
-static int les_lane(const rl_t *les, int32_t k) { return (int)(les->nd[k % rd_max(1, les->n)] * 4 / 16); }
-static int32_t les_ms(const mm_ctx_t *c, int32_t ticks) { return ticks * 60000 / ((int32_t)(c->bpm_q8 >> 8) * 96); }
-static int32_t les_pitch(const mm_api_t *a, int32_t d) { return (int32_t)a->fw(MMW_LES_PITCH, d, 0); }
+static int32_t rmt_lane_x(int lane) { return 120 + ((2 * lane + 1) * 512 / 8 - 256) * 110 / 256; }
+static int32_t rle_now(const mm_api_t *a) { return (int32_t)((rd_clock(a) >> 8) - (uint32_t)a->fw(MMW_LES_STEP0, -1, 0) * 24u); }
+static int32_t rle_tick(const rl_t *les, int32_t k) { int32_t n = rd_max(1, les->n); return k / n * LES_LOOP + les->nt[k % n]; }
+static int rle_lane(const rl_t *les, int32_t k) { return (int)(les->nd[k % rd_max(1, les->n)] * 4 / 16); }
+static int32_t rle_ms(const mm_ctx_t *c, int32_t ticks) { return ticks * 60000 / ((int32_t)(c->bpm_q8 >> 8) * 96); }
+static int32_t rle_pitch(const mm_api_t *a, int32_t d) { return (int32_t)a->fw(MMW_LES_PITCH, d, 0); }
 /* the song again from a fresh count-in, for step sc: auto 1 the demo catching its notes, 2 missing them, 0 your turn */
-static void les_begin(rl_t *les, mm_ctx_t *c, const mm_api_t *a, int sc, int auto_)
+static void rle_begin(rl_t *les, mm_ctx_t *c, const mm_api_t *a, int sc, int auto_)
 {
     les->n = sc == 1 ? 2 : 1;
     if (sc == 1) { les->nt[0] = 192; les->nd[0] = 13; les->nt[1] = 384; les->nd[1] = 2; }
     else { les->nt[0] = 384; les->nd[0] = 2; }
     a->fw(MMW_LES_PLAY, sc == 1 ? (1 << 8 | 1 << 16) : 1 << 16, auto_ == 1);
     a->fw(MMW_LES_STEP0, (intptr_t)(((rd_clock(a) >> 8) / 96u + 1u) * 4u + 16u), 0);   /* (from the next beat: four beats of count-in) */
-    les->auto_ = auto_; les->next = 0; les->judge_k = -1; les->judge_t = -100000; les->rx0 = les->rx1 = les->mt_rx; les->rt = -100000;
+    les->auto_ = auto_; les->next = 0; les->judge_k = -1; les->judge_t = -100000; les->rx0 = les->rx1 = les->rmt_rx; les->rt = -100000;
     c->les->prog = 0;
 #ifdef RD_TEST                                   /* (tests) when the song's notes land, to press keys by */
     {
         int32_t j, k;
         printf("%6u ms  lesson step %d (%s): notes at", c->ms, sc, auto_ == 1 ? "demo" : auto_ == 2 ? "demo, missed" : "your turn");
-        for (k = 0; k < 2; k++) for (j = 0; j < les->n; j++) printf(" %d", (int32_t)c->ms + les_ms(c, les_tick(les, k * les->n + j) - les_now(a)));
+        for (k = 0; k < 2; k++) for (j = 0; j < les->n; j++) printf(" %d", (int32_t)c->ms + rle_ms(c, rle_tick(les, k * les->n + j) - rle_now(a)));
         printf(" ms\n");
     }
 #endif
 }
-static void les_rock(rl_t *les, int lane, int32_t now)   /* Rock leaps to a lane */
+static void rle_rock(rl_t *les, int lane, int32_t now)   /* Rock leaps to a lane */
 {
     int32_t f = rd_ease(rd_clamp((now - les->rt) * 256 / 16, 0, 256));
-    les->rx0 = les->rx0 + (les->rx1 - les->rx0) * f / 256; les->rx1 = mt_lane_x(lane); les->rt = now; les->mt_rx = les->rx1;
+    les->rx0 = les->rx0 + (les->rx1 - les->rx0) * f / 256; les->rx1 = rmt_lane_x(lane); les->rt = now; les->rmt_rx = les->rx1;
 }
-static void les_sour(const rl_t *les, const mm_api_t *a, int32_t k)
+static void rle_sour(const rl_t *les, const mm_api_t *a, int32_t k)
 {
-    int32_t p = les_pitch(a, les->nd[k % rd_max(1, les->n)]);
+    int32_t p = rle_pitch(a, les->nd[k % rd_max(1, les->n)]);
     a->snd(p + 1, 0, 260, MM_SAW, 2400, 2, 20); a->snd(p - 6, 0, 260, MM_SQUARE, 1300, 2, 20);
 }
 /* a frame of the song's notes: the demo's own catches and misses, or (your turn) the player's keys */
-static void les_judge(rl_t *les, mm_ctx_t *c, const mm_api_t *a, int32_t dt, int yours)
+static void rle_judge(rl_t *les, mm_ctx_t *c, const mm_api_t *a, int32_t dt, int yours)
 {
     mm_lesson_t *tp = c->les;
-    int32_t now = les_now(a), nowj = now - (dt * (int32_t)(c->bpm_q8 >> 8) * 96 / 60000) / 2, k;
+    int32_t now = rle_now(a), nowj = now - (dt * (int32_t)(c->bpm_q8 >> 8) * 96 / 60000) / 2, k;
     if (les->auto_ == 1)
-        for (; les_tick(les, les->next) <= now; les->next++) {   /* (the tune itself plays the note, on its step) */
-            les->st[les->next & 7] = 1; les->judge_k = les->next; les->judge_t = now; les_rock(les, les_lane(les, les->next), now);
+        for (; rle_tick(les, les->next) <= now; les->next++) {   /* (the tune itself plays the note, on its step) */
+            les->st[les->next & 7] = 1; les->judge_k = les->next; les->judge_t = now; rle_rock(les, rle_lane(les, les->next), now);
             a->snd(84 + RD_PEN[les->next % 5], 0, 180, MM_SINE, 900, 1, 40);
         }
     else if (les->auto_ == 2)
-        for (; les_tick(les, les->next) + LES_WIN < now; les->next++) { les->st[les->next & 7] = 3; les->judge_k = les->next; les->judge_t = now; les_sour(les, a, les->next); }
+        for (; rle_tick(les, les->next) + LES_WIN < now; les->next++) { les->st[les->next & 7] = 3; les->judge_k = les->next; les->judge_t = now; rle_sour(les, a, les->next); }
     if (les->auto_ || !yours) {                  /* (DONE: what comes down goes by) */
-        if (!les->auto_) while (les_tick(les, les->next) + LES_WIN < now) { les->st[les->next & 7] = 0; les->next++; }
+        if (!les->auto_) while (rle_tick(les, les->next) + LES_WIN < now) { les->st[les->next & 7] = 0; les->next++; }
         return;
     }
     for (k = 0; k < MM_NKEY; k++) {              /* a key: the note on its way, if it is of the key's lane and in reach */
         int lane;
         int32_t d;
         if (!(c->kdown >> k & 1u)) continue;
-        lane = gh_key_lane(c, (int)k, 4);
-        les_rock(les, lane, now); tp->ev = 0; tp->evk = k;
-        d = les_tick(les, les->next) - nowj;
-        if (les_lane(les, les->next) == lane && rd_abs(d) <= LES_WIN) {
-            int j = (int)(les->next % les->n), perf = rd_abs(d) <= GH_PERFECT;
+        lane = rg_key_lane(c, (int)k, 4);
+        rle_rock(les, lane, now); tp->ev = 0; tp->evk = k;
+        d = rle_tick(les, les->next) - nowj;
+        if (rle_lane(les, les->next) == lane && rd_abs(d) <= LES_WIN) {
+            int j = (int)(les->next % les->n), perf = rd_abs(d) <= RG_PERFECT;
             les->st[les->next & 7] = (uint8_t)(perf ? 1 : 2); les->judge_k = les->next; les->judge_t = now;
-            rd_mel(a, les_pitch(a, les->nd[j]), 256, les_ms(c, rd_max(0, d)));   /* (early: it waits for the beat) */
-            if (perf) a->snd(84 + RD_PEN[j + 2], (uint32_t)les_ms(c, rd_max(0, d)), 180, MM_SINE, 900, 1, 40);
+            rd_mel(a, rle_pitch(a, les->nd[j]), 256, rle_ms(c, rd_max(0, d)));   /* (early: it waits for the beat) */
+            if (perf) a->snd(84 + RD_PEN[j + 2], (uint32_t)rle_ms(c, rd_max(0, d)), 180, MM_SINE, 900, 1, 40);
             if (j == 0) tp->prog = 1; else if (tp->prog == j) tp->prog = j + 1;   /* (in order, in one pass) */
 #ifdef RD_TEST
             printf("%6u ms  lesson: caught note %d, %s (%d ticks off)\n", c->ms, les->next, perf ? "PERFECT" : "GOOD", d);
@@ -957,8 +958,8 @@ static void les_judge(rl_t *les, mm_ctx_t *c, const mm_api_t *a, int32_t dt, int
             les->next++;
         } else a->snd(a->key_note(k) + 12, 0, 400, MM_TRI, 1500, 6, 120);   /* nothing of its lane in reach: its own note, quietly */
     }
-    for (; les_tick(les, les->next) + LES_WIN < nowj; les->next++) {   /* gone by untouched: sour, and the pass starts over */
-        les->st[les->next & 7] = 3; les->judge_k = les->next; les->judge_t = now; les_sour(les, a, les->next); tp->prog = 0;
+    for (; rle_tick(les, les->next) + LES_WIN < nowj; les->next++) {   /* gone by untouched: sour, and the pass starts over */
+        les->st[les->next & 7] = 3; les->judge_k = les->next; les->judge_t = now; rle_sour(les, a, les->next); tp->prog = 0;
 #ifdef RD_TEST
         printf("%6u ms  lesson: missed note %d, the song goes round again\n", c->ms, les->next);
 #endif
@@ -967,9 +968,9 @@ static void les_judge(rl_t *les, mm_ctx_t *c, const mm_api_t *a, int32_t dt, int
 static void rl_open(void *ls, mm_ctx_t *c, const mm_api_t *a)   /* HOME in CRYSTAL ROAD: the lesson's song in place of the tune */
 {
     rl_t *les = (rl_t *)ls;
-    les->ph = -1; les->step = -1; les->mt_rx = 120;
+    les->ph = -1; les->step = -1; les->rmt_rx = 120;
     a->fw(MMW_LES_SONG, 1, 0);
-    les_begin(les, c, a, 0, 1);                  /* (the first step's song at once: the page is drawn before its first tick) */
+    rle_begin(les, c, a, 0, 1);                  /* (the first step's song at once: the page is drawn before its first tick) */
 }
 static int rl_opening(void *ls, mm_ctx_t *c, const mm_api_t *a, int32_t dt)
 {
@@ -982,7 +983,7 @@ static int32_t rl_watch(void *ls, mm_ctx_t *c, const mm_api_t *a)   /* the first
     const rl_t *les = (const rl_t *)ls;
     mm_lesson_t *tp = c->les;
     if (les->step != tp->step || les->ph != MML_WATCH) return tp->pt + 1000;   /* (the song starts this frame) */
-    return tp->pt + les_ms(c, rd_max(0, les->nt[les->n - 1] + 144 - les_now(a)));   /* (a beat and a half after its last note) */
+    return tp->pt + rle_ms(c, rd_max(0, les->nt[les->n - 1] + 144 - rle_now(a)));   /* (a beat and a half after its last note) */
 }
 static void rl_start(void *ls, mm_ctx_t *c, const mm_api_t *a)
 {
@@ -994,7 +995,7 @@ static void rl_start(void *ls, mm_ctx_t *c, const mm_api_t *a)
 static void rl_live(void *ls, mm_ctx_t *c, const mm_api_t *a, int32_t dt)
 {
     mm_lesson_t *l = c->les;
-    if (l->step < 3) { les_judge((rl_t *)ls, c, a, dt, l->phase == MML_TRY); return; }
+    if (l->step < 3) { rle_judge((rl_t *)ls, c, a, dt, l->phase == MML_TRY); return; }
     if (l->phase != MML_TRY) return;
     if (c->enc[MME_KNOB1]) {                     /* KNOB 1 through the modes, ALGO to another song */
         int32_t m = rd_clamp(MV_MODE + c->enc[MME_KNOB1], 0, 2);
@@ -1010,27 +1011,27 @@ static void rl_tick(void *ls, mm_ctx_t *c, const mm_api_t *a, int32_t dt)
     mm_lesson_t *tp = c->les;
     if (les->ph != tp->phase || les->step != tp->step) {   /* each demo and each turn, the song afresh */
         les->ph = tp->phase; les->step = tp->step;
-        if (tp->step < 3 && tp->phase == MML_WATCH) les_begin(les, c, a, tp->step, tp->step == 2 ? 2 : 1);
-        else if (tp->step < 3 && tp->phase == MML_TRY) { les_begin(les, c, a, tp->step, 0); tp->goal = les->n; }
+        if (tp->step < 3 && tp->phase == MML_WATCH) rle_begin(les, c, a, tp->step, tp->step == 2 ? 2 : 1);
+        else if (tp->step < 3 && tp->phase == MML_TRY) { rle_begin(les, c, a, tp->step, 0); tp->goal = les->n; }
         else { a->fw(MMW_LES_PLAY, 0, 0); les->auto_ = 0; }   /* (done, or the last step: the melody whole, softly) */
     }
-    if (tp->step < 3 && tp->phase == MML_WATCH) les_judge(les, c, a, dt, 0);   /* (the demo's own catches) */
+    if (tp->step < 3 && tp->phase == MML_WATCH) rle_judge(les, c, a, dt, 0);   /* (the demo's own catches) */
     if (tp->phase != MML_WATCH) return;
     if (tp->step == 3 && (MM_AT(tp, 1100) || MM_AT(tp, 2200) || MM_AT(tp, 3000))) a->ui(79);   /* (KNOB 1's clicks, ALGO's) */
 }
 /* the road under every step: L lanes, the beats coming down it to land on the line on the song's beat, mushrooms by it */
-static void mt_road_bg(const mm_ctx_t *c, const mm_api_t *a, int32_t L, int32_t now, int32_t beat)
+static void rmt_road_bg(const mm_ctx_t *c, const mm_api_t *a, int32_t L, int32_t now, int32_t beat)
 {
     int32_t i, x, y, s, x2, y2, s2, ph = ((now % 96) + 96) % 96;
     for (i = 0; i < 5; i++) {                    /* the beats coming down */
         int32_t z = 256 - (i * 96 - ph) * 256 / 384;
         if (z < 0 || z > 256) continue;
-        mt_rproj(-256, z, &x, &y, &s); mt_rproj(256, z, &x2, &y2, &s2);
+        rmt_rproj(-256, z, &x, &y, &s); rmt_rproj(256, z, &x2, &y2, &s2);
         a->alpha(30 + z / 3); a->hline(x, x2 + 1, y, RD_TH(MMC_TH_BANDS + (i & 3)));
     }
     for (i = 0; i <= L; i++) {                   /* the lanes */
         int32_t u_ = (i * 512 / L) - 256;
-        mt_rproj(u_, 0, &x, &y, &s); mt_rproj(u_, 256, &x2, &y2, &s2);
+        rmt_rproj(u_, 0, &x, &y, &s); rmt_rproj(u_, 256, &x2, &y2, &s2);
         a->alpha(i == 0 || i == L ? 230 : !(i % (L / 4)) ? 90 : 40);
         a->line(x, y, x2, y2, i == 0 || i == L ? c->col[MMC_RIM] : RD_TH(MMC_TH_BANDS + 1));
     }
@@ -1038,40 +1039,40 @@ static void mt_road_bg(const mm_ctx_t *c, const mm_api_t *a, int32_t L, int32_t 
     for (i = 0; i < 4; i++) {                    /* mushrooms by the road, a beat apart */
         int32_t z = 256 - (i * 96 + 48 - ph) * 256 / 384;
         if (z < 0 || z > 256) continue;
-        mt_rproj((i & 1) ? 330 : -330, z, &x, &y, &s);
+        rmt_rproj((i & 1) ? 330 : -330, z, &x, &y, &s);
         a->alpha(70 + z / 2); a->mush(x, y, s * 200 / 256, c->col[MMC_CAP0 + i % 5], RD_TH(MMC_TH_STEM), beat);
     }
     a->alpha(256);
 }
-static void mt_road_rock(const mm_api_t *a, int32_t x0, int32_t x1, int32_t f, uint32_t tm)
+static void rmt_road_rock(const mm_api_t *a, int32_t x0, int32_t x1, int32_t f, uint32_t tm)
 {
     int32_t hop = 12 * f * (256 - f) / 16384;
     a->rock(x0 + (x1 - x0) * f / 256, MT_RY1 - 6 - hop, 180, (int32_t)tm * 40, (tm % 3100u) < 150u ? 40 : 256);
 }
 /* steps A, B, C: the lesson's song on the road */
-static int mt_road_song(rl_t *les, mm_ctx_t *c, const mm_api_t *a, uint32_t tm, mm_scene_t *sc)
+static int rmt_road_song(rl_t *les, mm_ctx_t *c, const mm_api_t *a, uint32_t tm, mm_scene_t *sc)
 {
     static const int8_t KEY[4] = {4, 9, 16, 23}, SIDE[4] = {-1, -1, 1, 1};   /* (the key the thumb presses: a white one of the lane) */
     mm_lesson_t *tp = c->les;
-    int32_t now = les_now(a), ph = ((now % 96) + 96) % 96, beat = 256 - rd_min(256, ph * 256 / 40), k, x, y, s, n = 0, j;
+    int32_t now = rle_now(a), ph = ((now % 96) + 96) % 96, beat = 256 - rd_min(256, ph * 256 / 40), k, x, y, s, n = 0, j;
     mm_hand_t *act = sc->hand;
-    mt_road_bg(c, a, 4, now, now < -384 ? 0 : beat);
-    for (k = rd_max(0, les->next - 2); tp->phase != MML_DONE && les_tick(les, k) - now <= 384; k++) {   /* the notes coming down */
-        int32_t dz = les_tick(les, k) - now, st = k < les->next ? les->st[k & 7] : 0, lane = les_lane(les, k), lu = ((2 * lane + 1) * 512 / 8) - 256;
-        mm_col_t col = GH_ZONE[lane];
+    rmt_road_bg(c, a, 4, now, now < -384 ? 0 : beat);
+    for (k = rd_max(0, les->next - 2); tp->phase != MML_DONE && rle_tick(les, k) - now <= 384; k++) {   /* the notes coming down */
+        int32_t dz = rle_tick(les, k) - now, st = k < les->next ? les->st[k & 7] : 0, lane = rle_lane(les, k), lu = ((2 * lane + 1) * 512 / 8) - 256;
+        mm_col_t col = RG_ZONE[lane];
         if (st == 0 && dz >= -LES_WIN) {         /* on its way (or waiting for its key, just past the line) */
-            mt_rproj(lu, 256 - dz * 256 / 384, &x, &y, &s);
-            gh_crystal(c, a, x, y, s, col, beat, 1, 0);
-            if (dz <= 96) sc->lit |= mt_lane_bits(c, lane, 4);   /* its keys light a beat ahead */
+            rmt_rproj(lu, 256 - dz * 256 / 384, &x, &y, &s);
+            rg_crystal(c, a, x, y, s, col, beat, 1, 0);
+            if (dz <= 96) sc->lit |= rmt_lane_bits(c, lane, 4);   /* its keys light a beat ahead */
         } else if (st == 3 && now - les->judge_t < 120 && k == les->judge_k) {   /* missed: gone dark */
-            mt_rproj(lu, 256 + (now - les->judge_t) * 64 / 120, &x, &y, &s);
-            a->alpha(256 - (now - les->judge_t) * 256 / 120); gh_crystal(c, a, x, y, s, col, 0, 1, 1); a->alpha(256);
+            rmt_rproj(lu, 256 + (now - les->judge_t) * 64 / 120, &x, &y, &s);
+            a->alpha(256 - (now - les->judge_t) * 256 / 120); rg_crystal(c, a, x, y, s, col, 0, 1, 1); a->alpha(256);
         }
     }
     if (les->judge_k >= 0 && now - les->judge_t < 60 && les->st[les->judge_k & 7] != 3) {   /* caught: shards, a ring, PERFECT */
-        int32_t q = (now - les->judge_t) * 34 / 60, lane = les_lane(les, les->judge_k);
-        mm_col_t col = GH_ZONE[lane];
-        x = mt_lane_x(lane);
+        int32_t q = (now - les->judge_t) * 34 / 60, lane = rle_lane(les, les->judge_k);
+        mm_col_t col = RG_ZONE[lane];
+        x = rmt_lane_x(lane);
         a->alpha(256 - q * 7); a->circ(x, MT_RY1 - 6, 5 + q, col);
         for (j = 0; j < 7; j++) {
             int32_t an = -28000 + j * 9300, d0 = 3 + q, d1 = 7 + q * 2;
@@ -1090,15 +1091,15 @@ static int mt_road_song(rl_t *les, mm_ctx_t *c, const mm_api_t *a, uint32_t tm, 
         a->alpha(beat); a->fit(120, 22, 60, cnt, c->col[MMC_TEXT], 3); a->alpha(256);
     }
     a->alpha(150 + beat * 106 / 256); a->rect(4, MT_RY1, 232, 2, c->col[MMC_RIM]); a->alpha(256);
-    mt_road_rock(a, les->rx0, les->rx1, rd_ease(rd_clamp((now - les->rt) * 256 / 16, 0, 256)), tm);
+    rmt_road_rock(a, les->rx0, les->rx1, rd_ease(rd_clamp((now - les->rt) * 256 / 16, 0, 256)), tm);
     if (les->auto_ && tp->phase == MML_WATCH)    /* the demo: a thumb on each note's key, pressing it on the beat (or not) */
         for (j = 0; j < les->n; j++) {
             int lane = (int)(les->nd[j] * 4 / 16);
-            int32_t p = (now - les->nt[j] + LES_LOOP / 2) / LES_LOOP, age = les_ms(c, now - (p * LES_LOOP + les->nt[j]));
+            int32_t p = (now - les->nt[j] + LES_LOOP / 2) / LES_LOOP, age = rle_ms(c, now - (p * LES_LOOP + les->nt[j]));
             if (now - les->nt[j] + LES_LOOP / 2 < 0) age = -1000;
-            act[n].kind = MMH_THUMB; act[n].a = (uint8_t)mt_bit(KEY[lane]); act[n].side = SIDE[lane];
+            act[n].kind = MMH_THUMB; act[n].a = (uint8_t)rmt_bit(KEY[lane]); act[n].side = SIDE[lane];
             act[n].f = les->auto_ == 1 ? rl_press(age) : 0; act[n].sl = 0; n++;
-            if (les->auto_ == 1) a->press(mt_bit(KEY[lane]), age, 0);   /* (age 0 .. 419: the drawn key goes down) */
+            if (les->auto_ == 1) a->press(rmt_bit(KEY[lane]), age, 0);   /* (age 0 .. 419: the drawn key goes down) */
         }
     return (int)n;
 }
@@ -1109,7 +1110,7 @@ static int rl_scene(void *ls, mm_ctx_t *c, const mm_api_t *a, mm_scene_t *sc)
     rl_t *les = (rl_t *)ls;
     mm_lesson_t *l = c->les;
     int lv = l->phase == MML_TRY || l->phase == MML_DONE;
-    int32_t step = l->step, u = sc->u, now = les_now(a), beat = 256 - rd_min(256, (((now % 96) + 96) % 96) * 256 / 40), n = 0, k, L;
+    int32_t step = l->step, u = sc->u, now = rle_now(a), beat = 256 - rd_min(256, (((now % 96) + 96) % 96) * 256 / 40), n = 0, k, L;
     uint32_t tm = (uint32_t)a->fw(MMW_PAGE_MS, 0, 0);
     const rd_t *gh = rl_game(ls);
     int sel;
@@ -1117,8 +1118,8 @@ static int rl_scene(void *ls, mm_ctx_t *c, const mm_api_t *a, mm_scene_t *sc)
     if (lv && step == 3) { u = 1000; sc->u = 1000; sc->glow = 1u << MMK_K1 | 1u << MMK_ALGO; }
     if (step < 3) {
         /* (the words: each step's two lines a bar each, on the song's bars) */
-        sc->alt = les_now(a) >= 0 && (les_now(a) / 384) & 1;
-        sc->n = mt_road_song(les, c, a, tm, sc);
+        sc->alt = rle_now(a) >= 0 && (rle_now(a) / 384) & 1;
+        sc->n = rmt_road_song(les, c, a, tm, sc);
         if (!lv) sc->u = 1000;                   /* (the song's own count-in: no fade) */
         if (lv) sc->n = 0;
         return 0;
@@ -1126,9 +1127,9 @@ static int rl_scene(void *ls, mm_ctx_t *c, const mm_api_t *a, mm_scene_t *sc)
     sc->alt = 0;
     L = lv ? 4 << MV_MODE : u < 1100 ? 4 : u < 2200 ? 8 : 16;
     sel = L == 4 ? 0 : L == 8 ? 1 : 2;
-    mt_road_bg(c, a, L, now, beat);
+    rmt_road_bg(c, a, L, now, beat);
     a->alpha(150 + beat * 106 / 256); a->rect(4, MT_RY1, 232, 2, c->col[MMC_RIM]); a->alpha(256);
-    mt_road_rock(a, 120, 120, 256, tm);
+    rmt_road_rock(a, 120, 120, 256, tm);
     for (k = 0; k < 3; k++) {
         int32_t mx = 44 + k * 76;
         if (k == sel) { a->alpha(220); a->rect(mx - 32, 4, 64, 15, c->col[MMC_PANEL]); a->alpha(256); a->box(mx - 32, 4, 64, 15, c->col[MMC_CAP0]); }

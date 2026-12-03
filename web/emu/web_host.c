@@ -614,10 +614,10 @@ static void hud_tips(uint32_t *b, uint32_t *k, int *keys)
         if (mc.which == MACH_MM && mb.help) break;
         if (tix.on) break;                         /* (the tickets coming out, over the card) */
         TB(BTN_PLAY); TB(BTN_REC);                 /* PLAY: START (AGAIN); REC: BACK TO THE ARCAVE */
-        if (mc.which == 0 && mc.state == MS_TITLE && mus_track % JUKE_N == 0u && !take_n) *b &= ~(1u << BTN_PLAY);   /* (RECORD A SONG FIRST) */
+        if (mach_no() == 0 && mc.state == MS_TITLE && mus_track % JUKE_N == 0u && !take_n) *b &= ~(1u << BTN_PLAY);   /* (RECORD A SONG FIRST) */
         if (!mc.hb || (mc.hb_al > 0 && mc.state == MS_TITLE)) TB(BTN_HOME);   /* HOME: FOR CONTROLS, or the HOME box on a first visit */
-        if (mc.which == 0 && mc.state == MS_TITLE) { TK(ENC_ALGORITHM); TK(ENC_KNOB1); }   /* gh_card: ALGO KNOB: CHOOSE SONG, KNOB 1: DIFFICULTY */
-        else if (mc.which != 0 && mc.state == MS_TITLE && mach_modes() && !mc.hb) TK(ENC_KNOB1);   /* mach_modes_draw(big): KNOB 1: DIFFICULTY */
+        if (mach_no() == 0 && mc.state == MS_TITLE) { TK(ENC_ALGORITHM); TK(ENC_KNOB1); }   /* gh_card: ALGO KNOB: CHOOSE SONG, KNOB 1: DIFFICULTY */
+        else if (mach_no() != 0 && mc.state == MS_TITLE && mach_modes() && !mc.hb) TK(ENC_KNOB1);   /* mach_modes_draw(big): KNOB 1: DIFFICULTY */
         break;
     case SC_ROOM:                                  /* room_draw (ac_hall.h) */
         if (rt.on) break;
@@ -659,7 +659,7 @@ static void hud_fill(void)
     b[HUD_CARDS] = (uint8_t)((ac.adv ? 1 : 0) | (ac.can_from ? 2 : 0));
     b[HUD_ADVTAB] = adv.tab;
     b[HUD_ADV] = (uint8_t)((adv.rec ? 1 : 0) | (adv.ask ? 2 : 0) | (adv.help ? 4 : 0) | (av_on ? 8 : 0) | (adv.kask ? 16 : 0) | (avr.ask ? 32 : 0));
-    b[HUD_MACH] = mc.which == MACH_MM && mm_cur() == &mm_machine_bloom ? 2u : mc.which;   /* (NIGHT BLOOM in the machines' frame since M2: still its rings) */
+    b[HUD_MACH] = mc.which == MACH_MM && mm_cur() == &mm_machine_bloom ? 2u : mc.which == MACH_MM && mm_cur() == &mm_machine_road ? 0u : mc.which;   /* (NIGHT BLOOM since M2, CRYSTAL ROAD since M4: in the machines' frame as twins, still their own numbers) */
     b[HUD_MST] = (uint8_t)((mc.state & 3u) | (mc.ask ? 4 : 0) | (mb.help ? 8 : 0) | (mc.hb && mc.hb_al > 0 ? 16 : 0) | (scene == SC_MACH && mach_modes() ? 32 : 0));
     b[HUD_DUST] = du.state; b[HUD_DUMIS] = du.mission;
     b[HUD_DU] = (uint8_t)((du.page & 3u) | (du.seat & 3u) << 2 | (du.on && du_peer() ? 16 : 0) | (du_ask > 0 ? 32 : 0) | (du.ready[du.seat & 3u] ? 64 : 0));
