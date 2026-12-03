@@ -57,7 +57,10 @@ export function forSlot(file, slot, slotBytes) {
 export function parseInfo(u) {
   if (!u || u.length < 16 || u[0] !== 2 || u.length < 16 + 32 * (u[2] + u[7])) throw new Error("The FM-1's answer about its machines made no sense.");
   const o = { api: u[1], nslot: u[2], slotBytes: u[3] * 1024, stateMax: u[4] * 256, runs: !!u[5], bank: !!u[6],
-              nplace: u[7], iapi: u[8], istateMax: u[9] * 256, slots: [], places: [] };
+              nplace: u[7], iapi: u[8], istateMax: u[9] * 256, slots: [], places: [],
+              // (MM_API 3, byte 10; 0 from older firmware) which of the three it carries itself (bits 0-2: CRYSTAL ROAD,
+              // JUICE WORKS, NIGHT BLOOM), no ledge holding a working machine, FINISHING THE INSTALL showing
+              builtin: u[10] & 8 ? u[10] & 7 : 7, noMachine: !!(u[10] & 16), locked: !!(u[10] & 32) };
   for (let i = 0; i < o.nslot + o.nplace; i++) {
     const q = u.subarray(16 + 32 * i, 48 + 32 * i);
     let name = ""; for (let k = 10; k < 30 && q[k]; k++) name += String.fromCharCode(q[k]);

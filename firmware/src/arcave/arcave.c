@@ -323,7 +323,6 @@ static void ledge_go(int i)
  * as ever (arcave_poll); a machine in, the title by itself. HOME and REC held 5 s: PLAY WITHOUT MACHINES, the title with
  * empty cabinets, so a broken page never leaves an FM-1 unusable (until the next start, while the ledges are empty) */
 #define IL_ESC_MS 5000
-static uint8_t il_on;
 static int32_t il_held;
 static void il_frame(int32_t dt)
 {

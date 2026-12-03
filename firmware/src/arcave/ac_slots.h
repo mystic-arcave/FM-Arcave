@@ -388,9 +388,10 @@ static void mb_poll(void)
 }
 /* the bank's state for the page: 2, the machines' API, the ledges, a slot's KiB, the RAM a machine may ask for / 256,
  * loaded things run (0: not this time), there is a bank, the room's places, the instruments' API, the RAM one may
- * ask for / 256, (MM_API 3) the machines carried and the lock (o[10]: 8 + the three's bits, + 16 locked), five zeros; then 32 bytes a bank slot (the ledges', then the places'): its ms.slot or is_.slot, its
+ * ask for / 256, (MM_API 3) the machines carried and the lock (o[10]: 8 + the three's bits, + 16 none loaded, + 32 locked now), five zeros; then 32 bytes a bank slot (the ledges', then the places'): its ms.slot or is_.slot, its
  * MBS_..., the number and version of what it holds (two bytes each, low first), its length (three), 0, its name (up
  * to 20 letters, then zeros) */
+static uint8_t il_on;                            /* (arcave.c: the install lock is on the screen) */
 static uint32_t mb_info(void)
 {
     uint8_t *o = mb_infob;
@@ -398,9 +399,10 @@ static uint32_t mb_info(void)
     for (i = 0; i < sizeof mb_infob; i++) o[i] = 0;
     o[0] = 2; o[1] = (uint8_t)MM_API; o[2] = (uint8_t)MM_NSLOT; o[3] = (uint8_t)(MM_SLOT / 1024u); o[4] = (uint8_t)(MM_STATE_MAX / 256u);
     o[5] = (uint8_t)bank_runs(); o[6] = bank_at(0) != 0; o[7] = (uint8_t)MI_NSLOT; o[8] = (uint8_t)MI_API; o[9] = (uint8_t)(MI_STATE_MAX / 256u);
-    o[10] = (uint8_t)(MACH_BUILTIN | 8u | mach_none() << 4);   /* (MM_API 3) the three this firmware carries itself (bits 0-2),
-                                                    bit 3: it says so (0 from an older firmware: all three), bit 4: no ledge
-                                                    holds a working machine (it is locked at its next start) */
+    o[10] = (uint8_t)(MACH_BUILTIN | 8u | mach_none() << 4 | il_on << 5);   /* (MM_API 3) the three this firmware carries
+                                                    itself (bits 0-2), bit 3: it says so (0 from an older firmware: all
+                                                    three), bit 4: no ledge holds a working machine (locked at the next
+                                                    start), bit 5: FINISHING THE INSTALL is on the screen now */
     for (i = 0; i < MB_NSLOT; i++) {
         uint8_t *q = o + 16u + 32u * i;
         const char *nm = i < MM_NSLOT ? (mb.h[i] ? mb.h[i]->name : 0) : mb.ih[i - MM_NSLOT] ? mb.ih[i - MM_NSLOT]->name : 0;

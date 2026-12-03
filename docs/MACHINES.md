@@ -21,8 +21,14 @@ the page says so. THE SPRING is the first.
   (a few seconds by USB), checked by the FM-1 byte for byte, and stands there from then on. DONE lets the FM-1 go: it
   starts again with its ledges as you left them.
 - **THE BROWSER'S GAME** has ledges of its own, kept in the browser.
-- A ledge is never empty. If a loaded machine is damaged, made for a newer FM-ARCAVE, or its slot is emptied, the
-  ledge shows the firmware's own machine again. If the FM-1 ever restarts while inside a loaded machine, loaded
+- If a loaded machine is damaged, made for a newer FM-ARCAVE, or its slot is emptied, the ledge shows the firmware's
+  own machine again, if the firmware carries it. A firmware that carries none (the FM-1's, once CRYSTAL ROAD, JUICE
+  WORKS and NIGHT BLOOM are loaded machines too) shows an **empty cabinet** there instead: dark, its sign off, and up
+  close `LOAD A MACHINE: FM-ARCAVE SITE, MACHINES`. It cannot be entered.
+- **FINISHING THE INSTALL.** An FM-1 that starts with no working machine on any of its three ledges (and none built
+  in) shows `FINISHING THE INSTALL` / `KEEP THE CABLE IN` and a slow bar instead of the title, while the install page
+  sends the machines; once one is in, the title follows by itself. HOME and REC held together for five seconds: `PLAY
+  WITHOUT MACHINES`, the title with empty cabinets. The lock comes back at the next start while all three are empty. If the FM-1 ever restarts while inside a loaded machine, loaded
   machines rest until it has been switched off and on, so a machine that hangs cannot keep the FM-1 from starting.
 - A loaded machine has the same frame as the others: a start card, PLAY, the score and hearts, tickets after a game,
   REC to leave. HOME shows the machine's own words on how it is played. Its best score is kept in your save; which
@@ -51,7 +57,7 @@ the page says so. THE SPRING is the first.
 | The instruments | `firmware/instruments/*.c` (THE SPRING: `spring.c`; THE DRUM MILL: `mill.c`; THE CASCADE: `cascade.c`; MOTH LANTERN: `moths.c`) |
 | Their files and the catalogue | `tools/mm_build.py` -> `build/machines/` |
 | The page's side | `web/emu/machines.js`, `web/site/machines/index.html` |
-| Tests | `tests/machines_test.mjs`, `tests/room_test.mjs` (its last part), `tests/scripts/glowcaps.txt` (`MOD=1 tests/run_arcave.sh glowcaps 4 3`), `tests/glow_test.sh` (GLOW CAPS' game: `GCPLAY=1` lets it hold its own caps, `GCMODE=n` sets its mode), `tests/scripts/spring.txt` (`INS=2 tests/run_arcave.sh spring 4 11`), `tests/scripts/mill.txt` (`INS=2 INSID=23 tests/run_arcave.sh mill 4 11`: `INSID` stands another instrument of `MI_TWINS` in the place by its number; the mill's host build then writes `RH MILL` lines to the log, which `tests/mill_check.py` checks), `tests/scripts/cascade.txt` and `cascadelesson.txt` (`INS=2 INSID=24 tests/run_arcave.sh cascade 4 11`: THE CASCADE's host build writes `DR` lines, which `tests/cascade_check.py` holds to the approved preview's trace, `tests/cascade_film.ref`), `tests/scripts/moths.txt` (`INS=2 INSID=25 tests/run_arcave.sh moths 4 11`, `RH MOTH` lines, `tests/moths_check.py`; also `mothlesson`, `mothswell` with `tests/moths_swell.py`, `mothlevel` with `tests/moths_level.py`) |
+| Tests | `tests/mm3_test.sh` (`MM_API` 3: LESSON TEST's lesson, a 0.30 save's bests, the install lock, an empty cabinet; `MM3=1`, `TID=n`, `NOBUILT=1`, `MODAT=ms`, `SAVEIN=file` in `tests/run_arcave.sh`), `tests/machines_test.mjs`, `tests/room_test.mjs` (its last part), `tests/scripts/glowcaps.txt` (`MOD=1 tests/run_arcave.sh glowcaps 4 3`), `tests/glow_test.sh` (GLOW CAPS' game: `GCPLAY=1` lets it hold its own caps, `GCMODE=n` sets its mode), `tests/scripts/spring.txt` (`INS=2 tests/run_arcave.sh spring 4 11`), `tests/scripts/mill.txt` (`INS=2 INSID=23 tests/run_arcave.sh mill 4 11`: `INSID` stands another instrument of `MI_TWINS` in the place by its number; the mill's host build then writes `RH MILL` lines to the log, which `tests/mill_check.py` checks), `tests/scripts/cascade.txt` and `cascadelesson.txt` (`INS=2 INSID=24 tests/run_arcave.sh cascade 4 11`: THE CASCADE's host build writes `DR` lines, which `tests/cascade_check.py` holds to the approved preview's trace, `tests/cascade_film.ref`), `tests/scripts/moths.txt` (`INS=2 INSID=25 tests/run_arcave.sh moths 4 11`, `RH MOTH` lines, `tests/moths_check.py`; also `mothlesson`, `mothswell` with `tests/moths_swell.py`, `mothlevel` with `tests/moths_level.py`) |
 
 **The bank** is 280 KiB of the FM-1's data area from flash `0x97000`: seven slots of `0xA000`, the ledges' three and
 then the room's four places', ending at `0xDD000` (the first 128 KiB are the platform's slot area, the rest lies
@@ -77,6 +83,11 @@ machine that was not moved to that slot).
 | | CC 61 v | 0: tell the bank's state. 16 + slot: empty the slot, a machine is coming. 32 + slot: that was all, check it. 48 + 4 x slot + w: the ledge shows the firmware's machine w (0..2), or (3) its loaded one. 64 + slot: empty the slot. For a place of the room: 80 + place an instrument is coming, 84 + place that was all, 88 + place empty its slot, 96 + 2 x place + w the firmware's own instrument (0) or the loaded one (1) |
 | from it | CC 62 r | the answer: 0 done, 1 not now, 2 damaged, 3 the flash would not, 4 whole but not for this firmware |
 | | CC 63 1 | the next save-shaped transfer from the FM-1 is the bank's state (`mb_info`) |
+
+The bank's state's byte 10 (`MM_API` 3; always 0 before, so an older page reads nothing new and an older firmware
+says 0): 8 + the three machines the firmware carries itself (bit 0 CRYSTAL ROAD, bit 1 JUICE WORKS, bit 2 NIGHT
+BLOOM), + 16 when no ledge holds a working machine, + 32 while FINISHING THE INSTALL is on the screen. `web/emu/machines.js`
+reads it as `builtin`, `noMachine`, `locked` (0 read as all three carried, nothing locked).
 
 A machine goes over in pieces of 1 KiB, each answered (CC 79) before the next.
 
@@ -167,8 +178,43 @@ answers rightly, so no new `MM_API` is needed and the machine still runs on ever
 (raising it would have had every FM-1 with 0.29 refuse new machines, and changed the FM-1's image). `MM_REV` is never in a file;
 a machine's source may test it (`#if MM_REV >= 2`).
 
-Machine numbers: 0 to 2 are the firmware's own; 16 GLOW CAPS; take the next free one for yours. 32767 is the tests'
-own (HUM TEST, `firmware/machines/test_api2.c`: the smallest machine that uses all of `MM_API` 2, in no catalogue).
+**`MM_API` 3** (2026-12-03) is for machines that teach themselves, as the firmware's three do, so that CRYSTAL ROAD,
+JUICE WORKS and NIGHT BLOOM can become loaded machines with nothing lost:
+
+- **Its own lesson on HOME.** `MMF_TUTOR` in the header's flags and `tutor` at the header's end (a field only a source
+  built for 3 has: a file built for less is the very bytes it was) point to an `mm_tutor_t`: its steps (1 to 8), which
+  are only shown (`info`, a bit a step), each step's demo time (`ms`, or the `watch` hook), its words (`words`, two lines
+  a step, each seven languages like `help`), the bytes of RAM the lesson wants after the game's (`state`), and hooks:
+  `open` (the lesson opens; its RAM zero), `opening` (a scene before the steps; nonzero while it plays), `start` (a
+  step's YOUR TURN begins: set `c->les->goal`), `live` (YOUR TURN: count `c->les->prog` up to the goal), `tick`
+  (every frame, after the steps), `scene` (the picture over the drawn FM-1: fill `mm_scene_t` with the keys lit, the
+  knobs glowing, up to four hands; return nonzero to draw the whole page itself), `over` (drawn over it all). The
+  firmware runs the steps exactly as it runs its own lessons (`c->les`: `mm_lesson_t`, its phase `MML_WATCH`,
+  `MML_TRY`, `MML_DONE`, `MML_END`, `MM_AT(l, ms)` for a moment of a demo): WATCH, YOUR TURN, the tick, PLAY to skip,
+  the pips, ALL DONE, HOME back to the card. Without the flag HOME shows `help` as before.
+- **What the firmware's own lessons draw and sound with**: `a->px`, `a->hline`, `a->circ`, `a->line2`, `a->ell`,
+  `a->polyline`, `a->textc`, `a->textr`, `a->clip`, Rock (`a->rock_as`), a mushroom (`a->mush`), the say box
+  (`a->say_box`), any wave in `a->snd` (the firmware's noise among them), `a->chime`, a touch place (`a->touch`), a
+  drawn key going down (`a->press`).
+- **`a->fw(what, x, y)`**, one door for the firmware's own facts so the API needs no new function for each: the look's
+  colours (`MMW_THEME`, `MMC_TH_...`), the song clock (`MMW_CLOCK`), a number as text (`MMW_NUM`), the frame's messages
+  (`MMW_MSG`, `MMW_TEXT`: MISS!, GAME OVER, DELIVER THIS ORDER!), the wide screen's sides (`MMW_SIDE`, `MMW_CLIPSIDE`),
+  the keys' sound and the whoosh (`MMW_KEYSOUND`, `MMW_WHOOSH`). An unknown `what` answers 0. The stages that move the
+  three in take keys in blocks of their own: the frame's 0.., NIGHT BLOOM's 16.., JUICE WORKS' 32.., CRYSTAL ROAD's 64..
+  (`MMW_N0`).
+
+LESSON TEST (`firmware/machines/test_api3.c`, number 32766, in no catalogue) is the smallest machine with a lesson of
+its own: a step with a demo and a turn, a step only shown. `tools/mm_build.py` builds it beside the catalogue
+(`TEST_MACHINES`) and the host tests run it (`MOD=1 MM3=1`).
+
+**Machine numbers.** 0 to 2 are CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM, built in or loaded: whatever the save
+keeps for one of them is found by its number, never by the ledge or slot it stands in. That is its bests (`best[n]`;
+ROCK's and CRYSTAL's in `mo.hi[n - 1]`; CRYSTAL ROAD's songs in `gh_best`, `gh_gem`), its mode (`mo.mode[n - 1]`,
+CRYSTAL ROAD's `gh_mode`), ROCK and CRYSTAL open (`gh_flags`), its first visit's HOME box (`pf.once`) and a round done
+(`pf.mach_done`). So a save from before (0.30) keeps all of it when the three become loaded machines, and moving one
+to another ledge loses nothing (`tests/mm3_test.sh`: a 0.30 save's NIGHT BLOOM bests, read by a machine loaded as
+number 2). Any other number keeps its best with its slot (`ms.rec`), as before. 16 is GLOW CAPS; take the next free
+one for yours. 32767 is HUM TEST (`firmware/machines/test_api2.c`, `MM_API` 2), 32766 LESSON TEST: the tests' own.
 
 ## Writing an instrument
 

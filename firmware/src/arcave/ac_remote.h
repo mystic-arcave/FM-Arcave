@@ -36,6 +36,8 @@
  *                 CC 61 v     a command for the bank: 0 tell its state; else ac_slots.h's mb_cmd
  *   from it       CC 62 r     the command's answer (mb_cmd), once it is done (emptying a slot takes half a second)
  *                 CC 63 k     what the next save-shaped thing from the FM-1 is: 1 the bank's state (mb_info)
+ *   (MM_API 3) mb_info's byte 10, 0 from older firmware: 8 + the three machines it carries itself (bits 0-2), + 16 no
+ *   ledge holds a working machine, + 32 FINISHING THE INSTALL is showing (the install lock: the page goes on sending)
  * (protocol 4) The language place (ac_lang.h, docs/LANGUAGES.md), for the install page and the LANGUAGES page:
  *   to the FM-1   CC 61 112   empty the place for a pack to come (a sector a pass; CC 62 0 when it is empty)
  *                 CC 60 64    the next save-shaped thing is a piece of that pack, in order (CC 79: 1 kept, 3 not)
