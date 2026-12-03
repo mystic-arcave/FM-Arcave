@@ -45,8 +45,8 @@ the page says so. THE SPRING is the first.
   REC to leave. HOME shows the machine's own words on how it is played. Its best score is kept in your save; which
   machine stands where is in the save too, the loaded machines themselves are not ([SAVES](https://mystic-arcave.github.io/FM-Arcave/save/)).
 - **The music room** is on the same page, under the ledges: pick an instrument for a place. A loaded instrument is an
-  instrument like the others: the same knobs and buttons, EDIT, the loop, the mixer, its own lesson the first time
-  and its topics under HOME held. The firmware's instrument of that place and the loaded one each keep their own
+  instrument like the others: the same knobs and buttons, EDIT, the loop, the mixer; HOME held in it brings the Hat (since
+  2026-12-03 the firmware no longer plays an instrument's own lesson or topics: `mi.h` still carries them, unused). The firmware's instrument of that place and the loaded one each keep their own
   layout and settings in the save, so swapping back and forth loses neither; only that place's part of the loop is
   wiped, because it is made of the other one's sounds.
 - **Playing together** needs the same instruments in the same places on every FM-1, since each plays the whole room
@@ -287,7 +287,8 @@ instrument the same controls and keeps, saves and shares its layout and its laws
     A sound still held when the player leaves the room is let go then, and nothing stays held past 20 s. None of the
     four built-in instruments holds notes, and THE SPRING still says 1
 - **its lesson**: steps (a caption in seven languages each, 0 for the English), one function that plays the instrument
-  while a step is up, and the topics HOME held lists
+  while a step is up, and the topics HOME held listed. Since 2026-12-03 (R1) the firmware shows none of it: the Hat
+  explains the room for every instrument. The fields stay in `mi.h`, so instruments made before still load
 
 ```c
 #include "../src/arcave/mi.h"

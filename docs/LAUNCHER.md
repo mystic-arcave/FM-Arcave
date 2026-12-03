@@ -177,7 +177,8 @@ sent to someone tuning in no longer carries it). REC there says PLAYING TOGETHER
 SLAB is Ben's; AMBER, THE PATH and LIVE the pitch's. The launcher's texts are **English only**, like the rest of the music
 room's screens: the FM-1's language place (24 KiB, one pack) had 213 bytes left in the French pack and 409 in the German,
 and every numbered text costs 2 bytes in every pack even untranslated, so the ~100 launcher texts would not fit before a
-word was translated **(brief asked for German and French; not done, see PLAYTEST.md)**. HOW IT WORKS (HOME held) has six
+word was translated **(brief asked for German and French; not done, see PLAYTEST.md)**. (R1, 2026-12-03: HOW IT
+WORKS, these topics with it, went with the room's lessons; the Hat explains the room now.) HOW IT WORKS (HOME held) had six
 new topics in every list (KEEPING A SLAB, LAUNCHING, AN AMBER, SCENES, WRITING THE PATH, OPENING A SLAB) and the old
 loop's lessons rewritten; those captions are English (lessons are translated by their English; the changed ones lost
 their old German and French).

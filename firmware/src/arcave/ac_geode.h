@@ -343,84 +343,10 @@ static void ge_draw(int edit)
     }
 }
 
-/* ---- its lesson: the geode itself, played by the lesson */
-static void gl_reset(void)
-{
-    rinst_t *r = &ri[RI_GEODE];
-    int i;
-    ri_load_algo(RI_GEODE, 1);
-    r->k[0] = 4; r->k[1] = 4; r->k[2] = 4; r->k[3] = 1; r->seq = 0; r->arp = 0; r->run = 1; r->sel = 0; r->preset = 0; r->oct = 0;
-    for (i = 0; i < 4; i++) { r->lfo[i] = 0; r->env[i] = 4; r->sq[i] = GE_DESC_SQDEF[i]; }
-    rm.edit = 0; rm.menu = 0;
-}
-static void gl_say(const char *s) { rt.label = s; rt.label_t = 1000; }
-static void gl_1(int32_t t, int32_t dt)
-{
-    if (RT_FIRST) gl_reset();
-    rt.icon = RTI_K1;
-    if (RT_AT(900)) ri[RI_GEODE].k[0] = 5;
-    if (RT_AT(2400)) ri[RI_GEODE].k[0] = 6;
-}
-static void gl_2(int32_t t, int32_t dt) { if (RT_FIRST) ri[RI_GEODE].k[0] = 7; rt.icon = RTI_NONE; }
-static void gl_3(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_GEODE];
-    int i;
-    if (RT_FIRST) { r->k[0] = 4; r->k[3] = 0; for (i = 0; i < 5; i++) { r->p[5 + i].what = (uint8_t)i; r->p[5 + i].size = 3; r->p[5 + i].note = (uint8_t)(i * 2); r->p[5 + i].qual = 3; } ge_init(); }
-    rt.icon = RTI_LOW;
-    for (i = 0; i < 5; i++) if (RT_AT(900 + i * 1150)) { ge_part_hit(5 + i, 200); gl_say(GE_KINDS[i]); }
-}
-static void gl_4(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_GEODE];
-    if (RT_FIRST) { rm.edit = 1; r->run = 0; r->hand = 1u << 2; }
-    rt.icon = t < 1400 ? RTI_BTN + BTN_EDIT : t < 2200 ? RTI_LOW : t < 3200 ? RTI_K1 : t < 4700 ? RTI_K2 : t < 6200 ? RTI_K3 : RTI_K4;
-    if (RT_AT(1500)) { r->hand = 1u << 12; ri_strike(RI_GEODE, 12, 150); }
-    if (RT_AT(2400)) { r->p[12].what = MT_CRYSTAL; r->p[12].size = 1; r->p[12].note = 2; ge_init(); ri_strike(RI_GEODE, 12, 150); }
-    if (RT_AT(3400) || RT_AT(3800) || RT_AT(4200)) { r->p[12].size += 2; ri_strike(RI_GEODE, 12, 150); }
-    if (RT_AT(4900) || RT_AT(5300) || RT_AT(5700)) { r->p[12].note += 2; ri_strike(RI_GEODE, 12, 150); }
-    if (RT_AT(6400) || RT_AT(6900)) { r->p[12].qual += 2; ri_strike(RI_GEODE, 12, 150); }
-}
-static void gl_5(int32_t t, int32_t dt)
-{
-    if (RT_FIRST) { rm.edit = 1; rm.menu = 1; rm.mrow = 0; rm.sc_mask = 1u << MT_CRYSTAL | 1u << MT_MOSS | 1u << MT_OOZE; }
-    rt.icon = t < 1200 ? RTI_BTN + BTN_ARP : t < 2800 ? RTI_BTN + BTN_PLAY : t < 3600 ? RTI_TOP : RTI_BTN + BTN_PLAY;
-    if (RT_AT(1500) || RT_AT(4000)) ri_scatter(RI_GEODE);
-    if (RT_AT(3000)) rm.sc_mask ^= 1u << MT_MUSH;
-    if (RT_AT(5300)) { rm.menu = 0; rm.sc_mask = 0xFE; }
-}
-static void gl_6(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_GEODE];
-    if (RT_FIRST) { rm.menu = 0; rm.edit = 0; r->run = 1; r->k[0] = 7; r->k[3] = 0; r->seq = 1; }
-    rt.icon = t < 3200 ? RTI_BTN + BTN_SEQ : RTI_K2;
-    if (RT_AT(3600)) r->sq[1] = 1;
-}
-static void gl_7(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_GEODE];
-    if (RT_FIRST) { r->seq = 0; r->sq[1] = 0; r->k[3] = 2; }
-    rt.icon = t < 1400 ? RTI_K4 : t < 2800 ? RTI_K2 : t < 4200 ? RTI_K3 : RTI_TOP;
-    if (RT_AT(1500)) r->k[1] = 7;
-    if (RT_AT(2900)) r->k[2] = 7;
-    if (RT_AT(4400)) ge_top(3);
-    if (RT_AT(5200)) ge_top(8);
-}
-static void gl_8(int32_t t, int32_t dt) { rt.icon = t < 1800 ? RTI_BTN + BTN_REC : t < 3400 ? RTI_BTN + BTN_SAVE : RTI_BTN + BTN_HOME; (void)dt; }
-static const rt_step_t GE_LESSON[8] = {
-    {5000, {"KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."}, gl_1},
-    {5500, {"THE SHELL ITSELF IS SILENT. A SOUND COMES ONLY WHEN THE STONE MEETS SOMETHING THAT GROWS INSIDE."}, gl_2},
-    {7000, {"FIVE THINGS LINE THE SHELL. BARE ROCK CLICKS. CRYSTAL RINGS. MUSHROOM IS AN ACID BASS. MOSS IS NOISE. OOZE SINGS A CHORD. THE BOTTOM ROW KNOCKS THEM BY HAND."}, gl_3},
-    {8000, {"EDIT STOPS THE SHELL. HOLD A KEY OF THE BOTTOM ROW: THAT PART IS IN HAND. KNOB 1: WHAT GROWS THERE. KNOB 2: ITS SIZE. KNOB 3: ITS NOTE. KNOB 4: ITS QUALITY."}, gl_4},
-    {6200, {"IN EDIT, ARP OPENS SCATTER: A NEW SHELL AT RANDOM, MADE ONLY OF THE KINDS YOU PICK WITH THE TOP ROW. " PB " ROLLS AGAIN."}, gl_5},
-    {7000, {"SEQ SWINGS IN THE PLECTRUM. IT STAYS IN ONE PLACE AND PLUCKS EVERY PART THAT PASSES, SO IT KEEPS TIME. HOLD SEQ AND TURN KNOB 1 TO 4: MOVE IT, ADD MORE, SET ITS FORCE AND REACH."}, gl_6},
-    {6500, {"KNOB 4: MORE STONES. KNOB 2: THEIR WEIGHT. KNOB 3: THE SHELL'S GRIP. SELECT TILTS IT ALL. THE TOP ROW FLICKS THE STONES."}, gl_7},
-    {5500, {"REC RECORDS WHAT SOUNDS ONTO THE LOOP. SAVE KEEPS THE ROOM. HOME GOES BACK TO IT. HOLD LFO, ENV OR FX AND TURN A KNOB FOR MORE. NOW YOU!"}, gl_8},
-};
 static const rdesc_t GE_DESC = {
     "THE GEODE", {"SPIN", "WEIGHT", "GRIP", "STONES"}, {8, 8, 8, 4}, {7, 4, 4, 1}, {1, 0, 0, 0},
     "TILT", 15, 0,
     "SEQ: THE PLECTRUM", {"PLACE", "COUNT", "FORCE", "REACH"}, {15, 3, 8, 8}, {8, 0, 5, 7},
     GE_KINDS, MT_N, GE_SND, GE_STONES, 4, GE_ALGOS, 8,
-    ge_init, ge_step, ge_draw, ge_key, ge_top, ge_layout, ge_play, GE_LESSON, 8,
+    ge_init, ge_step, ge_draw, ge_key, ge_top, ge_layout, ge_play,
 };

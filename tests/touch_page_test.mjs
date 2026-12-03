@@ -178,11 +178,10 @@ async function play(where) {
   if (((await peek(13)) & 0xffffff) === a0) fail(where + ": NIGHT BLOOM's ring dragged: its petal stayed");
   await shot(where + "-bloom");
   ok(where + ": NIGHT BLOOM: its card's PLAY tapped, its ring dragged round turns the petal");
-  // the music room: the geode's plate tapped on the floor, its lesson tapped through, its rim knocked and spun; the pool
+  // the music room: the geode's plate tapped on the floor, its rim knocked and spun; the pool
   await call("web_to_room"); await wait(2500);
   for (let x = 20; x < 240 && ((await call("web_room")) >> 12 & 255) === 255; x += 14) { await tap(x, 211); await wait(150); }
   await wait(2000);
-  for (let i = 0; i < 12 && ((await peek(19)) >> 14 & 1); i++) { await tap(120, 100); await wait(350); }
   const foc = (await call("web_room")) >> 12 & 255;
   if (foc === 255) fail(where + ": the music room: no station's plate on the floor opened anything");
   await call("web_room_open", 1); await wait(1200);
@@ -190,7 +189,7 @@ async function play(where) {
   await round(120, 106, 80, Math.PI, k0 >= 5 ? -Math.PI / 2 : Math.PI / 2, 700);   // (clockwise up, or back down from near the top)
   if (((await peek(5)) & 255) === k0) fail(where + ": THE GEODE's rim dragged round: SPIN unchanged");
   await shot(where + "-geode");
-  ok(where + ": the music room: a station's plate on the floor tapped opens it, its lesson tapped through; THE GEODE's rim dragged round spins it");
+  ok(where + ": the music room: a station's plate on the floor tapped opens it; THE GEODE's rim dragged round spins it");
   await strip(8); await wait(600); await strip(8); await wait(1500);   // (HOME: ALL FOUR, HOME again: back to the floor)
   await strip(BTN.ENV); await wait(1200);
   if ((((await call("web_room")) >> 12) & 255) !== 4) fail(where + ": ENV from the strip: not at the pool");

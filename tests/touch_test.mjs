@@ -517,7 +517,7 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   g.shot("bloom");
 }
 
-// ---- the music room: the floor (Rock pushed, a station's plate tapped), the room's settings, HOW IT WORKS, a lesson,
+// ---- the music room: the floor (Rock pushed, a station's plate tapped), the room's settings, the Hat,
 // the quick mix, ROOTS, MUSHROOM RACK, CRYSTAL SEAM, an instrument's EDIT and scatter menu, the pool's menu, REC
 {
   const g = await game(true);
@@ -533,9 +533,7 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   if (!plate) fail("the room's floor: THE GEODE's plate is not a place");
   g.tap(...g.mid(plate)); g.run(2500);
   if ((RM() & 255) !== 1) fail("THE GEODE's plate tapped: not at THE GEODE (" + (RM() & 255) + ")");
-  for (let i = 0; i < 12 && (RM() >> 14 & 1); i++) { g.tap(120, 100); g.run(400); }   // (its first lesson: tapped through)
-  if (RM() >> 14 & 1) fail("THE GEODE's first lesson tapped a dozen times: still on");
-  ok("a station's plate on the floor tapped goes straight to it; its first lesson tapped through, a step a tap");
+  ok("a station's plate on the floor tapped goes straight to it");
   // REC: the header's corner
   g.tap(229, 5); g.run(300);
   g.tap(229, 5); g.run(300);
@@ -549,16 +547,19 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   g.tap(...g.mid(g.find(K.BTN, (p) => (p.arg & 15) === BTN.GLO))); g.run(300);
   if (RM() >> 8 & 1) fail("the room's settings: GLO: CLOSE tapped, still open");
   ok("the room's settings: METRONOME tapped goes to it and steps it; GLO: CLOSE closes");
-  // HOW IT WORKS
+  // the Hat: his list (as HOME held), a topic tapped, tapped on page by page, back in the list; REC: he goes
   g.ex.web_touch_goto(10); g.run(400);
-  if (!(RM() >> 15 & 1)) fail("(HOW IT WORKS did not open)");
-  const topic = g.find(K.LINE, (p) => (p.arg & 255) === 2);
+  if (!(RM() >> 15 & 1)) fail("(the Hat's list did not open)");
+  const topic = g.find(K.LINE, (p) => (p.arg & 255) === 2);   // (ALL FOUR AT ONCE)
   g.tap(...g.mid(topic)); g.run(900);
-  if ((RM() >> 15 & 1) || !(RM() >> 14 & 1)) fail("HOW IT WORKS: a topic tapped is not being watched (" + RM().toString(16) + ")");
-  g.shot("room-topic");
-  for (let i = 0; i < 12 && (RM() >> 14 & 1) && !(RM() >> 15 & 1); i++) { g.tap(120, 100); g.run(400); }
-  ok("HOW IT WORKS: a topic tapped plays; tapped on, step by step");
-  for (let i = 0; i < 4 && (RM() >> 14 & 1); i++) { const h = g.find(K.BTN, (p) => (p.arg & 15) === BTN.HOME); if (h) g.tap(...g.mid(h)); else g.press(BTN.HOME); g.run(500); }
+  if ((RM() >> 15 & 1) || !(RM() >> 14 & 1) || (RM() >> 16 & 63) !== 2) fail("the Hat: a row tapped is not his topic (" + RM().toString(16) + ")");
+  g.shot("room-hat");
+  for (let i = 0; i < 12 && (RM() >> 14 & 1) && !(RM() >> 15 & 1); i++) { g.tap(120, 100); g.run(500); }
+  if (!(RM() >> 15 & 1)) fail("the Hat's topic tapped a dozen times: not back in his list");
+  ok("the Hat: a row tapped is his topic; tapped on, page by page, back to the list");
+  for (let i = 0; i < 6 && (RM() >> 14 & 1); i++) { g.press(BTN.REC); g.run(500); }
+  g.run(900);
+  if (RM() >> 14 & 1) fail("the Hat: REC did not send him off");
   // the quick mix: GLO held (a finger on the strip's GLO is the panel's), a level's bar dragged
   g.ex.web_room_open(1); g.run(800);
   g.btn |= 1 << BTN.GLO; g.ex.web_buttons(g.btn); g.run(1200);

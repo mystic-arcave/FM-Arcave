@@ -1,5 +1,5 @@
-# the music room: open the MUSHROOM RACK (its lesson the first time), then play it
-# (the lessons no longer go on by themselves, Ben 2026-11-27: SELECT turns to the next step where they used to)
+# the music room: open the MUSHROOM RACK, then play it
+# (2026-12-03, R1: the room's lessons are gone, the Hat explains the room; the SELECT turns of their steps stay, as plain turns)
 300 shot
 2000 btn 5
 2700 shot

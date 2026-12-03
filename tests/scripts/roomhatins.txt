@@ -1,0 +1,25 @@
+# a loaded instrument in THE GEODE's place (INS=2 INSID=23/24/25), the Hat over it (R1, 2026-12-03): SEL opens it, a few
+# keys, HOME held: the Hat with THE INSTRUMENTS chosen (its own lesson in mi.h is never played); PLAY through THE
+# INSTRUMENTS' first two pages, then REC to the list, REC (THAT'S ALL), and he floats off; the instrument plays on
+2000 btn 3
+3000 shot
+3500 keys 0x01
+3700 keys 0
+4000 keys 0x04
+4200 keys 0
+6000 btndown 8
+7000 btnup 8
+7500 shot
+8000 btn 12
+9000 btn 12
+9800 btn 12
+10500 btn 12
+11000 shot
+11500 btn 13
+12000 btn 13
+12500 btn 13
+13000 btn 13
+15000 shot
+16000 keys 0x01
+16200 keys 0
+17000 end

@@ -1,7 +1,6 @@
-# the music room with THE SPRING loaded into THE GEODE's place (INS=2): in, SEL opens it (its lesson the first time,
-# six steps), then playing: heat, depth, the current, lily pads, the frog, keys of both rows, EDIT, the layouts; HOME
-# held: its topics; HOME: ALL FOUR, HOME again: the room, where it stands as a basin
-# (the lessons no longer go on by themselves, Ben 2026-11-27: SELECT turns to the next step where they used to)
+# the music room with THE SPRING loaded into THE GEODE's place (INS=2): in, SEL opens it, then playing: heat, depth, the current, lily pads, the frog, keys of both rows, EDIT, the layouts; HOME
+# held: the Hat, REC sends him off; HOME: ALL FOUR, HOME again: the room, where it stands as a basin
+# (2026-12-03, R1: the room's lessons are gone, the Hat explains the room; the SELECT turns of their steps stay, as plain turns)
 300 shot
 2000 btn 3
 2600 shot
@@ -49,9 +48,9 @@
 63500 btndown 8
 64400 btnup 8
 64600 shot
-64800 enc 0 1
-64900 enc 0 1
-65100 btn 12
+64800 btn 13
+65300 btn 13
+65800 btn 13
 67000 shot
 71640 enc 0 1
 72500 btn 8

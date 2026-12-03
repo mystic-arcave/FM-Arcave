@@ -344,8 +344,7 @@ emulator page in headless Chrome: with the mouse alone in BIG SCREEN, then with 
 | The music room's floor | `ac_hall.h` `room_draw_in` | the floor pushed and the air tapped, as in the cave; each station's plate is its button (straight there); the box over a station: PLAY, its last line HOME; the way out: PLAY | node, page |
 | The quick mix (GLO held) | `rq_draw` | GLO is held on the strip; each row's name is its button (straight there), its bar its level's KNOB; its keys; its PLAY line | node |
 | The room's settings | `rsm_draw` | as the settings: a line, a drag, a swipe back; GLO: CLOSE | node |
-| HOW IT WORKS | `ac_rtutor.h` `rtopics_draw` | a topic tapped is watched; a drag up or down; HOME: BACK | node |
-| An instrument's lesson | `rtutor_draw` | a tap is the next step | node |
+| The Hat (HOME held; R1, 2026-12-03: HOW IT WORKS and the lessons went) | `ac_rhat.h` `rhat_draw` | the room under him untouched; a tap anywhere is PLAY (on, yes); the YES/NO tag is REC; in his list a row tapped is that topic | node |
 | ROOTS | `ac_roots.h` `roo_draw` | each pod, where it hangs now, is its key; the roof, the top row (a puff of wind there) | node |
 | THE GEODE | `ac_geode.h` | (F4) | node, page |
 | MUSHROOM RACK | `ac_rack.h` `rak_draw` | each cap's column is its key; the air above, the top row (typed) | node |

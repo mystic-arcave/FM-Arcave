@@ -3,8 +3,8 @@
 # plays always), then: SWING (KNOB 3) thrown between 0 and 8 every 173 ms for 40 s; meanwhile SELECT (the speed) moved
 # 1, 2, 1, 0, 1 ... from 23 s and the PRESETS turned on one at a time from 33 s (SHUFFLE among them, which moves the
 # swing too). At 44 s a FILL (top key 8), and 0.4 s later a MIDI Start (0xFA: the room's clock back to bar one, as a
-# drum machine or a DAW starting does). At 50 s key 5's cog lifted, HOME held, the topic LFO: SWINGS (a topic of the
-# firmware's, played on the mill's lesson scene) watched for 6 s, HOME twice: back with key 5 still lifted.
+# drum machine or a DAW starting does). At 50 s key 5's cog lifted, HOME held: the
+# Hat (R1, 2026-12-03: the room's lessons are gone), REC sends him off, HOME twice: back with key 5 still lifted.
 600 btndown 7
 900 keys 0x200
 1000 keys 0
@@ -283,15 +283,9 @@
 50150 keys 0
 51000 btndown 8
 52000 btnup 8
-52500 enc 0 1
-52600 enc 0 1
-52700 enc 0 1
-52800 enc 0 1
-52900 enc 0 1
-53000 enc 0 1
-53100 enc 0 1
-53200 enc 0 1
-53500 btn 12
+52500 btn 13
+53000 btn 13
+53500 btn 13
 55500 shot
 59500 btn 8
 60100 btn 8

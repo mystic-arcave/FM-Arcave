@@ -38,10 +38,12 @@ static void banner_draw(int32_t dt)
 static struct { int32_t shown, total, t, rest; uint16_t name_id, text_id; uint8_t on, top, page, lang_seen; uint16_t win; } dlg;
 static char dlg_buf[220];
 static const char *dlg_ins;                      /* what a '~' in the words stands for (the name of a thing bought) */
+static int32_t dlg_sc;                           /* (2026-12-03, the music room's Hat, ac_rhat.h: his words at this scale over a
+                                                    room or an instrument; 0, as ever in the cave: ts(2, 4)) */
 static void dlg_layout(int draw, int32_t y0)     /* the box's words from where it stands; fills total and rest */
 {
     const char *p = TR(dlg.text_id), *rest = 0, *q;
-    int32_t n = 0, k = dlg.page, sc = ts(2, 4), lines;
+    int32_t n = 0, k = dlg.page, sc = dlg_sc ? dlg_sc : ts(2, 4), lines;
     while (k > 0 && *p) { if (*p == '|') k--; p++; }
     for (; *p && *p != '|' && n < 218; p++)      /* the page, its '~' filled in, then from where the window stands */
         if (*p == '~' && dlg_ins) for (q = dlg_ins; *q && n < 218; ) dlg_buf[n++] = *q++;
@@ -86,7 +88,7 @@ static int dlg_tick(int32_t dt)
 }
 static void dlg_draw(void)
 {
-    int32_t sc = ts(2, 4), sn = ts(1, 2), lines, h, y;
+    int32_t sc = dlg_sc ? dlg_sc : ts(2, 4), sn = ts(1, 2), lines, h, y;
     if (!dlg.on) return;
     dlg_layout(0, 0);
     lines = gtext_wrap(0, 0, 216, dlg_buf, 0, sc, TLH(sc), -1, 0, 0, 0, sc >= 3 ? 4 : 6, 0);

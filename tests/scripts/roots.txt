@@ -1,6 +1,6 @@
-# ROOTS: in the music room, open it (its lesson the first time), then play every control.
+# ROOTS: in the music room, open it, then play every control.
 # (a knob moves one click a frame however far it is turned: several clicks are several lines)
-# (the lessons no longer go on by themselves, Ben 2026-11-27: SELECT turns to the next step where they used to)
+# (2026-12-03, R1: the room's lessons are gone, the Hat explains the room; the SELECT turns of their steps stay, as plain turns)
 300 shot
 1500 btn 2
 4000 shot

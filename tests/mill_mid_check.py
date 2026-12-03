@@ -7,8 +7,8 @@ mill loaded into THE GEODE's place (INS=2 INSID=23), its "RH MILL" lines held to
    no line twice, none left out (a stretch is a run at one speed; the lines checked are those inside it)
  - where the speed changes ("RH MILL speed"), the first hit at the new speed is its first line after the change
  - a FILL is over at its bar's end, and at once if the clock goes back (a MIDI Start): no ghost peg after it
- - a topic of the firmware's (LFO: SWINGS) played on the mill's lesson scene keeps that scene's own cogs (its kick on key
-   5 plays, though the player had key 5's cog lifted) until the topic ends; then the player's lifted cog is back"""
+ - HOME held brings the Hat (R1: the lessons are gone); his visit leaves the player's own cogs as they are: key 5,
+   lifted before, stays silent through it and after"""
 import sys
 
 ok_all = True
@@ -35,7 +35,7 @@ for r in rows:
             ev.append(("hit", h))
         else:
             ev.append((w[2], dict(w=w, ms=ms, ep=epoch)))
-    elif "topic: " in r: ev.append(("topic", dict(w=w, ms=ms, ep=epoch)))
+    elif "the Hat" in r: ev.append(("hat", dict(r=r, ms=ms, ep=epoch)))
 hits = [e[1] for e in ev if e[0] == "hit"]
 say(hits, "the log has the mill's lines (%d hits)" % len(hits))
 idx = lambda kind: [i for i, e in enumerate(ev) if e[0] == kind]
@@ -88,13 +88,12 @@ say(f_ok and len({h["ep"] for h in hits}) == 2,
     "a FILL, then a MIDI Start 0.4 s later (the clock back to bar one): %d ghost hits, all inside the FILL's bar before the clock went back, none after (%s)"
     % (len(gh), sorted({(h["ep"], h["t"]) for h in gh})[-3:]))
 
-# a topic of the firmware's on the lesson's scene
-top = [i for i, e in enumerate(ev) if e[0] == "topic"]
-over = [i for i, e in enumerate(ev) if e[0] == "lesson"]
-kick = [e[1] for e in ev[top[0]:over[0]] if e[0] == "hit" and e[1]["place"] == 4 and e[1]["snd"] == "KI"] if top and over else []
-late = [e[1] for e in ev[over[0]:] if e[0] == "hit" and e[1]["place"] == 4] if over else []
-say(top and over and over[0] > top[0] and ev[over[0]][1]["ms"] >= 59400 and len(kick) >= 5 and ev[over[0]][1]["w"][5] == "0010" and not late,
-    "the topic LFO: SWINGS: the lesson scene's kick on key 5 plays %d times while it is up, though the player had key 5 lifted; the player's lift given back only after HOME (%s ms, lifted %s); key 5 silent after"
-    % (len(kick), ev[over[0]][1]["ms"] if over else "-", ev[over[0]][1]["w"][5] if over else "-"))
+# the Hat called over the mill: the player's cogs untouched
+hat = [i for i, e in enumerate(ev) if e[0] == "hat" and "called" in e[1]["r"]]
+off = [i for i, e in enumerate(ev) if e[0] == "hat" and "floats off" in e[1]["r"]]
+late = [e[1] for e in ev[lift[0]:] if e[0] == "hit" and e[1]["place"] == 4] if lift else ["no lift"]
+say(lift and hat and off and hat[0] > lift[0] and off[0] > hat[0] and not late,
+    "HOME held after key 5's cog was lifted: the Hat comes (%s) and floats off (%s); key 5 silent all through and after (%d hits)"
+    % (ev[hat[0]][1]["ms"] if hat else "-", ev[off[0]][1]["ms"] if off else "-", len(late)))
 print("ALL PASS" if ok_all else "SOMETHING FAILED")
 sys.exit(0 if ok_all else 1)

@@ -438,103 +438,10 @@ static void rak_draw(int edit)
     }
 }
 
-/* ---- its lesson: the rack itself, played by the lesson */
-static void rak_lreset(void)
-{
-    rinst_t *r = &ri[RI_RACK];
-    int i;
-    ri_load_algo(RI_RACK, 1);
-    r->seq = 0; r->arp = 0; r->run = 1; r->sel = 0; r->preset = 0; r->oct = 0;
-    for (i = 0; i < 4; i++) { r->k[i] = RAK_KDEF[i]; r->lfo[i] = 0; r->env[i] = 4; r->sq[i] = RAK_SQDEF[i]; }
-    rm.edit = 0; rm.menu = 0;
-    rak.tr = 0; rak.n = 0; rak.hits = 0;         /* (the pods drop in afresh) */
-}
-static void rak_l1(int32_t t, int32_t dt) { if (RT_FIRST) rak_lreset(); rt.icon = RTI_NONE; }
-static void rak_l2(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_RACK];
-    int i;
-    if (RT_FIRST) {
-        r->k[1] = 4;                             /* no tilt: the pod stays on the cap it is dropped on */
-        for (i = 0; i < 5; i++) { r->p[5 + i].what = (uint8_t)(1 + i); r->p[5 + i].size = 3; r->p[5 + i].note = (uint8_t)(i * 2); r->p[5 + i].qual = 4; }
-    }
-    rt.icon = RTI_LOW;
-    for (i = 0; i < 5; i++) if (RT_AT(500 + i * 1500)) {
-        if (i == 4) r->k[1] = 6;                 /* the twin: it travels, to be sent back */
-        rak_key(5 + i, 200); rt.label = RAK_KINDS[1 + i]; rt.label_t = 1000;
-    }
-}
-static void rak_l3(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_RACK];
-    if (RT_FIRST) { ri_load_algo(RI_RACK, 1); r->k[1] = 6; }
-    rt.icon = t < 3600 ? RTI_K1 : RTI_K2;
-    if (RT_AT(700)) r->k[0] = 8;
-    if (RT_AT(2200)) r->k[0] = 0;
-    if (RT_AT(3600)) { r->k[0] = 4; r->k[1] = 8; }
-    if (RT_AT(5200)) r->k[1] = 2;
-}
-static void rak_l4(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_RACK];
-    if (RT_FIRST) { r->k[1] = 6; r->k[2] = 0; }
-    rt.icon = t < 3000 ? RTI_K3 : t < 5600 ? RTI_K4 : RTI_SELECT;
-    if (RT_AT(1800)) r->k[2] = 8;
-    if (RT_AT(3200)) r->k[3] = 2;
-    if (RT_AT(4400)) r->k[3] = 3;
-    if (RT_AT(5800)) r->sel = 1;
-}
-static void rak_l5(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_RACK];
-    if (RT_FIRST) { r->sel = 0; r->k[3] = 2; r->seq = 1; r->sq[0] = 1; }
-    rt.icon = t < 3000 ? RTI_BTN + BTN_SEQ : RTI_K1;
-    if (RT_AT(3400)) r->sq[0] = 0;
-    if (RT_AT(5600)) r->sq[0] = 3;
-}
-static void rak_l6(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_RACK];
-    if (RT_FIRST) r->sq[0] = 3;
-    rt.icon = t < 2500 ? RTI_LOW : t < 5200 ? RTI_TOP : RTI_PRESETS;
-    if (RT_AT(600)) rak_key(12, 200);
-    if (RT_AT(1500)) rak_key(3, 200);
-    if (RT_AT(2700)) rak.tr = 2;
-    if (RT_AT(3600)) rak.tr = 3;
-    if (RT_AT(4500)) rak.tr = 0;
-    if (RT_AT(5300)) r->preset = 3;
-}
-static void rak_l7(int32_t t, int32_t dt)
-{
-    rinst_t *r = &ri[RI_RACK];
-    rpart_t *p = &r->p[6];
-    if (RT_FIRST) { rm.edit = 1; r->run = 0; r->hand = 1u << 2; r->preset = 0; r->seq = 0; rak.tr = 0; }
-    rt.icon = t < 1400 ? RTI_BTN + BTN_EDIT : t < 2200 ? RTI_LOW : t < 3200 ? RTI_K1 : t < 4700 ? RTI_K2 : t < 6200 ? RTI_K3 : RTI_K4;
-    if (RT_AT(1500)) { r->hand = 1u << 6; ri_strike(RI_RACK, 6, 150); }
-    if (RT_AT(2400)) { p->what = RAK_SPRINGY; p->size = 1; p->qual = 1; ri_strike(RI_RACK, 6, 150); }
-    if (RT_AT(3400) || RT_AT(3800) || RT_AT(4200)) { p->size = (uint8_t)imin(7, p->size + 2); ri_strike(RI_RACK, 6, 150); }
-    if (RT_AT(4900) || RT_AT(5300) || RT_AT(5700)) { p->note = (uint8_t)imin(20, p->note + 2); ri_strike(RI_RACK, 6, 150); }
-    if (RT_AT(6400) || RT_AT(6900)) { p->qual = (uint8_t)imin(7, p->qual + 3); ri_strike(RI_RACK, 6, 150); }
-}
-static void rak_l8(int32_t t, int32_t dt)
-{
-    if (RT_FIRST) { rm.edit = 0; ri[RI_RACK].run = 1; }
-    rt.icon = t < 1800 ? RTI_BTN + BTN_REC : t < 3400 ? RTI_BTN + BTN_SAVE : RTI_BTN + BTN_HOME;
-}
-static const rt_step_t RAK_LESSON[8] = {
-    {6000, {"A POD BOUNCES ALONG A RACK OF MUSHROOM CAPS. EVERY LANDING IS AN ACID BASS NOTE. THE CAP GIVES THE PITCH, THE FALL GIVES THE FORCE."}, rak_l1},
-    {8200, {"FIVE CAPS, FIVE BOUNCES. ROUND: EVEN. FLAT: QUICK AND LOW. SPRING: HIGH, SLOW, LOUD. STICKY: THE NOTE SLIDES. TWIN: SENDS THE POD BACK. A GAP IS A REST."}, rak_l2},
-    {7000, {"KNOB 1 SPRING: HOW HIGH EVERY CAP THROWS, SO HOW FAST THE LINE RUNS. KNOB 2 TILT: WHICH WAY THE PODS TRAVEL, AND HOW FAR EACH BOUNCE."}, rak_l3},
-    {7400, {"KNOB 3 SIEVE: AT ZERO THE TIMING IS RAW PHYSICS. TURNED UP, EVERY LANDING WAITS FOR THE CLOCK. KNOB 4: MORE PODS. SELECT: WHAT THE ENDS OF THE RACK DO."}, rak_l4},
-    {7600, {"SEQ IS THE RESET: EVERY SO MANY STEPS THE PODS GO BACK TO THEIR START, SO THE LINE REPEATS: A RIFF. HOLD SEQ AND TURN KNOB 1 TO 4: LENGTH, START, SPREAD, ACCENT."}, rak_l5},
-    {7000, {"THE BOTTOM ROW DROPS A POD ON A CAP. THE TOP ROW MOVES THE WHOLE LINE UP OR DOWN THE SCALE. PRESETS CHANGES THE PODS."}, rak_l6},
-    {8000, {"EDIT STOPS THE RACK. HOLD A KEY OF THE BOTTOM ROW: THAT CAP IS IN HAND. KNOB 1: ITS KIND. KNOB 2: SIZE. KNOB 3: NOTE. KNOB 4: SQUELCH. ALGORITHM: READY-MADE LINES."}, rak_l7},
-    {5500, {"REC RECORDS WHAT SOUNDS ONTO THE LOOP. SAVE KEEPS THE ROOM. HOME GOES BACK TO IT. HOLD LFO, ENV OR FX AND TURN A KNOB FOR MORE. NOW YOU!"}, rak_l8},
-};
 static const rdesc_t RACK_DESC = {
     "MUSHROOM RACK", {"SPRING", "TILT", "SIEVE", "PODS"}, {8, 8, 8, 4}, {4, 6, 8, 1}, {0, 1, 0, 0},
     "ENDS", 2, 0,
     "SEQ: THE RESET", {"LENGTH", "START", "SPREAD", "ACCENT"}, {7, 15, 8, 8}, {3, 0, 4, 3},
     RAK_KINDS, RAK_NK, RAK_SND, RAK_PODS, 4, RAK_ALGOS, 8,
-    rak_init, rak_step, rak_draw, rak_key, rak_top_key, rak_layout, rak_play, RAK_LESSON, 8,
+    rak_init, rak_step, rak_draw, rak_key, rak_top_key, rak_layout, rak_play,
 };
