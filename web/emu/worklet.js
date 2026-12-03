@@ -54,7 +54,7 @@ class FmArcave extends AudioWorkletProcessor {
     else if (m.type === "big") ex.web_big(m.on ? 1 : 0);
     else if (m.type === "wide") { if (ex.web_wide) ex.web_wide(m.m | 0); }
     else if (m.type === "save") ex.web_save_now();             // (the next frame carries it)
-    else if (m.type === "call" && /^web_(touch_goto|touch_pl|to_room|to_ledge|room_open|peek|scene|mach|room|duo|hud_gen)$/.test(m.fn) && ex[m.fn])   // (tests: a screen, the game's state)
+    else if (m.type === "call" && /^web_(touch_goto|touch_pl|to_room|to_ledge|room_open|peek|scene|mach|room|duo|hud_gen|room_hat|lang_step|lang_now)$/.test(m.fn) && ex[m.fn])   // (tests: a screen, the game's state)
       this.port.postMessage({ type: "called", id: m.id, v: ex[m.fn](...(m.args || [])) >>> 0 });
     else if (m.type === "touch" && ex.web_touch) {
       const k = ex.web_touch(m.id | 0, m.ph, Math.round(m.x * 16), Math.round(m.y * 16));
