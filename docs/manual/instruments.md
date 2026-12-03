@@ -252,7 +252,7 @@ The drums (EDIT, KNOB 1 SOUND): KICK, SNARE, HAT, OPEN HAT, CLAP, TOM, BELL, or 
 
 ## THE CASCADE (loadable) {#manual-the-cascade}
 
-**Version 1. File cascade.minst, 20,940 bytes. Needs FM-ARCAVE MI_API 3 (held notes).**
+**Version 2. File cascade.minst, 21,476 bytes. Needs FM-ARCAVE MI_API 4.**
 
 **What it is.** Four streams fall down a cliff into nine bowls. Each stream is a voice and each bowl is a note. A bowl sings, and keeps singing, while water falls into it, in the voice of the stream that fills it. Sixteen stones sit in the cliff. The keys push stones into the water to move it from bowl to bowl. So the knobs decide who sings, the stones decide which notes, and no key is a note. This is a slow, soft pad: held chords that shift as the water moves.
 
@@ -278,7 +278,11 @@ Each knob sets how much water flows in one stream.
 - KNOB 4 DEEP: nearly a pure tone, always in the bass.
 - A thin stream falls as single drops, so its bowls drip and sing only now and then. A full stream is a steady note. At the start only CHOIR flows.
 - SEQ held (THE TURNING STONE): KNOB 1 WHICH (which stone). KNOB 2 EVERY (1, 2, 4 or 8 bars). KNOB 3 WIND (which way a splitter's drops lean). KNOB 4 does nothing.
-- EDIT, with a stone's key held: KNOB 1 sets the kind of stone.
+- EDIT, with a stone's key held. The screen shows the cascade's own names:
+  - KNOB 1 WHAT: the kind of stone.
+  - KNOB 2 THROW: where its water goes. 3/4 PAST, HALF PAST and 1/4 PAST let that much of it fall straight on past the stone. ASIDE sends every drop one column to the side (this is how every stone was before version 2). 1/4 FAR, HALF FAR, 3/4 FAR and ALL FAR throw that much of it two columns to the side.
+  - KNOB 3 NOTE: the note the stone rings at.
+  - KNOB 4 RING: STILL (the stone never rings), then RARE up to EVERY DROP: how often the falling water knocks the stone's note out of it, and how bright and long that note is.
 
 **Its own buttons.**
 - PLAY: FREEZE. Every drop hangs where it is and the chord stays. Press PLAY again and the water falls on.

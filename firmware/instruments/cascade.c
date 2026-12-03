@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* THE CASCADE: an instrument for FM-ARCAVE's music room that is LOADED into a place of the room, not built into the
- * firmware (firmware/src/arcave/mi.h; docs/MACHINES.md). Number 24, version 1, for MI_API 3 (held notes).
+ * firmware (firmware/src/arcave/mi.h; docs/MACHINES.md). Number 24, version 2, for MI_API 4 (EDIT in its own words).
+ * Version 2 (F1, Ben 2026-12-03: "THE CASCADE gets parameters for EDIT KNOB 2-4"): a stone's THROW, NOTE and RING.
  * Its world, its picture, its keys and its voices are the third preview Ben approved on 2026-12-02
  * (docs/music-room-proposals/drones/proto/cascade3.c, "the beauty pass"), unchanged in what a player sees and hears,
  * with a lesson and these mended: a bowl's note is let go at the step it was held on (PRESETS changing the tuning left
@@ -31,6 +32,12 @@
  *   SEQ             THE TURNING STONE: one stone goes in and out by itself. Held: KNOB 1 WHICH, KNOB 2 EVERY,
  *                   KNOB 3 WIND (which way a splitter's drops lean)
  *   PLAY            the falls run, or FREEZE: every drop hangs where it is and the chord stays
+ *   EDIT, a stone's key held (version 2): KNOB 1 WHAT it is; KNOB 2 THROW: 1-3 let 3/4, 1/2 or 1/4 of its drops fall
+ *                   straight past, 4 sends every one a column aside (as version 1 did), 5-8 throw 1/4 .. all of them
+ *                   two columns; KNOB 3 NOTE: the note the stone rings at; KNOB 4 RING: STILL (it never rings: as
+ *                   version 1), then how often and how bright the water knocks a note out of it.
+ *                   (The firmware draws KNOB 3 as a note name and KNOB 2 and 4 as bars with a word, so the note went
+ *                   on KNOB 3, not on KNOB 2 as the lead first proposed, and the splitter's lean stays WIND, SEQ's.)
  *
  * Six bowls sing at once at most (the room holds eight oscillators for all its instruments: RHO_OSC in ac_room.h): a
  * seventh takes the place of the one that has sung longest. A bowl is held anew at 18 s (the room lets a held note go
@@ -77,6 +84,7 @@ typedef struct {
     uint8_t on[CA_NB], who[CA_NB], deg[CA_NB], quiet[CA_NB], lid[CA_NB], rip[CA_NB], other[CA_NB], pk[CA_NB];   /* on: 1 it sings, 2 it gave its place away; deg: the step it is held on */
     uint8_t fl[CA_NB][5], ld[CA_NB][5];          /* how much water is in each stretch of each column, and whose most of it is */
     uint8_t in[MI_NPART], hit[MI_NPART];         /* a stone is in the path; it was just hit */
+    uint8_t rung[MI_NPART];                      /* (version 2) 10 ms steps until the stone may ring again */
     uint8_t gap, gn, psel, ppre, inited;
     /* the lesson: the player's stones and leaves while it runs, given back when it is over */
     uint8_t les, les_in[MI_NPART], les_lid[CA_NB];
@@ -90,6 +98,10 @@ static const uint8_t CA_SND[CAK_N] = {MI_SILENT, MI_SILENT, MI_SILENT, MI_SILENT
 static const char *const CA_BOWLS[3] = {"OPEN", "FIFTHS", "CLOSE"};
 static const char *const CA_ALGOS[3] = {"YOUR OWN", "SPLITTERS", "RAMPS AND SPLITTERS"};
 static const char *const CA_VOICE[4] = {"CHOIR", "GLASS", "STRINGS", "DEEP"};
+/* (MI_API 4) EDIT's words: KNOB 1 the firmware's WHAT; a part's size is its THROW, its quality its RING */
+static const char *const CA_EDN[4] = {0, "THROW", "NOTE", "RING"};
+static const char *const CA_THROW[8] = {"3/4 PAST", "HALF PAST", "1/4 PAST", "ASIDE", "1/4 FAR", "HALF FAR", "3/4 FAR", "ALL FAR"};
+static const char *const CA_RING[8] = {"STILL", "RARE", "SOFT", "NOW AND THEN", "OFTEN", "BRIGHT", "CLEAR", "EVERY DROP"};
 
 static mm_col_t ca_mix(int s, int wh)             /* a stream's colour, wh eighths of the way to the white of water */
 {
@@ -184,7 +196,7 @@ static void ca_step(void *wv, mi_ctx_t *c, const mi_api_t *a)   /* 10 ms */
         if (was) for (b = 0; b < CA_NB; b++) if (w->on[b] == 1) { ca_stop(w, c, a, b, "retuned"); ca_start(w, c, a, b); }
     }
     for (i = 0; i < 8; i++) if (w->g[i].t) w->g[i].t = (uint8_t)(w->g[i].t > 9 ? w->g[i].t - 9 : 0);
-    for (i = 0; i < MI_NPART; i++) { if (w->hit[i]) w->hit[i] = (uint8_t)(w->hit[i] > 20 ? w->hit[i] - 20 : 0); if (w->in[i]) c->r->fl[i] = 170; }
+    for (i = 0; i < MI_NPART; i++) { if (w->hit[i]) w->hit[i] = (uint8_t)(w->hit[i] > 20 ? w->hit[i] - 20 : 0); if (w->in[i]) c->r->fl[i] = 170; if (w->rung[i]) w->rung[i]--; }
     for (b = 0; b < CA_NB; b++) if (w->rip[b]) w->rip[b] = (uint8_t)(w->rip[b] > 8 ? w->rip[b] - 8 : 0);
     if (c->edit) return;
     if (r->seq && a->cross(CA_EVERY[r->sq[1] & 3u], 0, 0)) ca_set(w, c, r->sq[0] & 15, !w->in[r->sq[0] & 15], "the turning stone");
@@ -216,9 +228,24 @@ static void ca_step(void *wv, mi_ctx_t *c, const mi_api_t *a)   /* 10 ms */
             int k = ca_stone(d->row, d->c);
             d->row++;
             if (k >= 0 && w->in[k] && r->p[k].what) {
-                int dir = r->p[k].what == CAK_LEFT ? -1 : r->p[k].what == CAK_RIGHT ? 1 : ((int32_t)(a->rnd() % 100u) < 50 + wind * 11 ? 1 : -1);
-                if (d->c + dir < 0 || d->c + dir >= CA_NB) dir = -dir;
-                d->c = (uint8_t)(d->c + dir); d->vy = -110; w->hit[k] = 255;
+                const mi_part_t *p = &r->p[k];
+                int sz = p->size & 7, q = p->qual & 7;
+                w->hit[k] = 255;
+                if (sz < 3 && (int32_t)(a->rnd() % 4u) < 3 - sz) {
+                    /* THROW 1-3 (version 2): this drop falls straight past the stone */
+                } else {
+                    int dir = p->what == CAK_LEFT ? -1 : p->what == CAK_RIGHT ? 1 : ((int32_t)(a->rnd() % 100u) < 50 + wind * 11 ? 1 : -1);
+                    int far = sz > 3 && (int32_t)(a->rnd() % 4u) < sz - 3;   /* THROW 5-8: two columns (version 2) */
+                    int st = far ? 2 : 1;
+                    if (d->c + dir * st < 0 || d->c + dir * st >= CA_NB) dir = -dir;
+                    d->c = (uint8_t)(d->c + dir * st); d->vy = (int16_t)(far ? -160 : -110);
+                }
+                if (q && !w->rung[k] && (int32_t)(a->rnd() % 8u) < q) {   /* RING (version 2): the water knocks the stone's NOTE out of it */
+                    w->pan = (CA_SC[k / 4][k % 4] - 4) * 16;
+                    a->hit(6, p->note, 40 + q * 14, 0, q);
+                    w->rung[k] = (uint8_t)(34 - q * 3);
+                    DR_T("DR %6u ring stone %d  note %d  ring %d\n", (unsigned)c->ms, k + 1, (int)p->note, q);
+                }
             }
         }
         if (d->y >= (CA_BOWL - 2) << 5) {
@@ -305,10 +332,10 @@ static void ca_layout(void *wv, mi_ctx_t *c, const mi_api_t *a, int n)
     static const uint8_t K2[MI_NPART] = {CAK_SPLIT, CAK_RIGHT, CAK_SPLIT, CAK_LEFT, CAK_RIGHT, CAK_SPLIT, CAK_SPLIT, CAK_LEFT, CAK_SPLIT, CAK_LEFT, CAK_RIGHT, CAK_SPLIT, CAK_SPLIT, CAK_RIGHT, CAK_LEFT, CAK_SPLIT};
     int s;
     (void)wv; (void)a;
-    for (s = 0; s < MI_NPART; s++) { p[s].what = n == 2 ? K2[s] : CAK_SPLIT; p[s].size = 3; p[s].note = 0; p[s].qual = 3; }
+    for (s = 0; s < MI_NPART; s++) { p[s].what = n == 2 ? K2[s] : CAK_SPLIT; p[s].size = 3; p[s].note = (uint8_t)(s % 8u); p[s].qual = 0; }   /* (version 2: THROW ASIDE, RING STILL, as version 1 sounded; a NOTE ready for RING) */
     DR_T("DR %6u layout %s\n", (unsigned)c->ms, CA_ALGOS[n < 3 ? n : 0]);
 }
-/* its voices: a stream each (0-3), then the SPARKLE's small bell (4) and a dry bowl's drip (5). `size` is a held
+/* its voices: a stream each (0-3), then the SPARKLE's small bell (4), a dry bowl's drip (5) and a stone's RING (6). `size` is a held
  * note's attack (CA_ATT). The four streams are long, slow and soft-edged: nothing in them buzzes */
 static void ca_voice(void *wv, mi_ctx_t *c, const mi_api_t *a, int voice, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
@@ -340,6 +367,11 @@ static void ca_voice(void *wv, mi_ctx_t *c, const mi_api_t *a, int voice, int32_
         n += 24 + (qual ? 7 : 0); while (n > 98) n -= 12; while (n < 74) n += 12;
         a->tone(34, 4, 450, 56);
         a->vo(n, 0, 520, MIW_FM, 600 + vel * 4, 4, (int32_t)(a->rnd() % 9u) - 4, pan);
+        break;
+    case 6:                                      /* RING (version 2): a stone the water knocks, at its NOTE; qual 1-7 brighter and longer */
+        n += 12; while (n > 86) n -= 12; while (n < 55) n += 12;
+        a->tone(30 + qual * 18, 6 + qual * 4, 160 + qual * 40, 48);
+        a->vo(n, 0, 120 + qual * 45, MIW_FM, 500 + vel * 4, 2, 0, pan);
         break;
     default:                                     /* a drip: a short round note that slides up into place */
         n += 24; while (n > 91) n -= 12;
@@ -516,7 +548,7 @@ static void ca_lscene(ca_t *w, mi_ctx_t *c, const mi_api_t *a, int k1, int k2, i
     mi_inst_t *r = c->r;
     int s;
     a->open(0, 0, 0);
-    for (s = 0; s < MI_NPART; s++) { r->p[s].what = CAK_SPLIT; r->p[s].size = 3; r->p[s].note = 1; r->p[s].qual = 3; w->in[s] = 0; }
+    for (s = 0; s < MI_NPART; s++) { r->p[s].what = CAK_SPLIT; r->p[s].size = 3; r->p[s].note = 1; r->p[s].qual = 0; w->in[s] = 0; }   /* (version 2: RING STILL; note 1 marks the lesson's scene, ca_sum) */
     a->changed();
     for (s = 0; s < CA_NB; s++) w->lid[s] = 0;
     r->k[0] = (uint8_t)k1; r->k[1] = (uint8_t)k2; r->k[2] = (uint8_t)k3; r->k[3] = (uint8_t)k4;
@@ -683,11 +715,12 @@ static const mi_topic_t CA_TOPICS[7] = {{"STREAMS AND BOWLS", 0, 2}, {"STONES AN
                                         {"THE BOWLS' NOTES", 6, 1}, {"FREEZE", 7, 1}, {"SEQ: TURNING STONE", 8, 1}};
 
 MI_INSTRUMENT(cascade) = {
-    MI_MAGIC, 3u, sizeof(ca_t), 24, 1, 0, 0,     /* MI_API 3 (held notes); its number (24 is THE CASCADE), its version */
+    MI_MAGIC, 4u, sizeof(ca_t), 24, 2, 0, 0,     /* MI_API 4 (EDIT's words); its number (24 is THE CASCADE), its version (2: THROW, NOTE, RING) */
     "THE CASCADE", "CASCAD", "CA",
     {"CHOIR", "GLASS", "STRINGS", "DEEP"}, {8, 8, 8, 8}, {4, 0, 0, 0}, {0, 0, 0, 0},
     "SPARKLE", 8, 3, CAK_N, 3,
     "SEQ: TURNING STONE", {"WHICH", "EVERY", "WIND", "-"}, {15, 3, 8, 1}, {0, 1, 4, 0},
     CA_KINDS, CA_SND, CA_BOWLS, CA_ALGOS, 3, 9, 7, 0, CA_STEPS, CA_TOPICS,
     ca_init, ca_step, ca_draw, ca_small, ca_key, ca_top, ca_layout, ca_play, ca_voice, ca_lesson,
+    CA_EDN, CA_THROW, CA_RING,
 };

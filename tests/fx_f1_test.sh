@@ -8,6 +8,8 @@
 #      same file without MMF_EDIT (TVER=1) still opens them
 #   5  FX held, KNOB 4: the send into THE WATER, 0-8; the pool's WET key gives 0 or the last; kept in the save; a save
 #      from before F1 with a wet stone reads 4
+#   6  THE CASCADE, EDIT with a stone's key held: KNOB 3 NOTE and KNOB 4 RING make it ring its note (STILL: never),
+#      KNOB 2 THROW sends the water two columns aside or lets it fall past; all three kept in the save
 cd "$(dirname "$0")/.." && mkdir -p build/host/f1 || exit 1
 say() { echo "FAIL fx_f1: $1"; exit 1; }
 H=build/host/f1
@@ -51,4 +53,14 @@ has water2 'water sends: 6 0 0 0 (last 6 4 4 4)' "the save did not keep ROOTS' s
 F1OLDSAVE=1 SAVEOUT="$PWD/$H/w0.bin" AS=f1waterold tests/run_arcave.sh f1water 4 11 > $H/waterold.log 2>&1 || say "the old-save run failed"
 WATERSAVE=1 SAVEIN="$PWD/$H/w0.bin" AS=f1water3 tests/run_arcave.sh f1still 4 11 > $H/water3.log 2>&1 || say "the run from the old save failed"
 has water3 'water sends: 4 0 0 0 (last 4 4 4 4)' "a save from before F1 with ROOTS wet did not read as the middle"
-echo "ok   fx_f1: (1) the pool's CLEAR ALL SLOTS and ROOM AS NEW act only on PLAY held 3 s; (2) OCT and SEL held work in ALL FOUR; (3) OCT is the keys' octave in GLOW CAPS; (4) its EDIT is its own, an old file's is UPGRADES; (5) FX KNOB 4 is the send into THE WATER, kept, old saves the middle"
+# 6. THE CASCADE's EDIT KNOB 2-4: THROW, NOTE, RING (INS=2 INSID=24: the cascade in THE GEODE's place, its "DR" lines)
+rm -f $H/c1.bin
+INS=2 INSID=24 SAVEOUT="$PWD/$H/c1.bin" tests/run_arcave.sh f1casc 4 11 > $H/casc.log 2>&1 || say "the cascade run failed"
+awk '/^DR/ && $2 < 9000 && /ring stone/ {f=1} END {exit f}' $H/casc.log || say "a stone rang before RING was turned up (RING STILL must be silent)"
+has casc 'ring stone 1  note 5  ring 7' "KNOB 3 NOTE and KNOB 4 RING did not make stone 1 ring its note"
+awk '/^DR/ && /flows/ && $2 > 14000 && $2 < 16100 {n++; if ($7 < 2000 || $4 + $5 + $6 > 100) bad=1} END {exit !(n && !bad)}' $H/casc.log || say "THROW ALL FAR did not send the CHOIR's water two columns aside into bowl 4"
+awk '/^DR/ && /flows/ && $2 > 21000 && $2 < 24000 {n++; if ($5 < 1500 || $5 < 3 * ($4 + $6)) bad=1} END {exit !(n && !bad)}' $H/casc.log || say "THROW 3/4 PAST did not let most of the water fall straight on into bowl 2"
+INS=2 INSID=24 SAVEIN="$PWD/$H/c1.bin" AS=f1casc2 tests/run_arcave.sh f1casc2 4 11 > $H/casc2.log 2>&1 || say "the cascade run from the save failed"
+has casc2 'ring stone 1  note 5  ring 7' "the save did not keep stone 1's NOTE and RING"
+awk '/^DR/ && /flows/ && $2 > 8000 {n++; if ($5 < 3 * ($4 + $6)) bad=1} END {exit !(n && !bad)}' $H/casc2.log || say "the save did not keep stone 1's THROW"
+echo "ok   fx_f1: (1) the pool's CLEAR ALL SLOTS and ROOM AS NEW act only on PLAY held 3 s; (2) OCT and SEL held work in ALL FOUR; (3) OCT is the keys' octave in GLOW CAPS; (4) its EDIT is its own, an old file's is UPGRADES; (5) FX KNOB 4 is the send into THE WATER, kept, old saves the middle; (6) THE CASCADE's THROW, NOTE and RING change what is heard and are kept"

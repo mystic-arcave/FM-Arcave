@@ -1,0 +1,9 @@
+# F1 item 6: from the save f1casc.txt made, into the cascade again, stone 1 into the water: its NOTE, RING and THROW kept
+2600 btndown 7
+2750 keys 0x200
+2850 keys 0
+3000 btn 3
+3350 btnup 7
+5000 keys 0x1
+5150 keys 0
+11000 end

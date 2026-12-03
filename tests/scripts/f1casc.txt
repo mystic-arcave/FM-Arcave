@@ -1,0 +1,25 @@
+# F1 item 6 (Ben 2026-12-03): THE CASCADE's EDIT KNOB 2-4 (INS=2 INSID=24, tests/fx_f1_test.sh). Into the cascade as
+# tests/scripts/cascade.txt goes in; stone 1 into the CHOIR's water; EDIT, its key held: KNOB 3 NOTE +5, KNOB 4 RING
+# +7 (EVERY DROP), KNOB 2 THROW +4 (ALL FAR: every drop two columns aside); EDIT shut, the water runs; then EDIT again,
+# THROW right down (3/4 PAST); SAVE
+2600 btndown 7
+2750 keys 0x200
+2850 keys 0
+3000 btn 3
+3350 btnup 7
+5000 keys 0x1
+5150 keys 0
+9000 btn 6
+9300 keys 0x1
+9500 enc 4 5
+9700 enc 5 7
+9900 enc 3 4
+10200 keys 0
+10500 btn 6
+16000 btn 6
+16300 keys 0x1
+16500 enc 3 -7
+16800 keys 0
+17000 btn 6
+23000 btn 9
+23600 end

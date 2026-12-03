@@ -30,10 +30,14 @@
 #define AC_TEST_IVER AC_TEST_VER
 #else
 #define AC_TEST_MVER 4                           /* (GLOW CAPS version 4 since F1: EDIT its own) */
+#if defined AC_TEST_INSID && AC_TEST_INSID == 24
+#define AC_TEST_IVER 2                           /* (THE CASCADE version 2 since F1: THROW, NOTE, RING) */
+#else
 #define AC_TEST_IVER 1
 #endif
+#endif
 #ifndef MM_XIP
-#include "../../machines/glowcaps.c"            /* (GLOW CAPS version 3: built for MM_API 2, the newest) */
+#include "../../machines/glowcaps.c"            /* (GLOW CAPS version 4: built for MM_API 2, the newest) */
 #include "../../machines/road.c"                /* (CRYSTAL ROAD, number 0, since stage M4: the same) */
 #include "../../machines/bloom.c"               /* (NIGHT BLOOM, number 2: the browser's game and the tests carry it as ever) */
 #include "../../machines/juice.c"               /* (JUICE WORKS, number 1: the same, since stage M3) */
