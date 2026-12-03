@@ -27,7 +27,11 @@ static uint32_t best[4];                         /* the firmware's three; [MACH_
 /* the number the save keeps the machine on the screen's things by (docs/MACHINES.md, "Machine numbers"): CRYSTAL ROAD,
  * JUICE WORKS and NIGHT BLOOM are 0, 1 and 2 built in or loaded (their bests, modes, first-visit HOME, rounds done:
  * where they always were); any other loaded machine MACH_MM (what is kept with its slot: ms.rec, mo.mmode, mo.mhi) */
-static int mach_no(void) { return mc.which != MACH_MM ? mc.which : mm_cur()->id < MACH_MM ? mm_cur()->id : MACH_MM; }
+static int mach_no(void)                         /* (the file's number, as the bank read it; a twin's, its own) */
+{
+    uint32_t id = mb_twin ? mb_twin->id : mb.id[mb.cur];
+    return mc.which != MACH_MM ? mc.which : id < MACH_MM ? (int)id : MACH_MM;
+}
 static uint8_t save_dirty;
 /* (the wide picture, docs/WIDE.md "The machines") a machine's screen is fixed at 240: its sides continue its own
  * background, and play stays in the middle. SIDE_RECT(y, h, c) (ac_base.h since O19): rows y .. y + h - 1 across both
