@@ -135,7 +135,7 @@ const shut = () => { link.close(); run(500); link = null; };
 const F = await fm(seed());
 P = port(F); run(1200);
 let info = await open(F);
-if (info.api !== 2 || info.nslot !== 3 || info.slotBytes !== SLOT || !info.runs || !info.bank
+if (info.api !== 3 || info.nslot !== 3 || info.slotBytes !== SLOT || !info.runs || !info.bank
   || info.slots.map((s) => s.title).join() !== "CRYSTAL ROAD,JUICE WORKS,NIGHT BLOOM" || info.slots.some((s) => s.loaded || s.st !== ST.EMPTY))
   fail("a new FM-1's ledges: " + JSON.stringify(info));
 if (fits(caps, info, false) || !/no code/.test(fits(caps, info, true))) fail("fits(): the browser game's copy of a machine");
@@ -204,7 +204,7 @@ await settle(link.r.sendPiece(1 + 2, forSlot(caps, 2, SLOT).map((v, i) => (i ===
 r = await settle(link.r.bank(32 + 2), "checking it");
 info = await settle(link.refresh(), "the bank's state");
 if (r !== 2 || info.slots[2].st !== ST.BAD || info.slots[2].loaded || info.slots[2].title !== "NIGHT BLOOM") fail(`a machine that came whole but wrong: answer ${r}, ` + JSON.stringify(info.slots[2]));
-const newer = parseFile(file(twin(16, 3))), unknown = parseFile(file(twin(999)));
+const newer = parseFile(file(twin(16, 4))), unknown = parseFile(file(twin(999)));
 if (!/newer FM-ARCAVE/.test(fits(newer, info, false))) fail("fits(): a machine for a newer firmware");
 r = await settle(link.load(2, newer), "a machine for a newer firmware");
 if (r !== 4 || link.info.slots[2].st !== ST.OTHER || link.info.slots[2].title !== "NIGHT BLOOM") fail("a machine for a newer firmware: answer " + r);

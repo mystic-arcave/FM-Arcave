@@ -2305,16 +2305,16 @@ msgstr ""
 
 msgctxt "T_MM_EMPTY"
 msgid "LOAD A MACHINE: FM-ARCAVE SITE, MACHINES"
-msgstr ""
+msgstr "INDLÆS EN MASKINE: FM-ARCAVE-SIDEN, MACHINES"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_IL_WAIT"
 msgid "FINISHING THE INSTALL\nKEEP THE CABLE IN"
-msgstr ""
+msgstr "INSTALLATIONEN AFSLUTTES\nLAD KABLET SIDDE"
 
 msgctxt "T_IL_ESCAPE"
 msgid "PLAY WITHOUT MACHINES"
-msgstr ""
+msgstr "SPIL UDEN MASKINER"
 
 msgctxt "lesson: THE GEODE 1"
 msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."
