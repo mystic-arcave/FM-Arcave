@@ -98,7 +98,7 @@ section[hidden]{display:none}
 .toc a:hover{color:#fff}
 .man .part{margin-top:clamp(48px,7vw,80px);scroll-margin-top:16px}
 .man .part>h3{font:400 clamp(30px,4vw,44px)/1.1 var(--p25);color:var(--text);padding-bottom:14px;border-bottom:2px solid var(--opal)}
-.man .entry{padding:28px 0 6px;border-bottom:1px solid var(--line);scroll-margin-top:16px;display:grid;gap:12px}
+.man .entry{padding:28px 0 6px;border-bottom:1px solid var(--line);scroll-margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .man .entry:target{border-left:2px solid var(--opal);padding-left:16px}
 .man h4{font:400 26px/1.1 var(--p20);letter-spacing:.05em;color:var(--opal);display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .man h4 .lt{font:400 13px/1 var(--pix);letter-spacing:.12em;color:#000;background:var(--opal);padding:4px 7px}
@@ -111,7 +111,7 @@ section[hidden]{display:none}
 .man table{min-width:520px}
 .man td{color:#c4cad1}
 .man thead th{color:var(--mute)}
-.scr{font:400 15px/1 var(--pix);letter-spacing:.06em;color:var(--opal);background:var(--panel);padding:2px 5px;white-space:nowrap}
+.scr{font:400 15px/1 var(--pix);letter-spacing:.06em;color:var(--opal);background:var(--panel);padding:2px 5px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .top-link{display:inline-block;margin-top:18px;font:400 15px/1 var(--pix);letter-spacing:.1em}
 .how-t{margin-top:30px}
 .how-t th{width:210px;color:var(--text);padding-top:13px}
@@ -639,7 +639,7 @@ function drawCat() {
   const { mach, inst } = entries();
   $("cat").replaceChildren(...mach.map(card));
   $("cat2").replaceChildren(...inst.map(card));
-  if (shown) {                                    // (the blurb open: drawn again with the bank as it is now)
+  if (shown && $("blurb").open) {                // (the blurb open: drawn again with the bank as it is now)
     const now = [...mach, ...inst].find((x) => x.name === shown.name && x.kind === shown.kind);
     if (now) drawBlurb(now);
   }
@@ -715,7 +715,6 @@ function drawLoads(e) {
   box.replaceChildren(...out);
 }
 $("b-close").addEventListener("click", () => $("blurb").close());
-$("blurb").addEventListener("close", () => { shown = null; });
 $("blurb").addEventListener("click", (ev) => { if (ev.target === $("blurb")) $("blurb").close(); });   // (outside the box)
 $("b-manual").addEventListener("click", () => $("blurb").close());
 

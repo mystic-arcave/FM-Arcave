@@ -1,0 +1,55 @@
+# THE CASCADE for the MACHINES page's card (tools/catalog_shots.sh): tests/scripts/cascade.txt to 70 s, with pictures
+2600 btndown 7
+2750 keys 0x200
+2850 keys 0
+3000 btn 3
+3350 btnup 7
+3450 btndown 2
+3550 enc 3 6
+3650 enc 2 2
+3850 btnup 2
+4050 enc 0 -1
+4150 enc 0 -1
+4250 enc 0 -1
+4350 enc 0 -1
+11000 keys 0x1
+11150 keys 0
+17000 keys 0x80
+17150 keys 0
+18500 keys 0x200
+18650 keys 0
+24000 enc 4 2
+24400 enc 4 2
+26000 enc 5 2
+26400 enc 5 2
+30000 shot
+33000 enc 0 1
+33500 enc 0 1
+40000 enc 0 1
+40400 enc 0 1
+40800 enc 0 1
+41200 enc 0 1
+41600 enc 0 1
+42000 enc 0 1
+45000 shot
+48000 enc 0 -1
+48200 enc 0 -1
+48400 enc 0 -1
+48600 enc 0 -1
+48800 enc 0 -1
+49400 enc 3 1
+50000 keys 0x4
+50150 keys 0
+57000 keys 0x1
+57150 keys 0
+58000 keys 0x10
+58150 keys 0
+59000 keys 0x80000
+59150 keys 0
+60000 shot
+64000 keys 0x2000000
+64150 keys 0
+68000 keys 0x2000000
+68150 keys 0
+69000 shot
+70000 end
