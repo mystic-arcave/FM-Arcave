@@ -2,7 +2,8 @@
 /* FM-ARCAVE's three machines. All three run on the jukebox's clock, so what you do in them lands in the music.
  *   CRYSTAL ROAD      a song of the jukebox (or the player's own) comes down a road as crystals; the keys play it.
  *                     Three modes, a score and crystals for every song.
- *   JUICE WORKS       four taps of mushroom juice (KNOB 1-4), glasses put under them, moved and served with the
+ *   JUICE WORKS       (since stage M3, 2026-12-03: a loaded machine, firmware/machines/juice.c) four taps of
+ *                     mushroom juice (KNOB 1-4), glasses put under them, moved and served with the
  *                     keys, tickets that say what to pour: many things to keep going at once.
  *   NIGHT BLOOM       (since stage M2, 2026-12-03: a loaded machine, firmware/machines/bloom.c; the frame here still
  *                     plays it, through ac_mmrun.h) four knobs turn four petals round a flower, one to a ring, a click a twenty-fourth

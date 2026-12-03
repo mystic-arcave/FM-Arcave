@@ -209,15 +209,18 @@ JUICE WORKS and NIGHT BLOOM can become loaded machines with nothing lost:
   drawn key going down (`a->press`).
 - **`a->fw(what, x, y)`**, one door for the firmware's own facts so the API needs no new function for each: the look's
   colours (`MMW_THEME`, `MMC_TH_...`), the song clock (`MMW_CLOCK`), a number as text (`MMW_NUM`), the frame's messages
-  (`MMW_MSG`, `MMW_TEXT`: MISS!, GAME OVER, DELIVER THIS ORDER!), the wide screen's sides (`MMW_SIDE`, `MMW_CLIPSIDE`),
+  (`MMW_MSG`, `MMW_TEXT`: MISS!, GAME OVER, DELIVER THIS ORDER!, PERFECT!, GOOD!), the wide screen's sides (`MMW_SIDE`, `MMW_CLIPSIDE`),
   the keys' sound and the whoosh (`MMW_KEYSOUND`, `MMW_WHOOSH`). An unknown `what` answers 0. The stages that move the
   three in take keys in blocks of their own: the frame's 0.., NIGHT BLOOM's 16.., JUICE WORKS' 32.., CRYSTAL ROAD's 64..
   (`MMW_N0`). A key is the firmware's, not the machine's: any machine may ask any of them.
 - **NIGHT BLOOM's keys** (16..23, `MMW_N16` the next free): `MMW_LEDS` (the keys and buttons lit, in `MMB_` order; x
-  the lit ones, y the breathing ones), `MMW_SKY` (the cave's night sky drawn behind), `MMW_TUNE_AGE` (ms since the
+  the lit ones, y the breathing ones; PLAY breathes by its own green light, as the frame's cards breathe it), `MMW_SKY` (the cave's night sky drawn behind), `MMW_TUNE_AGE` (ms since the
   song's last note: what the fireflies breathe on), `MMW_SFX_EX` (a catch sound with pan: x points to ten int32),
   `MMW_FLASH` (the screen's MISS flash: x ms, or -1 to draw it), `MMW_GAME_MS` (the frame's game clock), `MMW_HELD`
   (ms the game was held by the frame's pauses: subtract it from the clock), `MMW_PAGE_MS` (the lesson page's clock).
+- **JUICE WORKS' keys** (32..33, `MMW_N32` the next free): `MMW_J_FLASH` (ms left of the screen's flash, whatever word
+  is up since: `MMW_FLASH`'s answer is only for a MISS still showing), `MMW_BLOCK_H` (the height `a->block` would
+  draw text x at, y = its width | its scale << 16: a box sized to its words before they are drawn).
 
 **NIGHT BLOOM** moved first (stage M2): `firmware/machines/bloom.c`, number 2, its lesson in the file. The FM-1 image
 (`MM_XIP`) no longer carries it (`MACH_BUILTIN` 3); the browser and the host build it in as a **twin**: where its
@@ -225,6 +228,12 @@ ledge's slot holds nothing, `ledge_go` enters the twin through the loaded machin
 `mm_cur()`), so the browser runs the very code an FM-1 loads. A twin keeps nothing in the slot's save (`c->keep` is
 RAM only), as NIGHT BLOOM kept nothing before. Host tests: `MOD=3 MBL=1` loads it into the third ledge's slot,
 `BUILT=n` sets `MACH_BUILTIN` (`tests/ms_m2_test.sh`).
+
+**JUICE WORKS** moved second (stage M3): `firmware/machines/juice.c`, number 1, its lesson and its opening (the front
+of the shop, where the tickets come from) in the file, its texts in the seven languages the firmware had. The FM-1
+image carries only CRYSTAL ROAD now (`MACH_BUILTIN` 1); the browser and the host build JUICE WORKS in as a twin, as
+NIGHT BLOOM. Host tests: `MOD=2 MJU=1` loads it into the second ledge's slot (`tests/ms_m3_test.sh`; a 0.30 save
+written by the build from before the move, `tests/fixtures/save-0.30-juice.bin`).
 
 LESSON TEST (`firmware/machines/test_api3.c`, number 32766, in no catalogue) is the smallest machine with a lesson of
 its own: a step with a demo and a turn, a step only shown. `tools/mm_build.py` builds it beside the catalogue
