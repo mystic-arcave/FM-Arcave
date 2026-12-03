@@ -130,6 +130,10 @@ static const cv_plat_t CV_PLAT[] = {
                                                     right ledge: level at its mouth, then down to the music room's door */
 };
 #define CV_TUN 9                                 /* (its place in the list) */
+#ifdef DINGHY_HOST
+static const char *const CV_FLOOR_NAME[] = {"the ground", "ledge 1", "ledge 2", "ledge 3", "the cap by ledge 1", "the cap for ledge 3",
+                                             "the high left ledge", "the high right ledge", "the cap toward the chimes", "the tunnel"};   /* (the log's names, CV_PLAT's order) */
+#endif
 #define CV_TUN_X1 1112
 #define CV_TUN_H 46                              /* the tunnel's height */
 #define CV_TDOOR_X 1098                          /* the music room's door, in the tunnel's end */
@@ -391,6 +395,9 @@ static int cave_tick(int32_t dt)
                 if ((px > 58 && px < 84 && cv.vx < -Q8(50)) || (px > CV_W - 84 && px < CV_W - 58 && cv.vx > Q8(50))) {
                     cv.vy = px < 200 ? -Q8(474) : -Q8(492); cv.vx = px < 200 ? -Q8(30) : Q8(30); cv.g = 0; cv.coy = 0; cv.boost_t = 500; a = 0;
                     snd_whoosh(); sfx_ex(50, 0, 500, W_SAW, 2600, 3, 200, 0, 0, 65750);
+#ifdef DINGHY_HOST
+                    printf("%6u ms  cave: the %s booster throws Rock up at x %d\n", fm1_ms, px < 200 ? "left" : "right", (int)px);
+#endif
                 }
             }
             cv.vx += a >> 7;
@@ -440,9 +447,15 @@ static int cave_tick(int32_t dt)
                 if (p->kind == 1) {              /* a cap throws you up, and sings (the tunnel's floor, kind 2, does not:
                                                     it did, and a slow roll in was thrown to its roof) */
                     cv.vy = -Q8(368); cv.sq[k - 4u] = 250;
+#ifdef DINGHY_HOST
+                    printf("%6u ms  cave: Rock bounces on %s at x %d\n", fm1_ms, CV_FLOOR_NAME[k], (int)(cv.x >> 8));
+#endif
                     sfx(60 + (k == 4 ? 7 : 12), 0, 800, W_SINE, 3800, 4, 220); sfx(72 + (k == 4 ? 7 : 12), 60, 600, W_SINE, 2000, 4, 220);
                 } else {
                     if (cv.vy > Q8(150)) { sfx_ex(38, 0, 200, W_SINE, 3600, 2, 200, 0, 0, 64600); sfx(96, 0, 60, W_NOISE, 500, 1, 160); }
+#ifdef DINGHY_HOST
+                    if (cv.vy > Q8(40)) printf("%6u ms  cave: Rock lands on %s at x %d\n", fm1_ms, CV_FLOOR_NAME[k], (int)(cv.x >> 8));   /* (tests: where a hop ends) */
+#endif
                     cv.vy = 0; cv.g = 1;
                 }
                 break;
@@ -855,11 +868,101 @@ static void cave_ledge_piece(int32_t i, int32_t x, int32_t cx, int32_t cy)
 }
 #endif
 
+#ifdef AC_PXCOUNT
+/* (host only, PXCOUNT=1 PXSWEEP=1: what each view of the cave costs) once, a second into the cave: the picture drawn
+ * at every camera place on a grid of 8 x 4, a line for each: pixels written solid and blended, see-through discs,
+ * the most blended layers on one pixel, the pixels under three or more and under four or more */
+static void cave_draw(void);
+static col_t pxc_prev[AC_FBW * AC_H];
+static uint32_t pxc_sent(void)                   /* what ac_present would send to the screen now: bands of up to AC_TXROWS
+                                                    changed rows, each as wide as its widest change (the stage only) */
+{
+    int32_t y = 0;
+    uint32_t n = 0;
+    while (y < AC_H) {
+        int32_t x0 = AC_W, x1 = -1, rows, i, j;
+        for (; y < AC_H; y++) {
+            const col_t *a = &fb_px[y * AC_FBW + AC_MX], *b = &pxc_prev[y * AC_FBW + AC_MX];
+            for (i = 0; i < AC_W && a[i] == b[i]; i++) ;
+            if (i < AC_W) { for (j = AC_W - 1; a[j] == b[j]; j--) ; x0 = i; x1 = j; break; }
+        }
+        if (y >= AC_H) break;
+        for (rows = 1, y++; rows < AC_TXROWS && y < AC_H; rows++, y++) {
+            const col_t *a = &fb_px[y * AC_FBW + AC_MX], *b = &pxc_prev[y * AC_FBW + AC_MX];
+            for (i = 0; i < AC_W && a[i] == b[i]; i++) ;
+            if (i >= AC_W) break;
+            for (j = AC_W - 1; a[j] == b[j]; j--) ;
+            if (i < x0) x0 = i;
+            if (j > x1) x1 = j;
+        }
+        n += (uint32_t)((x1 - x0 + 1) * rows);
+    }
+    return n;
+}
+static void pxc_ppm(const char *dir, int32_t x, int32_t y)   /* the picture now -> dir/view_X_Y.ppm */
+{
+    char fn[512];
+    int32_t i, j;
+    FILE *fp;
+    snprintf(fn, sizeof fn, "%s/view_%d_%d.ppm", dir, (int)x, (int)y);
+    if (!(fp = fopen(fn, "wb"))) return;
+    fprintf(fp, "P6\n%d %d\n255\n", AC_W, AC_H);
+    for (j = 0; j < AC_H; j++) for (i = 0; i < AC_W; i++) {
+        col_t c = fb_px[j * AC_FBW + AC_MX + i];
+        fputc((c >> 11 & 31) * 255 / 31, fp); fputc((c >> 5 & 63) * 255 / 63, fp); fputc((c & 31) * 255 / 31, fp);
+    }
+    fclose(fp);
+}
+static void cave_pxsweep(void)
+{
+    int32_t ox = cv.camx, oy = cv.camy, ot = cv.t, x, y, i, f;
+    const char *w = getenv("PXWORLD"), *sh = getenv("PXSHOT");
+    if (w) {                                     /* PXWORLD=dir: the whole cave in views of 240 (stitched by the report's tool) */
+        for (y = -180; y <= 300; y += 120) for (x = CV_XL - 60; x < CV_TUN_X1; x += 120) {
+            cv.camx = Q8(x); cv.camy = Q8(y); cave_draw(); pxc_ppm(w, x, y);
+        }
+    }
+    while (sh && *sh) {                          /* PXSHOT=dir:x,y;x,y: those views as pictures */
+        const char *c = strchr(sh, ':');
+        char dir[256];
+        int n, vx, vy;
+        if (!c || c - sh >= (int)sizeof dir) break;
+        memcpy(dir, sh, (size_t)(c - sh)); dir[c - sh] = 0;
+        for (c++; sscanf(c, "%d,%d%n", &vx, &vy, &n) == 2; c += n + (c[n] == ';')) {
+            cv.camx = Q8(vx); cv.camy = Q8(vy); cave_draw(); pxc_ppm(dir, vx, vy);
+            if (!c[n]) break;
+        }
+        break;
+    }
+    for (y = CV_GROUND - 372 - 64; y <= CV_GROUND - 214; y += 4)
+        for (x = CV_XL - 8; x <= CV_TUN_X1 + 30 - 240; x += 8) {
+            uint32_t dmax = 0, d3 = 0, d4 = 0, sent = 0, solid, blend, discs;
+            cv.camx = Q8(x); cv.camy = Q8(y); cv.t = ot;
+            pxc_solid = pxc_blend = pxc_discs = 0;
+            for (i = 0; i < AC_FBW * AC_H; i++) pxc_depth[i] = 0;
+            cave_draw();
+            solid = pxc_solid; blend = pxc_blend; discs = pxc_discs;
+            for (i = 0; i < AC_FBW * AC_H; i++) { uint32_t d = pxc_depth[i]; if (d > dmax) dmax = d; d3 += d >= 3u; d4 += d >= 4u; }
+            for (f = 0; f < 8; f++) {            /* the camera still, eight frames of 20 ms: what changes, as sent */
+                for (i = 0; i < AC_FBW * AC_H; i++) pxc_prev[i] = fb_px[i];
+                cv.t += 20; cave_draw(); sent += pxc_sent();
+            }
+            printf("pxview %d %d solid %u blend %u discs %u dmax %u d3 %u d4 %u sent %u\n", (int)x, (int)y, solid, blend, discs, dmax, d3, d4, sent / 8u);
+        }
+    cv.camx = ox; cv.camy = oy; cv.t = ot;
+}
+#endif
 static void cave_draw(void)
 {
     int32_t cx = cv.camx >> 8, cy = cv.camy >> 8, i, k, lit;
     uint32_t tm = (uint32_t)cv.t;
     int on = story >= 4;
+#ifdef AC_PXCOUNT
+    {   static int busy, done;
+        if (!busy && !done && on && cv.t > 1200 && getenv("PXSWEEP")) { busy = done = 1; cave_pxsweep(); busy = 0; }
+        if (!busy) { pxc_solid = pxc_blend = pxc_discs = 0; }
+    }
+#endif
 #define SX(x) ((x) - cx)
 #define SY(y) ((y) - cy)
     gclear(th->bg);

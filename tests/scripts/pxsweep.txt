@@ -1,0 +1,3 @@
+# (host only, PXCOUNT=1 PXSWEEP=1) the lit cave drawn at every camera place: what each view costs (cave_pxsweep)
+1500 shot
+2000 end
