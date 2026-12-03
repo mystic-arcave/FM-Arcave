@@ -45,7 +45,7 @@ touches() {
         firmware/src/arcave/ac_profrec.h|firmware/src/mystic_profile.h|tests/profile_test.c|tests/profile_format.sh) echo cave room link touch_test profile_test profile_format ;;
         firmware/src/arcave/ac_deco.h) echo cave undersong ;;
         firmware/src/arcave/ac_mach.h|firmware/src/arcave/ac_mirun.h|firmware/src/arcave/ac_mmrun.h|firmware/src/arcave/ac_mtutor.h|firmware/src/arcave/mm.h|firmware/machines/*) echo machines touch_test touch_page_test ;;
-        firmware/src/arcave/ac_room.h|firmware/src/arcave/ac_roomnet.h|firmware/src/arcave/ac_rhat.h|firmware/src/arcave/ac_geode.h) echo room touch_test touch_page_test ;;
+        firmware/src/arcave/ac_room.h|firmware/src/arcave/ac_roomnet.h|firmware/src/arcave/ac_rhat.h|firmware/src/arcave/ac_geode.h) echo room touch_test touch_page_test qr_link_page_test ;;
         firmware/src/arcave/ac_hall.h|firmware/src/arcave/ac_rack.h|firmware/src/arcave/ac_roots.h|firmware/src/arcave/ac_seam.h|firmware/src/arcave/mi.h|firmware/instruments/*) echo room touch_test touch_page_test ;;
         firmware/src/arcave/ac_slots.h) echo machines room ;;
         tests/mz_test.sh|tests/mz_check.py) echo mz_test ;;
@@ -60,7 +60,7 @@ touches() {
         firmware/src/arcave/ac_remote.h|firmware/bt/*|tests/*bt*|tests/*ble*|tests/ota_test.c|tests/ldr_test.c) echo link ;;
         tests/scripts/*.txt) x=${1##*/}; echo "${x%.txt}" ;;
         tests/*.mjs) x=${1##*/}; echo "${x%.mjs}" ;;
-        web/*) echo account_test duo_test duo_wide_test online_test room_test remote_test remote_ble_test ctrl_only_test machines_test install_flow_test install_page_test machines_page_test save_test modes_test ble_web_test emu_test panel_test langs_test touch_test touch_page_test oct_test ;;
+        web/*) echo account_test duo_test duo_wide_test online_test room_test remote_test remote_ble_test ctrl_only_test machines_test install_flow_test install_page_test machines_page_test save_test modes_test ble_web_test emu_test panel_test langs_test touch_test touch_page_test qr_link_page_test oct_test ;;
         *) echo ALL ;;
     esac
 }
@@ -328,6 +328,7 @@ tests() {
     if [ -f build/emu/panel.js ] && node tests/panel_test.mjs --find >/dev/null 2>&1; then run link "the emulator's panel in headless Chrome: BIG SCREEN's knobs (all but MASTER, beside the screen, dragged and wheeled; in an upright phone and a phone on its side still all on the window), stirring the plate with the mouse and with two fingers at once on the panel and the strip, no scrolling; the drawn screen touched in BIG SCREEN and FULL SCREEN (the mouse, two fingers, one slid off, the rings, the controls brought back)" node tests/panel_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ] && node tests/panel_test.mjs --find >/dev/null 2>&1; then run link "the emulator page's first screen in headless Chrome: keyboard, mouse or touch; or the FM-1, whose save, USB or Bluetooth; BACK; greyed with why without Web MIDI and Web Bluetooth; a phone by finger" node tests/choose_page_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ] && node tests/panel_test.mjs --find >/dev/null 2>&1; then run link "touch through the real emulator page in headless Chrome: the cave and the well, the settings, the lamp, the dish, CRYSTAL ROAD, NIGHT BLOOM, the music room, THE GEODE, the pool, played with the mouse alone in BIG SCREEN and with a finger in an upright phone's window" node tests/touch_page_test.mjs; fi
+    if [ -f build/emu/fm-arcave.wasm ] && node tests/panel_test.mjs --find >/dev/null 2>&1; then run link "the Hat's QR code in the browser (R1, Ben): through the real emulator page in headless Chrome, a click on it opens the site's own manual (machines/#manual) in a new tab, the manual online outside the site; the Hat's page stays; a tap beside it still turns his page" node tests/qr_link_page_test.mjs; fi
     # the touch HUD in FULL SCREEN (touch-hud-prompts.md, docs/TOUCH-HUD.md)
     if [ -f build/emu/fm-arcave.wasm ] && node tests/panel_test.mjs --find >/dev/null 2>&1; then run link "the touch HUD's core: tabs, rails, chips held and locked, knob strips, the levels, the settings kept, two fingers, sizes" node tests/hud_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ]; then run link "the touch HUD's game context (hud_ctx.js): every screen's buttons, knobs and keys read from the game in Node" node tests/hud_ctx_test.mjs; fi

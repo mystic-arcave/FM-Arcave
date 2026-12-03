@@ -12,7 +12,7 @@ import { join } from "node:path";
 const fail = (m) => { console.error("FAIL", m); process.exit(1); };
 const ok = (m) => console.log("ok  ", m);
 const WASM = readFileSync("build/emu/fm-arcave.wasm");
-const K = { NONE: 0, BTN: 1, KEY: 2, ENC: 3, LINE: 4, SWIPE: 5, ROLL: 6, ROAD: 7, GEODE: 8, STONE: 9, RING: 10, KEYS: 11 };   // (touch_places.h)
+const K = { NONE: 0, BTN: 1, KEY: 2, ENC: 3, LINE: 4, SWIPE: 5, ROLL: 6, ROAD: 7, GEODE: 8, STONE: 9, RING: 10, KEYS: 11, LINK: 12 };   // (touch_places.h)
 const BTN = { OCT_DOWN: 0, OCT_UP: 1, FX: 2, SEL: 3, ENV: 4, LFO: 5, EDIT: 6, GLO: 7, HOME: 8, SAVE: 9, ARP: 10, SEQ: 11, PLAY: 12, REC: 13 };
 const R_LOW = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26];
 

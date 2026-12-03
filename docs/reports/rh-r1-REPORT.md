@@ -17,6 +17,11 @@ without conflicts. Nothing pushed or tagged.
 - **QR page**: MORE QUESTIONS? page 2 draws `RH_QR` (33x33, 3 px modules, 99 px, from the screen's top; the box's top line may cover the white's last
   row) over the room; checked 3 px in all seven languages at both text sizes. `tools/gen_lang.py
   --qr-manual` writes the table; `--check` fails if it differs from the encoder.
+- **The QR in the browser** (Ben): a click or tap on it opens the manual in a new tab: the site's own `machines/#manual`
+  (found as the page's own MACHINES link finds it), else the site online. A `TCH_LINK` place (`touch_places.h`) the
+  game ignores; `panel.js` opens it inside the click and draws CLICK ME / TAP ME at its left. The FM-1 image is
+  byte-identical with the place (0 B). Modules capped at 3 px, as bigger codes ran under the Hat in the browser.
+  Test: `tests/qr_link_page_test.mjs` (headless Chrome).
 - **HOME held** anywhere in the room (floor, an instrument, the pool, ALL FOUR) brings him to his list, the topic of
   where you were chosen.
 - **Seen bit**: `room_seen` bit 4 (`RSEEN_HAT`), set and saved when the question is answered.

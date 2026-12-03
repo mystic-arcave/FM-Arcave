@@ -121,6 +121,13 @@ export function mountFm1(host, on) {
   // ---- the drawn screen, touched
   const fingers = new Map();                     // pointerId -> { x, y, hit, up (time let go, or 0) }
   let places = [], hover = null, ghost = 0, anim = 0;
+  const K_LINK = 12;                             // (touch_places.h TCH_LINK: a page the page opens itself; the one there is: the manual)
+  const MANUAL_ONLINE = "https://mystic-arcave.github.io/FM-Arcave/machines/#manual";
+  const manualUrl = () => {                      // the site's own machines page, as the page's own MACHINES link finds it (a local
+    const a = document.querySelector('a[href="../machines/"]');   // test site: its own copy); a page outside the site: the site online
+    return a ? new URL("#manual", a.href).href : MANUAL_ONLINE;
+  };
+  const linkAt = (x, y) => places.find((p) => p[4] === K_LINK && x >= p[0] && x < p[0] + p[2] && y >= p[1] && y < p[1] + p[3]);
   const toScreen = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cw / r.width - mx(), (e.clientY - r.top) * 240 / r.height]; };
   const placeAt = (x, y) => {                    // (for the outline only: the game itself decides what a finger lands on)
     let big = null;
@@ -133,6 +140,14 @@ export function mountFm1(host, on) {
     ctx.setTransform(1, 0, 0, 1, mx(), 0);       // (what is drawn over it: in the FM-1's own columns)
     const now = performance.now();
     let more = false;
+    const lk = places.find((p) => p[4] === K_LINK);
+    if (lk) {                                    // the Hat's QR code: CLICK ME (TAP ME on a touch screen) at its left, an arrow
+      const t = matchMedia("(pointer: coarse)").matches ? "TAP ME" : "CLICK ME", x = lk[0] - 5, y = lk[1] + lk[3] / 2;   // to it (the Hat is at its right)
+      ctx.fillStyle = "rgba(8,14,18,.9)"; ctx.fillRect(x - 50, y - 16, 53, 36);   // (a dark ground: the room under it is busy)
+      ctx.globalAlpha = .65 + .35 * Math.sin(now / 260); ctx.fillStyle = "#7fe6d2"; ctx.font = "bold 9px monospace"; ctx.textBaseline = "middle"; ctx.textAlign = "right";
+      ctx.fillText(t.split(" ")[0], x, y - 8); ctx.fillText(t.split(" ")[1], x, y + 2); ctx.fillText("\u25b6", x, y + 13);
+      ctx.textAlign = "left"; ctx.globalAlpha = 1; more = true;
+    }
     if (hover && hover[2] * hover[3] < 28800) { ctx.strokeStyle = "rgba(127,230,210,.55)"; ctx.lineWidth = 1; ctx.strokeRect(hover[0] - 1.5, hover[1] - 1.5, hover[2] + 3, hover[3] + 3); }
     for (const [id, f] of fingers) {
       const age = f.up ? now - f.up : 0, a = f.up ? Math.max(0, 1 - age / 320) : 1;
@@ -173,6 +188,7 @@ export function mountFm1(host, on) {
     if (e.pointerType === "touch") touchSeen();
     cv.setPointerCapture(e.pointerId);           // (a finger slid off the screen is still this finger until it comes up)
     const [x, y] = toScreen(e);
+    if (linkAt(x, y)) window.open(manualUrl(), "_blank", "noopener");   // (in the click itself, so no blocker stops it)
     fingers.set(e.pointerId, { x, y, hit: -1, up: 0, x0: x, y0: y });
     touchSend(e, 0); paint();
     if (host.classList.contains("full") && !hudOn) {   // held still on nothing: the controls, for a while (the mouse; touch has the HUD)

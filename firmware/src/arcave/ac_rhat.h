@@ -275,13 +275,15 @@ static int32_t rhat_box_top(void)                /* where dlg_draw puts the box'
 }
 static void rhat_qr(int32_t top)                 /* the manual's QR code, as big as fits over the box: from the screen's top
                                                     down to the box's top line, which may cover the white's last row (in
-                                                    English 3 px modules, 99 px, with a quiet zone of two modules round it) */
+                                                    English 3 px modules, 99 px, with a quiet zone of two modules round it).
+                                                    3 px at most: any bigger and the Hat, at its right, would cover it */
 {
-    int32_t m = iclamp((top + 1) / (RH_QR_N + 4), 2, 5), w = (RH_QR_N + 4) * m, x0 = 120 - w / 2, y0 = imax(0, (top + 1 - w) / 2), x, y;
+    int32_t m = iclamp((top + 1) / (RH_QR_N + 4), 2, 3), w = (RH_QR_N + 4) * m, x0 = 120 - w / 2, y0 = imax(0, (top + 1 - w) / 2), x, y;
     grect(x0, y0, w, w, HEXC(0xffffff));
     for (y = 0; y < RH_QR_N; y++)
         for (x = 0; x < RH_QR_N; x++)
             if (RH_QR[y][x >> 3] >> (x & 7) & 1u) grect(x0 + (x + 2) * m, y0 + (y + 2) * m, m, m, HEXC(0x000000));
+    TCH_AT(x0, y0, w, w, TCH_LINK, 1);           /* (touch, the browser only: the page opens the manual in a new tab) */
 }
 static void rhat_list_draw(int32_t top)         /* the topics over the room, the whole width; one size for all their names */
 {

@@ -186,6 +186,7 @@ static void tc_down(tch_fing_t *f)
     }
     case TCH_ROAD: tc_hold_key(f, tc_road_key(x, y)); break;
     case TCH_KEYS: tc_hold_key(f, tc_keys_at(p, f->x, f->y)); break;
+    case TCH_LINK: f->dead = 1; break;           /* (the page opens it; the game is not touched: the Hat's page stays) */
     case TCH_RING: f->ang = tc_atan2(f->y - (int32_t)(p->arg >> 8 & 255u) * 16, f->x - (int32_t)(p->arg & 255u) * 16); break;
     case TCH_GEODE: {
         int32_t cx = (int32_t)(p->arg & 255u), cy = (int32_t)(p->arg >> 8 & 255u), r = (int32_t)(p->arg >> 16 & 255u);

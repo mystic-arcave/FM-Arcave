@@ -26,7 +26,7 @@ import { pointingHand } from "./panel.js";
 
 const WAIT_MS = 10000, SHOW_MS = 2600, REPEAT = 3;
 const USED_KEY = "fm-arcave-hud-hint-used";
-const K = { BTN: 1, KEY: 2, ENC: 3, LINE: 4, SWIPE: 5, ROLL: 6, ROAD: 7, GEODE: 8, STONE: 9, RING: 10, KEYS: 11 };
+const K = { BTN: 1, KEY: 2, ENC: 3, LINE: 4, SWIPE: 5, ROLL: 6, ROAD: 7, GEODE: 8, STONE: 9, RING: 10, KEYS: 11, LINK: 12 };
 const TEAL = "#7fe6d2";
 
 export function attach(hud) {
