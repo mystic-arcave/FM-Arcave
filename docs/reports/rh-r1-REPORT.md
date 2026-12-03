@@ -14,7 +14,8 @@ without conflicts. Nothing pushed or tagged.
   on the pool at once (its second page sets the stones swirling, not with friends there), ALL FOUR AT ONCE opens the
   four-way view. The Hat and his box stay over each.
 - **Lights**: PLAY breathes green, REC lit red; FX blinks on the FX page, LFO ENV ARP on theirs, LFO on the pool's.
-- **QR page**: MORE QUESTIONS? page 2 draws `RH_QR` (33x33, 2 px modules) over the room. `tools/gen_lang.py
+- **QR page**: MORE QUESTIONS? page 2 draws `RH_QR` (33x33, 3 px modules, 99 px, from the screen's top; the box's top line may cover the white's last
+  row) over the room; checked 3 px in all seven languages at both text sizes. `tools/gen_lang.py
   --qr-manual` writes the table; `--check` fails if it differs from the encoder.
 - **HOME held** anywhere in the room (floor, an instrument, the pool, ALL FOUR) brings him to his list, the topic of
   where you were chosen.
@@ -75,7 +76,7 @@ failed**. FM-1 image, browser build (`web/emu/build.sh 0.31`) and `tools/mm_buil
 
 ## Untested
 
-- Never on an FM-1: the QR at 2 px modules may be too small to scan on the real screen; no QR decoder here, so it is
+- Never on an FM-1: the QR (3 px modules) not scanned from the real screen; no QR decoder here, so it is
   checked only against our encoder (the languages card's).
 - The wide BIG SCREEN not looked at; `docs/wide/o19.txt` points at new scripts, sheets not remade.
 - Translations are mine, not checked by a speaker. Seen in German at large text: the pages fit; the list drops to

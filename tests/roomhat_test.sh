@@ -33,7 +33,7 @@ grep -q 'the Hat: blinking LFO$' $L || say "LFO did not blink on THE POOL's page
 for t in 'THE INSTRUMENTS' 'THE POOL' 'ALL FOUR AT ONCE' 'MORE QUESTIONS?'; do grep -q "the Hat: $t ticked" $L || say "$t was not ticked"; done
 grep -q "the Hat: HAVE FUN! HOLD HOME IF YOU WANT ME AGAIN." $L || say "THAT'S ALL did not say goodbye"
 grep -q 'the Hat floats off; instruments running 1111' $L || say "he did not float off with the room playing as it was"
-python3 tests/roomhat_qr.py $H/roomhat-14325.ppm > /dev/null || say "the QR code on the screen is not the manual's ($(python3 tests/roomhat_qr.py $H/roomhat-14325.ppm))"
+python3 tests/roomhat_qr.py $H/roomhat-14325.ppm | grep -q "^PASS .* of 3 px" || say "the QR code on the screen is not the manual's at 3 px modules ($(python3 tests/roomhat_qr.py $H/roomhat-14325.ppm))"
 awk '/the Hat floats off/ {gone = 1} gone && /the Hat: called \(HOME held\)/ {c = 1} c && /the Hat: the list, THE INSTRUMENTS chosen/ {ok = 1} END {exit !ok}' $L || say "HOME held after he left did not bring him back to his list"
 L=$H/roomhatno.log
 rm -f $H/rh-no.bin

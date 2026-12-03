@@ -273,9 +273,11 @@ static int32_t rhat_box_top(void)                /* where dlg_draw puts the box'
     lines = gtext_wrap(0, 0, 216, dlg_buf, 0, sc, TLH(sc), -1, 0, 0, 0, sc >= 3 ? 4 : 6, 0);
     return 236 - (6 + TLH(sn) + 2 + lines * TLH(sc) + 6);
 }
-static void rhat_qr(int32_t top)                 /* the manual's QR code, as big as fits over the box */
+static void rhat_qr(int32_t top)                 /* the manual's QR code, as big as fits over the box: from the screen's top
+                                                    down to the box's top line, which may cover the white's last row (in
+                                                    English 3 px modules, 99 px, with a quiet zone of two modules round it) */
 {
-    int32_t m = iclamp((top - 10) / (RH_QR_N + 4), 2, 5), w = (RH_QR_N + 4) * m, x0 = 120 - w / 2, y0 = imax(4, (top - w) / 2), x, y;
+    int32_t m = iclamp((top + 1) / (RH_QR_N + 4), 2, 5), w = (RH_QR_N + 4) * m, x0 = 120 - w / 2, y0 = imax(0, (top + 1 - w) / 2), x, y;
     grect(x0, y0, w, w, HEXC(0xffffff));
     for (y = 0; y < RH_QR_N; y++)
         for (x = 0; x < RH_QR_N; x++)
