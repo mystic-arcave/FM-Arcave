@@ -460,7 +460,7 @@ EXPORT void web_touch_goto(uint32_t n)
  * two taps | the glasses down << 8 | the tickets << 16), 21 the well (its state | how far the bucket is down << 8), 20 UNDERSONG (this one's dial | state << 8 | game << 12 | the
  * list's line << 16 | the card's page << 20 | who is ready << 24 | the seat << 28), 19 the room (what is open | its settings << 8 | their line << 9 |
  * the quick mix << 13 | a lesson << 14 | HOW IT WORKS << 15 | its row << 16 | scatter << 22 | EDIT << 23 | the pool's menu
- * << 24 | the metronome << 25 | the lesson's step << 27), 22 the keys' octave + 1 | UNDERSONG's emotes (a bit a seat
+ * << 24 | the COUNT-IN << 25 (the METRONOME's place before F1) | the lesson's step << 27), 22 the keys' octave + 1 | UNDERSONG's emotes (a bit a seat
  * singing << 4, "yay!" << 8, their Rock seen drawn << 12) | the buttons lit << 16, 23 the keys lit (a bit a key) | the open
  * instrument's octave + 2 << 28 */
 EXPORT uint32_t web_peek(uint32_t i)
@@ -484,7 +484,7 @@ EXPORT uint32_t web_peek(uint32_t i)
     case 18: { const jw_t *j = (const jw_t *)(const void *)mm_state;   /* (JUICE WORKS runs in the machines' frame since M3: its state is theirs) */
         uint32_t v = mm_cur() == &mm_machine_juice ? (uint32_t)j->valve[0] | (uint32_t)j->valve[1] << 4 | (uint32_t)(j->has[0] | j->has[1] << 1 | j->has[2] << 2 | j->has[3] << 3) << 8 : 0u;
         return v | (uint32_t)pf.tickets << 16; }
-    case 19: return (uint32_t)rm.focus | (uint32_t)rsm.on << 8 | (uint32_t)rsm.row << 9 | (uint32_t)rq.on << 13 | (uint32_t)rhat.on << 14 | (uint32_t)(rhat.on && rhat.st == RHS_LIST) << 15 | (uint32_t)rhat.row << 16 | (uint32_t)rm.menu << 22 | (uint32_t)rm.edit << 23 | (uint32_t)mx.menu << 24 | (uint32_t)(rset.metro & 3u) << 25 | (uint32_t)(rhat.page & 15) << 27;
+    case 19: return (uint32_t)rm.focus | (uint32_t)rsm.on << 8 | (uint32_t)rsm.row << 9 | (uint32_t)rq.on << 13 | (uint32_t)rhat.on << 14 | (uint32_t)(rhat.on && rhat.st == RHS_LIST) << 15 | (uint32_t)rhat.row << 16 | (uint32_t)rm.menu << 22 | (uint32_t)rm.edit << 23 | (uint32_t)mx.menu << 24 | (uint32_t)(rset.countin & 1u) << 25 | (uint32_t)(rhat.page & 15) << 27;
     case 20: { int k; uint32_t v = (uint32_t)du.dial[du.seat & 3u] | (uint32_t)du.state << 8 | (uint32_t)du.mission << 12 | (uint32_t)du.cur << 16 | (uint32_t)du.page << 20; for (k = 0; k < 2; k++) v |= (uint32_t)(du.ready[k] ? 1 : 0) << (24 + k); return v | (uint32_t)(du.seat & 3u) << 28; }
     case 21: return (uint32_t)cv.wl | (uint32_t)cv.low << 8;
     case 22: { int k; uint32_t v = (uint32_t)(kb_oct + 1) | (uint32_t)du.emo_seen << 12 | (led_btn_now & 0xFFFFu) << 16;

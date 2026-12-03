@@ -46,7 +46,7 @@ grep -q 'the Hat drifts in' $L && say "after NO he came again by himself"
 grep -q 'the Hat: called (HOME held)' $L || say "after NO, HOME held did not bring him"
 L=$H/roomsettings.log
 tests/run_arcave.sh roomsettings 4 11 > $L 2>&1 || say "the settings run failed"
-[ "$(grep 'room setting ' $L | sed 's/.*room setting \(.*\) -> .*/\1/' | uniq | tr '\n' ',')" = "METRONOME,COUNT-IN,WHEN TO SWITCH,VOLUME,COMING IN,TOGETHER,I HEAR," ] || say "the settings are not the seven lines without LESSONS"
+[ "$(grep 'room setting ' $L | sed 's/.*room setting \(.*\) -> .*/\1/' | uniq | tr '\n' ',')" = "COUNT-IN,WHEN TO SWITCH,VOLUME,COMING IN,TOGETHER,I HEAR," ] || say "the settings are not the six lines without LESSONS and METRONOME"
 grep -qi 'lesson' $L && say "something of a lesson in the settings run"
 L=$H/roomhatold.log
 rm -f $H/rh-old.bin

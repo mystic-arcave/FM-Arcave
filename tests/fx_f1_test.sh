@@ -10,6 +10,8 @@
 #      from before F1 with a wet stone reads 4
 #   6  THE CASCADE, EDIT with a stone's key held: KNOB 3 NOTE and KNOB 4 RING make it ring its note (STILL: never),
 #      KNOB 2 THROW sends the water two columns aside or lets it fall past; all three kept in the save
+#   7  the room's settings have no METRONOME (COUNT-IN first); COUNT-IN still clicks REC in; a save made with the old
+#      METRONOME ON (F1OLDMETRO) loads, and nothing clicks
 cd "$(dirname "$0")/.." && mkdir -p build/host/f1 || exit 1
 say() { echo "FAIL fx_f1: $1"; exit 1; }
 H=build/host/f1
@@ -63,4 +65,16 @@ awk '/^DR/ && /flows/ && $2 > 21000 && $2 < 24000 {n++; if ($5 < 1500 || $5 < 3 
 INS=2 INSID=24 SAVEIN="$PWD/$H/c1.bin" AS=f1casc2 tests/run_arcave.sh f1casc2 4 11 > $H/casc2.log 2>&1 || say "the cascade run from the save failed"
 has casc2 'ring stone 1  note 5  ring 7' "the save did not keep stone 1's NOTE and RING"
 awk '/^DR/ && /flows/ && $2 > 8000 {n++; if ($5 < 3 * ($4 + $6)) bad=1} END {exit !(n && !bad)}' $H/casc2.log || say "the save did not keep stone 1's THROW"
-echo "ok   fx_f1: (1) the pool's CLEAR ALL SLOTS and ROOM AS NEW act only on PLAY held 3 s; (2) OCT and SEL held work in ALL FOUR; (3) OCT is the keys' octave in GLOW CAPS; (4) its EDIT is its own, an old file's is UPGRADES; (5) FX KNOB 4 is the send into THE WATER, kept, old saves the middle; (6) THE CASCADE's THROW, NOTE and RING change what is heard and are kept"
+# 7. no METRONOME: the room's settings without it, COUNT-IN still clicks REC in, an old save with it ON loads quiet
+tests/run_arcave.sh roomsettings 4 11 > $H/settings.log 2>&1 || say "the settings run failed"
+hasnt settings 'METRONOME' "the room's settings still have a METRONOME line"
+grep 'room setting ' $H/settings.log | head -1 | grep -q 'room setting COUNT-IN' || say "COUNT-IN is not the settings' first line"
+rm -f $H/m0.bin
+F1OLDMETRO=1 SAVEOUT="$PWD/$H/m0.bin" tests/run_arcave.sh f1count 4 11 > $H/count.log 2>&1 || say "the count-in run failed"
+has count 'room setting COUNT-IN -> ON' "COUNT-IN was not turned on"
+awk '/count-in click/ && $1 > 6600 {n++} END {exit !(n >= 2)}' $H/count.log || say "COUNT-IN did not click REC in"
+awk '/count-in click/ && $1 < 6600 {f=1} END {exit f}' $H/count.log || say "a click before REC: something still clicks as the METRONOME did"
+SAVEIN="$PWD/$H/m0.bin" AS=f1metroold tests/run_arcave.sh f1still 4 11 > $H/metroold.log 2>&1 || say "a save with the old METRONOME ON did not load"
+has metroold '^sound' "the run from a save with the old METRONOME ON did not finish"
+hasnt metroold 'count-in click' "a save with the old METRONOME ON clicks"
+echo "ok   fx_f1: (1) the pool's CLEAR ALL SLOTS and ROOM AS NEW act only on PLAY held 3 s; (2) OCT and SEL held work in ALL FOUR; (3) OCT is the keys' octave in GLOW CAPS; (4) its EDIT is its own, an old file's is UPGRADES; (5) FX KNOB 4 is the send into THE WATER, kept, old saves the middle; (6) THE CASCADE's THROW, NOTE and RING change what is heard and are kept; (7) no METRONOME, COUNT-IN clicks, an old save's METRONOME ON reads off"

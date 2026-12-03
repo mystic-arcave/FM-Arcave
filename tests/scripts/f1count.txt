@@ -1,0 +1,11 @@
+# F1 item 7 (Ben 2026-12-03): the METRONOME is gone, COUNT-IN still clicks (tests/fx_f1_test.sh). GLO: the settings;
+# PLAY on MUSIC ROOM: the room's own; PRESETS: the first line, COUNT-IN, ON; GLO: closed (and saved); HOME: ALL FOUR;
+# REC held: THE PATH after the count, the count-in clicking
+3400 btn 7
+4000 btn 12
+4500 enc 6 1
+5700 btn 7
+6200 btn 8
+6600 btndown 13
+11000 btnup 13
+12000 end

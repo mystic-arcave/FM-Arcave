@@ -49,14 +49,13 @@ static rinst_t ri[RI_N];
 static struct { uint8_t lvl, pan, echo, rev, drv, tone, mute, solo; } rmx[RI_N];
 /* the room's own settings (the settings' MUSIC ROOM line: ac_hall.h), kept with the room.
  *   rock      the sounds Rock makes rolling about the room: 0 on, 1 soft, 2 off
- *   metro     a click on every beat: 0 off, 1 on, 2 only while recording
  *   countin   REC waits for the next bar line, counted in by clicks
  *   silent    coming in, every instrument is stopped (the pool's PLAY starts them)
  *   uioff     UI SOUNDS off: no blip from a menu, a choice or a button in the room, none going to an instrument by its button
  *   vol       the room's own volume, 0..8
  *   alone     playing together is off: this FM-1 does not say it is here (ac_roomnet.h)
  *   mine      playing together, only the instrument this player is on is heard here (one FM-1, one instrument) */
-static struct { uint8_t rock, metro, countin, silent, vol, alone, mine, uioff, when; } rset;   /* when: THE LAUNCHER's WHEN TO SWITCH (0 BAR LINE, 1 BEAT, 2 AT ONCE) */
+static struct { uint8_t rock, countin, silent, vol, alone, mine, uioff, when; } rset;   /* when: THE LAUNCHER's WHEN TO SWITCH (0 BAR LINE, 1 BEAT, 2 AT ONCE) */
 static int32_t rkv(int32_t v) { return rset.rock == 1 ? v / 3 : v; }   /* one of Rock's sounds, as loud as the setting has it */
 /* playing together (ac_roomnet.h) */
 static int rn_auth(int inst);                    /* this FM-1 is the one that tends instrument inst, and records it (RI_MIX: the pool's dives) */
@@ -1128,11 +1127,15 @@ static void rm_frame(int32_t dt)
         if (rm.ptq8 == 0 || rm.tq8 - rm.ptq8 > (TICKS_BAR << 8)) rm.ptq8 = rm.tq8 - step;
         if ((int32_t)(rm.tq8 - rm.ptq8) > 0) {
             lch_step(rm.ptq8 >> 8, rm.tq8 >> 8, step);   /* THE LAUNCHER: the slabs, and what waits for a bar line */
-            {   /* the click: the metronome, and REC's count; at the bar line counted to, REC is on */
+            {   /* the click: REC's count-in (the METRONOME went in F1); at the bar line counted to, REC is on */
                 uint32_t bi;
                 if (rm_cross(TICKS_BEAT, 0, &bi)) {
-                    int click = rm.arm || rset.metro == 1 || (rset.metro == 2 && rm.rec);
-                    if (click) sfx(bi % 4u ? 89 : 96, (uint32_t)rm.sub, 30, W_SQUARE, bi % 4u ? 1500 : 2600, 0, 0);
+                    if (rm.arm) {
+                        sfx(bi % 4u ? 89 : 96, (uint32_t)rm.sub, 30, W_SQUARE, bi % 4u ? 1500 : 2600, 0, 0);
+#ifdef DINGHY_HOST
+                        printf("%6u ms  count-in click, beat %u\n", fm1_ms, (unsigned)(bi % 4u));
+#endif
+                    }
                 }
             }
             for (i = 0; i < RI_N; i++) {

@@ -5,7 +5,7 @@
 //   carried   a save from before it (no levels in it) whose music room had ROCK'S SOUNDS SOFT and UI SOUNDS OFF: the
 //             SOUND MIXER has ROCK SOUNDS at 5 and UI SOUNDS at 0, JUKEBOX and MASTER LEVEL full, the protection as it was;
 //             one whose room had both on: everything full
-//   the room  its own settings have no ROCK'S SOUNDS or UI SOUNDS lines: the first is the metronome
+//   the room  its own settings have no ROCK'S SOUNDS or UI SOUNDS lines: the first is the COUNT-IN (the METRONOME went in F1)
 //   node tests/mixer_test.mjs            (after web/emu/build.sh)
 import { readFileSync } from "node:fs";
 const fail = (m) => { console.error("FAIL", m); process.exit(1); };
@@ -74,6 +74,6 @@ let base;
   const r = h.ex.web_peek(19);
   if (!(r >> 8 & 1)) fail("the music room's own settings did not open");
   h.enc(ENC.PRESETS, 1); h.run(100);
-  if ((h.ex.web_peek(19) >> 25 & 3) !== 1) fail("the room's first line is not the metronome (PRESETS there did not turn it on)");
-  ok("the music room's own settings: the metronome is the first line (ROCK'S SOUNDS and UI SOUNDS are the SOUND MIXER's)");
+  if ((h.ex.web_peek(19) >> 25 & 3) !== 1) fail("the room's first line is not the COUNT-IN (PRESETS there did not turn it on)");
+  ok("the music room's own settings: the COUNT-IN is the first line (ROCK'S SOUNDS and UI SOUNDS are the SOUND MIXER's; no METRONOME since F1)");
 }

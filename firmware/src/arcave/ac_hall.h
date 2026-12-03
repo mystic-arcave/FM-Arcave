@@ -192,13 +192,16 @@ static int rn_follows(void);
 /* the room's settings, in the four bytes of the mixer's that were never read back (its menu, row and stop) */
 static void rset_pack(uint8_t *m)
 {
-    m[8] = (uint8_t)(rset.rock | rset.metro << 2 | rset.countin << 4 | rset.silent << 5 | rset.uioff << 7);   /* (bit 6 was LESSONS OFF, before 2026-12-03: 0, never read) */
+    m[8] = (uint8_t)(rset.rock | rset.countin << 4 | rset.silent << 5 | rset.uioff << 7);   /* (bit 6 was LESSONS OFF, before 2026-12-03: 0, never read; bits 2-3 the METRONOME, before F1 2026-12-03: 0, never read) */
+#ifdef DINGHY_HOST
+    if (getenv("F1OLDMETRO")) m[8] |= 1u << 2;   /* (tests/fx_f1_test.sh: a save from before F1, its METRONOME ON) */
+#endif
     m[9] = rset.vol; m[10] = (uint8_t)(rset.alone | rset.mine << 1 | rset.when << 2);   /* (when: THE LAUNCHER's WHEN TO SWITCH) */   /* (m[11]: THE WATER, the room's own: room_pack) */
 }
 static void rset_defaults(void) { int i; for (i = 0; i < (int)sizeof rset; i++) ((uint8_t *)&rset)[i] = 0; rset.vol = 8; }
 static void rset_unpack(const uint8_t *m)
 {
-    rset.rock = 0; rset.metro = (uint8_t)imin(m[8] >> 2 & 3u, 2); rset.countin = m[8] >> 4 & 1u;
+    rset.rock = 0; rset.countin = m[8] >> 4 & 1u;   /* (bits 2-3, an old save's METRONOME, are left: it is off, F1) */
     rset.silent = m[8] >> 5 & 1u; rset.uioff = 0;   /* (bit 6, LESSONS OFF before 2026-12-03: let be) */ rset.vol = (uint8_t)imin(m[9], 8); rset.alone = m[10] & 1u; rset.mine = m[10] >> 1 & 1u;
     rset.when = (uint8_t)((m[10] >> 2 & 3u) % 3u);
 #ifdef DINGHY_HOST
@@ -880,10 +883,10 @@ static void rq_draw(int32_t y)
 /* (2026-12-01, Ben) ROCK'S SOUNDS and UI SOUNDS were its first two lines: they are the settings' SOUND MIXER now, for the
    whole game (ac_menu.h). rset.rock and rset.uioff are no longer read from the save (a save's are carried into the
    SOUND MIXER once, arcave.c); rset.rock is only the room's own lessons and tests keeping Rock quiet */
-enum { RS_METRO, RS_COUNT, RS_WHEN, RS_VOL, RS_ENTER, RS_TOGETHER, RS_HEAR, RS_N };   /* (LESSONS, between COMING IN and TOGETHER, went with the lessons, 2026-12-03) */
-static const char *const RS_NAME[RS_N] = {"METRONOME", "COUNT-IN", "WHEN TO SWITCH", "VOLUME", "COMING IN", "TOGETHER", "I HEAR"};
+enum { RS_COUNT, RS_WHEN, RS_VOL, RS_ENTER, RS_TOGETHER, RS_HEAR, RS_N };   /* (LESSONS, between COMING IN and TOGETHER, went with the lessons, 2026-12-03;
+                                                    METRONOME, the first line, went on Ben's word, F1 2026-12-03: COUNT-IN still clicks) */
+static const char *const RS_NAME[RS_N] = {"COUNT-IN", "WHEN TO SWITCH", "VOLUME", "COMING IN", "TOGETHER", "I HEAR"};
 static const char *const RS_HELP[RS_N] = {
-    "A CLICK ON EVERY BEAT, HIGHER ON THE FIRST OF THE BAR. IT IS NEVER RECORDED.",
     "REC HELD IN ALL FOUR WAITS FOR THE NEXT BAR LINE AND CLICKS YOU IN, SO THE PATH IS WRITTEN FROM THE ONE.",
     "A SLAB OR AN AMBER LAUNCHED BY HAND STARTS ON THE NEXT BAR LINE, THE NEXT BEAT, OR AT ONCE. BACK TO LIVE IS ALWAYS ON THE BAR LINE.",
     "HOW LOUD THE ROOM'S INSTRUMENTS ARE, ALL TOGETHER.",
@@ -893,9 +896,7 @@ static const char *const RS_HELP[RS_N] = {
 };
 __attribute__((noinline)) static const char *rs_val(int row)
 {
-    static const char *const MT[3] = {"OFF", "ON", "REC ONLY"};
     switch (row) {
-    case RS_METRO: return MT[rset.metro % 3u];
     case RS_COUNT: return rset.countin ? "ON" : "OFF";
     case RS_WHEN: return rset.when == 1 ? "BEAT" : rset.when == 2 ? "AT ONCE" : "BAR LINE";
     case RS_ENTER: return rset.silent ? "STOPPED" : "PLAYING";
@@ -916,7 +917,6 @@ static void rsm_tick(void)
     if (!ch) return;
     d = ch > 0 ? 1 : -1;
     switch (rsm.row) {
-    case RS_METRO: rset.metro = (uint8_t)((rset.metro + 3 + d) % 3); break;
     case RS_COUNT: rset.countin = !rset.countin; if (!rset.countin) rm.arm = 0; break;
     case RS_WHEN: rset.when = (uint8_t)((rset.when + 3 + d) % 3); break;
     case RS_VOL: rset.vol = (uint8_t)iclamp(rset.vol + d, 0, 8); break;
@@ -1065,7 +1065,7 @@ static void rv_test(void)
     if (let_at && fm1_ms >= let_at) { ri_let(RVH[let_k].inst, RVH[let_k].kind, 7); let_at = 0; }
     if (k < 0) {                                 /* the room silent: nothing runs, nothing loops, no echo, no reverb, the pool still */
         k = 0; t0 = fm1_ms;
-        mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rset.rock = 2; rset.metro = 0;
+        mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rset.rock = 2;
         for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); rmx[i].echo = 0; rmx[i].rev = 0; rmx[i].mute = 0; rmx[i].solo = 0; }
         printf("%6u ms  rvoice: the room silent, %d voices %u ms apart from 10 s\n", fm1_ms, RVA_N, RVT_MS);
     }
@@ -1420,7 +1420,7 @@ static int room_tick(int32_t dt)
         const char *w = getenv("HOLDTEST");
         int in = w[0] == 'r' && w[1] == 'a' ? RI_RACK : w[0] == 'g' ? RI_GEODE : w[0] == 's' ? RI_SEAM : RI_ROOTS, kin = w[0] == 's' && w[4] == 'k';
         if (!hs) {
-            hs = 1; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rset.rock = 2; rset.metro = 0;
+            hs = 1; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rset.rock = 2;
             for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); }
         } else if (hs == 1 && rm.t > 4000u) {
             hs = 2; mx.all_stop = 0;
@@ -1450,7 +1450,7 @@ static int room_tick(int32_t dt)
         static int ss;
         if (!ss) {
             const char *m = getenv("SEAMMUTE");
-            ss = 1; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rset.rock = 2; rset.metro = 0;
+            ss = 1; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rset.rock = 2;
             for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); }
             if (m && m[0] >= '0' && m[0] <= '9') host_sy_mute = (uint32_t)strtoul(m, 0, 0);   /* (or a mask of waves to silence) */
             else if (m) host_sy_mute = m[0] == 'n' ? 1u << W_NOISE | 1u << W_HAT | 1u << W_NES | 1u << W_CRACK : ~(1u << W_NOISE | 1u << W_HAT | 1u << W_NES | 1u << W_CRACK);
@@ -1471,7 +1471,7 @@ static int room_tick(int32_t dt)
         static int32_t wt = -1;
         int wetp = getenv("WATERPASS") && getenv("WATERPASS")[0] == 'w';
         if (wt == -1) {                          /* (at once: the room still, so its echo and reverb are empty by 8 s) */
-            wt = -2; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rset.rock = 2; rset.metro = 0;
+            wt = -2; mx.all_stop = 1; mx.stir_on = 0; mx.dive_on = 0; rset.rock = 2;
             for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); }
         }
         if (wt == -2 && rm.t > 8000u) {

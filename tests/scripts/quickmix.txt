@@ -1,5 +1,5 @@
 # the music room: GLO held is the quick mix (mute, solo, stop, a level), gone when let go; a tap is the settings,
-# MUSIC ROOM their first line: the metronome, the count-in (Rock's sounds: the settings' SOUND MIXER since 2026-12-01)
+# MUSIC ROOM their first line: the count-in, on by PRESETS (the METRONOME went in F1) (Rock's sounds: the settings' SOUND MIXER since 2026-12-01)
 1200 btndown 7
 1700 shot
 1800 keys 0x1
@@ -17,8 +17,6 @@
 4000 btn 12
 4400 shot
 4500 enc 6 1
-5100 enc 0 1
-5300 btn 12
 5600 shot
 5700 btn 7
 6000 btn 4

@@ -540,13 +540,13 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   // the room's settings
   g.ex.web_touch_goto(9); g.run(300);
   if (!(RM() >> 8 & 1)) fail("(the room's settings did not open)");
-  const m0 = RM() >> 25 & 3, metro = g.find(K.LINE, (p) => (p.arg & 255) === 0);   // (the first line since 2026-12-01)
+  const m0 = RM() >> 25 & 3, metro = g.find(K.LINE, (p) => (p.arg & 255) === 0);   // (the first line: COUNT-IN since F1, the METRONOME gone)
   g.tap(...g.mid(metro)); g.run(800);
-  if ((RM() >> 25 & 3) === m0) fail("the room's settings: METRONOME tapped, unchanged");
+  if ((RM() >> 25 & 3) === m0) fail("the room's settings: COUNT-IN tapped, unchanged");
   g.shot("room-settings");
   g.tap(...g.mid(g.find(K.BTN, (p) => (p.arg & 15) === BTN.GLO))); g.run(300);
   if (RM() >> 8 & 1) fail("the room's settings: GLO: CLOSE tapped, still open");
-  ok("the room's settings: METRONOME tapped goes to it and steps it; GLO: CLOSE closes");
+  ok("the room's settings: COUNT-IN tapped goes to it and steps it; GLO: CLOSE closes");
   // the Hat: his list (as HOME held), a topic tapped, tapped on page by page, back in the list; REC: he goes
   g.ex.web_touch_goto(10); g.run(400);
   if (!(RM() >> 15 & 1)) fail("(the Hat's list did not open)");

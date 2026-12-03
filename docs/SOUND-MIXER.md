@@ -51,8 +51,8 @@ pictures again with `docs/sound-mixer/make.sh`.
 
 ## The music room
 
-Its own settings no longer have **ROCK'S SOUNDS** or **UI SOUNDS**: the SOUND MIXER covers the room too. METRONOME is
-now the room's first line.
+Its own settings no longer have **ROCK'S SOUNDS** or **UI SOUNDS**: the SOUND MIXER covers the room too. METRONOME was
+then the room's first line; it went in F1 (2026-12-03), and COUNT-IN is the first.
 
 ## Old saves
 
