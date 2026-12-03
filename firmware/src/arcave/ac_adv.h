@@ -1756,7 +1756,7 @@ static void rm_load_test(void)
                 lch_test_fill();                 /* (THE LAUNCHER: every slot as full as it goes, the four slabs of slot 1 playing) */
             }
             tr_bpm_q8 = (uint32_t)rm.bpm << 8;
-            rm.water = (uint8_t)w; rm.wet = 15; room_echo_set();
+            rm.water = (uint8_t)w; for (i = 0; i < RI_N; i++) rm_wl_set((int)i, getenv("WATERSEND") ? atoi(getenv("WATERSEND")) : 8); room_echo_set();   /* (F1: WATERSEND=n eighths each; 8 as before) */
             for (k = 0; k < (SECS + 2u) * 44100u / 256u; k++) {
                 clock_t a;
                 uint32_t on = 0;
@@ -1790,7 +1790,7 @@ static void rm_load_test(void)
     for (d = 0; d < 2u; d++) for (w = 0; w < NW; w++)
         printf("roomload %s %-9s %6.1f ms for 20 s, %4.1f voices sounding: about %3.0f %% on the FM-1\n", d ? "dense " : "as-new", WATER_NAME[w],
                best[d][w] * 1000.0, vox[d][w], 87.0 * best[d][w] / ref[0]);
-    fm1_ms = keep_ms; rm.water = 0; rm.wet = 0; room_echo_set();
+    fm1_ms = keep_ms; rm.water = 0; for (i = 0; i < RI_N; i++) rm_wl_set((int)i, 0); room_echo_set();
     av_new(take_bpm);
 }
 static void rh_test(void)                        /* (tests/adv_rhythms.py) every rhythm laid in its own bar, on the KIT and on track 1 */

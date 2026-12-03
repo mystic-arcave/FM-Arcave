@@ -161,6 +161,7 @@ static void room_defaults(void)
     int i;
     for (i = 0; i < (int)sizeof rm; i++) ((uint8_t *)&rm)[i] = 0;
     for (i = 0; i < (int)sizeof mx; i++) ((uint8_t *)&mx)[i] = 0;
+    for (i = 0; i < RI_N; i++) rm.wlast[i] = 4;  /* (F1: the WET key's first level, the middle) */
     rm.focus = RI_WALK; rm.bars = 4; rm.bpm = 110; rm.etime = 1; rm.efb = 4; rm.scale = 1; rm.root = 9; rm.quant = 0;
     rm.scv[SCR_FILL] = 4; rm.scv[SCR_CLUMP] = 1; rm.scv[SCR_SIZES] = 2; rm.scv[SCR_NOTES] = 2; rm.scv[SCR_QUALS] = 1; rm.sc_mask = 0xFE;
     mx.stir = 4; mx.stir_rate = 2; mx.dive_every = 1; mx.dive_max = 0;
@@ -221,6 +222,12 @@ static void room_pack(void)
     s->mixer[11] = (uint8_t)(rm.water | rm.wet << 4);   /* (O28 stage 2: THE WATER and what is wet, in the byte its stop never used) */
     for (i = 0; i < RI_N; i++) {
         for (k = 0; k < 8; k++) s->strip[i][k] = ((const uint8_t *)&rmx[i])[k];
+        /* (F1) THE WATER's send in the mute byte's spare bits: 1-4 the level + 1 (0: a save from before, its wet bit
+           says), 5-7 the last level - 1. Firmware before reads bit 0 alone (mute &= 1) and the wet bits, which follow it */
+        s->strip[i][6] = (uint8_t)((rmx[i].mute & 1u) | (rm.wl[i] + 1u) << 1 | ((rm.wlast[i] ? rm.wlast[i] : 4u) - 1u) << 5);
+#ifdef DINGHY_HOST
+        if (getenv("F1OLDSAVE")) s->strip[i][6] &= 1u;   /* (tests: the room kept as firmware before F1 kept it) */
+#endif
         s->inst[i] = ri[i];
         if (rm.edit && rm.focus == i) s->inst[i].run = 1;   /* (R2: open in EDIT it holds still, but it was playing) */
     }
@@ -265,6 +272,13 @@ static void room_unpack(void)                    /* a saved room back into the r
         const rdesc_t *d = RD[i];
         rinst_t *r = &ri[i];
         for (k = 0; k < 8; k++) ((uint8_t *)&rmx[i])[k] = s->strip[i][k];
+        {   /* (F1) the send into THE WATER; a save from before: a wet stone the middle (4), a dry one 0 (Ben) */
+            uint32_t b = s->strip[i][6], e = b >> 1 & 15u;
+            rm.wlast[i] = (uint8_t)((b >> 5) + 1u);
+            if (e) rm.wl[i] = (uint8_t)imin((int32_t)e - 1, 8);
+            else { rm.wl[i] = (uint8_t)((rm.wet >> i & 1u) ? 4 : 0); rm.wlast[i] = 4; }
+            if (rm.wl[i]) rm.wet |= (uint8_t)(1u << i); else rm.wet &= (uint8_t)~(1u << i);
+        }
         rmx[i].lvl = (uint8_t)imin(rmx[i].lvl, 16); rmx[i].pan = (uint8_t)imin(rmx[i].pan, 16); rmx[i].echo = (uint8_t)imin(rmx[i].echo, 8); rmx[i].rev = (uint8_t)imin(rmx[i].rev, 8);
         rmx[i].drv = (uint8_t)imin(rmx[i].drv, 8); rmx[i].tone = (uint8_t)imin(rmx[i].tone, 8); rmx[i].mute &= 1u; rmx[i].solo &= 1u;
         /* whose layout and laws the save holds for this place (is_.act), and who stands there now. Another: the one put
@@ -351,7 +365,7 @@ static void mix_keymap(int32_t x0, int32_t y, int32_t cw, int32_t ch, int32_t ga
             int32_t x = x0 + g * (4 * cw + gap), wet = rm.wet >> g & 1u;
             col_t c = ri_col(g);
             if (wet) grect(x, y, 4 * cw - 1, ch, c); else gbox(x, y, 4 * cw - 1, ch, c);
-            gtextc(x + 2 * cw, y + ch / 2 - 2, wet ? "WET" : "DRY", wet ? th->bg : c, 1);
+            { char wb[6] = {'W', 'E', 'T', ' ', (char)('0' + rm.wl[g] % 10u), 0}; gtextc(x + 2 * cw, y + ch / 2 - 2, wet ? wb : "DRY", wet ? th->bg : c, 1); }   /* (F1: and how much) */
             TCH_AT(x, y, 4 * cw - 1, ch, TCH_KEY, (uint32_t)R_LOW[g * 4] | TCHK_ONLY);
         }
         return;
@@ -518,7 +532,7 @@ static void mix_playing(const int32_t *kn, int32_t any)
         if (kn[0]) rm.etime = (uint8_t)iclamp(rm.etime + kn[0], 0, 3); if (kn[1]) rm.efb = (uint8_t)iclamp(rm.efb + kn[1], 0, 8);
         if (kn[2]) { rm.water = (uint8_t)iclamp(rm.water + kn[2], 0, EF_N - 1); rm_say("THE WATER", WATER_NAME[rm.water]); }   /* (O28 stage 2) */
         for (i = 0; i < RI_N; i++) if (in.kdown >> R_LOW[i * 4] & 1u) {   /* the first key of a stone's four: under, or up */
-            rm.wet ^= (uint8_t)(1u << i); rm.held_used = 1; mx.sel = (uint8_t)i; rm_say(RD[i]->name, rm.wet >> i & 1u ? "UNDER THE WATER" : "OUT OF THE WATER");
+            rm_wl_set(i, rm.wl[i] ? 0 : rm.wlast[i] ? rm.wlast[i] : 4); rm.held_used = 1; mx.sel = (uint8_t)i; rm_say(RD[i]->name, rm.wet >> i & 1u ? "UNDER THE WATER" : "OUT OF THE WATER");   /* (F1: DRY, or back to its last level) */
             snd_ui(rm.wet >> i & 1u ? 72 : 84); in.kdown &= ~(1u << R_LOW[i * 4]);
 #ifdef DINGHY_HOST
             printf("%6u ms  water: %s %s, the water %s\n", fm1_ms, RD[i]->name, rm.wet >> i & 1u ? "wet" : "dry", WATER_NAME[rm.water]);
@@ -1393,9 +1407,10 @@ static int room_tick(int32_t dt)
     }
     if (getenv("WATERSAVE")) {                   /* (tests: watersave.txt) the room into the save and out again; then as it is */
         static uint8_t ws;
-        if (ws < 2 && fm1_ms > (ws ? 9000u : 5000u)) {   /* (fm1_ms: room_unpack starts rm.t again) */
+        if (ws < 2 && fm1_ms > (ws ? 11000u : 5000u)) {   /* (11 s: ROOM AS NEW is PLAY held 3 s since F1) */   /* (fm1_ms: room_unpack starts rm.t again) */
             if (!ws) { room_pack(); room_unpack(); room_echo_set(); }
             printf("%6u ms  water save: %s: %s, wet %u, the synth's EFFECT %u\n", fm1_ms, ws ? "now" : "out of the save again", WATER_NAME[rm.water], (unsigned)rm.wet, (unsigned)sy_efx);
+            printf("%6u ms  water sends: %d %d %d %d (last %d %d %d %d)\n", fm1_ms, rm.wl[0], rm.wl[1], rm.wl[2], rm.wl[3], rm.wlast[0], rm.wlast[1], rm.wlast[2], rm.wlast[3]);   /* (F1) */
             ws++;
         }
     }
@@ -1462,7 +1477,7 @@ static int room_tick(int32_t dt)
         if (wt == -2 && rm.t > 8000u) {
             wt = 0;
             if (getenv("WATERPASS")[0] == '0') { rmx[RI_GEODE].echo = 0; rmx[RI_GEODE].rev = 0; }   /* (=0: the dry one without echo or reverb) */
-            rm.water = (uint8_t)(atoi(getenv("WATER")) % EF_N); rm.wet = 1u << RI_RACK; room_echo_set();
+            rm.water = (uint8_t)(atoi(getenv("WATER")) % EF_N); rm.wet = 0; for (i = 0; i < RI_N; i++) rm.wl[i] = 0; rm_wl_set(RI_RACK, getenv("WATERSEND") ? atoi(getenv("WATERSEND")) : 8); room_echo_set();   /* (all of it, as before F1; WATERSEND=n: n eighths) */
             printf("%6u ms  water test: %s, the rack wet, the geode dry; playing: the %s one\n", fm1_ms, WATER_NAME[rm.water], wetp ? "wet" : "dry");
         } else if (wt >= 0 && wt < 6000) {
             if (wt % 250 == 0) {

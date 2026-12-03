@@ -20,7 +20,7 @@
  *   ARP          the layout tends itself; held, KNOB 1-4: how, how often, how much, whether it comes home
  *   LFO          held, KNOB 1-4: that law swings by itself in time; SELECT: how slowly. A tap: all swings on or off
  *   ENV          held, KNOB 1-4: ATTACK, LENGTH, BEND, BRIGHT of every hit
- *   FX           held, KNOB 1-4: ECHO, REVERB, DRIVE, LEVEL (its strip of the mixer). A tap: mute
+ *   FX           held, KNOB 1-4: ECHO, REVERB, DRIVE, WATER (the send into THE WATER, 0-8; F1). A tap: mute
  *   SEL          the scale; held, KNOB 1: the root         OCT- OCT+   the octave
  *   EDIT         stops the world and opens it: hold bottom keys (they stay in hand), KNOB 1-4: WHAT, SIZE, NOTE,
  *                QUALITY; top row: a kind at one press, then turn, turn, mirror, clear, scatter;
@@ -124,7 +124,10 @@ static struct {
     uint8_t scv[SCR_N], sc_mask;                 /* the scatter's conditions; which kinds it may use (bit = kind) */
     uint8_t held_used;                           /* a knob was turned while a button was held: its tap does nothing */
     uint8_t water, wet;                          /* (O28 stage 2) THE WATER: the pool's EFFECT (EF_..., 0 STILL); the instruments
-                                                    whose stones are under it, a bit each */
+                                                    whose stones are under it, a bit each (F1: those whose wl is over 0) */
+    uint8_t wl[RI_N], wlast[RI_N];               /* (F1, Ben 2026-12-03: FX held, KNOB 4) how much of each goes through THE
+                                                    WATER, 0 (DRY) .. 8 (all), in eighths of each note (the synth's bus share,
+                                                    sfx_bus_n); the last level over 0, which the pool's WET key gives back */
     int32_t acc, sub;                            /* ms not yet stepped; ms into this frame's stepping (a sound's delay) */
     uint32_t tq8, ptq8;                          /* the clock at this step and the one before (ticks Q8) */
     uint32_t t;                                  /* ms in the room */
@@ -264,7 +267,8 @@ static void rvo(int32_t note, uint32_t delay, int32_t dur, int wave, int32_t vol
     rc.flt = 0;
     vol = (vol * rc.vol) >> 8;
     if (vol < 30) { sy_x.fmode = 0; sy_x.gl = 0; sy_mv_clear(&sy_x.mv); sy_tm_clear(&sy_x.tm); rc.sus = 160; rc.rel = 300; return; }
-    if (rc.wet) sfx_bus();                       /* (O28 stage 2) its stone under the water: through the pool's EFFECT */
+    if (rc.wet) sfx_bus_n((uint32_t)rc.wet);     /* (O28 stage 2) its stone under the water: through the pool's EFFECT (F1: rc.wet
+                                                    eighths of it, the rest dry: the synth splits the voice, one add more) */
     if (rhold_cur && rc.sus > 0 && rhold_cur->n < RHO_HN && rhold_osc() < RHO_OSC) {   /* a held sound: it stays at its sustain until let go */
         sy_cls = MXC_OWN;                        /* (an instrument: its own VOLUME, not the SOUND MIXER's) */
         uint32_t h = sfx_hold_fx(note, rc.delay + delay, (uint32_t)wave, (uint32_t)imin(vol, 30000), (uint32_t)(att + rc.att), (uint32_t)imax(20, dur * rc.len >> 8),
@@ -279,6 +283,15 @@ static void rvo(int32_t note, uint32_t delay, int32_t dur, int wave, int32_t vol
 }
 static void rm_std(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual);
 static int32_t ri_k(int inst, int i);
+/* (F1) an instrument's send into THE WATER: 0 dry .. 8; the wet bits follow it, and the last level over 0 is kept */
+static void rm_wl_set(int i, int32_t v)
+{
+    rm.wl[i] = (uint8_t)iclamp(v, 0, 8);
+    if (rm.wl[i]) { rm.wlast[i] = rm.wl[i]; rm.wet |= (uint8_t)(1u << i); } else rm.wet &= (uint8_t)~(1u << i);
+#ifdef DINGHY_HOST
+    printf("%6u ms  water send: %s %d (last %d)\n", fm1_ms, RD[i]->name, (int)rm.wl[i], (int)rm.wlast[i]);
+#endif
+}
 static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual, uint32_t delay)
 {
     static const uint16_t ATT[9] = {0, 3, 8, 16, 30, 60, 110, 190, 320}, LEN[9] = {70, 110, 160, 210, 256, 360, 512, 760, 1100};
@@ -291,7 +304,7 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
     rc.vol = (96 + vel * 160 / 255) * rm_lvl_eff(inst) / 12 * rset.vol / 8 * rm_gain / 256;
     rc.pan = rm_pan_eff(inst); rc.send = imin(255, rmx[inst].echo * 30); rc.rs = imin(255, rmx[inst].rev * 30); rc.drv = rmx[inst].drv;
     rc.att = ATT[r->env[0]]; rc.len = LEN[r->env[1]]; rc.bend = r->env[2]; rc.bright = (r->env[3] - 4) * 6 + (rmx[inst].tone - 8) * 5;
-    rc.delay = delay; rc.flt = 0; rc.sus = 160; rc.rel = 300; rc.wet = rm.water && (rm.wet >> inst & 1u) && !rm_own;   /* (not from the tunnel: the song has the EFFECT there) */
+    rc.delay = delay; rc.flt = 0; rc.sus = 160; rc.rel = 300; rc.wet = rm.water && !rm_own ? rm.wl[inst] : 0;   /* (not from the tunnel: the song has the EFFECT there) */
     if (rc.wet && rm.water == EF_PINGPONG) rc.send = imax(rc.send, 120);   /* (DRIPS is the echo side to side: a wet note always sends to it) */
     rm.pulse[inst] = imax(rm.pulse[inst], vel);
 #ifdef DINGHY_HOST
@@ -849,7 +862,7 @@ static int32_t rm_turned_t;
 /* an instrument's strip: what the knobs are just now depends on what is held */
 static void ri_strip(int inst)
 {
-    static const char *const EN[4] = {"ATTACK", "LENGTH", "BEND", "BRIGHT"}, *const FN[4] = {"ECHO", "REVERB", "DRIVE", "LEVEL"},
+    static const char *const EN[4] = {"ATTACK", "LENGTH", "BEND", "BRIGHT"}, *const FN[4] = {"ECHO", "REVERB", "DRIVE", "WATER"},
                       *const AN[4] = {"HOW", "EVERY", "AMOUNT", "HOME"}, *const ED[4] = {"WHAT", "SIZE", "NOTE", "QUALITY"},
                       *const EV[4] = {"1 BAR", "2 BARS", "4 BARS", "8 BARS"}, *const LR[6] = {"1 BEAT", "2 BEATS", "1 BAR", "2 BARS", "4 BARS", "8 BARS"};
     static const uint8_t M8[4] = {8, 8, 8, 8};
@@ -877,7 +890,8 @@ static void ri_strip(int inst)
     } else if (BHELD(BTN_ENV)) { for (i = 0; i < 4; i++) { n[i] = EN[i]; v[i] = r->env[i]; mx[i] = 8; } mid = M8; hint = "ENV: THE SHAPE OF A HIT"; }
     else if (BHELD(BTN_FX)) {
         for (i = 0; i < 4; i++) n[i] = FN[i];
-        v[0] = rmx[inst].echo; v[1] = rmx[inst].rev; v[2] = rmx[inst].drv; v[3] = rmx[inst].lvl; mx[0] = mx[1] = mx[2] = 8; mx[3] = 16;
+        v[0] = rmx[inst].echo; v[1] = rmx[inst].rev; v[2] = rmx[inst].drv; v[3] = rm.wl[inst]; mx[0] = mx[1] = mx[2] = mx[3] = 8;   /* (F1: KNOB 4 THE WATER) */
+        if (!rm.wl[inst]) w[3] = "DRY";
         hint = rmx[inst].mute ? "FX: MUTED (TAP FX)" : "FX: ITS STRIP OF THE MIXER";
     } else if (BHELD(BTN_SEQ)) { for (i = 0; i < 4; i++) { n[i] = d->sqn[i]; v[i] = r->sq[i]; mx[i] = d->sqmax[i]; } hint = d->seqn; }
     else if (BHELD(BTN_ARP)) {
@@ -983,7 +997,7 @@ static void ri_playing(int inst, const int32_t *kn, int32_t any, uint32_t low, u
         if (kn[0]) rmx[inst].echo = (uint8_t)iclamp(rmx[inst].echo + kn[0], 0, 8);
         if (kn[1]) rmx[inst].rev = (uint8_t)iclamp(rmx[inst].rev + kn[1], 0, 8);
         if (kn[2]) rmx[inst].drv = (uint8_t)iclamp(rmx[inst].drv + kn[2], 0, 8);
-        if (kn[3]) rmx[inst].lvl = (uint8_t)iclamp(rmx[inst].lvl + kn[3], 0, 16);
+        if (kn[3]) { rm_wl_set(inst, iclamp(rm.wl[inst] + kn[3], 0, 8)); rm_say_n("THE WATER", rm.wl[inst]); }   /* (F1, Ben 2026-12-03: was LEVEL, which stays at the pool) */
         if (any) rm.held_used = 1;
     } else if (BHELD(BTN_SEQ)) { for (i = 0; i < 4; i++) if (kn[i]) { r->sq[i] = (uint8_t)iclamp(r->sq[i] + kn[i], 0, d->sqmax[i]); r->seq = 1; } if (any) rm.held_used = 1; }
     else if (BHELD(BTN_ARP)) {

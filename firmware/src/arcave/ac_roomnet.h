@@ -47,7 +47,7 @@ enum { RO_HELLO = 1, RO_EPOCH, RO_SIT, RO_POS, RO_LOOK, RO_NAME, RO_POKE, RO_SCR
 #define RN_MIX (RI_N * RI_REP)
 #define RN_MX (RN_MIX + RI_N * 8)
 #define RN_RM (RN_MX + 7)
-#define RN_N (RN_RM + 11)                     /* (O28 stage 2: + THE WATER, what is wet) */
+#define RN_N (RN_RM + 15)                     /* (O28 stage 2: + THE WATER, what is wet; F1: + each one's send into it) */
 #define RN_REC (RN_RM + 8)
 static const col_t RN_COL[4] = {AC_RGB(240, 96, 200), AC_RGB(110, 232, 210), AC_RGB(255, 150, 50), AC_RGB(190, 230, 90)};
 typedef struct {
@@ -74,7 +74,7 @@ static int rn_live(int i) { return rn.p[i].nonce && fm1_ms - rn.p[i].last < 2500
 /* which instruments stand in this FM-1's four places, as ten bits (0: the firmware's own four as 0.29 had them). The
    room's revision goes in too (2026-11-29, O28): the firmware's own four with other voices are other instruments, so
    two FM-1s whose rooms differ step apart as for a loaded one */
-#define RN_REV 3u                                /* the room's revision: 1 was 0.29's (its kit numbers are as they were) */
+#define RN_REV 4u                                /* the room's revision: 1 was 0.29's (its kit numbers are as they were) */
 static uint8_t rn_rev = RN_REV;                  /* (the browser's tests may set another: web_room_rev) */
 static uint32_t rn_kit(void)
 {
@@ -150,7 +150,8 @@ static void rn_tx(uint32_t op, uint32_t a, uint32_t b, uint32_t c)
 }
 static uint8_t *rn_byte(int i)
 {
-    static uint8_t *const G[11] = {&rm.scale, &rm.root, &rm.bars, &rm.quant, &rm.etime, &rm.efb, &rm.bpm, &rm.loop_off, &rm.rec, &rm.water, &rm.wet};
+    static uint8_t *const G[15] = {&rm.scale, &rm.root, &rm.bars, &rm.quant, &rm.etime, &rm.efb, &rm.bpm, &rm.loop_off, &rm.rec, &rm.water, &rm.wet,
+                                   &rm.wl[0], &rm.wl[1], &rm.wl[2], &rm.wl[3]};
     if (i < RN_MIX) return (uint8_t *)&ri[i / RI_REP] + i % RI_REP;
     if (i < RN_MX) return (uint8_t *)&rmx[(i - RN_MIX) / 8] + (i - RN_MIX) % 8;
     if (i < RN_RM) return (uint8_t *)&mx + 1 + (i - RN_MX);
@@ -193,6 +194,7 @@ static uint8_t rn_sane(int i, uint32_t v)
     case 6: return (uint8_t)iclamp((int32_t)v, 50, 200);
     case 9: return (uint8_t)(v % EF_N);
     case 10: return (uint8_t)(v & 15u);
+    case 11: case 12: case 13: case 14: return (uint8_t)imin((int32_t)v, 8);   /* (F1: a send into THE WATER) */
     default: return (uint8_t)(v & 1u);
     }
 }
@@ -203,6 +205,13 @@ static void rn_applied(int i)                    /* a byte was changed from outs
         if (o < RP_N * 4 || o == RO_ALGO || o == RO_ALGO + 1) rn.reinit |= (uint8_t)(1u << w);
         else if (o == RO_RUN) RD[w]->play(ri[w].run);
     } else if ((i >= RN_RM + 4 && i <= RN_RM + 6) || i == RN_RM + 9) room_echo_set();
+    else if (i >= RN_RM + 11 && i <= RN_RM + 14) {   /* (F1) a send told: the wet bit follows it */
+        int w = i - RN_RM - 11;
+        if (rm.wl[w]) { rm.wlast[w] = rm.wl[w]; rm.wet |= (uint8_t)(1u << w); } else rm.wet &= (uint8_t)~(1u << w);
+    } else if (i == RN_RM + 10) {                /* (F1) the wet bits told: a send follows them (its last level, or 0) */
+        int w;
+        for (w = 0; w < RI_N; w++) if (!(rm.wet >> w & 1u) != !rm.wl[w]) rm.wl[w] = (uint8_t)((rm.wet >> w & 1u) ? (rm.wlast[w] ? rm.wlast[w] : 4) : 0);
+    }
 }
 static void rn_put(int i, uint32_t v)
 {

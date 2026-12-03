@@ -413,7 +413,7 @@ function room(c, r, btn, knob, set, held, txt, s8, finish) {
     set("room", "room:all-four:" + (who === RI_MIX ? "pool" : short[who].toLowerCase()));
     if (who === RI_MIX) pool(c, r, btn, knob, held, NAME, short, false);   // (the chosen one, as with it open)
     else playing(c, r, btn, knob, held, txt, s8, false);
-    knob(E.SELECT, "CHOOSE", 2);                    // (SELECT is the frame's here, never the chosen one's)
+    knob(E.SELECT, who !== RI_MIX && held(B.SEL) ? "SCALE" : "CHOOSE", 2);   // (SELECT is the frame's here, never the chosen one's; F1: with SEL held on a box, the scale)
     btn(B.PLAY, "STOP / START", 2, "OPEN"); btn(B.HOME, "ROOM", 1, "HOW IT WORKS"); save();
     if (rm2 & 2) {                                  // THE LAUNCHER: the bottom row its slots, REC keeps
       btn(B.REC, rm2 & 32 ? "KEEP: NEXT" : "KEEP", 1, "RECORD");
@@ -487,7 +487,7 @@ function playing(c, r, btn, knob, held, txt, s8, open) {
   let names = kn, extra = true;
   if (held(B.LFO)) { names = kn; knob(E.SELECT, "HOW SLOW", 2); extra = false; }
   else if (held(B.ENV)) { names = ["ATTACK", "LENGTH", "BEND", "BRIGHT"]; extra = false; }
-  else if (held(B.FX)) { names = ["ECHO", "REVERB", "DRIVE", "LEVEL"]; extra = false; }
+  else if (held(B.FX)) { names = ["ECHO", "REVERB", "DRIVE", "WATER"]; extra = false; }   // (F1: KNOB 4 the send into THE WATER)
   else if (held(B.SEQ)) { names = sq; extra = false; }
   else if (held(B.ARP)) { names = ["HOW", "EVERY", "AMOUNT", "HOME"]; extra = false; }
   else if (held(B.SEL)) { names = ["ROOT", "", "", ""]; extra = false; }

@@ -113,7 +113,7 @@ while holding the button, letting go does not count as a tap.
 | Button | Tap | Hold and turn knobs |
 |---|---|---|
 | **PLAY** | Start or stop this instrument. | — |
-| **FX** | Mute or unmute this instrument. FX breathes while it is muted. | KNOB 1 ECHO, KNOB 2 REVERB, KNOB 3 DRIVE, KNOB 4 LEVEL. This is the instrument's strip of the mixer. |
+| **FX** | Mute or unmute this instrument. FX breathes while it is muted. | KNOB 1 ECHO, KNOB 2 REVERB, KNOB 3 DRIVE, KNOB 4 WATER: how much of it goes through THE WATER, the room's effect (0 is DRY). This is the instrument's strip of the mixer; its level is at the pool. |
 | **LFO** | All swings on or off. | KNOB 1-4: how far that law swings by itself, in time. SELECT: how slowly (1 BEAT, 2 BEATS, 1 BAR, 2 BARS, 4 BARS, 8 BARS). LFO is lit while swings are on. |
 | **ENV** | — | KNOB 1 ATTACK, KNOB 2 LENGTH, KNOB 3 BEND, KNOB 4 BRIGHT: the shape of every hit. A part sounds as you turn, so you can hear it. |
 | **ARP** | The layout tends itself: on or off. ARP is lit while it is on. | KNOB 1 HOW (TURN, CREEP, SWAP, BLOOM), KNOB 2 EVERY (1, 2, 4 or 8 bars), KNOB 3 AMOUNT, KNOB 4 HOME (YES: after eight changes it goes back to your layout). |
@@ -174,7 +174,9 @@ often (every 1, 2, 4 or 8 bars), KNOB 2 how many may be under at once (1 to 3).
 **Echo and THE WATER (FX).** Hold **FX**: KNOB 1 the echo's time (an eighth, 3 sixteenths, a quarter, 3 eighths),
 KNOB 2 how long the echo goes on, KNOB 3 THE WATER, an effect for the room: STILL (none), EDDY, RIPPLES, CURRENT,
 DRIPS, SILT, GRAVEL, TIDE, SWELL, DEEP, GLASS, MIST, SPRAY, WHIRLPOOL. Still holding FX, the first key of a stone's
-four puts that stone under the water (WET) or takes it out (DRY). Only wet stones go through THE WATER.
+four puts that stone under the water (WET) or takes it out (DRY). Only wet stones go through THE WATER. How much of a
+wet instrument goes through it is that instrument's WATER, 0-8: hold FX inside it (or on its box in ALL FOUR) and turn
+KNOB 4. The key here takes it to DRY, and back to the WATER it had.
 
 **Tone (ENV).** Hold **ENV**: KNOB 1-4 the tone of each instrument, darker or brighter.
 
@@ -192,10 +194,11 @@ again closes it. The rows:
 | LEVEL, LEFT - RIGHT, ECHO, REVERB, DRIVE, TONE | each instrument's strip, KNOB 1-4 one each |
 | OCTAVE | each instrument's octave, KNOB 1-4 one each |
 | KEEP AS A SONG | **PLAY**: THE PATH kept as a song with your rock ([RECORDING AND SAVING](#manual-room-saving)) |
-| CLEAR ALL SLOTS | **PLAY**: every slot emptied at once |
-| ROOM AS NEW | **PLAY**: the whole room back as new, slots and path emptied |
+| CLEAR ALL SLOTS | **PLAY** held three seconds: every slot emptied |
+| ROOM AS NEW | **PLAY** held three seconds: the whole room back as new, slots and path emptied |
 
-CLEAR ALL SLOTS and ROOM AS NEW act at once, without asking.
+CLEAR ALL SLOTS and ROOM AS NEW warn first (THIS CLEARS EVERY SLOT, THE WHOLE ROOM GOES BACK TO NEW) and act only
+when **PLAY** is held for three seconds while a bar fills. A tap only says HOLD PLAY; let go early and nothing happens.
 
 The game-wide volumes (jukebox, Rock's sounds, the buttons' blips) are in the SOUND MIXER in the settings. The room's
 instruments are not on it: their volume is VOLUME in the room's own settings ([THE QUICK MIX AND THE ROOM'S SETTINGS](#manual-room-settings)).
@@ -220,6 +223,8 @@ The one chosen at first is the instrument you came from, or the place nearest Ro
 | SELECT | Moves the frame round: ROOTS, THE GEODE, THE POOL, MUSHROOM RACK, CRYSTAL SEAM. |
 | KNOB 1-4, PRESETS, ALGORITHM | What they do with the chosen one open. With FX, LFO, ENV, SEQ or ARP held, too. The chosen one's strip shows while you turn. |
 | Button taps (FX, LFO, ARP, SEQ) | As with the chosen one open. With the dish chosen, also SEL and OCT, as at the pool. |
+| **OCT-** / **OCT+** on a box | That instrument's octave, as inside it (-2 to +2). |
+| **SEL** on a box | A tap: the next scale. Held: the room's scales come up, the one on lit; SELECT picks one, KNOB 1 the root. Let go and they are gone. |
 | **PLAY** tap | Starts or stops the chosen one (when you let go). The dish: everything stops or starts. |
 | **PLAY** held | After about half a second (a bar fills under HOLD PLAY: FULL SCREEN), the chosen one opens full screen. It does not start or stop it. |
 | Bottom row, top row, **REC** | THE LAUNCHER ([THE LAUNCHER AND THE PATH](#manual-room-launcher)). |
@@ -371,7 +376,6 @@ back). **GLO** or **HOME** closes it, and the settings are kept.
 
 | Line | Values | What it does |
 |---|---|---|
-| METRONOME | OFF, ON, REC ONLY | A click on every beat, higher on the first beat of the bar. It is never recorded. |
 | COUNT-IN | OFF, ON | Holding REC in ALL FOUR to write THE PATH waits for the next bar line and clicks you in (at least two beats). |
 | WHEN TO SWITCH | BAR LINE, BEAT, AT ONCE | When a slab or an amber launched by hand starts. Back to live is always on the bar line. |
 | VOLUME | a bar, 0-8 | How loud the room's instruments are, all together. |

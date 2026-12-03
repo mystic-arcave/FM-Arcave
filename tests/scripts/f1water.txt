@@ -1,0 +1,27 @@
+# F1 item 5 (Ben 2026-12-03): FX held, KNOB 4 is each instrument's send into THE WATER. At the pool (ENV): FX held,
+# KNOB 3 to EDDY, ROOTS' first key puts it under (the middle, 4); HOME: ALL FOUR, SELECT back to ROOTS; FX held, KNOB 4
+# up 2 (6), then down 9 (0, DRY); HOME tap: the room (in ALL FOUR
+# the bottom row is the launcher); ENV: the pool; FX held, ROOTS' key: back to 6; SAVE (tests/fx_f1_test.sh)
+1500 btn 4
+2400 btndown 2
+2500 enc 4 1
+2800 keys 0x1
+2900 keys 0
+3100 btnup 2
+3500 btn 8
+4000 enc 0 -1
+4100 enc 0 -1
+4400 btndown 2
+4500 enc 5 2
+4800 shot
+5000 enc 5 -9
+5300 btnup 2
+5600 btn 8
+6000 btn 4
+6400 btndown 2
+6500 keys 0x1
+6600 keys 0
+6700 shot
+6800 btnup 2
+7200 btn 9
+7900 end

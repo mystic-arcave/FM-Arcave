@@ -1,0 +1,2 @@
+# F1 item 5: the room still for 6 s, so WATERSAVE prints the sends read from the save at 5 s (tests/fx_f1_test.sh)
+6000 end

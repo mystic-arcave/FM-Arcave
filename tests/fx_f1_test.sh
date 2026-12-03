@@ -6,6 +6,8 @@
 #   2  ALL FOUR, a box chosen: OCT moves its octave; SEL held shows the scales (SELECT a scale, KNOB 1 the root)
 #   3  OCT in GLOW CAPS (loaded) moves the keys' octave; 4  its EDIT nudges the bass and opens no UPGRADES, while the
 #      same file without MMF_EDIT (TVER=1) still opens them
+#   5  FX held, KNOB 4: the send into THE WATER, 0-8; the pool's WET key gives 0 or the last; kept in the save; a save
+#      from before F1 with a wet stone reads 4
 cd "$(dirname "$0")/.." && mkdir -p build/host/f1 || exit 1
 say() { echo "FAIL fx_f1: $1"; exit 1; }
 H=build/host/f1
@@ -37,4 +39,16 @@ hasnt glow 'EDIT: UPGRADES open' "EDIT in GLOW CAPS opened UPGRADES"
 MOD=1 MZ=1 TVER=1 AS=f1glowold tests/run_arcave.sh f1glow 4 3 > $H/glowold.log 2>&1 || say "the old GLOW CAPS run failed"
 has glowold 'EDIT: UPGRADES open' "EDIT in a machine without MMF_EDIT did not open UPGRADES"
 hasnt glowold 'nudge 1 up (level' "a machine without MMF_EDIT saw EDIT"
-echo "ok   fx_f1: (1) the pool's CLEAR ALL SLOTS and ROOM AS NEW act only on PLAY held 3 s; (2) OCT and SEL held work in ALL FOUR; (3) OCT is the keys' octave in GLOW CAPS; (4) its EDIT is its own, an old file's is UPGRADES"
+# 5. the send into THE WATER
+rm -f $H/w1.bin $H/w0.bin
+SAVEOUT="$PWD/$H/w1.bin" tests/run_arcave.sh f1water 4 11 > $H/water.log 2>&1 || say "the water run failed"
+has water 'water send: ROOTS 4 (last 4)' "the pool's key did not put ROOTS under at the middle"
+has water 'water send: ROOTS 6 (last 6)' "FX held, KNOB 4 did not raise ROOTS' send"
+has water 'water send: ROOTS 0 (last 6)' "KNOB 4 down did not take ROOTS to DRY"
+grep 'water send: ROOTS' $H/water.log | tail -1 | grep -q 'ROOTS 6 (last 6)' || say "the pool's key did not give ROOTS its last send back"
+WATERSAVE=1 SAVEIN="$PWD/$H/w1.bin" AS=f1water2 tests/run_arcave.sh f1still 4 11 > $H/water2.log 2>&1 || say "the run from the water save failed"
+has water2 'water sends: 6 0 0 0 (last 6 4 4 4)' "the save did not keep ROOTS' send"
+F1OLDSAVE=1 SAVEOUT="$PWD/$H/w0.bin" AS=f1waterold tests/run_arcave.sh f1water 4 11 > $H/waterold.log 2>&1 || say "the old-save run failed"
+WATERSAVE=1 SAVEIN="$PWD/$H/w0.bin" AS=f1water3 tests/run_arcave.sh f1still 4 11 > $H/water3.log 2>&1 || say "the run from the old save failed"
+has water3 'water sends: 4 0 0 0 (last 4 4 4 4)' "a save from before F1 with ROOTS wet did not read as the middle"
+echo "ok   fx_f1: (1) the pool's CLEAR ALL SLOTS and ROOM AS NEW act only on PLAY held 3 s; (2) OCT and SEL held work in ALL FOUR; (3) OCT is the keys' octave in GLOW CAPS; (4) its EDIT is its own, an old file's is UPGRADES; (5) FX KNOB 4 is the send into THE WATER, kept, old saves the middle"
