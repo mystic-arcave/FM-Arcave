@@ -338,9 +338,9 @@ static void il_frame(int32_t dt)
 #endif
     }
     grect(0, 0, AC_W, AC_H, th->bg); SIDE_RECT(0, AC_H, th->bg);
-    gblock(4, 70, 232, TR(T_IL_WAIT), th->text, a, 1);
-    gbox(40, 150, 160, 7, th->rim); grect(41, 151, (int32_t)(tm / 40u % 159u), 5, th->pad);   /* (a slow bar, round and round) */
-    if (il_held) { gfit(120, 190, 232, TR(T_IL_ESCAPE), th->caps[0], ts(1, 2)); grect(40, 206, il_held * 160 / IL_ESC_MS, 3, th->caps[0]); }
+    gblock(4, 44, 232, TR(T_IL_WAIT), th->text, a, 1);
+    gbox(40, 168, 160, 7, th->rim); grect(41, 169, (int32_t)(tm / 40u % 159u), 5, th->pad);   /* (a slow bar, round and round) */
+    if (il_held) { gfit(120, 196, 232, TR(T_IL_ESCAPE), th->caps[0], ts(1, 2)); grect(40, 212, il_held * 160 / IL_ESC_MS, 3, th->caps[0]); }
     ac_present();
     ac_leds_end();
 }

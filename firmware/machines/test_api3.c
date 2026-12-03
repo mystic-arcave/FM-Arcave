@@ -101,7 +101,7 @@ static const uint8_t LT_SIGN[32] = {0, 0, 0x07, 0xE0, 0x18, 0x18, 0x20, 0x04, 0x
                                     0x48, 0x12, 0x48, 0x12, 0x47, 0xE2, 0x20, 0x04, 0x20, 0x04, 0x18, 0x18, 0x07, 0xE0, 0, 0};
 MM_MACHINE(test_api3) = {
     MM_MAGIC, 3, sizeof(lt_t), 32766, 1, 0, 0,   /* built for MM_API 3; its number is the tests' own */
-    3, 3, 4, MMF_TUTOR,                          /* three hearts; a ticket for every 4 points; HOME is its lesson */
+    3, 3, 4, MMF_TUTOR | MMF_MODES,              /* three hearts; a ticket for every 4 points; HOME is its lesson; the three modes */
     "LESSON TEST", LT_HELP, LT_SIGN,
     lt_start, lt_tick, lt_draw,
     &LT_LESSON,

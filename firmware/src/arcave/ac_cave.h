@@ -534,8 +534,13 @@ static int cave_tick(int32_t dt)
             cv.wl = CVW_HOP; cv.wt = 0; cv.low = 0; cv.zw = 256; cv.wturned = 0; cv.dive_x = cv.x; cv.dive_y = cv.y; cv.near = 0;
             sfx(72, 0, 120, W_TRI, 2200, 2, 120); sfx(96, 0, 70, W_NOISE, 500, 1, 160);
         }
-        else if (story >= 4 && cv.near <= 5 && !ledge_empty(cv.near - 3)) act = CVA_M1 + cv.near - 3;   /* (an empty cabinet: nothing to enter) */
-        else { banner_show("", TR(T_NOPOWER), 0); sfx_ex(43, 0, 260, W_SAW, 2400, 2, 120, 0, 0, 65300); }
+        else if (story >= 4 && cv.near <= 5 && !ledge_empty(cv.near - 3)) act = CVA_M1 + cv.near - 3;
+        else {                                   /* (before the power: NO POWER; an empty cabinet: nothing to enter, where one comes from) */
+            int e = story >= 4 && cv.near >= 3 && cv.near <= 5;
+#ifdef DINGHY_HOST
+            if (e) printf("%6u ms  cave: ledge %d is empty, nothing to enter\n", fm1_ms, cv.near - 2);
+#endif
+            banner_show("", TR(e ? T_MM_EMPTY : T_NOPOWER), 0); sfx_ex(43, 0, 260, W_SAW, 2400, 2, 120, 0, 0, 65300); }
     }
     led_key_want |= in.keys;
     return act;

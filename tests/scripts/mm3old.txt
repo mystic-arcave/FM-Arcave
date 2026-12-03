@@ -1,0 +1,15 @@
+# a save 0.30 wrote (tests/fixtures/save-0.30-bloom.bin: NIGHT BLOOM played to 204 in PEBBLE and 202 in ROCK, ROCK
+# chosen last) and LESSON TEST loaded as number 2, NIGHT BLOOM's, on the third ledge (MOD=3 MM3=1 TID=2 SAVEIN=...):
+# its card opens in ROCK; KNOB 1 to CRYSTAL (best 0), back to ROCK (202) and PEBBLE (204); PLAY, a key, OCT-: game over
+# in PEBBLE with 1 point, NIGHT BLOOM's bests kept
+300 shot
+900 enc 2 1
+1100 enc 2 -1
+1300 enc 2 -1
+1500 shot
+1700 btn 12
+2400 keys 0x1
+2500 keys 0
+2900 btn 0
+3600 shot
+4000 end

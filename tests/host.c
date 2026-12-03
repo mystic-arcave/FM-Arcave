@@ -144,8 +144,22 @@ static int host_save(uint8_t *a, uint32_t max, const void *p, uint32_t n, const 
     printf("%6u ms  %s %u saved (%u B), sum %08x\n", fm1_ms, what, i, n, sum);
     return 0;
 }
-static int settings_load(void *p, uint32_t n) { return host_load(host_set, SECTOR_MAX, p, n); }
-static int settings_save(const void *p, uint32_t n) { return host_save(host_set, SECTOR_MAX, p, n, "settings", 0); }
+/* the save (settings) place. SAVEIN=file: it starts as that file holds it (a save another build wrote: tests/fixtures);
+ * SAVEOUT=file: written there whenever it is saved */
+static int settings_load(void *p, uint32_t n)
+{
+    static int in;
+    FILE *f = !in++ && getenv("SAVEIN") ? fopen(getenv("SAVEIN"), "rb") : 0;
+    if (f) { if (fread(host_set, 1, sizeof host_set, f) < 4) memset(host_set, 0, sizeof host_set); fclose(f); }
+    return host_load(host_set, SECTOR_MAX, p, n);
+}
+static int settings_save(const void *p, uint32_t n)
+{
+    int r = host_save(host_set, SECTOR_MAX, p, n, "settings", 0);
+    FILE *f = !r && getenv("SAVEOUT") ? fopen(getenv("SAVEOUT"), "wb") : 0;
+    if (f) { fwrite(host_set, 1, 4 + n, f); fclose(f); }
+    return r;
+}
 static int blob_load(uint32_t i, void *p, uint32_t n) { return i < NBLOB ? host_load(host_blob[i], SECTOR_MAX, p, n) : -1; }
 static int blob_save(uint32_t i, const void *p, uint32_t n) { return i < NBLOB ? host_save(host_blob[i], SECTOR_MAX, p, n, "blob", i) : -1; }
 static int slot_load(uint32_t i, void *p, uint32_t n) { return i < NSLOT ? host_load(host_slot[i], SLOT_MAX, p, n) : -1; }

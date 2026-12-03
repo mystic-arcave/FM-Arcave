@@ -1,0 +1,10 @@
+# the install lock (NOBUILT=1: no machine built in, none loaded, as an FM-1 fresh from the new firmware): FINISHING
+# THE INSTALL from the start; HOME and REC held together for five seconds: PLAY WITHOUT MACHINES, the title
+300 shot
+1000 btndown 8
+1000 btndown 13
+3500 shot
+6300 btnup 8
+6300 btnup 13
+7000 shot
+7200 end

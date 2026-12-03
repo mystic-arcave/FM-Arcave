@@ -1,0 +1,6 @@
+# empty cabinets (NOBUILT=1 MOD=1: GLOW CAPS on the first ledge, the other two empty): Rock at the second ledge's,
+# dark with its sign off, the prompt where a machine comes from; PLAY: nothing to enter
+300 shot
+600 btn 12
+900 shot
+1200 end

@@ -1,0 +1,4 @@
+# the install lock, and the machine the install page sends in at 2 s (NOBUILT=1 MOD=1 MODAT=2000): the title
+300 shot
+2600 shot
+3000 end

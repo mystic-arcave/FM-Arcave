@@ -1,0 +1,22 @@
+# LESSON TEST (firmware/machines/test_api3.c), MM_API 3, loaded in the first ledge's slot (MOD=1 MM3=1): its card; HOME:
+# its own lesson. Step 1's demo (a thumb on the first white key, 1.8 s); YOUR TURN: two white keys, the step DONE;
+# step 2 only shown: on by itself at its end (2.4 s); the lesson's end. HOME: back to the card; PLAY: its game, a key,
+# OCT-: over
+400 shot
+600 btn 8
+1500 shot
+2900 shot
+3200 keys 0x1
+3300 keys 0
+3600 keys 0x4
+3700 keys 0
+3900 shot
+5600 shot
+9500 shot
+9800 btn 8
+10600 btn 12
+11200 keys 0x1
+11300 keys 0
+11700 btn 0
+12500 shot
+13000 end

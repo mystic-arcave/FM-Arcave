@@ -835,6 +835,11 @@ static void mtutor_tick(int32_t dt)
         if (T->opening && T->opening(mm_ls(), &mb.c, &MM_HOST, dt)) return;
         tp_run(dt, T->n, mt_watch_ms(w), (int)(T->info >> tp.step & 1u), mtl_start, mtl_live);
         if (T->tick) T->tick(mm_ls(), &mb.c, &MM_HOST, dt);
+#ifdef DINGHY_HOST
+        { static int16_t was = -1; int16_t now = (int16_t)(tp.step << 4 | tp.phase);
+          if (now != was) { static const char *const PH[4] = {"WATCH", "YOUR TURN", "DONE", "END"};
+              printf("%6u ms  machine lesson: step %d %s, %d of %d, done %x\n", fm1_ms, tp.step + 1, PH[tp.phase & 3], (int)tp.prog, (int)tp.goal, (unsigned)tp.done); was = now; } }
+#endif
         return;
     }
     if (w == 1 && mj_op < MJO_END) { mjo_tick(dt); return; }   /* (JUICE WORKS: its opening first) */
