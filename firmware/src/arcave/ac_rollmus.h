@@ -227,11 +227,12 @@ static void roll_strum(int big)
     JN_OFF();
     roll_bonus(big ? 64 : 40);
 }
-/* a key that jumped: a run up the ladder from the key's own note, a note a sixteenth, on the grid */
-static void roll_jump(int32_t key, int big)
+/* a key that jumped: a run up the ladder from the key's own note, a note a sixteenth, on the grid (up: a second jump's,
+   a step higher, DOUBLE JUMP) */
+static void roll_jump(int32_t key, int big, int up)
 {
     uint32_t t0 = rm_ms_to(TICKS_STEP), st = rm_step_ms(), i, cnt = big ? 5u : 3u, j;
-    int32_t d0 = imax(key, 0) * 15 / 26;
+    int32_t d0 = imax(key, 0) * 15 / 26 + up;
     if (t0 < 45u) t0 += st;                      /* (not on top of the key's own note) */
     for (i = 0; i < cnt; i++) {
         int32_t n = rm_ladder(d0 + 1 + (int32_t)i) + 12;

@@ -1,0 +1,10 @@
+# DOUBLE JUMP (tests/dj_test.sh): as djsteer, the same three turns once the boost is over (400 ms on)
+600 btn 12
+1500 keys 0x1
+1550 keys 0
+1800 keys 0x1
+1850 keys 0
+2200 enc 2 3
+2300 enc 2 3
+2400 enc 2 3
+4000 end

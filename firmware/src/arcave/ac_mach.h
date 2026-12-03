@@ -380,6 +380,7 @@ static void mach_start(void)
     mc.unlocked = 0; mc.mode = (uint8_t)(mach_modes() ? imin(mc.mode, gh_open() - 1) : 0);   /* (the mode the game is played in) */
     mz_nudge_clear();
     if (mc.which == MACH_MM) mm_start();
+    dj_played(mc.which != MACH_MM ? mc.which : mb_twin ? mb_twin->id : mb.id[mb.cur]);   /* (DOUBLE JUMP: a third different one unlocks it) */
 #ifdef AC_TEST_CATCH                             /* (tests) lives enough to see a long way in (CRYSTAL ROAD catches every note) */
     if (mach_no() != 0) mc.lives = 99;
 #endif

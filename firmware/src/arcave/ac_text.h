@@ -115,6 +115,7 @@ enum {
        each topic ('|' a page: ac_rhat.h acts on the pages by their number, so a translation keeps every '|'), the list's keys */
     T_RH_ASK, T_RH_YESNO, T_RH_NO, T_RH_OPEN, T_RH_TINST, T_RH_TPOOL, T_RH_TFOUR, T_RH_TMORE, T_RH_TALL,
     T_RH_INST, T_RH_POOL, T_RH_FOUR, T_RH_MORE, T_RH_BYE, T_RH_KEYS,
+    T_DJ_TITLE, T_DJ_HOW1, T_DJ_HOW2,
     T_N
 };
 
@@ -741,5 +742,8 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
                   "EVERY MACHINE, EVERY INSTRUMENT AND ALL THE ROOM'S RULES ARE IN THE MANUAL ONLINE. SCAN ME!",
     [T_RH_BYE] = "HAVE FUN! HOLD HOME IF YOU WANT ME AGAIN.",
     [T_RH_KEYS] = "SELECT: MOVE   " PB ": PICK",
+    [T_DJ_TITLE] = "DOUBLE JUMP!",                /* (the cutscene's banner, ac_dj.h) */
+    [T_DJ_HOW1] = "JUMP AGAIN IN THE AIR",
+    [T_DJ_HOW2] = "TURN A KNOB TO STEER",
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

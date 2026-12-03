@@ -457,7 +457,19 @@ static int intro_tick(int32_t dt)
             }
         } else {
             G.acc += dt * 128;
-            while (G.acc >= 1000) { G.acc -= 1000; rock_phys(r, knob, first ? jump : -1); first = 0; }
+            /* DOUBLE JUMP (ac_dj.h): on the course's own ground, out of the race back (its best times stay fair) */
+            int djok = live && !G.race && !land_alt;
+            while (G.acc >= 1000) {
+                G.acc -= 1000;
+                if (first && jump >= 0 && djok && dj_can(r->g, r->coy)) {
+                    dj_go(&r->vy, Q8(JMIN) + (JMAX - JMIN) * jump, r->x, r->y, 0);
+                    roll_jump(in.hikey, in.hop == HOP_BIG, 1); G.pad_jump = 0;   /* (its run a step up the ladder) */
+                    jump = -1;
+                }
+                rock_phys(r, knob, first ? jump : -1); first = 0;
+                if (djok && !r->g) dj_step(&r->vx, &r->vy, knob);
+            }
+            if (djok) dj_tick(dt, r->g, r->x, r->y); else { dj.boost = 0; dj.used = 0; }
             deco_jump_tick(dt, r->g, r->x, r->y);
             if (r->g) deco_trail(r->x, r->y + rock_rad(r->th), r->vx, dt);
         }
@@ -515,7 +527,7 @@ static int intro_tick(int32_t dt)
         if (r->jumped) {
             G.pad_jump = (uint8_t)lock;
             if (lock) { G.clean++; intro_burst(r->x, r->y, G.clean, 0, 0); roll_strum(0); }   /* a pad: the chord, strummed */
-            roll_jump(in.hikey, in.hop == HOP_BIG);                                          /* and the key's run up the scale */
+            roll_jump(in.hikey, in.hop == HOP_BIG, 0);                                          /* and the key's run up the scale */
         }
         if (r->touch) {
             if (G.pad_jump && d * r->t_vt > 0) {

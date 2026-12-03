@@ -1,0 +1,11 @@
+# DOUBLE JUMP (tests/dj_test.sh): a jump from the floor and a second press 300 ms on, in the air; no knob
+600 btn 12
+1500 keys 0x1
+1550 keys 0
+1800 keys 0x1
+1850 keys 0
+1900 shot
+2050 shot
+2400 shot
+3000 shot
+4000 end

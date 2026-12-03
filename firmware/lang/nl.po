@@ -2383,6 +2383,18 @@ msgctxt "T_RH_KEYS"
 msgid "SELECT: MOVE   [PLAY]: PICK"
 msgstr "SELECT: KIEZEN   [PLAY]: PAKKEN"
 
+msgctxt "T_DJ_TITLE"
+msgid "DOUBLE JUMP!"
+msgstr "DUBBELE SPRONG!"
+
+msgctxt "T_DJ_HOW1"
+msgid "JUMP AGAIN IN THE AIR"
+msgstr "SPRING NOG EENS IN DE LUCHT"
+
+msgctxt "T_DJ_HOW2"
+msgid "TURN A KNOB TO STEER"
+msgstr "DRAAI AAN EEN KNOP OM TE STUREN"
+
 msgctxt "item: PLAIN ROCK"
 msgid "PLAIN ROCK"
 msgstr "GEWONE STEEN"

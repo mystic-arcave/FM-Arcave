@@ -1,0 +1,37 @@
+# DOUBLE JUMP's cutscene (DJ=2: unlocked, not yet seen; tests/dj_test.sh): it plays by itself on the first frame Rock
+# stands in the cave; the shots follow it; then a jump with a second (now Rock's)
+300 shot
+600 shot
+900 shot
+1200 shot
+1500 shot
+1800 shot
+2100 shot
+2400 shot
+2700 shot
+3000 shot
+3300 shot
+3600 shot
+3900 shot
+4200 shot
+4500 shot
+4800 shot
+5100 shot
+5400 shot
+5700 shot
+6000 shot
+6300 shot
+6600 shot
+6900 shot
+7200 shot
+7500 shot
+7800 shot
+8100 shot
+8400 shot
+8700 shot
+9500 keys 0x1
+9550 keys 0
+9800 keys 0x1
+9850 keys 0
+10000 shot
+11000 end

@@ -1,0 +1,14 @@
+# DOUBLE JUMP (tests/dj_test.sh): as djstill, with KNOB 2 turned right three times in the second jump's boost
+600 btn 12
+1500 keys 0x1
+1550 keys 0
+1800 keys 0x1
+1840 enc 2 3
+1850 keys 0
+1900 shot
+1940 enc 2 3
+2040 enc 2 3
+2050 shot
+2400 shot
+3000 shot
+4000 end
