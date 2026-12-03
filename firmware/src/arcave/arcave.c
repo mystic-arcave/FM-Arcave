@@ -316,6 +316,10 @@ static void mach_go(int which)
 static void ledge_go(int i)
 {
     if (ledge_loaded(i)) { mm_enter(i); mach_enter(MACH_MM); }
+#ifndef MM_XIP                                   /* (NIGHT BLOOM: the build's own copy, where it carries one; on an FM-1 that
+                                                    ledge is empty unless the slot holds it) */
+    else if (ledge_which(i) == 2) { mm_enter_twin(i, &mm_machine_bloom); mach_enter(MACH_MM); }
+#endif
     else mach_go(ledge_which(i));
 }
 /* the install lock (docs/MACHINES.md): no ledge holds a working machine and this firmware carries none of its own, so
@@ -1000,7 +1004,7 @@ static void arcave_frame(void)
     }
     /* elsewhere they are the keys' octave, where they are free: the course past its title, the cave, the machines (not a
        loaded one: its buttons are its own). Not over the settings, a sheet, the profile's pages or the languages card */
-    kb_live = (scene == SC_INTRO && G.phase != IP_TITLE) || scene == SC_CAVE || (scene == SC_MACH && mc.which != MACH_MM);
+    kb_live = (scene == SC_INTRO && G.phase != IP_TITLE) || scene == SC_CAVE || (scene == SC_MACH && mach_no() != MACH_MM);   /* (the three, built in or loaded) */
     if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP) && kb_live && !mn.on && !lp_card_on && !pu.on && !sh.on && !tele_t && !lang_tip_up())
         kb_step(BDOWN(BTN_OCT_UP) ? 1 : -1);
     /* GLO: a tap opens the settings (as it is let go). Wiping the save is in there, on its last line, and nowhere else */
@@ -1010,7 +1014,7 @@ static void arcave_frame(void)
     if (scene == SC_ROOM && !mn.on && !pu.on && !sh.on && !tele_t && rq_tick(dt)) glo_used = 1;
     if (BDOWN(BTN_GLO)) { gt_armed = (uint8_t)!glo_used; gt_t = 0; }
     if (gt_armed && BHELD(BTN_GLO) && !(scene == SC_INTRO && G.phase == IP_TITLE) && scene != SC_ROOM && scene != SC_ADV && scene != SC_CARDS && !tele_t && !mn.on && !pu.on && !sh.on && !lp_card_on
-        && !(scene == SC_MACH && mc.which == MACH_MM)) {
+        && !(scene == SC_MACH && mach_no() == MACH_MM)) {
         int32_t was = gt_t;
         gt_t += dt;
         if (gt_t >= GT_WAIT) {
@@ -1060,7 +1064,7 @@ static void arcave_frame(void)
         if (scene == SC_MACH && mc.which == MACH_MM) mm_let_all("the game is held");   /* (a loaded machine never leaves a note hanging) */
     }
     mm_hold_poll();
-    if (!held && was_paused) { uint32_t d = (tr_now_q8() >> 8) - pause_tick; was_paused = 0; nb.t0 += d; gh_resume(); if (scene == SC_MACH && mc.which == MACH_MM) mm_held(d); }
+    if (!held && was_paused) { uint32_t d = (tr_now_q8() >> 8) - pause_tick; was_paused = 0; gh_resume(); if (scene == SC_MACH && mc.which == MACH_MM) mm_held(d); }
     }
     mn_tele_ok = story >= 4u && scene != SC_ROOM && !tele_t;   /* (the settings offer the teleport once the tunnel is mended) */
     room_bg = scene == SC_ROOM && (mn.on || pu.on || sh.on);   /* (the room plays on under them: room_under, below) */
@@ -1130,7 +1134,7 @@ static void arcave_frame(void)
                 mus_set(MUS_JUKE, juke_track); snd_ui(84); save_soon();
             }
         } else if (in.enc[ENC_ALGORITHM] && scene != SC_INTRO && scene != SC_LAMP && scene != SC_DISH && scene != SC_DUO && scene != SC_ROOM && scene < SC_CARDS
-            && !(scene == SC_MACH && mc.which == 2 && mc.state == MS_PLAY)) juke_change(in.enc[ENC_ALGORITHM]);
+            && !(scene == SC_MACH && mach_no() == 2 && mc.state == MS_PLAY)) juke_change(in.enc[ENC_ALGORITHM]);
         if (BDOWN(BTN_EDIT) && !(scene == SC_INTRO && G.phase == IP_TITLE) && scene != SC_DUO && scene != SC_ROOM && scene < SC_CARDS && !dish_rec_screen()) {
             pu_open(PU_SHOP, 0); in.bdown &= ~(1u << BTN_EDIT);   /* (the scores: the board in the cave, or the profile) */
         }

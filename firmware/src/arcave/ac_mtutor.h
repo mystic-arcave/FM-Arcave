@@ -7,14 +7,13 @@
  *                 keyboard, the far side of the road (twice); a crystal missed; KNOB 1: the difficulty, ALGO: the song
  *   JUICE WORKS   keys under a tap: a glass; KNOB 1: pour; to the ticket's line; the same keys: serve; hold and press
  *                 under another tap: the glass moves
- *   NIGHT BLOOM   KNOB 1 turns the petal to a spore; each spore on its colour; SELECT and the second ring; ALGORITHM
- *                 and the third (an arrow to each knob as it joins, as in the game)
+ *   NIGHT BLOOM   (since stage M2, its own lesson in its slot: firmware/machines/bloom.c, MM_API 3; the page is this
+ *                 file's still, below: a loaded machine's lesson)
  * Each step is shown, then waits for the player to do it (ac_tutor.h: WATCH, YOUR TURN, DONE), or is only shown (info):
  *   CRYSTAL ROAD  on its own song, on the beat: a low crystal; a high one then a low one; the miss (info); KNOB 1
  *                 through the modes and ALGO to another song
  *   JUICE WORKS   a key under tap 1: a glass; KNOB 1 pours it to the ticket's line, then closes; the same keys serve;
  *                 hold one and press under tap 2: it moves
- *   NIGHT BLOOM   KNOB 1 steers the petal onto its spore; each spore on its colour (info); SELECT's ring; ALGORITHM's
  * HOME again returns; REC goes back to the Arcave. */
 
 #define MT_MAXS 4
@@ -22,15 +21,14 @@
  * text and its line; line 9: all its lines) and, taking turns with them, a second (text2, 0: none; CRYSTAL ROAD's
  * change with the song's bars, the others every few seconds); info: the steps only shown, a bit each */
 typedef struct { uint8_t n, info; uint16_t ms[MT_MAXS]; int16_t text[MT_MAXS]; uint8_t line[MT_MAXS]; int16_t text2[MT_MAXS]; uint8_t line2[MT_MAXS]; } mt_def_t;
-static const mt_def_t MT_DEF[3] = {
+static const mt_def_t MT_DEF[2] = {
     {4, 1u << 2, {0, 0, 0, 4200}, {T_ROAD_1, T_ROAD_2, T_ROAD_3, T_ROAD_4}, {0, 0, 0, 9}, {T_ROAD_1, T_ROAD_2, 0, 0}, {1, 1, 0, 0}},
     {4, 0, {4800, 7200, 4800, 7600}, {T_TABLE_2, T_TABLE_1, T_TABLE_2, T_TABLE_2}, {0, 0, 1, 2}, {0, T_TABLE_3, 0, 0}, {0, 0, 0, 0}},
-    {4, 1u << 1, {3600, 3600, 3800, 3800}, {T_BLOOM_1, T_BLOOM_2, T_BLOOM_1, T_BLOOM_3}, {0, 0, 1, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
 };
 static int32_t mj_tkdx;                          /* JUICE WORKS: the ticket, still sliding in from the front (px to the right) */
 static const uint8_t MJ_OLD[4] = {0, 1, 3, 4};   /* JUICE WORKS: each step's scene (the second pours to the ticket's line) */
 /* each step's demo lasts ms; how many times slower than its scene's own timings it plays (JUICE WORKS has the most to read) */
-static const uint8_t MT_SLOW[3] = {1, 2, 1};
+static const uint8_t MT_SLOW[2] = {1, 2};
 static const uint8_t TU_KN[8][2] = {{12, 13}, {27, 13}, {12, 29}, {27, 29}, {85, 14}, {102, 14}, {120, 14}, {137, 14}};
 enum { MK_MASTER, MK_SELECT, MK_PRESETS, MK_ALGO, MK_K1, MK_K2, MK_K3, MK_K4 };   /* the knobs as drawn */
 static int mt_lv;                                /* the scene being drawn is the player's turn (the scenes read tp.v) */
@@ -561,140 +559,12 @@ static int mt_juice(int32_t step, int32_t u, uint32_t tm, mt_act_t *act, uint32_
     return (int)n;
 }
 
-static void mt_ring(int32_t cx, int32_t cy, int32_t r, int32_t ang, col_t c, int32_t hit, int32_t a)
-{
-    galpha(96 * a / 256); garc(cx, cy, r, r, 0, 65536, c, 1);
-    galpha(a);
-    garc(cx, cy, r - 1, r - 1, ang - NB_ARC, ang + NB_ARC, hit ? th->text : c, 1);
-    garc(cx, cy, r + 1, r + 1, ang - NB_ARC, ang + NB_ARC, hit ? th->text : c, 1);
-    garc(cx, cy, r + 3, r + 3, ang - NB_ARC + 900, ang + NB_ARC - 900, c, 1);
-    galpha(256);
-}
-static void mt_spore(int32_t cx, int32_t cy, int32_t r, int32_t ang, col_t c)
-{
-    int32_t x = cx + ((r * icos(ang)) >> 14), y = cy + ((r * isin(ang)) >> 14);
-    galpha(110); gdisc(x, y, 6, c); galpha(256); gdisc(x, y, 2, c);
-}
-/* a spore coming in from far to ring r, slowing a little near it (as in the game), arriving at t1 */
-static int32_t mt_in_r(int32_t u, int32_t t0, int32_t t1, int32_t r)
-{
-    int32_t q = iclamp(t1 - u, 0, t1 - t0) * 256 / (t1 - t0);
-    return r + (130 - r) * (3 * q + q * q / 256) / 1024;
-}
-/* NIGHT BLOOM at your turn */
-#define MB_A(k) tp.v[k]                          /* the petals' angles (65536 a turn), the first three rings */
-#define MB_I tp.v[3]                             /* which of the step's spores is coming, how long it has been coming */
-#define MB_T tp.v[4]
-#define MB_HIT tp.v[5]                           /* ms since it was caught (-1: not yet) */
-#define MB_BLOOM tp.v[6]                         /* the flowers in the garden */
-#define MB_IN 2200                               /* a spore takes this long to come in to its ring; there it waits */
-static const int16_t MB_R[3] = {14, 25, 36};
-static const int32_t MB_SP[4][2] = {{8000, 8000}, {30000, 45536}, {20000, 20000}, {40000, 40000}};   /* each step's spores */
-static int mb_ring(int32_t step) { return step < 2 ? 0 : (int)step - 1; }
-static void mt_bloom_start(void)
-{
-    static const int8_t BLOOMED[4] = {0, 1, 3, 4};
-    int32_t s = tp.step;
-    if (s == 0) MB_A(0) = -16384;
-    if (s == 2) MB_A(1) = -16384;
-    if (s == 3) MB_A(2) = -16384;
-    MB_I = 0; MB_T = 0; MB_HIT = -1; MB_BLOOM = BLOOMED[s];
-    tp.goal = s == 1 ? 2 : 1;
-}
-static void mt_bloom_live(int32_t dt)
-{
-    int32_t s = tp.step, r = mb_ring(s), k;
-    if (MB_HIT >= 0) {
-        MB_HIT += dt;
-        if (MB_HIT >= 500 && tp.phase == TP_TRY && MB_I + 1 < tp.goal) { MB_I++; MB_T = 0; MB_HIT = -1; }   /* the next spore */
-        return;
-    }
-    MB_T += dt;
-    if (tp.phase != TP_TRY) return;
-    for (k = 0; k <= r; k++)                     /* each ring's knob turns its petal, a twenty-fourth of a turn a click */
-        if (in.enc[NB_ENC[k]]) { MB_A(k) += in.enc[NB_ENC[k]] * 2731; tp.kev = 0; }
-    if (MB_T >= MB_IN * 2 / 3 && iabs((int16_t)(MB_A(r) - MB_SP[s][MB_I])) < NB_ARC) {   /* on its petal: caught */
-        MB_HIT = 0; MB_BLOOM++; tp.prog++;
-        sfx(72 + SC_PEN[MB_BLOOM % 5], 0, 600, W_SINE, 3000, 4, 170);
-    }
-}
-static int mt_bloom(int32_t step, int32_t u, uint32_t tm, mt_act_t *act, uint32_t *lit, int *blit, int *bdown)
-{
-    static const int16_t R[3] = {14, 25, 36};
-    int32_t cx = 120, cy = 40, n = 0, k, a1 = -16384, a2 = -16384, a3 = -16384, w2 = 0, w3 = 0, hit1 = 0, hit2 = 0, hit3 = 0, bloomed = 0;
-    (void)blit; (void)bdown;
-    /* where the petals are: turned toward each spore before it arrives */
-    if (step == 0) a1 = -16384 + (8000 + 16384) * mt_ramp(u, 500, 2200) / 256;
-    else if (step == 1) a1 = 8000 + (30000 - 8000) * mt_ramp(u, 300, 1100) / 256 + (45536 - 30000) * mt_ramp(u, 1700, 2700) / 256;
-    else a1 = 45536;
-    if (step >= 2) { w2 = step == 2 ? mt_ramp(u, 0, 600) : 256; a2 = step == 2 ? -16384 + (20000 + 16384) * mt_ramp(u, 800, 2400) / 256 : 20000; }
-    if (step == 3) { w3 = mt_ramp(u, 0, 600); a3 = -16384 + (-16384 + 40000) * mt_ramp(u, 800, 2400) / 256; }
-    if (mt_lv) { a1 = MB_A(0); a2 = MB_A(1); a3 = MB_A(2); w2 = step >= 2 ? 256 : 0; w3 = step == 3 ? 256 : 0; u = 100000; }   /* (none of the demo's spores) */
-    galpha(140); for (k = 0; k < 18; k++) gp((int32_t)(ihash((uint32_t)k * 7u + 1u) % 240u), (int32_t)(ihash((uint32_t)k * 3u + 9u) % 76u), th->mute); galpha(256);
-#if AC_MX
-    galpha(140); for (k = 0; k < 24; k++) gp(side_at((uint32_t)k, 1901u), (int32_t)(ihash((uint32_t)k * 3u + 1909u) % 76u), th->mute); galpha(256);   /* (the sides' own) */
-#endif
-    /* the garden: a flower for each spore caught so far in the loop */
-    bloomed = mt_lv ? MB_BLOOM : step == 0 ? (u >= 2600) : step == 1 ? 1 + (u >= 1300) + (u >= 3000) : step == 2 ? 3 + (u >= 3000) : 4 + (u >= 3000);
-    for (k = 0; k < bloomed; k++) {
-        int32_t x = k < 3 ? 14 + k * 18 : 190 + (k - 3) * 18, y = k & 1 ? 66 : 14;
-        col_t c = NB_COL[k == 3 ? 1 : k == 4 ? 2 : 0];
-        galpha(60); gdisc(x, y, 6, c); galpha(256);
-        gp(x - 3, y, c); gp(x + 3, y, c); gp(x, y - 3, c); gp(x, y + 3, c); grect(x - 1, y - 1, 3, 3, c);
-    }
-    /* the spores and their catches */
-    if (step == 0) { if (u < 2600) mt_spore(cx, cy, mt_in_r(u, 200, 2600, R[0]), 8000, NB_COL[0]); else hit1 = u < 2850; }
-    if (step == 1) {
-        if (u < 1300) mt_spore(cx, cy, mt_in_r(u, -800, 1300, R[0]), 30000, NB_COL[0]); else if (u < 1550) hit1 = 1;
-        if (u < 3000) mt_spore(cx, cy, mt_in_r(u, 800, 3000, R[0]), 45536, NB_COL[0]); else if (u < 3250) hit1 = 1;
-    }
-    if (step == 2) { if (u < 3000) { if (u > 700) mt_spore(cx, cy, mt_in_r(u, 700, 3000, R[1]), 20000, NB_COL[1]); } else hit2 = u < 3250; }
-    if (step == 3) { if (u < 3000) { if (u > 700) mt_spore(cx, cy, mt_in_r(u, 700, 3000, R[2]), 40000, NB_COL[2]); } else hit3 = u < 3250; }
-    if (mt_lv) {                                 /* your turn: the player's petals, and the spore coming or waiting */
-        int r = mb_ring(step);
-        int32_t ang = MB_SP[step][MB_I], rr = MB_T < MB_IN ? mt_in_r(MB_T, 0, MB_IN, MB_R[r] + 5) : MB_R[r] + 5 + (tsin(tm, 50, 0) >> 13);
-        a1 = MB_A(0); a2 = MB_A(1); a3 = MB_A(2);
-        w2 = step >= 2 ? 256 : 0; w3 = step == 3 ? 256 : 0; bloomed = MB_BLOOM;
-        if (MB_HIT < 0) mt_spore(cx, cy, rr, ang, NB_COL[r]);
-        else if (MB_HIT < 250) { if (r == 0) hit1 = 1; else if (r == 1) hit2 = 1; else hit3 = 1; }
-    }
-    mt_ring(cx, cy, R[0], a1, NB_COL[0], hit1, 256);
-    if (hit1) { galpha(160); gdisc(cx + ((R[0] * icos(a1)) >> 14), cy + ((R[0] * isin(a1)) >> 14), 8, NB_COL[0]); galpha(256); }
-    if (w2) {
-        mt_ring(cx, cy, R[1], a2, NB_COL[1], hit2, w2);
-        if (hit2) { galpha(160); gdisc(cx + ((R[1] * icos(a2)) >> 14), cy + ((R[1] * isin(a2)) >> 14), 8, NB_COL[1]); galpha(256); }
-    }
-    if (w3) {
-        mt_ring(cx, cy, R[2], a3, NB_COL[2], hit3, w3);
-        if (hit3) { galpha(160); gdisc(cx + ((R[2] * icos(a3)) >> 14), cy + ((R[2] * isin(a3)) >> 14), 8, NB_COL[2]); galpha(256); }
-    }
-    for (k = 0; k < 5; k++) {                    /* the flower in the middle */
-        int32_t a = k * 13107 + (int32_t)(tm * 2u);
-        gdisc(cx + ((6 * icos(a)) >> 14), cy + ((6 * isin(a)) >> 14), 3, th->caps[0]);
-    }
-    gdisc(cx, cy, 3, th->pad);
-    /* the arrow to the knob that joins, as in the game: KNOB 1 at the start, SELECT, ALGORITHM */
-    {
-        int32_t ta = mt_lv ? (step == 1 ? 0 : 256) : step == 0 ? imin(256, imax(0, 1800 - u) * 256 / 300) : (step == 2 || step == 3) ? imin(mt_ramp(u, 0, 300), imax(0, 2600 - u) * 256 / 300) : 0;
-        if (step == 0) nb_tag(228, 10, -8192, 192, 18, 0, ta, tm, 1);
-        if (step == 2) nb_tag(12, 10, -24576, 36, 22, 1, ta, tm, 1);
-        if (step == 3) nb_tag(12, 70, 24576, 40, 50, 2, ta, tm, 1);
-    }
-    *lit = 0;
-    if (mt_lv) { mt_hl = step < 2 ? 1u << MK_K1 : step == 2 ? 1u << MK_SELECT : 1u << MK_ALGO; return 0; }
-    /* the hands: the right hand on KNOB 1 throughout; the left on SELECT for the second ring, ALGORITHM for the third */
-    act[n].kind = MTA_PINCH; act[n].a = MK_K1; act[n].side = 1;
-    act[n].f = (step == 0 && u > 500 && u < 2200) || (step == 1 && ((u > 300 && u < 1100) || (u > 1700 && u < 2700)));
-    act[n].sl = step == 0 ? mt_in(u) : step == 3 ? mt_out(u, MT_DEF[2].ms[3]) : 0; n++;
-    if (step == 2) { act[n].kind = MTA_PINCH; act[n].a = MK_SELECT; act[n].side = -1; act[n].f = u > 800 && u < 2400; act[n].sl = imax(mt_in(u - 300), mt_out(u, MT_DEF[2].ms[2])); n++; }
-    if (step == 3) { act[n].kind = MTA_PINCH; act[n].a = MK_ALGO; act[n].side = -1; act[n].f = u > 800 && u < 2400; act[n].sl = imax(mt_in(u - 300), mt_out(u, MT_DEF[2].ms[3])); n++; }
-    *lit = 0;
-    return (int)n;
-}
+/* (NIGHT BLOOM's scene is its own since stage M2: firmware/machines/bloom.c, les_scene) */
 
 /* ---------------------------------------------------------------- the lesson: sounds, lights, the page */
 /* (MM_API 3) a loaded machine's own lesson, when HOME is it: the same page, its scene, words and doings its own */
 static const mm_tutor_t *mt_lt(void) { return mc.which == MACH_MM ? mm_tut() : 0; }
+static uint32_t mt_page_ms(void) { return (uint32_t)sh.t; }
 static void mtl_start(void) { const mm_tutor_t *T = mt_lt(); if (T->start) T->start(mm_ls(), &mb.c, &MM_HOST); }
 static void mtl_live(int32_t dt) { const mm_tutor_t *T = mt_lt(); if (T->live) T->live(mm_ls(), &mb.c, &MM_HOST, dt); }
 static const char *mt_word(const char *const *w)   /* a step's words in the player's language (none: the English, or the pack's) */
@@ -818,14 +688,13 @@ static void mtutor_open(void)
 static void mtutor_close(void) { les_close(); }
 static void mtutor_tick(int32_t dt)
 {
-    static void (*const START[3])(void) = {mt_road_start, mt_juice_start, mt_bloom_start};
-    static void (*const LIVE[3])(int32_t) = {mt_road_live, mt_juice_live, mt_bloom_live};
+    static void (*const START[2])(void) = {mt_road_start, mt_juice_start};
+    static void (*const LIVE[2])(int32_t) = {mt_road_live, mt_juice_live};
     /* the demos' moments that sound: {step, ms, what} - 0 a low key, 1 a high key, 6 a knob's click, 3 a catch, 4 a
      * glass, 5 served */
-    static const int16_t EV[3][8][3] = {
+    static const int16_t EV[2][8][3] = {
         {{3, 1100, 6}, {3, 2200, 6}, {3, 3000, 6}, {-1, 0, 0}},   /* (the first three: the song plays them) */
         {{0, 700, 4}, {2, 700, 5}, {3, 200, 4}, {3, 1500, 0}, {-1, 0, 0}},
-        {{0, 2600, 3}, {1, 1300, 3}, {1, 3000, 3}, {2, 3000, 3}, {3, 3000, 3}, {-1, 0, 0}},
     };
     int w = mc.which, k;
     const mm_tutor_t *T = mt_lt();
@@ -860,7 +729,6 @@ static void mtutor_tick(int32_t dt)
             case 0: sfx(key_play(4) + 12, 0, 500, W_TRI, 2800, 5, 180); break;
             case 1: sfx(key_play(23) + 12, 0, 500, W_TRI, 2800, 5, 180); break;
             case 6: snd_ui(79); break;
-            case 3: sfx(72 + SC_PEN[k % 5], 0, 600, W_SINE, 3000, 4, 170); break;
             case 4: sfx(90, 0, 160, W_SINE, 1800, 1, 160); break;
             default: snd_chime(1); break;
         }
@@ -909,8 +777,7 @@ static void mtutor_draw(void)
     } else if (w == 0) {
         if (live && step == 3) { u = 1000; mt_hl = 1u << MK_K1 | 1u << MK_ALGO; }
         n = mt_road(mt_road_scene(step), u, tm, act, &lit, &blit, &bdown);
-    } else if (w == 1) n = mt_juice(MJ_OLD[step], u / MT_SLOW[1], tm, act, &lit, &blit, &bdown);
-    else n = mt_bloom(step, u, tm, act, &lit, &blit, &bdown);
+    } else n = mt_juice(MJ_OLD[step], u / MT_SLOW[1], tm, act, &lit, &blit, &bdown);
     if (!T && w == 0 && step < 3) { if (!live) u = 1000; }   /* (the song's own count-in: no fade) */
     if (live) {                                  /* your turn: no hands; the key the player pressed goes down */
         n = 0;
