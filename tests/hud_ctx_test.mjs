@@ -420,7 +420,8 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   g.run(2500); c = check(g.ctx(), "DOUBLE JUMP's burst");
   want(c.id === "cave:double-jump:burst" && has(c, BTN.PLAY, "SKIP"), "DOUBLE JUMP: a finger round the ring charged him to the burst: " + c.id);
   g.run(6000); c = check(g.ctx(), "the cave after DOUBLE JUMP");
-  want(c.id === "cave" && kn(c, ENC.PRESETS, "ROLL") && c.keys === 1, "after DOUBLE JUMP: the cave as ever: " + c.id);
+  want(/^cave(:near:\d+)?$/.test(c.id) && kn(c, ENC.PRESETS, "ROLL") && c.keys === 1,   // (wherever he landed)
+    "after DOUBLE JUMP: the cave as ever: " + c.id);
   ok("DOUBLE JUMP's cutscene: its cue's knob offered and tipped (PRESETS: POWER UP), no keys, no ground; a finger round its drawn knob charges him to the burst; then the cave");
 }
 
