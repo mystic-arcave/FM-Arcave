@@ -456,6 +456,8 @@ static void mb_test_load(void)
 #define AC_TEST_TID3 AC_TEST_TID
 #endif
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, AC_TEST_TID3 & 255, AC_TEST_TID3 >> 8, 1, 0};
+#elif defined AC_TEST_MBL                        /* (MBL=1: NIGHT BLOOM itself, number 2, MM_API 3, as the MACHINES page sends it) */
+    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, 2, 0, 1, 0};
 #else
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 2, 0, 0, 0, 16, 0, AC_TEST_MVER, 0};   /* (GLOW CAPS: MM_API 2) */
 #endif

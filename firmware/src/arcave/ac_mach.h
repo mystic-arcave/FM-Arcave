@@ -138,7 +138,7 @@ static void mach_modes_tick(void)
     if (m != mc.mode) { mc.mode = (uint8_t)m; *mach_mode_kept() = (uint8_t)m; snd_ui(76 + m * 3); save_dirty = 1; }
     else snd_ui(60);
 #ifdef DINGHY_HOST
-    printf("%6u ms  machine %u: mode %s (%s), its best %u\n", fm1_ms, (unsigned)mach_no(), GH_MODE[mc.mode], gh_open() > 1 ? "open" : "ROCK and CRYSTAL locked", (unsigned)mach_best(mc.mode));
+    printf("%6u ms  machine %u: mode %s (%s), its best %u\n", fm1_ms, (unsigned)(mb_twin ? mach_no() : mc.which), GH_MODE[mc.mode], gh_open() > 1 ? "open" : "ROCK and CRYSTAL locked", (unsigned)mach_best(mc.mode));
 #endif
 }
 /* a game is over: its score against the best of its mode; a PEBBLE game good enough opens ROCK and CRYSTAL */
@@ -153,7 +153,7 @@ static void mach_modes_over(void)
         snd_chime(1); snd_whoosh();               /* (as CRYSTAL ROAD's first song played to its end) */
     }
 #ifdef DINGHY_HOST
-    if (mach_modes()) printf("%6u ms  machine %u: game over in %s with %d, bests %u %u %u%s\n", fm1_ms, (unsigned)mach_no(), GH_MODE[mc.mode], (int)mc.score,
+    if (mach_modes()) printf("%6u ms  machine %u: game over in %s with %d, bests %u %u %u%s\n", fm1_ms, (unsigned)(mb_twin ? mach_no() : mc.which), GH_MODE[mc.mode], (int)mc.score,
                              (unsigned)mach_best(0), (unsigned)mach_best(1), (unsigned)mach_best(2), mc.unlocked ? ", ROCK and CRYSTAL open" : "");
 #endif
 }

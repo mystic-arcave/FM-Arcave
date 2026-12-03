@@ -318,7 +318,7 @@ static void ledge_go(int i)
     if (ledge_loaded(i)) { mm_enter(i); mach_enter(MACH_MM); }
 #ifndef MM_XIP                                   /* (NIGHT BLOOM: the build's own copy, where it carries one; on an FM-1 that
                                                     ledge is empty unless the slot holds it) */
-    else if (ledge_which(i) == 2) { mm_enter_twin(i, &mm_machine_bloom); mach_enter(MACH_MM); }
+    else if ((MACH_BUILTIN & 4u) != 0u && ledge_which(i) == 2) { mm_enter_twin(i, &mm_machine_bloom); mach_enter(MACH_MM); }
 #endif
     else mach_go(ledge_which(i));
 }
