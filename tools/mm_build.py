@@ -62,7 +62,11 @@ RELOC = 0x4C524D4D                             # "MMRL"
 MACHINES = [
     ("glowcaps", 16, "GLOW CAPS", 3,             # 3 (2026-12-01): the holding game, for MM_API 2 (2: its sides, MMF_SIDES)
      "Sixteen caps, one for each key of the bottom row. Light gathers on the roof and pours down on a cap: hold its key "
-     "while it pours and the cap opens, sings and drinks. Three difficulties. Needs FM-ARCAVE with held notes (MM_API 2)."),
+     "while it pours and the cap opens, sings and drinks. Three difficulties. Needs FM-ARCAVE with held notes (MM_API 2).", 2),
+]
+# built like the catalogue's machines, for the tests, and in no catalogue (the MACHINES page never offers them)
+TEST_MACHINES = [
+    ("test_api3", 32766, "LESSON TEST", 1, "MM_API 3's lesson and helpers, for tests/mm3_test.sh", 3),
 ]
 INSTRUMENTS = [
     ("spring", 16, "THE SPRING", 1,              # for MI_API 1, as its source says (so its header is as short as before 4)
@@ -149,6 +153,8 @@ def build_one(kind, name, mid, title, ver, api=None):
                              f"across instructions?): it could only run in slot 0\n" + "\n".join(dis))
     # the header's own first addresses (a machine's name, help, sign, start, tick, draw; an instrument's three names and
     # four knobs) are among them, or it is not one
+    if kind == "machine" and hapi >= 3 and b[HEAD + 3] & 4:   # (MMF_TUTOR: the lesson's address is the header's last)
+        want = want | {HEAD + 4 + 4 * 6}
     if not want <= set(rel):
         raise SystemExit(f"{kind} {name}: its header's addresses are not all inside it ({sorted(want - set(rel))})")
     (OUT / "machines" / f"{name}.{ext}").write_bytes(as_file(b, rel))
@@ -172,8 +178,10 @@ def main():
     for kind, entries in (("machine", MACHINES), ("instrument", INSTRUMENTS)):
         cat = cats[kind] = []
         for name, mid, title, ver, about, *more in entries:
-            if not re.fullmatch(r"[A-Z0-9 ']{1,20}", title) or not 16 <= mid < 32768:
-                raise SystemExit(f"{kind} {name}: a name of 1 to 20 capitals, a number from 16 up")
+            # (numbers 0 to 2: the three machines that were built in, CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM, whose bests
+            # an old save keeps; machines only)
+            if not re.fullmatch(r"[A-Z0-9 ']{1,20}", title) or not (16 <= mid < 32768 or kind == "machine" and mid < 3):
+                raise SystemExit(f"{kind} {name}: a name of 1 to 20 capitals, a number from 16 up (a machine: or 0 to 2)")
             if fm1:
                 n, nrel, state, api = build_one(kind, name, mid, title, ver, *more)
                 print(f"{kind:<8} {name}: {n} B of a slot's {SLOT}, {nrel} addresses, {state} B of RAM, built for API {api}")
@@ -182,6 +190,9 @@ def main():
                 print(f"{kind:<8} {name}: for the browser game only ({n} B, no code: no FM-1 toolchain)")
             # ("api": the API this file needs; the page reads it from the file itself, this is for people and tools)
             cat.append({"id": mid, "name": title, "ver": ver, "api": api, "file": f"{name}.{KINDS[kind][1]}", "bytes": n, "fm1": fm1, "about": about})
+    for name, mid, title, ver, about, *more in TEST_MACHINES if fm1 else []:
+        n, nrel, state, api = build_one("machine", name, mid, title, ver, *more)
+        print(f"test     {name}: {n} B, {nrel} addresses, {state} B of RAM, built for API {api} (in no catalogue)")
     (OUT / "machines" / "catalog.json").write_text(json.dumps(
         {"api": API, "slots": NSLOT, "slot": SLOT, "machines": cats["machine"],
          "iapi": I_API, "places": I_NSLOT, "instruments": cats["instrument"]}, indent=1) + "\n")
