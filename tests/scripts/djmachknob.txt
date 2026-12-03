@@ -1,0 +1,48 @@
+# DOUBLE JUMP (tests/dj_test.sh): as djmach (the third machine), then back in the cave its cutscene: KNOB 2 turned
+# until the burst, long enough for it to end and the save after it (SAVEOUT keeps it for the next run)
+600 btn 12
+1500 btn 13
+1800 btn 13
+3000 enc 3 1
+3120 enc 3 1
+3240 enc 3 1
+3360 enc 3 1
+3480 enc 3 1
+3600 enc 3 1
+3720 enc 3 1
+3840 enc 3 1
+3960 enc 3 1
+4080 enc 3 1
+4200 enc 3 1
+4320 enc 3 1
+4440 enc 3 1
+4560 enc 3 1
+4680 enc 3 1
+4800 enc 3 1
+4920 enc 3 1
+5040 enc 3 1
+5160 enc 3 1
+5280 enc 3 1
+5400 enc 3 1
+5520 enc 3 1
+5640 enc 3 1
+5760 enc 3 1
+5880 enc 3 1
+6000 enc 3 1
+6120 enc 3 1
+6240 enc 3 1
+6360 enc 3 1
+6480 enc 3 1
+6600 enc 3 1
+6720 enc 3 1
+6840 enc 3 1
+6960 enc 3 1
+7080 enc 3 1
+7200 enc 3 1
+7320 enc 3 1
+7440 enc 3 1
+7560 enc 3 1
+7680 enc 3 1
+7800 enc 3 1
+7920 enc 3 1
+16000 end

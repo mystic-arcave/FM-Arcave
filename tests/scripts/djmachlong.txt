@@ -1,5 +1,5 @@
-# DOUBLE JUMP (tests/dj_test.sh): as djmach, then long enough in the cave for the cutscene to end and the save after it
-# cave; the save is written a moment later (SAVEOUT keeps it for the next run)
+# DOUBLE JUMP (tests/dj_test.sh): as djmach (the third machine unlocks it), then 10 s in the cave with no knob turned:
+# the cutscene's cue waits (the save, unlocked and unseen, is written a moment after the unlock; SAVEOUT keeps it)
 600 btn 12
 1500 btn 13
 1800 btn 13

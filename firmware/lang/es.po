@@ -2400,6 +2400,11 @@ msgctxt "T_DJ_HOW2"
 msgid "TURN A KNOB TO STEER"
 msgstr "GIRA UN MANDO PARA DIRIGIR"
 
+#. \n starts a new line. Keep as many.
+msgctxt "T_DJ_CUE"
+msgid "TURN A KNOB\nTO POWER UP"
+msgstr "GIRA UN MANDO\nPARA CARGAR"
+
 msgctxt "item: PLAIN ROCK"
 msgid "PLAIN ROCK"
 msgstr "PIEDRA SENCILLA"

@@ -1,0 +1,2 @@
+# DOUBLE JUMP's cutscene (DJ=2, tests/dj_test.sh): nothing touched for 21 s: the cue waits, nothing charges
+21500 end

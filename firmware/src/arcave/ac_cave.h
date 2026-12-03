@@ -301,7 +301,7 @@ __attribute__((noinline)) static void cave_enter(int fresh)
 {
     if (!cv.inited || fresh) { cv.x = Q8(134); cv.y = cave_floor_q8(Q8(134)) - Q8(9); cv.vx = 0; cv.vy = 0; cv.th = 0; cv.inited = 1; cv.camx = 0; cv.camy = Q8(CV_GROUND - 250); cv.psst = 0; }
     cv.fade = 256; cv.drag = 0; cv.t = 0; cv.dive = 0; cv.wl = 0; cv.low = 0; cv.zw = 256; cv.enter = 0;
-    dj.used = 0; dj.boost = 0; dj.t = 0;          /* (DOUBLE JUMP: a cutscene cut short by leaving starts again on the next visit) */
+    dj.used = 0; dj.boost = 0; dj_cut_reset();    /* (DOUBLE JUMP: a cutscene left before its burst starts again on the next visit) */
     if (story >= 2) cv.met = 1;                  /* the Hat has said its piece: no calling from off the screen */
     sy_drone_want = story >= 4 ? 0 : 150;
     sy_music_want = 256;
@@ -433,12 +433,15 @@ static int cave_tick(int32_t dt)
     /* DOUBLE JUMP's cutscene (ac_dj.h): the first time Rock stands in the cave once it is unlocked; while it plays it
        has the knob and the keys, and PLAY does nothing here */
     if (!dj.t && dj_due() && cv.g && story >= 4 && cv.x <= Q8(CV_W - 14) && !dlg.on) {
-        dj.t = 1; cv.drag = 0;
+        dj_cut_reset(); dj.t = 1;
 #ifdef DINGHY_HOST
         printf("%6u ms  double jump: the cutscene at x %d\n", fm1_ms, (int)(cv.x >> 8));
 #endif
     }
-    if (dj.t && dj_cut_tick(dt, cv.x, cv.y, &knob, &jump)) dj_save_due = 1;
+    if (dj.t) {                                  /* (its knobs charge him: they do not roll him, now or after) */
+        cv.drag = 0;
+        if (dj_cut_tick(dt, cv.x, cv.y, i, cv.x < Q8(CV_W / 2) ? 1 : -1, &knob, &jump)) dj_save_due = 1;
+    }
     cv.acc += dt * 128;
     while (cv.acc >= 1000) {
         int32_t py = cv.y, rad = rock_rad(cv.th), bot, a;
@@ -536,8 +539,10 @@ static int cave_tick(int32_t dt)
             }
         }
     }
-    sy_rumble_want = cv.g ? imin(60, iabs(cv.vx) >> 9) : 0;
-    sy_rumble_pitch = 70 + (iabs(cv.vx) >> 9);
+    if (!dj.t) {                                 /* (the cutscene has the rumble for its rising wind) */
+        sy_rumble_want = cv.g ? imin(60, iabs(cv.vx) >> 9) : 0;
+        sy_rumble_pitch = 70 + (iabs(cv.vx) >> 9);
+    }
     deco_jump_tick(dt, cv.g, cv.x, cv.y);
     dj_tick(dt, cv.g, cv.x, cv.y);
     if (cv.g) deco_trail(cv.x, cv.y + rock_rad(cv.th), cv.vx, dt);
@@ -842,7 +847,7 @@ static void cave_well(int32_t x, int32_t y, int on, uint32_t tm, int front)
 static void cave_well_help(uint32_t tm)
 {
     static int32_t fade = 256;
-    int32_t a, sc = ts(1, 3), h, ang = (int32_t)(tm % 1400u) * 46811 / 1000, k, cx = 120, cy = 186;   /* (the size every prompt in the cave has) */
+    int32_t a, sc = ts(1, 3), h, ang = (int32_t)(tm % 1400u) * 46811 / 1000, cx = 120, cy = 186;   /* (the size every prompt in the cave has) */
     fade = cv.wturned ? imax(0, fade - 24) : imin(256, cv.wt * 256 / 300);
     if (fade <= 0) return;
     a = fade;
@@ -851,14 +856,7 @@ static void cave_well_help(uint32_t tm)
     galpha(a);
     grect(8, 8, 224, h + 14, th->panel); gbox(8, 8, 224, h + 14, th->pad);
     gblock(14, 15, 212, TR(T_WELL_LOWER), th->text, sc, 1);
-    galpha(a * 220 / 256); gdisc(cx, cy, 30, th->bg); galpha(a);   /* a knob, turning, an arrow round it */
-    gcirc(cx, cy, 16, th->text); gcirc(cx, cy, 15, th->text);
-    for (k = 0; k < 12; k++) { int32_t q = k * 5461 + ang; gp(cx + ((18 * icos(q)) >> 14), cy + ((18 * isin(q)) >> 14), th->mute); }
-    gline2(cx, cy, cx + ((12 * icos(ang - 16384)) >> 14), cy + ((12 * isin(ang - 16384)) >> 14), th->pad);
-    garc(cx, cy, 25, 25, 40000, 62000, th->pad, 1);
-    {   int32_t ex = cx + ((25 * icos(62000)) >> 14), ey = cy + ((25 * isin(62000)) >> 14);
-        gline2(ex, ey, ex - 6, ey - 1, th->pad); gline2(ex, ey, ex - 1, ey + 6, th->pad); }
-    galpha(256);
+    knob_cue(cx, cy, ang, a);                    /* a knob, turning, an arrow round it (ac_dj.h) */
 }
 
 /* the gift shop: a market stall in the room up on the left. A counter of boards with a ticket on its front, the keeper
@@ -1320,7 +1318,7 @@ static void cave_draw(void)
         if (dj.t) dj_cut_under(SX(cv.x >> 8), SY(cv.y >> 8), tm);   /* (DOUBLE JUMP's cutscene: the cave dims, a glow round him) */
         pfx_draw(cv.camx & ~255, cv.camy & ~255, 256);
         prock_live(SX(cv.x >> 8) + (dj.t ? dj_cut_dx(tm) : 0), SY(cv.y >> 8), 256, cv.th, (tm % 3700u) < 160u ? iabs((int32_t)(tm % 3700u) - 80) * 256 / 80 : 256);
-        TCH_AT(vx0(), 0, vx1() - vx0(), AC_H, TCH_ROLL, TCHXY(SX(cv.x >> 8), SY(cv.y >> 8)));   /* (touch: the ground pushed, the air tapped; the whole picture, sides and all) */
+        TCH_AT(vx0(), 0, vx1() - vx0(), AC_H, TCH_IF(!dj.t || dj.b, TCH_ROLL), TCHXY(SX(cv.x >> 8), SY(cv.y >> 8)));   /* (not in DOUBLE JUMP's cue: a tap would skip it) */   /* (touch: the ground pushed, the air tapped; the whole picture, sides and all) */
     }
     /* words */
     if (!dlg.on && cv.psst > 1200 && ((!cv.met && (cv.x >> 8) < CV_HAT_X - 130) || (cv.met && on && pf_hat_due() && iabs((cv.x >> 8) - CV_HAT_X) > 130))) {
@@ -1372,7 +1370,7 @@ static void cave_draw(void)
         /* (touch: what PLAY does here, where it is written, and a little under it, towards the thing it is over) */
         TCH_AT(px - imin(232, gtextw(s, ts(1, 3))) / 2 - 8, py + 2 - 6 * ts(1, 3), imin(232, gtextw(s, ts(1, 3))) + 16, 5 * ts(1, 3) + 26, TCH_BTN, BTN_PLAY);
     }
-    if (dj.t) dj_cut_over(SX(cv.x >> 8), SY(cv.y >> 8), tm);   /* (the light spiralling in, the flash, the banner) */
+    if (dj.t) dj_cut_over(SX(cv.x >> 8), SY(cv.y >> 8), tm);   /* (the camera in on him, the light streaming in, the cue, the burst, the banner) */
     if (cv.power_t > 0) { galpha(cv.power_t * 256 / 1600); grect(0, 0, 240, 240, th->pad); galpha(256); }
 #if AC_MX
     if (cv.power_t > 0) { galpha(cv.power_t * 256 / 1600); grect(vx0(), 0, -vx0(), AC_H, th->pad); grect(AC_W, 0, vx1() - AC_W, AC_H, th->pad); galpha(256); }   /* (the flash: the sides too) */

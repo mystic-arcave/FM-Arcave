@@ -400,6 +400,31 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   ok("the controls lesson: ROLL the knob (PRESETS, at the left), HOP and BIG HOP the keys (at the right), the jump both, SWAP neither; HOME and PLAY its foot; at the end HOME alone");
 }
 
+// ---- DOUBLE JUMP's cutscene (ac_dj.h): while TURN A KNOB / TO POWER UP is drawn its knob is offered and tipped (PRESETS:
+// POWER UP), no keys are (a key skips it) and the ground is not pushed; the knob drawn by Rock is a ring a finger turns,
+// and turned round it charges him to the burst; then the cave as ever
+{
+  const g = await game(true);
+  g.run(500); g.ex.web_to_cave(); g.ex.web_dj_due(); g.run(1500);
+  let c = check(g.ctx(), "DOUBLE JUMP's cue");
+  want(c.id === "cave:double-jump" && kn(c, ENC.PRESETS, "POWER UP") && c.knobs[ENC.PRESETS].prio === 2 && c.knobs[ENC.PRESETS].tip && c.keys === 0 && has(c, BTN.PLAY, "SKIP"),
+    "DOUBLE JUMP's cue: PRESETS POWER UP offered and tipped, PLAY SKIP, no keys: " + JSON.stringify(c.knobs) + " keys " + c.keys);
+  const ring = g.places().find(([k]) => k === 10);
+  want(ring && !g.places().some(([k]) => k === 6), "DOUBLE JUMP's cue: the drawn knob a ring, and no ground to push (a tap would skip it)");
+  const cx = ring[1] & 255, cy = ring[1] >> 8 & 255, r = ring[1] >> 16 & 255;
+  g.ex.web_touch(1, 0, (cx + r) * 16, cy * 16); g.run(15);
+  for (let i = 1; i <= 24 * 4; i++) { const a = i * 2 * Math.PI / 24; g.ex.web_touch(1, 1, Math.round((cx + r * Math.cos(a)) * 16), Math.round((cy + r * Math.sin(a)) * 16)); g.run(30); }
+  g.ex.web_touch(1, 2, (cx + r) * 16, cy * 16); g.run(15);
+  c = g.ctx();
+  want(c.id === "cave:double-jump" && !c.knobs[ENC.PRESETS].tip, "DOUBLE JUMP: the ring turned, the cue gone and its tip with it: " + c.id);
+  g.run(2500); c = check(g.ctx(), "DOUBLE JUMP's burst");
+  want(c.id === "cave:double-jump:burst" && has(c, BTN.PLAY, "SKIP"), "DOUBLE JUMP: a finger round the ring charged him to the burst: " + c.id);
+  g.run(6000); c = check(g.ctx(), "the cave after DOUBLE JUMP");
+  want(/^cave(:near:\d+)?$/.test(c.id) && kn(c, ENC.PRESETS, "ROLL") && c.keys === 1,   // (wherever he landed)
+    "after DOUBLE JUMP: the cave as ever: " + c.id);
+  ok("DOUBLE JUMP's cutscene: its cue's knob offered and tipped (PRESETS: POWER UP), no keys, no ground; a finger round its drawn knob charges him to the burst; then the cave");
+}
+
 // ---- round 2: the tips elsewhere, each against the picture's own place for it
 {
   const g = await game(true);
