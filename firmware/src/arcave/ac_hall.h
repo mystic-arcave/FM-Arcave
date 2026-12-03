@@ -73,8 +73,32 @@ static struct {
 } mx;
 static uint8_t room_seen;                        /* bit 4 (RSEEN_HAT): the Hat has asked, the first time in the room (ac_rhat.h).
                                                     Bits 0-3 were each instrument's lesson seen (before 2026-12-03): kept
-                                                    as the save has them, read by nothing; 5-7 spare. Every save before has bit 4 0 */
+                                                    as the save has them, read by nothing; bit 5 (RSEEN_GOING, R2): the
+                                                    player has started or stopped an instrument; 6-7 spare. Every save before
+                                                    has bits 4 and 5 0 */
 #define RSEEN_HAT 0x10u
+/* (R2, Ben 2026-12-03) a quieter room: until the player has set the room going (started or stopped an instrument, at
+   the pool or in one), it comes in with only the first instrument by the door, ROOTS, playing; the others stand
+   ready, stopped. Once set going, each comes back as it was left (its run in the save, ignored before) */
+#define RSEEN_GOING 0x20u
+#define RI_DOOR RI_ROOTS
+static int rn_guest(void);
+static int rm_going(void)
+{
+#ifdef DINGHY_HOST
+    if (!getenv("ROOMQUIET")) return 2;          /* (tests: the room as before R2, all four playing, unless ROOMQUIET: as
+                                                    with the Hat's ROOMHAT, the other room tests meet the room they knew) */
+#endif
+    return (room_seen & RSEEN_GOING) != 0;
+}
+static void rm_set_going(void)                   /* the player started or stopped an instrument (never in a friend's room) */
+{
+    if (rn_guest() || (room_seen & RSEEN_GOING)) return;
+    room_seen |= RSEEN_GOING;
+#ifdef DINGHY_HOST
+    printf("%6u ms  room set going: it comes back as left from now on\n", fm1_ms);
+#endif
+}
 /* ALL FOUR, the four-way view (2026-11-30, Ben: HOME once anywhere in the room): the screen in four boxes, an instrument
    each, the pool's dish in the middle; sel: the place chosen, a station 0-4 (RH_ST's order: ROOTS, THE GEODE, THE POOL,
    MUSHROOM RACK, CRYSTAL SEAM); lv: each one's loudness as heard, smoothed (0..256); pn: where it is heard, left -256
@@ -195,8 +219,27 @@ static void room_pack(void)
     for (i = 0; i < 12; i++) s->mixer[i] = ((const uint8_t *)&mx)[i];
     rset_pack(s->mixer);
     s->mixer[11] = (uint8_t)(rm.water | rm.wet << 4);   /* (O28 stage 2: THE WATER and what is wet, in the byte its stop never used) */
-    for (i = 0; i < RI_N; i++) { for (k = 0; k < 8; k++) s->strip[i][k] = ((const uint8_t *)&rmx[i])[k]; s->inst[i] = ri[i]; }
+    for (i = 0; i < RI_N; i++) {
+        for (k = 0; k < 8; k++) s->strip[i][k] = ((const uint8_t *)&rmx[i])[k];
+        s->inst[i] = ri[i];
+        if (rm.edit && rm.focus == i) s->inst[i].run = 1;   /* (R2: open in EDIT it holds still, but it was playing) */
+    }
     lch_pack(s);                                 /* (THE LAUNCHER: the slots where the loop was) */
+}
+/* (R2) the room as it comes out of the save: a room not yet set going, only the one by the door plays (quietly put:
+   no instrument's PLAY sound); one set going, as left. The pool's PLAY then starts all if none plays */
+static void rm_quiet_in(int saved)
+{
+    int i, g = rm_going(), any = 0;
+    if (!g) for (i = 0; i < RI_N; i++) ri[i].run = (uint8_t)(i == RI_DOOR);
+    for (i = 0; i < RI_N; i++) any |= ri[i].run;
+    mx.all_stop = (uint8_t)!any;
+#ifdef DINGHY_HOST
+    printf("%6u ms  room comes in %s: run %u %u %u %u\n", fm1_ms, g == 2 ? "as before R2" : g ? "as left" : saved ? "quiet (never set going)" : "quiet (new)",
+           ri[0].run, ri[1].run, ri[2].run, ri[3].run);
+#else
+    (void)saved;
+#endif
 }
 static void room_unpack(void)                    /* a saved room back into the room (anything out of range: its default) */
 {
@@ -207,6 +250,7 @@ static void room_unpack(void)                    /* a saved room back into the r
     if (!s || (s->ver != ROOM_VER && s->ver != 3u)) {   /* no room in the save (or one from before O28): what stands there now, as new */
         for (i = 0; i < RI_N; i++) is_.act[i] = (uint16_t)place_kind(i);
         lch_unpack(0);
+        rm_quiet_in(0);
         return;
     }
     rset_unpack(s->mixer);
@@ -253,11 +297,12 @@ static void room_unpack(void)                    /* a saved room back into the r
             r->k[k] = (uint8_t)imin(r->k[k], d->kmax[k]); r->sq[k] = (uint8_t)imin(r->sq[k], d->sqmax[k]); r->lfo[k] = (uint8_t)imin(r->lfo[k], 8);
             r->env[k] = (uint8_t)imin(r->env[k], 8); r->ar[k] = (uint8_t)imin(r->ar[k], AM[k]);
         }
-        r->lfo_rate %= 6u; r->lfo_on &= 1u; r->run = 1; r->arp &= 1u; r->seq &= 1u; r->algo %= d->nalgo; r->preset %= d->npreset; r->sel = (uint8_t)imin(r->sel, d->selmax);
+        r->lfo_rate %= 6u; r->lfo_on &= 1u; r->run = rm_going() == 1 ? r->run & 1u : 1; r->arp &= 1u; r->seq &= 1u; r->algo %= d->nalgo; r->preset %= d->npreset; r->sel = (uint8_t)imin(r->sel, d->selmax);
         r->oct = (int8_t)iclamp(r->oct, -2, 2); if (!r->hand) r->hand = 1; r->arp_n = 0;
         d->init();
     }
     lch_unpack(s);                               /* (THE LAUNCHER: the slots; a room of ver 3: its loop cut into slabs) */
+    rm_quiet_in(1);
     if (wipe) {                                  /* (a place that has another instrument now: its slots were another's sounds) */
         for (i = 0; i < RI_N; i++) if (wipe >> i & 1) for (k = 0; k < 4; k++) lx_clear(i * 4 + k);
         lch_pack(s);
@@ -280,7 +325,7 @@ static void mix_key(int i)
     switch (i % 4) {
     case 0: rmx[who].mute = !rmx[who].mute; rm_say(RD[who]->name, rmx[who].mute ? "MUTED" : "HEARD"); break;
     case 1: rmx[who].solo = !rmx[who].solo; rm_say(RD[who]->name, rmx[who].solo ? "ALONE" : "WITH THE REST"); break;
-    case 2: ri[who].run = !ri[who].run; RD[who]->play(ri[who].run); rm_say(RD[who]->name, ri[who].run ? "PLAYS" : "STOPS"); break;
+    case 2: ri[who].run = !ri[who].run; RD[who]->play(ri[who].run); rm_set_going(); rm_say(RD[who]->name, ri[who].run ? "PLAYS" : "STOPS"); break;
     default: lch_live(who); break;            /* (THE LAUNCHER: its slab stops on the bar line) */
     }
     snd_ui(72 + who * 3);
@@ -293,6 +338,7 @@ static void mix_all(void)                        /* PLAY: everything stops, or s
     int i;
     mx.all_stop = !mx.all_stop;
     for (i = 0; i < RI_N; i++) { ri[i].run = !mx.all_stop; RD[i]->play(ri[i].run); }
+    rm_set_going();
     rm_say("EVERYTHING", mx.all_stop ? "STOPS" : "PLAYS");
 }
 /* the sixteen keys of the bottom row as the pool has them, drawn: for each instrument MUTE, SOLO, STOP, LIVE, in its
@@ -1757,6 +1803,7 @@ static void room_draw_in(void)
         galpha(256);
         if (q < 1100) { galpha(q < 800 ? 256 : (1100 - q) * 256 / 300); gfit(120, 104, 232, TR(T_MR_NAME), th->text, ts(3, 4)); galpha(256); }
     }
+    if (!rh.zoom) rm_room_bar();                 /* (R2: the status strip, top right; not while zooming into a station) */
     if (rh.leave) gfade(rh.leave * 256 / 700);
 #undef SX
 }

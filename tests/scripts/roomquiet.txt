@@ -1,0 +1,18 @@
+# a quieter room (R2, 2026-12-03; ROOMQUIET=1): a new save comes into the room with only ROOTS playing. ROOTS opened
+# (the strip: in ROOTS), ALL FOUR and back to the room, the pool: GEODE started (the room is set going), RACK muted,
+# SEAM solo; SAVE keeps it (tests/roomquiet_test.sh)
+1500 shot
+2000 btn 2
+3000 shot
+3500 btn 8
+4500 btn 8
+5500 btn 4
+6500 keys 2048
+6600 keys 0
+7000 keys 16384
+7100 keys 0
+7500 keys 8388608
+7600 keys 0
+8000 shot
+8500 btn 9
+9500 end
