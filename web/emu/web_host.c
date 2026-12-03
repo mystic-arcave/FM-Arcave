@@ -659,7 +659,7 @@ static void hud_fill(void)
     b[HUD_CARDS] = (uint8_t)((ac.adv ? 1 : 0) | (ac.can_from ? 2 : 0));
     b[HUD_ADVTAB] = adv.tab;
     b[HUD_ADV] = (uint8_t)((adv.rec ? 1 : 0) | (adv.ask ? 2 : 0) | (adv.help ? 4 : 0) | (av_on ? 8 : 0) | (adv.kask ? 16 : 0) | (avr.ask ? 32 : 0));
-    b[HUD_MACH] = mc.which == MACH_MM && mm_cur() == &mm_machine_bloom ? 2u : mc.which;   /* (NIGHT BLOOM in the machines' frame since M2: still its rings) */
+    b[HUD_MACH] = mc.which == MACH_MM && mm_cur() == &mm_machine_bloom ? 2u : mc.which == MACH_MM && mm_cur() == &mm_machine_juice ? 1u : mc.which;   /* (NIGHT BLOOM, JUICE WORKS in the machines' frame since M2, M3: still their numbers) */
     b[HUD_MST] = (uint8_t)((mc.state & 3u) | (mc.ask ? 4 : 0) | (mb.help ? 8 : 0) | (mc.hb && mc.hb_al > 0 ? 16 : 0) | (scene == SC_MACH && mach_modes() ? 32 : 0));
     b[HUD_DUST] = du.state; b[HUD_DUMIS] = du.mission;
     b[HUD_DU] = (uint8_t)((du.page & 3u) | (du.seat & 3u) << 2 | (du.on && du_peer() ? 16 : 0) | (du_ask > 0 ? 32 : 0) | (du.ready[du.seat & 3u] ? 64 : 0));

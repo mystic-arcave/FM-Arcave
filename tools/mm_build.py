@@ -66,6 +66,10 @@ MACHINES = [
     ("bloom", 2, "NIGHT BLOOM", 1,               # 1 (M2, 2026-12-03): the built-in machine moved out, its lesson too
      "Spores drift down the night; turn the ring and catch them in the bloom's cup. Five lives, three difficulties, "
      "and a lesson that shows how. Was built into FM-ARCAVE up to 0.30; needs MM_API 3.", 3),
+    ("juice", 1, "JUICE WORKS", 1,               # 1 (M3, 2026-12-03): the built-in machine moved out, its lesson and opening too
+     "Four taps of mushroom juice and the tickets to fill: open the taps with the knobs, set glasses under them with the "
+     "keys, serve what each ticket shows. Five drops, three difficulties, and a lesson that shows how. Was built into "
+     "FM-ARCAVE up to 0.30; needs MM_API 3.", 3),
 ]
 # built like the catalogue's machines, for the tests, and in no catalogue (the MACHINES page never offers them)
 TEST_MACHINES = [

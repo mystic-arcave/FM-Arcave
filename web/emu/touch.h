@@ -470,7 +470,9 @@ EXPORT uint32_t web_peek(uint32_t i)
     case 15: return (uint32_t)lp.pos[0] | (uint32_t)lp.pos[1] << 8 | (uint32_t)lp.pos[2] << 16 | (uint32_t)lp.pos[3] << 24;
     case 16: return (uint32_t)ds.stage | (uint32_t)imin(ds.bpm, 4095) << 4 | (uint32_t)take_fx[0] << 16 | (uint32_t)take_fx[3] << 20 | (uint32_t)(lp.hint ? 1 : 0) << 24 | (uint32_t)scene << 28;
     case 17: return (uint32_t)sh.on | (uint32_t)sh.scroll << 8 | (uint32_t)pu.on << 16 | (uint32_t)pu.sel << 20 | (uint32_t)pu.cat << 24;
-    case 18: return (uint32_t)jw.valve[0] | (uint32_t)jw.valve[1] << 4 | (uint32_t)(jw.has[0] | jw.has[1] << 1 | jw.has[2] << 2 | jw.has[3] << 3) << 8 | (uint32_t)pf.tickets << 16;
+    case 18: { const jw_t *j = (const jw_t *)(const void *)mm_state;   /* (JUICE WORKS runs in the machines' frame since M3: its state is theirs) */
+        uint32_t v = mm_cur() == &mm_machine_juice ? (uint32_t)j->valve[0] | (uint32_t)j->valve[1] << 4 | (uint32_t)(j->has[0] | j->has[1] << 1 | j->has[2] << 2 | j->has[3] << 3) << 8 : 0u;
+        return v | (uint32_t)pf.tickets << 16; }
     case 19: return (uint32_t)rm.focus | (uint32_t)rsm.on << 8 | (uint32_t)rsm.row << 9 | (uint32_t)rq.on << 13 | (uint32_t)rt.on << 14 | (uint32_t)rt.list << 15 | (uint32_t)rt.row << 16 | (uint32_t)rm.menu << 22 | (uint32_t)rm.edit << 23 | (uint32_t)mx.menu << 24 | (uint32_t)(rset.metro & 3u) << 25 | (uint32_t)(rt.step & 15) << 27;
     case 20: { int k; uint32_t v = (uint32_t)du.dial[du.seat & 3u] | (uint32_t)du.state << 8 | (uint32_t)du.mission << 12 | (uint32_t)du.cur << 16 | (uint32_t)du.page << 20; for (k = 0; k < 2; k++) v |= (uint32_t)(du.ready[k] ? 1 : 0) << (24 + k); return v | (uint32_t)(du.seat & 3u) << 28; }
     case 21: return (uint32_t)cv.wl | (uint32_t)cv.low << 8;
