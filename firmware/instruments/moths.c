@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* MOTH LANTERN: an instrument for FM-ARCAVE's music room that is LOADED into a place of the room, not built into the
- * firmware (firmware/src/arcave/mi.h; docs/MACHINES.md). Number 25, version 1, for MI_API 4 (EDIT in its own words,
+ * firmware (firmware/src/arcave/mi.h; docs/MACHINES.md). Number 25, version 2, for MI_API 4 (EDIT in its own words,
  * and a held note's slow swell started where the instrument asks). Its world, its picture, its keys and its voices
  * are the third preview Ben approved on 2026-12-02 (docs/music-room-proposals/drones/proto/moths3.c), unchanged in
  * what a player sees and hears but for two things the preview could not do (the light's swell now in step with the
@@ -321,6 +321,13 @@ static void mh_step(void *wv, mi_ctx_t *c, const mi_api_t *a)   /* 10 ms */
                      in + 1, MH_KINDS[r->p[in].what], MH_SOUND[r->p[in].what], MH_CNAME[q], tone + 1, MH_CN[q], (int)mh_pitch(a, deg, small), MH_ATT[mh_idx(MH_ATT, att)], MH_REL[mh_idx(MH_REL, rel)], (unsigned)(mh_turn(w, c, in) & 255u));
             }
         }
+    }
+    {                                            /* (version 2, R3, Ben: the top row's key of each moth lit while it sings in
+                                                    a light; the others dark. MI_API 5's a->lights:
+                                                    on an older firmware the row stays dark, as in version 1) */
+        uint32_t k = 0; int n;
+        for (n = 0; n < MH_NM; n++) if (w->m[n].st == 1) k |= 1u << n;
+        if (a->api >= 5u) a->lights(k);
     }
 }
 static void mh_key(void *wv, mi_ctx_t *c, const mi_api_t *a, int i, int vel)   /* a lantern */
@@ -703,7 +710,8 @@ static const mi_topic_t MH_TOPICS[6] = {{"LANTERNS AND MOTHS", 0, 2}, {"THE TOP 
                                         {"PULSE AND WIND", 7, 1}, {"SLEEP, MOON, DAY", 8, 1}};
 
 MI_INSTRUMENT(moths) = {
-    MI_MAGIC, 4u, sizeof(mh_t), 25, 1, 0, 0,     /* MI_API 4 (EDIT's words, the swell's start); its number (25 is MOTH LANTERN), its version */
+    MI_MAGIC, 4u, sizeof(mh_t), 25, 2, 0, 0,     /* MI_API 4 (EDIT's words, the swell's start; on MI_API 5 its top row's lights too); its
+                                                    number (25 is MOTH LANTERN), its version (2: R3, the lit keys) */
     "MOTH LANTERN", "MOTHS", "MO",
     {"GLOW", "EDGE", "PULSE", "WIND"}, {8, 8, 8, 8}, {4, 4, 3, 4}, {0, 0, 0, 1},
     "SLEEP", 8, 3, MHK_N, 2,

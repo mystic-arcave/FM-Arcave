@@ -289,6 +289,11 @@ instrument the same controls and keeps, saves and shares its layout and its laws
   - MI_API 4 also lets a held voice's sway start where the instrument asks: `a->move` with a `del_ms` of -1 to -256 is
     no wait, and the sway starts at `-1 - del_ms` of 256 a turn (its level lowest at 64). MOTH LANTERN keeps its
     lanterns' light in step with their sound so. A firmware before that waits 0 and starts the sway where it likes
+  - **MI_API 5** (2026-12-03, R3) adds `a->lights(top)`: the top row's lights while the instrument is open, bit i its
+    key i (0..10) lit, the others dark, kept until it is called again (never called: dark, as before; EDIT and SELECT's
+    menu still light the row their own way). It adds nothing to the header, so an instrument built for an older API may
+    call it once it has seen `a->api >= 5`: it then runs unchanged on an older firmware, without the lights. MOTH
+    LANTERN (version 2, still MI_API 4) lights each moth's key while that moth sings
 - **its world**: `init` (set up from the layout, also after every change of it) and `step` (10 ms of it). The world is
   `st`, as many bytes as the header says (up to 2048), zero before `init` is first called. `c->r` is the instrument as
   the room keeps it (the parts `p[16]`, the knobs, `run`, `seq`, `sel`, `preset`); `c->k[4]` are the four laws as the

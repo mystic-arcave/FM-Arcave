@@ -35,12 +35,13 @@
 #include "mm.h"                                  /* (colours, waves, the file's first twenty bytes) */
 
 #ifndef MI_API                                   /* (tools/mm_build.py builds a file for an older API with -DMI_API=<n>u) */
-#define MI_API 4u                                /* 2 (2026-11-29): a->tone, a->move and the waves MIW_FM on (an
+#define MI_API 5u                                /* 2 (2026-11-29): a->tone, a->move and the waves MIW_FM on (an
                                                     instrument that needs none of them says 1 and runs on more firmwares);
                                                     3 (2026-11-29): held notes (a->hold, a->let, a->sus, c->held, and
                                                     key() told when a key is let go);
                                                     4 (2026-12-02): EDIT in its own words (h->edn, h->sizen, h->qualn),
-                                                    a->move's sway started where asked (a del_ms below 0) */
+                                                    a->move's sway started where asked (a del_ms below 0);
+                                                    5 (2026-12-03): a->lights, its top row's lights */
 #endif
 #define MI_MAGIC 0x534E494Du                     /* "MINS", the first word of an instrument */
 #define MI_NSLOT 4u                              /* a slot a place of the room */
@@ -164,6 +165,11 @@ typedef struct mi_api {
                                                     at, 0..255 of its vol (0: it dies away as a hit does), and how long it
                                                     fades once let go; not called: 160 and 300 ms (the ENV's length
                                                     stretches both, as it does dur_ms) */
+    /* (MI_API 5) the top row's lights while the instrument is open: bit i its key i (0..10) lit, the others dark, until
+       it is called again (never called: dark, as ever; EDIT and SELECT's menu light the row their own way). An
+       instrument built for an older API may call it too, once it has seen a->api >= 5: it then runs as before on an
+       older firmware, without the lights */
+    void (*lights)(uint32_t top);
 } mi_api_t;
 
 typedef struct { uint16_t ms; const char *tx[7]; void *rsv; } mi_step_t;   /* a step of the lesson: how long, its caption in each language (0: the English) */

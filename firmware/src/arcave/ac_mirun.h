@@ -41,6 +41,13 @@ static void mih_let(int32_t voice, int32_t deg) { if (!mi_voicing) rm_let(mi_cur
 static void mih_sus(int32_t level, int32_t rel) { if (mi_voicing && rhold_cur) { rc.sus = iclamp(level, 0, 255); rc.rel = iclamp(rel, 20, 8000); } }
 static void mih_flt(int mode, int32_t cut, int32_t res, int32_t fenv, int32_t ms) { if (mi_voicing) rflt(mode == 2 ? 2 : 1, cut, res, fenv, ms); }
 static void mih_glide(int32_t semis, int32_t ms) { if (mi_voicing) sfx_glide(semis, ms); }
+static void mih_lights(uint32_t m)              /* (MI_API 5) */
+{
+#ifdef DINGHY_HOST
+    if (mi_lit[mi_cur] != (uint16_t)(m & 0x7FFu)) printf("%6u ms  place %d: top row lights %03x\n", fm1_ms, mi_cur, (unsigned)(m & 0x7FFu));
+#endif
+    mi_lit[mi_cur] = (uint16_t)(m & 0x7FFu);
+}
 static void mih_std(int32_t kind, int32_t deg, int32_t vel, int32_t size, int32_t qual) { if (mi_voicing && kind >= 0 && kind < SK_N) rm_std(mi_cur, (int)kind, deg, vel, iclamp(size, 0, 7), iclamp(qual, 0, 7)); }
 /* (a lesson's hand and caption: the room's lessons are gone (2026-12-03, the Hat in the room): an instrument's own lesson is
    never played, so these two have nothing to show) */
@@ -64,6 +71,7 @@ static const mi_api_t MI_HOST = {
     mih_icon, mih_label, mih_open, mih_scatter, mih_layout, mih_changed,
     mih_tone, mih_move,                          /* (MI_API 2) */
     mih_hold, mih_let, mih_sus,                  /* (MI_API 3) */
+    mih_lights,                                  /* (MI_API 5) */
 };
 
 /* this moment, for place j's instrument */
@@ -159,6 +167,7 @@ static const rdesc_t *mi_set(int j, int on)
     const mi_head_t *h = mb.ih[j];
     rdesc_t *d = &mi_desc[j];
     uint32_t i;
+    mi_lit[j] = 0;
     if (!on || !h) { mi_up &= (uint8_t)~(1u << j); return 0; }
     if (mi_was[j] != (uint16_t)(h->id + 1u)) { for (i = 0; i < MI_STATE_MAX; i++) mi_state[j][i] = 0; mi_was[j] = (uint16_t)(h->id + 1u); }
     d->name = h->name;

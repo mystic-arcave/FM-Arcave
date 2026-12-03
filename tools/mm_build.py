@@ -94,7 +94,7 @@ INSTRUMENTS = [
      "it. The knobs say how much flows in each stream; the keys push stones into the water to move it from bowl to "
      "bowl, and EDIT sets how far each stone throws it and the note the water knocks out of it. SPARKLE rings small "
      "bells, PLAY freezes the falls. Needs FM-ARCAVE with MI_API 4.", 4),
-    ("moths", 25, "MOTH LANTERN", 1,           # for MI_API 4: EDIT says KIND, LIGHT, NOTE, CHORD; the swell in step with the light
+    ("moths", 25, "MOTH LANTERN", 2,           # for MI_API 4: EDIT says KIND, LIGHT, NOTE, CHORD; the swell in step with the light
      "Sixteen lanterns in a cave, each a note, a sound and a chord. A moth sings while it flies in a lit lantern's "
      "light: the first takes the chord's first note, the next the next. Big moths sing low, small ones high, a bat "
      "scatters them. Needs FM-ARCAVE with MI_API 4.", 4),

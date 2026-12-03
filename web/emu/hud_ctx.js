@@ -387,7 +387,7 @@ function room(c, r, btn, knob, set, held, txt, s8, finish) {
   }
   if (rm & 16) {                                    // the Hat talking (ac_rhat.h): only PLAY and REC act; in his list SELECT and the knobs move
     if (rm & 32) { set("lesson", "room:hat-list", true); knob(E.SELECT, "MOVE", 2); knob(E.K1, "MOVE"); btn(B.PLAY, "PICK", 2); btn(B.REC, "THAT'S ALL"); }
-    else { set("lesson", "room:hat", true); btn(B.PLAY, "ON", 2); btn(B.REC, "NO / BACK"); }
+    else { set("lesson", "room:hat", true); btn(B.PLAY, "ON", 2); btn(B.REC, "NO / BACK"); btn(B.OCTD, "PAGE BACK"); btn(B.OCTU, "ON"); }   /* (R3: OCT- a page back, OCT+ on) */
     return finish(c, r);
   }
   if (rm & 8) {                                     // the quick mix: GLO held

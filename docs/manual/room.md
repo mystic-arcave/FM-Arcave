@@ -37,7 +37,7 @@ another is solo. Inside an instrument, its own dot is lit behind.
 (breathing green) is yes, **REC** (red) is no. Say yes and he tells you about the room, then gives you a list of
 topics: THE INSTRUMENTS, THE POOL, ALL FOUR AT ONCE, MORE QUESTIONS? and THAT'S ALL. SELECT or any knob moves in the
 list, **PLAY** picks, **REC** is THAT'S ALL. For a topic he goes into an instrument, the pool or the four-way view to
-show you. The music never stops while he talks. **Hold HOME** anywhere in the room and he comes back, straight to the
+show you. **PLAY** or **OCT+** turns his page, **OCT-** goes a page back. The music never stops while he talks. **Hold HOME** anywhere in the room and he comes back, straight to the
 list. With friends in the room he comes only on your own screen.
 
 **Getting out.** Roll left to the door. A line says PLAY: BACK TO THE CAVE. Press **PLAY**. You come out at the door

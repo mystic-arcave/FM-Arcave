@@ -341,7 +341,7 @@ emulator page in headless Chrome: with the mouse alone in BIG SCREEN, then with 
 | A loaded machine (GLOW CAPS) | `ac_mmrun.h` `mm_draw` | plain: its picture is the keys, the top row along the top 40 px, the bottom row below | (by reading) |
 | A loaded machine's HOME page | `mm_help_draw` | a tap is HOME; the foot REC | (by reading) |
 | REC's box over a game | `rec_box_draw` | (F4) the box REC, its last line PLAY | node (UNDERSONG) |
-| The music room's floor | `ac_hall.h` `room_draw_in` | the floor pushed and the air tapped, as in the cave; each station's plate is its button (straight there); the box over a station: PLAY, its last line HOME; the way out: PLAY | node, page |
+| The music room's floor | `ac_hall.h` `room_draw_in` | the floor pushed and the air tapped, as in the cave; each station's plate is its button (straight there); the box over a station: PLAY (R3: no HOW TO PLAY line); the way out: PLAY | node, page |
 | The quick mix (GLO held) | `rq_draw` | GLO is held on the strip; each row's name is its button (straight there), its bar its level's KNOB; its keys; its PLAY line | node |
 | The room's settings | `rsm_draw` | as the settings: a line, a drag, a swipe back; GLO: CLOSE | node |
 | The Hat (HOME held; R1, 2026-12-03: HOW IT WORKS and the lessons went) | `ac_rhat.h` `rhat_draw` | the room under him untouched; a tap anywhere is PLAY (on, yes); the YES/NO tag is REC; in his list a row tapped is that topic; the QR code (MORE QUESTIONS?) is a `TCH_LINK`: in the browser a click or tap opens the manual (the site's own `machines/#manual`, or the site online) in a new tab, with CLICK ME / TAP ME at its left (`web/emu/panel.js`), and the game is not touched | node, page |

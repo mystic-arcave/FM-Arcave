@@ -257,7 +257,7 @@ const gk = rk(F, 1).k;
 if (rk(F, 1).nkind !== 5 || gk === g0) fail("THE GEODE in its place, KNOB 1 turned: " + JSON.stringify(rk(F, 1)));
 F.ex.web_save_now();
 info = await open(F);
-if (info.nplace !== 4 || info.iapi !== 4 || info.places.map((s) => s.title).join() !== "ROOTS,THE GEODE,MUSHROOM RACK,CRYSTAL SEAM" || info.places.some((s) => s.loaded || s.st !== ST.EMPTY))
+if (info.nplace !== 4 || info.iapi !== 5 || info.places.map((s) => s.title).join() !== "ROOTS,THE GEODE,MUSHROOM RACK,CRYSTAL SEAM" || info.places.some((s) => s.loaded || s.st !== ST.EMPTY))
   fail("a new FM-1's music room: " + JSON.stringify(info.places));
 if (fits(spring, info, false) || !/no code/.test(fits(spring, info, true))) fail("fits(): the browser game's copy of an instrument");
 r = await settle(link.loadPlace(1, spring), "loading THE SPRING");
