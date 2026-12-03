@@ -19,7 +19,7 @@
  *   under the pool, a strip of the sixteen keys: which are MUTE, SOLO, STOP and LIVE, and which are on
  *
  * Anywhere in the room:
- *   GLO held    THE QUICK MIX, gone again when GLO is let go: the same sixteen keys (mute, solo, stop, wipe), KNOB 1-4
+ *   GLO held    THE QUICK MIX, gone again when GLO is let go: the same sixteen keys (mute, solo, stop, live), KNOB 1-4
  *               the four levels, PLAY everything stops or starts; FX, SEL, ENV, LFO or EDIT goes straight to that
  *               one (room_jump; a friend's is watched: ac_roomnet.h). A tap on GLO is still the settings, whose first
  *               line in here is MUSIC ROOM: the room's own settings (rset, ac_room.h)
@@ -295,7 +295,7 @@ static void mix_all(void)                        /* PLAY: everything stops, or s
     for (i = 0; i < RI_N; i++) { ri[i].run = !mx.all_stop; RD[i]->play(ri[i].run); }
     rm_say("EVERYTHING", mx.all_stop ? "STOPS" : "PLAYS");
 }
-/* the sixteen keys of the bottom row as the pool has them, drawn: for each instrument MUTE, SOLO, STOP, WIPE, in its
+/* the sixteen keys of the bottom row as the pool has them, drawn: for each instrument MUTE, SOLO, STOP, LIVE, in its
    colour; the ones that are on are filled. cw, ch: a key's size */
 static void mix_keymap(int32_t x0, int32_t y, int32_t cw, int32_t ch, int32_t gap)
 {
@@ -771,7 +771,7 @@ static void rq_draw(int32_t y)
         if (rm.water && (rm.wet >> g & 1u)) gtext(x + 130, ry + 9, "WET", cc, 1);   /* (O28 stage 2) under THE WATER */
     }
     mix_keymap(x + 5, y + 128, 13, 12, 4);
-    gtext(x + 7, y + 146, "FOUR KEYS EACH: MUTE  SOLO  STOP  WIPE", th->text, 1);
+    gtext(x + 7, y + 146, "FOUR KEYS EACH: MUTE  SOLO  STOP  LIVE", th->text, 1);
     gtext(x + 7, y + 155, "KNOB 1-4: LEVELS    " PB ": ALL STOP, OR START", th->mute, 1);
     TCH_AT(x + 4, y + 153, w - 8, 9, TCH_BTN, BTN_PLAY);
     gtext(x + 7, y + 164, "FX SEL ENV LFO EDIT: GO STRAIGHT THERE", th->mute, 1);

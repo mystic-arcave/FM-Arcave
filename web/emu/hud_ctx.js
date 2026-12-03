@@ -500,7 +500,7 @@ function pool(c, r, btn, knob, held, NAME, short, open) {
   btn(B.LFO, "THE CURRENT", 1, "CURRENT KNOBS"); btn(B.ARP, "DIVES", 1, "DIVE KNOBS"); btn(B.FX, "", 1, "WATER KNOBS");
   btn(B.ENV, "", 1, "TONE KNOBS"); btn(B.SEL, "SCALE", 1, "ROOT"); if (open) btn(B.SEQ, "ARRANGE", 1);
   btn(B.OCTD, "ALL DOWN"); btn(B.OCTU, "ALL UP");
-  c.keys = 2;                                       // (four keys a stone: mute, solo, stop, wipe)
+  c.keys = 2;                                       // (four keys a stone: mute, solo, stop, live)
   knob(E.ALGO, "TEMPO", 1);
   if (held(B.LFO)) { knob(E.K1, "HOW FAR", 2); knob(E.K2, "HOW SLOW", 2); }
   else if (held(B.ARP)) { knob(E.K1, "HOW OFTEN", 2); knob(E.K2, "AT ONCE", 2); }
