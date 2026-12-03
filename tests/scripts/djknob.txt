@@ -1,0 +1,93 @@
+# DOUBLE JUMP's cutscene (DJ=2, tests/dj_test.sh): the cue waits; KNOB 2 a click every 140 ms from 1.5 s, stopped
+# 3.2-5.2 s (the charge holds, then eases back a little), turned again until the burst; then a jump with a second
+300 shot
+600 shot
+900 shot
+1200 shot
+1500 shot
+1500 enc 2 1
+1640 enc 2 1
+1780 enc 2 1
+1800 shot
+1920 enc 2 1
+2060 enc 2 1
+2100 shot
+2200 enc 2 1
+2340 enc 2 1
+2400 shot
+2480 enc 2 1
+2620 enc 2 1
+2700 shot
+2760 enc 2 1
+2900 enc 2 1
+3000 shot
+3040 enc 2 1
+3180 enc 2 1
+3300 shot
+3600 shot
+3900 shot
+4200 shot
+4500 shot
+4800 shot
+5100 shot
+5200 enc 2 1
+5340 enc 2 1
+5400 shot
+5480 enc 2 1
+5620 enc 2 1
+5700 shot
+5760 enc 2 1
+5900 enc 2 1
+6000 shot
+6040 enc 2 1
+6180 enc 2 1
+6300 shot
+6320 enc 2 1
+6460 enc 2 1
+6600 shot
+6600 enc 2 1
+6740 enc 2 1
+6880 enc 2 1
+6900 shot
+7020 enc 2 1
+7160 enc 2 1
+7200 shot
+7300 enc 2 1
+7440 enc 2 1
+7500 shot
+7580 enc 2 1
+7720 enc 2 1
+7800 shot
+7860 enc 2 1
+8000 enc 2 1
+8100 shot
+8140 enc 2 1
+8280 enc 2 1
+8400 shot
+8700 shot
+9000 shot
+9300 shot
+9600 shot
+9900 shot
+10200 shot
+10500 shot
+10800 shot
+11100 shot
+11400 shot
+11700 shot
+12000 shot
+12300 shot
+12600 shot
+12900 shot
+13200 shot
+13500 shot
+13800 shot
+14000 keys 0x1
+14050 keys 0
+14100 shot
+14300 keys 0x1
+14350 keys 0
+14400 shot
+14700 shot
+15000 shot
+15500 end

@@ -173,6 +173,12 @@ export function describe(raw) {
       return finish(c, r);
     }
     if (r[HUD.CAVE] & 8) { set("cave", "cave:door"); return finish(c, r); }
+    if (r[HUD.CAVE] & 16) {                         // DOUBLE JUMP's cue and charge (ac_dj.h): any knob but ALGORITHM charges
+      set("cave", "cave:double-jump"); knob(E.PRESETS, "POWER UP", 2); btn(B.PLAY, "SKIP", 1); c.keys = 0;   // Rock (TURN A KNOB:
+      // the left one; no keys offered: a key would skip it)
+      return finish(c, r);
+    }
+    if (r[HUD.CAVE] & 32) { set("cave", "cave:double-jump:burst"); btn(B.PLAY, "SKIP", 1); return finish(c, r); }
     set("cave", "cave" + (near ? ":near:" + near : ""));
     knob(E.PRESETS, "ROLL", 2); jukebox();
     const NEAR = { 1: "TALK", 2: story < 4 ? "MEND JUKEBOX" : "NEW SONG", 6: "SCORES", 7: "GO OUT", 9: "MUSIC ROOM" };

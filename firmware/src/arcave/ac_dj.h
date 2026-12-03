@@ -19,6 +19,11 @@ static struct {
     uint16_t seen[2];                            /* (kept) the first two different machines started, number + 1 (0: none) */
     int32_t boost, spark;                        /* ms of boost left; ms to the next spark */
     int32_t t;                                   /* the cutscene: ms into it (0: not on) */
+    int32_t q, pend, qf, qmax, idle, pt, ph;     /* its charge (0..DJQ_FULL), clicks not yet in it, the charge when the turning
+                                                    stopped, the most it has had, ms since a knob turned, ms to the riser's next
+                                                    note, how far the light streaming in has come (a phase, 0..999) */
+    int32_t b, py, h2;                           /* the burst: ms into it (0: not yet); his height a frame ago; ms into it at the second hop */
+    int8_t hop, dir;                             /* the burst's hops done (0..2); which way the second bends */
 } dj;
 static uint8_t dj_save_due;                      /* (arcave.c saves soon) the unlock or the cutscene seen */
 #define DJF_UNLOCKED 1u
@@ -87,92 +92,268 @@ static void dj_tick(int32_t dt, int g, int32_t x, int32_t y)
     }
 }
 
-/* ---- the cutscene: in the cave, about 7 s, once (ac_cave.h runs it; its steps are below) */
-#define DJC_SHIVER 500
-#define DJC_GATHER 1000
-#define DJC_WHOOSH 2800
-#define DJC_FLASH 3000
-#define DJC_HOP1 3400
-#define DJC_HOP2 3790
-#define DJC_BANNER 4200
-#define DJC_END 7400
-/* each frame: what Rock is given in place of the player's knob and keys; returns 1 when it is over */
-static int dj_cut_tick(int32_t dt, int32_t x, int32_t y, int32_t *knob, int32_t *jump)   /* (x, y: where he is, Q8) */
+
+/* ---- the cutscene (docs/DOUBLE-JUMP.md "The cutscene"): in the cave, once; ac_cave.h runs it. Ben (2026-12-03, after
+ * playing the first one): a cue to turn a knob, as at the well; the turning slowly brings the camera in on Rock while
+ * power gathers in him, the cave goes dark and a sound rises; close in, it bursts into the double jump, and then he is
+ * the player's again. Three parts:
+ *   the cue: he stands held, shimmering a little, TURN A KNOB / TO POWER UP by him; nothing more until a knob turns.
+ *   the charge: every knob but ALGORITHM (the jukebox's, as at the well) charges him, a click at a time. Stopped, it holds
+ *     DJQ_HOLD ms, then eases back toward 2/3 of what it had (never to nothing).
+ *   the burst, at full charge: a flash, his two hops by himself (the second with its boost, bending), the camera opening
+ *     back out, the banner and the jingle. From the flash on it counts as seen and the second jump is his. */
+#define DJQ_FULL 1024                            /* the charge, full */
+#define DJQ_CLICK 44                             /* a knob's click (24 clicks, a whole turn of a knob, fill it) */
+#define DJQ_RATE 2800                            /* however fast the knobs spin, from nothing to full takes this long at least (ms) */
+#define DJQ_HOLD 600                             /* stopped: held this long (ms), */
+#define DJQ_EASE 900                             /* then eased back toward 2/3 of it (ms: most of the way in about twice this) */
+#define DJC_SKIP 1000                            /* PLAY or a key skips it from this far in (ms) */
+#define DJB_HOP1 330                             /* the burst, ms into it: his first hop, a big one (the second near its top) */
+#define DJB_OPEN 2100                            /* the camera all the way back out */
+#define DJB_BANNER 2100                          /* DOUBLE JUMP! and the jingle */
+#define DJB_END 5500                             /* his again */
+#define DJZ_MAX 640                              /* the camera at full charge: 2.5 times as close (Q8) */
+#define DJZ_PUNCH 768                            /* and at the flash: 3 times */
+
+static void dj_cut_reset(void)
 {
-    static const uint8_t RISE[12] = {0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26};
-    int32_t t0 = dj.t, t;
-    if (t0 > DJC_SHIVER * 2 && (in.kdown || BDOWN(BTN_PLAY))) dj.t = DJC_END;   /* PLAY or a key: skipped (after the first second) */
-    else dj.t += dt;
-    t = dj.t;
-    *knob = 0; *jump = -1;
-    dj.have = 1;
-    sy_music_want = t < DJC_END - 500 ? 64 : 256;   /* the music ducks under it */
-    sy_rumble_want = t > DJC_SHIVER && t < DJC_FLASH ? (t - DJC_SHIVER) * 40 / (DJC_FLASH - DJC_SHIVER) : 0;
-    sy_rumble_pitch = 60 + (t >> 6);
-    if (t >= DJC_GATHER && t < DJC_WHOOSH && t / 150 != t0 / 150) {   /* the light gathering: a rising chime */
-        int32_t k = imin((t - DJC_GATHER) / 150, 11);
-        sfx(60 + RISE[k], 0, 380, W_SINE, 1800 + k * 80, 4, 150);
-    }
-    if (t >= DJC_WHOOSH && t0 < DJC_WHOOSH) snd_whoosh();
-    if (t >= DJC_FLASH && t0 < DJC_FLASH) {     /* the flash: a bright chord and a spray of stars */
-        int32_t i;
-        snd_chime(1); sfx(48, 0, 1400, W_SINE, 3600, 4, 120);
-        for (i = 0; i < 10; i++) pfx_add(PX_STAR, x, y, (icos(i * 6553) * 120) >> 14, ((isin(i * 6553) * 120) >> 14) - 60, 700, th->caps[i % 5]);
-        pfx_add(PX_RING, x, y, 0, 0, 500, th->text);
-    }
-    if (t >= DJC_HOP1 && t0 < DJC_HOP1) *jump = HOP_MID;   /* he shows it: a hop, and at its top the second, curving */
-    if (t >= DJC_HOP2 && t0 < DJC_HOP2) *jump = HOP_MID;
-    if (t >= DJC_HOP2 && t < DJC_HOP2 + DJ_BOOST_MS) *knob = 60;
-    if (t >= DJC_BANNER && t0 < DJC_BANNER) snd_jingle();
-    if (t >= DJC_END) {
-        dj.t = 0; dj.flags |= DJF_SHOWN; sy_music_want = 256; sy_rumble_want = 0;
+    dj.t = dj.q = dj.pend = dj.qf = dj.qmax = dj.idle = dj.pt = dj.ph = dj.b = dj.py = dj.h2 = 0; dj.hop = dj.dir = 0;
+}
+static int dj_cut_end(int skipped)               /* over (or skipped): seen, and the second jump is his */
+{
+    dj.flags |= DJF_SHOWN; dj.have = 1; sy_music_want = 256; sy_rumble_want = 0;
 #ifdef DINGHY_HOST
-        printf("%6u ms  double jump: the cutscene %s\n", fm1_ms, t0 + dt < DJC_END ? "skipped" : "over");
+    printf("%6u ms  double jump: the cutscene %s\n", fm1_ms, skipped ? "skipped" : "over");
+#else
+    (void)skipped;
 #endif
-        return 1;
+    dj_cut_reset();
+    return 1;
+}
+/* the sound of the charge: the jukebox's tune ducks, a wind rises and brightens, and a note climbs a scale with the charge,
+   its notes closer together and louder as it fills (they come down again as it eases back); at the cue, a faint twinkle.
+   Returns 1 when a note sounded (a sparkle goes with it) */
+static int dj_riser(int32_t dt)
+{
+    static const uint8_t UP[16] = {0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36};
+    int32_t q = dj.q, k;
+    sy_music_want = 192 - q * 144 / DJQ_FULL;
+    sy_rumble_want = q ? 6 + q * 50 / DJQ_FULL : 0;
+    sy_rumble_pitch = 50 + q * 330 / DJQ_FULL;
+    if ((dj.pt -= dt) > 0) return 0;
+    if (!q) { dj.pt = 900; sfx(dj.t / 900 & 1 ? 91 : 88, 0, 600, W_SINE, 700, 4, 220); return 1; }
+    k = imin(15, q * 16 / DJQ_FULL);
+    dj.pt = 230 - q * 160 / DJQ_FULL;
+    sfx(55 + UP[k], 0, 200, W_TRI, 900 + (uint32_t)q * 2200u / DJQ_FULL, 6, 150);
+    sfx(67 + UP[k], 0, 140, W_SINE, 500 + (uint32_t)q * 1400u / DJQ_FULL, 4, 200);   /* (an octave up, softer: a shimmer) */
+    return 1;
+}
+/* each frame: turn, the knobs' clicks (all but ALGORITHM); what Rock is given in place of the player's knob and keys;
+   dir, which way the second hop bends (toward the cave's middle). Returns 1 when it is over */
+static int dj_cut_tick(int32_t dt, int32_t x, int32_t y, int32_t turn, int dir, int32_t *knob, int32_t *jump)   /* (x, y: where he is, Q8) */
+{
+    int32_t b0 = dj.b, b;
+    *knob = 0; *jump = -1;
+    if (dj.t > DJC_SKIP && (in.kdown || BDOWN(BTN_PLAY))) return dj_cut_end(1);   /* PLAY or a key: skipped (after the first second) */
+    dj.t += dt;
+    if (!b0) {                                   /* the cue, the charge */
+        if (turn) { dj.pend = imin(dj.pend + iabs(turn) * DJQ_CLICK, DJQ_FULL / 8); dj.idle = 0; }
+        else dj.idle += dt;
+        if (dj.pend > 0) {
+            int32_t g = imin(dj.pend, imax(1, dt * DJQ_FULL / DJQ_RATE));
+            dj.pend -= g; dj.q = imin(DJQ_FULL, dj.q + g); dj.qf = dj.q;
+        } else if (dj.idle > DJQ_HOLD && dj.q > dj.qf * 2 / 3)   /* stopped a while: it eases back a little */
+            dj.q -= imax(1, (dj.q - dj.qf * 2 / 3) * imin(dt, 200) / DJQ_EASE);
+        dj.qmax = imax(dj.qmax, dj.q);
+#ifdef DINGHY_HOST
+        if (dj.t / 250 != (dj.t - dt) / 250) printf("%6u ms  double jump: charge %d\n", fm1_ms, (int)dj.q);   /* (tests/dj_test.sh) */
+#endif
+        dj.ph = (dj.ph + dt * (500 + dj.q * 1100 / DJQ_FULL) / 1000) % 1000;
+        if (dj_riser(dt)) {                      /* a sparkle drawn in to him with each note */
+            int32_t a = (int32_t)(fm1_ms * 2654435761u >> 16), r = 16 + (dj.q >> 6);
+            pfx_add(dj.q ? PX_DUST : PX_STAR, x + ((icos(a) * r) >> 6), y + ((isin(a) * r) >> 6), -((icos(a) * 3) >> 8), -((isin(a) * 3) >> 8), 420, th->caps[(fm1_ms / 70u) % 5u]);
+        }
+        if (dj.q >= DJQ_FULL) {                  /* full: the burst */
+            int32_t i;
+            dj.b = 1; dj.hop = 0; dj.py = y;
+            dj.flags |= DJF_SHOWN; dj.have = 1; dj_save_due = 1;   /* (seen from here: leaving now does not bring it back) */
+            sy_rumble_want = 0; sy_music_want = 40;
+            snd_chime(1); snd_whoosh();
+            sfx(36, 0, 2200, W_SINE, 5600, 4, 120); sfx(43, 0, 1600, W_TRI, 2600, 4, 120);   /* a low boom, */
+            sfx(96, 0, 700, W_NOISE, 2600, 2, 200);   /* a crash of air */
+            for (i = 0; i < 16; i++) {           /* a spray of stars and light */
+                int32_t a = i * 4096, v = i & 1 ? 170 : 110;
+                pfx_add(i & 1 ? PX_STAR : PX_DUST, x, y, (icos(a) * v) >> 14, ((isin(a) * v) >> 14) - 70, 800, th->caps[i % 5]);
+            }
+#ifdef DINGHY_HOST
+            printf("%6u ms  double jump: full, the burst (%d ms into the cutscene)\n", fm1_ms, (int)dj.t);
+#endif
+        }
+        return 0;
     }
+    dj.b += dt; b = dj.b;                        /* the burst */
+    sy_music_want = b < DJB_END - 600 ? 40 : 256;
+    if (b >= DJB_HOP1 && b0 < DJB_HOP1) {        /* he shows it: a big hop, */
+        *jump = HOP_BIG; dj.hop = 1; dj.py = y;
+        sfx(67, 0, 300, W_TRI, 2600, 4, 150); sfx(96, 0, 120, W_NOISE, 900, 20, 60);
+    } else if (dj.hop == 1 && b > DJB_HOP1 + 150 && (y >= dj.py || b >= DJB_HOP1 + 400)) {   /* and near its top the second, bending */
+        static const uint8_t SPARK[5] = {79, 84, 88, 91, 96};
+        int32_t i;
+        *jump = HOP_BIG; dj.hop = 2; dj.h2 = b; dj.dir = (int8_t)dir;
+        snd_whoosh();
+        for (i = 0; i < 5; i++) sfx(SPARK[i], 60u + (uint32_t)i * 55u, 500, W_SINE, 1800, 4, 200);   /* (a run of sparkles up) */
+    }
+    if (dj.hop == 1) dj.py = y;
+    if (dj.hop >= 1 && dj.hop <= 2 && b / 25 != b0 / 25)   /* a trail of light behind him, stars in the second */
+        pfx_add(dj.hop == 2 ? PX_STAR : PX_DUST, x + Q8((b / 25 % 5) * 2 - 4), y + Q8(6), -dj.dir * 40, 30, dj.hop == 2 ? 520 : 300, th->caps[(b / 25) % 5]);
+    if (dj.hop == 2 && dj.boost > 0) *knob = dj.dir * 150;
+    if (dj.hop == 2 && b > dj.h2 + 100 && !dj.used) {               /* down again: a spray of stars where he lands */
+        int32_t i;
+        dj.hop = 3;
+        for (i = 0; i < 8; i++) pfx_add(PX_STAR, x, y + Q8(8), (i - 4) * 30 + 15, -150 - (i & 3) * 30, 600, th->caps[i % 5]);
+        sfx_ex(38, 0, 260, W_SINE, 3600, 2, 200, 0, 0, 64600); sfx(96, 0, 80, W_NOISE, 700, 1, 160);
+    }
+    if (b >= DJB_BANNER && b0 < DJB_BANNER) snd_jingle();
+    if (b >= DJB_END) return dj_cut_end(0);
     return 0;
 }
-static int32_t dj_cut_dx(uint32_t tm)            /* his shiver (px) */
+/* the cue's alpha (0..256): in over its first 400 ms, out as the charge gets under way (and the HUD's tip, web_host.c) */
+static int32_t dj_cue_a(void)
 {
-    int32_t t = dj.t, a = t > DJC_SHIVER && t < DJC_FLASH ? imin(256, (t - DJC_SHIVER) * 256 / 1500) : 0;
+    if (!dj.t || dj.b) return 0;
+    return imin(256, dj.t * 256 / 400) * (256 - iclamp((dj.qmax - 80) * 256 / 220, 0, 256)) / 256;
+}
+/* the camera: how close (Q8, 256 as ever) */
+static int32_t dj_zoom(void)
+{
+    int32_t b = dj.b, u = dj.q / 4;
+    if (!dj.t) return 256;
+    if (!b) return 256 + (u * (512 - u) >> 8) * (DJZ_MAX - 256) / 256;   /* (quick at first, easing in) */
+    if (b < 140) return DJZ_MAX + (DJZ_PUNCH - DJZ_MAX) * b / 140;
+    return 256 + (DJZ_PUNCH - 256) * (256 - ease8((b - 140) * 256 / (DJB_OPEN - 140))) / 256;
+}
+static int32_t dj_cut_dx(uint32_t tm)            /* his shiver (px), with the charge */
+{
+    int32_t a = dj.b ? 0 : dj.q * 400 / DJQ_FULL;
     return (tsin(tm, 900, 0) * a) >> 21;
 }
-/* under him: the cave dims, a glow grows round him */
+/* a knob turning, an arrow round it: the well's (ac_cave.h cave_well_help) and the cue's */
+static void knob_cue(int32_t cx, int32_t cy, int32_t ang, int32_t a)
+{
+    int32_t k;
+    galpha(a * 220 / 256); gdisc(cx, cy, 30, th->bg); galpha(a);
+    gcirc(cx, cy, 16, th->text); gcirc(cx, cy, 15, th->text);
+    for (k = 0; k < 12; k++) { int32_t q = k * 5461 + ang; gp(cx + ((18 * icos(q)) >> 14), cy + ((18 * isin(q)) >> 14), th->mute); }
+    gline2(cx, cy, cx + ((12 * icos(ang - 16384)) >> 14), cy + ((12 * isin(ang - 16384)) >> 14), th->pad);
+    garc(cx, cy, 25, 25, 40000, 62000, th->pad, 1);
+    {   int32_t ex = cx + ((25 * icos(62000)) >> 14), ey = cy + ((25 * isin(62000)) >> 14);
+        gline2(ex, ey, ex - 6, ey - 1, th->pad); gline2(ex, ey, ex - 1, ey + 6, th->pad); }
+    galpha(256);
+}
+/* under him (before he is drawn): the cave going dark, and a glow round him that grows with the charge */
 static void dj_cut_under(int32_t rx, int32_t ry, uint32_t tm)
 {
-    int32_t t = dj.t, d = imin(imin(t, 500), DJC_END - t) * 130 / 500, k;
+    int32_t t = dj.t, b = dj.b, q = dj.q, d, k;
+    if (!b) d = imin(t * 70 / 400, 70) + q * 150 / DJQ_FULL;
+    else d = imin(220 - imin(b, 600) * 160 / 600, (DJB_END - b) * 60 / 400);   /* (the burst: the cave back, a little dim) */
     galpha(imax(0, d)); grect(vx0(), 0, vx1() - vx0(), AC_H, th->bg);
-    if (t > DJC_GATHER && t < DJC_HOP1)
+    if (b < 300)
         for (k = 0; k < 3; k++) {
-            int32_t r = 10 + (t - DJC_GATHER) * 10 / 2000 + k * 5 + (ipulse(tm + (uint32_t)k * 120u, 500) >> 6);
-            galpha(imax(0, 70 - k * 20) * imin(256, DJC_HOP1 - t) / 256);
-            gdisc(rx, ry, r, th->caps[(tm / 150u + (uint32_t)k) % 5u]);
+            int32_t r = 11 + q * 12 / DJQ_FULL + k * (3 + q * 4 / DJQ_FULL) + (ipulse(tm + (uint32_t)k * 130u, 500) >> 6);
+            int32_t a = 24 + q * 44 / DJQ_FULL - k * (6 + q * 10 / DJQ_FULL);
+            galpha(imax(0, b ? a * (300 - b) / 300 : a)); gdisc(rx, ry, r, th->caps[(tm / 150u + (uint32_t)k) % 5u]);
         }
     galpha(256);
 }
-/* over everything: the light spiralling in, the flash, the banner */
+/* the banner, u ms after it starts: DOUBLE JUMP! dropping in with a bounce, the two lines under it a size larger than the
+   game's prompts (all of it a size down, the title first, while it would be taller than DJ_BANNER_H) */
+#define DJ_BANNER_H 192
+static void dj_banner(int32_t u, uint32_t tm)
+{
+    int32_t a = ts(1, 3), big = imin(a + 2, 5), s = a + 1, h1, h2, h, top, f, k;
+    col_t cc = th->caps[(tm / 150u) % 5u];
+    for (;;) {
+        h1 = gblock_h(220, TR(T_DJ_HOW1), s); h2 = gblock_h(220, TR(T_DJ_HOW2), s);
+        h = 8 + 5 * big + 6 + h1 + 4 + h2 + 4;
+        if (h <= DJ_BANNER_H) break;
+        if (big > s) big--; else if (s > 1) s--; else break;
+    }
+    top = u < 300 ? -h + (18 + h) * u / 300 : 18 + ((isin(imin(u - 300, 400) * 82) * 6) >> 14) * (400 - imin(u - 300, 400)) / 400;
+    f = imin(256, imin(u * 256 / 200, (DJB_END - DJB_BANNER - u) * 256 / 300));
+    if (f <= 0) return;
+    galpha(f * 220 / 256); grect(6, top, 228, h, th->panel);
+    galpha(f); gbox(6, top, 228, h, cc); gbox(7, top + 1, 226, h - 2, cc);
+    gfit(121, top + 9, 220, TR(T_DJ_TITLE), th->bg, big);   /* (its shadow) */
+    gfit(120, top + 8, 220, TR(T_DJ_TITLE), cc, big);
+    gblock(10, top + 8 + 5 * big + 6, 220, TR(T_DJ_HOW1), th->text, s, 1);
+    gblock(10, top + 8 + 5 * big + 6 + h1 + 4, 220, TR(T_DJ_HOW2), th->pad, s, 1);
+    for (k = 0; k < 8; k++) {                    /* twinkles round its frame */
+        int32_t p = (int32_t)((tm + (uint32_t)k * 173u) % 900u), x = k & 1 ? 6 + (k * 61) % 228 : (k & 2 ? 234 : 6), y = k & 1 ? (k & 2 ? top + h : top) : top + (k * 37) % h;
+        int32_t r = p < 450 ? p * 4 / 450 : (900 - p) * 4 / 450;
+        galpha(f * (p < 450 ? p : 900 - p) / 450); ghl(x - r, x + r + 1, y, th->text); grect(x, y - r, 1, 2 * r + 1, th->text);
+    }
+    galpha(256);
+}
+/* over everything (after the Hat's words and the prompts are drawn): the camera in on him, then, on the picture as it now
+   is, the light streaming in, the cue, the burst's flash, rings and rays, and the banner. (rx, ry): where he is drawn.
+   The camera: gzoom, the whole picture enlarged in place about a point (the well's way: one pass over the picture, a read
+   and a write a pixel). The point is under him, so as it closes in he rises toward the middle */
 static void dj_cut_over(int32_t rx, int32_t ry, uint32_t tm)
 {
-    int32_t t = dj.t, k;
-    if (t > DJC_GATHER && t < DJC_FLASH)
-        for (k = 0; k < 12; k++) {               /* twelve motes, each later than the last, in a spiral onto him */
-            int32_t p = iclamp((t - DJC_GATHER - k * 70) * 256 / 1200, 0, 256), r = 76 * (256 - p) / 256, a = k * 33066 + p * 384;   /* (each 150 degrees on from the last as they arrive: a pinwheel, not a line) */
-            if (p <= 0 || p >= 256) continue;
-            galpha(imin(256, p * 3)); gdisc(rx + ((icos(a) * r) >> 14), ry + ((isin(a) * r) >> 14), 2, th->caps[k % 5]);
+    int32_t z = dj_zoom(), b = dj.b, q = dj.q, cx = rx, cy = imin(AC_H - 1, ry + 34 * (600 - iclamp(b, 0, 600)) / 600), sx, sy, rr, k;   /* (in the burst, onto him) */
+    if (b && b < 450) { int32_t s = (450 - b) * 5 / 450; cx += (tsin(tm, 330, 0) * s) >> 14; cy += (tsin(tm, 270, 9000) * s) >> 14; }   /* (a shake) */
+    if (dj.h2 && b - dj.h2 < 250) cy += (tsin(tm, 400, 0) * 2) >> 14;
+    gzoom(cx, cy, z);
+    sx = cx + (((rx - cx) * z) >> 8); sy = cy + (((ry - cy) * z) >> 8); rr = (9 * z) >> 8;   /* where he is now, how big */
+    if (!b && q > 0) {
+        int32_t n = 8 + q * 22 / DJQ_FULL, len = 8 + q * 22 / DJQ_FULL;
+        for (k = 0; k < n; k++) {                /* the light streaming in to him from all round, more of it, faster, longer */
+            int32_t p = (dj.ph + k * 397) % 1000, r = rr + 4 + (1000 - p) * 150 / 1000, a = k * 40503 + p * 9, c = icos(a), s = isin(a);
+            galpha(imin(256, p * 256 / 200) * (150 + q * 106 / DJQ_FULL) / 256);
+            gline2(sx + ((c * r) >> 14), sy + ((s * r) >> 14), sx + ((c * (r + len)) >> 14), sy + ((s * (r + len)) >> 14), th->caps[k % 5]);
+            gdisc(sx + ((c * r) >> 14), sy + ((s * r) >> 14), 1, th->text);   /* (its bright head) */
         }
-    if (t >= DJC_FLASH && t < DJC_FLASH + 320) { galpha((DJC_FLASH + 320 - t) * 256 / 320); grect(vx0(), 0, vx1() - vx0(), AC_H, AC_RGB(255, 255, 255)); }
-    if (t >= DJC_BANNER) {                       /* DOUBLE JUMP! drops in with a bounce; how, under it */
-        int32_t u = t - DJC_BANNER, a = ts(1, 3), big = imin(a + 2, 5), y, h, f = imin(256, imin(u * 256 / 200, (DJC_END - t) * 256 / 300));
-        y = u < 300 ? -40 + u * 76 / 300 : 36 + ((isin(imin(u - 300, 400) * 82) * 6) >> 14) * (400 - imin(u - 300, 400)) / 400;
-        h = 5 * big + 2 * TLH(a) + 20;
-        galpha(f * 220 / 256); grect(14, y - 8, 212, h, th->panel);
-        galpha(f); gbox(14, y - 8, 212, h, th->caps[(tm / 150u) % 5u]);
-        gfit(121, y + 1, 200, TR(T_DJ_TITLE), th->bg, big);   /* (its shadow) */
-        gfit(120, y, 200, TR(T_DJ_TITLE), th->caps[(tm / 150u) % 5u], big);
-        gfit(120, y + 5 * big + 6, 200, TR(T_DJ_HOW1), th->text, a);
-        gfit(120, y + 5 * big + 6 + TLH(a), 200, TR(T_DJ_HOW2), th->pad, a);
-        galpha(256);
+        galpha(q * 200 / DJQ_FULL); gcirc(sx, sy, rr + 3 + (ipulse(tm, 300) >> 6), th->text);
+        if (q > 560)
+            for (k = 0; k < 3; k++) {            /* nearly full: sparks crackling off him */
+                uint32_t hsh = (tm / 70u + (uint32_t)k * 7u) * 2654435761u;
+                int32_t a = (int32_t)(hsh >> 16), l = rr + 8 + (int32_t)(hsh >> 8 & 15u) + (q - 560) * 16 / 464, c = icos(a), s = isin(a);
+                int32_t m = rr + (l - rr) / 2, w = (int32_t)(hsh >> 4 & 7u) - 3;
+                int32_t x0 = sx + ((c * rr) >> 14), y0 = sy + ((s * rr) >> 14), x1 = sx + ((c * m - s * w) >> 14), y1 = sy + ((s * m + c * w) >> 14);
+                galpha((q - 560) * 256 / 464);
+                gline(x0, y0, x1, y1, th->text); gline(x1, y1, sx + ((c * l) >> 14), sy + ((s * l) >> 14), th->caps[k % 5]);
+            }
     }
-    (void)k;
+    if (!b) {                                    /* the cue: TURN A KNOB / TO POWER UP, a knob turning over him (faint once
+                                                    the words have gone, and quicker as he fills) */
+        int32_t ca = dj_cue_a(), ka = imax(ca, q ? 80 : 0), sc = ts(1, 3), h, y0, kx = iclamp(sx, 40, 200), ky = imax(34, sy - rr - 46);
+        uint32_t per = 1400u - (uint32_t)q * 900u / DJQ_FULL;
+        int32_t ang = (int32_t)((tm % per) * 65536u / per);
+        if (ca > 0) {
+            while (sc > 1 && gblock_h(212, TR(T_DJ_CUE), sc) > 3 * TLH(sc)) sc--;
+            h = gblock_h(212, TR(T_DJ_CUE), sc);
+            y0 = imax(4, ky - 36 - (h + 14));
+            galpha(ca); grect(8, y0, 224, h + 14, th->panel); gbox(8, y0, 224, h + 14, th->pad);
+            gblock(14, y0 + 7, 212, TR(T_DJ_CUE), th->text, sc, 1);
+        }
+        if (ka > 0) knob_cue(kx, ky, ang, ka);
+        TCH_AT(kx - 24, ky - 24, 48, 48, TCH_IF(ka > 0, TCH_RING), TCHR(kx, ky, 18, ENC_KNOB1, 24));   /* (touch: the knob drawn, dragged round) */
+        return;
+    }
+    if (b < 380) { galpha((380 - b) * 256 / 380); grect(vx0(), 0, vx1() - vx0(), AC_H, AC_RGB(255, 255, 255)); }   /* the flash */
+    if (b < 1000)
+        for (k = 0; k < 3; k++) {                /* rings of light going out */
+            int32_t u = b - k * 110, r = rr + u * 260 / 1000;
+            if (u <= 0) continue;
+            galpha(imax(0, 256 - u * 256 / 900)); gcirc(sx, sy, r, th->caps[(k * 2) % 5]); gcirc(sx, sy, r + 1, th->caps[(k * 2) % 5]);
+        }
+    if (b < 800)
+        for (k = 0; k < 16; k++) {               /* rays, turning */
+            int32_t a = k * 4096 + b * 20, r0 = rr + 4 + b * 60 / 800, r1 = r0 + 16 + b * 120 / 800, c = icos(a), s = isin(a);
+            galpha((800 - b) * (k & 1 ? 160 : 230) / 800);
+            gline(sx + ((c * r0) >> 14), sy + ((s * r0) >> 14), sx + ((c * r1) >> 14), sy + ((s * r1) >> 14), k & 1 ? th->text : th->caps[(k / 2) % 5]);
+        }
+    if (dj.h2 && b - dj.h2 < 400) { int32_t u = b - dj.h2; galpha(256 - u * 256 / 400); gcirc(sx, sy + rr, rr + u * 40 / 400, th->text); gcirc(sx, sy + rr, rr + 1 + u * 40 / 400, th->text); }
+    if (b >= DJB_BANNER) dj_banner(b - DJB_BANNER, tm);
+    galpha(256);
 }

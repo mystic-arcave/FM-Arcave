@@ -500,7 +500,8 @@ enum {
                                                       Hat's words, 32 KEEP YOUR SONG asked, 64 the tickets, 128 a page plays an FM-1 */
     HUD_MNSEL, HUD_MNFL,                           /* the settings' line; 1 ABOUT, 2 START UNDERSONG OVER's question, 4 SOUND MIXER */
     HUD_PU, HUD_SH,                                /* the profile's screen PU_*; the sheet SH_* */
-    HUD_NEAR, HUD_CAVE,                            /* cv.near; the well's state (0-3) | 8 going into the room */
+    HUD_NEAR, HUD_CAVE,                            /* cv.near; the well's state (0-3) | 8 going into the room | 16 DOUBLE JUMP's
+                                                      cutscene, its cue and charge (ac_dj.h) | 32 its burst */
     HUD_INTRO,                                     /* 1 PLAY goes into the cave, 2 the race back, 4 PLAY wakes Rock, 8 the language tip */
     HUD_LAMP,                                      /* 1 the hint page, 2 done, 4 skipping, 8 HOME offers the hint, 16 HOME held skips */
     HUD_DISH, HUD_DSOCT, HUD_SND,                  /* stage | 8 welcome | 16 KNOB 1-4 on SONG FX | 32 EDIT adds a part; its octave;
@@ -588,6 +589,7 @@ static void hud_tips(uint32_t *b, uint32_t *k, int *keys)
         break;
     case SC_CAVE:
         if (dlg.on) { if (dlg.shown >= dlg.total) TB(BTN_PLAY); break; }   /* dlg_draw: the page all there, "PLAY ->" */
+        if (dj_cue_a() > 0) TK(ENC_PRESETS);       /* dj_cut_over: DOUBLE JUMP's TURN A KNOB / TO POWER UP, while it is drawn */
         if (cv.wl == CVW_LOWER && !cv.wturned && cv.wt * 256 / 300 > 0) TK(ENC_PRESETS);   /* cave_well_help: TURN A KNOB TO GO DOWN
                                                     (it fades out after a turn: the knob's tip ends at the turn) */
         if (cv.near && !(!(story >= 4u) && ((cv.near >= 3 && cv.near <= 5) || cv.near == 8 || cv.near == 10))) TB(BTN_PLAY);
@@ -658,7 +660,7 @@ static void hud_fill(void)
                   | (ks.on ? 32 : 0) | (tix.on ? 64 : 0) | (fmr.on ? 128 : 0));
     b[HUD_MNSEL] = mn.sel; b[HUD_MNFL] = (uint8_t)((mn.about ? 1 : 0) | (mn.sure ? 2 : 0) | (mn.mix ? 4 : 0));
     b[HUD_PU] = pu.on; b[HUD_SH] = sh.on;
-    b[HUD_NEAR] = cv.near; b[HUD_CAVE] = (uint8_t)((cv.wl & 7u) | (cv.enter ? 8 : 0));
+    b[HUD_NEAR] = cv.near; b[HUD_CAVE] = (uint8_t)((cv.wl & 7u) | (cv.enter ? 8 : 0) | (dj.t && !dj.b ? 16 : 0) | (dj.t && dj.b ? 32 : 0));
     b[HUD_INTRO] = (uint8_t)((G.phase == IP_PLAY && G.cave_a > 128 ? 1 : 0) | (G.race ? 2 : 0) | (G.phase == IP_WIDE ? 4 : 0) | (lang_tip_up() ? 8 : 0));
     b[HUD_LAMP] = (uint8_t)((lp.hint ? 1 : 0) | (lp.done ? 2 : 0) | (lp.skip ? 4 : 0) | (lp_stuck >= LP_HINT_MS ? 8 : 0) | (lp_stuck >= LP_SKIP_MS ? 16 : 0));
     b[HUD_DISH] = (uint8_t)((ds.stage & 7u) | (ds.intro ? 8 : 0) | (jk_page ? 16 : 0)
