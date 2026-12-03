@@ -970,6 +970,7 @@ static void ri_playing(int inst, const int32_t *kn, int32_t any, uint32_t low, u
     }
     for (s = 0; s < 11; s++) if (top >> s & 1u) { d->top(s); rn_key_tx(inst, 1, s); }
 }
+static uint8_t rm_recslots;                      /* REC held on an instrument's screen: its number + 1 (its keys 1-4 light as its slots) */
 static int ri_tick(int inst, int32_t dt)
 {
     rinst_t *r = &ri[inst];
@@ -990,8 +991,9 @@ static int ri_tick(int inst, int32_t dt)
     /* SEL: the scale; held with KNOB 1, the root */
     if (BHELD(BTN_SEL) && kn[0]) { rm.root = (uint8_t)((rm.root + 12 + (kn[0] > 0 ? 1 : 11)) % 12); rm.held_used = 1; rm_say("ROOT", NOTE_NAME[rm.root]); kn[0] = 0; }
     if ((in.bup >> BTN_SEL & 1u) && !rm.held_used) { rm.scale = (uint8_t)((rm.scale + 1) % RSC_N); rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }
-    /* REC: recording is THE LAUNCHER's, in ALL FOUR (HOME); playing together it rests */
-    if (BDOWN(BTN_REC)) { if (lch_on()) rm_say("RECORDING IS IN", "ALL FOUR (HOME)"); else rm_say("PLAYING TOGETHER:", "THE LAUNCHER RESTS"); snd_ui(64); }
+    /* REC: a slab of this one, into its first empty slot; held, keys 1-4 pick the slot (ac_launch.h lch_ri_rec) */
+    rm_recslots = (uint8_t)(lch_ri_rec(inst, low) ? inst + 1 : 0);
+    if (rm_recslots) { low = 0; lowh = 0; top = 0; }
     if (rm.menu) {                               /* the scatter menu */
         i = in.enc[ENC_SELECT] + in.enc[ENC_ALGORITHM];   /* (up and down: ALGORITHM, Ben's rule; SELECT as before) */
         if (i) rm.mrow = (uint8_t)iclamp(rm.mrow + (i > 0 ? 1 : -1), 0, SCR_N - 1);
@@ -1055,6 +1057,7 @@ static void ri_leds(int inst)
     if (rm.rec || (rm.arm && (rm.t / 150u) & 1u)) led_btn_want |= 1u << BTN_REC;
     if (r->run && (rm.tq8 >> 8) % TICKS_BEAT < 20u) led_btn_want |= 1u << BTN_PLAY;
     if (rmx[inst].mute) led_breathe_want |= 1u << BTN_FX;
+    if (rm_recslots == inst + 1) { led_key_want = 0x55u; led_key_dim_want = 0; }   /* REC held: keys 1-4 (R_LOW 0, 2, 4, 6) lit, its slots */
 }
 
 /* ---------------------------------------------------------------- the room's time: every instrument stepped, the loop played */

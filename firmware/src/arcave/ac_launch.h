@@ -103,6 +103,15 @@ static int lch_stone(int inst)
 }
 static uint32_t lch_now(void) { return rm.tq8 >> 8; }
 static void lch_say(const char *a, const char *b) { rm_say(a, b); }
+static const char *lch_sname(int i, int j)       /* "THE GEODE 2": instrument i's slot j (rm_say copies it at once) */
+{
+    static char b[18];
+    int c = 0;
+    const char *x = RD[i]->name;
+    while (*x && c < 14) b[c++] = *x++;
+    b[c++] = ' '; b[c++] = (char)('1' + j); b[c] = 0;
+    return b;
+}
 
 /* ---------------------------------------------------------------- the slots' bytes */
 static int lx_type(int s) { return lch_px[LX_TAB + s * 3] & 3; }
@@ -238,14 +247,7 @@ static int lch_keep_amber(int i, int j)
     p = lx_make(i * 4 + j, LT_AMBER, 0, 0);
     lx_amb_from(i, p);
     lch.amb[i] = (uint8_t)(j + 1);
-    {
-        static char b[28];
-        int c = 0;
-        const char *x = RD[i]->name;
-        while (*x && c < 14) b[c++] = *x++;
-        b[c++] = ' '; b[c++] = (char)('1' + j); b[c] = 0;
-        lch_say("AMBER KEPT:", b);
-    }
+    lch_say("AMBER KEPT:", lch_sname(i, j));
 #ifdef DINGHY_HOST
     printf("%6u ms  LP kept an amber: %s slot %d, knobs %u %u %u %u, %d B free\n", fm1_ms, RD[i]->name, j + 1, p[0], p[1], p[2], p[3], lx_free());
 #endif
@@ -370,15 +372,8 @@ static int lch_keep(int inst, int j)
     for (k = 0; k < n; k++) { lph_t h; lx_hit(s, k, &h);
         printf("%6u ms  LP slab %d %d: off %u kind %u deg %u vel %u size %u qual %u len %u\n", fm1_ms, inst, j + 1, (unsigned)h.t, (unsigned)(h.ik & 15u), (unsigned)h.deg, (unsigned)h.vel, (unsigned)(h.sq >> 4), (unsigned)(h.sq & 7u), (unsigned)h.len); }
 #endif
-    {
-        static char b[28];
-        int c = 0;
-        const char *x = RD[inst]->name;
-        while (*x && c < 14) b[c++] = *x++;
-        b[c++] = ' '; b[c++] = (char)('1' + j); b[c] = 0;
-        if (nb != lch.n) lch_say(nb == 1 ? "BUSY: ONLY 1 BAR KEPT:" : "BUSY: ONLY 2 BARS KEPT:", b);
-        else lch_say(nb == 1 ? "1 BAR KEPT AS A SLAB:" : nb == 2 ? "2 BARS KEPT AS A SLAB:" : "4 BARS KEPT AS A SLAB:", b);
-    }
+    if (nb != lch.n) lch_say(nb == 1 ? "BUSY: ONLY 1 BAR KEPT:" : "BUSY: ONLY 2 BARS KEPT:", lch_sname(inst, j));
+    else lch_say(nb == 1 ? "1 BAR KEPT AS A SLAB:" : nb == 2 ? "2 BARS KEPT AS A SLAB:" : "4 BARS KEPT AS A SLAB:", lch_sname(inst, j));
     snd_ui(84);
     return 1;
 }
@@ -599,6 +594,27 @@ static void lch_keep_key(int s)
     if (lch.keep == 2 ? lch_keep_amber(i, j) : lch_keep(i, j)) { lch.keep = 0; lch.over = 0; }
 }
 static void lch_tap(int s) { if (lch.keep) lch_keep_key(s); else lch_launch(s); }
+/* REC with an instrument open full screen (Ben 2026-12-03): a tap keeps its last bars as a slab in the first of its four
+   slots that is empty; none empty, it says so. REC held: keys 1-4 of the bottom row are its four slots, and a key keeps
+   into that one, over what is there. 1 while REC is held (the keys are the slots then, not notes) */
+static int lch_ri_rec(int i, uint32_t low)
+{
+    int j;
+    if (!lch_on()) { if (BDOWN(BTN_REC)) { lch_say("PLAYING TOGETHER:", "THE LAUNCHER RESTS"); snd_ui(64); } return 0; }
+    if (BDOWN(BTN_REC)) lch.rec_used = 0;
+    if (BHELD(BTN_REC)) { for (j = 0; j < 4; j++) if (low >> j & 1u) { lch.rec_used = 1; lch_keep(i, j); } return 1; }
+    if ((in.bup >> BTN_REC & 1u) && !lch.rec_used) {
+        for (j = 0; j < 4 && lch_full(i, j); j++) ;
+        if (j < 4) lch_keep(i, j);
+        else {
+            lch_say("NO FREE SLAB:", "HOLD REC + TAP KEY 1-4"); snd_ui(55);
+#ifdef DINGHY_HOST
+            printf("%6u ms  LP no free slab: %s\n", fm1_ms, RD[i]->name);
+#endif
+        }
+    }
+    return 0;
+}
 /* ---------------------------------------------------------------- THE SLAB EDITOR: a slab's key held and EDIT */
 static int ed_dropped(int k) { return lch.ed.e.drop[k >> 3] >> (k & 7) & 1; }
 /* a hit of the slab as opened: where it is on the slab as it was kept (its margins before 0 and from its length on) */

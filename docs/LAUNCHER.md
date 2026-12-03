@@ -15,7 +15,8 @@ An instrument is **LIVE** (its world generating, its box in colour) or **plays a
 box grey with the slab's strip and a line going along). Never both, and nothing is heard twice. **(brief)**
 
 Gone: the shared loop, REC onto it in an instrument, its sieve and its length, KEEP AS A SONG from the loop, THE STEPPING
-STONES. REC in an instrument or at the pool now says RECORDING IS IN ALL FOUR (HOME). The pool's fourth key of each stone
+STONES. REC at the pool says RECORDING IS IN ALL FOUR (HOME); in an instrument it keeps a slab (below, *REC on an
+instrument's own screen*). The pool's fourth key of each stone
 (it wiped that instrument's part of the loop) is **LIVE**: its slab stops on the bar line **(mine)**.
 
 ## Everything happens in ALL FOUR (HOME)
@@ -52,6 +53,14 @@ TOO BUSY TO REMEMBER **(mine)**.
 less than a **32nd** (12 ticks) before the slab's end belongs to the next bar: it moves to the slab's start, and is dropped
 if a hit of the same sound and step already starts it **(brief)**. This removes the CRYSTAL SEAM's flam (its last and first
 hits fell a tick apart). A held sound that crosses the slab's end is cut there **(mine)**.
+
+**REC on an instrument's own screen** (Ben 2026-12-03). With an instrument open full screen, a REC tap keeps its last n
+bars as a slab (the same keep as above) in **the first of its four slots that is empty**, at once, no slot to pick. Ambers
+count as taken. With none empty it keeps nothing and says NO FREE SLAB: HOLD REC + TAP KEY 1-4. **REC held**: keys
+1-4 of the bottom row are its four slots (they light, the others go dark), and a key keeps into that slot **over what is there, without asking** **(mine: holding REC and choosing
+the slot is the asking)**. While REC is held the keys play no notes. Playing together it says PLAYING TOGETHER: THE
+LAUNCHER RESTS, as before. The shared bytes still cap it: a busy instrument (ROOTS, about 120 hits in 2 bars) fills the
+room's slots after two slabs, and then SLOTS FULL says how many hits would fit. Test `tests/recslab_test.sh`.
 
 ## Slots in the save, and the cap
 

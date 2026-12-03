@@ -1,0 +1,18 @@
+# REC on an instrument's own screen (Ben 2026-12-03, tests/recslab_test.sh): the room at 110 BPM, HOME opens ALL FOUR,
+# SELECT moves to THE GEODE (a quiet one: four 2-bar slabs fit), PLAY held opens it full screen. Four REC taps keep a slab each in its slots 1-4, in order; a fifth says no
+# slot is free; REC held and key 2 (the second key of the bottom row: mask 4) keeps over slot 2
+1000 btn 8
+1500 enc 0 1
+2000 btndown 12
+2900 btnup 12
+9600 btn 13
+10400 btn 13
+11200 btn 13
+12000 btn 13
+12800 btn 13
+14000 btndown 13
+14800 shot
+15000 keys 4
+15100 keys 0
+15400 btnup 13
+16000 end
