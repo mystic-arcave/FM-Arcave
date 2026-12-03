@@ -1,0 +1,36 @@
+# F1 item 1 (Ben 2026-12-03): the pool's CLEAR ALL SLOTS and ROOM AS NEW ask PLAY held three seconds. At the pool, EDIT
+# opens its menu, SELECT down to CLEAR ALL SLOTS: a tap (nothing), held 1 s (nothing), held 3.5 s (done); then ROOM AS
+# NEW the same way (tests/fx_f1_test.sh)
+1500 btn 4
+2500 btn 6
+2560 enc 0 1
+2620 enc 0 1
+2680 enc 0 1
+2740 enc 0 1
+2800 enc 0 1
+2860 enc 0 1
+2920 enc 0 1
+2980 enc 0 1
+3040 enc 0 1
+3100 enc 0 1
+3160 enc 0 1
+3220 enc 0 1
+3280 enc 0 1
+3340 enc 0 1
+3400 enc 0 1
+3460 enc 0 1
+3520 enc 0 1
+3700 shot
+3800 btn 12
+4000 btndown 12
+5000 btnup 12
+5300 btndown 12
+6500 shot
+8500 btnup 12
+8800 enc 0 1
+9000 btn 12
+9400 btndown 12
+11000 shot
+12900 btnup 12
+13500 shot
+14000 end

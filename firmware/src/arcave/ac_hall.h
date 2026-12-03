@@ -541,6 +541,35 @@ static void mix_playing(const int32_t *kn, int32_t any)
     if (BDOWN(BTN_PLAY)) mix_all();
     for (i = 0; i < 16; i++) if (in.kdown >> R_LOW[i] & 1u) mix_key(i);
 }
+/* CLEAR ALL SLOTS and ROOM AS NEW (F1, Ben 2026-12-03): as ERASE EVERYTHING in the settings, PLAY held three seconds
+   while a bar fills under the warning; a tap only says HOLD PLAY, and let go early nothing happens. mx_hold: ms held
+   (-1: done, until PLAY is let go). RAM only (mx's first bytes are the save's) */
+static int32_t mx_hold;
+#define MX_HOLD_MS 3000
+static void mix_hold(int row, int32_t dt)
+{
+    if (BHELD(BTN_PLAY)) {
+        if (mx_hold < 0) return;
+        if (!mx_hold) snd_ui(60);
+        mx_hold += dt; led_btn_want |= 1u << BTN_PLAY;
+        if (mx_hold < MX_HOLD_MS) return;
+        mx_hold = -1;
+#ifdef DINGHY_HOST
+        printf("%6u ms  pool: %s, PLAY held 3 s: done\n", fm1_ms, MR_NAME[row]);
+#endif
+        if (row == MR_WIPE) { lch_clear_all(); rm_say("THE SLOTS", "ALL CLEARED"); snd_ui(55); }
+        else { uint8_t seen = room_seen; room_defaults(); lch_clear_all(); ar.len = 0; ar.on = 0; room_seen = seen; rm.focus = RI_MIX; mx.menu = 1; mx.row = MR_RESET; room_echo_set(); rm_say("THE ROOM", "AS NEW"); snd_chime(0); }
+        return;
+    }
+    if (BDOWN(BTN_PLAY) && !mx_hold) mx_hold = 1;   /* (a tap shorter than a frame: down and up at once) */
+    if (mx_hold > 0) {                           /* let go too soon: nothing done */
+#ifdef DINGHY_HOST
+        printf("%6u ms  pool: %s, PLAY let go after %d ms: nothing done\n", fm1_ms, MR_NAME[row], (int)mx_hold);
+#endif
+        rm_say("HOLD PLAY", "3 SECONDS"); snd_ui(55);
+    }
+    mx_hold = 0;
+}
 static int mix_tick(int32_t dt)
 {
     int32_t kn[4], i, any = 0, d;
@@ -576,11 +605,9 @@ static int mix_tick(int32_t dt)
         default: break;
         }
         if (any) room_echo_set();
-        if (BDOWN(BTN_PLAY)) {
-            if (mx.row == MR_SONG) { if (lch_path_any()) ks_open(KS_LOOP); else { rm_say("THE PATH", "IS EMPTY"); snd_ui(55); } }   /* (one of the two songs kept with the rock) */
-            else if (mx.row == MR_WIPE) { lch_clear_all(); rm_say("THE SLOTS", "ALL CLEARED"); snd_ui(55); }
-            else if (mx.row == MR_RESET) { uint8_t seen = room_seen; room_defaults(); lch_clear_all(); ar.len = 0; ar.on = 0; room_seen = seen; rm.focus = RI_MIX; mx.menu = 1; mx.row = MR_RESET; room_echo_set(); rm_say("THE ROOM", "AS NEW"); snd_chime(0); }
-        }
+        if (BDOWN(BTN_PLAY) && mx.row == MR_SONG) { if (lch_path_any()) ks_open(KS_LOOP); else { rm_say("THE PATH", "IS EMPTY"); snd_ui(55); } }   /* (one of the two songs kept with the rock) */
+        if (mx.row == MR_WIPE || mx.row == MR_RESET) mix_hold(mx.row, dt);   /* (F1, Ben 2026-12-03: PLAY held three seconds) */
+        else mx_hold = 0;
         return 0;
     }
     mix_playing(kn, any);
@@ -680,7 +707,7 @@ static void mix_draw(void)
             if (row == mx.row) { grect(x + 3, ry - 2, wd - 6, 12, th->bg); gtext(x + 5, ry + 1, "\xE2\x86\x92", th->pad, 1); }
             /* (touch: a row gone to (and PLAY, which only the last two use); its value dragged, KNOB 1; on the four
                bars' rows each bar its own KNOB) */
-            TCH_AT(x + 3, ry - 2, 98, 12, TCH_LINE, TCHL(row, row == mx.row, ENC_SELECT, ENC_SELECT, row >= MR_SONG ? BTN_PLAY : TCH_NOBTN, 0));
+            TCH_AT(x + 3, ry - 2, 98, 12, TCH_LINE, TCHL(row, row == mx.row, ENC_SELECT, ENC_SELECT, row >= MR_SONG ? BTN_PLAY : TCH_NOBTN, row >= MR_WIPE ? TCHL_HOLD : 0));
             TCH_AT(x + 101, ry - 2, wd - 104, 12, TCH_IF(!(row >= MR_LEVEL && row <= MR_OCT), TCH_ENC), TCHE(ENC_KNOB1, 10, TCHE_ONE));
             TCH_AT(x + 102, ry - 2, 27, 12, TCH_IF(row >= MR_LEVEL && row <= MR_OCT, TCH_ENC), TCHE(ENC_KNOB1, 6, 0));
             TCH_AT(x + 129, ry - 2, 27, 12, TCH_IF(row >= MR_LEVEL && row <= MR_OCT, TCH_ENC), TCHE(ENC_KNOB2, 6, 0));
@@ -705,6 +732,15 @@ static void mix_draw(void)
         }
         gtext(x + 6, y + h - 10, "SELECT: ROW   KNOBS: SET   EDIT: CLOSE", th->mute, 1);
         TCH_AT(x + 3, y + h - 13, wd - 6, 12, TCH_BTN, BTN_EDIT);
+        if (mx.row == MR_WIPE || mx.row == MR_RESET) {   /* (F1) what holding PLAY here does, and the bar filling while it is held */
+            const char *wn = mx.row == MR_WIPE ? "THIS CLEARS EVERY SLOT" : "THE WHOLE ROOM GOES BACK TO NEW";
+            int32_t by = y + 15;                 /* (over the top rows: the chosen one is near the foot) */
+            grect(x + 3, by, wd - 6, 42, th->panel); gbox(x + 8, by + 2, wd - 16, 36, th->caps[0]);
+            gtextc(120, by + 8, wn, th->text, 1);
+            gtextc(120, by + 17, "HOLD " PB " FOR 3 SECONDS", th->mute, 1);
+            gbox(x + 20, by + 27, wd - 40, 6, th->mute);
+            grect(x + 22, by + 29, (wd - 44) * imin(imax(mx_hold, 0), MX_HOLD_MS) / MX_HOLD_MS, 2, th->caps[0]);
+        }
     }
     hint = mix_knobs_draw();
     grect(0, RSTRIP_Y, AC_W, 10, th->bg);
@@ -753,6 +789,7 @@ static void mix_leds(void)
     if (mx.dive_on) led_btn_want |= 1u << BTN_ARP;
     if (ar.on && ar.len) led_btn_want |= 1u << BTN_SEQ;
     if (mx.menu) led_btn_want |= 1u << BTN_EDIT;
+    if (mx.menu && (mx.row == MR_WIPE || mx.row == MR_RESET)) led_play_breathe = 1;   /* (F1: PLAY held does it) */
     if (rm.rec) led_btn_want |= 1u << BTN_REC;
     if (!mx.all_stop && (rm.tq8 >> 8) % TICKS_BEAT < 20u) led_btn_want |= 1u << BTN_PLAY;
 }
