@@ -101,10 +101,12 @@ static int pr_said = -1;                         /* what the profile has to say 
 
 /* DOUBLE JUMP (ac_dj.h) in spare bytes that every save before reads as 0: the first two machines' numbers + 1 in
  * is_.rsv[0..2] and mo.rsv[0] (the second's high byte), its bits in mo.rsv[1] (svr.ins and svr.mo are copied from them) */
+#define CAS_STILL_BIT 0x80u                     /* (F1b) mo.rsv[1] bit 7: THE CASCADE's old stones were made STILL */
+static uint8_t cas_still;
 static void dj_pack(void)
 {
     is_.rsv[0] = (uint8_t)dj.seen[0]; is_.rsv[1] = (uint8_t)(dj.seen[0] >> 8); is_.rsv[2] = (uint8_t)dj.seen[1];
-    mo.rsv[0] = (uint8_t)(dj.seen[1] >> 8); mo.rsv[1] = dj.flags;
+    mo.rsv[0] = (uint8_t)(dj.seen[1] >> 8); mo.rsv[1] = (uint8_t)(dj.flags | (cas_still ? CAS_STILL_BIT : 0u));   /* (bit 7: F1b, below) */
 }
 static void dj_unpack(void)                      /* (after the save's bests, ledges and modes are read) */
 {
@@ -129,6 +131,32 @@ static void dj_unpack(void)                      /* (after the save's bests, led
 #ifdef DINGHY_HOST
     printf("%6u ms  double jump: from the save %u, %u, flags %u (%u machines with a best)\n", fm1_ms, (unsigned)dj.seen[0], (unsigned)dj.seen[1], (unsigned)dj.flags, (unsigned)n);
 #endif
+}
+/* (F1b, Ben 2026-12-03: "old layouts start with their stones STILL") THE CASCADE version 1 kept RING (a part's quality)
+ * at 3 on every stone, and its NOTE at 0, so a stone of it cannot be told from one a player set. Once, the first time a
+ * firmware with version 2 reads the save, every CASCADE stone in it is made STILL: in the room's places (svr.room, read
+ * later by room_unpack) and those put by (is_.other). A save bit then says it is done, and RING stays as the player
+ * sets it. (The pool's slots keep notes only, no stones.) A save from before mo, or before D1: the bit reads 0 */
+#define CAS_KIND (IK_LOADED | 24u)               /* (24: THE CASCADE's number, firmware/instruments/cascade.c) */
+static void cas_still_part(mi_inst_t *r) { uint32_t k; for (k = 0; k < MI_NPART; k++) { r->p[k].qual = 0; r->mine[k].qual = 0; } }
+static void cas_still_once(void)                 /* (after dj_unpack: is_ and svr.room as the save has them) */
+{
+    uint32_t i, np = 0, no = 0, room = svr.room.ver == ROOM_VER || svr.room.ver == 3u, was;
+    was = cas_still = (uint8_t)(svr.mo.ver == 1u && (svr.mo.rsv[1] & CAS_STILL_BIT));
+#ifdef DINGHY_HOST
+    if (getenv("F1BSKIP")) cas_still = 1;        /* (tests/fx_f1b_test.sh: the firmware before F1b, to show the test can fail) */
+#endif
+    if (!cas_still) {
+        for (i = 0; i < MI_NSLOT; i++) {
+            if (room && is_.act[i] == CAS_KIND) { cas_still_part(&svr.room.inst[i]); np++; }
+            if (is_.oid[i] == CAS_KIND) { cas_still_part(&is_.other[i]); no++; }
+        }
+        cas_still = 1;
+    }
+#ifdef DINGHY_HOST
+    printf("%6u ms  cascade: %s (places %u, put by %u)\n", fm1_ms, was ? "STILL done before (the save's bit)" : "old stones made STILL, the bit set", (unsigned)np, (unsigned)no);
+#endif
+    (void)np; (void)no; (void)was;
 }
 static void save_fill(void)                      /* the save made in svr from the game as it is now; nothing written */
 {
@@ -176,6 +204,18 @@ static void save_now(void)
     play_saved_s = play_s;
     pr_save();                                   /* (the profile first, then the mirror and its stamp: svr.prof) */
     svr.mach = ms; svr.ins = is_;
+#ifdef DINGHY_HOST
+    if (getenv("F1BOLD")) {                      /* (tests/fx_f1b_test.sh: the save as THE CASCADE version 1 and a firmware
+                                                    before F1b left it: every stone NOTE 0, RING 3, no bit; 2: put by, its
+                                                    place's own instrument standing there. Here, after svr.ins is copied) */
+        uint32_t i, k;
+        svr.mo.rsv[1] &= (uint8_t)~CAS_STILL_BIT;
+        for (i = 0; i < MI_NSLOT; i++) if (svr.ins.act[i] == CAS_KIND) {
+            for (k = 0; k < MI_NPART; k++) { svr.room.inst[i].p[k].note = 0; svr.room.inst[i].p[k].qual = 3; svr.room.inst[i].mine[k].qual = 3; }
+            if (getenv("F1BOLD")[0] == '2') { svr.ins.other[i] = svr.room.inst[i]; svr.ins.oid[i] = CAS_KIND; svr.ins.act[i] = (uint16_t)i; }
+        }
+    }
+#endif
     settings_save(&svr, sizeof svr);
 }
 static void save_soon(void) { save_dirty = 1; save_at = fm1_ms + 1500u; }
@@ -505,6 +545,7 @@ static void arcave_init(void)
     mo = svr.mo; mo_sane(gh_flags & 1u);         /* the machines' modes (none in the save, or ROCK and CRYSTAL not open: PEBBLE) */
     is_ = svr.ins;                               /* the room's places' (none: the four instruments, as ever) */
     dj_unpack();                                 /* DOUBLE JUMP: unlocked, seen, the machines played toward it */
+    cas_still_once();                            /* (F1b) THE CASCADE's version-1 stones STILL, once */
 #ifdef AC_TEST_DJ                                /* (tests, DJ=1: DOUBLE JUMP unlocked and seen; 2: unlocked, its cutscene due) */
     dj.flags = AC_TEST_DJ == 1 ? 3u : 1u; dj.have = AC_TEST_DJ == 1;
 #endif

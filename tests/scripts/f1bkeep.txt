@@ -1,0 +1,11 @@
+# F1b (Ben 2026-12-03): from a save, into THE CASCADE again (INS=2 INSID=24, tests/fx_f1b_test.sh), stone 1 into the
+# CHOIR's water as f1casc2.txt does, then SAVE: the next run reads what this one kept
+2600 btndown 7
+2750 keys 0x200
+2850 keys 0
+3000 btn 3
+3350 btnup 7
+5000 keys 0x1
+5150 keys 0
+11000 btn 9
+11600 end
