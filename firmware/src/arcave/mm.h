@@ -368,7 +368,8 @@ enum {
     MMW_LOCK,                                    /* a padlock at x, y */
     MMW_ROAD_TEXT,                               /* the firmware's text x in the player's language (machines/road.c RT_) */
     MMW_ALPHA,                                   /* the alpha set now, 0..256 */
-    MMW_LES_SONG,                                /* x 1: the lesson's own song (FIRST LIGHT) plays; 0: what played before */
+    MMW_LES_SONG,                                /* x 1: the lesson's own song (FIRST LIGHT) plays; 0: what played before.
+                                                    Answers the tempo now, as c->bpm_q8 (Q8 beats a minute) */
     MMW_LES_PLAY,                                /* the lesson's song: x its melody's bits (1 << 8 the first part, 1 << 16
                                                     the second), y 1: the firmware plays the melody itself */
     MMW_LES_STEP0,                               /* as MMW_STEP0, for the lesson's song */

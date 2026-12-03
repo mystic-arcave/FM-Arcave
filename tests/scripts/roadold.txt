@@ -1,0 +1,11 @@
+# a save 0.30 wrote (tests/fixtures/save-0.30-road.bin: CRYSTAL ROAD's road.txt played with every note caught, so SPORE
+# DRIFT has bests and crystals in PEBBLE and CRYSTAL, ROCK and CRYSTAL are open, CRYSTAL chosen last): the card opens
+# on OPAL TIDE in CRYSTAL; ALGO to SPORE DRIFT (its CRYSTAL best and crystals); KNOB 1 down to ROCK and PEBBLE (its
+# PEBBLE best)
+4000 enc 1 1
+4600 shot
+5000 enc 2 -1
+5400 shot
+5800 enc 2 -1
+6200 shot
+6600 end

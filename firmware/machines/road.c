@@ -969,7 +969,7 @@ static void rl_open(void *ls, mm_ctx_t *c, const mm_api_t *a)   /* HOME in CRYST
 {
     rl_t *les = (rl_t *)ls;
     les->ph = -1; les->step = -1; les->rmt_rx = 120;
-    a->fw(MMW_LES_SONG, 1, 0);
+    c->bpm_q8 = (uint32_t)a->fw(MMW_LES_SONG, 1, 0);   /* (the lesson's song: its tempo from now) */
     rle_begin(les, c, a, 0, 1);                  /* (the first step's song at once: the page is drawn before its first tick) */
 }
 static int rl_opening(void *ls, mm_ctx_t *c, const mm_api_t *a, int32_t dt)

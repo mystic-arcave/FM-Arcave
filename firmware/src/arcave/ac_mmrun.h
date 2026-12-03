@@ -202,7 +202,7 @@ static intptr_t mmh_fw(int32_t what, intptr_t x, intptr_t y)
     case MMW_LOCK: gh_lock((int32_t)x, (int32_t)y, th->mute); return 1;
     case MMW_ROAD_TEXT: return (uint32_t)x < sizeof MMW_ROAD_T / sizeof MMW_ROAD_T[0] ? (intptr_t)TR(MMW_ROAD_T[x]) : 0;
     case MMW_ALPHA: return (intptr_t)ga * 8;
-    case MMW_LES_SONG: if (x) les_song_on(); else les_song_off(); return 1;
+    case MMW_LES_SONG: if (x) les_song_on(); else les_song_off(); return (intptr_t)tr_bpm_q8;
     case MMW_LES_PLAY: les_mask = (uint32_t)x; les_auto = (uint8_t)(y != 0); return 1;
     case MMW_LES_STEP0: if (x >= 0) les_step0 = (uint32_t)x; return (intptr_t)les_step0;
     case MMW_LES_PITCH: return les_pitch((int32_t)x);
