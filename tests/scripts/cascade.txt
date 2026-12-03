@@ -1,0 +1,120 @@
+# THE CASCADE (number 24) loaded into THE GEODE's place of the music room (INS=2 INSID=24 tests/run_arcave.sh cascade 4 11;
+# its "DR" lines are checked by tests/cascade_check.py). 0-94 s: the approved preview's film, key for key
+# (docs/music-room-proposals/drones/proto/film-cascade3.txt). Then what that film never showed: ALGORITHM's
+# RAMPS AND SPLITTERS and ramps in the water, a leaf over a bowl, PRESETS FIFTHS and CLOSE (the bowls sung again in
+# the new notes), SEQ held (THE TURNING STONE: WHICH stone 6, WIND to the right) and tapped off, and HOME twice: the room.
+# The "#@" captions and "#!" lines are the film's (tests/cascade_film.sh makes the MP4 from this script).
+# The game's own script lines (tests/host.c): MS keys MASK, MS btn N, MS btndown N / btnup N, MS enc N DETENTS.
+# Encoders: 0 SELECT, 1 ALGORITHM, 2-5 KNOB 1-4, 6 PRESETS. Buttons: 7 GLO, 3 SEL, 11 SEQ, 12 PLAY, 13 REC.
+# Keys: bottom row key i is bit 0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26; top row 1,3,5,8,10,13,15,17,20,22,25.
+# Lines for make_film.py: a caption (hash, at sign, MS, TEXT), the film's first frame and its stills (hash, bang, word, MS).
+# First, out of the picture: GLO held, the preview's SOLO key, and SEL to go straight to the place it stands in.
+# Then what a player does for a big sound: FX held, KNOB 2 turns this instrument's REVERB to the top, KNOB 1 its ECHO up.
+# And SELECT, the SPARKLE, turned right down, so that the film can turn it up.
+2600 btndown 7
+2750 keys 0x200
+2850 keys 0
+3000 btn 3
+3350 btnup 7
+3450 btndown 2
+3550 enc 3 6
+3650 enc 2 2
+3850 btnup 2
+4050 enc 0 -1
+4150 enc 0 -1
+4250 enc 0 -1
+4350 enc 0 -1
+#! start 5300
+#! still 30000
+#! still 44000
+#@ 5300 Four streams down a cliff, each a voice. Nine bowls in the pool at its foot, each a note. A bowl sings while water falls into it. KNOB 1 is the CHOIR stream.
+#@ 11000 A key pushes its stone into the water. Each drop goes left or right as it likes: two bowls now, half the water each.
+11000 keys 0x1
+11150 keys 0
+#@ 17000 More stones, further down. The water moves over, and the chord with it.
+17000 keys 0x80
+17150 keys 0
+18500 keys 0x200
+18650 keys 0
+#@ 24000 KNOB 3, the STRINGS stream, and KNOB 4, DEEP. Each falls into its own bowl until a stone sends it elsewhere.
+24000 enc 4 2
+24400 enc 4 2
+26000 enc 5 2
+26400 enc 5 2
+#@ 33000 SELECT is SPARKLE. A drop that falls into a singing bowl may ring a small bell, high above the bowl's note. First a little ...
+33000 enc 0 1
+33500 enc 0 1
+#@ 40000 ... then all of it. It is the water that rings: more water, more bells.
+40000 enc 0 1
+40400 enc 0 1
+40800 enc 0 1
+41200 enc 0 1
+41600 enc 0 1
+42000 enc 0 1
+#@ 48000 SPARKLE back to a little. KNOB 2, GLASS, one click and split by a stone: too few drops for a bowl to sing, so it drips.
+48000 enc 0 -1
+48200 enc 0 -1
+48400 enc 0 -1
+48600 enc 0 -1
+48800 enc 0 -1
+49400 enc 3 1
+50000 keys 0x4
+50150 keys 0
+#@ 57000 Stones out, other stones in: the same water, another chord.
+57000 keys 0x1
+57150 keys 0
+58000 keys 0x10
+58150 keys 0
+59000 keys 0x80000
+59150 keys 0
+#@ 64000 The last key of the top row is SHAKE: the cliff moves its stones as it likes.
+64000 keys 0x2000000
+64150 keys 0
+68000 keys 0x2000000
+68150 keys 0
+#@ 73000 PLAY: FREEZE. Every drop hangs where it is, and the chord stays.
+73000 btn 12
+#@ 78000 Thaw. Then the knobs down, one by one: each stream thins to drops, and its bowls go out.
+78000 btn 12
+79000 enc 2 -4
+81000 enc 4 -4
+83000 enc 5 -4
+85000 enc 3 -1
+#@ 94000 What the first film never showed. Every stone out, CHOIR and STRINGS back up, and ALGORITHM's ready-made stones: RAMPS AND SPLITTERS.
+94000 keys 0x400000
+94150 keys 0
+94500 enc 2 4
+95000 enc 4 4
+96000 enc 1 1
+96300 enc 1 1
+#@ 98000 A ramp sends all its water one way. The CHOIR's splitter, then the ramp below it on the left: that half of the water is sent back right.
+98000 keys 0x1
+98150 keys 0
+100000 keys 0x80
+100150 keys 0
+#@ 103000 KNOB 4, DEEP, falls on a LEFT RAMP: every drop of it goes left, into the bowl beside its own.
+101000 enc 5 3
+103000 keys 0x40
+103150 keys 0
+#@ 109000 Top row 1 to 9: a leaf over a bowl. The DEEP bowl's water runs off the leaf to a neighbour.
+109000 keys 0x8000
+109150 keys 0
+#@ 115000 The leaf off again.
+115000 keys 0x8000
+115150 keys 0
+#@ 118000 PRESETS: the bowls' notes. FIFTHS, then CLOSE: the bowls that sing are sung again in the new notes. Then OPEN again.
+118000 enc 6 1
+123000 enc 6 1
+128000 enc 6 -1
+128300 enc 6 -1
+#@ 132000 SEQ held: THE TURNING STONE. KNOB 1 picks stone 6, KNOB 3 turns the WIND to the right. It goes in and out by itself.
+132000 btndown 11
+132300 enc 2 5
+132600 enc 4 4
+133500 btnup 11
+#@ 146000 SEQ tapped: the turning stone stops. HOME twice: the room, where the cascade stands small: a thread of water for each stream that flows (GLASS is off: three) and a row of bowls.
+146000 btn 11
+148000 btn 8
+148500 btn 8
+#! still 100500
+153000 end

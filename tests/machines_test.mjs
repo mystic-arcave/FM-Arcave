@@ -365,6 +365,31 @@ if (existsSync("build/machines/catalog.json")) {
   ok(`THE DRUM MILL from the catalogue (${mill.img.length} bytes, MI_API ${mill.api}, version ${mill.ver}): loaded into MUSHROOM RACK's place, it stands there with its 8 kinds and sounds; the place emptied again`);
 }
 
+// THE CASCADE as the catalogue offers it: the real .minst loaded into MUSHROOM RACK's place, where it stands and sounds
+// (its four streams fall at KNOB 1's start, and the CHOIR's bowl sings within four seconds)
+if (existsSync("build/machines/catalog.json")) {
+  const cat = JSON.parse(readFileSync("build/machines/catalog.json", "utf8")).instruments.find((x) => x.id === 24);
+  if (!cat || cat.name !== "THE CASCADE") fail("the catalogue has no THE CASCADE (number 24)");
+  const casc = parseFile(readFileSync("build/machines/" + cat.file));
+  if (casc.kind !== "instrument" || casc.id !== 24 || casc.api !== cat.api || casc.ver !== cat.ver || !casc.code) fail("the built THE CASCADE: " + JSON.stringify({ ...casc, img: 0, rel: 0 }));
+  info = await open(F);
+  if (fits(casc, info, true) !== "") fail("fits(): THE CASCADE for this FM-1: " + fits(casc, info, true));
+  r = await settle(link.loadPlace(2, casc), "loading THE CASCADE");
+  if (r !== 0 || !link.info.places[2].loaded || link.info.places[2].st !== ST.OK || link.info.places[2].title !== "THE CASCADE") fail(`THE CASCADE loaded into MUSHROOM RACK's place: answer ${r}, ` + JSON.stringify(link.info.places[2]));
+  shut();
+  if (!place(F, 2).on || place(F, 2).id !== 24) fail("after the page let go, THE CASCADE is not in its place: " + JSON.stringify(place(F, 2)));
+  toRoom(F); F.ex.web_room_open(2); run(300);
+  if (rk(F, 2).nkind !== 4) fail("THE CASCADE in its place (its four kinds, NOTHING and three stones): " + JSON.stringify(rk(F, 2)));
+  let cl = 0;
+  for (let t = 0; t < 4000; t += 50) { run(50); cl = Math.max(cl, rk(F, 2).pulse); }
+  if (!cl) fail("THE CASCADE made no sound in four seconds");
+  info = await open(F);
+  r = await settle(link.emptyPlace(2), "emptying THE CASCADE's place");
+  if (r !== 0 || link.info.places[2].title !== "MUSHROOM RACK") fail("MUSHROOM RACK's place was not emptied");
+  shut();
+  ok(`THE CASCADE from the catalogue (${casc.img.length} bytes, MI_API ${casc.api}, version ${casc.ver}): loaded into MUSHROOM RACK's place, it stands there with its 4 kinds and sounds; the place emptied again`);
+}
+
 // MOTH LANTERN the same way (number 25): the real .minst loaded into MUSHROOM RACK's place, where it stands with its
 // seven kinds (NOTHING and six lanterns); it is silent until a lantern is lit (its sound: tests/moths_check.py's runs)
 if (existsSync("build/machines/catalog.json")) {

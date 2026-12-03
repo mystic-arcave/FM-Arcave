@@ -42,8 +42,9 @@ static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps};
 #endif
 #include "../../instruments/spring.c"
 #include "../../instruments/mill.c"
+#include "../../instruments/cascade.c"
 #include "../../instruments/moths.c"
-static const mi_head_t *const MI_TWINS[] = {&mi_instrument_spring, &mi_instrument_mill, &mi_instrument_moths};
+static const mi_head_t *const MI_TWINS[] = {&mi_instrument_spring, &mi_instrument_mill, &mi_instrument_cascade, &mi_instrument_moths};
 #endif
 
 static const char *const MACH_NAME[3] = {"CRYSTAL ROAD", "JUICE WORKS", "NIGHT BLOOM"};
@@ -415,7 +416,7 @@ static void mb_test_load(void)
 }
 #endif
 #ifdef AC_TEST_INS                               /* (tests) THE SPRING as if loaded into place AC_TEST_INS - 1 of the music room
-                                                    (AC_TEST_INSID: another instrument of MI_TWINS by its number, 23 THE DRUM MILL, 25 MOTH LANTERN) */
+                                                    (AC_TEST_INSID: another instrument of MI_TWINS by its number, 23 THE DRUM MILL, 24 THE CASCADE, 25 MOTH LANTERN) */
 #ifndef AC_TEST_INSID
 #define AC_TEST_INSID 16
 #endif

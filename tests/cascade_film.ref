@@ -1,0 +1,461 @@
+# THE CASCADE's approved preview film (docs/music-room-proposals/drones/proto/cascade3.c, film-cascade3.txt; 2026-12-02): every event it
+# made, as its DR_TRACE wrote them. tests/cascade_check.py holds the built instrument's first 94 s of tests/scripts/cascade.txt to it.
+DR     40 sparkle 3 of 8
+DR   1240 drip bowl 2
+DR   1400 drip bowl 2
+DR   1560 drip bowl 2
+DR   1680 drip bowl 2
+DR   1840 drip bowl 2
+DR   1840 on   bowl 2  CHOIR   flow 1445  attack 1100 ms
+DR   2040 glint bowl 2
+DR   2440 glint bowl 2
+DR   2920 glint bowl 2
+DR   3440 glint bowl 2
+DR   3760 glint bowl 2
+DR   4120 sparkle 2 of 8
+DR   4120 glint bowl 2
+DR   4200 sparkle 1 of 8
+DR   4320 sparkle 0 of 8
+DR  11000 stone  1 in   (row 1, column 2, SPLITTER; a key)
+DR  12400 drip bowl 1
+DR  12480 drip bowl 3
+DR  12600 drip bowl 1
+DR  12640 drip bowl 3
+DR  12760 drip bowl 1
+DR  12800 drip bowl 3
+DR  12960 drip bowl 1
+DR  13080 drip bowl 1
+DR  13200 on   bowl 1  CHOIR   flow 1311  attack 1100 ms
+DR  13240 drip bowl 3
+DR  13480 drip bowl 3
+DR  13560 off  bowl 2  CHOIR   after 11700 ms  (dry)
+DR  13680 drip bowl 3
+DR  13720 on   bowl 3  CHOIR   flow  896  attack 1600 ms
+DR  17000 stone  5 in   (row 2, column 1, SPLITTER; a key)
+DR  18320 drip bowl 2
+DR  18520 stone  6 in   (row 2, column 3, SPLITTER; a key)
+DR  18560 drip bowl 2
+DR  18800 drip bowl 2
+DR  18880 off  bowl 1  CHOIR   after  5680 ms  (dry)
+DR  19040 drip bowl 2
+DR  19040 on   bowl 2  CHOIR   flow  661  attack 1600 ms
+DR  19880 drip bowl 4
+DR  20080 drip bowl 4
+DR  20280 drip bowl 4
+DR  20280 off  bowl 3  CHOIR   after  6580 ms  (dry)
+DR  20480 drip bowl 4
+DR  21120 drip bowl 4
+DR  21320 drip bowl 4
+DR  21480 drip bowl 4
+DR  21680 drip bowl 4
+DR  21920 drip bowl 4
+DR  22120 drip bowl 4
+DR  22160 on   bowl 4  CHOIR   flow  795  attack 1600 ms
+DR  25280 drip bowl 6
+DR  25480 drip bowl 6
+DR  25640 drip bowl 6
+DR  25760 drip bowl 6
+DR  25920 drip bowl 6
+DR  26040 on   bowl 6  STRINGS flow 1484  attack 1100 ms
+DR  27280 drip bowl 8
+DR  27480 drip bowl 8
+DR  27640 drip bowl 8
+DR  27800 drip bowl 8
+DR  27920 drip bowl 8
+DR  28040 on   bowl 8  DEEP    flow 1493  attack 1100 ms
+DR  33040 sparkle 1 of 8
+DR  33120 glint bowl 8
+DR  33560 sparkle 2 of 8
+DR  34040 glint bowl 6
+DR  34520 glint bowl 2
+DR  34960 glint bowl 6
+DR  35440 glint bowl 6
+DR  35960 glint bowl 2
+DR  36440 glint bowl 2
+DR  36920 glint bowl 6
+DR  37040 off  bowl 2  CHOIR   after 18010 ms  (the room's 20 s)
+DR  37040 on   bowl 2  CHOIR   flow 1643  attack 1100 ms
+DR  37360 glint bowl 2
+DR  37880 glint bowl 8
+DR  38320 glint bowl 8
+DR  38840 glint bowl 2
+DR  39280 glint bowl 8
+DR  39800 glint bowl 8
+DR  40040 sparkle 3 of 8
+DR  40160 off  bowl 4  CHOIR   after 18010 ms  (the room's 20 s)
+DR  40240 glint bowl 6
+DR  40440 sparkle 4 of 8
+DR  40440 drip bowl 4
+DR  40600 drip bowl 4
+DR  40600 glint bowl 6
+DR  40760 drip bowl 4
+DR  40840 sparkle 5 of 8
+DR  40840 glint bowl 6
+DR  40880 drip bowl 4
+DR  41000 on   bowl 4  CHOIR   flow  866  attack 1600 ms
+DR  41000 glint bowl 8
+DR  41200 glint bowl 4
+DR  41240 sparkle 6 of 8
+DR  41360 glint bowl 8
+DR  41520 glint bowl 6
+DR  41640 sparkle 7 of 8
+DR  41640 glint bowl 6
+DR  41760 glint bowl 2
+DR  41920 glint bowl 6
+DR  42040 sparkle 8 of 8
+DR  42040 glint bowl 4
+DR  42160 glint bowl 6
+DR  42280 glint bowl 8
+DR  42360 glint bowl 2
+DR  42480 glint bowl 2
+DR  42600 glint bowl 8
+DR  42720 glint bowl 6
+DR  42840 glint bowl 2
+DR  42960 glint bowl 2
+DR  43080 glint bowl 8
+DR  43200 glint bowl 2
+DR  43280 glint bowl 6
+DR  43440 glint bowl 6
+DR  43520 glint bowl 4
+DR  43640 glint bowl 6
+DR  43760 glint bowl 8
+DR  43880 glint bowl 2
+DR  44000 glint bowl 6
+DR  44040 off  bowl 6  STRINGS after 18010 ms  (the room's 20 s)
+DR  44040 on   bowl 6  STRINGS flow 2334  attack  600 ms
+DR  44080 glint bowl 8
+DR  44200 glint bowl 6
+DR  44320 glint bowl 2
+DR  44440 glint bowl 6
+DR  44560 glint bowl 6
+DR  44640 glint bowl 4
+DR  44760 glint bowl 6
+DR  44880 glint bowl 2
+DR  45000 glint bowl 8
+DR  45120 glint bowl 6
+DR  45240 glint bowl 2
+DR  45320 glint bowl 8
+DR  45440 glint bowl 6
+DR  45560 glint bowl 8
+DR  45680 glint bowl 6
+DR  45800 glint bowl 8
+DR  45920 glint bowl 6
+DR  46040 off  bowl 8  DEEP    after 18010 ms  (the room's 20 s)
+DR  46040 on   bowl 8  DEEP    flow 2294  attack  600 ms
+DR  46040 glint bowl 8
+DR  46160 glint bowl 2
+DR  46280 glint bowl 6
+DR  46400 glint bowl 2
+DR  46520 glint bowl 4
+DR  46640 glint bowl 2
+DR  46800 glint bowl 6
+DR  46920 glint bowl 8
+DR  47040 glint bowl 2
+DR  47160 glint bowl 6
+DR  47280 glint bowl 2
+DR  47400 glint bowl 2
+DR  47520 glint bowl 4
+DR  47640 glint bowl 6
+DR  47760 glint bowl 2
+DR  47840 glint bowl 6
+DR  48000 glint bowl 6
+DR  48040 sparkle 7 of 8
+DR  48120 glint bowl 2
+DR  48240 sparkle 6 of 8
+DR  48240 glint bowl 2
+DR  48400 glint bowl 2
+DR  48440 sparkle 5 of 8
+DR  48520 glint bowl 6
+DR  48640 sparkle 4 of 8
+DR  48720 glint bowl 8
+DR  48840 sparkle 3 of 8
+DR  48920 glint bowl 6
+DR  49280 glint bowl 8
+DR  49560 glint bowl 6
+DR  49880 glint bowl 2
+DR  50000 stone  2 in   (row 1, column 4, SPLITTER; a key)
+DR  50160 glint bowl 6
+DR  50480 glint bowl 2
+DR  50800 glint bowl 8
+DR  51080 glint bowl 8
+DR  51400 glint bowl 8
+DR  51680 glint bowl 6
+DR  51840 drip bowl 5
+DR  51960 glint bowl 2
+DR  52200 drip bowl 5
+DR  52280 glint bowl 6
+DR  52600 glint bowl 6
+DR  52960 glint bowl 2
+DR  53280 glint bowl 2
+DR  53320 drip bowl 5
+DR  53560 glint bowl 6
+DR  53680 drip bowl 5
+DR  53880 glint bowl 2
+DR  54120 drip bowl 5
+DR  54160 glint bowl 2
+DR  54520 glint bowl 6
+DR  54520 drip bowl 5
+DR  54840 glint bowl 8
+DR  55080 off  bowl 2  CHOIR   after 18010 ms  (the room's 20 s)
+DR  55080 on   bowl 2  CHOIR   flow 1943  attack  600 ms
+DR  55120 glint bowl 2
+DR  55360 drip bowl 5
+DR  55440 glint bowl 6
+DR  55680 drip bowl 5
+DR  55720 glint bowl 2
+DR  56000 glint bowl 8
+DR  56240 drip bowl 5
+DR  56320 glint bowl 6
+DR  56440 drip bowl 5
+DR  56600 glint bowl 4
+DR  56680 drip bowl 5
+DR  56880 glint bowl 8
+DR  57000 stone  1 out  (row 1, column 2, SPLITTER; a key)
+DR  57040 drip bowl 5
+DR  57160 glint bowl 2
+DR  57240 drip bowl 5
+DR  57480 glint bowl 8
+DR  57600 drip bowl 5
+DR  57760 glint bowl 2
+DR  58000 stone  3 in   (row 1, column 6, SPLITTER; a key)
+DR  58120 glint bowl 2
+DR  58400 drip bowl 5
+DR  58440 glint bowl 8
+DR  58600 drip bowl 5
+DR  58720 glint bowl 6
+DR  58760 drip bowl 5
+DR  58920 drip bowl 5
+DR  59000 off  bowl 4  CHOIR   after 18010 ms  (the room's 20 s)
+DR  59000 on   bowl 4  CHOIR   flow  647  attack 2000 ms
+DR  59000 stone 12 in   (row 3, column 8, SPLITTER; a key)
+DR  59040 glint bowl 2
+DR  59120 drip bowl 5
+DR  59320 drip bowl 5
+DR  59360 glint bowl 8
+DR  59440 drip bowl 7
+DR  59480 drip bowl 5
+DR  59640 drip bowl 5
+DR  59680 drip bowl 7
+DR  59760 glint bowl 2
+DR  59800 drip bowl 5
+DR  59840 drip bowl 7
+DR  59920 on   bowl 5  GLASS   flow 1049  attack 1100 ms
+DR  60040 drip bowl 7
+DR  60080 glint bowl 5
+DR  60160 drip bowl 9
+DR  60160 drip bowl 7
+DR  60280 drip bowl 9
+DR  60320 on   bowl 7  STRINGS flow  926  attack 1600 ms
+DR  60480 glint bowl 7
+DR  60480 drip bowl 9
+DR  60520 off  bowl 6  STRINGS after 16450 ms  (dry)
+DR  60520 off  bowl 4  CHOIR   after  1520 ms  (dry)
+DR  60720 drip bowl 9
+DR  60760 glint bowl 2
+DR  60800 off  bowl 5  GLASS   after   870 ms  (another stream fills it)
+DR  60800 on   bowl 5  STRINGS flow 1659  attack 1100 ms
+DR  60880 drip bowl 9
+DR  60960 on   bowl 9  DEEP    flow  706  attack 1600 ms
+DR  61040 off  bowl 8  DEEP    after 15000 ms  (dry)
+DR  61040 glint bowl 5
+DR  61120 drip bowl 4
+DR  61360 glint bowl 7
+DR  61680 glint bowl 2
+DR  61920 drip bowl 4
+DR  61960 glint bowl 7
+DR  62280 glint bowl 9
+DR  62280 drip bowl 4
+DR  62600 glint bowl 2
+DR  62840 drip bowl 4
+DR  62920 glint bowl 9
+DR  63240 glint bowl 2
+DR  63280 drip bowl 4
+DR  63480 drip bowl 4
+DR  63560 glint bowl 5
+DR  63840 glint bowl 2
+DR  63920 drip bowl 4
+DR  64000 stone  3 out  (row 1, column 6, SPLITTER; shake)
+DR  64000 stone  6 out  (row 2, column 3, SPLITTER; shake)
+DR  64000 stone  7 in   (row 2, column 5, SPLITTER; shake)
+DR  64000 stone  8 in   (row 2, column 7, SPLITTER; shake)
+DR  64160 glint bowl 2
+DR  64200 drip bowl 4
+DR  64440 glint bowl 5
+DR  64760 glint bowl 7
+DR  64760 drip bowl 3
+DR  64800 drip bowl 6
+DR  64800 drip bowl 4
+DR  64960 drip bowl 6
+DR  65040 glint bowl 9
+DR  65080 drip bowl 4
+DR  65120 drip bowl 6
+DR  65160 drip bowl 3
+DR  65240 drip bowl 6
+DR  65280 drip bowl 4
+DR  65320 drip bowl 3
+DR  65360 on   bowl 6  STRINGS flow 1704  attack  600 ms
+DR  65400 glint bowl 2
+DR  65560 drip bowl 3
+DR  65600 drip bowl 4
+DR  65680 glint bowl 2
+DR  65720 off  bowl 7  STRINGS after  5420 ms  (another stream fills it)
+DR  65720 on   bowl 7  DEEP    flow 1122  attack 1100 ms
+DR  65760 drip bowl 4
+DR  65760 drip bowl 3
+DR  65760 off  bowl 5  STRINGS after  4980 ms  (dry)
+DR  65920 drip bowl 4
+DR  65960 drip bowl 3
+DR  66000 glint bowl 6
+DR  66080 drip bowl 4
+DR  66080 on   bowl 4  STRINGS flow  965  attack 1600 ms
+DR  66160 drip bowl 3
+DR  66320 glint bowl 2
+DR  66320 drip bowl 3
+DR  66640 glint bowl 6
+DR  66640 drip bowl 3
+DR  66800 drip bowl 3
+DR  66960 glint bowl 6
+DR  67160 drip bowl 3
+DR  67280 glint bowl 6
+DR  67440 drip bowl 3
+DR  67480 off  bowl 4  STRINGS after  1410 ms  (dry)
+DR  67560 glint bowl 7
+DR  67800 drip bowl 3
+DR  67880 glint bowl 7
+DR  68000 drip bowl 3
+DR  68000 stone  1 in   (row 1, column 2, SPLITTER; shake)
+DR  68000 stone  2 out  (row 1, column 4, SPLITTER; shake)
+DR  68000 stone  3 in   (row 1, column 6, SPLITTER; shake)
+DR  68000 stone  5 out  (row 2, column 1, SPLITTER; shake)
+DR  68000 stone  8 out  (row 2, column 7, SPLITTER; shake)
+DR  68000 stone 10 in   (row 3, column 4, SPLITTER; shake)
+DR  68000 stone 12 out  (row 3, column 8, SPLITTER; shake)
+DR  68000 stone 13 in   (row 4, column 3, SPLITTER; shake)
+DR  68000 stone 16 in   (row 4, column 9, SPLITTER; shake)
+DR  68040 drip bowl 4
+DR  68160 glint bowl 2
+DR  68400 drip bowl 8
+DR  68400 drip bowl 4
+DR  68520 glint bowl 2
+DR  68520 drip bowl 8
+DR  68720 drip bowl 8
+DR  68880 drip bowl 8
+DR  69000 drip bowl 8
+DR  69040 on   bowl 8  DEEP    flow 1787  attack  600 ms
+DR  69080 drip bowl 4
+DR  69080 glint bowl 7
+DR  69320 drip bowl 4
+DR  69400 glint bowl 8
+DR  69440 drip bowl 1
+DR  69520 drip bowl 4
+DR  69560 drip bowl 5
+DR  69600 drip bowl 1
+DR  69680 off  bowl 9  DEEP    after  8720 ms  (dry)
+DR  69680 drip bowl 4
+DR  69680 glint bowl 7
+DR  69760 drip bowl 5
+DR  69800 drip bowl 1
+DR  69960 drip bowl 4
+DR  69960 drip bowl 1
+DR  70000 glint bowl 7
+DR  70080 on   bowl 1  CHOIR   flow  724  attack 1600 ms
+DR  70120 drip bowl 5
+DR  70120 drip bowl 4
+DR  70280 drip bowl 5
+DR  70280 glint bowl 7
+DR  70280 drip bowl 4
+DR  70480 drip bowl 4
+DR  70480 drip bowl 5
+DR  70560 off  bowl 7  DEEP    after  4830 ms  (another stream fills it)
+DR  70560 on   bowl 7  STRINGS flow 1238  attack 1100 ms
+DR  70600 glint bowl 1
+DR  70720 drip bowl 4
+DR  70760 drip bowl 5
+DR  70920 glint bowl 8
+DR  70920 drip bowl 5
+DR  71000 drip bowl 4
+DR  71080 drip bowl 5
+DR  71200 drip bowl 4
+DR  71200 glint bowl 8
+DR  71280 drip bowl 5
+DR  71400 drip bowl 4
+DR  71440 on   bowl 5  GLASS   flow  611  attack 2000 ms
+DR  71480 glint bowl 1
+DR  71640 drip bowl 4
+DR  71800 glint bowl 7
+DR  71840 drip bowl 4
+DR  72040 drip bowl 4
+DR  72120 glint bowl 8
+DR  72200 drip bowl 4
+DR  72440 glint bowl 8
+DR  72560 drip bowl 4
+DR  72680 drip bowl 4
+DR  72800 glint bowl 8
+DR  72880 drip bowl 4
+DR  73000 freeze
+DR  73080 off  bowl 2  CHOIR   after 18010 ms  (the room's 20 s)
+DR  73080 on   bowl 2  CHOIR   flow  473  attack 2000 ms
+DR  78000 thaw
+DR  78040 drip bowl 4
+DR  78240 drip bowl 4
+DR  78280 glint bowl 8
+DR  78480 way  bowl 6  gives its place away after 13110 ms
+DR  78480 on   bowl 4  CHOIR   flow  758  attack 1600 ms
+DR  78560 glint bowl 8
+DR  78600 drip bowl 6
+DR  78840 drip bowl 6
+DR  78880 glint bowl 2
+DR  79080 drip bowl 6
+DR  79240 glint bowl 7
+DR  79240 drip bowl 6
+DR  79520 glint bowl 4
+DR  79880 glint bowl 8
+DR  80040 drip bowl 6
+DR  80200 drip bowl 6
+DR  80200 glint bowl 1
+DR  80520 glint bowl 1
+DR  80600 drip bowl 6
+DR  80840 glint bowl 1
+DR  81120 glint bowl 4
+DR  81320 drip bowl 6
+DR  81440 glint bowl 2
+DR  81520 drip bowl 6
+DR  81760 glint bowl 8
+DR  81840 drip bowl 6
+DR  81960 drip bowl 6
+DR  82080 glint bowl 8
+DR  82200 drip bowl 6
+DR  82240 off  bowl 1  CHOIR   after 12160 ms  (dry)
+DR  82400 drip bowl 6
+DR  82440 glint bowl 8
+DR  82560 off  bowl 4  CHOIR   after  4060 ms  (another stream fills it)
+DR  82560 on   bowl 4  GLASS   flow  359  attack 2000 ms
+DR  82680 drip bowl 6
+DR  82680 on   bowl 6  STRINGS flow  703  attack 1600 ms
+DR  82800 glint bowl 6
+DR  83080 glint bowl 4
+DR  83080 off  bowl 2  CHOIR   after 10020 ms  (another stream fills it)
+DR  83080 on   bowl 2  GLASS   flow  435  attack 2000 ms
+DR  83400 glint bowl 5
+DR  83800 glint bowl 8
+DR  84040 off  bowl 7  STRINGS after 13490 ms  (dry)
+DR  84080 glint bowl 5
+DR  84160 off  bowl 4  GLASS   after  1610 ms  (dry)
+DR  84400 drip bowl 4
+DR  84640 off  bowl 6  STRINGS after  1940 ms  (dry)
+DR  84680 glint bowl 2
+DR  84800 drip bowl 4
+DR  85120 glint bowl 5
+DR  85160 drip bowl 4
+DR  85480 glint bowl 5
+DR  86000 off  bowl 8  DEEP    after 16970 ms  (dry)
+DR  86080 glint bowl 5
+DR  86200 drip bowl 4
+DR  86240 off  bowl 2  GLASS   after  3140 ms  (dry)
+DR  86520 drip bowl 4
+DR  86880 drip bowl 2
+DR  86920 glint bowl 5
+DR  87080 drip bowl 4
+DR  87240 drip bowl 2
+DR  87440 drip bowl 2
+DR  87640 off  bowl 5  GLASS   after 16180 ms  (dry)
