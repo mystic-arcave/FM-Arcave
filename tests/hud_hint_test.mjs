@@ -255,8 +255,10 @@ await js(`${HN}.time(1500), 1`);
 // ---- 4. the order; three times the same, then the next; a full round opens the buttons' rail once
 {
   await js(`${HN}.time(700, 400), ${HN}.forget(), fm.leds(1 << 15, 0, 0, 1 << 8), 1`);   // (HOME breathing, not drawn; PLAY breathing, drawn)
-  await tap(".hud-tab.r"); await js(`${H}.rail("right", false), 1`); await wait(260);   // (a right touch: the order from the start)
-  const t0 = (await hintLog()).length;
+  await tap(".hud-tab.r");                                                               // (a right touch: the order from the start)
+  // (the clock started again and the log's length read in one step: on a slow machine the first hint, 700 ms after the
+  //  touch, used to come before the length was read, and the order looked one short)
+  const t0 = await js(`(${H}.rail("right", false), ${HN}.time(700, 400), ${HN}.log.length)`); await wait(260);
   await waitFor(`${HN}.log.length >= ${t0 + 14}`, 20000);
   const seq = (await hintLog()).slice(t0, t0 + 14);
   const want = ["pulse:8", "pulse:8", "pulse:8", "roll", "roll", "roll", "place:" + WELL.join(","), "place:" + WELL.join(","), "place:" + WELL.join(","),

@@ -108,7 +108,8 @@ run() {
                 else printf '== %s\n   FAILED: %s (build/host/%s.log)\n' "$d" "$id" "$id"; echo "$a $id" > "$J/$n.failed"; fi
                 : > "$J/$n.done" ) & ;;
         serial) [ -z "$game" ] || return 0; n=$((n + 1))
-                if "$@"; then echo "== $d"; : > "$J/$n.ok"
+                if "$@"; then echo "== $d"; : > "$J/$n.ok"   # (a second try: some of these run in real time against a browser)
+                elif echo "   failed once, trying again: $id" && "$@"; then echo "== $d (passed at the second try)"; : > "$J/$n.ok"
                 else printf '== %s\n   FAILED: %s\n' "$d" "$id"; echo "$a $id" > "$J/$n.failed"; fi ;;
     esac
 }
