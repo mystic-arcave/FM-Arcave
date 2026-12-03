@@ -1,0 +1,17 @@
+# a save 0.30 wrote (tests/fixtures/save-0.30-juice.bin: JUICE WORKS played to 204 in PEBBLE and 202 in ROCK, ROCK
+# chosen last; tests/scripts/juicesave.txt) and JUICE WORKS as the FM-1 gets it now, loaded into the second ledge's
+# slot (MOD=2 MJU=1 BUILT=1 SAVEIN=...), or the browser's copy: its card opens in ROCK; KNOB 1 to CRYSTAL (best 0), back
+# to ROCK (202) and PEBBLE (204); PLAY; the four taps opened wide over no glass: game over in PEBBLE with 0, the save's
+# bests kept
+300 shot
+900 enc 2 1
+1100 enc 2 -1
+1300 enc 2 -1
+1500 shot
+1700 btn 12
+2000 enc 2 3
+2020 enc 3 3
+2040 enc 4 3
+2060 enc 5 3
+4500 shot
+5000 end

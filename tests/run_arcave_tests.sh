@@ -52,6 +52,7 @@ touches() {
         tests/mm2_test.sh) echo mm2_test ;;
         tests/mm3_test.sh|tests/fixtures/save-0.30-bloom.bin|tests/scripts/mm3*.txt|tests/scripts/ilock*.txt|tests/scripts/mmempty.txt) echo mm3_test ;;
         tests/ms_m2_test.sh) echo ms_m2_test ;;
+        tests/ms_m3_test.sh|tests/juice_*.ref|tests/fixtures/save-0.30-juice.bin|tests/scripts/juiceold.txt|tests/scripts/juicesave.txt) echo ms_m3_test ;;
         tests/bloom_test.sh|tests/bloom_pebble_*.ref|tests/scripts/bloomtune.txt|tests/scripts/bloomstill.txt|tests/scripts/bloomcrystal.txt) echo bloom_test ;;
         server/account*|web/site/account/*|tests/account_test.*) echo account_test ;;
         docs/manual/*|tools/manual_html.py) echo machines_page_test ;;
@@ -305,6 +306,7 @@ tests() {
     # -- NIGHT BLOOM and the music: under this line
     run machines "NIGHT BLOOM and the music (tests/bloom_test.sh): PEBBLE is the game it was, catch for catch; ROCK and CRYSTAL join their rings sooner, score two and three times, end sooner with nobody playing, have a wind on the petals, CRYSTAL spores in disguise; each knob, the keys, SEQ and LFO lean on their own part of the tune and it falls back" sh tests/bloom_test.sh
     run machines "NIGHT BLOOM in a slot (tests/ms_m2_test.sh, stage M2): loaded on the third ledge by a build without its own copy, PEBBLE is the game it was and it sounds and teaches as the browser's copy; a 0.30 save keeps its bests and open modes; no copy and an empty slot: an empty cabinet" sh tests/ms_m2_test.sh
+    run machines "JUICE WORKS in a slot (tests/ms_m3_test.sh, stage M3): loaded on the second ledge by a build without its own copy, PEBBLE and CRYSTAL are the games they were and it sounds, opens and teaches as the browser's copy; a 0.30 save keeps its bests and open modes; no copy and an empty slot: an empty cabinet" sh tests/ms_m3_test.sh
     #
     # -- GLOW CAPS, rebuilt for MM_API 2: under this line
     run machines "GLOW CAPS version 3, the holding game (tests/glow_test.sh): a late key still drinks, REC's question and the note held anew, a cap asleep in the dark, the knobs, FX, the top row and drinking reach the tune; the first eight lights free; nobody playing ends in every mode; held exactly no heart is lost and ROCK and CRYSTAL are worth more, with their new things; the modes opened by 160 points and chosen by KNOB 1" sh tests/glow_test.sh
