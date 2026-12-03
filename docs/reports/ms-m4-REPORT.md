@@ -102,3 +102,19 @@ Branch `ms/m4`, from main at f5f7c4c (main had not moved: `git merge main` was a
   can be tidied after both merge.
 - **For the lead**: the docs and site text that still say the FM-1 carries CRYSTAL ROAD (`web/site`,
   `docs/manual`) were not changed.
+
+## Merge with main 51ff34a (M3, R1, W1, the quick-mix fix)
+
+- **Merge commit 41f43a1.** Resolved: `mm.h` (M3's 32.. block, then 64..), `mmh_fw` (M3's cases, then mine),
+  `MMS_T`, `ledge_go` (three twin lines, OPAL TIDE after entering), `MM_TWINS` (road, bloom, juice),
+  `MACH_BUILTIN` **0u** on `MM_XIP`, `web_mach_no()` (all three twins), `mach_tick`/`mach_start` (loaded path only),
+  `mach_draw` (`mm_own_card()` then `mm_draw()`), the test lists (both stages' lines kept), `docs/MACHINES.md`.
+- **`ac_mtutor.h`**: only the loaded machine's lesson is left. `MT_DEF`, `mt_def_t`, `MT_MAXS`, `START`, `LIVE`,
+  `EV` and `MT_SLOW` are gone (nothing else used them); `mt_watch_ms` answers 0 with no lesson.
+- **`ac_mach.h`**: the dead `mc.which == 1` cases in `mach_modes` and `mach_per_ticket` removed (JUICE WORKS sets
+  `MMF_MODES` and its own `per_ticket`).
+- R1's browser peek case 19 (`rhat`) kept.
+- **Sizes**: FM-1 image **521,196 B** of 581,564 (main 51ff34a: 536,476; 15,280 B freed; 60,368 B free).
+  RAM 93,716 B. `road.mmach` 21,796 B, `juice.mmach` 18,576 B, `bloom.mmach` 13,296 B, `glowcaps.mmach` 8,360 B.
+  Browser build: 1,550,209 B wasm.
+- **Whole suite** (perl alarm): 381 passed, 0 failed, 1,952 s.
