@@ -2,7 +2,7 @@
 
 The music room is a great hollow geode under the cave. Four instruments stand in it, and a pool lies in the middle.
 Every instrument is a small world of moving things. A sound comes when something in that world meets something else.
-All four keep playing while you roll about.
+Those that are playing keep playing while you roll about.
 
 ## Getting in {#manual-room-getting-in}
 
@@ -22,8 +22,16 @@ the same as holding GLO.
 **Coming back.** If you switch the FM-1 off while in the music room, the game starts there again next time.
 
 **First visit.** You roll in through the door on the left as the room opens in rings of colour, under the words MUSIC
-ROOM. The instruments are already playing (unless COMING IN is set to STOPPED: see [THE QUICK MIX AND THE ROOM'S SETTINGS](#manual-room-settings)). Roll up to any
-instrument and a box tells you its name and that **PLAY** plays it.
+ROOM. To start gently, only ROOTS, the instrument nearest the door, is playing; the other three stand ready, stopped.
+Start or stop any of them (**PLAY** inside one, or its STOP key at the pool) and from then on the room comes back each
+time just as you left it: what played, what was stopped, muted or solo. (COMING IN set to STOPPED stops them all: see
+[THE QUICK MIX AND THE ROOM'S SETTINGS](#manual-room-settings).) Roll up to any instrument and a box tells you its name
+and that **PLAY** plays it.
+
+**The strip at the top.** In the room, at the pool and inside every instrument, four small dots in the top bar show
+the four instruments in their colours, left to right as they stand: filled is playing (it ticks on the beat), an
+outline is stopped, dim with a line through is muted, a white ring is solo, and dim without a line is not heard because
+another is solo. Inside an instrument, its own dot is lit behind.
 
 **The Hat.** The first time you come in, the Hat drifts in and asks whether he should show you around. **PLAY**
 (breathing green) is yes, **REC** (red) is no. Say yes and he tells you about the room, then gives you a list of
@@ -367,7 +375,7 @@ back). **GLO** or **HOME** closes it, and the settings are kept.
 | COUNT-IN | OFF, ON | Holding REC in ALL FOUR to write THE PATH waits for the next bar line and clicks you in (at least two beats). |
 | WHEN TO SWITCH | BAR LINE, BEAT, AT ONCE | When a slab or an amber launched by hand starts. Back to live is always on the bar line. |
 | VOLUME | a bar, 0-8 | How loud the room's instruments are, all together. |
-| COMING IN | PLAYING, STOPPED | Whether the instruments are playing when Rock comes in, or wait for PLAY at the pool. |
+| COMING IN | PLAYING, STOPPED | PLAYING: the instruments come back as you left them (a room never started or stopped: ROOTS alone). STOPPED: all wait for PLAY at the pool. |
 | TOGETHER | ON, OFF | With a Link page open, friends in their music rooms share one room ([PLAYING WITH FRIENDS](#manual-room-friends)). |
 | I HEAR | ALL, MY OWN | Playing together: the whole room on every FM-1, or on each only the instrument its player is on. |
 
