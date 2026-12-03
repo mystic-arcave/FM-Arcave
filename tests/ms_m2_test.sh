@@ -17,7 +17,7 @@ env AS=m2twinles tests/run_arcave.sh helpbloom 4 5 > $O/m2twinles.log 2>&1 &
 wait
 env MOD=3 MBL=1 BUILT=3 SAVEIN="$PWD/tests/fixtures/save-0.30-bloom.bin" AS=m2save tests/run_arcave.sh bloomstill 4 5 > $O/m2save.log 2>&1 &
 env MOD=3 MBL=1 BUILT=3 SAVEIN="$PWD/tests/fixtures/save-0.30-bloom.bin" AS=m2modes tests/run_arcave.sh mm3old 4 5 > $O/m2modes.log 2>&1 &
-env BUILT=3 AT=706,218 AS=m2empty tests/run_arcave.sh mmempty 4 9 > $O/m2empty.log 2>&1 &
+env BUILT=3 AT=656,170 AS=m2empty tests/run_arcave.sh mmempty 4 9 > $O/m2empty.log 2>&1 &
 wait
 bad=0
 no() { echo "ms_m2_test: $*"; bad=1; }

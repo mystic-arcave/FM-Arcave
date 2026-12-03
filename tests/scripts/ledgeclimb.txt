@@ -1,0 +1,82 @@
+# the climb up the right-hand side with single jumps (AT=500,380, the jukebox mended): a white key's hop onto the cap
+# by ledge 1, thrown onto ledge 1; rolled left, a big hop off its end onto ledge 2; rolled right off ledge 2's end onto
+# the cap for ledge 3, thrown onto ledge 3; rolled right, a big hop onto the high right ledge; on into the tunnel and,
+# PLAY at its door, into the music room (tests/ledges_test.sh reads where each hop ends from the log)
+200 enc 2 2
+300 enc 2 2
+300 shot
+400 enc 2 2
+500 enc 2 2
+500 keys 1
+600 keys 0
+1200 shot
+2600 shot
+3200 enc 2 -4
+3300 enc 2 -4
+3400 enc 2 -4
+3500 enc 2 -4
+3600 enc 2 -4
+3700 enc 2 -4
+3800 enc 2 -4
+3900 enc 2 -4
+4000 enc 2 -4
+4100 enc 2 -4
+4200 enc 2 -4
+4200 keys 2
+4250 shot
+4300 keys 0
+5150 shot
+5200 enc 2 2
+5300 enc 2 2
+5400 enc 2 2
+5500 enc 2 2
+5600 enc 2 2
+5700 enc 2 2
+5800 enc 2 2
+5900 enc 2 2
+6000 enc 2 2
+6100 enc 2 2
+7300 shot
+8000 shot
+8600 shot
+9200 enc 2 2
+9300 enc 2 2
+9400 enc 2 2
+9500 enc 2 2
+9600 enc 2 2
+9600 keys 2
+9700 keys 0
+9800 shot
+10600 shot
+11000 enc 2 3
+11150 enc 2 3
+11300 enc 2 3
+11450 enc 2 3
+11600 enc 2 3
+11750 enc 2 3
+11900 enc 2 3
+12000 shot
+12050 enc 2 3
+12200 enc 2 3
+12350 enc 2 3
+12500 enc 2 3
+12650 enc 2 3
+12800 enc 2 3
+12950 enc 2 3
+13100 enc 2 3
+13250 enc 2 3
+13400 enc 2 3
+13550 enc 2 3
+13700 enc 2 3
+13850 enc 2 3
+14000 enc 2 3
+14000 shot
+14150 enc 2 3
+14300 enc 2 3
+14450 enc 2 3
+14600 enc 2 3
+14750 enc 2 3
+14900 enc 2 3
+15500 btn 12
+16300 shot
+17200 end

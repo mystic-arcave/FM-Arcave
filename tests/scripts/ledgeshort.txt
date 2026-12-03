@@ -1,0 +1,5 @@
+# no shortcuts (AT under ledge 2 on the ground / on ledge 1 under ledge 3): a big hop straight up falls short
+500 keys 2
+600 keys 0
+1000 shot
+2600 end

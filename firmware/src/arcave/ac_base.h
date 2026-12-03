@@ -158,6 +158,23 @@ __attribute__((noinline)) static void gh_span(int32_t x0, int32_t x1, int32_t y,
     else for (; a < b; a++, p++) *p = mix565(*p, c, ga);
 }
 
+#ifdef AC_PXCOUNT
+/* (host only, PXCOUNT=1 in tests/run_arcave.sh: what a frame costs) pixels written solid and blended (galpha under
+ * 256), and how many blended layers each pixel got: where see-through lights pile on one another */
+static uint32_t pxc_solid, pxc_blend, pxc_discs;   /* (pxc_discs: see-through discs of radius 8 or more on the screen) */
+static uint8_t pxc_depth[AC_FBW * AC_H];
+static void pxc_span(const col_t *p, int32_t n)
+{
+    int32_t i, o = (int32_t)(p - fb_px);
+    if (n <= 0) return;
+    if (ga >= 32u) { pxc_solid += (uint32_t)n; return; }
+    pxc_blend += (uint32_t)n;
+    for (i = 0; i < n; i++) if (pxc_depth[o + i] < 255u) pxc_depth[o + i]++;
+}
+#define PXC_SPAN(p, n) pxc_span((p), (n))
+#else
+#define PXC_SPAN(p, n) ((void)0)
+#endif
 static void gclear(col_t c)
 {
     uint32_t i;
@@ -174,6 +191,7 @@ static void gp(int32_t x, int32_t y, col_t c)
     if ((uint32_t)x < AC_W && y >= gclip_y0 && y < gclip_y1) {
         col_t *p = &fb_px[y * AC_W + x];
 #endif
+        PXC_SPAN(p, 1);
         *p = ga >= 32u ? c : mix565(*p, c, ga);
     }
 }
@@ -194,6 +212,7 @@ static void ghl(int32_t x0, int32_t x1, int32_t y, col_t c)   /* x0 .. x1 - 1 */
     if (x0 >= x1 || !ga) return;
     p = &fb_px[y * AC_W + x0];
 #endif
+    PXC_SPAN(p, x1 - x0);
     if (ga >= 32u) for (; x0 < x1; x0++) *p++ = c;
     else for (; x0 < x1; x0++, p++) *p = mix565(*p, c, ga);
 }
@@ -229,6 +248,9 @@ static void gdisc(int32_t cx, int32_t cy, int32_t r, col_t c)
 {
     int32_t y;
     if (r <= 0) { if (r == 0) gp(cx, cy, c); return; }
+#ifdef AC_PXCOUNT
+    if (ga < 32u && r >= 8 && cx + r >= 0 && cx - r < AC_W && cy + r >= 0 && cy - r < AC_H) pxc_discs++;
+#endif
     for (y = -r; y <= r; y++) {
         int32_t w = (int32_t)isqrt((uint32_t)(r * r - y * y));
         ghl(cx - w, cx + w + 1, cy + y, c);

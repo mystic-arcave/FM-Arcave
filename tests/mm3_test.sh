@@ -32,7 +32,7 @@ L=build/host/ilockin.log
 NOBUILT=1 MOD=1 MODAT=2000 tests/run_arcave.sh ilockin > $L 2>&1 || say "the lock and load run failed"
 grep -q '^ *200[0-9] ms  install lock: a machine is in, the title' $L || say "a machine sent in did not end the lock"
 L=build/host/mmempty.log
-NOBUILT=1 MOD=1 AT=466,274 tests/run_arcave.sh mmempty 4 9 > $L 2>&1 || say "the empty cabinet run failed"
+NOBUILT=1 MOD=1 AT=440,242 tests/run_arcave.sh mmempty 4 9 > $L 2>&1 || say "the empty cabinet run failed"
 grep -q 'cave: ledge 2 is empty, nothing to enter' $L || say "PLAY at an empty cabinet did not say so"
 grep -q 'install lock' $L && say "one machine loaded, yet locked"
 echo "mm3_test: passed"

@@ -73,6 +73,7 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$PACKFW" ] && D="$D -DAC_TEST_PACKFW=$PACKFW"   # PACKFW=n: with PACK, that pack as made for firmware n (2 GLOW THREAD): another firmware's
 [ -n "$RVOICE" ] && D="$D -DAC_TEST_RVOICE=1"   # RVOICE=1: in the music room, every voice of its own instruments one by one (tests/rvoice_test.sh)
 [ -n "$DJ" ] && D="$D -DAC_TEST_DJ=$DJ"   # DJ=1: DOUBLE JUMP unlocked and its cutscene seen; DJ=2: unlocked, the cutscene due (tests/dj_test.sh)
+[ -n "$PXCOUNT" ] && D="$D -DAC_PXCOUNT=1"   # PXCOUNT=1: count the pixels each frame writes, solid and blended (host only; with PXSWEEP=1 in the lit cave, every view: cave_pxsweep)
 [ -n "$LPMUT" ] && D="$D -DLCH_MUT=$LPMUT"   # LPMUT=1..10: THE LAUNCHER test with one thing broken on purpose (tests/launcher*_test.sh, tests/rtall_test.sh --mutants)
 mk() {   # mk BIN DEFINES: the build for those settings, made once (runs side by side with the same settings wait for it)
 B="$1"; D="$2"

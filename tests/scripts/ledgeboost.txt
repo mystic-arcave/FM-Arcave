@@ -1,0 +1,19 @@
+# the right booster (AT=600,380): rolled right over it, thrown up the wall onto the high right ledge
+200 enc 2 4
+300 enc 2 4
+400 enc 2 4
+500 enc 2 4
+600 enc 2 4
+700 enc 2 4
+800 enc 2 4
+900 enc 2 4
+1000 enc 2 4
+1000 shot
+1100 enc 2 4
+1200 enc 2 4
+1300 enc 2 4
+1400 enc 2 4
+1900 shot
+2500 shot
+3200 shot
+3600 end
