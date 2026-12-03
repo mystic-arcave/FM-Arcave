@@ -45,6 +45,11 @@ section[hidden]{display:none}
 .ledge .pick .btn{justify-content:space-between;text-align:left;width:100%}
 .ledge .pick .btn small{font:400 13px/1 var(--pix);letter-spacing:.1em;color:var(--mute)}
 .ledge .pick .btn.on small{color:#000}
+/* the button pressed to load: it fills left to right with the transfer, then says LOADED or DID NOT GO IN in place */
+.ledge .pick .btn.fill{background:linear-gradient(90deg,color-mix(in srgb,var(--opal) 42%,transparent) var(--fill,0%),transparent var(--fill,0%));box-shadow:inset 0 0 0 1px var(--opal);opacity:1}
+.ledge .pick .btn.fill.done small{color:var(--opal)}
+.ledge .pick .btn.fill.bad{background:transparent;box-shadow:inset 0 0 0 1px var(--amber)}
+.ledge .pick .btn.fill.bad small{color:var(--amber)}
 .cat{display:grid;gap:0;margin-top:30px}
 .cat article{display:grid;grid-template-columns:220px minmax(0,1fr) auto;gap:8px 32px;align-items:start;padding:22px 0;border-top:1px solid var(--line)}
 .cat article:last-child{border-bottom:1px solid var(--line)}
@@ -201,7 +206,7 @@ function shut(text, bad) {
   if (bank) bank.close();
   bank = null; btPort = null; btAcc = null;
   if (p) setTimeout(() => ble.remove(p), 600);
-  via = ""; progress();
+  via = ""; progress(); fill = null;
   $("arcave").hidden = true; $("d-done").hidden = true;
   for (const id of ["d-usb", "d-bt", "d-browser"]) $(id).hidden = false;
   if (text) say(text, bad);
@@ -268,9 +273,10 @@ function drawLedges() {
     else if (s.shows !== "loaded" && s.st === ST.OK) how = "THE FIRMWARE'S OWN · " + s.name + " WAITS IN ITS SLOT";
     c.append(el("p", "how" + (dim ? " dim" : ""), how));
     const pick = el("div", "pick");
-    const btn = (label, small, on, fn) => {
+    const btn = (label, small, on, fn, key) => {
       const b = el("button", "btn sm" + (on ? " on" : "")); b.type = "button"; b.append(el("span", "", label), el("small", "", small));
       b.setAttribute("aria-pressed", on); b.addEventListener("click", fn); pick.appendChild(b);
+      if (key) { b.dataset.key = key; showFill(b); }
     };
     pick.appendChild(el("p", "", "PUT ON THIS LEDGE"));
     const listed = new Set([0, 1, 2]);
@@ -278,17 +284,17 @@ function drawLedges() {
       if (carries(info, k)) { btn(name, "IN THE FIRMWARE", s.shows === "own" && s.own === k, () => choose(i, k)); return; }
       const x = cat.find((m) => m.id === k), here = s.st === ST.OK && s.id === k && (!x || s.ver >= x.ver);
       if (here) btn(name, "IN ITS SLOT", s.shows === "loaded", () => choose(i, 3));
-      else if (x) btn(name, fm1() && !x.fm1 ? "NOT FOR AN FM-1 HERE" : loadLabel(s, x), false, () => load(i, x));
+      else if (x) btn(name, fm1() && !x.fm1 ? "NOT FOR AN FM-1 HERE" : loadLabel(s, x), false, () => load(i, x), keyOf("ledge", i, x.id));
       else btn(name, "NOT ON THIS SITE YET", false, () => say("This build of the site has no file for " + name + " yet.", true));
     });
     for (const x of cat.filter((m) => m.id > 2)) {
       const here = s.st === ST.OK && s.id === x.id && s.ver === x.ver;
       listed.add(x.id);
       btn(x.name, here ? "IN ITS SLOT" : fm1() && !x.fm1 ? "NOT FOR AN FM-1 HERE" : loadLabel(s, x), s.shows === "loaded" && s.id === x.id,
-        () => (here ? choose(i, 3) : load(i, x)));
+        () => (here ? choose(i, 3) : load(i, x)), keyOf("ledge", i, x.id));
     }
     if (s.st === ST.OK && !listed.has(s.id)) btn(s.name, "IN ITS SLOT", s.shows === "loaded", () => choose(i, 3));   // (a machine loaded from a file)
-    btn("A MACHINE FILE...", "OPEN", false, () => { fileSlot = i; fileKind = "machine"; $("file").click(); });
+    btn("A MACHINE FILE...", "OPEN", false, () => { fileSlot = i; fileKind = "machine"; $("file").click(); }, keyOf("ledge", i, "file"));
     if (s.st !== ST.EMPTY) btn("EMPTY THIS SLOT", s.len ? (s.len / 1024).toFixed(1) + " KB" : "", false, () => empty(i));
     c.appendChild(pick);
     cards.push(c);
@@ -314,9 +320,10 @@ function drawPlaces() {
     else if (s.shows !== "loaded" && s.st === ST.OK) how = "THE FIRMWARE'S OWN · " + s.name + " WAITS IN ITS SLOT";
     c.append(el("p", "how" + (dim ? " dim" : ""), how));
     const pick = el("div", "pick");
-    const btn = (label, small, on, fn) => {
+    const btn = (label, small, on, fn, key) => {
       const b = el("button", "btn sm" + (on ? " on" : "")); b.type = "button"; b.append(el("span", "", label), el("small", "", small));
       b.setAttribute("aria-pressed", on); b.addEventListener("click", fn); pick.appendChild(b);
+      if (key) { b.dataset.key = key; showFill(b); }
     };
     pick.appendChild(el("p", "", "PUT IN THIS PLACE"));
     btn(OWN_INST[j] || "ITS OWN", "IN THE FIRMWARE", s.shows === "own", () => choosePlace(j, false));
@@ -325,10 +332,10 @@ function drawPlaces() {
       const here = s.st === ST.OK && s.id === x.id && s.ver === x.ver;
       listed.add(x.id);
       btn(x.name, here ? "IN ITS SLOT" : fm1() && !x.fm1 ? "NOT FOR AN FM-1 HERE" : loadLabel(s, x), s.shows === "loaded" && s.id === x.id,
-        () => (here ? choosePlace(j, true) : loadPlace(j, x)));
+        () => (here ? choosePlace(j, true) : loadPlace(j, x)), keyOf("place", j, x.id));
     }
     if (s.st === ST.OK && !listed.has(s.id)) btn(s.name, "IN ITS SLOT", s.shows === "loaded", () => choosePlace(j, true));   // (an instrument loaded from a file)
-    btn("AN INSTRUMENT FILE...", "OPEN", false, () => { fileSlot = j; fileKind = "instrument"; $("file").click(); });
+    btn("AN INSTRUMENT FILE...", "OPEN", false, () => { fileSlot = j; fileKind = "instrument"; $("file").click(); }, keyOf("place", j, "file"));
     if (s.st !== ST.EMPTY) btn("EMPTY THIS SLOT", s.len ? (s.len / 1024).toFixed(1) + " KB" : "", false, () => emptyPlace(j));
     c.appendChild(pick);
     cards.push(c);
@@ -373,23 +380,60 @@ const emptyPlace = (j) => act("That did not work", async () => {
   const r = await bank.emptyPlace(j);
   say(r ? WHY[r] || "The FM-1 answered " + r + "." : "The slot of place " + (j + 1) + " is empty. " + told2(j), !!r);
 });
-// a file into ledge i's slot, or (kind "instrument") into place i's
-async function send(i, file, name, kind = "machine") {
-  if (file.kind !== kind) { say(kind === "machine" ? "This file is an instrument: it goes into a place of the music room, not onto a ledge." : "This file is a machine: it goes onto a ledge, not into the music room.", true); return; }
+// ---------------------------------------------------------------- the pressed button as the load's bar
+// (Ben, 2026-12-03: scrolled down to an instrument, the bar at the top is out of sight.) A load knows its button by a key
+// (keyOf), not by the markup: whatever draws a load button gives it data-key and calls showFill(button) after drawing,
+// and the fill (0..1, never back), LOADED or DID NOT GO IN stay on it across redraws until the next load.
+// const f = filling(key); f.to(frac); f.end(ok)
+let fill = null;                                  // { key, frac, state: "going" | "done" | "bad", small: the label it had }
+const keyOf = (kind, i, id) => kind + ":" + i + ":" + id;
+function showFill(b) {
+  const on = fill && fill.key === b.dataset.key;
+  b.classList.toggle("fill", !!on);
+  if (!on) return;
+  b.classList.toggle("done", fill.state === "done"); b.classList.toggle("bad", fill.state === "bad");
+  b.style.setProperty("--fill", (fill.state === "bad" ? 0 : Math.round(fill.frac * 100)) + "%");
+  b.setAttribute("aria-busy", fill.state === "going");
+  const sm = b.querySelector("small");
+  if (sm) sm.textContent = fill.state === "going" ? "SENDING " + Math.floor(fill.frac * 100) + "%" : fill.state === "done" ? "LOADED" : "DID NOT GO IN";
+}
+function filling(key) {
+  fill = key ? { key, frac: 0, state: "going" } : null;
+  const show = () => { for (const b of document.querySelectorAll("[data-key]")) showFill(b); };
+  show();
+  return {
+    to(f) { if (fill && fill.key === key && f > fill.frac) { fill.frac = Math.min(1, f); show(); } },
+    end(ok) { if (fill && fill.key === key) { fill.state = ok ? "done" : "bad"; if (ok) fill.frac = 1; show(); } },
+  };
+}
+// a file into ledge i's slot, or (kind "instrument") into place i's: 0 sent and checked, else what went wrong (said).
+// onFrac(0..1) follows the transfer, as the bar at the top does
+async function send(i, file, name, kind = "machine", onFrac = () => {}) {
+  if (file.kind !== kind) { say(kind === "machine" ? "This file is an instrument: it goes into a place of the music room, not onto a ledge." : "This file is a machine: it goes onto a ledge, not into the music room.", true); return -1; }
   const no = fits(file, bank.info, fm1()), inst = kind === "instrument", where = inst ? "place " + (i + 1) + " of the music room" : "ledge " + (i + 1);
-  if (no) { say(no, true); return; }
+  if (no) { say(no, true); return -1; }
   say("Sending " + name + " into the slot of " + where + (via === "bt" ? " by Bluetooth: it may take a minute or two" : "") + "..." + (fm1() ? " Keep the FM-1 switched on." : ""));
-  progress(0);
-  const r = inst ? await bank.loadPlace(i, file, (n, of) => progress(n / of)) : await bank.load(i, file, (n, of) => progress(n / of));
+  progress(0); onFrac(0);
+  const each = (n, of) => { progress(n / of); onFrac(n / of); };
+  const r = inst ? await bank.loadPlace(i, file, each) : await bank.load(i, file, each);
   say(r ? WHY[r] || "The FM-1 answered " + r + "." : name + " is loaded. " + (inst ? told2(i) : told(i)) + (fm1() ? " DONE lets your FM-1 go: it starts again with it there." : " Open PLAY to find it there."), !!r);
+  return r;
+}
+// send() with the pressed button as its bar (key: keyOf's), done or failed shown on it
+async function sendFilling(key, i, getFile, name, kind) {
+  const f = filling(key);
+  let r = -1;
+  try { r = await send(i, await getFile(), name, kind, (x) => f.to(x)); }
+  finally { f.end(r === 0); }
+  return r;
 }
 const loadPlace = (j, m) => act("Could not load " + m.name, async () => {
   if (fm1() && !m.fm1) { say("This build of the site has " + m.name + " for the browser's game only: no file for an FM-1 was made.", true); return; }
-  await send(j, await fileOf(m), m.name, "instrument");
+  await sendFilling(keyOf("place", j, m.id), j, () => fileOf(m), m.name, "instrument");
 });
 const load = (i, m) => act("Could not load " + m.name, async () => {
   if (fm1() && !m.fm1) { say("This build of the site has " + m.name + " for the browser's game only: no file for an FM-1 was made.", true); return; }
-  await send(i, await fileOf(m), m.name);
+  await sendFilling(keyOf("ledge", i, m.id), i, () => fileOf(m), m.name, "machine");
 });
 let fileSlot = 0, fileKind = "machine";
 const input = Object.assign(el("input"), { type: "file", id: "file", hidden: true });
@@ -399,7 +443,7 @@ input.addEventListener("change", () => {
   if (!f) return;
   act("Could not load " + f.name, async () => {
     if (f.size > 65536) throw new Error("This is not a mystic machine file.");
-    await send(i, parseFile(await f.arrayBuffer()), f.name, kind);
+    await sendFilling(keyOf(kind === "machine" ? "ledge" : "place", i, "file"), i, async () => parseFile(await f.arrayBuffer()), f.name, kind);
   });
 });
 $("d-usb").addEventListener("click", () => connect("usb"));

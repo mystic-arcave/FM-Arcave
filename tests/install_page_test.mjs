@@ -211,13 +211,40 @@ await click("d-usb");
 await until("the MACHINES page did not read the FM-1's ledges", `!document.getElementById("arcave").hidden`);
 const cards = await js(`[...document.querySelectorAll("#ledges .ledge")].map((c) => c.querySelector("h3").textContent + "|" + [...c.querySelectorAll(".pick .btn")].map((b) => b.textContent).join(";"))`);
 if (cards.length !== 3 || !cards.every((c) => /^AN EMPTY CABINET\|CRYSTAL ROADLOAD VERSION 1 · 8\.2 KB;JUICE WORKSLOAD VERSION 1/.test(c) && /GLOW CAPS/.test(c))) fail("the ledges on the MACHINES page: " + cards.join(" / "));
+// the pressed button as the load's bar (Ben, 2026-12-03): recorded every 5 ms, its fill, its words, the others' state
+const watch = (key) => js(`(() => { window.__fill = []; clearInterval(window.__fillT); window.__fillT = setInterval(() => {
+  const b = document.querySelector('[data-key="${key}"]'); if (!b) return;
+  const others = [...document.querySelectorAll(".pick .btn")].filter((x) => x !== b && !x.disabled).length;
+  window.__fill.push({ f: parseInt(b.style.getPropertyValue("--fill") || "-1", 10), c: b.className, w: b.querySelector("small").textContent, others, busy: b.getAttribute("aria-busy") });
+}, 5); })()`);
+async function filled(what) {
+  await wait(200);
+  const h = await js(`(() => { clearInterval(window.__fillT); return window.__fill; })()`);
+  const going = h.filter((x) => x.busy === "true");
+  if (going.length < 3) fail(what + ": the button was seen filling only " + going.length + " times");
+  for (let k = 1; k < h.length; k++) if (h[k].f >= 0 && h[k - 1].f >= 0 && h[k].f < h[k - 1].f) fail(what + ": the button's fill went back from " + h[k - 1].f + " to " + h[k].f);
+  if (going[0].f > 20) fail(what + ": the fill started at " + going[0].f + "%");
+  if (going.some((x) => x.others)) fail(what + ": other buttons could be pressed while it loaded");
+  if (!going.some((x) => /^SENDING \d+%$/.test(x.w))) fail(what + ": the button's words while sending: " + going.map((x) => x.w).join());
+  const last = h[h.length - 1];
+  if (last.f !== 100 || !/\bfill\b/.test(last.c) || !/\bdone\b/.test(last.c) || last.w !== "LOADED") fail(what + ": the button at the end: " + JSON.stringify(last));
+  return going.length;
+}
 // CRYSTAL ROAD onto ledge 1 (the last card: the high ledge is drawn first)
+await watch("ledge:0:0");
 await js(`[...document.querySelectorAll("#ledges .ledge")][2].querySelector(".pick .btn").click()`);
 await until("CRYSTAL ROAD was not loaded from the MACHINES page", `/is loaded/.test(document.getElementById("status").textContent)`);
+const nRoad = await filled("CRYSTAL ROAD's button");
 if (!(await js(`window.__fm1.ledge(0).loaded && window.__fm1.ledge(0).st === 1`))) fail("ledge 1 after loading CRYSTAL ROAD: " + JSON.stringify(await js(`window.__fm1.ledge(0)`)));
 const card1 = await js(`[...document.querySelectorAll("#ledges .ledge")][2].textContent`);
 // (the stand-in's file is GLOW CAPS' own, number 16: the card shows what the slot holds; with road.mmach it is CRYSTAL ROAD)
 if (!/LOADED INTO THIS LEDGE'S SLOT/.test(card1) || !/GLOW CAPSIN ITS SLOT/.test(card1) || /AN EMPTY CABINET/.test(card1)) fail("ledge 1's card after the load: " + card1);
+// an instrument far down the page: THE SPRING into place 2, its own button the bar
+await watch("place:1:16");
+await js(`document.querySelector('[data-key="place:1:16"]').click()`);
+await until("THE SPRING was not loaded from the MACHINES page", `/THE SPRING is loaded/.test(document.getElementById("status").textContent)`);
+const nSpring = await filled("THE SPRING's button");
+ok(`the pressed load button is the load's bar: CRYSTAL ROAD's (${nRoad} looks) and THE SPRING's in the music room (${nSpring}) fill from 0 to 100, never back, SENDING n% then LOADED in place, every other button disabled meanwhile`);
 await click("d-done");
 ok("the MACHINES page on an FM-1 without the three: the catalogue lists them as loaded into a slot beside GLOW CAPS; each ledge an empty cabinet offering all four; CRYSTAL ROAD (its stand-in) loaded onto ledge 1, the cabinet no longer empty");
 clearTimeout(timer);
