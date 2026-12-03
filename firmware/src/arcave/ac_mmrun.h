@@ -13,7 +13,8 @@ _Static_assert(W_SINE == MM_SINE && W_TRI == MM_TRI && W_SQUARE == MM_SQUARE && 
 _Static_assert(AC_NKEY == MM_NKEY && sizeof(col_t) == sizeof(mm_col_t), "mm.h: the keys, a colour");
 
 static uint8_t mm_state[MM_STATE_MAX] AC_POOL;
-static const mm_head_t *mm_h(void) { return mb.h[mb.cur]; }
+static uint8_t mm_twin_keep[8];                  /* (a twin's c->keep: it keeps nothing in the save) */
+static const mm_head_t *mm_h(void) { return mm_cur(); }   /* (the slot's, or the build's own twin: ac_slots.h mb_twin) */
 
 static void mmh_sfx(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wave, uint32_t vol, uint32_t att_ms, uint32_t send)
 {
@@ -97,8 +98,18 @@ static int32_t mmh_level(int32_t which) { return mz_level((int)which); }
 /* ---- MM_API 3 (mm.h): the firmware's own drawing and sounds, the lesson, the rest by number */
 static mm_lesson_t tp;                           /* every lesson's state (ac_tutor.h's tp; a loaded machine's lesson: c->les) */
 static void mt_press(int a, int32_t u, int32_t at);   /* (ac_mtutor.h) */
+static uint32_t mt_page_ms(void);                /* (ac_mtutor.h: the lesson page's clock) */
 static void mmh_clip(int32_t x0, int32_t y0, int32_t x1, int32_t y1) { gclip_x(x0, x1); gclip_y0 = imax(y0, 0); gclip_y1 = imin(y1, AC_H); }
-static void mmh_touch(int32_t x, int32_t y, int32_t w, int32_t h, int32_t kind, int32_t arg) { TCH_AT(x, y, w, h, kind, arg); (void)x; (void)y; (void)w; (void)h; (void)kind; (void)arg; }
+static void mmh_touch(int32_t x, int32_t y, int32_t w, int32_t h, int32_t kind, int32_t arg)
+{
+#ifdef TCHR                                      /* (a knob in a place's argument is mm.h's MME_: the board's own here) */
+    if (kind == TCH_RING) arg = (int32_t)(((uint32_t)arg & ~(7u << 24)) | (uint32_t)MM_ENC[((uint32_t)arg >> 24 & 7u) % 7u] << 24);
+    else if (kind == TCH_ENC) arg = (int32_t)(((uint32_t)arg & ~15u) | MM_ENC[((uint32_t)arg & 15u) % 7u]);
+#endif
+    TCH_AT(x, y, w, h, kind, arg); (void)x; (void)y; (void)w; (void)h; (void)kind; (void)arg;
+}
+/* (NIGHT BLOOM's block, MMW_LEDS ..) the ticks the game was held, tick for tick (mm_held) */
+static uint32_t mm_held_t;
 _Static_assert(MMC_TH_PANEL * 2 == __builtin_offsetof(look_t, panel) && MMC_TH_CAPS * 2 == __builtin_offsetof(look_t, caps), "mm.h: the look's colours (MMC_TH_)");
 /* the firmware's texts a machine may show, by mm.h's MMS_ (a text's own number moves when texts are added) */
 static const uint16_t MMS_T[MMS_N] = {T_MISS, T_GAMEOVER, T_JT_DELIVER};
@@ -116,6 +127,23 @@ static intptr_t mmh_fw(int32_t what, intptr_t x, intptr_t y)
     case MMW_CLIPSIDE: gclip_side((int32_t)x); return 1;
     case MMW_KEYSOUND: snd_keys((uint32_t)x, (int32_t)y); return 1;
     case MMW_WHOOSH: snd_whoosh(); return 1;
+    case MMW_LEDS: {                             /* (the buttons a machine may light: not HOME, REC, GLO) */
+        uint32_t i, lit = (uint32_t)x, br = (uint32_t)y, free_ = ~(1u << MMB_HOME | 1u << MMB_REC | 1u << MMB_GLO);
+        for (i = 0; i < 14u; i++) {
+            if ((lit & free_) >> i & 1u) led_btn_want |= 1u << MM_BTN[i];
+            if ((br & free_) >> i & 1u) led_breathe_want |= 1u << MM_BTN[i];
+        }
+        return 1;
+    }
+    case MMW_SKY: sky_draw(); return 1;
+    case MMW_TUNE_AGE: return mz_age((int)((uint32_t)x % MZ_N));
+    case MMW_SFX_EX: { const int32_t *v = (const int32_t *)x;
+        sfx_ex(v[0], (uint32_t)v[1], (uint32_t)v[2], (uint32_t)v[3], (uint32_t)v[4] > 6000u ? 6000u : (uint32_t)v[4], (uint32_t)v[5], (uint32_t)v[6], v[7], v[8], (uint32_t)v[9]);
+        return 1; }
+    case MMW_FLASH: if (x >= 0) mc.flash = (int32_t)x; return mc.flash > 0 && mc.msg == T_MISS && mc.msg_t > 0 ? mc.flash : 0;
+    case MMW_GAME_MS: return mc.t;
+    case MMW_HELD: return (intptr_t)mm_held_t;
+    case MMW_PAGE_MS: return (intptr_t)mt_page_ms();
     }
     return 0;
 }
@@ -150,7 +178,7 @@ static void mm_fill(int32_t dt)
     mb.col[MMC_PANEL] = th->panel; mb.col[MMC_RIM] = th->rim;
     for (i = 0; i < 5u; i++) mb.col[MMC_CAP0 + i] = th->caps[i];
     for (i = 0; i < 4u; i++) mb.col[MMC_ZONE0 + i] = PF_KEYCOL[i];
-    c->col = mb.col; c->zone = KEY_ZONE; c->keep = ms.rec[mb.cur].keep;
+    c->col = mb.col; c->zone = KEY_ZONE; c->keep = mb_twin ? mm_twin_keep : ms.rec[mb.cur].keep;   /* (a twin keeps nothing) */
     c->mode = mc.mode;                           /* (MM_API 2: 0 for a machine without MMF_MODES) */
     c->les = &tp;                                /* (MM_API 3) */
 #if AC_MX
@@ -167,15 +195,25 @@ static void mm_enter(int slot)
     best[MACH_MM] = ms.rec[slot].best;
     bank_mark(1);
 }
-static void mm_leave(void) { bank_mark(0); mb.help = 0; mm_let_all("left"); }
+/* (stage M2) one of the firmware's three, from the build's own copy (MM_TWINS), at ledge slot: as a loaded machine,
+ * but nothing of the slot's is touched (its record in the save, the bank's mark) */
+static void mm_enter_twin(int slot, const mm_head_t *h)
+{
+    mb_twin = h; mb.cur = (uint8_t)slot; mb.help = 0; mb.over = 0; mb.say = 0; mb.off = 0; mm_held_t = 0;
+    mm_wipe();
+}
+static void mm_leave(void) { if (!mb_twin) bank_mark(0); mb.help = 0; mm_let_all("left"); mb_twin = 0; }
 static void mm_start(void)
 {
     mm_let_all("a new game");
     mm_wipe();
-    mc.lives = mm_h()->lives; mb.over = 0; mb.say = 0; mb.off = 0;
+    mc.lives = mm_h()->lives; mb.over = 0; mb.say = 0; mb.off = 0; mm_held_t = 0;
     mm_fill(0); mb.c.state = MM_PLAY;
     mm_h()->start(mm_state, &mb.c, &MM_HOST);
     mc.score = mb.c.score; mc.lives = mb.c.lives;
+#ifdef AC_TEST_BMODE                             /* (tests, BMODE=n: NIGHT BLOOM plays every game in mode n, and the frame says so) */
+    if (mm_h()->id == 2u) mc.mode = mb.c.mode;
+#endif
 }
 static void mach_over(void);
 static void mm_tick(int32_t dt)
@@ -200,14 +238,16 @@ static void mm_draw(void)
     gclip_xall();
 #endif
     galpha(256);
-    /* (touch: a loaded machine cannot name its places yet, so its picture is the keys, plainly: the top row along its
+    /* (touch: a machine built for MM_API 2 or less cannot name its places, so its picture is the keys, plainly: the top row along its
        top, the bottom row below it, left to right) */
-    TCH_AT(0, 0, AC_W, 40, TCH_KEYS, TCHKS(1, 0, 0));
-    TCH_AT(0, 40, AC_W, AC_H - 40, TCH_KEYS, TCHKS(0, 0, 0));
+    if (mm_h()->api < 3u) {                      /* (MM_API 3: it names its own, a->touch) */
+        TCH_AT(0, 0, AC_W, 40, TCH_KEYS, TCHKS(1, 0, 0));
+        TCH_AT(0, 40, AC_W, AC_H - 40, TCH_KEYS, TCHKS(0, 0, 0));
+    }
 }
 /* the game was held for d ticks of the jukebox's clock (HOME's words, REC's question): the machine's clock stays
  * that far behind, made up to whole beats, so what it does still lands on the beat */
-static void mm_held(uint32_t d) { mb.off += (d * 256u / 96u + 255u) & ~255u; }
+static void mm_held(uint32_t d) { mb.off += (d * 256u / 96u + 255u) & ~255u; mm_held_t += d; }
 /* HOME: the machine's own words on how it is played, over its picture; HOME again (or PLAY) puts them away, REC
  * leaves for the Arcave, as from the other machines' pages */
 static void mm_help_draw(void)

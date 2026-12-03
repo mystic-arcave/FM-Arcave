@@ -209,7 +209,8 @@ typedef struct mm_api {
     void (*snd)(int32_t note, uint32_t delay_ms, uint32_t dur_ms, uint32_t wave, uint32_t vol, uint32_t attack_ms, uint32_t echo);
                                                  /* sfx, with every wave of the firmware's (4 noise, 5 a hat ...) */
     void (*chime)(int32_t big);                  /* the chime of a thing done (big: the end of something) */
-    /* touch (the browser's): a place of the picture is a key, a button, a knob ... (ac_base.h TCH_AT; on an FM-1 nothing) */
+    /* touch (the browser's): a place of the picture is a key, a button, a knob ... (ac_base.h TCH_AT; on an FM-1 nothing;
+       kinds and their arguments: web/emu/touch_places.h, a knob in them as MME_...) */
     void (*touch)(int32_t x, int32_t y, int32_t w, int32_t h, int32_t kind, int32_t arg);
     /* the lesson (scene()): drawn key a (as mm_hand_t's) goes down at ms at of the step's demo, now at u */
     void (*press)(int32_t key, int32_t u, int32_t at);
@@ -297,6 +298,27 @@ enum {
     MMW_WHOOSH,                                  /* a whoosh */
     MMW_TEXT,                                    /* the firmware's text number x in the player's language (MMS_...) */
     MMW_N0
+};
+/* NIGHT BLOOM's block (stage M2, 2026-12-03): what it took from the firmware itself when it was built in. Any machine
+ * may use them */
+enum {
+    MMW_LEDS = 16,                               /* this frame, the buttons x lit and y breathing (bits as c->btn's, MMB_):
+                                                    PLAY, SEQ, LFO and the free ones (HOME, REC, GLO stay the firmware's) */
+    MMW_SKY,                                     /* the cave's night sky over the whole picture, in the look's colours */
+    MMW_TUNE_AGE,                                /* ticks (96 a beat) since part x of the jukebox's tune last sounded
+                                                    (MMT_...; a long time with no tune playing) */
+    MMW_SFX_EX,                                  /* a note with more to it: x points to ten int32_t, note, delay_ms, dur_ms,
+                                                    wave (every wave of a->snd), vol, attack_ms, echo, detune, pan
+                                                    (-100 left .. 100 right), sweep (65536: none; less falls, more rises) */
+    MMW_FLASH,                                   /* x 0 or more: the screen flashes for x ms (with a word of MMW_MSG). Any x:
+                                                    answers the ms left of a MISS flash (0: none, or another word up) */
+    MMW_GAME_MS,                                 /* ms since the start card came up or the game began (the frame's clock,
+                                                    which also goes on while the game is held) */
+    MMW_HELD,                                    /* ticks (96 a beat) of the jukebox's clock this game was held (HOME's lesson,
+                                                    REC's question, the settings): MMW_CLOCK >> 8 less this is the game's
+                                                    own clock, tick for tick (c->beat_q8 is rounded to whole beats) */
+    MMW_PAGE_MS,                                 /* ms since HOME's page (the lesson) opened: its animations' clock */
+    MMW_N16
 };
 enum { MMC_TH_BG, MMC_TH_GROUND, MMC_TH_RIM, MMC_TH_BANDS, MMC_TH_FAR1 = MMC_TH_BANDS + 5, MMC_TH_FAR2, MMC_TH_FAR_STEM, MMC_TH_ROCK, MMC_TH_ROCK_RIM,
        MMC_TH_EYE, MMC_TH_PUPIL, MMC_TH_MOSS, MMC_TH_TEXT, MMC_TH_CAPS, MMC_TH_STEM = MMC_TH_CAPS + 5, MMC_TH_MOUNT, MMC_TH_MRIM, MMC_TH_PAD, MMC_TH_MUTE,

@@ -32,7 +32,13 @@ summary{font:400 17px/1.3 var(--pix);letter-spacing:.08em;cursor:pointer;color:v
 details p{color:var(--mute);margin-top:10px}
 #log{font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--mute);white-space:pre-wrap;max-height:200px;overflow:auto;margin-top:10px}
 label.lg{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px;color:var(--text)}
-label.lg select{font:400 17px/1.2 var(--pix);letter-spacing:.06em;background:#000;color:var(--text);border:1px solid var(--line2);padding:8px 10px}
+label.lg select,.picks select{font:400 17px/1.2 var(--pix);letter-spacing:.06em;background:#000;color:var(--text);border:1px solid var(--line2);padding:8px 10px}
+.ask{margin-top:16px;border-left:2px solid var(--opal);padding:4px 0 4px 16px}
+.ask .q{font:400 19px/1.35 var(--pix);letter-spacing:.06em;color:var(--text)}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 16px;margin-top:14px}
+.picks label{display:grid;gap:6px;font:400 15px/1.2 var(--pix);letter-spacing:.1em;color:var(--mute)}
+.picks h3{grid-column:1/-1;font:400 15px/1 var(--pix);letter-spacing:.12em;color:var(--opal);margin-top:6px}
+#unplug{font:400 17px/1.4 var(--pix);letter-spacing:.06em;color:var(--amber);margin-top:14px}
 </style>
 </head>
 <body>
@@ -45,7 +51,7 @@ label.lg select{font:400 17px/1.2 var(--pix);letter-spacing:.06em;background:#00
   <div>
     <p class="kicker">Installer</p>
     <h1 style="font-size:clamp(28px,5vw,48px);margin:14px 0 18px">FM-ARCAVE on your FM-1</h1>
-    <p class="lead">This page puts FM-ARCAVE <span id="ver"></span> on an M-VAVE FM-1 over USB. It takes about two minutes. You need Chrome or Edge on a computer, and a USB cable that carries data.</p>
+    <p class="lead">This page puts FM-ARCAVE <span id="ver"></span> on an M-VAVE FM-1 over USB, then its mystic machines: CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM go into the ledges' slots as a second step, on the same bar. It takes about three minutes. You need Chrome or Edge on a computer, and a USB cable that carries data.</p>
   </div>
   <p class="note">FM-ARCAVE replaces the firmware that is on the FM-1 now, and that firmware's songs and presets may not survive. It is a community firmware: installing it is at your own risk; see "Where this stands" below.</p>
   <p class="note" style="border-left-color:var(--opal)">Updating an FM-1 that already runs FM-ARCAVE keeps its save. To be sure of it, <a href="../save/">back it up first</a>: it takes a few seconds.</p>
@@ -61,17 +67,29 @@ label.lg select{font:400 17px/1.2 var(--pix);letter-spacing:.06em;background:#00
     </div></li>
     <li><div>
       <h2>INSTALL</h2>
-      <p>Leave the cable in and the FM-1 on until this page says it is done. The FM-1's screen shows FM-ARCAVE and a bar while it writes.</p>
+      <p>Leave the cable in and the FM-1 on until this page says DONE: the bar covers the firmware, the restart, the language and every machine. The FM-1's screen shows FM-ARCAVE and a bar while it writes, then FINISHING THE INSTALL while its machines come.</p>
+      <div class="ask" id="has" hidden>
+        <p class="q" id="has-q">YOUR FM-1 HAS FM-ARCAVE. CHANGE ITS MYSTIC MACHINES OR INSTRUMENTS?</p>
+        <p id="has-note">Its save stays either way. KEEP THEM leaves every ledge and every place of the music room as it is; a ledge that showed CRYSTAL ROAD, JUICE WORKS or NIGHT BLOOM gets that machine loaded into its slot, since the new firmware no longer carries them.</p>
+        <div class="row"><button class="btn" id="keep" aria-pressed="false">KEEP THEM</button><button class="btn" id="choose" aria-pressed="false">CHOOSE</button></div>
+        <div id="pick" hidden><div class="picks" id="pick-ledges"></div><div class="picks" id="pick-places"></div></div>
+      </div>
       <label class="lg"><span>Extra language</span><select id="lang" aria-describedby="lang-note"><option value="">NO EXTRA LANGUAGE</option></select></label>
       <p id="lang-note">English is always built in. An FM-1 holds one extra language beside it: pick one here and this page sends it once FM-ARCAVE is running, over the same cable. The <a href="../languages/">LANGUAGES</a> page can send or change it later.</p>
       <label class="ck"><input type="checkbox" id="ok"><span>I understand that this replaces the firmware on my FM-1 and that I install it at my own risk.</span></label>
       <div class="row"><button class="btn on" id="go" disabled>INSTALL FM-ARCAVE</button></div>
+      <p id="unplug" hidden>DO NOT UNPLUG THE FM-1 UNTIL THIS PAGE SAYS DONE.</p>
       <progress id="bar" max="100" value="0" aria-label="Install progress"></progress>
       <div id="say" role="status"></div>
+      <div class="row" id="again" hidden><button class="btn on" id="again-go">TRY AGAIN</button><button class="btn" id="again-skip">LEAVE IT OUT</button></div>
+      <details id="alone"><summary>THE MACHINES ALONE</summary>
+        <p>An FM-1 that shows FINISHING THE INSTALL has FM-ARCAVE but no machine on its ledges yet: the page was closed before DONE, or FM-ARCAVE came from another installer. This sends the three to it, without writing the firmware again. By Bluetooth only if Bluetooth was on in its settings (GLO) before; it is slower.</p>
+        <div class="row"><button class="btn" id="alone-usb">SEND ITS MACHINES BY USB</button><button class="btn" id="alone-bt">BY BLUETOOTH</button></div>
+      </details>
     </div></li>
     <li><div>
       <h2>PLAY</h2>
-      <p>The FM-1 restarts into the title, in the extra language if you chose one, else in English. OCT- and OCT+ turn between the two there; later it is in the settings (GLO), on the line with the globe. Press PLAY.</p>
+      <p>The FM-1 restarts into the title once its machines are in, in the extra language if you chose one, else in English. OCT- and OCT+ turn between the two there; later it is in the settings (GLO), on the line with the globe. Press PLAY.</p>
     </div></li>
   </ol>
   <div>
@@ -79,6 +97,7 @@ label.lg select{font:400 17px/1.2 var(--pix);letter-spacing:.06em;background:#00
       <p>Any other firmware installs over FM-ARCAVE the usual way: the <a href="https://thefirmwarehub.com">Firmware Hub</a>, another firmware's installer, or M-VAVE's own updater with the official file.</p>
       <p>Before you do, FIND MY FM-1 above and BACK UP MY FM-1 FIRST. Another Mystic Arcave game finds your rock, its tickets, everything bought and its two songs where FM-ARCAVE left them on the FM-1; FM-ARCAVE's own story and scores are kept only by that backup, and the stock firmware may not keep the rock either. Coming back to FM-ARCAVE, the SAVES page puts the game back.</p>
       <p>If the FM-1 does not start, hold OCT- while switching it on. That is the USB rescue: no sound, only the updater, and this page (or any installer) can reach it. If an install was cut off, plug in again and press INSTALL: the FM-1 stays in update mode until one finishes.</p>
+      <p>If the FM-1 shows FINISHING THE INSTALL, its machines did not all arrive: plug it in and use THE MACHINES ALONE above. HOME and REC held together for five seconds let it play without them, with empty cabinets on the ledges; the MACHINES page fills them later.</p>
     </details>
     <details><summary>WHERE THIS STANDS</summary>
       <p>The package on this page is built from the source by the project's own build, which refuses anything that would not fit or would touch the wrong part of the flash. It stands on Dinghy's platform, which other firmwares run on the FM-1 every day. Version 0.1 was installed from this page and played on a newer FM-1 (M-VAVE printed under the screen). Each later version is first tried in the browser build and in tests on a computer.</p>
@@ -93,18 +112,27 @@ import { Updater } from "../lib/fm1ota.js";
 import { productOf, logicalImage } from "../lib/fm1pkg.js";
 import { Fm1Langs, parsePack, ourPacks, WHY } from "../emu/langs.js";
 import { Backups, Game, Fm1Save, backupAll } from "../emu/saves.js";
+import { Fm1Bank, OWN, OWN_INST } from "../emu/machines.js";
+import { bleAccess } from "../emu/remote.js";
+import { BlePorts, bleSay } from "../emu/ble.js";
+import { Bar, shares, picksFrom, install, machinesIn, isArcave, fileCache, UNPLUG } from "../lib/install_flow.js";
 const META = /*META*/{ version: "dev", product: "FM-1_960", pkg: "../firmware/fm-arcave.fwsc" }/*META*/;
 const $ = (id) => document.getElementById(id);
+const el = (tag, text) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; return e; };
 const log = (s) => { $("log").textContent += s + "\n"; };
 const say = (s, cls = "") => { $("say").textContent = s; $("say").className = cls; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 $("ver").textContent = META.version;
 let packs = null;                                   // the language packs (../languages/index.json); the one chosen goes after the install
 fetch("../languages/index.json").then((r) => r.json()).then((j) => {
   packs = j;
   for (const p of ourPacks(j)) { const o = document.createElement("option"); o.value = p.file; o.textContent = p.name; o.lang = p.tag; $("lang").appendChild(o); }
 }).catch(() => { $("lang-note").textContent = "The list of languages could not be read: the FM-1 will be in English. The LANGUAGES page can send one later."; });
+let cat = { machines: [], instruments: [] };        // the machines and instruments this site has files for (tools/mm_build.py)
+fetch("../machines/catalog.json").then((r) => (r.ok ? r.json() : null)).then((c) => { if (c) cat = c; }).catch(() => {});
+const fileOf = fileCache("../machines/");
 // the pack chosen, sent once the new firmware answers on the same cable (it restarts into the game after the install)
-async function sendLang(file) {
+async function sendLang(file, onFrac) {
   const p = ourPacks(packs).find((x) => x.file === file);
   const bytes = new Uint8Array(await (await fetch("../languages/" + file)).arrayBuffer());
   parsePack(bytes);
@@ -113,11 +141,11 @@ async function sendLang(file) {
     const L = new Fm1Langs(await access());
     const t = setInterval(() => L.tick(), 20);
     try {
-      say("FM-ARCAVE is installed. Waiting for it to start, to send " + p.name + "...");
+      say("WAITING FOR FM-ARCAVE TO START, TO SEND " + p.name + ". " + UNPLUG);
       await L.open(8000);
       log("language: the game answered; sending " + file + " (" + bytes.length + " B)");
-      const r = await L.send(bytes, (n, of) => { say("Sending " + p.name + ": " + Math.floor(n * 100 / of) + "%. Leave the cable in."); });
-      if (!r) await new Promise((res) => setTimeout(res, 1500));   // (the FM-1 says THE LANGUAGE IS LOADED for a moment, then plays)
+      const r = await L.send(bytes, (n, of) => { onFrac(n / of); say("SENDING " + p.name + ": " + Math.floor(n * 100 / of) + "%. " + UNPLUG); });
+      if (!r) await sleep(1500);                    // (the FM-1 says THE LANGUAGE IS LOADED for a moment, then plays)
       L.close();
       return r ? WHY[r] || "refused" : "";
     } catch (e) {
@@ -128,8 +156,9 @@ async function sendLang(file) {
   }
   return "the game did not answer";
 }
-let midi = null, image = null, found = false, busy = false;
-const ready = () => { $("go").disabled = busy || !found || !$("ok").checked; };
+let midi = null, image = null, found = false, busy = false, dev = null, before = null, answer = "";   // answer: "" (not asked), "keep", "choose"
+const asked = () => !$("has").hidden;
+const ready = () => { $("go").disabled = busy || !found || !$("ok").checked || (asked() && !answer); };
 $("ok").addEventListener("change", ready);
 
 async function access() {
@@ -149,11 +178,75 @@ async function pkg() {
   log("package " + META.pkg + ": " + bytes.length + " B, identity " + id);
   return image;
 }
+// a link to FM-ARCAVE's machine bank (machines.js Fm1Bank), ticked while it is open; tried again while the FM-1 is
+// still starting (after the restart it may take a while to answer). acc: the MIDI access (USB) or bleAccess (Bluetooth)
+async function bankOn(acc, ms = 60000) {
+  const until = performance.now() + ms;
+  for (;;) {
+    const b = new Fm1Bank(acc), t = setInterval(() => b.tick(), 20);
+    const close = b.close.bind(b);
+    b.close = () => { clearInterval(t); close(); };
+    try { await b.open(10000); return b; }
+    catch (e) {
+      b.close();
+      if (e.message === "old") throw new Error("The FM-1 runs an FM-ARCAVE from before the machine slots: install this version first.");
+      if (performance.now() > until) throw new Error("FM-ARCAVE did not answer on the link (" + e.message + ").");
+      log("machines: " + e.message + ", trying again");
+      await sleep(1000);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- KEEP THEM / CHOOSE
+function pickers(info) {
+  const p = info ? picksFrom(info) : { ledges: [0, 1, 2], places: ["own", "own", "own", "own"] };
+  const sel = (label, opts, value, id) => {
+    const l = el("label"), s = el("select"); s.id = id;
+    for (const [v, t] of opts) { const o = el("option", t); o.value = String(v); s.appendChild(o); }
+    s.value = String(value);
+    l.append(el("span", label), s);
+    return l;
+  };
+  const mc = cat.machines.filter((m) => m.fm1 && m.id > 2), ic = cat.instruments.filter((m) => m.fm1);
+  const L = [el("h3", "THE LEDGES")];
+  for (let i = 0; i < 3; i++) {
+    const opts = OWN.map((n, k) => [k, n]).concat(mc.map((m) => [m.id, m.name]));
+    const s = info && info.slots[i];
+    if (s && s.shows === "loaded" && !opts.some(([v]) => v === s.id)) opts.push([s.id, s.name + " (IN ITS SLOT)"]);
+    L.push(sel("LEDGE " + (i + 1), opts, p.ledges[i], "pl" + i));
+  }
+  $("pick-ledges").replaceChildren(...L);
+  const P = [el("h3", "THE MUSIC ROOM")];
+  for (let j = 0; j < 4; j++) {
+    const opts = [["own", OWN_INST[j]]].concat(ic.map((m) => [m.id, m.name]));
+    const s = info && info.places[j];
+    if (s && s.shows === "loaded" && !opts.some(([v]) => v === s.id)) opts.push([s.id, s.name + " (IN ITS SLOT)"]);
+    P.push(sel("PLACE " + (j + 1), opts, p.places[j], "pp" + j));
+  }
+  $("pick-places").replaceChildren(...P);
+}
+const chosen = () => ({
+  ledges: [0, 1, 2].map((i) => +$("pl" + i).value),
+  places: [0, 1, 2, 3].map((j) => ($("pp" + j).value === "own" ? "own" : +$("pp" + j).value)),
+});
+function answerIs(a) {
+  answer = a;
+  $("keep").classList.toggle("on", a === "keep"); $("keep").setAttribute("aria-pressed", a === "keep");
+  $("choose").classList.toggle("on", a === "choose"); $("choose").setAttribute("aria-pressed", a === "choose");
+  $("pick").hidden = a !== "choose";
+  if (a === "choose") pickers(before);
+  ready();
+}
+$("keep").addEventListener("click", () => answerIs("keep"));
+$("choose").addEventListener("click", () => answerIs("choose"));
+
 $("find").addEventListener("click", async () => {
+  if (busy) return;
   $("dev").textContent = "Looking...";
+  $("has").hidden = true; answer = ""; before = null;
   try {
     const up = new Updater(await access(), log);
-    const dev = await up.find();
+    dev = await up.find();
     if (!dev) { $("dev").textContent = "No FM-1 answered. Check the cable, and that nothing else is using it."; found = false; }
     else {
       dev.link.close();
@@ -162,6 +255,19 @@ $("find").addEventListener("click", async () => {
       found = true;
       $("bk").hidden = loader;                   /* (an FM-1 running a firmware: offer to back it up before anything is written) */
       log("device: " + dev.id.text + " on " + dev.name);
+      if (!loader && isArcave(dev.id)) {         /* FM-ARCAVE already: what stands where, for the question */
+        busy = true; ready();
+        $("dev").textContent += " Reading its machines...";
+        try { const b = await bankOn(await access(), 12000); before = b.info; b.close(); await sleep(2500); }
+        catch (e) { log("machines: " + e.message); }
+        busy = false;
+        const v = dev.id.text === META.product ? " " + META.version : "";
+        $("has-q").textContent = "YOUR FM-1 HAS FM-ARCAVE" + v + ". CHANGE ITS MYSTIC MACHINES OR INSTRUMENTS?";
+        $("has").hidden = false;
+        $("dev").textContent = $("dev").textContent.replace(" Reading its machines...", "");
+        if (before && before.locked) { $("alone").open = true; $("dev").textContent += " It is waiting for its machines: THE MACHINES ALONE below sends them."; }
+        if (before) log("machines: " + before.slots.map((s) => s.title).join(", ") + "; " + before.places.map((s) => s.title).join(", "));
+      }
     }
   } catch (e) { $("dev").textContent = String(e.message || e); found = false; }
   ready();
@@ -190,35 +296,69 @@ $("bkgo").addEventListener("click", async () => {
     log("backup: " + m);
   } finally { if (t) clearInterval(t); busy = false; $("bkgo").disabled = false; ready(); }
 });
+
+// a machine that did not go in: the player's TRY AGAIN or LEAVE IT OUT
+function failed({ job, why }) {
+  say(job.name + " DID NOT GO IN: " + why.toUpperCase() + ". THE FM-1 IS FINE; TRY AGAIN, OR LEAVE IT OUT AND LOAD IT LATER ON THE MACHINES PAGE.", "bad");
+  $("again").hidden = false; $("again-go").disabled = false; $("again-skip").disabled = false;
+  return new Promise((res) => {
+    const go = (a) => () => { $("again").hidden = true; $("again-go").onclick = $("again-skip").onclick = null; say(""); res(a); };
+    $("again-go").onclick = go("retry"); $("again-skip").onclick = go("skip");
+  });
+}
+const barOn = (sh) => { $("bar").value = 0; return new Bar((v) => { $("bar").value = v; }, sh); };
+function finished(r, extra = "") {
+  const left = r.skipped.length ? " LEFT OUT: " + r.skipped.join(", ") + "; ITS LEDGE STAYS EMPTY UNTIL THE MACHINES PAGE LOADS ONE." : "";
+  say("DONE. YOUR FM-1 RUNS FM-ARCAVE " + META.version + extra + ", ITS MACHINES IN." + left + " IT RESTARTS INTO THE TITLE: PRESS PLAY.", left ? "bad" : "good");
+}
 $("go").addEventListener("click", async () => {
-  busy = true; ready(); $("bar").value = 0;
+  busy = true; ready(); $("unplug").hidden = false;
   try {
     const img = await pkg(), up = new Updater(await access(), log);
-    const s1 = 0.04, n1 = 40, n2 = Math.ceil(img.length / 512) + 8;
-    const step = (k, a) => {
-      log(k + " " + (a ?? ""));
-      if (k === "start") say("Talking to the FM-1 (" + a + ")...");
-      if (k === "verify") { say("Sending the update loader..."); $("bar").value = Math.min(99, s1 * Math.min(1, a / n1) * 100); }
-      if (k === "loader") say("The FM-1 restarts into its update mode...");
-      if (k === "write") { const f = Math.min(1, a / n2); say("Writing FM-ARCAVE: " + Math.min(99, Math.floor(f * 100)) + "%. Leave the cable in."); $("bar").value = Math.min(99, (s1 + (1 - s1) * f) * 100); }
-      if (k === "reboot") say("Written. The FM-1 restarts...");
-      if (k === "done") { $("bar").value = 100; say("Done. Your FM-1 runs FM-ARCAVE " + META.version + ". Press PLAY.", "good"); }
-    };
+    const lang = $("lang").value && packs ? $("lang").value : "";
+    const picks = answer === "choose" ? chosen() : null;
+    const bar = barOn(shares({ fw: true, lang: !!lang, machines: picks ? 7 : 3 }));
     const ota = await up.find((id) => /^ota-/i.test(id.model));
-    if (ota) {
-      ota.link.close();
-      if (!(await up.resume(img, step, META.product))) say("The FM-1 stopped answering. Plug it in again and press INSTALL.", "bad");
-    } else await up.install(img, META.product, step);
-    const lang = $("lang").value;
-    if (lang && packs && $("say").className === "good") {
-      const why = await sendLang(lang).catch((e) => String(e.message || e));
-      const name = ourPacks(packs).find((x) => x.file === lang).name;
-      if (why) say("FM-ARCAVE " + META.version + " is installed, in English: " + name + " could not be sent (" + why + "). The LANGUAGES page sends it.", "bad");
-      else say("Done. Your FM-1 runs FM-ARCAVE " + META.version + " in " + name + ". Press PLAY.", "good");
-    }
+    if (ota) ota.link.close();
+    let langName = "";
+    const r = await install({
+      updater: up, img, product: META.product, ota: !!ota, bar, say, log,
+      lang: lang ? async (f) => { langName = ourPacks(packs).find((x) => x.file === lang).name; return sendLang(lang, f).catch((e) => String(e.message || e)); } : null,
+      machines: { open: async () => bankOn(await access()), picks, cat, file: fileOf, fm1: true, bt: false, failed },
+    });
+    finished(r, r.langWhy ? " IN ENGLISH (" + langName + " COULD NOT BE SENT: " + r.langWhy + "; THE LANGUAGES PAGE SENDS IT)" : langName ? " IN " + langName : "");
+    $("unplug").hidden = true;
   } catch (e) { say(String(e && e.message || e), "bad"); log(String(e && e.stack || e)); }
   busy = false; ready();
 });
+// THE MACHINES ALONE: an FM-1 that has FM-ARCAVE but whose ledges are empty (FINISHING THE INSTALL), by USB or Bluetooth
+let ble = null, btAcc = null, btPort = null;    // (the Bluetooth FM-1 chosen, as the MACHINES page keeps it)
+async function alone(how) {
+  if (busy) return;
+  busy = true; ready(); $("alone-usb").disabled = $("alone-bt").disabled = true; $("unplug").hidden = false;
+  let port = null;
+  try {
+    let acc;
+    if (how === "bt") {
+      ble = ble || new BlePorts({ message: (p, d, t) => { if (btAcc && p === btPort) btAcc.heard(d, t); } });
+      if (await bleSay(ble)) throw new Error(!ble.supported ? "This browser has no Web Bluetooth: use Chrome or Edge, or USB." : "Bluetooth is off on this computer, or it has none.");
+      say("PICK YOUR FM-1 IN THE BROWSER'S LIST (FM-ARCAVE AND FOUR LETTERS OF ITS OWN).");
+      port = await ble.add().catch(() => null);
+      if (!port) throw new Error("No FM-1 by Bluetooth. Bluetooth must have been on in its settings (GLO) before the update; else use USB.");
+      btPort = port; btAcc = bleAccess(port); acc = btAcc;
+    } else acc = await access();
+    const bar = barOn(shares({ fw: false, machines: 3, bt: how === "bt" }));
+    say("ASKING THE FM-1 ABOUT ITS LEDGES. " + UNPLUG);
+    const r = await machinesIn({ open: () => bankOn(acc), picks: null, cat, file: fileOf, fm1: true, bt: how === "bt", bar, say: (t) => say(t + " " + UNPLUG), failed });
+    bar.done();
+    if (!r.jobs.length) say("EVERY LEDGE OF THIS FM-1 ALREADY HAS ITS MACHINE: NOTHING WAS SENT.", "good");
+    else finished(r);
+    $("unplug").hidden = true;
+  } catch (e) { say(String(e && e.message || e), "bad"); log(String(e && e.stack || e)); }
+  finally { if (port) { btPort = null; btAcc = null; setTimeout(() => ble.remove(port), 600); } busy = false; ready(); $("alone-usb").disabled = $("alone-bt").disabled = false; }
+}
+$("alone-usb").addEventListener("click", () => alone("usb"));
+$("alone-bt").addEventListener("click", () => alone("bt"));
 </script>
 </body>
 </html>

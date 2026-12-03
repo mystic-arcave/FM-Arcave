@@ -34,14 +34,15 @@
 #endif
 #ifndef MM_XIP
 #include "../../machines/glowcaps.c"            /* (GLOW CAPS version 3: built for MM_API 2, the newest) */
+#include "../../machines/bloom.c"               /* (NIGHT BLOOM, number 2: the browser's game and the tests carry it as ever) */
 #ifdef AC_TEST_MM2                               /* (tests, MM2=1: a small machine built for MM_API 2, not in the catalogue) */
 #include "../../machines/test_api2.c"
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_test_api2};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_bloom, &mm_machine_test_api2};
 #elif defined AC_TEST_MM3                        /* (tests, MM3=1: LESSON TEST, a machine with a lesson of its own, MM_API 3) */
 #include "../../machines/test_api3.c"
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_test_api3};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_bloom, &mm_machine_test_api3};
 #else
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_bloom};
 #endif
 #include "../../instruments/spring.c"
 #include "../../instruments/mill.c"
@@ -55,9 +56,13 @@ static const char *const MACH_NAME[3] = {"CRYSTAL ROAD", "JUICE WORKS", "NIGHT B
  * game and the tests carry all three; the FM-1's image less as they move into the ledges' slots (docs/MACHINES.md).
  * A ledge whose slot holds no working machine and whose own one this build does not carry is an EMPTY CABINET: dark,
  * nothing to enter. All three so: the FM-1 is not finished installing (arcave.c, the install lock). (Tests: NOBUILT=1,
- * none carried) */
+ * none carried). The FM-1 (MM_XIP): NIGHT BLOOM is in its slot since stage M2 (firmware/machines/bloom.c) */
 #ifndef MACH_BUILTIN
+#ifdef MM_XIP
+#define MACH_BUILTIN 3u
+#else
 #define MACH_BUILTIN 7u
+#endif
 #endif
 #define MACH_MM 3                                /* mc.which: the machine loaded into the ledge's slot */
 #define MS_LOADED 0x80u                          /* ms.slot[i]: the loaded machine stands there (else, and under it: 0..2) */
@@ -93,6 +98,11 @@ static struct {
     mm_ctx_t c;
     mm_col_t col[MMC_N];
 } mb;
+/* (stage M2) one of the firmware's three that this build carries as a twin (MM_TWINS: the browser's game, the tests),
+ * played where no slot holds it: run as a loaded machine is, from the build's own copy (mm_enter_twin). 0: the
+ * machine played is the one in slot mb.cur */
+static const mm_head_t *mb_twin;
+static const mm_head_t *mm_cur(void) { return mb_twin ? mb_twin : mb.h[mb.cur]; }
 static struct { uint8_t open, only, slot, erase, ask; uint32_t off; } mbw;   /* a slot being written from the page */
 static uint8_t mb_infob[16 + 32 * MB_NSLOT] AC_POOL;
 static void save_now(void);
@@ -446,6 +456,8 @@ static void mb_test_load(void)
 #define AC_TEST_TID3 AC_TEST_TID
 #endif
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, AC_TEST_TID3 & 255, AC_TEST_TID3 >> 8, 1, 0};
+#elif defined AC_TEST_MBL                        /* (MBL=1: NIGHT BLOOM itself, number 2, MM_API 3, as the MACHINES page sends it) */
+    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, 2, 0, 1, 0};
 #else
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 2, 0, 0, 0, 16, 0, AC_TEST_MVER, 0};   /* (GLOW CAPS: MM_API 2) */
 #endif
