@@ -28,7 +28,7 @@ Branch `fx/f1`, from main 11760ba (`fx-gate`), worktree `fm-1 arcave/FM-ARCAVE-f
 - **6, why the knobs are not the lead's proposal:** the firmware always draws EDIT KNOB 3 as a note name and KNOB 2 and 4 as bars with a word under them. So NOTE went on KNOB 3, not KNOB 2. KNOB 2 became THROW (the stone's SIZE) and KNOB 4 became RING (its QUALITY). The splitter's left/right lean stays WIND, under SEQ held.
 - **6, THROW:** 3/4 PAST, HALF PAST and 1/4 PAST let that share of the drops fall straight past the stone. ASIDE sends every drop one column to the side, as version 1 did. 1/4 FAR, HALF FAR, 3/4 FAR and ALL FAR throw that share two columns.
 - **6, RING:** STILL never rings. Settings 1-7 (RARE to EVERY DROP) set how often a drop knocks the stone's NOTE out of it. It is a new voice 6, a short FM knock, brighter and longer the higher the setting. Each stone can ring at most once every 130-310 ms.
-- **6, old layouts:** layouts and the lesson now set RING to STILL and THROW to ASIDE, so the approved film (`tests/cascade_film.ref`) still matches event for event. The layouts also give each stone a NOTE (0-7), ready for RING. **Stones from a version-1 layout have quality 3, so they will ring NOW AND THEN.**
+- **6, old layouts:** layouts and the lesson now set RING to STILL and THROW to ASIDE, so the approved film (`tests/cascade_film.ref`) still matches event for event. The layouts also give each stone a NOTE (0-7), ready for RING. Stones from a version-1 layout had quality 3 (NOW AND THEN); **since F1b they start STILL** (Ben, 2026-12-03; see **F1b** below).
 - **6, lesson text:** unchanged. It was optional, and it is seven languages of captions.
 - **7:** the beat click is now REC's count-in only. Bits 2-3 of the settings byte are written as 0 and never read. The touch test's peek of the settings (19, bit 25) now reads COUNT-IN.
 - Test-only host switches: `F1OLDSAVE` writes the strip byte as before F1. `F1OLDMETRO` writes the old METRONOME ON. A `count-in click` log line was added; none of these are in the FM-1 build.
@@ -111,3 +111,15 @@ the compiler inlines differently with both sets of changes. Image space left: 54
 - **Lead:** when merging, note that `RN_REV` went to 4 (see choices, item 5).
 - **Lead:** the old manual's METRONOME row went out with item 5's manual edit (fff9869), before item 7's code.
 - **A later stage:** JUICE WORKS (API 3) plays `key_note + 12` without `MMW_KBSH` (`juice.c` about line 571), so its keys may not follow OCT. I did not change it; it is outside F1.
+
+## F1b: old CASCADE stones start STILL (Ben, 2026-12-03)
+
+Branch `fx/f1b` from main 0794471, worktree `fm-1 arcave/FM-ARCAVE-f1b`. Nothing pushed.
+
+- **What:** the first time a firmware with THE CASCADE version 2 reads a save, every CASCADE stone in it gets RING STILL (quality 0, in the layout and in the player's own). Version 1 stored NOTE 0 and RING 3 on every stone, so old and new stones cannot be told apart one by one. So this happens once, and then a save bit is set. After that, RING stays as the player sets it.
+- **The bit:** `mo.rsv[1]` bit 7 (`CAS_STILL_BIT`, `arcave.c`). D1 keeps bits 0-1 of that byte; `dj_pack` now writes both. A save from before the modes part, or before D1, reads the bit as 0.
+- **Where it looks:** the room's places (`svr.room.inst[i]` where `is_.act[i]` is THE CASCADE, number 24; only when the room part is version 3 or 4) and the instruments put by (`is_.other[i]` where `is_.oid[i]` is THE CASCADE). The pool's slots (THE LAUNCHER) and the profile's MUSIC ROOM SONG keep notes and knobs only, no stones, so there is nothing to change there.
+- **When:** in `arcave_init`, right after `dj_unpack`, before `room_unpack` reads the room.
+- **Test:** `tests/fx_f1b_test.sh` (area `room`). A save is written as version 1 left it (`F1BOLD`, host only). It loads STILL with no ring; without the fix (`F1BSKIP`) the same save rings 20 times. The bit is in the save kept after the first read. A version-2 stone with NOTE 5 / RING 7 keeps it across two saves and loads. A CASCADE put by comes back STILL. Ben's four 0.30 saves load and get the bit.
+- **Size:** FM-1 image 527,100 → 527,244 B (+144). RAM unchanged at 93,748 B.
+
