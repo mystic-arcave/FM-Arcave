@@ -1,0 +1,49 @@
+# DOUBLE JUMP v2's film (docs/reports/dj-d2, DJ=2, scene 3: CRYSTAL ROAD's title): REC back to the cave, Rock arrives,
+# the cue waits; KNOB 1 a click every 140 ms 4.6-6.4 s, a pause (the charge holds, then eases back), again from 8.6 s
+# to the burst; the banner; then two second jumps in play, the second bent right with KNOB 1 in its boost
+600 btn 13
+4600 enc 2 1
+4740 enc 2 1
+4880 enc 2 1
+5020 enc 2 1
+5160 enc 2 1
+5300 enc 2 1
+5440 enc 2 1
+5580 enc 2 1
+5720 enc 2 1
+5860 enc 2 1
+6000 enc 2 1
+6140 enc 2 1
+6280 enc 2 1
+8600 enc 2 1
+8740 enc 2 1
+8880 enc 2 1
+9020 enc 2 1
+9160 enc 2 1
+9300 enc 2 1
+9440 enc 2 1
+9580 enc 2 1
+9720 enc 2 1
+9860 enc 2 1
+10000 enc 2 1
+10140 enc 2 1
+10280 enc 2 1
+10420 enc 2 1
+10560 enc 2 1
+10700 enc 2 1
+10840 enc 2 1
+10980 enc 2 1
+11120 enc 2 1
+11260 enc 2 1
+18400 keys 0x1
+18450 keys 0
+18700 keys 0x1
+18750 keys 0
+20600 keys 0x1
+20650 keys 0
+20900 keys 0x1
+20920 enc 2 3
+20950 keys 0
+21010 enc 2 3
+21100 enc 2 3
+23000 end
