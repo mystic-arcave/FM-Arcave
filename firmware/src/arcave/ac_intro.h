@@ -525,6 +525,9 @@ static int intro_tick(int32_t dt)
         for (i = 0; i < (int32_t)G.ntrail; i++) G.trail[i].t += dt;
         while (G.ntrail && G.trail[0].t > 500) { for (i = 1; i < (int32_t)G.ntrail; i++) G.trail[i - 1] = G.trail[i]; G.ntrail--; }
         if (r->jumped) {
+#ifdef DINGHY_HOST
+            printf("%6u ms  course: a jump at x %d (race %u)\n", fm1_ms, (int)(r->x >> 8), (unsigned)G.race);
+#endif
             G.pad_jump = (uint8_t)lock;
             if (lock) { G.clean++; intro_burst(r->x, r->y, G.clean, 0, 0); roll_strum(0); }   /* a pad: the chord, strummed */
             roll_jump(in.hikey, in.hop == HOP_BIG, 0);                                          /* and the key's run up the scale */

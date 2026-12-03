@@ -1,0 +1,6 @@
+# DOUBLE JUMP (tests/dj_test.sh): as djmach, then long enough in the cave for the cutscene to end and the save after it
+# cave; the save is written a moment later (SAVEOUT keeps it for the next run)
+600 btn 12
+1500 btn 13
+1800 btn 13
+12000 end

@@ -1,0 +1,3 @@
+# DOUBLE JUMP's count (tests/dj_test.sh): REC on a machine's title: back to the cave without a game (it does not count)
+600 btn 13
+3500 end
