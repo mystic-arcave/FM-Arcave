@@ -259,6 +259,7 @@ static struct {
 } cv;
 static int32_t cvw_by(void) { return CV_WELL_Y - 58 + cv.low * 50 / 256; }   /* the bucket's rim (world y) */
 static uint8_t story;                            /* 0 the intro, 1 in the cave, 2 asked to mend the jukebox, 3 the light is back, 4 power */
+#include "ac_idle.h"                             /* HATS ON: the Hat comes to sit on Rock after 20 s of nothing pressed */
 
 /* the Hat with nothing he must say (O23, Ben): a line from his pool, what the Arcave is first; then a new one at random
  * (never the last again) only once HAT_NEW_S of play have gone by since the last was given: until then he says that one
@@ -322,6 +323,7 @@ static int cave_tick(int32_t dt)
     int32_t knob, jump = -1, first = 1, hx = cv.x >> 8, hy = cv.y >> 8, i;
     int act = CVA_NONE;
     cv.t += dt;
+    idle_tick(dt);
     if (in.kdown) snd_keys(in.kdown, 0);         /* the keyboard is an instrument here: every key its note, in the tune's key */
     if (in.hikey >= 0) deco_key_fx(KEY_ZONE[in.hikey], cv.x, cv.y);   /* (and its colour's spark, if it wears one) */
     pfx_tick(dt);
@@ -1280,7 +1282,7 @@ static void cave_draw(void)
         else cave_cabinet(lx, ly, ledge_which(i), ll, tm);
     }
     /* the Hat, a little off the ground, watching */
-    {
+    if (idl.ph == IDL_NONE) {
         int32_t x = SX(CV_HAT_X), y = SY(CV_GROUND - 22) + (tsin(tm, 16, 0) >> 12);
         int32_t bl = (tm % 4300u) < 180u ? iabs((int32_t)(tm % 4300u) - 90) * 256 / 90 : 256;
         galpha(34); gdisc(x, y - 6, 30, th->pad); galpha(256);
@@ -1300,7 +1302,8 @@ static void cave_draw(void)
     {   /* (what his keys threw off and what he leaves behind, then him, in the jump he wears) */
         if (dj.t) dj_cut_under(SX(cv.x >> 8), SY(cv.y >> 8), tm);   /* (DOUBLE JUMP's cutscene: the cave dims, a glow round him) */
         pfx_draw(cv.camx & ~255, cv.camy & ~255, 256);
-        prock_live(SX(cv.x >> 8) + (dj.t ? dj_cut_dx(tm) : 0), SY(cv.y >> 8), 256, cv.th, (tm % 3700u) < 160u ? iabs((int32_t)(tm % 3700u) - 80) * 256 / 80 : 256);
+        prock_live(SX(cv.x >> 8) + (dj.t ? dj_cut_dx(tm) : 0), SY(cv.y >> 8) + idl_rock_dy(), 256, idl_rock_a(), idl_rock_eyes((tm % 3700u) < 160u ? iabs((int32_t)(tm % 3700u) - 80) * 256 / 80 : 256));
+        idle_draw_hat(cx, cy);                   /* (HATS ON: the Hat away from his post) */
         TCH_AT(vx0(), 0, vx1() - vx0(), AC_H, TCH_IF(!dj.t || dj.b, TCH_ROLL), TCHXY(SX(cv.x >> 8), SY(cv.y >> 8)));   /* (not in DOUBLE JUMP's cue: a tap would skip it) */   /* (touch: the ground pushed, the air tapped; the whole picture, sides and all) */
     }
     /* words */
@@ -1315,7 +1318,7 @@ static void cave_draw(void)
         else gtext(238 - 7 * sc - 2 + (tsin(tm, 60, 0) >> 13), 155, "\xE2\x86\x92", th->pad, sc);
         galpha(256);
     }
-    if (cv.near && !dlg.on) {
+    if (cv.near && !dlg.on && idl.ph == IDL_NONE) {
         const char *s = cv.near == 1 ? TR(T_TALK) : cv.near == 2 ? TR(on ? T_NEWSONG : T_FIX) : cv.near == 6 ? TR(T_SCORES_PROMPT) : cv.near == 7 ? TR(T_EXIT) : cv.near == 9 || cv.near == 10 ? TR(T_MR_ENTER) : TR(T_START);
         int32_t px = SX(cv.x >> 8), py = SY(cv.y >> 8) - 30;
         if (cv.near >= 3 && cv.near <= 5) {      /* a machine: its name over it, and what PLAY does over that (clear of the machine) */

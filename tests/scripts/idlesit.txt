@@ -1,0 +1,4 @@
+# HATS ON (tests/idle_test.sh): left alone for 26 s, whatever the scene (a place, a box, a scene that waits)
+1000 shot
+26000 shot
+26500 end

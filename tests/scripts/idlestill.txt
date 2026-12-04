@@ -1,0 +1,7 @@
+# HATS ON (ac_idle.h): Rock left alone in the cave; shots as the Hat comes, sits and keeps time (tests/idle_test.sh)
+19000 shot
+20400 shot
+21500 shot
+23500 shot
+26000 shot
+28000 end

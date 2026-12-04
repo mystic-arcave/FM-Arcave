@@ -1,0 +1,4 @@
+# HATS ON (tests/idle_test.sh): PLAY at the Hat (or the well, or EDIT's upgrades with btn 6), then left alone 26 s
+1000 btn 12
+26000 shot
+26500 end

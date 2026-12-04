@@ -1,0 +1,4 @@
+# HATS ON (tests/idle_test.sh): GLO's settings open over the cave, left alone 26 s: no Hat
+1000 btn 7
+26000 shot
+26500 end

@@ -184,6 +184,9 @@ static int32_t hat_brim(int32_t *xy, int32_t x, int32_t y, int32_t s)
     }
     return m;
 }
+/* (HATS ON, ac_idle.h) the Hat leans: x moves by y's height over him * hat_lean / 256 (0: upright, everywhere else) */
+static int16_t hat_lean;
+#define HAT_LX(px, py) ((px) - (((py) - y) * hat_lean >> 8))
 /* s: size Q8; open, draw: 0..256; glance: -256..256; has_rim: drawn as a line (Black Opal) */
 static void hat_draw(int32_t x, int32_t y, int32_t s, col_t col, col_t eye, col_t pupil, int32_t open, int32_t glance,
                      int has_rim, col_t rim, int32_t draw)
@@ -193,10 +196,11 @@ static void hat_draw(int32_t x, int32_t y, int32_t s, col_t col, col_t eye, col_
 #define HS(v) (((v) * s) / 256)
     for (i = 0; i < hat_n; i++) { xy[2 * i] = x + HS(HAT_XY[i][0]); xy[2 * i + 1] = y + HS(HAT_XY[i][1]); }
     hn += hat_brim(xy + 2 * hat_n, x, y, s);
+    if (hat_lean) for (i = 0; i < hn; i++) xy[2 * i] = HAT_LX(xy[2 * i], xy[2 * i + 1]);
     if (!has_rim) ga = (a0 * (uint32_t)draw) >> 8;
     if (has_rim != 2) gpoly(xy, hn, col);
     if (!has_rim) {
-        for (i = 0; i <= 24; i++) gdisc(x + HS(HAT_CURL[i][0]), y + HS(HAT_CURL[i][1]), imax(1, HS(3)), col);
+        for (i = 0; i <= 24; i++) gdisc(HAT_LX(x + HS(HAT_CURL[i][0]), y + HS(HAT_CURL[i][1])), y + HS(HAT_CURL[i][1]), imax(1, HS(3)), col);
         ga = a0;
     } else {
         n = (hn + 1) * draw / 256;            /* the line draws itself */
@@ -206,15 +210,18 @@ static void hat_draw(int32_t x, int32_t y, int32_t s, col_t col, col_t eye, col_
         }
         n = 24 * draw / 256;
         for (i = 0; i < n; i++)
-            gline(x + HS(HAT_CURL[i][0]), y + HS(HAT_CURL[i][1]), x + HS(HAT_CURL[i + 1][0]), y + HS(HAT_CURL[i + 1][1]), rim);
+            gline(HAT_LX(x + HS(HAT_CURL[i][0]), y + HS(HAT_CURL[i][1])), y + HS(HAT_CURL[i][1]), HAT_LX(x + HS(HAT_CURL[i + 1][0]), y + HS(HAT_CURL[i + 1][1])), y + HS(HAT_CURL[i + 1][1]), rim);
     }
     if (open > 0) {                              /* an almond eye */
-        int32_t k, up = 13 * open / 256, dn = 10 * open / 256;
+        int32_t k, up = 13 * open / 256, dn = 10 * open / 256, ex = x;
+        x = HAT_LX(x, y - HS(4));                /* (leaning: the eye goes with the crown) */
         for (k = -15; k <= 15; k++) {
             int32_t f = 225 - k * k, y0 = -3 - up * f / 450, y1 = -3 + dn * f / 450, yy;
             for (yy = HS(y0 * 4) / 4; yy <= HS(y1 * 4) / 4; yy++) ghl(x + HS(k), x + HS(k + 1) + (s > 256), y + yy, eye);
         }
         if (open > 90) gellf(x + HS(glance * 6 / 256), y + HS(-4), imax(1, HS(9) / 2), imax(1, HS(6 * open / 256)), pupil, 0);
+        x = ex;
     }
 #undef HS
 }
+#undef HAT_LX
