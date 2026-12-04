@@ -2,7 +2,7 @@
 
 ## Machines in general {#manual-machines-general}
 
-The Arcave has three ledges above the cave floor, and a machine stands on each. On a new install they are CRYSTAL ROAD (the lowest ledge, on the right), JUICE WORKS (the middle ledge, on the left) and NIGHT BLOOM (the highest ledge). A ledge can also hold a machine loaded from the FM-ARCAVE site's MACHINES page, such as GLOW CAPS.
+The Arcave has three ledges above the cave floor, and a machine stands on each. On a new install they are CRYSTAL ROAD (the lowest ledge, on the right), JUICE WORKS (the middle ledge, on the left) and NIGHT BLOOM (the highest ledge). A ledge can also hold a machine loaded from the FM-ARCAVE site's MACHINES page, such as GLOW CAPS or SERPENTINE.
 
 **Getting in.** Roll and jump Rock up to a ledge and stand by the machine. Its name shows above it with `PLAY: START`. Press PLAY. The machines only work once the jukebox is mended. Before that they are dark and say NO POWER. An empty cabinet says `LOAD A MACHINE: FM-ARCAVE SITE, MACHINES` and cannot be entered.
 
@@ -18,8 +18,9 @@ PLAY starts a game. REC takes you back to the cave.
 
 **HOME (how to play).** On a built-in machine HOME opens a short lesson, on the card or during a game. Each step plays as a demo (WATCH), then waits for you to do it (YOUR TURN), then ticks off (DONE). Some steps are only shown. PLAY skips a step. If you leave YOUR TURN alone for 9 seconds, the demo plays again. HOME closes the lesson and takes you back to the machine. REC goes straight back to the Arcave. A game is held while the lesson is up.
 
-**Difficulties (PEBBLE, ROCK, CRYSTAL).** CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM and GLOW CAPS each have three modes. Turn any of KNOB 1-4 to choose one on the start card, or on the card after a game. You can also tap a mode on a touch screen. At first only PEBBLE is open, and ROCK and CRYSTAL show padlocks. One rule opens ROCK and CRYSTAL on every machine at once. Do either of these:
+**Difficulties (PEBBLE, ROCK, CRYSTAL).** CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM, GLOW CAPS and SERPENTINE each have three modes. Turn any of KNOB 1-4 to choose one on the start card, or on the card after a game. You can also tap a mode on a touch screen. At first only PEBBLE is open, and ROCK and CRYSTAL show padlocks. One rule opens ROCK and CRYSTAL on every machine at once. Do either of these:
 - play any song on CRYSTAL ROAD to its end, or
+- gather one whole verse of a song on SERPENTINE in PEBBLE, or
 - play a PEBBLE game on another machine whose score pays at least 4 tickets for points: 100 points on JUICE WORKS, 32 on NIGHT BLOOM, 160 on GLOW CAPS.
 
 The card then shows NEW MODES / ROCK CRYSTAL. Each machine remembers the mode you last chose and keeps a best score for each mode. In ROCK or CRYSTAL the mode's name shows near the hearts during a game.
@@ -37,7 +38,7 @@ The card then shows NEW MODES / ROCK CRYSTAL. Each machine remembers the mode yo
 - **EDIT**: opens UPGRADES (the game holds).
 - **GLO**: a tap opens the settings (the game holds). Hold it for 1 second, then through a 3-2-1 count, to beam to the music room.
 
-**On a loaded machine** (GLOW CAPS) the same frame applies (card, PLAY, hearts, score, tickets, REC to leave), with these differences:
+**On a loaded machine** (GLOW CAPS, SERPENTINE) the same frame applies (card, PLAY, hearts, score, tickets, REC to leave), with these differences:
 - HOME shows the machine's own help text over the screen. HOME or PLAY closes it, and REC leaves.
 - OCT- / OCT+ are the keys' octave, as in the cave (unless the machine uses them itself). EDIT opens UPGRADES unless the machine uses it itself (GLOW CAPS does). Holding GLO does not beam you to the music room.
 
@@ -270,3 +271,63 @@ ROCK and CRYSTAL bring these in much sooner. HOLD ITS KEY is shown over your fir
 
 ---
 
+## SERPENTINE {#manual-serpentine}
+
+A loaded machine. Rock rolls over one bar of a song and gathers its melody, note by note. Every note he gathers follows him in a line, and he must never roll into that line. The song is one of the jukebox's or your own, chosen on the card as on CRYSTAL ROAD. A faster song is a faster game, the song speeds up as you gather it, and each song has its own picture. In the cave its cabinet is the line itself: a string of beads coiled on a stone case, rearing up with Rock at its head.
+
+**AIM.** Roll into the bright note. It sounds, joins the line behind Rock, and from then on plays in the song at its own place every time the song comes round. Gather the melody of the song's first four bars (a verse), three times over, and the song is complete. A song of eight bars plays its other four by itself, as an answer.
+
+**THE BOARD.** The board is one bar of the song: sixteen columns for its sixteen steps, left to right, and sixteen rows for the keyboard's notes, low at the foot. A note lies where the song plays it. A pale column sweeps across in time with the music. The bright note is the next one of the melody, and the two faint rings are the two after it. The notes and the line have the keyboard's four colours.
+
+**CONTROLS**
+- **Left three knobs (SELECT, PRESETS, ALGORITHM)**: turn any of them clockwise to roll up, the other way to roll down.
+- **Right four knobs (KNOB 1-4)**: turn any of them clockwise to roll right, the other way to roll left.
+- **The four keys at the right end of the keyboard**, lit during a game: the last three of the bottom row are left, down and right, and the last key of the top row is up.
+- **The four keys at the left end**, lit too: the first three of the bottom row are left, down and right, and the first key of the top row is up.
+- **Every other key**: plays its own note of the tune. It never scores.
+- **FX, SEL, ENV, LFO**: use the power-up waiting in that button (see below). A tap of FX also fires the screen effect, as everywhere, and while FX is held the knobs belong to the effect.
+- **HOME**: the machine's own help text. HOME or PLAY closes it, and REC leaves.
+- **REC**: as on every machine. A held game goes on from a bar line, after a count-in.
+- On a touch screen, tap the top, foot, left or right of the board to turn, and tap a power-up's box to use it.
+
+Rock rolls one cell on every quarter beat (a sixteenth note) of the song. Two turns can wait in a row, so a quick up-then-left takes both. Rock cannot turn straight back into his own line.
+
+**ON THE CARD**
+- **SELECT, PRESETS, ALGORITHM**: the song, slowest first. The song plays with its melody while you choose, and the board behind the card shows where its notes will lie. YOUR SONG needs a song recorded at the jukebox first.
+- **KNOB 1-4**: PEBBLE, ROCK or CRYSTAL. Under each mode are that song's three crystals: one for every verse gathered, half a crystal for half a verse.
+
+**MODES**
+
+| | Hearts | Notes of the melody | The board's edges | The song ends | A miss |
+|---|---|---|---|---|---|
+| PEBBLE | 3 | one a beat | lead round to the other side (a dotted edge) | a third faster (150 BPM at most) | slows it again |
+| ROCK | 3 | one a half beat | are walls | nearly half as fast again (160 at most) | slows it again |
+| CRYSTAL | 3 | every note | are walls | more than half as fast again (170 at most) | does not |
+
+**THE SPEED-UP.** Every note you gather pushes the tempo up a little, the whole song with it: bass, drums and all. The game starts at the song's own tempo and reaches the mode's top with the last note of the third verse. The number beside the mode's name, top left, is the tempo now. A miss lets the tempo fall back by half a verse's worth (not in CRYSTAL), so the game settles near the speed you can hold. The card after the game is back at the song's own tempo. While another clock leads the tempo (LINK), the song keeps that clock's tempo and does not speed up.
+
+**POWER-UPS.** Now and then a white diamond with a letter lies on the board for eight bars. Roll into it and it waits in its button: the button pulses on the beat on the FM-1, and so does its box at the top of the screen. Press the button to use it. Each button holds one.
+
+| Button | Power-up | What it does |
+|---|---|---|
+| FX | ECHO | For four bars Rock is an echo: he passes through his own line and round the edges, and nothing hurts. |
+| SEL | HALF TIME | For four bars Rock rolls at half speed. |
+| ENV | RELEASE | The far half of the line is let go. Its notes stay in the song. It waits if the line is shorter than three. |
+| LFO | SWEEP | For four bars the bright note drifts toward Rock, one cell a beat. |
+
+**THE VERSES.** The first verse puts the melody into the song. The second verse puts each note in again an octave higher, and the third an octave lower. The line keeps growing through all three.
+
+**SCORING, LIVES, THE END**
+- A note scores 10 points, plus up to 8 more for reaching it quickly. A power-up gathered scores 5.
+- A verse gathered scores 100 and gives a heart back (five at most). The whole song scores 50 more for every heart left.
+- Rolling into the line, or into a wall, costs a heart and breaks the line. The notes already gathered stay in the song. Rock starts again from the middle on the next bar line.
+- The game ends when the hearts run out, or when the third verse is gathered.
+- Tickets: 1 for playing, 1 for every six notes in PEBBLE (every three in ROCK, every two in CRYSTAL), 4 for each verse and 3 for the whole song. One verse in PEBBLE opens ROCK and CRYSTAL.
+
+**TIPS**
+- The notes come in the melody's order, so you can hear where the next one is: a higher note lies higher on the board.
+- In PEBBLE, use the edges. Rolling off one side brings Rock back on the other.
+- Keep ECHO for when the line has boxed Rock in, and RELEASE for when it has grown long.
+- On FM-ARCAVE 0.31 and before, turning ALGORITHM during a game shows the jukebox's NOW PLAYING banner for a moment. The game keeps its song and Rock still turns. There the song does not speed up, and the machine stands in the plain cabinet with its sign.
+
+---

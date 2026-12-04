@@ -1,0 +1,8 @@
+# SERPENTINE in ROCK with nobody steering (MOD=1 MSN=1 SNMODE=1): the edges are walls, Rock rolls into the right one
+# four times, a heart each: the card after it (no notes: no NEW BEST), one ticket. PLAY: another game.
+2200 btn 12
+8000 shot
+30000 shot
+35000 btn 12
+38000 shot
+39000 end

@@ -1,0 +1,9 @@
+# SERPENTINE played to the end by itself (MOD=1 MSN=1 SNPLAY=1): OPAL TIDE in PEBBLE, three verses of fifteen notes, the
+# song speeding up from 72 toward 95 BPM (about a minute). The card after it: three crystals, NEW MODES.
+# (tests/serp_test.sh keeps the save and starts tests/scripts/serpkept.txt on it.)
+900 shot
+2200 btn 12
+40000 shot
+59500 shot
+63000 shot
+64000 end

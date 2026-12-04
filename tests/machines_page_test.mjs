@@ -97,7 +97,10 @@ await until("the catalogue was not drawn", `document.querySelectorAll("#cat arti
 const names = await js(`[["#cat"], ["#cat2"]].map(([s]) => [...document.querySelectorAll(s + " article h3")].map((h) => h.textContent))`);
 if (names[0].join() !== wantM.join()) fail("the machines' cards: " + names[0].join(", ") + " (wanted " + wantM.join(", ") + ")");
 if (names[1].join() !== wantI.join()) fail("the instruments' cards: " + names[1].join(", ") + " (wanted " + wantI.join(", ") + ")");
-await until("a card's picture did not load", `[...document.querySelectorAll(".cat article img")].every((i) => i.complete && i.naturalWidth === 240)`);
+// (the pictures load as they come near the window: with five machines the last instruments' are a long way down, so each
+// one not yet loaded is brought into the window first)
+await until("a card's picture did not load", `[...document.querySelectorAll(".cat article img")].every((i) => { if (!i.complete || !i.naturalWidth) i.scrollIntoView({ block: "center", behavior: "instant" }); return i.complete && i.naturalWidth === 240; })`);
+await js(`window.scrollTo(0, 0)`);
 await shot("top", "body"); await shot("catalogue", "#catalogue"); await shot("instruments", "#cat2");
 ok("a card for each of the " + wantM.length + " machines and " + wantI.length + " instruments (the firmware's own and catalog.json's), in order, each with its picture of the game's screen");
 

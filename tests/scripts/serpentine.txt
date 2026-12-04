@@ -1,0 +1,47 @@
+# SERPENTINE (machine 17), loaded into the first ledge's slot (MOD=1 MSN=1): its start card (the jukebox on OPAL TIDE,
+# the slowest), HOME: its words, HOME again; PLAY: a game in PEBBLE. Every control once, a quarter turn each: the three
+# left knobs up and down (SELECT, PRESETS, ALGORITHM, both ways), the four right knobs left and right (KNOB 1-4), the
+# four keys at each end. A key in the middle (its note, no turn), a button with nothing in it (nothing). REC in the
+# middle of it (the game held), PLAY: on again after a count-in, and a turn after it.
+# (tests/serp_test.sh reads the log: "serpentine: turns ...".)
+900 shot
+1100 btn 8
+1700 shot
+1900 btn 8
+2200 btn 12
+4000 shot
+7000 enc 0 1
+8200 enc 2 -1
+9400 enc 6 -1
+10600 enc 3 1
+11800 enc 1 1
+13000 enc 4 -1
+14200 keys 0x4
+14300 keys 0
+15400 enc 5 1
+16600 keys 0x2
+16700 keys 0
+17800 keys 0x1
+17900 keys 0
+19000 keys 0x1000000
+19100 keys 0
+20200 keys 0x10
+20300 keys 0
+21400 keys 0x2000000
+21500 keys 0
+22600 keys 0x800000
+22700 keys 0
+23800 enc 1 -1
+25000 keys 0x4000000
+25100 keys 0
+25500 shot
+26000 keys 0x400
+26300 keys 0
+26500 btn 2
+27000 btn 13
+27500 shot
+28500 btn 12
+29000 shot
+38000 enc 0 1
+39000 shot
+40000 end

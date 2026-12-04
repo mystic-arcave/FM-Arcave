@@ -57,8 +57,16 @@
  *                  it (every one built before) is told 0 and kept to the 240 columns, its sides plain (MMC_BG).
  *   3  2026-12-03  (F1) a machine may claim EDIT (MMF_EDIT) and OCT- / OCT+ (MMF_OCT) in its header's flags. Firmware
  *                  before this reads neither bit: there EDIT still opens UPGRADES and OCT is the machine's alone, as
- *                  always, so a machine that sets them runs everywhere */
-#define MM_REV 3
+ *                  always, so a machine that sets them runs everywhere
+ *   4  2026-12-04  a machine may say it is a song machine, as CRYSTAL ROAD is (MMF_SONG): the song knobs are then
+ *                  handled for it as for CRYSTAL ROAD. Firmware before this does not read the bit: there ALGORITHM
+ *                  alone turns the jukebox, in the jukebox's order and with its banner, and during a game too, so a
+ *                  machine that uses the knob in its game puts its song back itself (SERPENTINE does) and runs
+ *                  everywhere. A machine may draw its own cabinet in the cave (MMF_CAB, MM_CAB, mm_cab_t): without
+ *                  the bit, and on a firmware from before this, it stands in the plain cabinet with its sign. And
+ *                  it may set the tempo while its game is on (MMW_TEMPO: a number an older firmware answers 0 to,
+ *                  and the tempo stays the song's) */
+#define MM_REV 4
 #define MMF_SIDES 1u                             /* its header's flags: it draws its own sides, MM_VX0(c) .. MM_VX1(c) - 1 */
 #define MMF_MODES 2u                             /* (MM_API 2) it has three difficulties, PEBBLE, ROCK and CRYSTAL: its start card
                                                     shows them (KNOB 1 chooses, as on CRYSTAL ROAD), c->mode says which, and the
@@ -76,6 +84,17 @@
 #define MMF_OCT 32u                              /* (MM_REV 3) OCT- and OCT+ are the machine's own. Without it they are also the
                                                     keys' octave there, as in the cave: what a key sounds through MMW_KEYSOUND
                                                     (and MMW_KBSH) moves with them. The bits reach c->btn either way */
+#define MMF_SONG 64u                             /* (MM_REV 4) a song machine, as CRYSTAL ROAD is: it comes up with the jukebox
+                                                    on, at its slowest song; on its cards SELECT, PRESETS and ALGORITHM
+                                                    all turn the song, slowest first, and the card names it (no NOW
+                                                    PLAYING banner); while a game is on the three knobs are the
+                                                    machine's own (the jukebox waits) */
+#define MMF_CAB 128u                             /* (MM_REV 4) it draws its own cabinet in the cave: its draw is called with
+                                                    c->state MM_CAB and, in place of its RAM, an mm_cab_t (where it stands,
+                                                    how lit). Only c->ms (the cave's clock), c->col, c->lang and c->tsize
+                                                    mean anything then; it may draw and ask a->sin, a->hash, MMW_THEME:
+                                                    nothing that sounds, keeps or changes the game. It draws about 22 dots
+                                                    either side of x and 64 up from y, and leaves the alpha as it likes */
 #define MM_VX0(c) (-(int32_t)(c)->mx)           /* the left edge of the picture (0 with no sides) */
 #define MM_VX1(c) (240 + (int32_t)(c)->mx)       /* one past its right edge (240 with no sides) */
 #define MM_MAGIC 0x48434D4Du                     /* "MMCH", the first word of a machine */
@@ -92,7 +111,13 @@ typedef uint16_t mm_col_t;                       /* a colour of the screen (5-6-
  * the keyboard's (yellow, white, green, blue: c->zone[key] says which a key wears) */
 enum { MMC_BG, MMC_TEXT, MMC_MUTE, MMC_PAD, MMC_PANEL, MMC_RIM, MMC_CAP0, MMC_CAP1, MMC_CAP2, MMC_CAP3, MMC_CAP4,
        MMC_ZONE0, MMC_ZONE1, MMC_ZONE2, MMC_ZONE3, MMC_N };
-enum { MM_TITLE, MM_PLAY, MM_OVER };             /* c->state: its start card is up, a game, the card after one */
+enum { MM_TITLE, MM_PLAY, MM_OVER, MM_CAB = 8 };  /* c->state: its start card is up, a game, the card after one; (MMF_CAB)
+                                                    not a game at all: its cabinet in the cave is wanted */
+typedef struct mm_cab {                          /* (MMF_CAB) what draw gets in place of the machine's RAM */
+    int32_t x, y;                                /* the floor under its middle, on the screen */
+    int32_t lit;                                 /* the cave's light on it, 0..256: the alpha for what is not its own glow */
+    int32_t on;                                  /* 1: the cave has its power (it moves and glows); 0: dark, its outline */
+} mm_cab_t;
 enum { MM_SINE, MM_TRI, MM_SQUARE, MM_SAW };     /* a->sfx's waves */
 /* (MM_API 2) more waves, for a->hold only, each with a TONE (a->tone before the hold; mi.h tells each one's): FM, a
  * bent sine, sync, ring, fold, a saw over its sub-octave, console noise, metal, crackle, a plucked string, a reed
@@ -390,6 +415,10 @@ enum {
                                                     the second), y 1: the firmware plays the melody itself */
     MMW_LES_STEP0,                               /* as MMW_STEP0, for the lesson's song */
     MMW_LES_PITCH,                               /* the lesson's note x steps up its scale */
+    MMW_TEMPO,                                   /* (MM_REV 4) x 400..2400: the tempo becomes x tenths of a beat a minute,
+                                                    for as long as this machine is up and the song stays (another song, and
+                                                    leaving, put the song's own back); not while another clock leads (LINK).
+                                                    Any x: answers the tempo now, in tenths. A firmware from before this: 0 */
     MMW_N64
 };
 enum { MMC_TH_BG, MMC_TH_GROUND, MMC_TH_RIM, MMC_TH_BANDS, MMC_TH_FAR1 = MMC_TH_BANDS + 5, MMC_TH_FAR2, MMC_TH_FAR_STEM, MMC_TH_ROCK, MMC_TH_ROCK_RIM,
