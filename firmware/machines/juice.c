@@ -330,6 +330,46 @@ static void jw_glass_draw(const mm_api_t *a, int32_t x, int32_t y, int32_t hw, c
     a->line(x - hw, y - h, x - hw, y, rim); a->line(x + hw, y - h, x + hw, y, rim); a->hline(x - hw, x + hw + 1, y, rim);
     for (k = 1; k <= JW_CAP; k++) a->hline(x - hw + 1, x - hw + (k % 3 ? 3 : 5), y - 1 - k * JW_UPX, rim);   /* a mark to a part */
 }
+#if AC_WINTER
+/* (the winter skin, docs/WINTER.md: drawn only when WN_ON(a), never where a glass, a mark, a ticket or a key is read)
+ * a winter works of warm drinks: steam curling up from a glass with something in it, three wisps from (x, y) up */
+static void jw_wn_steam(const mm_api_t *a, int32_t x, int32_t y, uint32_t tm, uint32_t seed, int32_t al)
+{
+    int32_t i, k;
+    for (i = 0; i < 3; i++) {
+        uint32_t per = 1500u + (uint32_t)i * 270u, t = (tm + a->hash(seed + (uint32_t)i) * 7u) % per;
+        int32_t q = (int32_t)(t * 256u / per), wx = x - 5 + i * 5, wy = y - 2 - q * 14 / 256;
+        a->alpha(al * (256 - q) / 256 * jw_min(256, q * 6) / 256);
+        for (k = 0; k < 8; k++) a->px(wx + ((jw_tsin(a, tm, 30, (wy - k) * 4200 + i * 21000) * 2 + 8192) >> 14), wy - k, WNC_SNOW);
+    }
+    a->alpha(256);
+}
+/* the main pipe at row y under snow, icicles under it between the tanks (centres x0, x0 + dx, ... n of them, r their
+ * half width), from l to r1 */
+static void jw_wn_pipe(const mm_api_t *a, int32_t l, int32_t r1, int32_t y, int32_t x0, int32_t dx, int n, int32_t hw, int32_t ice)
+{
+    int32_t k, from = l;
+    wm_drift(a, l, r1, y - 1, 2, 5u, WNC_SNOW);
+    for (k = 0; k <= n; k++) {
+        int32_t to = k < n ? x0 + k * dx - hw : r1;
+        if (to - from > 4) wm_icicles(a, from, to, y + 1, 31u + (uint32_t)k * 7u, ice, WNC_ICE);
+        from = x0 + k * dx + hw;
+    }
+}
+/* the floor's own winter in the wide picture's sides: falling snow, a tree on the left, a snowman on the right */
+static void jw_wn_sides(const mm_ctx_t *c, const mm_api_t *a, uint32_t tm, int32_t floor)
+{
+    int fill = WN_FILL(a);
+    if (!c->mx) return;
+    a->alpha(110);
+    wm_snow(a, tm, 501u, c->mx / 6 + 2, MM_VX0(c), 0, 0, floor, 10, 1, WNC_ICE);
+    wm_snow(a, tm, 777u, c->mx / 6 + 2, 240, MM_VX1(c), 0, floor, 10, 1, WNC_ICE);
+    a->alpha(256);
+    if (c->mx < 34) return;
+    wm_tree(a, MM_VX0(c) / 2, floor, jw_min(70, c->mx * 3 / 4), tm, 41u, fill);
+    wm_snowman(a, 240 + c->mx / 2, floor, jw_min(300, c->mx * 4), -1, fill);
+}
+#endif
 /* (the wide picture) its sides: more of the cellar wall and its slow bubbles, the main pipe on to the edges with a
  * joint and a bracket every 48 px (the floor's lines: juice_draw). The taps, glasses and keys stay in the middle */
 static void juice_sides(const mm_ctx_t *c, const mm_api_t *a, uint32_t tm)
@@ -406,9 +446,15 @@ static void juice_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
     int32_t k, i, slosh = jw_max(jw_max(a->tune_env(MMT_KICK, 48), a->beat(48) / 2), jw->shake > 0 ? 256 : 0), hush = a->nudge_level(MMN_HUSH);
     int32_t e = jw_live(a) ? a->tune_env(MMT_BASS, 96) : a->beat(96), hikey = -1;
     const mm_col_t *th = JW_TH(c);
+#if AC_WINTER
+    int wn = WN_ON(a);
+#endif
     for (k = 0; k < MM_NKEY; k++) if (c->kdown >> k & 1u) hikey = k;   /* (the highest key pressed this frame: ac_base.h in.hikey) */
     a->rect(MM_VX0(c), 0, MM_VX1(c) - MM_VX0(c), 240, th[MMC_BG]);
     jw_tune_draw(jw, c, a, tm);
+#if AC_WINTER
+    if (wn) { a->alpha(70); wm_snow(a, tm, 77u, 16, 0, 240, 24, JW_FLOOR - 2, 9, 1, WNC_ICE); a->alpha(256); }   /* (snow, slow and faint, behind it all) */
+#endif
     a->hline(0, 240, 16, th[MMC_RIM]);           /* the main pipe the four tanks hang from; each bass note a gulp along it */
     if (e) { a->alpha(e); a->rect((256 - e) * 236 / 256, 14, 9, 5, JW_COL[0]); a->alpha(256); }
     /* what the hands are doing to the tune, between the drops and the score: open (a ring), a hush (a rest), a sparkle */
@@ -417,6 +463,9 @@ static void juice_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
     if ((i = a->nudge_level(MMN_SPARK)) > 0) { a->alpha(i); a->rect(142, 8, 9, 1, th[MMC_TEXT]); a->rect(146, 4, 1, 9, th[MMC_TEXT]); a->rect(144, 6, 5, 5, th[MMC_PAD]); }
     a->alpha(256);
     juice_sides(c, a, tm);
+#if AC_WINTER
+    if (wn) { jw_wn_sides(c, a, tm, JW_FLOOR); jw_wn_pipe(a, MM_VX0(c), MM_VX1(c), 16, JW_X(0), 60, 4, 24, 5); }   /* (snow on the main pipe, icicles under it) */
+#endif
     for (k = 0; k < 4; k++) {
         int32_t x = JW_X(k), v = jw->valve[k], top = JW_FLOOR, pe = jw_env(a, (int)k), lv = a->nudge_level(JW_NUDGE[k]), tz = 0;
         mm_col_t col = JW_COL[k];
@@ -431,6 +480,12 @@ static void juice_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
         a->arc(x, 40, 21, 18, 32768, 65536, th[MMC_TEXT], 0); a->line(x - 21, 40, x - 21, 48, th[MMC_TEXT]); a->line(x + 21, 40, x + 21, 48, th[MMC_TEXT]); a->hline(x - 21, x + 22, 48, th[MMC_TEXT]);
         a->textc(x + 1, 33, nm, th[MMC_BG], 2);
         a->rect(x - 3, 49, 7, 11, th[MMC_PANEL]); a->box(x - 3, 49, 7, 11, th[MMC_TEXT]);   /* the tap, and how far it is open */
+#if AC_WINTER
+        if (wn) {                                /* snow on the tank's lid; the tap a candy cane's red and white */
+            wm_drift(a, x - 10, x + 11, 23, 2, (uint32_t)k, WNC_SNOW);
+            for (i = 0; i < 3; i++) a->hline(x - 2, x + 3, 51 + i * 3, WNC_RED);
+        }
+#endif
         /* (touch: the tank and its tap pulled down to open it, a click every 10 px, pushed up to close; under it, its bay
            and the keys drawn there are its colour's key: a glass put down, served as it is let go, held while another
            bay is tapped to move it) */
@@ -447,6 +502,9 @@ static void juice_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
         if (jw->puddle[k] > 0) { a->alpha(200); a->ell(x, JW_FLOOR, 4 + jw->puddle[k] / 22, 2, col, 1); a->alpha(256); }
         if (jw->has[k]) {
             jw_glass_draw(a, x, JW_FLOOR, 13, &jw->g[k], th[MMC_TEXT]);
+#if AC_WINTER
+            if (wn && jw->g[k].n) jw_wn_steam(a, x, JW_FLOOR - JW_CAP * JW_UPX - 6, tm, (uint32_t)k * 5u, 170);   /* (a warm drink in a cold room) */
+#endif
             if (jw->g[k].n && top < JW_FLOOR - 3 && slosh > 60) {   /* the kick (or a shake): the juice slops to one side, the other each beat */
                 i = (int32_t)((jw_now_q8(a) / (JW_BEAT << 8) + (uint32_t)k) & 1u);
                 a->rect(x - 12 + i * 13, top - 1 - slosh / 128, 12, 1 + slosh / 128, JW_COL[jw->g[k].c[jw->g[k].n - 1]]);
@@ -465,6 +523,9 @@ static void juice_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
     }
     a->hline(0, 240, JW_FLOOR + 1, th[MMC_RIM]); a->hline(0, 240, JW_FLOOR + 4, th[MMC_MUTE]);
     jw_side_rect(c, a, JW_FLOOR + 1, 1, th[MMC_RIM]); jw_side_rect(c, a, JW_FLOOR + 4, 1, th[MMC_MUTE]);   /* (the floor on to the edges) */
+#if AC_WINTER
+    if (wn) wm_lights(a, MM_VX0(c), JW_FLOOR + 6, MM_VX1(c), JW_FLOOR + 6, 1, (MM_VX1(c) - MM_VX0(c)) / 15, tm, 3u);   /* (fairy lights along the counter's edge) */
+#endif
     for (i = 0; i < JW_NTK; i++)                 /* the tickets: the drink as it should stand in the glass */
         if (jw->tk[i].on) {
             int32_t x = 60 + i * 60, left = jw->tk[i].t * 256 / jw->tk[i].life, sway = jw_tsin(a, tm, 14, i * 20000) >> 13;
@@ -476,6 +537,9 @@ static void juice_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
             if (left < 64 && (tm / 160u) & 1u) a->alpha(120);
             a->line(x, 16, x + sway, 74, th[MMC_MUTE]);   /* (the glass on it is the one under the taps: same width, same marks) */
             a->rect(x - 17 + sway, 74, 35, 66, th[MMC_PANEL]); a->box(x - 17 + sway, 74, 35, 66, left < 64 ? th[MMC_CAP0] : th[MMC_TEXT]);
+#if AC_WINTER
+            if (wn) { wm_drift(a, x - 17 + sway, x + 18 + sway, 73, 2, (uint32_t)i, WNC_SNOW); wm_holly(a, x + sway, 71); }   /* (snow on the ticket's top edge, holly where it hangs) */
+#endif
             a->rect(x - 15 + sway, 77, 31 * left / 256, 3, left < 64 ? th[MMC_CAP0] : left < 128 ? th[MMC_ZONE0] : JW_COL[2]);
             jw_glass_draw(a, x + sway, 135, 13, &g, th[MMC_TEXT]);
             if (jw->tk[i].x > 1) { char xs[3]; xs[0] = 'x'; xs[1] = (char)('0' + jw->tk[i].x); xs[2] = 0; a->textc(x + sway + 1, 84, xs, th[MMC_PAD], 1); }   /* (wanted more than once) */
@@ -643,14 +707,31 @@ static void jo_front(const mm_ctx_t *c, const mm_api_t *a, int32_t t, int32_t ox
     const mm_col_t *th = JW_TH(c);
     int32_t k, cx, bx = 60 + ox, by = 120, hop = 0, rail = 22, tkx, tky, ba;
     jw_glass_t g;
+#if AC_WINTER
+    int wn = WN_ON(a);
+#endif
     g.n = 1; g.c[0] = 0; g.v[0] = JW_Q8(3);
     a->rect(0, 0, 240, 240, th[MMC_BG]);
     for (k = 0; k < 8; k++) { a->alpha(24); a->disc(ox + 15 + k * 31, 40 + (k * 37) % 70, 3 + k % 3, JW_COL[k % 4]); }   /* the wall */
     a->alpha(256);
+#if AC_WINTER
+    if (wn) {                                    /* a window on the winter night: snow falling, snow on its sill */
+        int32_t wx = ox + 142, wy = 34, ww = 56, wh = 46;
+        a->rect(wx, wy, ww, wh, MM_RGB(14, 28, 64));
+        wm_snow(a, tm, 91u, 16, wx + 1, wx + ww - 1, wy + 1, wy + wh - 1, 14, 0, WNC_SNOW);
+        wm_drift(a, wx + 1, wx + ww - 1, wy + wh - 2, 3, 4u, WNC_SNOW);
+        a->box(wx, wy, ww, wh, th[MMC_RIM]); a->rect(wx + ww / 2, wy, 1, wh, th[MMC_RIM]); a->hline(wx, wx + ww, wy + wh / 2, th[MMC_RIM]);
+        wm_drift(a, wx - 2, wx + ww + 2, wy - 1, 2, 9u, WNC_SNOW);
+        wm_holly(a, ox + 16 + a->textw("JUICE WORKS", 1), 9);
+    }
+#endif
     a->text(ox + 6, 6, "JUICE WORKS", th[MMC_CAP2], 1);
     a->hline(ox + 96, ox + 240, rail, th[MMC_RIM]); a->hline(ox + 96, ox + 240, rail + 1, th[MMC_MUTE]);   /* the line, to the hatch */
     a->rect(ox + 222, rail - 8, 18, 92, th[MMC_PANEL]); a->box(ox + 222, rail - 8, 19, 92, th[MMC_RIM]);   /* the hatch to the back room */
     a->alpha(90); a->text(ox + 226, rail + 30, "\xE2\x99\xAA", th[MMC_MUTE], 1); a->alpha(256);
+#if AC_WINTER
+    if (wn) { wm_lights(a, ox + 96, rail + 2, ox + 221, rail + 2, 5, 9, tm, 1u); wm_wreath(a, ox + 231, rail + 60, 6, tm); }   /* (lights under the line, a wreath on the hatch) */
+#endif
     /* Rock, the barista, behind the counter: a paper hat; a hop onto the till's button */
     if (t >= 2500 && t < 3000) hop = a->sin(jw_clamp((t - 2500) * 256 / 500, 0, 256) * 128) * 12 >> 14;
     a->rock(bx, by - hop, 860, 0, (tm % 3100u) < 150u ? 30 : 256);
@@ -662,6 +743,9 @@ static void jo_front(const mm_ctx_t *c, const mm_api_t *a, int32_t t, int32_t ox
     /* the counter, the till on it: its screen lights as the button goes down, with the drink on it */
     a->rect(0, 150, 240, 90, th[MMC_PANEL]); a->hline(0, 240, 150, th[MMC_RIM]); a->hline(0, 240, 152, th[MMC_MUTE]);
     jw_side_rect(c, a, 150, 90, th[MMC_PANEL]); jw_side_rect(c, a, 150, 1, th[MMC_RIM]); jw_side_rect(c, a, 152, 1, th[MMC_MUTE]);   /* (the counter on to the edges) */
+#if AC_WINTER
+    if (wn) wm_lights(a, MM_VX0(c), 154, MM_VX1(c), 154, 3, (MM_VX1(c) - MM_VX0(c)) / 16, tm, 2u);   /* (fairy lights along the counter) */
+#endif
     cx = 124 + ox;
     a->rect(cx - 18, 116, 37, 26, th[MMC_BG]); a->box(cx - 18, 116, 37, 26, th[MMC_TEXT]); a->rect(cx - 3, 142, 7, 8, th[MMC_RIM]);
     ba = t >= 2900 && t < 4200 ? 256 : 0;
@@ -711,6 +795,9 @@ static void jl_tank(const mm_ctx_t *c, const mm_api_t *a, int32_t x, int k, int 
     a->arc(x, 14, 13, 10, 32768, 65536, th[MMC_TEXT], 0); a->line(x - 13, 14, x - 13, 20, th[MMC_TEXT]); a->line(x + 13, 14, x + 13, 20, th[MMC_TEXT]); a->hline(x - 13, x + 14, 20, th[MMC_TEXT]);
     a->textc(x + 1, 9, nm, th[MMC_BG], 1);
     a->rect(x - 2, 21, 5, 5, th[MMC_PANEL]); a->box(x - 2, 21, 5, 5, th[MMC_TEXT]);
+#if AC_WINTER
+    if (WN_ON(a)) a->hline(x - 1, x + 2, 23, WNC_RED);   /* (the tap a candy cane's red and white) */
+#endif
     for (i = 0; i < 3; i++) a->rect(x + 6 + i * 4, 22, 2, 4, i < valve ? col : th[MMC_MUTE]);
 }
 /* its picture now: the opening's front (the whole page), or the step's scene at the scene's own pace (u / 2) */
@@ -755,8 +842,14 @@ static int jl_scene(void *ls, mm_ctx_t *c, const mm_api_t *a, mm_scene_t *sc)
         if (step == 4 && MJ_MOVE >= 0) gx = BX[0] + (BX[1] - BX[0]) * jl_ramp(MJ_MOVE, 0, 400) / 256;
         u = step == 3 ? (MJ_SERVE >= 0 ? 700 + MJ_SERVE : 0) : 1000;   /* (the ticket, GOOD: as the demo's, from the serve) */
     }
+#if AC_WINTER
+    if (WN_ON(a)) { a->alpha(70); wm_snow(a, tm, 9u, 12, 0, 240, 6, floor, 8, 1, WNC_ICE); a->alpha(256); }   /* (snow, slow and faint, behind it all) */
+#endif
     a->hline(0, 240, 3, th[MMC_RIM]); jw_side_rect(c, a, 3, 1, th[MMC_RIM]);
     for (k = 0; k < 2; k++) { a->rect(BX[k] - 1, 3, 3, 3, th[MMC_RIM]); jl_tank(c, a, BX[k], (int)k, k == 0 ? (int)valve : 0); }
+#if AC_WINTER
+    if (WN_ON(a)) { jw_wn_pipe(a, MM_VX0(c), MM_VX1(c), 3, BX[0], BX[1] - BX[0], 2, 14, 3); wm_holly(a, 14, 70); }   /* (snow on the pipe, icicles, holly in a corner) */
+#endif
     if (valve) {                                 /* the stream, down to the glass */
         int32_t top = floor - 1 - (has ? jw_total(&g) * JW_UPX / 256 : 0), y;
         for (y = 26; y < top; y += 4) a->rect(BX[0] - (valve + 1) / 2 + ((jw_tsin(a, tm, 90, y * 900) > 9000) ? 1 : 0), y, valve + 1, jw_min(4, top - y), JW_COL[0]);
@@ -772,6 +865,9 @@ static int jl_scene(void *ls, mm_ctx_t *c, const mm_api_t *a, mm_scene_t *sc)
         a->alpha(step == 3 ? 256 - jw_min(256, jw_max(0, u - 700) * 256 / 500) : 256);
         a->line(tx, 3, tx, 10, th[MMC_MUTE]);
         a->rect(tx - 11, 10, 23, 58, th[MMC_PANEL]); a->box(tx - 11, 10, 23, 58, hl ? th[MMC_PAD] : th[MMC_TEXT]);
+#if AC_WINTER
+        if (WN_ON(a)) wm_drift(a, tx - 11, tx + 12, 9, 2, 2u, WNC_SNOW);   /* (snow on the ticket's top edge) */
+#endif
         jw_glass_draw(a, tx, 62, 8, &tk, th[MMC_TEXT]);   /* (the same glass as the one being filled) */
         a->alpha(256);
         if (step == 1 || step == 2) {            /* the glass and the ticket: the same line */
