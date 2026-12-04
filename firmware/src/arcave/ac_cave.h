@@ -6,6 +6,9 @@
 
 /* ---------------------------------------------------------------- the banner from the top edge */
 static struct { const char *a, *b, *c; int32_t t; uint8_t on, note; } banner;   /* c: a second small line under b ("": none) */
+#if AC_WINTER
+static void wn_banner_holly(int32_t y, int32_t w, int32_t ha, int32_t hb, int32_t sa, int32_t sb, int note);   /* (wn_cave.h) */
+#endif
 static void banner_show(const char *small, const char *big, int note)
 {
     banner.a = small; banner.b = big; banner.c = ""; banner.t = 0; banner.on = 1; banner.note = (uint8_t)note;
@@ -26,6 +29,9 @@ static void banner_draw(int32_t dt)
     for (k = 0; k < 5; k++)                      /* a seam of the five colours along its lower edge, running */
         grect(120 - w / 2 + ((k * w / 5 + t / 12) % w), y + h - 2, w / 5 - 2, 2, th->caps[k]);
     gbox(120 - w / 2, y - 1, w, h + 2, th->rim);
+#if AC_WINTER
+    if (WN) wn_banner_holly(y, w, ha, hb, sa, sb, banner.note);
+#endif
     if (banner.note) gtext(120 - w / 2 + 8, y + h / 2 - 6 + (tsin((uint32_t)t, 80, 0) >> 13), "\xE2\x99\xAA", th->caps[(t / 300) % 5], 2);
     if (ha) gfit(120 + (banner.note ? 10 : 0), y + 2 + 2 * sa, tw, banner.a, th->mute, sa);
     gblock(120 - tw / 2 + (banner.note ? 10 : 0), y + 3 + ha, tw, banner.b, th->text, sb, 1);
@@ -640,6 +646,9 @@ static int cave_tick(int32_t dt)
  *   CRYSTAL ROAD  a crystal standing on end, shards at its foot; on its screen crystals come down a road to a tiny Rock
  *   JUICE WORKS   a juice press: a glass tank of juice on top, bubbling; four taps dripping into a glass that fills
  *   NIGHT BLOOM   a flower in a pot: petals turning round a round screen, leaves on the stem, spores drifting up */
+#if AC_WINTER
+#include "wn_cave.h"
+#endif
 static void cave_cabinet(int32_t x, int32_t y, int which, int32_t lit, uint32_t tm)
 {
     int on = story >= 4;
@@ -739,6 +748,9 @@ static void cave_cabinet(int32_t x, int32_t y, int which, int32_t lit, uint32_t 
             }
         }
     }
+#if AC_WINTER
+    if (WN) wn_cave_cab(x, y, which, lit, on, tm);
+#endif
     galpha(256);
 }
 
@@ -806,6 +818,9 @@ static void cave_well(int32_t x, int32_t y, int on, uint32_t tm, int front)
     xy[0] = x - 34; xy[1] = y - 78; xy[2] = x + 34; xy[3] = y - 78; xy[4] = x; xy[5] = y - 100; gpoly(xy, 3, th->panel);
     gline(x - 34, y - 78, x, y - 100, th->rim); gline(x, y - 100, x + 34, y - 78, th->rim); ghl(x - 34, x + 35, y - 78, th->rim);
     for (k = 1; k < 4; k++) ghl(x - 34 + k * 8, x + 35 - k * 8, y - 78 - k * 5, th->mute);   /* (its shingles) */
+#if AC_WINTER
+    if (WN) wn_cave_well(x, y);
+#endif
     grect(x - 25, y - 78, 4, 58, th->stem); grect(x + 22, y - 78, 4, 58, th->stem);
     grect(x - 21, y - 69, 43, 3, th->stem);                                            /* the axle */
     grect(x - 9, y - 72, 19, 9, th->stem); gbox(x - 9, y - 72, 19, 9, th->rim);        /* the drum, the rope wound on it */
@@ -869,9 +884,16 @@ static void cave_shop(int32_t x, int32_t y, int on, uint32_t tm)
     grect(x - 41, y - 20, 82, 3, th->rim);
     tix_one(x - 9, y - 13, 18, 9, th->caps[0]);
     for (i = 0; i < 8; i++) {                    /* the awning */
+#if AC_WINTER
+        col_t c = WN ? (i & 1 ? WNC_SNOW : WNC_RED) : th->caps[i % 5];   /* (winter: candy-striped) */
+#else
         col_t c = th->caps[i % 5];
+#endif
         gdisc(x - 44 + i * 11 + 5, y - 66, 5, c); grect(x - 44 + i * 11, y - 78, 11, 12, c);
     }
+#if AC_WINTER
+    if (WN) wn_cave_shop(x, y, on, tm);
+#endif
     galpha(256);
 }
 
@@ -1047,6 +1069,9 @@ static void cave_draw(void)
     }
     gclip_xall();
 #endif
+#if AC_WINTER
+    if (WN) wn_cave_roof(cx, cy, tm, on);
+#endif
     galpha(256);
     /* the mushrooms and their light */
     for (i = 0; i < (int32_t)CV_NSHROOM; i++) {
@@ -1154,6 +1179,9 @@ static void cave_draw(void)
             galpha(cave_light(p->x1, p->y)); gline(SX(p->x1), SY(p->y), SX(p->x1 - 10), SY(p->y + 16), th->rim);
         }
     }
+#if AC_WINTER
+    if (WN) wn_cave_floors(cx, cy);
+#endif
     {   /* the walls, up to the roof: ragged, lit like the floors. Left: from the ramp's end to the high ledge, then the
            room's own wall; right: from the ramp's end all the way */
         static const int16_t WL[3][3] = {{4, CV_HL_Y, 0}, {CV_XL, CV_ROOF_Y + 32, CV_HL_Y}, {CV_W - 4, CV_ROOF_Y + 32, 0}};
@@ -1190,10 +1218,21 @@ static void cave_draw(void)
             galpha(40 + (tsin(tm, 20, 0) >> 10)); gdisc(x, y - 14, 34, th->pad);
             galpha(256);
             for (k = 0; k < 3; k++) gp(x - 8 + k * 7, y - 20 + ((k * 5) % 7) - 3, th->pad);   /* stars */
+#if AC_WINTER
+            if (WN) wn_cave_door(x, y, tm);
+#endif
         }
         gclip_xall();
     }
     galpha(256);
+#if AC_WINTER
+    if (WN) wn_cave_ground(cx, cy, tm, on);
+    if (WN) {                                    /* (winter: the same three strings, wired, dark until the power is back) */
+        static const int16_t WST[3][4] = {{CV_L2_X0 - 42, CV_L2_Y + 12, CV_L1_X0, CV_L1_Y - 24}, {CV_L2_X1, CV_L2_Y - 26, CV_L1_X0, CV_L1_Y - 44},
+                                          {CV_L2_X1, CV_L2_Y - 38, CV_L3_X0, CV_L3_Y - 24}};
+        for (i = 0; i < 3; i++) wn_cave_string(SX(WST[i][0]), SY(WST[i][1]), SX(WST[i][2]), SY(WST[i][3]), 12, 9, tm, (uint32_t)i * 3u, on);
+    } else
+#endif
     if (on) {                                    /* strings of lights from floor to floor */
         static const int16_t ST[3][4] = {{CV_L2_X0 - 42, CV_L2_Y + 12, CV_L1_X0, CV_L1_Y - 24},   /* (under ledge 2 to ledge 1's end, */
                                          {CV_L2_X1, CV_L2_Y - 26, CV_L1_X0, CV_L1_Y - 44},          /* ledge 2's end to ledge 1's, */
@@ -1264,6 +1303,9 @@ static void cave_draw(void)
             }
             galpha(256);
         } else if (cv.power_t == 0 && (tm % 3100u) < 90u) { galpha(200); gline(x - 3, y - 26, x + 2, y - 22, th->pad); gline(x + 2, y - 22, x - 1, y - 20, th->pad); galpha(256); }   /* a spark */
+#if AC_WINTER
+        if (WN) wn_cave_juke(x, y, lit, tm);
+#endif
     }
     if (story >= 4) cave_well(SX(CV_WELL_X), SY(CV_WELL_Y), on, tm, 0);   /* the well, once the jukebox is mended (a surprise): behind Rock (its front again over the bucket) */
     {   /* the scores board: a little sign with a cup on it, readable in any light */
@@ -1280,7 +1322,13 @@ static void cave_draw(void)
         if (ledge_loaded(i) && mb.id[i] < 3u) cave_cabinet(lx, ly, mb.id[i], ll, tm);   /* (one of the firmware's three, loaded: its own cabinet) */
         else if (ledge_loaded(i) || ledge_empty(i)) mm_cabinet(lx, ly, ledge_empty(i) ? 0 : mb.h[i], on && !ledge_empty(i), ll, tm);   /* (empty: dark, its sign off) */
         else cave_cabinet(lx, ly, ledge_which(i), ll, tm);
+#if AC_WINTER
+        if (WN) wn_cave_ledge(lx, ly - CV_MDIP_D, ll);
+#endif
     }
+#if AC_WINTER
+    if (WN) { wn_cave_high(cx, cy, tm, on); wn_cave_flakes(cx, cy, on); }
+#endif
     /* the Hat, a little off the ground, watching */
     if (idl.ph == IDL_NONE) {
         int32_t x = SX(CV_HAT_X), y = SY(CV_GROUND - 22) + (tsin(tm, 16, 0) >> 12);
