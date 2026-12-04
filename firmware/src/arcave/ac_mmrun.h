@@ -134,7 +134,12 @@ static uint8_t mm_tempo;                         /* (MMW_TEMPO) the machine that
 static intptr_t mmh_fw(int32_t what, intptr_t x, intptr_t y)
 {
     switch (what) {
+#if AC_WINTER
+    case MMW_THEME: return y ? th->fill | th->dark << 1 | (WN ? 4 : 0) : (uint32_t)x < MMC_TH_N ? ((const col_t *)th)[x] : 0;   /* (bit 2: the winter look,
+                                                    docs/WINTER.md; main's firmware never sets it) */
+#else
     case MMW_THEME: return y ? th->fill | th->dark << 1 : (uint32_t)x < MMC_TH_N ? ((const col_t *)th)[x] : 0;
+#endif
     case MMW_CLOCK: return (intptr_t)tr_now_q8();
     case MMW_NUM: num_str((char *)x, (int32_t)y); return 1;
     case MMW_MSG: if ((uint32_t)x < MMS_N) mach_msg(MMS_T[x]); return 1;

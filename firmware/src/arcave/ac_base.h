@@ -41,6 +41,22 @@ typedef uint16_t col_t;
 #define AC_RGB(r, g, b) ((col_t)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
 #define HEXC(h) AC_RGB(((h) >> 16) & 255, ((h) >> 8) & 255, (h) & 255)
 
+/* the winter skin (docs/WINTER.md; a branch of its own, never pushed). AC_WINTER 1, this branch's default: the build
+ * carries it. -DAC_WINTER=0 builds FM-ARCAVE as main has it, byte for byte (tests/winter_same.sh holds it to that).
+ * WN: the winter look is the one on now (the settings' LOOK: FROST OPAL or SNOW GLASS). With BLACK OPAL or SLOW GLASS
+ * chosen there the game is drawn and sounds as it always did, its songs too. The skin only ever draws and sounds: it
+ * keeps no state of its own, takes no random number of the game's (ac_rnd) and changes nothing that is saved but the
+ * look's number (arcave.c's v->look: bit 0 the style as ever, bit 1 "not the winter one") */
+#ifndef AC_WINTER
+#define AC_WINTER 1
+#endif
+#if AC_WINTER
+static volatile uint8_t wn_classic;              /* (set_look, ac_menu.h) */
+#define WN (!wn_classic)
+#else
+#define WN 0
+#endif
+
 /* ---------------------------------------------------------------- maths */
 static int32_t isin(int32_t a)                   /* a: 65536 a turn -> Q14 */
 {

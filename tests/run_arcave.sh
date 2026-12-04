@@ -81,6 +81,8 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$PXCOUNT" ] && D="$D -DAC_PXCOUNT=1"   # PXCOUNT=1: count the pixels each frame writes, solid and blended (host only; with PXSWEEP=1 in the lit cave, every view: cave_pxsweep)
 [ -n "$NOSONG" ] && D="$D -DAC_TEST_NOSONG=1"   # NOSONG=1: with SCENE 9, no song in the cave (as before the jukebox is mended)
 # IDLE=0 (read by the game itself, host only): HATS ON (ac_idle.h) never starts, for tests about something else that sit still in the cave
+[ -n "$WINTER" ] && D="$D -DAC_WINTER=$WINTER"   # WINTER=0: the game as main has it (the winter skin compiled out); the default here is 1
+[ -n "$LOOK" ] && D="$D -DAC_TEST_LOOK=$LOOK"   # LOOK=0..3: (the winter skin) the look whatever the save says: FROST OPAL, SNOW GLASS, BLACK OPAL, SLOW GLASS
 [ -n "$LPMUT" ] && D="$D -DLCH_MUT=$LPMUT"   # LPMUT=1..10: THE LAUNCHER test with one thing broken on purpose (tests/launcher*_test.sh, tests/rtall_test.sh --mutants)
 mk() {   # mk BIN DEFINES: the build for those settings, made once (runs side by side with the same settings wait for it)
 B="$1"; D="$2"

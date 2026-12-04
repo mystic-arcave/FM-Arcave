@@ -38,7 +38,19 @@ static int mi_pickable(int i) { return mi_shown(i) && i != MI_VER; }   /* (the v
 #endif
 
 static void menu_open(void) { mn.on = 1; mn.sel = mn_room_ok ? MI_ROOM : MI_PROFILE; mn.about = 0; mn.sure = 0; mn.mix = 0; mn.t = 0; mn.hold = 0; snd_ui(76); }
+#if AC_WINTER
+/* (the winter skin) four looks: bit 0 the style as ever (lines on black, filled glass), bit 1 "not the winter one". A save
+   from the game as main has it says 0 or 1: the winter look of its style. Back on main's firmware its "& 1" reads the style */
+static void set_look(int l)
+{
+#ifdef AC_TEST_LOOK
+    l = AC_TEST_LOOK;                            /* (tests: LOOK=n, whatever the save and the settings say) */
+#endif
+    look_i = (uint8_t)(l & 3); wn_classic = look_i >> 1; th = &LOOKS[look_i];
+}
+#else
 static void set_look(int l) { look_i = (uint8_t)(l & 1); th = &LOOKS[look_i]; }
+#endif
 
 static int menu_tick(int32_t dt)
 {
@@ -308,7 +320,11 @@ static __attribute__((noinline)) void menu_draw(void)   /* (its own function: in
             else if (i == MI_LANG) val = TR(T_LANG);
             else if (i == MI_TEXT) val = TR(T_SMALL + tsize);
             else if (i == MI_FXH) val = TR((FXK_FLAGS & 0x81u) == 0x81u ? T_OFF : T_ON);
+#if AC_WINTER
+            else if (i == MI_LOOK) val = look_i == 0 ? "FROST OPAL" : look_i == 1 ? "SNOW GLASS" : look_i == 3 ? "SLOW GLASS" : "BLACK OPAL";
+#else
             else if (i == MI_LOOK) val = look_i ? "SLOW GLASS" : "BLACK OPAL";
+#endif
             else if (i == MI_LINK) { if (link_id) { idb[0] = (char)('0' + link_id); idb[1] = 0; val = idb; } else val = TR(T_OFF); }
             if (i == MI_VER) sc = smin;          /* (small: something to read, not to set) */
             vals[i] = val;

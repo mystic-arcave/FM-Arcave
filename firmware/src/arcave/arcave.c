@@ -47,6 +47,19 @@
 enum { SC_INTRO, SC_CAVE, SC_LAMP, SC_DISH, SC_MACH, SC_DUO, SC_ROOM, SC_CARDS, SC_ADV };   /* (SC_CARDS: NORMAL or ADVANCED; SC_ADV:
                                                     the advanced dish, ac_adv.h) */
 static uint8_t scene, replay, thanks_due;
+#if AC_WINTER
+/* (the winter skin) where it shows: the title and the course, the Arcave, the jukebox's own screens and the machines.
+   Not the music room and not UNDERSONG (friends on main's firmware must hear and see the same): there the look is the
+   one of the same style as the game always had, and WN is 0. Every frame, before anything ticks and before it draws */
+static void wn_scope(void)
+{
+    int on = scene != SC_ROOM && scene != SC_DUO;
+#ifdef AC_TEST_LOOK
+    look_i = AC_TEST_LOOK & 3;                   /* (tests: LOOK=n, whatever the save and the settings say) */
+#endif
+    wn_classic = (uint8_t)((look_i >> 1) | !on); th = &LOOKS[on ? look_i : (look_i | 2u)];
+}
+#endif
 static int dish_rec_screen(void) { return scene == SC_DISH && ds.stage != DS_STIR && !ds.intro; }   /* (OCT and EDIT are the dish's there) */
 static uint32_t ac_last_ms, save_at;
 static uint8_t ac_started, juke_track;
@@ -1059,6 +1072,9 @@ static void arcave_frame(void)
     if (il_on) { il_frame(dt); return; }
     lang_card_input(dt);                         /* (the languages card up: it takes every press, ac_menu.h) */
     ac_leds_begin();
+#if AC_WINTER
+    wn_scope();
+#endif
     mus_shared = link_id != 0;                   /* LINK on: every tune in the one shared key (ac_music.h) */
     ui_quiet = !mxl[MXL_UI];                     /* (the SOUND MIXER's UI SOUNDS all the way down: the menus' blips quiet) */
     if (algo_quiet > 0) algo_quiet -= dt;
@@ -1311,6 +1327,9 @@ static void arcave_frame(void)
     }
     if (room_bg && scene == SC_ROOM) room_under(dt);   /* (the settings, the profile or a sheet over the music room: it plays on) */
     if (scene != SC_DUO && du.on) duo_leave();   /* (out of the well some other way: the settings, a wipe) */
+#if AC_WINTER
+    wn_scope();
+#endif
     switch (scene) {
     case SC_INTRO: intro_draw(); break;
     case SC_CAVE: cave_draw(); break;

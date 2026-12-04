@@ -6,7 +6,33 @@ typedef struct {
           mount, mrim, pad, mute, hat, hat_eye, hat_pupil, hat_rim, panel;
     uint8_t fill, dark;
 } look_t;
-static const look_t LOOKS[2] = {
+#if AC_WINTER
+#define AC_NLOOK 4
+#else
+#define AC_NLOOK 2
+#endif
+static const look_t LOOKS[AC_NLOOK] = {
+#if AC_WINTER
+    {   /* Frost Opal (Black Opal in winter): lit lines on black, snow white and ice blue, the five colours a string of
+           fairy lights (red, green, ice, gold, pink); the Hat's line Santa's red */
+        HEXC(0x000000), HEXC(0x000000), HEXC(0xe6f4ff),
+        {HEXC(0x8fd0f5), HEXC(0x5a9ae8), HEXC(0x3868c0), HEXC(0xe04858), HEXC(0x40b870)},
+        HEXC(0x0f2a44), HEXC(0x1a2f6a), HEXC(0x46586a), HEXC(0x0a1420), HEXC(0xbfe8ff), HEXC(0xbfe8ff), HEXC(0x000000),
+        HEXC(0xf4f8ff), HEXC(0xffffff),
+        {HEXC(0xff4654), HEXC(0x38d47c), HEXC(0x6cc8ff), HEXC(0xffc848), HEXC(0xff7ac0)},
+        HEXC(0xdfeaf2), HEXC(0x000000), HEXC(0x5a9ae8), HEXC(0xffffff), HEXC(0x8e9cae),
+        HEXC(0x000000), HEXC(0x0a1420), HEXC(0x6cc8ff), HEXC(0xff4654), HEXC(0x0a1220), 0, 1,
+    },
+    {   /* Snow Glass (Slow Glass in winter): filled shapes, snow on the ground under a cold blue dusk, the Hat red */
+        HEXC(0x081428), HEXC(0x081428), HEXC(0xf4f8ff),
+        {HEXC(0x7fa8dc), HEXC(0x5a84c4), HEXC(0x3f66a8), HEXC(0x2a4a88), HEXC(0x1a3468)},
+        HEXC(0x4a70b4), HEXC(0x2c4c8c), HEXC(0xa8c0e0), HEXC(0xbfe0f8), 0, HEXC(0x081428), HEXC(0xf4f8ff),
+        HEXC(0xffffff), HEXC(0xf4f8ff),
+        {HEXC(0xe8404c), HEXC(0x2fb86a), HEXC(0xf6c048), HEXC(0x8ad0ff), HEXC(0xf08ab0)},
+        HEXC(0xf4f8ff), HEXC(0x061024), HEXC(0xe8404c), HEXC(0xf6c048), HEXC(0x9ab0d0),
+        HEXC(0xe8404c), HEXC(0x081428), HEXC(0xf6c048), 0, HEXC(0x10204a), 1, 0,
+    },
+#endif
     {   /* Black Opal: dark, lit lines on black */
         HEXC(0x000000), HEXC(0x000000), HEXC(0x7fe6d2),
         {HEXC(0x18969f), HEXC(0x5668e6), HEXC(0x963ede), HEXC(0xe248c8), HEXC(0x7fe6d2)},
@@ -35,18 +61,36 @@ static int32_t tsin(uint32_t ms, uint32_t rate10, int32_t phase)
     return isin((int32_t)(((uint64_t)ms * (rate10 * 1068u)) >> 10) + phase);
 }
 
+#if AC_WINTER
+#include "ac_winter.h"
+#endif
+
+#if AC_WINTER
+#define SKY_STAR (WN ? HEXC(0x9fd8ff) : HEXC(0x7fe6d2))   /* (a star in three of the sky: ice blue in winter) */
+#else
+#define SKY_STAR HEXC(0x7fe6d2)
+#endif
 static void sky_draw(void)
 {
     static const uint8_t BAYER[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
+#if AC_WINTER
+    static const col_t GLASS0[8] = {AC_RGB(10, 12, 52), AC_RGB(20, 18, 92), AC_RGB(44, 28, 140), AC_RGB(82, 48, 172),
+                                   AC_RGB(132, 72, 186), AC_RGB(190, 100, 172), AC_RGB(232, 140, 136), AC_RGB(242, 180, 90)};
+    /* (Snow Glass) a cold dusk: deep blue overhead, paler down to a faint peach where the sun went */
+    static const col_t GLASSW[8] = {AC_RGB(8, 20, 52), AC_RGB(14, 34, 84), AC_RGB(24, 54, 120), AC_RGB(42, 82, 156),
+                                    AC_RGB(72, 118, 188), AC_RGB(120, 160, 214), AC_RGB(176, 200, 232), AC_RGB(236, 216, 208)};
+    const col_t *GLASS = WN ? GLASSW : GLASS0;
+#else
     static const col_t GLASS[8] = {AC_RGB(10, 12, 52), AC_RGB(20, 18, 92), AC_RGB(44, 28, 140), AC_RGB(82, 48, 172),
                                    AC_RGB(132, 72, 186), AC_RGB(190, 100, 172), AC_RGB(232, 140, 136), AC_RGB(242, 180, 90)};
+#endif
     uint32_t i, x, y;
     if (th->dark) {
         gclear(0);
         for (i = 0; i < 46u; i++) {
             uint32_t h = ihash(i + 7u);
             *FBP(ihash(i) * 240u >> 16, ihash(i + 90u) * 150u >> 16) =
-                h > 45875u ? HEXC(0x7fe6d2) : h > 19660u ? HEXC(0x8a94a0) : 0xFFFFu;
+                h > 45875u ? SKY_STAR : h > 19660u ? HEXC(0x8a94a0) : 0xFFFFu;
         }
 #if AC_MX
         for (i = 0; i < 62u; i++) {              /* (the wide picture) as many again in each side, as thick: where they are
@@ -54,8 +98,11 @@ static void sky_draw(void)
             uint32_t h = ihash(i + 3007u);
             int32_t sx = (int32_t)(ihash(i + 3000u) * (uint32_t)AC_MX >> 16), sy = (int32_t)(ihash(i + 3090u) * 150u >> 16);
             sx = (i & 1u) ? AC_W + sx : -1 - sx;
-            if (sx >= vx0() && sx < vx1()) *FBP(sx, sy) = h > 45875u ? HEXC(0x7fe6d2) : h > 19660u ? HEXC(0x8a94a0) : 0xFFFFu;
+            if (sx >= vx0() && sx < vx1()) *FBP(sx, sy) = h > 45875u ? SKY_STAR : h > 19660u ? HEXC(0x8a94a0) : 0xFFFFu;
         }
+#endif
+#if AC_WINTER
+        if (WN) wn_snow_far();
 #endif
         return;
     }
@@ -71,6 +118,10 @@ static void sky_draw(void)
         }
 #endif
     }
+#if AC_WINTER
+    if (WN) wn_snow_far();
+#else
+#endif
 }
 
 /* a mushroom standing at (x, y), s = size Q8 (256: a 34 px cap), glow 0..256 */
@@ -91,6 +142,9 @@ static void mush_draw(int32_t x, int32_t y, int32_t s, col_t cap, col_t stem, in
         grect(x + MS(8), y + MS(-19), imax(1, MS(2)), imax(1, MS(2)), stem);
     }
 #undef MS
+#if AC_WINTER
+    if (WN) wn_mush(x, y, s);
+#endif
 }
 
 /* the rock: lumpy, flat-bottomed when upright */
@@ -131,6 +185,9 @@ static void rock_draw(int32_t x, int32_t y, int32_t z, int32_t a, int32_t eyes, 
     for (i = 0; i < 9; i++) { xy[2 * i] = RX(ROCK_P[i][0], ROCK_P[i][1]); xy[2 * i + 1] = RY(ROCK_P[i][0], ROCK_P[i][1]); }
     gpoly(xy, 9, body);
     if (has_rim) gpolyline(xy, 9, 1, rim);
+#if AC_WINTER
+    if (WN) wn_rock(x, y, z, a);
+#endif
     rock_eyes(x, y, z, a, eyes, eye, pupil);
 #undef RX
 #undef RY
@@ -187,12 +244,72 @@ static int32_t hat_brim(int32_t *xy, int32_t x, int32_t y, int32_t s)
 /* (HATS ON, ac_idle.h) the Hat leans: x moves by y's height over him * hat_lean / 256 (0: upright, everywhere else) */
 static int16_t hat_lean;
 #define HAT_LX(px, py) ((px) - (((py) - y) * hat_lean >> 8))
+#if AC_WINTER
+/* (the winter skin) the Hat as Santa's hat: the same crown and the same moving brim, so he sits and looks where he always
+ * did; the brim is the white fur, the crown red, and in place of the curl the tip has fallen over to the right with a
+ * white bobble on its end. col fills the crown (red in the filled look, the dark of the lit-line look), rim is its line */
+static void wn_hat_draw(int32_t x, int32_t y, int32_t s, col_t col, col_t eye, col_t pupil, int32_t open, int32_t glance,
+                        int has_rim, col_t rim, int32_t draw)
+{
+    static const int8_t FLOP[6][2] = {{6, -66}, {15, -69}, {24, -65}, {31, -56}, {35, -46}, {37, -38}};
+    static const int8_t FLOP2[5][2] = {{13, -48}, {19, -56}, {24, -53}, {28, -45}, {30, -38}};
+    int32_t xy[2 * GPOLY_MAX], fur[2 * GPOLY_MAX], i, n, hn = hat_n, fn = 0;
+    uint32_t a0 = ga;
+    col_t furc = th->dark ? WNC_SNOW : rim;
+#define HS(v) (((v) * s) / 256)
+    int32_t bx = x + HS(36), by = y + HS(-31), br = imax(2, HS(8));
+    for (i = 0; i < hat_n; i++) { xy[2 * i] = x + HS(HAT_XY[i][0]); xy[2 * i + 1] = y + HS(HAT_XY[i][1]); }
+    hn += hat_brim(xy + 2 * hat_n, x, y, s);
+    for (i = 0; i < hn; i++)                     /* the fur: the brim's two wings, straight across under the crown, its lower edge */
+        if (i <= 6 || i >= 18) { fur[2 * fn] = xy[2 * i]; fur[2 * fn + 1] = xy[2 * i + 1]; fn++; }
+    if (!has_rim) ga = (a0 * (uint32_t)draw) >> 8;
+    if (has_rim != 2) {
+        gpoly(xy, hn, col);
+        for (i = 0; i < 16; i++) {               /* the tip fallen over: a tube from the crown's point to the bobble */
+            int32_t k = i / 3, f = i % 3, k2 = imin(k + 1, 5);
+            gdisc(x + HS(FLOP[k][0] * (3 - f) + FLOP[k2][0] * f) / 3, y + HS((FLOP[k][1] + 5) * (3 - f) + (FLOP[k2][1] + 5) * f) / 3, imax(1, HS(5)), col);
+        }
+        if (has_rim) ga = (a0 * (uint32_t)draw) >> 8;   /* (a hat whose line draws itself: its fur comes in with the line) */
+        gpoly(fur, fn, WNC_SNOW); gdisc(bx, by, br, WNC_SNOW);
+        if (has_rim) ga = a0;
+    }
+    if (!has_rim) ga = a0;
+    else {
+        n = (hn + 1) * draw / 256;               /* the line draws itself: the crown in its colour, the fur white */
+        for (i = 0; i < n && i < hn; i++) {
+            int32_t j = (i + 1) % hn;
+            gline(xy[2 * i], xy[2 * i + 1], xy[2 * j], xy[2 * j + 1], i >= 6 && i < 18 ? rim : furc);
+        }
+        if (draw >= 128) gline(xy[12], xy[13], xy[36], xy[37], furc);   /* (the fur's upper edge, across the crown's foot) */
+        n = 5 * draw / 256;
+        for (i = 0; i < n; i++) {
+            gline(x + HS(FLOP[i][0]), y + HS(FLOP[i][1]), x + HS(FLOP[i + 1][0]), y + HS(FLOP[i + 1][1]), rim);
+            if (i < 4) gline(x + HS(FLOP2[i][0]), y + HS(FLOP2[i][1]), x + HS(FLOP2[i + 1][0]), y + HS(FLOP2[i + 1][1]), rim);
+        }
+        if (draw >= 230) {
+            gcirc(bx, by, br, furc);
+        }
+    }
+    if (open > 0) {                              /* an almond eye, as ever */
+        int32_t k, up = 13 * open / 256, dn = 10 * open / 256;
+        for (k = -15; k <= 15; k++) {
+            int32_t f = 225 - k * k, y0 = -3 - up * f / 450, y1 = -3 + dn * f / 450, yy;
+            for (yy = HS(y0 * 4) / 4; yy <= HS(y1 * 4) / 4; yy++) ghl(x + HS(k), x + HS(k + 1) + (s > 256), y + yy, eye);
+        }
+        if (open > 90) gellf(x + HS(glance * 6 / 256), y + HS(-4), imax(1, HS(9) / 2), imax(1, HS(6 * open / 256)), pupil, 0);
+    }
+#undef HS
+}
+#endif
 /* s: size Q8; open, draw: 0..256; glance: -256..256; has_rim: drawn as a line (Black Opal) */
 static void hat_draw(int32_t x, int32_t y, int32_t s, col_t col, col_t eye, col_t pupil, int32_t open, int32_t glance,
                      int has_rim, col_t rim, int32_t draw)
 {
     int32_t xy[2 * GPOLY_MAX], i, n, hn = hat_n;
     uint32_t a0 = ga;
+#if AC_WINTER
+    if (WN) { wn_hat_draw(x, y, s, col, eye, pupil, open, glance, has_rim, rim, draw); return; }
+#endif
 #define HS(v) (((v) * s) / 256)
     for (i = 0; i < hat_n; i++) { xy[2 * i] = x + HS(HAT_XY[i][0]); xy[2 * i + 1] = y + HS(HAT_XY[i][1]); }
     hn += hat_brim(xy + 2 * hat_n, x, y, s);
