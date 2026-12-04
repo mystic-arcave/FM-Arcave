@@ -19,12 +19,13 @@ if [ "$1" != "--keep" ]; then
     INS=2 INSID=24 tests/run_arcave.sh catshot_cascade 4 11 >/dev/null
     INS=2 INSID=25 tests/run_arcave.sh moths 4 11 >/dev/null
     MOD=1 tests/run_arcave.sh glowcaps 4 3 >/dev/null
+    MOD=1 MSN=1 SNPLAY=2 SNMODE=1 tests/run_arcave.sh serppower 4 3 >/dev/null
 fi
 mkdir -p web/site/machines/img
 "${PYTHON:-python3}" - <<'PY'
 from PIL import Image
 S = {"crystal-road": "web/site/img/run.png", "juice-works": "web/site/img/table.png", "night-bloom": "web/site/img/bloom.png",
-     "glow-caps": "glowcaps-11300", "roots": "roots-68000", "the-geode": "room-62000", "mushroom-rack": "rack-71500",
+     "glow-caps": "glowcaps-11300", "serpentine": "serppower-75961", "roots": "roots-68000", "the-geode": "room-62000", "mushroom-rack": "rack-71500",
      "crystal-seam": "seam-68500", "the-spring": "spring-63000", "the-drum-mill": "mill-68100",
      "the-cascade": "catshot_cascade-60000", "moth-lantern": "moths-126000"}
 for name, src in S.items():

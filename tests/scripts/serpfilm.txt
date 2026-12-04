@@ -1,0 +1,9 @@
+# SERPENTINE's film (docs/reports/serpentine/film.sh; MOD=1 MSN=1 SNPLAY=3 SNMODE=1: ROCK, the game steering itself
+# and using each power-up two beats after it is gathered). The card: the song turned from OPAL TIDE on to CRYSTAL
+# STEPS, a bar or so of each; PLAY; 75 s of the game.
+3000 enc 1 1
+6000 enc 1 1
+9000 enc 1 1
+12000 enc 1 1
+15500 btn 12
+92000 end

@@ -1,0 +1,30 @@
+# SERPENTINE's song knobs and power-ups (MOD=1 MSN=1 SNPLAY=2 SNMODE=1: ROCK, the game steering itself, to a power-up
+# first; it presses nothing). On the card SELECT, PRESETS and ALGORITHM each turn the song one on, slowest first: OPAL
+# TIDE, SPORE DRIFT, YOUR SONG, MYCELIUM NIGHTS. PLAY. The four buttons with nothing in them: nothing. Then each
+# power-up two seconds after it is gathered (the log: "gathered, the FX button pulses"): FX, SEL, ENV (the line is too
+# short just after a miss: refused, it waits; again at 80 s), LFO.
+# (Whoever changes the game's course: the times are the log's "gathered" lines + 2300 ms.)
+500 enc 0 1
+900 enc 6 1
+1300 enc 1 1
+1700 shot
+2200 btn 12
+8000 btn 2
+8200 btn 3
+8400 btn 4
+8600 btn 5
+20681 shot
+20981 btn 2
+22181 shot
+35361 shot
+35661 btn 3
+36861 shot
+61281 shot
+61581 btn 4
+62781 shot
+75961 shot
+76261 btn 5
+77461 shot
+80000 btn 4
+80600 shot
+100000 end

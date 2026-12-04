@@ -156,6 +156,7 @@ REC goes back to the Arcave. Every round ends with a strip of tickets.
 | **JUICE WORKS** | four taps of mushroom juice on KNOB 1-4; glasses put down, moved and served with the keys; tickets show the layered drink to pour. Each juice is a part of the jukebox's tune: its tank and bubbles move with it, an open tap leans on it; SELECT stirs, ARP shakes, SEQ held hushes the drums. ROCK and CRYSTAL: mixed drinks at once, less patience, exact fills, drinks wanted two or three times ([docs/MACHINE-MUSIC.md](docs/MACHINE-MUSIC.md)). Its lesson opens at the shop's front, where a rock orders a drink from Rock the barista |
 | **NIGHT BLOOM** | KNOB 1, then SELECT, then ALGORITHM each turn a petal, and KNOB 2 joins once fifty spores are caught; catch each spore on its own colour. Each ring is a part of the tune and its knob leans on it; the keys add sparkle, SEQ hushes the drums for a bar, LFO held is a breeze. ROCK and CRYSTAL (KNOB 1 on the card): faster, a wind on the petals, and in CRYSTAL spores in disguise |
 | **GLOW CAPS** | a fourth machine: loaded from the MACHINES page onto a ledge ([slots](#mystic-machines-and-instruments-the-slots)) |
+| **SERPENTINE** | a fifth, loaded the same way: Rock rolls over a bar of the song and gathers its melody note by note. Each note joins the line behind him and plays in the song from then on; he must never roll into that line. The song is chosen as on CRYSTAL ROAD and its tempo is the speed. The left three knobs roll up and down, the right four left and right, or the four lit keys at either end of the keyboard; power-ups pulse in the buttons FX to LFO |
 
 ### The music room
 
@@ -365,7 +366,7 @@ firmware/src/arcave/     the game, one unity build (arcave.c includes the rest),
   ac_sync.h              LINK                           ac_remote.h  PLAY WITH MY FM-1
   ac_slots.h, mm.h, mi.h, ac_mmrun.h, ac_mirun.h   the slots: the bank, the APIs, loaded ones running
   ac_menu.h              the settings
-firmware/machines/, instruments/   the loadable ones (GLOW CAPS, THE SPRING)
+firmware/machines/, instruments/   the loadable ones (GLOW CAPS, SERPENTINE, THE SPRING)
 firmware/lang/           the other six languages, a .po file each (tools/gen_lang.py makes the packs)
 firmware/gen/            tables made by tools/ (the course, the curves, the browser's copy of the language packs)
 firmware/src/fm_arcave.c the FM-1 app: Dinghy's platform under the game

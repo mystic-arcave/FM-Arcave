@@ -1,0 +1,8 @@
+# SERPENTINE played to the end by itself (MOD=1 MSN=1 SNPLAY=1): OPAL TIDE in PEBBLE, three verses of fifteen notes.
+# The card after it: three crystals, NEW MODES. (tests/serp_test.sh keeps the save and starts tests/scripts/serpkept.txt on it.)
+900 shot
+2200 btn 12
+100000 shot
+128500 shot
+132000 shot
+133000 end

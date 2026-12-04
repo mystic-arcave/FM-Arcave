@@ -57,8 +57,13 @@
  *                  it (every one built before) is told 0 and kept to the 240 columns, its sides plain (MMC_BG).
  *   3  2026-12-03  (F1) a machine may claim EDIT (MMF_EDIT) and OCT- / OCT+ (MMF_OCT) in its header's flags. Firmware
  *                  before this reads neither bit: there EDIT still opens UPGRADES and OCT is the machine's alone, as
- *                  always, so a machine that sets them runs everywhere */
-#define MM_REV 3
+ *                  always, so a machine that sets them runs everywhere
+ *   4  2026-12-04  a machine may say it is a song machine, as CRYSTAL ROAD is (MMF_SONG): the song knobs are then
+ *                  handled for it as for CRYSTAL ROAD. Firmware before this does not read the bit: there ALGORITHM
+ *                  alone turns the jukebox, in the jukebox's order and with its banner, and during a game too, so a
+ *                  machine that uses the knob in its game puts its song back itself (SERPENTINE does) and runs
+ *                  everywhere */
+#define MM_REV 4
 #define MMF_SIDES 1u                             /* its header's flags: it draws its own sides, MM_VX0(c) .. MM_VX1(c) - 1 */
 #define MMF_MODES 2u                             /* (MM_API 2) it has three difficulties, PEBBLE, ROCK and CRYSTAL: its start card
                                                     shows them (KNOB 1 chooses, as on CRYSTAL ROAD), c->mode says which, and the
@@ -76,6 +81,11 @@
 #define MMF_OCT 32u                              /* (MM_REV 3) OCT- and OCT+ are the machine's own. Without it they are also the
                                                     keys' octave there, as in the cave: what a key sounds through MMW_KEYSOUND
                                                     (and MMW_KBSH) moves with them. The bits reach c->btn either way */
+#define MMF_SONG 64u                             /* (MM_REV 4) a song machine, as CRYSTAL ROAD is: it comes up with the jukebox
+                                                    on, at its slowest song; on its cards SELECT, PRESETS and ALGORITHM
+                                                    all turn the song, slowest first, and the card names it (no NOW
+                                                    PLAYING banner); while a game is on the three knobs are the
+                                                    machine's own (the jukebox waits) */
 #define MM_VX0(c) (-(int32_t)(c)->mx)           /* the left edge of the picture (0 with no sides) */
 #define MM_VX1(c) (240 + (int32_t)(c)->mx)       /* one past its right edge (240 with no sides) */
 #define MM_MAGIC 0x48434D4Du                     /* "MMCH", the first word of a machine */

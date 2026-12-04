@@ -56,6 +56,7 @@ touches() {
         tests/ledges_test.sh|tests/scripts/ledge*.txt) echo ledges_test ;;
         firmware/src/arcave/ac_dj.h) echo course cave room touch_test touch_page_test ;;
         tests/dj_test.sh|tests/dj_level.py|tests/scripts/dj*.txt) echo dj_test ;;
+        tests/serp_test.sh|tests/scripts/serp*.txt) echo serp_test ;;
         tests/mm3_test.sh|tests/fixtures/save-0.30-bloom.bin|tests/scripts/mm3*.txt|tests/scripts/ilock*.txt|tests/scripts/mmempty.txt) echo mm3_test ;;
         tests/ms_m2_test.sh) echo ms_m2_test ;;
         tests/ms_m3_test.sh|tests/juice_*.ref|tests/fixtures/save-0.30-juice.bin|tests/scripts/juiceold.txt|tests/scripts/juicesave.txt) echo ms_m3_test ;;
@@ -316,6 +317,7 @@ tests() {
     run machines "NIGHT BLOOM in a slot (tests/ms_m2_test.sh, stage M2): loaded on the third ledge by a build without its own copy, PEBBLE is the game it was and it sounds and teaches as the browser's copy; a 0.30 save keeps its bests and open modes; no copy and an empty slot: an empty cabinet" sh tests/ms_m2_test.sh
     run machines "JUICE WORKS in a slot (tests/ms_m3_test.sh, stage M3): loaded on the second ledge by a build without its own copy, PEBBLE and CRYSTAL are the games they were and it sounds, opens and teaches as the browser's copy; a 0.30 save keeps its bests and open modes; no copy and an empty slot: an empty cabinet" sh tests/ms_m3_test.sh
     run machines "CRYSTAL ROAD in a slot (tests/ms_m4_test.sh, stage M4): loaded on the first ledge by a build without its own copy, its cards, songs, demo and lesson look and sound as the browser's copy; a 0.30 save keeps its bests and crystals; no copy and an empty slot: an empty cabinet" sh tests/ms_m4_test.sh
+    run machines "SERPENTINE, machine 17 (tests/serp_test.sh): every knob and steering key turns Rock its way, the steering keys lit, ALGORITHM turns no jukebox in a game, a held game goes on; the song knobs on the card; each power-up pulses its own button on the beat and is used by it; ROCK's walls and the game's end; a firmware without MMF_SONG (0.31) has its song put back; a song played to its end opens ROCK and CRYSTAL, kept in the save" sh tests/serp_test.sh
     #
     # -- GLOW CAPS, rebuilt for MM_API 2: under this line
     run machines "GLOW CAPS version 3, the holding game (tests/glow_test.sh): a late key still drinks, REC's question and the note held anew, a cap asleep in the dark, the knobs, FX, the top row and drinking reach the tune; the first eight lights free; nobody playing ends in every mode; held exactly no heart is lost and ROCK and CRYSTAL are worth more, with their new things; the modes opened by 160 points and chosen by KNOB 1" sh tests/glow_test.sh

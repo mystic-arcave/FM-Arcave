@@ -190,6 +190,14 @@ answers rightly, so no new `MM_API` is needed and the machine still runs on ever
 (raising it would have had every FM-1 with 0.29 refuse new machines, and changed the FM-1's image). `MM_REV` is never in a file;
 a machine's source may test it (`#if MM_REV >= 2`).
 
+`MM_REV` 4 (2026-12-04): `MMF_SONG`, for a machine that plays a song of the jukebox as CRYSTAL ROAD does
+(SERPENTINE, `firmware/machines/serpentine.c`). The firmware then treats it as it treats CRYSTAL ROAD: it comes up with
+the jukebox on, at its slowest song; on its cards SELECT, PRESETS and ALGORITHM turn the song, slowest first, with no
+NOW PLAYING banner (the card names the song); in its game the three knobs are the machine's own. A firmware from before
+(0.31) does not read the bit: ALGORITHM alone turns the jukebox, its own way, in a game too. A machine that uses the
+knob in its game must then put its song back itself (`MMW_TUNE`, `MMW_TUNE_SET`), as SERPENTINE does, and so runs on
+both (`tests/serp_test.sh`, `NOSONG=1`).
+
 **`MM_API` 3** (2026-12-03) is for machines that teach themselves, as the firmware's three do, so that CRYSTAL ROAD,
 JUICE WORKS and NIGHT BLOOM can become loaded machines with nothing lost:
 
@@ -268,8 +276,8 @@ ROCK's and CRYSTAL's in `mo.hi[n - 1]`; CRYSTAL ROAD's songs in `gh_best`, `gh_g
 CRYSTAL ROAD's `gh_mode`), ROCK and CRYSTAL open (`gh_flags`), its first visit's HOME box (`pf.once`) and a round done
 (`pf.mach_done`). So a save from before (0.30) keeps all of it when the three become loaded machines, and moving one
 to another ledge loses nothing (`tests/mm3_test.sh`: a 0.30 save's NIGHT BLOOM bests, read by a machine loaded as
-number 2). Any other number keeps its best with its slot (`ms.rec`), as before. 16 is GLOW CAPS; take the next free
-one for yours. 32767 is HUM TEST (`firmware/machines/test_api2.c`, `MM_API` 2), 32766 LESSON TEST: the tests' own.
+number 2). Any other number keeps its best with its slot (`ms.rec`), as before. 16 is GLOW CAPS, 17 SERPENTINE; take the next
+free one for yours. 32767 is HUM TEST (`firmware/machines/test_api2.c`, `MM_API` 2), 32766 LESSON TEST: the tests' own.
 
 ## Writing an instrument
 

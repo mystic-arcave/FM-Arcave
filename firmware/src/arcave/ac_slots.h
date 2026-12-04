@@ -43,14 +43,15 @@
 #include "../../machines/road.c"                /* (CRYSTAL ROAD, number 0, since stage M4: the same) */
 #include "../../machines/bloom.c"               /* (NIGHT BLOOM, number 2: the browser's game and the tests carry it as ever) */
 #include "../../machines/juice.c"               /* (JUICE WORKS, number 1: the same, since stage M3) */
+#include "../../machines/serpentine.c"          /* (SERPENTINE, number 17, MM_API 3) */
 #ifdef AC_TEST_MM2                               /* (tests, MM2=1: a small machine built for MM_API 2, not in the catalogue) */
 #include "../../machines/test_api2.c"
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_test_api2};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_serpentine, &mm_machine_test_api2};
 #elif defined AC_TEST_MM3                        /* (tests, MM3=1: LESSON TEST, a machine with a lesson of its own, MM_API 3) */
 #include "../../machines/test_api3.c"
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_test_api3};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_serpentine, &mm_machine_test_api3};
 #else
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_serpentine};
 #endif
 #include "../../instruments/spring.c"
 #include "../../instruments/mill.c"
@@ -471,6 +472,8 @@ static void mb_test_load(void)
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, 0, 0, 1, 0};
 #elif defined AC_TEST_MJU                        /* (MJU=1: JUICE WORKS itself, number 1, MM_API 3, as the MACHINES page sends it) */
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, 1, 0, 1, 0};
+#elif defined AC_TEST_MSN                        /* (MSN=1: SERPENTINE, number 17, MM_API 3, as the MACHINES page sends it) */
+    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, 17, 0, 1, 0};
 #else
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 2, 0, 0, 0, 16, 0, AC_TEST_MVER, 0};   /* (GLOW CAPS: MM_API 2) */
 #endif
