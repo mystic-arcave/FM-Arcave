@@ -6,14 +6,23 @@
  * card with the ALGORITHM knob as on CRYSTAL ROAD; its tempo is the game's speed, and each song has its own picture.
  * The tune plays under the game without the melody's notes (CRYSTAL ROAD's chart of it: MMW_CHART, MMW_SOLO). The next
  * note of the melody lies bright on the board where the piano roll has it, the two after it faintly. Rock rolls a
- * cell on every eighth of the song (CRYSTAL: every sixteenth). Rolled into, the bright note sounds, joins the line
- * behind him, and from then on plays in the song at its own place every time the song comes round: the melody fills
- * in as it is gathered, and the beads of the line light up as their notes sound. A verse is the whole melody. The
- * second verse puts each note in again an octave up, the third an octave down; three verses are the song, complete.
+ * cell on every sixteenth of the song. Rolled into, the bright note sounds, joins the line behind him, and from then
+ * on plays in the song at its own place every time the song comes round: the melody fills in as it is gathered, and
+ * the beads of the line light up as their notes sound. A verse is the melody of the song's first four bars (a song of
+ * eight bars plays its other four itself, as an answer). The second verse puts each note in again an octave up, the
+ * third an octave down; three verses are the song, complete.
  *
- *   PEBBLE   a note a beat; the board's edges lead round to the other side; five hearts
- *   ROCK     a note a half beat; the edges are walls; four hearts
- *   CRYSTAL  every note, a cell a sixteenth; walls; three hearts
+ *   PEBBLE   a note a beat; the board's edges lead round to the other side; the song ends a third faster
+ *   ROCK     a note a half beat; the edges are walls; it ends nearly half as fast again
+ *   CRYSTAL  every note; walls; it ends more than half as fast again, and a miss does not slow it
+ * Three hearts in each.
+ *
+ * The song speeds up (Ben, 2026-12-04: "the BPM slowly speeds up for each song to make it more interesting as it goes
+ * along and possible to get to a win faster"): every note gathered pushes the tempo a little, from the song's own at
+ * the start to the mode's top at the last note (never over SN_TOP); the whole song goes faster, and Rock with it. A
+ * miss lets it fall back by half a verse's worth (not in CRYSTAL). The tempo is the firmware's (MMW_TEMPO): a firmware
+ * from before MM_REV 4 answers nothing and the song keeps its tempo, as it does while another clock leads (LINK).
+ * SN_SPEEDUP 0 builds the game without it.
  *
  * Rolling into the line (or a wall) takes a heart and breaks the line: its notes stay in the song, Rock starts again
  * from the middle on the next bar line. A verse gathered gives a heart back.
@@ -39,7 +48,10 @@
  * a->fw). MM_REV 4: MMF_SONG has the firmware treat it as it treats CRYSTAL ROAD (the jukebox on at the slowest song,
  * the three left knobs turn the song on the cards, slowest first, and are the game's own while one is on). A firmware
  * from before that (0.31) turns the jukebox with ALGORITHM alone, with its banner, and during a game too: the game
- * puts its song back at once and takes the turn as its own all the same. */
+ * puts its song back at once and takes the turn as its own all the same.
+ *
+ * Its cabinet in the cave is its own (MMF_CAB, sn_cabinet): a firmware from before MM_REV 4 stands it in the plain one
+ * with its sign. */
 #include "../src/arcave/mm.h"
 
 #if defined DINGHY_HOST && !defined MM_MODULE
@@ -61,6 +73,12 @@
 #define SN_NBIT 16
 #define SN_NEVER (-1000000)                      /* a power's end when it is not at work */
 #define SN_CAP 3                                 /* its colour of the five */
+#define SN_IV 24                                 /* ticks a cell: a sixteenth (HALF TIME: an eighth) */
+#define SN_CN 64                                 /* the steps of a song that are gathered: its first four bars */
+#define SN_HEARTS 3
+#ifndef SN_SPEEDUP
+#define SN_SPEEDUP 1                             /* the song speeds up as it is gathered */
+#endif
 #define SN_PX(x) (SN_BX + (x) * SN_CELL + SN_CELL / 2)
 #define SN_PY(y) (SN_BY + (y) * SN_CELL + SN_CELL / 2)
 #define SN_TH(i) ((mm_col_t)a->fw(MMW_THEME, (i), 0))
@@ -92,7 +110,9 @@ static const uint8_t SN_PBTN[SNP_N] = {MMB_FX, MMB_SCL, MMB_ENV, MMB_LFO};
 static const char *const SN_PLBL[SNP_N] = {"FX", "SEL", "ENV", "LFO"};
 static const char *const SN_PNAME[SNP_N] = {"ECHO", "HALF TIME", "RELEASE", "SWEEP"};
 static const char *const SN_MODE[3] = {"PEBBLE", "ROCK", "CRYSTAL"};
-static const uint8_t SN_GROUP[3] = {4, 2, 1}, SN_IV[3] = {48, 48, 24}, SN_HEARTS[3] = {5, 4, 3}, SN_PWEVERY[3] = {5, 6, 7};
+static const uint8_t SN_GROUP[3] = {4, 2, 1}, SN_PWEVERY[3] = {5, 6, 8};
+/* the speed-up: the tempo at the last note, in hundredths of the song's own, and never over this many tenths of a BPM */
+static const uint16_t SN_FAST[3] = {133, 145, 160}, SN_TOP[3] = {1500, 1600, 1700};
 static const mm_col_t SN_ZONE[4] = {MM_RGB(255, 214, 40), MM_RGB(255, 255, 255), MM_RGB(40, 224, 96), MM_RGB(48, 112, 255)};
 enum { SNM_NONE, SNM_MISS, SNM_VERSE, SNM_GOT, SNM_USE };
 
@@ -174,6 +194,7 @@ typedef struct {
     int32_t swap_t, swap_dir;
     uint32_t t0, held;                           /* the tick of the song's step 0; the ticks the game was held, as last seen */
     int32_t n, total, got, got_all;              /* the song's steps, a verse's notes; gathered in this verse, in the game */
+    int32_t cn, pace;                            /* the steps gathered from (SN_CN at most); how far the tempo has been pushed, in notes */
     int32_t next_move, last_move, moves, sched, last_eat, last_beat;
     int32_t act[SNP_N];                          /* each power: the tick it lasts to */
     int32_t pw_until, pw_count;
@@ -213,6 +234,13 @@ static mm_col_t sn_song_col(const mm_ctx_t *c, uint32_t t) { t %= SN_SONGS; retu
 static int32_t sn_gt(const sn_t *s, const mm_api_t *a) { return (int32_t)((sn_clock(a) >> 8) - s->t0); }   /* the game's tick */
 static uint32_t sn_ms(const mm_ctx_t *c, int32_t ticks) { return ticks > 0 ? (uint32_t)ticks * 60000u / (sn_max(40, (int32_t)(c->bpm_q8 >> 8)) * 96u) : 0u; }
 static mm_col_t sn_zone(const uint8_t *ch, int32_t st) { return SN_ZONE[sn_clamp(ch[st] - 1, 0, 15) / 4]; }
+/* the tempo the game wants now, in tenths of a BPM: the song's own, pushed toward the mode's top by the notes gathered */
+static int32_t sn_tempo10(const sn_t *s, const mm_api_t *a)
+{
+    int32_t base = (int32_t)sn_bpm(a, s->track) * 10, top = sn_min(base * SN_FAST[s->mode] / 100, SN_TOP[s->mode]);
+    if (!SN_SPEEDUP || top < base) top = base;
+    return base + (top - base) * sn_clamp(s->pace, 0, 3 * s->total) / sn_max(1, 3 * s->total);
+}
 
 /* ---------------------------------------------------------------- what is kept: three bits a song and mode */
 static int32_t sn_lvl(const mm_ctx_t *c, int32_t t, int32_t m)
@@ -259,8 +287,8 @@ static void sn_vis_fill(sn_t *s, const uint8_t *ch)
     int32_t j, st = -1, x, y;
     for (j = 0; j < 3; j++) {
         if (s->vis[j].on) { st = s->vis[j].step; continue; }
-        for (st = st + 1; st < s->n; st++) if (ch[st] && !sn_bitat(s->eat[s->verse], st)) break;
-        if (st >= s->n) break;
+        for (st = st + 1; st < s->cn; st++) if (ch[st] && !sn_bitat(s->eat[s->verse], st)) break;
+        if (st >= s->cn) break;
         x = st % SN_N; y = SN_N - 1 - sn_clamp(ch[st] - 1, 0, SN_N - 1);
         sn_near(s, &x, &y, j == 0, j);
         s->vis[j].step = (uint16_t)st; s->vis[j].x = (uint8_t)x; s->vis[j].y = (uint8_t)y; s->vis[j].on = 1;
@@ -334,6 +362,7 @@ static void sn_end(sn_t *s, mm_ctx_t *c, const mm_api_t *a, int cleared)
 {
     int32_t t = (int32_t)(s->track % SN_SONGS), m = s->mode, lvl;
     sn_solo(a, 0); s->playing = 0;
+    a->fw(MMW_TEMPO, (intptr_t)sn_bpm(a, s->track) * 10, 0);   /* (the card: the song as it is) */
     s->state = MM_OVER; s->cleared = (uint8_t)cleared; s->played = s->mode; s->unlocked = 0; s->newbest = 0;
     s->gems = (uint8_t)(cleared ? 3 : s->verse);
     s->half = (uint8_t)(!cleared && s->total && s->got * 2 >= s->total);
@@ -382,7 +411,7 @@ static void sn_power_use(sn_t *s, mm_ctx_t *c, const mm_api_t *a, int32_t k, int
     if (!s->stock[k]) return;
     if (k == SNP_ENV) {
         int32_t keep = 1 + (s->len - 1) / 2;
-        if (s->len < 3) { a->ui(55); return; }   /* (nothing to let go: it waits) */
+        if (s->len < 3) { a->ui(55); SN_LOG("%6u ms  serpentine: RELEASE waits (ENV): the line is too short to halve\n", c->ms); return; }   /* (nothing to let go) */
         for (i = s->len - 1; i >= keep; i--) {
             uint32_t at = (s->h + (uint32_t)i) & 255u;
             int32_t st = s->nl[i - 1], r = (int32_t)a->fw(MMW_NOTE_AT, (intptr_t)s->track, st);
@@ -395,7 +424,7 @@ static void sn_power_use(sn_t *s, mm_ctx_t *c, const mm_api_t *a, int32_t k, int
         if (k == SNP_FX) for (i = 0; i < 4; i++) a->snd(a->key_note(16) + 12, (uint32_t)(i * beat / 2), 150, MM_SQUARE, (uint32_t)(1500 >> i), 1, 255);
         else if (k == SNP_SEL) { a->snd(a->key_note(9), 0, 420, MM_TRI, 2200, 4, 60); a->snd(a->key_note(7), (uint32_t)beat, 600, MM_TRI, 2200, 4, 60); }
         else for (i = 0; i < 6; i++) a->snd(a->key_note(14 + (i & 1) * 2) + 12, (uint32_t)(i * beat / 4), 140, MM_SINE, 1300, 2, 110);
-        if (k == SNP_SEL) s->next_move = (s->next_move + 2 * SN_IV[s->mode] - 1) / (2 * SN_IV[s->mode]) * (2 * SN_IV[s->mode]);   /* (on the slower grid) */
+        if (k == SNP_SEL) s->next_move = (s->next_move + 2 * SN_IV - 1) / (2 * SN_IV) * (2 * SN_IV);   /* (on the slower grid) */
     }
     s->stock[k] = 0;
     sn_say(s, a, SNM_USE, k);
@@ -425,15 +454,15 @@ static void sn_eat(sn_t *s, mm_ctx_t *c, const mm_api_t *a, int32_t mt)
     const uint8_t *ch = sn_chart(a);
     int32_t st = s->vis[0].step, quick = sn_clamp(8 - (mt - s->last_eat) / 96, 0, 8), v;
     s->eat[s->verse][st >> 3] |= (uint8_t)(1u << (st & 7));
-    s->got++; s->got_all++;
+    s->got++; s->got_all++; s->pace++;
     if (s->len < SN_LEN_MAX) { s->nl[s->len - 1] = (uint16_t)st; s->len++; s->grew = 1; }   /* (its bead: where the line's end just was) */
     for (v = 0; v <= s->verse; v += s->verse ? s->verse : 1) sn_voice(s, a, st, v, 0);   /* (now; and from here on in the song) */
     s->sing_step = st; s->sing_t = mt;
     c->score += 10 + quick;
     s->eat_t = mt; s->eat_x = SN_PX(s->vis[0].x); s->eat_y = SN_PY(s->vis[0].y); s->eat_pts = 10 + quick;
     s->last_eat = mt;
-    SN_LOG("%6u ms  serpentine: note %d of %d (step %d at %d,%d), the line %d long, %d points\n", c->ms, (int)s->got, (int)s->total, (int)st,
-           (int)s->vis[0].x, (int)s->vis[0].y, (int)s->len, (int)c->score);
+    SN_LOG("%6u ms  serpentine: note %d of %d (step %d at %d,%d), the line %d long, %d points, tempo %d.%d\n", c->ms, (int)s->got, (int)s->total, (int)st,
+           (int)s->vis[0].x, (int)s->vis[0].y, (int)s->len, (int)c->score, (int)(sn_tempo10(s, a) / 10), (int)(sn_tempo10(s, a) % 10));
     for (v = 0; v < 2; v++) {                    /* (field by field: a machine has no memcpy) */
         s->vis[v].step = s->vis[v + 1].step; s->vis[v].x = s->vis[v + 1].x; s->vis[v].y = s->vis[v + 1].y; s->vis[v].on = s->vis[v + 1].on;
     }
@@ -447,10 +476,12 @@ static void sn_crash(sn_t *s, mm_ctx_t *c, const mm_api_t *a, int32_t mt, int li
     const uint8_t *ch = sn_chart(a);
     int32_t i;
     c->lives--; s->crash_t = mt;
+    if (s->mode != MM_CRYSTAL) s->pace = sn_max(0, s->pace - s->total / 2);   /* (the song eases off: half a verse's worth) */
     a->fw(MMW_FLASH, 300, 0);
     sn_sfx_ex(a, 45, 300, MM_SAW, 2600, 2, 100, 65100);
     sn_say(s, a, SNM_MISS, 0);
-    SN_LOG("%6u ms  serpentine: %s, %d hearts left\n", c->ms, line ? "rolled into the line" : "rolled into the wall", (int)c->lives);
+    SN_LOG("%6u ms  serpentine: %s, %d hearts left, tempo %d.%d\n", c->ms, line ? "rolled into the line" : "rolled into the wall", (int)c->lives,
+           (int)(sn_tempo10(s, a) / 10), (int)(sn_tempo10(s, a) % 10));
     (void)line;
     if (c->lives <= 0) { sn_end(s, c, a, 0); return; }
     for (i = 1; i < s->len; i++) {               /* the line breaks: its beads fly (their notes stay in the song) */
@@ -460,7 +491,7 @@ static void sn_crash(sn_t *s, mm_ctx_t *c, const mm_api_t *a, int32_t mt, int li
     sn_place_rock(s);
     s->act[SNP_FX] = s->act[SNP_SEL] = s->act[SNP_LFO] = SN_NEVER;
     s->next_move = ((mt + 96) / SN_BAR + 1) * SN_BAR;   /* on again at the next bar line that is a beat away or more */
-    s->last_move = s->next_move - SN_IV[s->mode];
+    s->last_move = s->next_move - SN_IV;
     sn_vis_fill(s, ch);
 }
 #ifdef AC_TEST_SNPLAY                            /* (tests, SNPLAY=n: the game steers itself, straight at the bright note by
@@ -534,8 +565,10 @@ static void sn_start(void *st, mm_ctx_t *c, const mm_api_t *a)
     s->mode = AC_TEST_SNMODE;
 #endif
     a->fw(MMW_MODE, s->mode, 0);
-    s->total = (int32_t)a->fw(MMW_CHART, (intptr_t)s->track, SN_GROUP[s->mode]);
-    s->n = sn_chart_n(a);
+    a->fw(MMW_CHART, (intptr_t)s->track, SN_GROUP[s->mode]);
+    s->n = sn_chart_n(a); s->cn = sn_min(s->n, SN_CN);
+    a->fw(MMW_CHART_N, s->cn, 1);                /* (past its first four bars the song plays its melody itself) */
+    for (s->total = 0, i = 0; i < (uint32_t)s->cn; i++) if (sn_chart(a)[i]) s->total++;
     for (i = 0; i < sizeof s->eat; i++) ((uint8_t *)s->eat)[i] = 0;
     for (i = 0; i < 3u; i++) s->vis[i].on = 0;
     for (i = 0; i < SN_NBIT; i++) s->bit[i].t = 0;
@@ -544,15 +577,16 @@ static void sn_start(void *st, mm_ctx_t *c, const mm_api_t *a)
     s->t0 = ((ab + 96u) / SN_BAR + 1u) * SN_BAR;   /* the next bar line that is a beat away or more: the count-in */
     a->fw(MMW_STEP0, (intptr_t)(s->t0 / 24u), 0);
     sn_place_rock(s);
-    s->next_move = 0; s->last_move = -SN_IV[s->mode]; s->moves = 0; s->sched = -1; s->last_eat = 0; s->last_beat = 0;
-    s->verse = 0; s->got = 0; s->got_all = 0; s->eat_t = s->crash_t = s->sing_t = -100000; s->sing_step = -1;
+    s->next_move = 0; s->last_move = -SN_IV; s->moves = 0; s->sched = -1; s->last_eat = 0; s->last_beat = 0;
+    s->verse = 0; s->got = 0; s->got_all = 0; s->pace = 0; s->eat_t = s->crash_t = s->sing_t = -100000; s->sing_step = -1;
     s->playing = 1; s->state = MM_PLAY;
-    c->lives = SN_HEARTS[s->mode]; c->score = 0;
+    c->lives = SN_HEARTS; c->score = 0;
     s->held = (uint32_t)a->fw(MMW_HELD, 0, 0);
     sn_solo(a, SN_GROUP[s->mode]);
     sn_vis_fill(s, sn_chart(a));
-    SN_LOG("%6u ms  serpentine: tune %u, %s, %d notes a verse of %d steps, a cell every %d ticks\n", c->ms, (unsigned)s->track, SN_MODE[s->mode], (int)s->total,
-           (int)s->n, (int)SN_IV[s->mode]);
+    SN_LOG("%6u ms  serpentine: tune %u, %s, %d notes a verse from %d of its %d steps, a cell every %d ticks, tempo %d to %d\n", c->ms, (unsigned)s->track,
+           SN_MODE[s->mode], (int)s->total, (int)s->cn, (int)s->n, (int)SN_IV, (int)sn_bpm(a, s->track),
+           (int)(SN_SPEEDUP ? sn_max((int32_t)sn_bpm(a, s->track) * 10, sn_min((int32_t)sn_bpm(a, s->track) * SN_FAST[s->mode] / 10, SN_TOP[s->mode])) / 10 : (int32_t)sn_bpm(a, s->track)));
 }
 /* back from HOME's words, REC's question or the settings (the firmware held the game: MMW_HELD grew): the game's clock
  * goes back by what was held, made up to whole bars, and a bar more, so Rock rolls on from where he was on a bar line
@@ -578,6 +612,7 @@ static void sn_play_tick(sn_t *s, mm_ctx_t *c, const mm_api_t *a)
     uint32_t lit = 0;
     /* (a firmware from before MMF_SONG turned the jukebox with ALGORITHM: the game's own song again) */
     if (sn_track_now(a) != s->track || !sn_juke_on(a)) { a->fw(MMW_TUNE_SET, (intptr_t)s->track, 0); SN_LOG("%6u ms  serpentine: its song put back\n", c->ms); }
+    if (SN_SPEEDUP) a->fw(MMW_TEMPO, sn_tempo10(s, a), 0);   /* (every frame: another song's tempo, set by anything, does not stay) */
     v = c->enc[MME_SELECT] + c->enc[MME_PRESETS] + c->enc[MME_ALGORITHM];
     h = c->enc[MME_KNOB1] + c->enc[MME_KNOB2] + c->enc[MME_KNOB3] + c->enc[MME_KNOB4];
     if (v) sn_push(s, v > 0 ? SN_U : SN_D);
@@ -595,7 +630,7 @@ static void sn_play_tick(sn_t *s, mm_ctx_t *c, const mm_api_t *a)
         if (s->stock[k] && gt - s->got_t[k] >= 192) sn_power_use(s, c, a, k, gt);   /* (two beats on) */
 #endif
     }
-    iv = SN_IV[s->mode] * (gt < s->act[SNP_SEL] ? 2 : 1);
+    iv = SN_IV * (gt < s->act[SNP_SEL] ? 2 : 1);
     for (guard = 0; guard < 4 && gt >= s->next_move && s->state == MM_PLAY; guard++) {
         int32_t mt = s->next_move;
         s->last_move = mt; s->next_move = (mt / iv + 1) * iv;
@@ -830,9 +865,11 @@ static void sn_hud(const sn_t *s, const mm_ctx_t *c, const mm_api_t *a, int32_t 
     mm_col_t sc = sn_song_col(c, s->track), pad = c->col[MMC_PAD], text = c->col[MMC_TEXT];
     a->rect(0, 0, 240, 2, c->col[MMC_PANEL]); a->rect(0, 0, 240 * sn_clamp(s->got, 0, sn_max(1, s->total)) / sn_max(1, s->total), 2, sc);
     for (i = 0; i < sn_min(c->lives, 5); i++) a->text(4 + i * 9, 5, "\xE2\x99\xA5", c->col[MMC_CAP0], 1);
-    a->text(4, 16, SN_MODE[s->mode], s->mode ? c->col[MMC_CAP0] : SN_ZONE[0], 1);
+    i = a->text(4, 16, SN_MODE[s->mode], s->mode ? c->col[MMC_CAP0] : SN_ZONE[0], 1);
+    sn_num(a, b, (int32_t)((c->bpm_q8 + 128u) >> 8));   /* the tempo now: it climbs with the song */
+    a->alpha(170 + beat * 86 / 256); a->text(i + 5, 16, b, pad, 1); a->alpha(256);
     for (i = 0; i < SNP_N; i++) {                /* the four buttons' boxes: empty, waiting (pulsing as the button does), at work */
-        int32_t x = 70 + i * 25, on = gt < s->act[i];
+        int32_t x = 76 + i * 25, on = gt < s->act[i];
         a->touch(x, 3, 24, 22, SN_TCH_BTN, SN_PBTN[i]);
         if (s->stock[i]) { a->alpha(120 + beat * 136 / 256); a->rect(x, 5, 24, 18, pad); a->alpha(256); a->box(x, 5, 24, 18, text); a->textc(x + 12, 10, SN_PLBL[i], c->col[MMC_BG], 1); }
         else if (on) {
@@ -842,7 +879,7 @@ static void sn_hud(const sn_t *s, const mm_ctx_t *c, const mm_api_t *a, int32_t 
     }
     sn_num(a, b, c->score); a->textr(236, 4, b, text, 2);
     sn_gems(c, a, 222, 23, 4, s->verse, 0, sc);
-    if (wait > 2 * SN_IV[s->mode]) {             /* the count-in (the start, after a miss, back from a held game) */
+    if (wait > 4 * SN_IV) {             /* the count-in (the start, after a miss, back from a held game) */
         int32_t left = (wait + 95) / 96;
         if (left <= 4) { b[0] = (char)('0' + left); b[1] = 0; a->alpha(140 + sn_mod(wait, 96) * 116 / 96); a->textc(120, SN_BY + 60, b, text, 5); a->alpha(256); }
         else if (gt < 0) a->fit(120, SN_BY + 64, 200, sn_song_name(a, s->track), text, 2);
@@ -993,7 +1030,7 @@ static void sn_demo_draw(const mm_ctx_t *c, const mm_api_t *a, uint32_t t)
     if (!sn_demo(a) || n <= 0) return;
     pos = sn_mod((int32_t)((sn_clock(a) >> 8) - (uint32_t)a->fw(MMW_STEP0, -1, 0) * 24u), len);
     bar = pos / SN_BAR;
-    for (st = bar * 16; st < bar * 16 + 16 && st < n; st++) {
+    for (st = bar * 16; st < bar * 16 + 16 && st < n && st < SN_CN; st++) {
         int32_t d = pos - st * 24, x = SN_PX(st % SN_N), y;
         if (!ch[st]) continue;
         y = SN_PY(SN_N - 1 - sn_clamp(ch[st] - 1, 0, SN_N - 1));
@@ -1034,11 +1071,65 @@ static void sn_tick(void *st, mm_ctx_t *c, const mm_api_t *a)
     sn_resume(s, c, a);
     if (c->state == MM_PLAY) sn_play_tick(s, c, a); else sn_card_tick(s, c, a);
 }
+/* its cabinet in the cave (MMF_CAB), built like its game: a low stone case with a wide screen, and on it the line itself,
+ * a string of beads lying in a coil and rearing up out of it in an S, with Rock for its head. Lit, the neck sways, a
+ * light runs up the line bead by bead (Rock nods as it reaches him), the notes in the beads show, and on the screen a
+ * small line wriggles across after a note. Dark (before the power): only its outlines, still */
+static void sn_cab_bead(const mm_ctx_t *c, const mm_api_t *a, int32_t bx, int32_t by, int32_t i, int32_t run, int on, mm_col_t cap)
+{
+    a->disc(bx, by, 3, c->col[MMC_PANEL]);
+    if (on && i == run) { a->disc(bx, by, 3, cap); a->circ(bx, by, 4, c->col[MMC_TEXT]); return; }
+    a->circ(bx, by, 3, cap);
+    if (on && i % 3 == 1) a->rect(bx - 1, by - 1, 2, 2, SN_ZONE[i / 3 % 4]);   /* (a note in it) */
+}
+static void sn_cabinet(const mm_cab_t *k, const mm_ctx_t *c, const mm_api_t *a)
+{
+    enum { NC = 12, NK = 8, NB = NC + NK };      /* beads: twelve in the coil, eight up the neck */
+    int32_t x = k->x, y = k->y, lit = k->lit, on = k->on, i, pass, hx;
+    uint32_t tm = c->ms;
+    mm_col_t cap = on ? c->col[MMC_CAP0 + SN_CAP] : c->col[MMC_RIM], rim = c->col[MMC_RIM], panel = c->col[MMC_PANEL], text = c->col[MMC_TEXT];
+    int32_t run = on ? (int32_t)(tm / 90u % (NB + 18u)) : -1;   /* the light: the bead it is in (past the head: a rest) */
+    if (on) { a->alpha(lit * (36 + sn_pulse(a, tm, 2600) / 8) / 256); a->disc(x, y - 40, 20, cap); }   /* its glow */
+    a->alpha(lit);
+    for (pass = 0; pass < 2; pass++) {           /* the coil: its far half, the case, its near half */
+        for (i = 0; i < NC; i++) {
+            int32_t th = i * (65536 / NC) + 2700, z = a->sin(th);
+            if ((z >= 0) != pass) continue;
+            sn_cab_bead(c, a, x + ((13 * a->sin(th + 16384)) >> 14), y - 23 + ((3 * z) >> 14), i, run, on, cap);
+        }
+        if (pass) break;
+        a->rect(x - 15, y - 19, 31, 14, panel); a->box(x - 15, y - 19, 31, 14, cap);
+        a->rect(x - 18, y - 5, 37, 5, panel); a->box(x - 18, y - 5, 37, 5, cap);
+        a->box(x - 12, y - 17, 25, 10, on ? text : rim);
+        if (on) {                                /* the game on it: a line wriggling across after a note */
+            int32_t t = (int32_t)(tm / 110u % 30u), q;
+            a->alpha(256);
+            for (q = 0; q < 5; q++) {
+                int32_t px = x - 14 + t - q * 2;
+                if (px > x - 11 && px < x + 11) a->rect(px, y - 13 + ((2 * a->sin(px * 5000 + (int32_t)tm * 20)) >> 14), 2, 2, q ? cap : text);
+            }
+            if (t < 22 && ((tm / 200u) & 1u)) a->rect(x + 8, y - 13, 2, 2, SN_ZONE[tm / 3300u % 4u]);
+            a->alpha(lit);
+        }
+    }
+    for (i = 0; i <= NK; i++) {                  /* the neck: an S from the coil's middle up to the head, swaying more the higher */
+        int32_t bx = x + ((8 * a->sin((i + 1) * (65536 / (NK + 1)))) >> 14) + (on ? (i * a->sin((int32_t)tm * 22 - i * 5000)) >> 16 : 0);
+        if (i < NK) sn_cab_bead(c, a, bx, y - 28 - i * 3, NC + i, run, on, cap);
+        else {
+            hx = bx;
+            if (on) a->rock(hx, y - 55 + (run >= NB && run < NB + 4 ? 1 : 0), 220, 0, (tm % 3700u) < 160u ? 40 : 256);
+            else { a->disc(hx, y - 55, 6, panel); a->circ(hx, y - 55, 6, rim); a->px(hx - 2, y - 56, rim); a->px(hx + 2, y - 56, rim); }
+        }
+    }
+    a->alpha(256);
+}
 static void sn_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
 {
     sn_t *s = (sn_t *)st;
-    uint32_t t, tm = (uint32_t)sn_tm(a);
+    uint32_t t, tm;
     int32_t gt, fl, play = c->state == MM_PLAY;
+    if (c->state == MM_CAB) { sn_cabinet((const mm_cab_t *)st, c, a); return; }
+    tm = (uint32_t)sn_tm(a);
     sn_init(s, c, a);
     s->state = c->state;
     t = (c->state == MM_TITLE ? sn_track_now(a) : s->track) % SN_SONGS;
@@ -1066,7 +1157,7 @@ static const uint8_t SN_SIGN[32] = {
 
 MM_MACHINE(serpentine) = {
     MM_MAGIC, MM_API, sizeof(sn_t), 17, 1, 0, 0,
-    SN_CAP, 0, 0, MMF_CARD | MMF_SONG,           /* its own hearts, tickets and cards; a song machine */
+    SN_CAP, 0, 0, MMF_CARD | MMF_SONG | MMF_CAB, /* its own hearts, tickets and cards; a song machine; its own cabinet */
     "SERPENTINE", SN_HELP, SN_SIGN,
     sn_start, sn_tick, sn_draw,
     0,

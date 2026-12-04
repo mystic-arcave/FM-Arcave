@@ -1,0 +1,9 @@
+# SERPENTINE left in the middle of a game (MOD=1 MSN=1 SNPLAY=1): PLAY, the game gathers notes by itself and the song
+# speeds up; REC (its question), REC again: back in the cave, the tempo the song's own again.
+# (tests/serp_test.sh reads the log: "tempo: ...".)
+2200 btn 12
+14000 shot
+16000 btn 13
+16500 btn 13
+17500 shot
+18000 end

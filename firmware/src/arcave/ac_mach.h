@@ -97,7 +97,8 @@ static void gh_lock(int32_t x, int32_t y, col_t c)   /* a padlock, 7 x 9, its to
 #define MODE_OPEN_TICKETS 4                      /* a PEBBLE game whose score pays this many tickets opens ROCK and CRYSTAL */
 #define MODE_ROW_H 40                            /* the start card's line of modes and "KNOB 1: DIFFICULTY" under it */
 /* has the machine on the screen the three modes (CRYSTAL ROAD: its own, on its own card) */
-#ifdef AC_TEST_NOSONG                            /* (tests, NOSONG=1: MMF_SONG not read, as FM-ARCAVE 0.31 and before) */
+#ifdef AC_TEST_NOSONG                            /* (tests, NOSONG=1: MMF_SONG not read, as FM-ARCAVE 0.31 and before; nor
+                                                    MMF_CAB (ac_slots.h), and MMW_TEMPO is not known (ac_mmrun.h)) */
 #define MACH_FLAGS_READ (~MMF_SONG)
 #else
 #define MACH_FLAGS_READ (~0u)

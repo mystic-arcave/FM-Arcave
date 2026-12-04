@@ -78,7 +78,8 @@ MACHINES = [
     ("serpentine", 17, "SERPENTINE", 1,          # 1 (2026-12-04): the first
      "Rock rolls over a song's bar and gathers its melody note by note; each note joins the line behind him and plays "
      "in the song from then on. Never roll into your own line. Choose the song as on CRYSTAL ROAD: its tempo is the "
-     "speed. Power-ups pulse in the buttons FX to LFO. Three difficulties, three verses a song. Needs MM_API 3.", 3),
+     "speed, and the song speeds up as it is gathered. Power-ups pulse in the buttons FX to LFO. Three difficulties, "
+     "three verses a song. Needs MM_API 3.", 3),
 ]
 # built like the catalogue's machines, for the tests, and in no catalogue (the MACHINES page never offers them)
 TEST_MACHINES = [

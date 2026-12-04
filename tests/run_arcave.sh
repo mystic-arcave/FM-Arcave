@@ -52,7 +52,8 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$MSN" ] && D="$D -DAC_TEST_MSN=$MSN"   # MSN=1: with MOD, the loaded machine is SERPENTINE (firmware/machines/serpentine.c, number 17)
 [ -n "$SNPLAY" ] && D="$D -DAC_TEST_SNPLAY=$SNPLAY"   # SNPLAY=1|2|3: SERPENTINE steers itself to each bright note (2: to a power-up first; 3: and presses a pulsing button two beats on)
 [ -n "$SNMODE" ] && D="$D -DAC_TEST_SNMODE=$SNMODE"   # SNMODE=0|1|2: SERPENTINE plays in that mode whatever is open
-[ -n "$NOSONG" ] && D="$D -DAC_TEST_NOSONG=1"   # NOSONG=1: the firmware does not read MMF_SONG, as 0.31 and before (SERPENTINE must still play)
+[ -n "$NOSONG" ] && D="$D -DAC_TEST_NOSONG=1"   # NOSONG=1: the firmware does not read MMF_SONG or MMF_CAB and does not know MMW_TEMPO, as 0.31 and before (SERPENTINE must still play)
+[ -n "$SNFLAT" ] && D="$D -DSN_SPEEDUP=0"        # SNFLAT=1: SERPENTINE built without its speed-up (SN_SPEEDUP 0): the song keeps its tempo
 [ -n "$MJU" ] && D="$D -DAC_TEST_MJU=$MJU"   # MJU=1: with MOD, the loaded machine is JUICE WORKS itself (firmware/machines/juice.c, number 1), as the FM-1 gets it
 [ -n "$BUILT" ] && D="$D -DMACH_BUILTIN=$BUILT"   # BUILT=n: the machines this build carries itself, a bit each (1 CRYSTAL ROAD, 2 JUICE WORKS, 4 NIGHT BLOOM); the FM-1: 3 after M2, 1 after M3, 0 after M4
 [ -n "$NOBUILT" ] && D="$D -DMACH_BUILTIN=0"   # NOBUILT=1: none of the three machines built in, as the FM-1 will be: empty cabinets, the install lock

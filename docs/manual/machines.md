@@ -273,9 +273,9 @@ ROCK and CRYSTAL bring these in much sooner. HOLD ITS KEY is shown over your fir
 
 ## SERPENTINE {#manual-serpentine}
 
-A loaded machine. Rock rolls over one bar of a song and gathers its melody, note by note. Every note he gathers follows him in a line, and he must never roll into that line. The song is one of the jukebox's or your own, chosen on the card as on CRYSTAL ROAD. A faster song is a faster game, and each song has its own picture.
+A loaded machine. Rock rolls over one bar of a song and gathers its melody, note by note. Every note he gathers follows him in a line, and he must never roll into that line. The song is one of the jukebox's or your own, chosen on the card as on CRYSTAL ROAD. A faster song is a faster game, the song speeds up as you gather it, and each song has its own picture. In the cave its cabinet is the line itself: a string of beads coiled on a stone case, rearing up with Rock at its head.
 
-**AIM.** Roll into the bright note. It sounds, joins the line behind Rock, and from then on plays in the song at its own place every time the song comes round. Gather the whole melody (a verse), three times over, and the song is complete.
+**AIM.** Roll into the bright note. It sounds, joins the line behind Rock, and from then on plays in the song at its own place every time the song comes round. Gather the melody of the song's first four bars (a verse), three times over, and the song is complete. A song of eight bars plays its other four by itself, as an answer.
 
 **THE BOARD.** The board is one bar of the song: sixteen columns for its sixteen steps, left to right, and sixteen rows for the keyboard's notes, low at the foot. A note lies where the song plays it. A pale column sweeps across in time with the music. The bright note is the next one of the melody, and the two faint rings are the two after it. The notes and the line have the keyboard's four colours.
 
@@ -290,7 +290,7 @@ A loaded machine. Rock rolls over one bar of a song and gathers its melody, note
 - **REC**: as on every machine. A held game goes on from a bar line, after a count-in.
 - On a touch screen, tap the top, foot, left or right of the board to turn, and tap a power-up's box to use it.
 
-Rock rolls one cell on every half beat (every quarter beat in CRYSTAL). Two turns can wait in a row, so a quick up-then-left takes both. Rock cannot turn straight back into his own line.
+Rock rolls one cell on every quarter beat (a sixteenth note) of the song. Two turns can wait in a row, so a quick up-then-left takes both. Rock cannot turn straight back into his own line.
 
 **ON THE CARD**
 - **SELECT, PRESETS, ALGORITHM**: the song, slowest first. The song plays with its melody while you choose, and the board behind the card shows where its notes will lie. YOUR SONG needs a song recorded at the jukebox first.
@@ -298,11 +298,13 @@ Rock rolls one cell on every half beat (every quarter beat in CRYSTAL). Two turn
 
 **MODES**
 
-| | Hearts | Notes of the melody | A cell every | The board's edges |
-|---|---|---|---|---|
-| PEBBLE | 5 | one a beat | half beat | lead round to the other side (a dotted edge) |
-| ROCK | 4 | one a half beat | half beat | are walls |
-| CRYSTAL | 3 | every note | quarter beat | are walls |
+| | Hearts | Notes of the melody | The board's edges | The song ends | A miss |
+|---|---|---|---|---|---|
+| PEBBLE | 3 | one a beat | lead round to the other side (a dotted edge) | a third faster (150 BPM at most) | slows it again |
+| ROCK | 3 | one a half beat | are walls | nearly half as fast again (160 at most) | slows it again |
+| CRYSTAL | 3 | every note | are walls | more than half as fast again (170 at most) | does not |
+
+**THE SPEED-UP.** Every note you gather pushes the tempo up a little, the whole song with it: bass, drums and all. The game starts at the song's own tempo and reaches the mode's top with the last note of the third verse. The number beside the mode's name, top left, is the tempo now. A miss lets the tempo fall back by half a verse's worth (not in CRYSTAL), so the game settles near the speed you can hold. The card after the game is back at the song's own tempo. While another clock leads the tempo (LINK), the song keeps that clock's tempo and does not speed up.
 
 **POWER-UPS.** Now and then a white diamond with a letter lies on the board for eight bars. Roll into it and it waits in its button: the button pulses on the beat on the FM-1, and so does its box at the top of the screen. Press the button to use it. Each button holds one.
 
@@ -326,6 +328,6 @@ Rock rolls one cell on every half beat (every quarter beat in CRYSTAL). Two turn
 - The notes come in the melody's order, so you can hear where the next one is: a higher note lies higher on the board.
 - In PEBBLE, use the edges. Rolling off one side brings Rock back on the other.
 - Keep ECHO for when the line has boxed Rock in, and RELEASE for when it has grown long.
-- On FM-ARCAVE 0.31 and before, turning ALGORITHM during a game shows the jukebox's NOW PLAYING banner for a moment. The game keeps its song and Rock still turns.
+- On FM-ARCAVE 0.31 and before, turning ALGORITHM during a game shows the jukebox's NOW PLAYING banner for a moment. The game keeps its song and Rock still turns. There the song does not speed up, and the machine stands in the plain cabinet with its sign.
 
 ---

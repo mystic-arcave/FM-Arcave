@@ -304,10 +304,14 @@ static int ledge_cap(int i) { return ledge_loaded(i) ? mb.h[i]->cap % 5 : ledge_
 
 /* a loaded machine in the cave: one cabinet for them all, an upright case on a foot, the machine's own sign on its
  * screen in the machine's colour, two knobs and a slot of light under it. Dark (before the power): its outline */
+static void mm_cab_own(const mm_head_t *h, int32_t x, int32_t y, int on, int32_t lit, uint32_t tm);   /* (ac_mmrun.h) */
 static void mm_cabinet(int32_t x, int32_t y, const mm_head_t *h, int on, int32_t lit, uint32_t tm)
 {
     col_t c = on ? th->caps[h->cap % 5u] : th->rim;
     int32_t r, k;
+#ifndef AC_TEST_NOSONG                           /* (tests, NOSONG=1: the bit is not read, as 0.31 and before) */
+    if (h && h->api >= 3u && (h->flags & MMF_CAB)) { mm_cab_own(h, x, y, on, lit, tm); return; }   /* (MM_REV 4: its own) */
+#endif
     galpha(lit);
     grect(x - 14, y - 50, 28, 46, th->panel); gbox(x - 14, y - 50, 28, 46, c);
     grect(x - 18, y - 5, 36, 5, th->panel); gbox(x - 18, y - 5, 36, 5, c);

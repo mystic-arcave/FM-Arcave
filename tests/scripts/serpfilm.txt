@@ -1,9 +1,11 @@
-# SERPENTINE's film (docs/reports/serpentine/film.sh; MOD=1 MSN=1 SNPLAY=3 SNMODE=1: ROCK, the game steering itself
-# and using each power-up two beats after it is gathered). The card: the song turned from OPAL TIDE on to CRYSTAL
-# STEPS, a bar or so of each; PLAY; 75 s of the game.
-3000 enc 1 1
-6000 enc 1 1
-9000 enc 1 1
-12000 enc 1 1
-15500 btn 12
-92000 end
+# SERPENTINE's film (docs/reports/serpentine/film.sh; MOD=1 MSN=1 SNPLAY=3 SNMODE=1, SCENE 9 AT=736,316: ROCK, the game
+# steering itself and using each power-up two beats after it is gathered). The cave first: Rock beside its cabinet on
+# the first ledge, five seconds of it. PLAY: its card, the song turned from OPAL TIDE on to CRYSTAL STEPS, a bar or so
+# of each; PLAY; the game to its end (the song speeding up), and the card after it.
+5000 btn 12
+8000 enc 1 1
+10500 enc 1 1
+13000 enc 1 1
+15500 enc 1 1
+18500 btn 12
+118000 end

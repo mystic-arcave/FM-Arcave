@@ -1293,7 +1293,7 @@ static void cave_draw(void)
     for (i = 0; i < 3; i++) {                    /* on each ledge: the firmware's own machine its slot names, or the one loaded into it (ac_slots.h) */
         int32_t lx = SX(CV_MACH[i][0]), ly = SY(CV_MACH[i][1] + CV_MDIP_D), ll = cave_light(CV_MACH[i][0], CV_MACH[i][1] - 20);
         if (ledge_loaded(i) && mb.id[i] < 3u) cave_cabinet(lx, ly, mb.id[i], ll, tm);   /* (one of the firmware's three, loaded: its own cabinet) */
-        else if (ledge_loaded(i) || ledge_empty(i)) mm_cabinet(lx, ly, mb.h[i], on && !ledge_empty(i), ll, tm);   /* (empty: dark, its sign off) */
+        else if (ledge_loaded(i) || ledge_empty(i)) mm_cabinet(lx, ly, ledge_empty(i) ? 0 : mb.h[i], on && !ledge_empty(i), ll, tm);   /* (empty: dark, its sign off) */
         else cave_cabinet(lx, ly, ledge_which(i), ll, tm);
     }
     /* the Hat, a little off the ground, watching */

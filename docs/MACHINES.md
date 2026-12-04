@@ -198,6 +198,20 @@ NOW PLAYING banner (the card names the song); in its game the three knobs are th
 knob in its game must then put its song back itself (`MMW_TUNE`, `MMW_TUNE_SET`), as SERPENTINE does, and so runs on
 both (`tests/serp_test.sh`, `NOSONG=1`).
 
+`MM_REV` 4 also gives a loaded machine two more things, both of which an older firmware simply does not do:
+
+- **Its own cabinet in the cave**, `MMF_CAB`. Without the bit a loaded machine stands in the one plain cabinet with its
+  16 x 16 sign. With it the cave calls the machine's `draw` with `c->state == MM_CAB` and, in place of its RAM, an
+  `mm_cab_t`: where it stands (`x`, `y`: the floor under its middle), the cave's light on it (`lit`, 0..256, the alpha
+  for all that is not its own glow) and whether the cave has its power (`on`: dark, it draws only its outlines). Only
+  `c->ms`, `c->col`, `c->lang` and `c->tsize` mean anything in that call, and the machine must only draw (about 22 dots
+  either side of `x`, 64 up from `y`): its RAM is not there, no game is on. The call is marked as every call into the
+  bank is. SERPENTINE's is `sn_cabinet`.
+- **The tempo**, `a->fw(MMW_TEMPO, x, 0)`: `x` 400..2400 sets the tempo in tenths of a beat a minute while the machine
+  is up; any `x` answers the tempo now. Another song (`mus_set`) and leaving the machine put the song's own tempo back.
+  Nothing is set while another clock leads (LINK). A firmware from before answers 0 and the tempo stays the song's.
+  SERPENTINE speeds its song up with it as the notes are gathered.
+
 **`MM_API` 3** (2026-12-03) is for machines that teach themselves, as the firmware's three do, so that CRYSTAL ROAD,
 JUICE WORKS and NIGHT BLOOM can become loaded machines with nothing lost:
 

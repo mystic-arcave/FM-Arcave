@@ -1,0 +1,10 @@
+# SERPENTINE in the cave (MOD=1 MSN=1, SCENE 9 AT=722,316: by the first ledge, the jukebox mended): its own cabinet, lit,
+# over three seconds: the line coiled on its case, the neck swaying, the light running up it, the game on its screen.
+# (tests/serp_test.sh reads the log: "cave: SERPENTINE draws its own cabinet"; NOSONG=1: the plain one, no such line.)
+600 shot
+1000 shot
+1400 shot
+1800 shot
+2400 shot
+3000 shot
+3200 end
