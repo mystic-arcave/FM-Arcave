@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+/* (no variable here may be called a: in a machine that is the firmware's table, wn_mm.h) */
 /* The winter skin's things, drawn the same wherever they stand (docs/WINTER.md): a snowflake, falling snow, icicles,
  * snow lying on a ledge, a string of fairy lights, a Christmas tree, a present, a candy cane, a wreath, holly, a
  * snowman, a twinkle. One source for the firmware (ac_winter.h binds it to the game's own drawing) and for the
@@ -161,11 +162,11 @@ static void WN_FN(wreath)(WN_CTX int32_t x, int32_t y, int32_t r, uint32_t tm)
 {
     int32_t i, n = WG_MAX(8, r * 2);
     for (i = 0; i < n; i++) {
-        int32_t a = i * 65536 / n, px = x + ((r * WG_SIN(a + 16384) + 8192) >> 14), py = y + ((r * WG_SIN(a) + 8192) >> 14);
+        int32_t an = i * 65536 / n, px = x + ((r * WG_SIN(an + 16384) + 8192) >> 14), py = y + ((r * WG_SIN(an) + 8192) >> 14);
         WG_RECT(px - 1, py - 1, 3, 3, i & 1 ? WNC_PINE : WNC_GREEN);
     }
     for (i = 0; i < 4; i++) {
-        int32_t a = i * 16384 + 9000, px = x + ((r * WG_SIN(a + 16384) + 8192) >> 14), py = y + ((r * WG_SIN(a) + 8192) >> 14);
+        int32_t an = i * 16384 + 9000, px = x + ((r * WG_SIN(an + 16384) + 8192) >> 14), py = y + ((r * WG_SIN(an) + 8192) >> 14);
         WG_RECT(px, py, 2, 2, (tm / 600u + (uint32_t)i) % 4u ? WNC_RED : WNC_GOLD);
     }
     WG_RECT(x - 4, y + r - 1, 3, 3, WNC_RED); WG_RECT(x + 2, y + r - 1, 3, 3, WNC_RED); WG_RECT(x - 1, y + r, 2, 2, WNC_GOLD);

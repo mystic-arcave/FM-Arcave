@@ -20,6 +20,12 @@
  * HOME is its lesson: KNOB 1 steers the petal onto its spore; each spore on its colour (only shown); SELECT's ring;
  * ALGORITHM's. It keeps nothing of its own in c->keep (its bests and modes are the frame's, by its number). */
 #include "../src/arcave/mm.h"
+#ifndef AC_WINTER
+#define AC_WINTER 1                              /* the winter skin (docs/WINTER.md); 0: the machine as main has it */
+#endif
+#if AC_WINTER
+#include "wn_mm.h"
+#endif
 
 #if defined DINGHY_HOST && !defined MM_MODULE
 #define NB_LOG(...) printf(__VA_ARGS__)

@@ -20,6 +20,12 @@
  * its own cards before and after a song (MMF_CARD: the song, its tempo, the modes with their crystals, the best) and
  * its own score and hearts. HOME is its lesson (four steps, the words in the seven languages the firmware had them in). */
 #include "../src/arcave/mm.h"
+#ifndef AC_WINTER
+#define AC_WINTER 1                              /* the winter skin (docs/WINTER.md); 0: the machine as main has it */
+#endif
+#if AC_WINTER
+#include "wn_mm.h"
+#endif
 
 #if defined AC_TEST_SCENE && !defined MM_MODULE
 #define RD_TEST 1                                /* (the host's tests: the lines they read, as the built-in one printed them) */
