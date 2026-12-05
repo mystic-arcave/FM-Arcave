@@ -48,7 +48,7 @@ static void mus_carol(uint32_t step)
             uint32_t beat_ms = 60000u / (tr_bpm_q8 >> 8), nb = 1;
             while (((fb + nb) & 3u) && cs[fb + nb] == cs[fb]) nb++;
             for (k = 0; k < 3u; k++) {
-                sy_now(car_deg(g, ch[k] + 7), beat_ms * nb + 600u, W_SINE, g->pad * 40u, beat_ms * nb / 4u, 40, -4, (int32_t)k * 30 - 30, 0);
+                sy_now(car_deg(g, ch[k] + 7), beat_ms * nb + (nb >= 4u ? 600u : 250u), W_SINE, g->pad * 40u, beat_ms * nb / 4u, 40, -4, (int32_t)k * 30 - 30, 0);
                 if (nb >= 4u) sy_now(car_deg(g, ch[k] + 7), beat_ms * nb + 600u, W_TRI, g->pad * 16u, beat_ms * nb / 4u, 0, 5, 30 - (int32_t)k * 30, 0);
             }
             mz_hit(MZ_PAD, car_deg(g, ch[0] + 7));
@@ -95,8 +95,8 @@ static void mus_carol(uint32_t step)
         int32_t p = mus_ladder(g, d) + 12 + sharp, sh2;
         uint32_t gap = 1, lw = g->lead_wave;
         while (gap < 16u && car_mel(cr, (fs + gap) % len, &sh2) == MUS_NONE) gap++;
-        sy_now(p, (uint32_t)imin((int32_t)(gap * 15000u / (tr_bpm_q8 >> 8)) + 140, 1500), lw, lw == W_SINE ? 2600u : lw == W_TRI ? 2100u : 1050u, 6, 110u + nO * 90u / 255u, 0, 0, 0);
-        sy_now(p + 12, 300, W_SINE, 620, 2, 170, 0, 24, 0);   /* (a bell an octave over it) */
+        sy_now(p, (uint32_t)imin((int32_t)(gap * 15000u / (tr_bpm_q8 >> 8)) + 140, 900), lw, lw == W_SINE ? 2600u : lw == W_TRI ? 2100u : 1050u, 6, 110u + nO * 90u / 255u, 0, 0, 0);
+        sy_now(p + 12, 220, W_SINE, 620, 2, 170, 0, 24, 0);   /* (a bell an octave over it) */
         mz_hit(MZ_LEAD, p);
 #if defined(DINGHY_HOST) && defined(AC_TEST_TRACK)
         printf("%6u ms  carol %u: step %u note %d for %u\n", fm1_ms, (unsigned)(mus_track % JUKE_N), (unsigned)fs, (int)p, (unsigned)gap);   /* (tests/winter_songs.sh) */
