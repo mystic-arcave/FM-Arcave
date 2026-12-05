@@ -7,14 +7,15 @@
 #      and so is the sound: the skin only draws. (Where a jukebox tune plays, the notes are a carol's: those runs are
 #      compared in 1 only.)
 #   tests/winter_classic.sh [quick]     exit 0 when all is the same; quick: the first four runs only
-# A run: "NAME STORY SCENE songs ENV...": songs 1 when a jukebox tune, the title's or the roll's plays in it.
+# A run: "NAME STORY SCENE songs ENV...": songs 1 when a jukebox tune, the title's or the roll's plays in it (mend:
+# the mended jukebox plays; juke: a test scene keeps the title's tune under the rings).
 set -e
 cd "$(dirname "$0")/.."
 RUNS='intro - - 1
 controls - - 1
 lit 4 - 1
-mend 3 - 0
-juke 3 1 0
+mend 3 - 1
+juke 3 1 1
 dishrec 3 2 0
 giftshop 4 - 1 TICKETS=500
 idlefilm 4 - 1

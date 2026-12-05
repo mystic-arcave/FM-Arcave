@@ -4,7 +4,7 @@
 (0.31 + `next/032` + `serpentine`, without the Attic), kept apart from the rest of the development. A `pre-push` hook
 in this clone refuses any push that carries the commit tagged `winter-root` (this file's first commit).
 
-What is built and how is told further down as it comes.
+Everything below is the state of 2026-12-05. Nothing here has been on a real FM-1 or played by a person yet.
 
 ## What Ben asked for (2026-12-05)
 
@@ -61,3 +61,41 @@ may stay as a second choice where it fits.
     tests/winter_same.sh                         # the source without the skin is the base's
     tests/run_arcave_tests.sh AREA               # the suite of an area (course, cave, machines): WINTER=0 must pass as on
                                                  # the base; in winter only what compares pictures or sound may differ
+
+## What is built
+
+| Where | In winter |
+|---|---|
+| Everywhere | Two winter looks (LOOK in the settings): FROST OPAL and SNOW GLASS, before main's BLACK OPAL and SLOW GLASS, which are still there. The Hat wears Santa's hat. Rock is frozen (ice shine, three flakes about him). Mushrooms carry snow and icicles. Snow falls in the sky. |
+| The title | The name stays white, snow lying on its letters, holly, strings of lights; SILENT NIGHT as a music box. |
+| The course, the lesson, the race | Snow on the land and the far hills, frozen pools, spores as snowflakes, trees, snowmen, presents and candy canes where nothing is played, the cave's mouth with a wreath and lights; the roll's piece is a medley of four carols in its 28 places; the race's posts are candy canes. |
+| The Arcave | (ac_cave.h and wn_cave.h) icicles, snow on the floors, a tree, a snowman, lights that hang dark until the jukebox is mended, a wreath on the jukebox, the cabinets and the stall trimmed. |
+| The jukebox | Five carols in the five tunes' places, at their tempos (wn_carols.h). YOUR SONG is the player's own, as ever. |
+| CRYSTAL ROAD | An ice road by night under northern lights, trees and candy canes at the roadside, crystals with snow at their feet, a catch throws snowflakes. Its songs are the carols: a chart is a carol's first four or eight bars. |
+| JUICE WORKS | Snow and icicles on the pipe, candy-striped taps, steam from a filled glass, lights along the counter. |
+| NIGHT BLOOM | Spores as snowflakes of their colours, frost flowers, snow on the ground, a snowman and a tree in the corner. |
+| The cosmetics | (ac_deco.h and wn_deco.h) every stone, hat, face, spark, trail and the ticket strip in a holiday variant; the names are the same. |
+| Not touched | The music room and its instruments, UNDERSONG, SERPENTINE and GLOW CAPS (their own art; they play the carols as the jukebox does), the Attic, every word, every rule of play. |
+
+## What a winter look changes beyond pictures
+
+Only the tunes. A carol has other notes than the tune it stands for, so on CRYSTAL ROAD the notes to play are the
+carol's (their number differs a little: tests/run_arcave.sh road prints both charts), and a best score kept from a
+tune stands beside the carol in its place. The keys play a carol's seven notes where they played a tune's five.
+Tempos, lengths, modes, hearts, tickets and every rule are the same. With BLACK OPAL or SLOW GLASS chosen the tunes
+are the game's own again, note for note.
+
+## Checks
+
+    tests/winter_same.sh [--device]   with -DAC_WINTER=0 every source is the base's after the preprocessor; --device: the
+                                      FM-1 image built so is the base's byte for byte (533,628 B)
+    tests/winter_classic.sh [quick]   played: BLACK OPAL inside the winter firmware gives main's screens, sound and lines;
+                                      FROST OPAL gives main's sound and lines wherever no tune plays
+    TRACK=n tests/run_arcave.sh wn_song 4 7     the jukebox on carol n in the cave; the log has every note of its melody
+
+## Building it
+
+    ./build.sh                        the FM-1 image (build/fm-arcave.fwsc), winter in it
+    python3 tools/mm_build.py         the three machines' files with their winter pictures (build/machines)
+    web/emu/build.sh 0.32-winter      the browser game
+    tools/winter_film.sh OUT.mp4 SCRIPT [-DDEFINE ...]     a film with sound of a script played (macOS)
