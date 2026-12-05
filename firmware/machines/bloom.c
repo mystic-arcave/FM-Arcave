@@ -775,7 +775,12 @@ static const uint8_t NB_SIGN[32] = {
 };
 
 MM_MACHINE(bloom) = {
+#if AC_WINTER
+    MM_MAGIC, MM_API, sizeof(nb_t), 2, 101, 0, 0,   /* (101: the winter skin's file of version 1, docs/WINTER.md: an FM-1 that
+                                                    holds main's takes this one as newer, and says so on its card) */
+#else
     MM_MAGIC, MM_API, sizeof(nb_t), 2, 1, 0, 0,
+#endif
     4, 5, 8, MMF_SIDES | MMF_MODES | MMF_TUTOR,  /* its colour (the fifth), five petals, a ticket every 8 points */
     "NIGHT BLOOM", NB_HELP, NB_SIGN,
     bloom_start, bloom_tick, bloom_draw,

@@ -934,7 +934,12 @@ static const uint8_t JW_SIGN[32] = {
 };
 
 MM_MACHINE(juice) = {
+#if AC_WINTER
+    MM_MAGIC, MM_API, sizeof(jw_t), 1, 101, 0, 0,   /* (101: the winter skin's file of version 1, docs/WINTER.md: an FM-1 that
+                                                    holds main's takes this one as newer, and says so on its card) */
+#else
     MM_MAGIC, MM_API, sizeof(jw_t), 1, 1, 0, 0,
+#endif
     2, 5, 25, MMF_SIDES | MMF_MODES | MMF_TUTOR, /* its colour (the third), five drops, a ticket every 25 points */
     "JUICE WORKS", JW_HELP, JW_SIGN,
     juice_start, juice_tick, juice_draw,

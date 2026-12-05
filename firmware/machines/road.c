@@ -1309,7 +1309,12 @@ static const uint8_t RD_SIGN[32] = {
 };
 
 MM_MACHINE(road) = {
+#if AC_WINTER
+    MM_MAGIC, MM_API, sizeof(rd_t), 0, 101, 0, 0,   /* (101: the winter skin's file of version 1, docs/WINTER.md: an FM-1 that
+                                                    holds main's takes this one as newer, and says so on its card) */
+#else
     MM_MAGIC, MM_API, sizeof(rd_t), 0, 1, 0, 0,
+#endif
     0, 0, 0, MMF_SIDES | MMF_TUTOR | MMF_CARD,   /* its colour (the first); its own hearts, tickets and cards */
     "CRYSTAL ROAD", RD_HELP, RD_SIGN,
     road_start, road_tick_all, road_draw,
