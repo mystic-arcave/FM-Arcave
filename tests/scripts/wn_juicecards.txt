@@ -1,0 +1,7 @@
+# (winter skin) JUICE WORKS: its start card, a game left alone in CRYSTAL (JMODE=2) to its end, the card after it
+300 shot
+500 btn 12
+40000 shot
+63500 shot
+65000 shot
+65100 end
