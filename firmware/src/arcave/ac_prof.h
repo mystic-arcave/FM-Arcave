@@ -135,6 +135,13 @@ static col_t pf_kcol(int k, int z, uint32_t tm)  /* light number k on key colour
 {
     static const col_t RB[6] = {AC_RGB(255, 60, 60), AC_RGB(255, 170, 40), AC_RGB(255, 235, 60), AC_RGB(60, 220, 100), AC_RGB(60, 140, 255), AC_RGB(190, 90, 255)};
     k &= 7;
+#if AC_WINTER
+    {   /* (the winter skin) RAINBOW goes round the fairy lights' five colours; GOLD is tinsel, a glint now and then */
+        static const col_t WNF[5] = {HEXC(0xf04450), HEXC(0xffc848), HEXC(0x34c070), HEXC(0x6cc8ff), HEXC(0xff7ac0)};
+        if (WN && k == 7) return WNF[(tm / 160u + (uint32_t)z) % 5u];
+        if (WN && k == 6 && (tm / 90u + (uint32_t)z * 3u) % 7u == 0u) return HEXC(0xfff6d8);
+    }
+#endif
     return k == 0 ? PF_KEYCOL[z & 3] : k == 7 ? RB[(tm / 110u + (uint32_t)z) % 6u] : PF_KCOL[k];
 }
 static col_t pf_zone_col(int z, uint32_t tm) { return pf_kcol(pf.zone[z & 3][0], z, tm); }   /* as it is worn now */
