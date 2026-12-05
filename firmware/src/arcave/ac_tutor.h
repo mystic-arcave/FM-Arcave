@@ -619,6 +619,9 @@ static void tu_ground(int32_t x, int32_t y0, int32_t y1)
 {
     int32_t k;
     gline(x, y0, x + 4, y1, th->rim);
+#if AC_WINTER
+    if (WN) wnc_tu_ground(x, y0, y1, x + (tus.camx >> 8), (uint32_t)sh.t);   /* (snow under the line) */
+#endif
     for (k = 0; k < 2; k++)
         if (((x / 4 + k * 3) % (5 + k * 2)) < 3 + k) { galpha(150 - k * 50); gline(x, y0 + 3 + k * 4, x + 4, y1 + 3 + k * 4, th->bands[k]); galpha(256); }
 }
@@ -841,6 +844,9 @@ static void tutor_draw(void)
 #endif
     gclip_y1 = TU_SCENE_H;
     if (tus.ground) tu_scene_jump(tm); else tu_scene_roll(tm);
+#if AC_WINTER
+    if (WN) wnc_snow_band(7100u, 10, 0, TU_SCENE_H, 22, 2);   /* (snow falling in the scene) */
+#endif
     /* the demo's jump is another place: it fades in, and out again before your turn; so does the other grip's start */
     if (!live) {
         if (st->act == TA_JUMP) fade = u < 250 ? 256 - u * 256 / 250 : u > st->ms - 300 ? 256 - (st->ms - u) * 256 / 300 : 0;

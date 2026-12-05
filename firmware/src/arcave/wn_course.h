@@ -167,14 +167,12 @@ static void wnc_cave(int32_t cx, int32_t cy, int32_t yend, int32_t z, uint32_t t
         ghl(x - WNS(4), x + WNS(5), y, WNC_SNOW); ghl(x - WNS(3), x + WNS(3), y - 1, WNC_SNOW);
         wn_icicles(x - WNS(3), x + WNS(4), y + 1, (uint32_t)i * 9u, WNS(6), WNC_ICE);
     }
-    for (i = 0; i <= 12; i++) {                  /* the lights, on a wire round the arch, a hand's width out from it */
-        int32_t a = 32768 + i * 32768 / 12, x = cx + ((WNS(25) * icos(a) + 8192) >> 14), y = cy + ((WNS(40) * isin(a) + 8192) >> 14);
+    for (i = 0; i <= 14; i++) {                  /* the lights, on a wire round the arch, a hand's width out from it */
+        int32_t a = 32768 + i * 32768 / 14, x = cx + ((WNS(25) * icos(a) + 8192) >> 14), y = cy + ((WNS(40) * isin(a) + 8192) >> 14);
+        col_t c = wn_fairy(i);
         if (i) gline(px, py, x, y, WNC_WIRE);
-        if (i & 1) {
-            col_t c = wn_fairy(i / 2);
-            if (((uint32_t)i + tm / 300u) % 5u == 0u) gp(x, y + 1, c);
-            else { grect(x - 1, y + 1, 3, 2, c); gp(x, y + 3, c); }
-        }
+        if (((uint32_t)i + tm / 300u) % 7u == 0u) gp(x, y + 1, c);   /* (the dark one, walking round) */
+        else { grect(x - 1, y + 1, 3, 1, c); grect(x, y, 1, 3, c); if ((tm / 140u + ihash((uint32_t)i)) % 9u == 0u) gp(x, y + 1, WNC_SNOW); }
         px = x; py = y;
     }
     wn_icicles(cx - WNS(9), cx + WNS(9), cy - WNS(34) + 2, 77u, imax(3, WNS(6)), WNC_ICE);
