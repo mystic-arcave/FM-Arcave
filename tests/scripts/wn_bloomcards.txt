@@ -1,0 +1,9 @@
+# (winter skin) NIGHT BLOOM: its start card, a game left alone (PEBBLE) to its end, the card after it
+300 shot
+2000 shot
+2100 btn 12
+6000 shot
+12000 shot
+16500 shot
+18000 shot
+18100 end

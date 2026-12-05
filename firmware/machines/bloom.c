@@ -326,6 +326,39 @@ static void bloom_tick(void *st, mm_ctx_t *c, const mm_api_t *a)
                                                     the two buttons that touch the tune) */
     c->led_keys = c->keys;
 }
+#if AC_WINTER
+/* (the winter skin, docs/WINTER.md: drawn only when WN_ON(a); every spore and petal where, as large and in the colour
+ * it was) a spore as a snowflake of its colour: the glow round it as ever, the flake where its solid middle was */
+static void nb_wn_spore(const mm_api_t *a, int32_t x, int32_t y, int32_t r, mm_col_t col)
+{
+    a->disc(x, y, 1, col); wm_flake(a, x, y, r, col);
+}
+/* a catch: flakes bursting out of the petal, as the bloom's light fades (hit 220 .. 0 ms) */
+static void nb_wn_burst(const mm_api_t *a, int32_t x, int32_t y, int32_t hit, mm_col_t col)
+{
+    int32_t i, r = 10 + (220 - hit) * 12 / 220;
+    a->alpha(nb_min(256, hit * 2));
+    for (i = 0; i < 6; i++) {
+        int32_t an = i * 10923 + 5461;
+        wm_flake(a, x + ((r * nb_cos(a, an)) >> 14), y + ((r * a->sin(an)) >> 14), 2, i & 1 ? WNC_SNOW : col);
+    }
+    a->alpha(256);
+}
+/* a little frost flower of the garden: the four arms as ever, and four short ones between */
+static void nb_wn_frost(const mm_api_t *a, int32_t x, int32_t y, int32_t s, mm_col_t col)
+{
+    int32_t d = nb_max(1, s * 2 / 3);
+    a->px(x - d, y - d, col); a->px(x + d, y - d, col); a->px(x - d, y + d, col); a->px(x + d, y + d, col);
+}
+/* snow falling, far behind what is played: small, slow, faint (fainter than any spore, and not in a spore's colours) */
+static void nb_wn_snow(const mm_ctx_t *c, const mm_api_t *a, uint32_t tm, int32_t y0, int32_t y1, int32_t n, int32_t al, mm_col_t col)
+{
+    a->alpha(al);
+    wm_snow(a, tm, 1201u, n, 0, 240, y0, y1, 7, 1, col);
+    if (c->mx > 4) { wm_snow(a, tm, 1301u, c->mx / 10 + 1, MM_VX0(c), -1, y0, y1, 7, 1, col); wm_snow(a, tm, 1401u, c->mx / 10 + 1, 241, MM_VX1(c), y0, y1, 7, 1, col); }
+    a->alpha(256);
+}
+#endif
 /* (the wide picture) NIGHT BLOOM's sides: the garden's night goes on. Soft lights drifting far out in the rings'
  * colours (on the start card as bright as its own four; in a game very faint) and, on the start card, its stars */
 static void bloom_sides(const mm_ctx_t *c, const mm_api_t *a, uint32_t tm, int title)
@@ -357,6 +390,10 @@ static void bloom_title_bg(const mm_ctx_t *c, const mm_api_t *a, uint32_t tm, in
     static const int16_t GL[4][3] = {{36, 74, 70}, {206, 70, 66}, {40, 196, 70}, {204, 190, 74}};
     int32_t y, k, i, cx = 120, cy = 126, dk = nb_dark(a);
     mm_col_t top = dk ? NB_HEX(0x0c0630) : NB_HEX(0xfff2d4), bot = dk ? NB_HEX(0x52125a) : NB_HEX(0xffc4e4);
+#if AC_WINTER
+    int wn = WN_ON(a);
+    if (wn) { top = dk ? NB_HEX(0x040a26) : NB_HEX(0x1e3a74); bot = dk ? NB_HEX(0x1a2e66) : NB_HEX(0xc4dcf4); }   /* (a winter night: deep blue to ice) */
+#endif
     for (y = 0; y < 240; y++) { a->rect(0, y, 240, 1, nb_mix(top, bot, (uint32_t)(y * 32 / 240))); nb_side_rect(c, a, y, 1, nb_mix(top, bot, (uint32_t)(y * 32 / 240))); }
     bloom_sides(c, a, tm, 1);                    /* (the sides' own lights and stars, under the stage's) */
     for (k = 0; k < 4; k++) {                    /* the four lights */
@@ -366,8 +403,17 @@ static void bloom_title_bg(const mm_ctx_t *c, const mm_api_t *a, uint32_t tm, in
     for (i = 0; i < 40; i++) {                   /* stars, twinkling */
         uint32_t h = a->hash((uint32_t)i * 7u + 3u);
         a->alpha(90 + ((nb_tsin(a, tm, 20 + (h & 15u), (int32_t)h) + 16384) >> 8));
+#if AC_WINTER
+        if (wn) { a->px((int32_t)(h % 240u), (int32_t)((h >> 8) % 240u), NB_HEX(0xffffff)); continue; }
+#endif
         a->px((int32_t)(h % 240u), (int32_t)((h >> 8) % 240u), dk ? NB_HEX(0xffffff) : NB_HEX(0x8a5aa0));
     }
+#if AC_WINTER
+    if (wn) {                                    /* snow falling; a tree and a snowman in the corners over the card's foot */
+        nb_wn_snow(c, a, tm, 0, 204, 26, 150, WNC_SNOW);
+        wm_tree(a, 20, 202, 40, tm, 7u, 1); wm_snowman(a, 220, 202, 300, -1, 1);
+    }
+#endif
     for (k = 0; k < 4; k++) {                    /* the rings and their petals, turning slowly, each its own way */
         int32_t r = NB_R[k], pa = (int32_t)(tm * (uint32_t)(3 + k * 2)) * (k & 1 ? -1 : 1);
         a->alpha(120 + nb_part(a, k) * 120 / 256); a->arc(cx, cy, r, r, 0, 65536, NB_COL[k], 1);   /* (each ring glows as its part sounds) */
@@ -380,6 +426,9 @@ static void bloom_title_bg(const mm_ctx_t *c, const mm_api_t *a, uint32_t tm, in
         uint32_t per = 2600u + (uint32_t)i * 170u, ph = (tm + (uint32_t)i * 977u) % per, cc = (uint32_t)i % 4u;
         int32_t q = (int32_t)(ph * 256u / per), rad = NB_R[cc] + (150 - NB_R[cc]) * (256 - q) / 256, ang = i * 6554 + q * 40;
         int32_t x = cx + ((rad * nb_cos(a, ang)) >> 14), yy = cy + ((rad * a->sin(ang)) >> 14);
+#if AC_WINTER
+        if (wn && q < 236) { a->alpha(150); a->disc(x, yy, 6, NB_COL[cc]); a->alpha(256); nb_wn_spore(a, x, yy, 4, NB_COL[cc]); a->px(x, yy, NB_HEX(0xffffff)); continue; }
+#endif
         if (q < 236) { a->alpha(150); a->disc(x, yy, 6, NB_COL[cc]); a->alpha(256); a->disc(x, yy, 3, NB_COL[cc]); a->px(x, yy, NB_HEX(0xffffff)); }
         else { a->alpha((256 - q) * 12); a->arc(x, yy, 6 + (q - 236), 6 + (q - 236), 0, 65536, NB_COL[cc], 1); a->alpha(256); }
     }
@@ -433,6 +482,9 @@ static void bloom_fireflies(nb_t *nb, const mm_ctx_t *c, const mm_api_t *a, uint
         if (!nb->ff[i].y) continue;
         if (age >= 144) { nb->ff[i].y = 0; continue; }
         a->alpha(256 - age * 256 / 144); a->px(x, y, NB_TH(c)[MMC_TEXT]);
+#if AC_WINTER
+        if (WN_ON(a)) { a->alpha(220 - age * 220 / 144); a->px(x - 1, y, WNC_GOLD); a->px(x + 1, y, WNC_GOLD); a->px(x, y - 1, WNC_GOLD); a->px(x, y + 1, WNC_GOLD); continue; }   /* (little gold stars) */
+#endif
         a->alpha(220 - age * 220 / 144); a->px(x - 1, y, NB_HEX(0xff50aa)); a->px(x + 1, y, NB_HEX(0xff50aa)); a->px(x, y - 1, NB_HEX(0xff50aa)); a->px(x, y + 1, NB_HEX(0xff50aa));
     }
     a->alpha(256);
@@ -444,9 +496,22 @@ static void bloom_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
     int32_t cx = 120, cy = 126, k, live = NB_LIVE(a), beat = MMT_REST(pos) ? 0 : a->beat(50), m = c->mode, fly = NB_FLY[m], arc = NB_ARCM[m];
     int32_t bass = live ? a->tune_env(MMT_BASS, 96) : 0, lean = ((a->tune_height(MMT_BASS) - 128) * bass) >> 13, part[4], fl;
     const mm_col_t *th = NB_TH(c);
+#if AC_WINTER
+    int wn = WN_ON(a), wf = WN_FILL(a);
+#endif
     if (c->state == MM_TITLE) { bloom_title_bg(c, a, c->ms, 256 - nb_min(256, (int32_t)(tk % 96u) * 256 / 50)); return; }
     a->fw(MMW_SKY, 0, 0);
     bloom_sides(c, a, tm, 0);
+#if AC_WINTER
+    if (wn) {                                    /* far behind it all: snow falling, a snowman and a tree in the low right corner (where
+                                                    no knob's arrow points; once the first seconds' words are gone), snow lying at the foot */
+        nb_wn_snow(c, a, tm, 0, 240, 18, wf ? 150 : 90, wf ? WNC_FROST : WNC_ICE);
+        fl = nb_clamp(((int32_t)tm - 8600) / 4, 0, wf ? 230 : 170);
+        if (fl) { a->alpha(fl); wm_snowman(a, 200, 239, 230, -1, wf); wm_tree(a, 225, 239, 34, tm, 3u, wf); a->alpha(256); }
+        wm_drift(a, 0, 240, 239, 2, 11u, wf ? WNC_SNOW : WNC_SHADE);
+        if (c->mx) { wm_drift(a, MM_VX0(c), 0, 239, 2, 12u, wf ? WNC_SNOW : WNC_SHADE); wm_drift(a, 240, MM_VX1(c), 239, 2, 13u, wf ? WNC_SNOW : WNC_SHADE); }
+    }
+#endif
     bloom_music_sky(c, a, tk, pos, live);
     for (k = 0; k < 4; k++) part[k] = nb_part(a, k);
     for (i = 0; i < nb->nfl; i++) {              /* the garden so far: faint, flat little flowers, each breathing with its
@@ -455,6 +520,9 @@ static void bloom_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
         int32_t e = part[nb->fl[i].c], x = nb->fl[i].x + lean, y = nb->fl[i].y, s = 2 + ((nb_tsin(a, tm, 20, (int32_t)i * 7000) + 16384) >> 14) + e / 100;
         a->alpha(80 + e / 3);
         a->px(x - s, y, col); a->px(x + s, y, col); a->px(x, y - s, col); a->px(x, y + s, col); a->px(nb->fl[i].x, y, col);
+#if AC_WINTER
+        if (wn) nb_wn_frost(a, x, y, s, col);    /* (a frost flower) */
+#endif
         a->alpha(256);
     }
     bloom_fireflies(nb, c, a, tk, pos, live);
@@ -479,6 +547,9 @@ static void bloom_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
             a->alpha(256);
         }
         if (nb->hit[k] > 0) { a->alpha(nb->hit[k]); a->disc(cx + ((NB_R[k] * nb_cos(a, nb->ang[k])) >> 14), cy + ((NB_R[k] * a->sin(nb->ang[k])) >> 14), 9, col); a->alpha(256); }
+#if AC_WINTER
+        if (wn && nb->hit[k] > 0) nb_wn_burst(a, cx + ((NB_R[k] * nb_cos(a, nb->ang[k])) >> 14), cy + ((NB_R[k] * a->sin(nb->ang[k])) >> 14), nb->hit[k], col);   /* (a burst of flakes) */
+#endif
     }
     for (i = 0; i < NB_MAX; i++) {
         int32_t rad, ang, x, y, age, mask;
@@ -495,6 +566,10 @@ static void bloom_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
             a->alpha(60); a->disc(x, y, 10, col);
         }
         a->alpha(nb->sp[i].past ? 50 : 130 + (nb_tsin(a, tm, 50, (int32_t)i * 9000) >> 10)); a->disc(x, y, 7, col); a->alpha(256);
+#if AC_WINTER
+        if (wn) nb_wn_spore(a, x, y, 4, nb->sp[i].past ? th[MMC_MUTE] : col);   /* (a snowflake of its colour) */
+        else
+#endif
         a->disc(x, y, 3, nb->sp[i].past ? th[MMC_MUTE] : col);
         if (!nb->sp[i].past) a->px(x, y, th[MMC_TEXT]);
         if (nb->sp[i].lead & 2u) {               /* a white diamond says "not what it seems"; as it shows its colour, a ring opens */
@@ -537,6 +612,9 @@ static void nb_ring(const mm_ctx_t *c, const mm_api_t *a, int32_t cx, int32_t cy
 static void nb_spore(const mm_api_t *a, int32_t cx, int32_t cy, int32_t r, int32_t ang, mm_col_t col)
 {
     int32_t x = cx + ((r * nb_cos(a, ang)) >> 14), y = cy + ((r * a->sin(ang)) >> 14);
+#if AC_WINTER
+    if (WN_ON(a)) { a->alpha(110); a->disc(x, y, 6, col); a->alpha(256); nb_wn_spore(a, x, y, 3, col); return; }   /* (a snowflake of its colour) */
+#endif
     a->alpha(110); a->disc(x, y, 6, col); a->alpha(256); a->disc(x, y, 2, col);
 }
 /* a spore coming in from far to ring r, slowing a little near it (as in the game), arriving at t1 */
@@ -613,6 +691,14 @@ static int nb_les_scene(void *ls, mm_ctx_t *c, const mm_api_t *a, mm_scene_t *sc
     if (step == 3) { w3 = nb_ramp(u, 0, 600); a3 = -16384 + (-16384 + 40000) * nb_ramp(u, 800, 2400) / 256; }
     if (lv) { a1 = MB_A(0); a2 = MB_A(1); a3 = MB_A(2); w2 = step >= 2 ? 256 : 0; w3 = step == 3 ? 256 : 0; u = 100000; }   /* (none of the demo's spores) */
     a->alpha(140); for (k = 0; k < 18; k++) a->px((int32_t)(a->hash((uint32_t)k * 7u + 1u) % 240u), (int32_t)(a->hash((uint32_t)k * 3u + 9u) % 76u), th[MMC_MUTE]); a->alpha(256);
+#if AC_WINTER
+    if (WN_ON(a)) {                              /* snow falling far behind, snow lying at the foot, holly in a corner */
+        nb_wn_snow(c, a, tm, 0, 78, 10, 90, WN_FILL(a) ? WNC_FROST : WNC_ICE);
+        wm_drift(a, 0, 240, 78, 2, 21u, WN_FILL(a) ? WNC_SNOW : WNC_SHADE);
+        if (c->mx) { wm_drift(a, MM_VX0(c), 0, 78, 2, 22u, WN_FILL(a) ? WNC_SNOW : WNC_SHADE); wm_drift(a, 240, MM_VX1(c), 78, 2, 23u, WN_FILL(a) ? WNC_SNOW : WNC_SHADE); }
+        wm_holly(a, 230, 71);
+    }
+#endif
     if (c->mx) { a->alpha(140); for (k = 0; k < 24; k++) a->px((int32_t)a->fw(MMW_SIDE, k, 1901), (int32_t)(a->hash((uint32_t)k * 3u + 1909u) % 76u), th[MMC_MUTE]); a->alpha(256); }   /* (the sides' own) */
     /* the garden: a flower for each spore caught so far in the loop */
     bloomed = lv ? MB_BLOOM : step == 0 ? (u >= 2600) : step == 1 ? 1 + (u >= 1300) + (u >= 3000) : step == 2 ? 3 + (u >= 3000) : 4 + (u >= 3000);
@@ -621,6 +707,9 @@ static int nb_les_scene(void *ls, mm_ctx_t *c, const mm_api_t *a, mm_scene_t *sc
         mm_col_t col = NB_COL[k == 3 ? 1 : k == 4 ? 2 : 0];
         a->alpha(60); a->disc(x, y, 6, col); a->alpha(256);
         a->px(x - 3, y, col); a->px(x + 3, y, col); a->px(x, y - 3, col); a->px(x, y + 3, col); a->rect(x - 1, y - 1, 3, 3, col);
+#if AC_WINTER
+        if (WN_ON(a)) nb_wn_frost(a, x, y, 4, col);   /* (a frost flower) */
+#endif
     }
     /* the spores and their catches */
     if (step == 0) { if (u < 2600) nb_spore(a, cx, cy, nb_in_r(u, 200, 2600, MB_R[0]), 8000, NB_COL[0]); else hit1 = u < 2850; }
