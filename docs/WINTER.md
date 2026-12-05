@@ -95,8 +95,8 @@ say VERSION 1). That is what lets an FM-1 that already holds main's files take t
 ## Sizes (the FM-1, 2026-12-05)
 
     main's 0.32 (the base)       533,628 B of 581,564
-    the winter firmware          @IMAGE@ B (@FREE@ B free): both pairs of looks and both sets of tunes are in it
-    RAM (.data + .bss)           @RAM@ B of 98,304 (the base: 93,860); the pool 342,200 of 344,064 as before
+    the winter firmware          563,500 B (18,064 B free): both pairs of looks and both sets of tunes are in it
+    RAM (.data + .bss)           93,844 B of 98,304 (the base: 93,860); the pool 342,200 of 344,064 as before
     CRYSTAL ROAD                 27,096 B of a slot's 40,960 (main's: 21,796)
     JUICE WORKS                  23,604 B (main's: 18,576)
     NIGHT BLOOM                  16,976 B (main's: 13,296)
