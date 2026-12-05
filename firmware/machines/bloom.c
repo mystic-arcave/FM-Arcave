@@ -482,11 +482,10 @@ static void bloom_fireflies(nb_t *nb, const mm_ctx_t *c, const mm_api_t *a, uint
         if (!nb->ff[i].y) continue;
         if (age >= 144) { nb->ff[i].y = 0; continue; }
         a->alpha(256 - age * 256 / 144); a->px(x, y, NB_TH(c)[MMC_TEXT]);
-        a->alpha(220 - age * 220 / 144);
 #if AC_WINTER
-        if (WN_ON(a)) { a->px(x - 1, y, WNC_GOLD); a->px(x + 1, y, WNC_GOLD); a->px(x, y - 1, WNC_GOLD); a->px(x, y + 1, WNC_GOLD); continue; }   /* (little gold stars) */
+        if (WN_ON(a)) { a->alpha(220 - age * 220 / 144); a->px(x - 1, y, WNC_GOLD); a->px(x + 1, y, WNC_GOLD); a->px(x, y - 1, WNC_GOLD); a->px(x, y + 1, WNC_GOLD); continue; }   /* (little gold stars) */
 #endif
-        a->px(x - 1, y, NB_HEX(0xff50aa)); a->px(x + 1, y, NB_HEX(0xff50aa)); a->px(x, y - 1, NB_HEX(0xff50aa)); a->px(x, y + 1, NB_HEX(0xff50aa));
+        a->alpha(220 - age * 220 / 144); a->px(x - 1, y, NB_HEX(0xff50aa)); a->px(x + 1, y, NB_HEX(0xff50aa)); a->px(x, y - 1, NB_HEX(0xff50aa)); a->px(x, y + 1, NB_HEX(0xff50aa));
     }
     a->alpha(256);
 }
@@ -613,11 +612,10 @@ static void nb_ring(const mm_ctx_t *c, const mm_api_t *a, int32_t cx, int32_t cy
 static void nb_spore(const mm_api_t *a, int32_t cx, int32_t cy, int32_t r, int32_t ang, mm_col_t col)
 {
     int32_t x = cx + ((r * nb_cos(a, ang)) >> 14), y = cy + ((r * a->sin(ang)) >> 14);
-    a->alpha(110); a->disc(x, y, 6, col); a->alpha(256);
 #if AC_WINTER
-    if (WN_ON(a)) { nb_wn_spore(a, x, y, 3, col); return; }   /* (a snowflake of its colour) */
+    if (WN_ON(a)) { a->alpha(110); a->disc(x, y, 6, col); a->alpha(256); nb_wn_spore(a, x, y, 3, col); return; }   /* (a snowflake of its colour) */
 #endif
-    a->disc(x, y, 2, col);
+    a->alpha(110); a->disc(x, y, 6, col); a->alpha(256); a->disc(x, y, 2, col);
 }
 /* a spore coming in from far to ring r, slowing a little near it (as in the game), arriving at t1 */
 static int32_t nb_in_r(int32_t u, int32_t t0, int32_t t1, int32_t r)
