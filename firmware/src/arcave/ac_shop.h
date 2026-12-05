@@ -188,6 +188,9 @@ static void name_draw(void)
     int32_t st = ts(2, 3), fa = ts(1, 2), y, hop = pu.hop_t > 0 ? (isin(pu.hop_t * 32768 / 420) * 12) >> 14 : 0, rolling = pu.dice_t > 0;
     grect(0, 0, AC_W, AC_H, th->bg);
     gfit(120, 5 + 2 * st, 232, TR(T_NAME_TITLE), th->caps[3], st);
+#if AC_WINTER
+    if (WN) wn_drift(74, 127, 70, 2, 3u, WNC_SNOW);   /* (the winter skin: a little snow for him to stand on) */
+#endif
     deco_rock(100, 56 - hop, 480, tsin(tm, 20, 0) >> 6, (tm % 3100u) < 150u ? 30 : 256, pf.eq, tm);
     {   /* the dice, on FX */
         int32_t dx = 176 + (rolling ? (int32_t)(ihash(tm / 40u) % 9u) - 4 : 0), dy = 46 + (rolling ? -(isin(imin(560 - pu.dice_t, 560) * 32768 / 560) * 14 >> 14) : 0);
@@ -216,6 +219,9 @@ static void hello_draw(void)
     int32_t sc = 4, w, x, i, hop = (iabs(isin((int32_t)(pu.t * 60))) * 18) >> 14;
     grect(0, 0, AC_W, AC_H, th->bg);
     TCH_AT(0, 0, AC_W, AC_H, TCH_BTN, BTN_PLAY);  /* (touch: a tap goes on) */
+#if AC_WINTER
+    if (WN) { uint32_t a0 = ga; ga = a0 * 150u >> 8; wn_snow(tm, 911u, 22, 0, AC_W, 0, AC_H, 16, 1, WNC_SNOW); ga = a0; wn_drift(78, 163, 129, 4, 5u, WNC_SNOW); }   /* (winter: snow falling, a drift under him) */
+#endif
     gfit(120, 22, 232, TR(T_NAME_HELLO), th->mute, ts(2, 3));
     deco_rock(120, 104 - hop, 900, tsin(tm, 40, 0) >> 5, 256, pf.eq, tm);
     while (sc > 1 && gtextw(pf.name, sc) > 228) sc--;
@@ -262,6 +268,9 @@ static void card_draw(void)
     grect(8, y, 224, 1, th->mute);
     deco_rock(56, y + 44, 700, tsin(tm, 20, 0) >> 6, (tm % 3100u) < 150u ? 30 : 256, pf.eq, tm);
     grect(26, y + 72, 60, 2, th->mute);
+#if AC_WINTER
+    if (WN) wn_drift(26, 86, y + 71, 3, 9u, WNC_SNOW);   /* (winter: snow on his shelf) */
+#endif
     /* beside him: the tickets in the pocket, large; won in all; how much of the catalogue is his */
     tix_pocket(230, y + 10, pf.tickets, 3, th->text);
     gtextr(230, y + 36, TR(T_PF_WON), th->mute, 1);
@@ -434,7 +443,12 @@ static void shop_cut_draw(void)
 #endif
         for (i = 0; i < 10; i++) {               /* a ring of sparks going round him */
             int32_t a = i * 6553 + (int32_t)(tm * 18u), r = 62 + (ipulse(tm, 900) >> 4);
+#if AC_WINTER
+            if (WN) { galpha(q); wn_flake(120 + ((icos(a) * r) >> 14), 112 + ((isin(a) * r) >> 14), 1 + (i & 1), i & 1 ? WNC_SNOW : th->caps[i % 5]); galpha(256); }   /* (winter: snowflakes) */
+            else { galpha(q); gdisc(120 + ((icos(a) * r) >> 14), 112 + ((isin(a) * r) >> 14), 1 + (i & 1), th->caps[i % 5]); galpha(256); }
+#else
             galpha(q); gdisc(120 + ((icos(a) * r) >> 14), 112 + ((isin(a) * r) >> 14), 1 + (i & 1), th->caps[i % 5]); galpha(256);
+#endif
         }
         deco_rock_live(120, 116 - hop, z, (256 - ease8(q)) * 256, (tm % 3100u) < 150u ? 30 : 256, e);
         galpha(q);
@@ -487,12 +501,22 @@ static void shop_draw(void)
     gtext(6, 5, TR(T_SHOP), th->caps[3], gtextw(TR(T_SHOP), 2) > 120 ? 1 : 2);
     tix_pocket(234, 5, pf.tickets, 2, pu.poor_t > 0 && (pu.poor_t / 130) & 1 ? th->caps[0] : th->text);
     grect(0, 20, AC_W, 1, th->mute);
+#if AC_WINTER
+    if (WN) wn_lights(0, 20, AC_W, 20, 3, 14, tm, 7u);   /* (the winter skin: the head's line a string of fairy lights) */
+#endif
     /* the stage: Rock in what he wears with this tried on; under him the keyboard's four colours as they are lit */
     galpha(40); gdisc(SP_RX, SP_RY - 4, 40, cc); galpha(256);
     grect(SP_RX - 34, SP_RY + 22, 68, 2, th->mute);
+#if AC_WINTER
+    if (WN) wn_drift(SP_RX - 34, SP_RX + 34, SP_RY + 21, 3, 5u, WNC_SNOW);   /* (winter: snow on his stage) */
+    if (WN) ghl(SP_RX - 36, SP_RX + 36, SP_RY + 27, WNC_WIRE);              /* (and the four colours as bulbs on a wire) */
+#endif
     deco_rock_live(SP_RX, SP_RY - sp_hop_y(), 640, tsin(tm, 20, 0) >> 6, (tm % 3100u) < 150u ? 30 : 256, e);
     for (z = 0; z < 4; z++) {
         int32_t lit = pu.flash_t > 0 && pu.flash_zone == z;
+#if AC_WINTER
+        if (WN) { int32_t bx = SP_RX - 27 + z * 17; grect(bx - 1, SP_RY + 27, 3, 2, WNC_WIRE); gdisc(bx, SP_RY + 31, lit ? 4 : 3, pf_kcol(pf.zone[z][0], z, tm)); gp(bx - 1, SP_RY + 30, WNC_SNOW); } else
+#endif
         grect(SP_RX - 34 + z * 17, SP_RY + 27 - (lit ? 2 : 0), 15, lit ? 7 : 4, pf_kcol(pf.zone[z][0], z, tm));
         TCH_AT(SP_RX - 34 + z * 17, SP_RY + 20, 15, 14, TCH_KEY, (uint32_t)tch_zone_key(z) | TCHK_ONLY);   /* (touch: a colour, its first key) */
     }
@@ -560,6 +584,9 @@ static void shop_draw(void)
         }
         while (sc > 1 && gtextw(r->name, sc) > xr - 22) sc--;
         gtext(10, y + (rh - 1 - 5 * sc) / 2 + 1, r->name, sel ? th->text : th->mute, sc);
+#if AC_WINTER
+        if (WN && r->cat == PC_KCOL && r->kind) { int32_t bx = 10 + gtextw(r->name, sc) + 9; grect(bx - 1, y + rh / 2 - 4, 2, 2, WNC_WIRE); gdisc(bx, y + rh / 2, 3, pf_kcol(r->kind, 0, tm)); gp(bx - 1, y + rh / 2 - 1, WNC_SNOW); } else   /* (winter: a bulb) */
+#endif
         if (r->cat == PC_KCOL && r->kind) grect(10 + gtextw(r->name, sc) + 6, y + rh / 2 - 3, 6, 6, pf_kcol(r->kind, 0, tm));
     }
     if (first > 0) gtextc(120, top - 7, "\xE2\x86\x91", th->mute, 1);
