@@ -192,6 +192,85 @@ static void rg_proj(int32_t u, int32_t z, int32_t *x, int32_t *y, int32_t *s)
     *s = 44 + 212 * p / 256;
 }
 static int32_t rg_lane_u(const rd_t *gh, int lane) { return (gh->lane_x[lane] - 120) * 256 / RG_HW; }
+#if AC_WINTER
+/* ---------------------------------------------------------------- the winter skin (docs/WINTER.md): a winter night's
+ * run. Only drawn, and only with a winter look on (WN_ON); nothing here is read by the game, the alpha is put back as it
+ * was found, and every place on the stage is the same at any margin of the wide picture */
+typedef void (*rd_wproj_t)(int32_t u, int32_t z, int32_t *x, int32_t *y, int32_t *s);
+static int32_t rd_wa(const mm_api_t *a) { return (int32_t)a->fw(MMW_ALPHA, 0, 0); }
+/* northern lights: a curtain swaying over the hills, green below, blue above, from x0 to x1 */
+static void rd_w_aurora(const mm_api_t *a, int32_t x0, int32_t x1, int32_t y0, uint32_t tm)
+{
+    int32_t x, a0 = rd_wa(a), t = (int32_t)(tm & 0xFFFFFu);
+    for (x = rd_fdiv(x0, 4) * 4; x < x1; x += 4) {
+        int32_t yc = y0 + (a->sin(x * 260 + t * 9) >> 11) + (a->sin(x * 610 - t * 5) >> 12);
+        int32_t h = 8 + ((a->sin(x * 410 + t * 7) + 16384) >> 12), br = 10 + ((a->sin(x * 150 - t * 4) + 16384) >> 10);
+        a->alpha(br * a0 / 256); a->rect(x, yc, 4, h, WNC_GREEN);
+        a->alpha(br * a0 / 512); a->rect(x, yc - 7, 4, 7, WNC_BLUE); a->rect(x, yc + h, 4, 3, WNC_GREEN);
+    }
+    a->alpha(a0);
+}
+/* small pines all along the horizon (none where the crystals come over it) */
+static void rd_w_horizon(const mm_api_t *a, int32_t yh, int fill)
+{
+    int32_t i, xy[6], a0 = rd_wa(a);
+    for (i = 0; i < 14; i++) {
+        int32_t x = 4 + (int32_t)(a->hash((uint32_t)i * 5u + 400u) % 232u), h = 5 + (int32_t)(a->hash((uint32_t)i * 5u + 401u) % 7u);
+        if (x > 100 && x < 140) continue;
+        xy[0] = x - h * 2 / 5; xy[1] = yh; xy[2] = x + h * 2 / 5; xy[3] = yh; xy[4] = x; xy[5] = yh - h;
+        a->alpha(a0 * 200 / 256);
+        if (fill) a->poly(xy, 3, WNC_PINE); else a->polyline(xy, 3, 1, WNC_GREEN);
+        a->px(x, yh - h, WNC_SNOW);
+    }
+    a->alpha(a0);
+}
+/* the road of packed snow and ice between its edges, and a bank of snow along each edge, its top lumpy; pr: the road's
+ * projection (the game's, or the lesson's small one) */
+static void rd_w_road(const mm_api_t *a, rd_wproj_t pr, int fill, int surface)
+{
+    int32_t xy[8], s, side, k, px = 0, py = 0, x, y, a0 = rd_wa(a);
+    if (surface) {
+        pr(-256, 0, &xy[0], &xy[1], &s); pr(256, 0, &xy[2], &xy[3], &s); pr(256, 330, &xy[4], &xy[5], &s); pr(-256, 330, &xy[6], &xy[7], &s);
+        a->alpha(a0 * (fill ? 34 : 22) / 256); a->poly(xy, 4, WNC_ICE);
+    }
+    for (side = -1; side <= 1; side += 2) {
+        pr(side * 256, 0, &xy[0], &xy[1], &s); pr(side * 256, 330, &xy[2], &xy[3], &s); pr(side * 340, 330, &xy[4], &xy[5], &s); pr(side * 300, 0, &xy[6], &xy[7], &s);
+        a->alpha(a0 * (fill ? 170 : 40) / 256); a->poly(xy, 4, fill ? WNC_SNOW : WNC_SHADE);
+        a->alpha(a0 * (fill ? 256 : 190) / 256);
+        for (k = 0; k <= 12; k++) {              /* the bank's top, a few dots outside the edge, lumpy */
+            pr(side * (264 + (int32_t)(a->hash((uint32_t)(k * 2 + side + 600)) % 20u)), k * 26, &x, &y, &s);
+            if (k) a->line(px, py, x, y, fill ? WNC_SHADE : WNC_SNOW);
+            px = x; py = y;
+        }
+    }
+    a->alpha(a0);
+}
+/* by the road on the whole beats (the mushrooms keep the half beats): a Christmas tree with its lights, on alternate
+ * sides; on each bar's line a candy-cane post either side, on the bank */
+static void rd_w_trees(const mm_api_t *a, rd_wproj_t pr, int32_t now, int32_t b0, int32_t look, int32_t th, int32_t zmin, uint32_t tm, int fill)
+{
+    int32_t b, x, y, s, a0 = rd_wa(a);
+    for (b = b0 + 4; b >= b0 - 1; b--) {
+        int32_t z = 256 - (b * 96 - now) * 256 / look, side = (b & 1) ? -1 : 1, h;
+        if (z < zmin || z > 330) continue;
+        a->alpha(a0 * (70 + rd_min(z, 300) / 2) / 256);
+        pr(side * 420, z, &x, &y, &s); h = th * s / 256;
+        if (h >= 6) wm_tree(a, x, y, h, tm, (uint32_t)b * 7u, fill);
+        if (!(b & 3)) {
+            h = th * s / 512;
+            if (h >= 7) { pr(-284, z, &x, &y, &s); wm_cane(a, x, y, h, -1); pr(284, z, &x, &y, &s); wm_cane(a, x - 1, y, h, 1); }
+        }
+    }
+    a->alpha(a0);
+}
+/* a crystal coming down, frosted: snow at its foot, and on the beat a glint at its tallest point */
+static void rd_w_gem(const mm_api_t *a, int32_t x, int32_t y, int32_t hh, int32_t hw, int wide, int32_t beat)
+{
+    int32_t r = wide ? hw * 7 / 6 : hw * 3 / 4;
+    a->hline(x - r + 1, x + r, y, WNC_SNOW); a->hline(x - r / 2, x + r / 2 + 1, y - 1, WNC_SNOW);
+    if (beat > 150) wm_star(a, wide ? x : x - hw * 5 / 12, y - hh, beat > 220 ? 2 : 1, WNC_SNOW);
+}
+#endif
 /* a crystal standing at (x, y), s its size (Q8); wide: a cluster (a lane of many keys); dead: missed */
 static void rg_crystal(const mm_ctx_t *c, const mm_api_t *a, int32_t x, int32_t y, int32_t s, mm_col_t col, int32_t beat, int wide, int dead)
 {
@@ -204,6 +283,9 @@ static void rg_crystal(const mm_ctx_t *c, const mm_api_t *a, int32_t x, int32_t 
         a->poly(xy, 3, dead ? c->col[MMC_PANEL] : col);
         a->polyline(xy, 3, 1, dead ? c->col[MMC_MUTE] : c->col[MMC_TEXT]);
     }
+#if AC_WINTER
+    if (!dead && hh >= 7 && WN_ON(a)) rd_w_gem(a, x, y, hh, hw, wide, beat);
+#endif
 }
 /* the keyboard at the foot of the screen: the FM-1's two rows as they lie under the hands. A lit key is filled in its
  * lane's colour, a glowing one outlined in it, a held one white */
@@ -482,9 +564,15 @@ static void road_scene(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int
     uint32_t lit = 0, dim = 0;
     mm_col_t sc = rd_song_col(c, t), text = c->col[MMC_TEXT], rim = c->col[MMC_RIM];
     mm_col_t band[4];
+#if AC_WINTER
+    int rw = WN_ON(a), rfill = WN_FILL(a);
+#endif
     for (i = 0; i < 4; i++) band[i] = RD_TH(MMC_TH_BANDS + i);
     t %= RD_SONGS;
     a->fw(MMW_SKY, 0, 0);
+#if AC_WINTER
+    if (rw) rd_w_aurora(a, MM_VX0(c), MM_VX1(c), 30, tm);
+#endif
     if (t == 0) {                                /* YOUR SONG: the dish it was recorded on, rising over the horizon, and its stars */
         for (i = 0; i < 3; i++) { a->alpha(40 + i * 20 + beat / 8); a->arc(120, RG_YH, 26 + i * 12, 26 + i * 12, 32768, 65536, sc, 0); }
         for (i = 0; i < 14; i++) {
@@ -502,6 +590,9 @@ static void road_scene(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int
     a->rect(0, RG_YH, 240, 240 - RG_YH, RD_TH(MMC_TH_GROUND));
     a->alpha(120); a->hline(0, 240, RG_YH, sc); a->alpha(256);
     if (c->mx) road_sides_ground(c, a, sc);
+#if AC_WINTER
+    if (rw) { rd_w_horizon(a, RG_YH, rfill); rd_w_road(a, rg_proj, rfill, 1); }
+#endif
     if (t == 3)                                  /* MYCELIUM NIGHTS: glowing threads in the dark ground, either side of the road */
         for (i = 0; i < 6; i++) {
             int32_t side = (i & 1) ? 1 : -1, k, px = 0, py = 0;
@@ -529,6 +620,9 @@ static void road_scene(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int
         a->line(x, y, x2, y2, edge ? sc : band[1]);
     }
     a->alpha(256);
+#if AC_WINTER
+    if (rw) rd_w_trees(a, rg_proj, now, b0, RG_LOOK, 50, 8, tm, rfill);
+#endif
     for (b = b0 + 4; b >= b0 - 1; b--) {         /* by the road, on the beat: mushrooms, or the song's own things */
         int32_t z = 256 - (b * 96 + 48 - now) * 256 / RG_LOOK, side = (b & 1) ? 330 : -330;
         if (z < 8) continue;
@@ -543,6 +637,13 @@ static void road_scene(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int
     }
     a->alpha(256);
     if (c->mx) { road_sides_row(c, a, now, b0, beat, t); road_sides_air(c, a, now, t, sc, tm); }
+#if AC_WINTER
+    if (rw) {                                    /* snow falling over the road (and, in the wide picture, over each side) */
+        a->alpha(170); wm_snow(a, tm, 77u, 14, 0, 240, RG_YH - 30, RG_KB - 6, 20, 1, WNC_SNOW);
+        if (c->mx) { wm_snow(a, tm, 501u, 10, MM_VX0(c), 0, 0, RG_KB - 6, 20, 1, WNC_SNOW); wm_snow(a, tm, 503u, 10, 240, MM_VX1(c), 0, RG_KB - 6, 20, 1, WNC_SNOW); }
+        a->alpha(256);
+    }
+#endif
     if (t == 1)                                  /* SPORE DRIFT: spores drifting up through it all */
         for (i = 0; i < 16; i++) {
             int32_t sy = 236 - (int32_t)(((uint32_t)now * 2u / 3u + (uint32_t)i * 61u) % 236u), sx = (int32_t)(a->hash((uint32_t)i * 11u) % 240u) + (a->sin(sy * 300 + i * 4000) >> 11);
@@ -573,6 +674,9 @@ static void road_scene(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int
             a->circ(x, RG_YS - 8, 6 + q, col);
             for (k = 0; k < 7; k++) {
                 int32_t an = -28000 + k * 9300 + gh->bur[i].t * 300, d0 = 4 + q, d1 = 9 + q * 2;
+#if AC_WINTER
+                if (rw) wm_flake(a, x + ((d1 * rd_cos(a, an)) >> 14), RG_YS - 10 + ((d1 * a->sin(an)) >> 14), 2 + (k & 1) + (q < 14), k & 1 ? text : col); else   /* (snowflakes for shards) */
+#endif
                 a->line2(x + ((d0 * rd_cos(a, an)) >> 14), RG_YS - 10 + ((d0 * a->sin(an)) >> 14), x + ((d1 * rd_cos(a, an)) >> 14), RG_YS - 10 + ((d1 * a->sin(an)) >> 14), k & 1 ? text : col);
             }
             a->alpha(256);
@@ -587,6 +691,13 @@ static void road_scene(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a, int
                 int32_t ang = k * 8192 + q * 300, r0 = 6 + q / 2, r1 = 16 + q;
                 a->line2(px + ((r0 * rd_cos(a, ang)) >> 14), RG_YS - 8 + ((r0 * a->sin(ang)) >> 14), px + ((r1 * rd_cos(a, ang)) >> 14), RG_YS - 8 + ((r1 * a->sin(ang)) >> 14), k & 1 ? col : text);
             }
+#if AC_WINTER
+            if (rw) {                            /* a gold star tops the pillar; a run of them, more stars glinting by it */
+                wm_star(a, px, RG_YS - 104 + q * 2, q < 22 ? 4 : 3, WNC_GOLD);
+                if (gh->pstreak >= 2) { wm_star(a, px - 15, RG_YS - 30 - q, 2, WNC_SNOW); wm_star(a, px + 15, RG_YS - 44 - q, 2, WNC_SNOW); }
+                if (gh->pstreak >= 4) { wm_star(a, px - 11, RG_YS - 66 - q, 2, WNC_GOLD); wm_star(a, px + 12, RG_YS - 80 - q, 2, WNC_GOLD); }
+            }
+#endif
             a->alpha(256);
         }
     }
@@ -649,6 +760,9 @@ static void rg_card(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a)
     int32_t sa = a->ts(1, 2), k, t = (int32_t)rd_track_now(a), y, yf, open = rd_open(a);
     mm_col_t nc = c->col[MMC_CAP0];
     uint32_t tm = (uint32_t)rd_tm(a);
+#if AC_WINTER
+    int rw = WN_ON(a);
+#endif
     a->veil(c->col[MMC_BG], 25);
     a->fw(MMW_TCH_COVER, 0, 0);                  /* (touch: the card's own places, over the road) */
     yf = (int32_t)a->fw(MMW_CARD_FOOT, sa, 0);   /* at the foot: HOME, and under it REC; the rest above */
@@ -656,6 +770,14 @@ static void rg_card(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a)
     if (gh->state == MM_OVER) {
         int32_t n;
         t = (int32_t)gh->track;
+#if AC_WINTER
+        if (rw) {                                /* a string of lights over the card; presents by the score, or a snowman
+                                                    keeping the GAME OVER company */
+            wm_lights(a, -2, 0, 242, 0, 4, 13, tm, 2u);
+            if (gh->cleared) { wm_gift(a, 30, 108, 16, 13, WNC_RED, WNC_GOLD); wm_gift(a, 210, 108, 14, 15, WNC_GREEN, WNC_RED); wm_gift(a, 222, 108, 9, 8, WNC_BLUE, WNC_SNOW); }
+            else wm_snowman(a, 28, 110, 256, 1, WN_FILL(a));
+        }
+#endif
         a->fit(120, 12, 232, rd_song_name(a, (uint32_t)t), c->col[MMC_MUTE], 2);
         a->fit(120, 30, 232, RD_MODE[gh->played], nc, 1);
         if (gh->cleared) rg_gems(c, a, 120, 58, 11, tm > 300 ? (tm > 600 ? (tm > 900 ? gh->gems : rd_min(gh->gems, 2)) : rd_min(gh->gems, 1)) : 0, nc);
@@ -697,6 +819,9 @@ static void rg_card(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a)
         a->touch(10, 38, 30, 26, RD_TCH_ENC, (int32_t)RD_TCHE(MME_ALGORITHM, 255, RD_TCHE_NEG | RD_TCHE_ONE | RD_TCHE_TAP));
         a->touch(200, 38, 30, 26, RD_TCH_ENC, (int32_t)RD_TCHE(MME_ALGORITHM, 255, RD_TCHE_ONE | RD_TCHE_TAP));
         if (bt > 128) a->box(13, 31, 214, 58, scol);
+#if AC_WINTER
+        if (rw) { wm_drift(a, 15, 226, 31, 2, 5u, WNC_SNOW); wm_icicles(a, 18, 222, 89, 9u, 3, WNC_ICE); wm_holly(a, 20, 33); wm_holly(a, 220, 33); }   /* snow on the song's box, icicles under it, holly at its corners */
+#endif
         a->fit(120, 36, 200, RD_TR(RT_SONG), c->col[MMC_MUTE], 1);
         a->alpha(150 + bt * 106 / 256);
         a->text(20 - bt / 100, 48, "\xE2\x86\x90", scol, 2); a->textr(220 + bt / 100, 48, "\xE2\x86\x92", scol, 2);
@@ -729,6 +854,9 @@ static void rg_card(const rd_t *gh, const mm_ctx_t *c, const mm_api_t *a)
             int32_t x = 44 + k * 76, on = k < open;
             mm_col_t col = on ? (k == gh->mode ? c->col[MMC_TEXT] : c->col[MMC_PAD]) : c->col[MMC_MUTE];
             if (k == gh->mode) { a->rect(x - 35, 93, 70, 36, c->col[MMC_PANEL]); a->box(x - 35, 93, 70, 36, nc); }
+#if AC_WINTER
+            if (rw && k == gh->mode) wm_drift(a, x - 35, x + 35, 92, 2, (uint32_t)k + 20u, WNC_SNOW);   /* (snow on the chosen one) */
+#endif
             a->touch(x - 35, 93, 70, 36, RD_TCH_IF(on, RD_TCH_LINE), (int32_t)RD_TCHL(k, k == gh->mode, MME_KNOB1, RD_NOENC, RD_NOBTN, 0));   /* (touch: a difficulty chosen) */
             a->fit(x, 98, 64, RD_MODE[k], col, 1);
             if (on) rg_gems(c, a, x, 116, 5, rg_gems_of(a, t, k), nc);
@@ -1029,6 +1157,15 @@ static void rl_tick(void *ls, mm_ctx_t *c, const mm_api_t *a, int32_t dt)
 static void rmt_road_bg(const mm_ctx_t *c, const mm_api_t *a, int32_t L, int32_t now, int32_t beat)
 {
     int32_t i, x, y, s, x2, y2, s2, ph = ((now % 96) + 96) % 96;
+#if AC_WINTER
+    if (WN_ON(a)) {                              /* (winter: the small road as the game's, its snow, banks and trees) */
+        uint32_t tm = (uint32_t)a->fw(MMW_PAGE_MS, 0, 0);
+        int fill = WN_FILL(a);
+        a->alpha(150); wm_snow(a, tm, 91u, 9, 0, 240, 0, MT_RY1, 14, 1, WNC_SNOW); a->alpha(256);
+        rd_w_road(a, rmt_rproj, fill, 1);
+        rd_w_trees(a, rmt_rproj, now, rd_fdiv(now, 96), 384, 40, 170, tm, fill);   /* (near ones only: the modes' words are at its top) */
+    }
+#endif
     for (i = 0; i < 5; i++) {                    /* the beats coming down */
         int32_t z = 256 - (i * 96 - ph) * 256 / 384;
         if (z < 0 || z > 256) continue;
@@ -1082,6 +1219,9 @@ static int rmt_road_song(rl_t *les, mm_ctx_t *c, const mm_api_t *a, uint32_t tm,
         a->alpha(256 - q * 7); a->circ(x, MT_RY1 - 6, 5 + q, col);
         for (j = 0; j < 7; j++) {
             int32_t an = -28000 + j * 9300, d0 = 3 + q, d1 = 7 + q * 2;
+#if AC_WINTER
+            if (WN_ON(a)) wm_flake(a, x + ((d1 * rd_cos(a, an)) >> 14), MT_RY1 - 8 + ((d1 * a->sin(an)) >> 14), 2 + (j & 1), j & 1 ? c->col[MMC_TEXT] : col); else   /* (snowflakes for shards) */
+#endif
             a->line2(x + ((d0 * rd_cos(a, an)) >> 14), MT_RY1 - 8 + ((d0 * a->sin(an)) >> 14), x + ((d1 * rd_cos(a, an)) >> 14), MT_RY1 - 8 + ((d1 * a->sin(an)) >> 14), j & 1 ? c->col[MMC_TEXT] : col);
         }
         a->alpha(256 - (now - les->judge_t) * 256 / 60);
