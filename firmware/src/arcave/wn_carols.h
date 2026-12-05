@@ -7,7 +7,7 @@
  *   1  JOY TO THE WORLD      84, C major    (SPORE DRIFT's place)
  *   2  DECK THE HALLS       108, C major    (CRYSTAL STEPS', which was A minor: the same white notes)
  *   3  GOD REST YE           96, D minor    (MYCELIUM NIGHTS')
- *   4  ANGELS WE HAVE HEARD  72, F major    (OPAL TIDE's)
+ *   4  ANGELS ON HIGH        72, F major    (OPAL TIDE's; ANGELS WE HAVE HEARD ON HIGH, short enough for its card)
  *   5  JINGLE BELLS         126, G major    (ROLL ON's)
  * All five are old enough to be anybody's. Tune 0, the player's own song, is the game's own, untouched.
  *
@@ -35,7 +35,7 @@ static const song_t SONGS_W[JUKE_N] = {
      "o..o..o.o..o..q.", "0.2.1.3.0.2.1.3.", "x...x...x...x...", "....x.......x...", "x.j.x.j.x.j.x.j."},
     {"GOD REST YE", 96, 45, 1, 30, 1, W_TRI, W_SAW, {{0}},
      "o.....o...o..q..", "0..1..2.0..1..3.", "x.....x...x.....", "....x.......x..x", "..j...x...j...x."},
-    {"ANGELS WE HAVE HEARD", 72, 48, 0, 44, 1, W_SINE, W_TRI, {{0}},
+    {"ANGELS ON HIGH", 72, 48, 0, 44, 1, W_SINE, W_TRI, {{0}},
      "o...............", "0...2...1...3...", "x...............", "........x.......", "....j.......j..."},
     {"JINGLE BELLS", 126, 48, 0, 16, 1, W_SQUARE, W_SQUARE, {{0}},
      "o.o.o.q.o.o.o.q.", "0.2.1.2.0.2.1.2.", "x...x...x...x.x.", "....x.......x...", "j.x.j.x.j.xxj.x."},
