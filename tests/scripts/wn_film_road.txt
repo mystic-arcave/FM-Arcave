@@ -1,0 +1,18 @@
+# (the winter skin, docs/WINTER.md) road.txt up to the end of its first song, for a film (tools/winter_film.sh; CATCH=1)
+300 shot
+900 shot
+1200 enc 2 1
+1500 shot
+1800 btn 12
+4000 shot
+9000 shot
+14000 shot
+18000 shot
+21000 shot
+21500 enc 2 1
+21800 enc 2 1
+22300 shot
+22500 btn 12
+27000 shot
+31000 shot
+33000 end

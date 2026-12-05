@@ -4,7 +4,8 @@
 (0.31 + `next/032` + `serpentine`, without the Attic), kept apart from the rest of the development. A `pre-push` hook
 in this clone refuses any push that carries the commit tagged `winter-root` (this file's first commit).
 
-Everything below is the state of 2026-12-05. Nothing here has been on a real FM-1 or played by a person yet.
+Everything below is the state of 2026-12-05. Nothing here has been on a real FM-1 or played by a person yet, and no
+person has heard the carols.
 
 ## What Ben asked for (2026-12-05)
 
@@ -68,14 +69,17 @@ may stay as a second choice where it fits.
 |---|---|
 | Everywhere | Two winter looks (LOOK in the settings): FROST OPAL and SNOW GLASS, before main's BLACK OPAL and SLOW GLASS, which are still there. The Hat wears Santa's hat. Rock is frozen (ice shine, three flakes about him). Mushrooms carry snow and icicles. Snow falls in the sky. |
 | The title | The name stays white, snow lying on its letters, holly, strings of lights; SILENT NIGHT as a music box. |
-| The course, the lesson, the race | Snow on the land and the far hills, frozen pools, spores as snowflakes, trees, snowmen, presents and candy canes where nothing is played, the cave's mouth with a wreath and lights; the roll's piece is a medley of four carols in its 28 places; the race's posts are candy canes. |
-| The Arcave | (ac_cave.h and wn_cave.h) icicles, snow on the floors, a tree, a snowman, lights that hang dark until the jukebox is mended, a wreath on the jukebox, the cabinets and the stall trimmed. |
-| The jukebox | Five carols in the five tunes' places, at their tempos (wn_carols.h). YOUR SONG is the player's own, as ever. |
+| The course, the lesson, the race | (wn_course.h) Snow on the land and the far hills, frozen pools, spores as snowflakes, trees, snowmen, presents and candy canes where nothing is played, the cave's mouth with a wreath and lights; the roll's piece is a medley of four carols in its 28 places; the race's posts are candy canes. The falling snow is drawn behind every box, spore and Rock. |
+| The Arcave | (wn_cave.h) Icicles on the roof and under the ledges, snow on every floor, a tree and presents where Rock first stands, a snowman by the door, snow blowing in at the door, fairy lights that hang dark until the jukebox is mended, a wreath and holly on the jukebox, the three cabinets and the gift shop's stall trimmed (a candy-striped awning), snow on the well and the scores board, holly on the banner. DOUBLE JUMP's sparks are snow. |
+| The jukebox | Five carols in the five tunes' places, at their tempos (wn_carols.h, wn_carolplay.h): JOY TO THE WORLD, DECK THE HALLS, GOD REST YE, ANGELS ON HIGH, JINGLE BELLS. YOUR SONG is the player's own, as ever. |
 | CRYSTAL ROAD | An ice road by night under northern lights, trees and candy canes at the roadside, crystals with snow at their feet, a catch throws snowflakes. Its songs are the carols: a chart is a carol's first four or eight bars. |
 | JUICE WORKS | Snow and icicles on the pipe, candy-striped taps, steam from a filled glass, lights along the counter. |
 | NIGHT BLOOM | Spores as snowflakes of their colours, frost flowers, snow on the ground, a snowman and a tree in the corner. |
-| The cosmetics | (ac_deco.h and wn_deco.h) every stone, hat, face, spark, trail and the ticket strip in a holiday variant; the names are the same. |
-| Not touched | The music room and its instruments, UNDERSONG, SERPENTINE and GLOW CAPS (their own art; they play the carols as the jukebox does), the Attic, every word, every rule of play. |
+| The cosmetics | (wn_deco.h) Every stone, hat, face, spark, trail, jump and the ticket strip in a holiday variant (docs/reports/winter/c-deco has them all); the names, prices and what is owned are the same. The UPGRADES, NAME, HELLO and card screens are trimmed. |
+| Not touched | The music room and its instruments, UNDERSONG (both draw and sound as main's whatever the look), SERPENTINE and GLOW CAPS (their own art; they play the carols as the jukebox does), the Attic, every word, every rule of play. |
+
+Sheets of every part, both winter looks beside the classic one: docs/reports/winter/ (a-course, b-cave, c-deco, d-road,
+e-juicebloom).
 
 ## What a winter look changes beyond pictures
 
@@ -83,19 +87,46 @@ Only the tunes. A carol has other notes than the tune it stands for, so on CRYST
 carol's (their number differs a little: tests/run_arcave.sh road prints both charts), and a best score kept from a
 tune stands beside the carol in its place. The keys play a carol's seven notes where they played a tune's five.
 Tempos, lengths, modes, hearts, tickets and every rule are the same. With BLACK OPAL or SLOW GLASS chosen the tunes
-are the game's own again, note for note.
+are the game's own again, note for note. The carols follow the look: there is no line of their own for them.
+
+One more thing a player can see: the three machines' winter files say **VERSION 101** on their cards on an FM-1 (main's
+say VERSION 1). That is what lets an FM-1 that already holds main's files take the winter ones (below).
+
+## Sizes (the FM-1, 2026-12-05)
+
+    main's 0.32 (the base)       533,628 B of 581,564
+    the winter firmware          @IMAGE@ B (@FREE@ B free): both pairs of looks and both sets of tunes are in it
+    RAM (.data + .bss)           @RAM@ B of 98,304 (the base: 93,860); the pool 342,200 of 344,064 as before
+    CRYSTAL ROAD                 27,096 B of a slot's 40,960 (main's: 21,796)
+    JUICE WORKS                  23,604 B (main's: 18,576)
+    NIGHT BLOOM                  16,976 B (main's: 13,296)
 
 ## Checks
 
     tests/winter_same.sh [--device]   with -DAC_WINTER=0 every source is the base's after the preprocessor; --device: the
                                       FM-1 image built so is the base's byte for byte (533,628 B)
-    tests/winter_classic.sh [quick]   played: BLACK OPAL inside the winter firmware gives main's screens, sound and lines;
-                                      FROST OPAL gives main's sound and lines wherever no tune plays
+    tests/winter_classic.sh [quick]   played, fifteen runs: BLACK OPAL inside the winter firmware gives main's screens,
+                                      sound and lines; FROST OPAL gives main's sound and lines wherever no tune plays,
+                                      and main's lines but the tune's where one does
     TRACK=n tests/run_arcave.sh wn_song 4 7     the jukebox on carol n in the cave; the log has every note of its melody
 
-## Building it
+Known and left: on CRYSTAL ROAD's result card with a carol playing, four of the quietest fading voices are taken over
+at one moment (main: none there); and in a test scene that keeps the title's tune under the rings (juke.txt: never so
+in the game) SILENT NIGHT's longer notes take over more voices than main's tune does.
+
+## Building it, and putting it on an FM-1
 
     ./build.sh                        the FM-1 image (build/fm-arcave.fwsc), winter in it
-    python3 tools/mm_build.py         the three machines' files with their winter pictures (build/machines)
+    python3 tools/winter_mm.py        the machines' files and their catalogue, the three winter ones as version 101
     web/emu/build.sh 0.32-winter      the browser game
+    tools/winter_site.sh [OUT]        all of that and the site's pages: the test site (build/site-winter), for this
+                                      computer only: python3 -m http.server 8886 --bind 127.0.0.1 -d build/site-winter
     tools/winter_film.sh OUT.mp4 SCRIPT [-DDEFINE ...]     a film with sound of a script played (macOS)
+
+**On an FM-1:** install from the test site's install page (http://localhost:8886/install/). An FM-1 that holds main's
+CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM (version 1) is sent the winter files (version 101) in the same go: the
+install's own plan does it (checked with web/lib/install_flow.js and the built catalogue). **Back to main:** install
+main's firmware as ever. The winter files stay in their ledges and draw the game as it always was there (main's
+firmware never says "winter"); to have main's own files back, EMPTY THIS SLOT on main's MACHINES page and load them.
+The save is main's save, either way: the winter firmware adds nothing to it (the two winter looks are the look's
+numbers 0 and 1; main reads them as BLACK OPAL and SLOW GLASS).

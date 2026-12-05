@@ -997,7 +997,8 @@ static void intro_draw(void)
     wx0 = x0 - (ac_mx << 8) / z; wx1 = x1 + (ac_mx << 8) / z;
 #endif
 #if AC_WINTER
-    if (WN) wnc_things(z, x0, x1, wx0, wx1, tm);   /* (behind all that is played) */
+    if (WN) { wnc_things(z, x0, x1, wx0, wx1, tm); gclip_xall(); wn_snow_near(); }   /* (behind all that is played or read: the things, then
+                                                    the near snow, so no flake crosses a box's words, a spore or Rock) */
 #endif
     for (i = 0; i < CO_NSHROOM; i++) {
         const co_shroom_t *m = &CO_SHROOM[i];
@@ -1320,9 +1321,6 @@ static void intro_draw(void)
         grect(WX(G.trail[i].x) - 2, WY(G.trail[i].y) - 2, 4, 4, th->caps[iabs((G.trail[i].x >> 8) / 9) % 5]);
     }
     galpha(256);
-#if AC_WINTER
-    if (WN) wn_snow_near();
-#endif
     pfx_draw(G.camx, G.camy, z);
     roll_draw_fx(G.camx, G.camy, z);              /* the sparks of the keys' notes */
     prock_live(WX(r->x), WY(r->y), z, r->th, G.eyes);
