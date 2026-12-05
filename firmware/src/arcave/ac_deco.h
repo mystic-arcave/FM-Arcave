@@ -52,6 +52,9 @@ static const pf_body_t PF_BODY[10] = {
     {HEXC(0x1a1040), HEXC(0x8a6cff), HEXC(0xff7ad8), HEXC(0xffffff), HEXC(0x1a1040)}, /* GALAXY */
     {HEXC(0x202028), HEXC(0xffffff), HEXC(0xffffff), HEXC(0xffffff), HEXC(0x000000)}, /* DISCO */
 };
+#if AC_WINTER
+#include "wn_deco.h"                             /* (the winter skin: every cosmetic's holiday variant; the stones, hats, faces) */
+#endif
 static void deco_body(const rk_t *k, int kind, col_t moss, uint32_t tm)   /* its pattern, over the stone and under the eyes */
 {
     static const int16_t SPOT[5][3] = {{-45, -30, 16}, {10, -50, 14}, {50, -5, 18}, {-10, 40, 13}, {-62, 22, 10}};
@@ -62,6 +65,9 @@ static void deco_body(const rk_t *k, int kind, col_t moss, uint32_t tm)   /* its
     static const int8_t STAR[7][2] = {{-55, -30}, {-20, 30}, {5, -45}, {40, 10}, {60, -25}, {-45, 35}, {20, 45}};
     uint32_t a0 = ga;
     int32_t i, x, y;
+#if AC_WINTER
+    if (WN) { wn_body(k, kind, moss, tm); return; }
+#endif
     switch (kind) {
     case 1:                                      /* MOSSY: tufts over the top as well */
         rk_disc(k, -34, -58, 22, moss); rk_disc(k, 18, -66, 26, moss); rk_disc(k, 62, -34, 17, moss); rk_disc(k, -70, -10, 13, moss);
@@ -124,6 +130,9 @@ static void deco_hat(const rk_t *k0, int kind, col_t line, uint32_t tm)   /* lin
     kk.z = k0->z * 4 / 3;
     rk_pt(&kk, 0, -70, &i, &kk.y);               /* (where that point would be at the larger size ...) */
     kk.x = k0->x + x - i; kk.y = k0->y + y - kk.y;   /* (... and the whole moved so that it stays put) */
+#if AC_WINTER
+    if (WN) { wn_hat(k, kind, line, tm); return; }
+#endif
     switch (kind) {
     case 1:                                      /* SPROUT */
         rk_line(k, 8, -76, 12, -118, HEXC(0x3fae52));
@@ -188,6 +197,9 @@ static void deco_face(const rk_t *k, int kind, col_t ink, col_t line)   /* ink: 
     static const int16_t SUN_MID[12] = {-7, -14, -8, -4, -11, 0, -57, 0, -60, -4, -61, -14}, SUN_LOW[10] = {-11, 0, -18, 8, -34, 12, -50, 8, -57, 0};
     uint32_t a0 = ga;
     int32_t x, y, e;
+#if AC_WINTER
+    if (WN && wn_face(k, kind, ink, line)) return;
+#endif
     switch (kind) {
     case 1:                                      /* BLUSH */
         ga = a0 * 170u >> 8; rk_disc(k, -60, 20, 13, HEXC(0xff7a9a)); rk_disc(k, 60, 20, 13, HEXC(0xff7a9a)); ga = a0;
@@ -253,7 +265,11 @@ static void deco_face(const rk_t *k, int kind, col_t ink, col_t line)   /* ink: 
    this colour instead (UNDERSONG: each player's own), 0 the stone's own */
 static void deco_rock_ex(int32_t x, int32_t y, int32_t z, int32_t a, int32_t eyes, const uint8_t *eq, uint32_t tm, col_t rimc)
 {
+#if AC_WINTER
+    const pf_body_t *b = &(WN ? WN_BODY : PF_BODY)[eq[0] < 10u ? eq[0] : 0u];
+#else
     const pf_body_t *b = &PF_BODY[eq[0] < 10u ? eq[0] : 0u];
+#endif
     rk_t k;
     col_t body = b->body ? b->body : th->rock, rim = rimc ? rimc : b->rim ? b->rim : th->rock_rim, moss = b->moss ? b->moss : rimc ? rimc : th->moss;
     col_t eye = b->eye ? b->eye : th->eye, pupil = b->eye ? b->pupil : th->pupil, line = th->dark ? th->rock_rim : 0;
@@ -272,6 +288,9 @@ enum { PX_DOT, PX_RING, PX_NOTE, PX_STAR, PX_BUB, PX_HEART, PX_ZAP, PX_FLAME, PX
 #define PFX_N 40
 typedef struct { int32_t x, y, vx, vy; int16_t life, max; uint8_t kind, seed; col_t col; } pfx_t;
 static pfx_t pfx[PFX_N];
+#if AC_WINTER
+#include "wn_deco.h"                             /* (the winter skin, its second part: the sparks, the jumps, the tickets) */
+#endif
 static void pfx_add(int kind, int32_t x, int32_t y, int32_t vx, int32_t vy, int32_t life, col_t col)   /* v: pixels a second */
 {
     static uint8_t next;
@@ -315,6 +334,9 @@ static void pfx_draw(int32_t camx, int32_t camy, int32_t z)
         q = 256 - p->life * 256 / imax(1, p->max);           /* how far through its time */
         al = q < 180 ? 256 : (256 - q) * 256 / 76;
         ga = (a0 * (uint32_t)iclamp(al, 0, 256)) >> 8;
+#if AC_WINTER
+        if (WN && wn_pfx(p->kind, x, y, q, p->seed, p->col, p->max - p->life, a0)) continue;
+#endif
         switch (p->kind) {
         case PX_DOT: grect(x - 1, y - 1, q < 128 ? 3 : 2, q < 128 ? 3 : 2, p->col); break;
         case PX_RING: ga = (a0 * (uint32_t)(256 - q)) >> 8; gcirc(x, y, 4 + q * 18 / 256, p->col); gcirc(x, y, 3 + q * 18 / 256, p->col); break;
@@ -421,6 +443,9 @@ static void deco_rock_live(int32_t x, int32_t y, int32_t z, int32_t a, int32_t e
         pj.hx[0] = x; pj.hy[0] = y; pj.ha[0] = a; if (pj.hn < 3) pj.hn++;
     }
     deco_rock(x, y, z * (256 + pj.grow) >> 8, a + pj.spin, eyes, eq, fm1_ms);
+#if AC_WINTER
+    if (WN && pj.on) wn_jump(x, y, z * (256 + pj.grow) >> 8, pj.style, pj.t, pj.spin, pj.grow, pj.hx, pj.hy, pj.hn);
+#endif
 }
 static void prock_live(int32_t x, int32_t y, int32_t z, int32_t a, int32_t eyes) { deco_rock_live(x, y, z, a, eyes, pf.eq); }
 
@@ -433,11 +458,18 @@ static void dnum(char *b, int32_t v)             /* a number as text */
     while (n) b[k++] = t[--n];
     b[k] = 0;
 }
+#if AC_WINTER
+#define TIX_PAPER (WN ? WNC_RED : HEXC(0xf6e27a))       /* (winter: the pile under the strip in a gift tag's red) */
+#else
 #define TIX_PAPER HEXC(0xf6e27a)
+#endif
 #define TIX_EDGE HEXC(0xc9a93a)
 /* one ticket, w x h with its top left at (x, y): paper, a notch at each side, a mark in the middle */
 static void tix_one(int32_t x, int32_t y, int32_t w, int32_t h, col_t mark)
 {
+#if AC_WINTER
+    if (WN) { wn_tix(x, y, w, h, mark, 0); return; }
+#endif
     grect(x, y, w, h, TIX_PAPER);
     grect(x, y, w, 1, TIX_EDGE); grect(x, y + h - 1, w, 1, TIX_EDGE);
     if (h >= 9) { grect(x, y + h / 2 - 1, 2, 3, TIX_EDGE); grect(x + w - 2, y + h / 2 - 1, 2, 3, TIX_EDGE); }
@@ -493,10 +525,18 @@ static void tix_draw(void)
         gclip_y0 = top; gclip_y1 = top + sh + 1;
         for (i = 0; i * th_ < sh + 2 * th_; i++) {   /* (past the seventh it goes on sliding: into the pile) */
             y = top + sh - (i + 1) * th_ + (len > vis ? len % th_ : 0);
+#if AC_WINTER
+            if (WN) wn_tix(sx + (tsin(tm, 50, y * 500) >> 13) - fly * 60 / 256, y, sw, th_, tix.col, i + (len - sh) / th_);   /* (red, green by turns) */
+            else
+#endif
             tix_one(sx + (tsin(tm, 50, y * 500) >> 13) - fly * 60 / 256, y, sw, th_, tix.col);
         }
         gclip_y0 = 0; gclip_y1 = AC_H;
         for (i = 0; i < folds; i++)              /* what is past the seventh folds itself into a pile */
+#if AC_WINTER
+            if (WN) wn_tix(sx - 3 + ((i & 1) ? 6 : 0) - fly * 60 / 256, top + vis + 22 - i * 3, sw, 4, tix.col, i);
+            else
+#endif
             tix_one(sx - 3 + ((i & 1) ? 6 : 0) - fly * 60 / 256, top + vis + 22 - i * 3, sw, 4, tix.col);
         if (len > vis) grect(sx + 2 - fly * 60 / 256, top + vis, sw - 4, 22 - imin(folds, 7) * 3, TIX_PAPER);
         galpha(al);
