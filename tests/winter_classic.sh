@@ -28,6 +28,7 @@ bloom 4 5 1 CATCH=1
 helpbloom 4 5 1'
 [ "$1" = quick ] && RUNS=$(printf '%s\n' "$RUNS" | head -4)
 bad=0
+rm -f build/host/wc_bad                       # (a mark a stopped run left behind)
 strip() { grep -v 'settings [0-9]* saved\|^sound  ->\|profile: written' "$1" > "$1.s" || true; }
 one() {   # one TAG NAME STORY SCENE ENV...: a run kept as build/host/wc_TAG_NAME*
     tag="$1"; n="$2"; st="$3"; sc="$4"; shift 4
