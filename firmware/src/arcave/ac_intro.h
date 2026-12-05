@@ -598,14 +598,25 @@ static void race_str(char *b, uint32_t cs)       /* hundredths of a second -> M:
     b[n++] = (char)('0' + cs / 1000u % 6u); b[n++] = (char)('0' + cs / 100u % 10u); b[n++] = '.';
     b[n++] = (char)('0' + cs / 10u % 10u); b[n++] = (char)('0' + cs % 10u); b[n] = 0;
 }
+#if AC_WINTER
+#include "wn_course.h"
+#endif
 /* a line across the course: a post of squares, its word on a flag */
 static void race_post(int32_t px, int32_t py, const char *s, col_t c)
 {
     int32_t k, a = ts(1, 2), w = gtextw(s, a) + 8, h = 5 * a + 8;
+#if AC_WINTER
+    for (k = 0; k < 9; k++) grect(px - 2 + (k & 1) * 2, py - 4 - k * 4, 2, 4, WN ? WNC_SNOW : th->text);   /* (winter: a candy cane) */
+    for (k = 0; k < 9; k++) grect(px - (k & 1) * 2, py - 4 - k * 4, 2, 4, WN ? WNC_RED : th->ground);
+#else
     for (k = 0; k < 9; k++) grect(px - 2 + (k & 1) * 2, py - 4 - k * 4, 2, 4, th->text);
     for (k = 0; k < 9; k++) grect(px - (k & 1) * 2, py - 4 - k * 4, 2, 4, th->ground);
+#endif
     grect(px - 1, py - 42 - h, w, h, th->ground); gbox(px - 1, py - 42 - h, w, h, c);   /* the flag flies to the right of its post */
     gtext(px + 3, py - 38 - h, s, c, a);
+#if AC_WINTER
+    if (WN) wnc_box_snow(px - 1, py - 42 - h, w, h, (uint32_t)c);
+#endif
 }
 static void T8(const char *s, int32_t x, int32_t y, col_t c, int32_t a) { galpha(a); gtextc(x, y - 2, s, c, 1); galpha(256); }
 /* small print as a centred block with its top at y, in the size the settings ask for (two lines at most twice the
@@ -698,16 +709,30 @@ static void intro_draw_title(void)
     for (i = 0; s[i]; i++) { one[0] = s[i]; xs[n++] = w; w += gtextw(one, 3) + 3 + (s[i] == ' ' ? 3 : 0); }
     x0 = 121 - (w - 3) / 2;
     sweep = (tt - 3300) * 16 / 1000;
+#if AC_WINTER
+    if (WN) { wnc_title(x0, w - 3, 152 - up, smooth8(3300, 4300, tt), (uint32_t)tt); wn_snow_near(); }   /* (lights, holly, near snow) */
+#endif
     for (i = 0; s[i]; i++) {
         int32_t a = (tt - 1500 - i * 110) * 256 / 280, e, y;
         if (a <= 0) continue;
         e = imin(256, a); y = 152 - up - (256 - e) * (256 - e) * 10 / 65536;
         one[0] = s[i];
         galpha(imin(256, a * 2));
+#if AC_WINTER
+        if (WN) {                                /* (winter: the name all white, snow on it, a glint going along it) */
+            gtext(x0 + xs[i], y, one, th->text, 3);
+            wnc_letter_cap(x0 + xs[i], y, s[i], 3);
+            if (sweep == i) wn_star(x0 + xs[i] + gtextw(one, 3), y - 2, 3, WNC_SNOW);
+        } else
+#endif
         gtext(x0 + xs[i], y, one, (a < 333 || iabs(sweep - i) < 2) ? th->caps[i % 5] : th->text, 3);
     }
     galpha(256);
+#if AC_WINTER
+    TB(TR(T_TAGLINE), 2, up ? 150 : 174, th->dark ? (WN ? WNC_ICE : HEXC(0x7fe6d2)) : HEXC(0xf2b45a), smooth8(2900, 3600, tt));
+#else
     TB(TR(T_TAGLINE), 2, up ? 150 : 174, th->dark ? HEXC(0x7fe6d2) : HEXC(0xf2b45a), smooth8(2900, 3600, tt));
+#endif
     gfade(G.fade);
 }
 
@@ -749,6 +774,9 @@ static void race_cheer_draw(int32_t rx, int32_t ry, uint32_t tm)
             uint32_t h = ihash((uint32_t)i * 13u + 5u);
             int32_t fall = 40 + (int32_t)(h % 70u), x = (int32_t)((h >> 8) % 240u) + ((tsin(tm, 30 + h % 20u, (int32_t)h) * 6) >> 14);
             int32_t yy = (int32_t)(((uint32_t)(t - CH_IN) * (uint32_t)fall / 1000u + (h >> 16) % 240u) % 260u) - 10;
+#if AC_WINTER
+            if (WN && i % 3 == 0) wn_flake(x, yy, 2, WNC_SNOW); else
+#endif
             grect(x, yy, (h & 1u) ? 3 : 2, (h & 1u) ? 2 : 3, th->caps[i % 5]);
         }
 #if AC_MX
@@ -758,6 +786,9 @@ static void race_cheer_draw(int32_t rx, int32_t ry, uint32_t tm)
             int32_t yy = (int32_t)(((uint32_t)(t - CH_IN) * (uint32_t)fall / 1000u + (h >> 16) % 240u) % 260u) - 10;
             x = (i & 1) ? AC_W + x : -1 - x;
             gclip_side((i & 1) ? AC_W : -1);
+#if AC_WINTER
+            if (WN && i % 3 == 0) wn_flake(x, yy, 2, WNC_SNOW); else
+#endif
             grect(x, yy, (h & 1u) ? 3 : 2, (h & 1u) ? 2 : 3, th->caps[i % 5]);
         }
         gclip_xall();
@@ -848,6 +879,9 @@ static void intro_draw(void)
         }
     galpha(256);
     far_layer(tlx, tly, 46, 150, 0, th->far1, th->fill);
+#if AC_WINTER
+    if (WN) wnc_far(tlx, tly, 46, 150, 0);
+#endif
     /* giant far mushrooms, thicker toward the cave */
     for (k = (tlx * 107 / 256 - 40 - ac_mx) / 84 - 1; k <= (tlx * 107 / 256 + 280 + ac_mx) / 84; k++) {
         int32_t wx = k * 84 * 256 / 107, u, bx, by, s;
@@ -894,6 +928,9 @@ static void intro_draw(void)
         }
     }
     far_layer(tlx, tly, 107, 178, 1, th->far2, th->fill);
+#if AC_WINTER
+    if (WN) wnc_far(tlx, tly, 107, 178, 1);
+#endif
     if (z == 256) roll_draw_sky();               /* the melody's stars */
     /* the ground: filled, then its coloured seams, then the rim */
     for (sx = vx0(); sx < vx1(); sx++) {
@@ -901,6 +938,9 @@ static void intro_draw(void)
         GY(sx) = (int16_t)iclamp(y, -2000, 2000);
         for (j = imax(y, 0); j < AC_H; j++) *FBP(sx, j) = th->ground;
     }
+#if AC_WINTER
+    if (WN) wnc_ground(&GY(0), G.camx, z, tm);
+#endif
     prog = imax(0, (tlx + (120 << 8) / z) * 5 / CO_L);
     for (k = 4; k >= 0; k--) {
         static const uint8_t BD[5] = {3, 7, 12, 18, 26}, BA[5] = {218, 166, 128, 92, 61};
@@ -956,6 +996,9 @@ static void intro_draw(void)
 #if AC_MX
     wx0 = x0 - (ac_mx << 8) / z; wx1 = x1 + (ac_mx << 8) / z;
 #endif
+#if AC_WINTER
+    if (WN) wnc_things(z, x0, x1, wx0, wx1, tm);   /* (behind all that is played) */
+#endif
     for (i = 0; i < CO_NSHROOM; i++) {
         const co_shroom_t *m = &CO_SHROOM[i];
         if (m->x < wx0) continue;
@@ -979,6 +1022,9 @@ static void intro_draw(void)
         galpha(154);
         for (sx = imax(vx0(), WX(o->a << 8)); sx <= imin(vx1() - 1, WX(o->b << 8)); sx++) {
             int32_t j;
+#if AC_WINTER
+            if (WN) { for (j = lv; j < GY(sx); j++) gp(sx, j, j == lv ? WNC_ICE : WNC_FROST); } else   /* (frozen over) */
+#endif
             for (j = lv; j < GY(sx); j++) gp(sx, j, th->caps[(o->c + tm * 7u / 10000u) % 5u]);
         }
         galpha(256);
@@ -1003,6 +1049,9 @@ static void intro_draw(void)
             int32_t s = (int32_t)o->n, e = near ? (tsin(tm, 30, o->x * 10430) > 15700 ? 26 : 256) : 0;
             rock_draw(px, py - ((66 * s / 10) * z >> 16), (z * s) >> 8, (land_sl(o->x << 8) * 6 / 10 * 10430) >> 8, e,
                       th->rock, th->rock_rim, th->dark, th->caps[o->c], th->eye, th->pupil);
+#if AC_WINTER
+            if (WN) { int32_t rr = (66 * s / 10) * z >> 16; gellf(px, py - 2 * rr + imax(1, rr / 4), rr * 11 / 20, imax(1, rr / 3), WNC_SNOW, 1); }
+#endif
         } else if (o->t == 4 && RACING) {        /* the race back: where a sign stood going out, a crowd of rock friends
                                                     cheering (the signs' words were for the way in), confetti over them */
             for (k = 0; k < 3; k++) {             /* three friends, hopping out of step, arms waving over their heads */
@@ -1023,7 +1072,11 @@ static void intro_draw(void)
                 int32_t q = (int32_t)((tm + (uint32_t)k * 173u) % 1500u), cx2 = px + ZS(((int32_t)(ihash((uint32_t)(k * 7) + o->n) % 70u) - 35) + q * ((k & 1) ? 1 : -1) / 80);
                 int32_t cy2 = py - ZS(36) - ZS(40) * q / 1500 * (1500 - q) / 375;
                 galpha(256 - q * 120 / 1500);
+#if AC_WINTER
+                grect(cx2, cy2, imax(1, ZS(3)), imax(1, ZS(2)), WN && (k & 1) ? WNC_SNOW : th->caps[k % 5]);
+#else
                 grect(cx2, cy2, imax(1, ZS(3)), imax(1, ZS(2)), th->caps[k % 5]);
+#endif
             }
             galpha(256);
         } else if (o->t == 1) {
@@ -1033,6 +1086,9 @@ static void intro_draw(void)
                 gpoly(xy, 3, th->dark ? 0 : th->bands[k % 3]);
                 gpolyline(xy, 3, 1, th->caps[(o->c + k) % 5]);
             }
+#if AC_WINTER
+            if (WN) wn_drift(px - ZS(13), px + ZS(13), py + 1, 2, (uint32_t)o->x, WNC_SNOW);
+#endif
         } else if (o->t == 2) {
             galpha(near ? 256 : 141);
             garc(px, py - ZS(21), ZS(9), ZS(22), 0, 65536, th->caps[o->c], near);
@@ -1041,12 +1097,18 @@ static void intro_draw(void)
             gline(px, py, px, py - ZS(18), th->stem); gline(px, py - ZS(18), px + ZS(5), py - ZS(18), th->stem);
             galpha(64); gdisc(px + ZS(5), py - ZS(14), ZS(7), th->caps[o->c]); galpha(256);
             grect(px + ZS(4), py - ZS(16), imax(1, ZS(2)), imax(1, ZS(3)), th->caps[o->c]);
+#if AC_WINTER
+            if (WN) { ghl(px - 1, px + ZS(5) + 2, py - ZS(18) - 1, WNC_SNOW); gp(px + ZS(2), py - ZS(18) - 2, WNC_SNOW); }
+#endif
         } else if (z == 256) {
             const char *s = TR(T_SIGN1 + o->n);
             int32_t a = ts(1, 2), w = gtextw(s, a) + 8, h = 5 * a + 8;
             gline(px, py, px, py - 22, th->stem);
             grect(px - w / 2, py - 21 - h, w, h, th->ground); gbox(px - w / 2, py - 21 - h, w, h, th->pad);
             gtextc(px + 1, py - 17 - h, s, th->text, a);
+#if AC_WINTER
+            if (WN) wnc_box_snow(px - w / 2, py - 21 - h, w, h, (uint32_t)o->x);
+#endif
         }
     }
     gclip_xall();
@@ -1082,8 +1144,13 @@ static void intro_draw(void)
         gclip_xall();
     }
     if (z == 256 && (G.race || G.race_show > 0)) {   /* the two lines of the race back */
+#if AC_WINTER
+        if (wx0 < RACE_START + 40 && wx1 > RACE_START - 40) { WSIDE(x0 < RACE_START + 40 && x1 > RACE_START - 40 ? x0 : RACE_START); if (WN) wnc_post_lights(RACE_START, z, tm); race_post(WX(Q8(RACE_START)), WY(land_y(Q8(RACE_START))), TR(T_RACE_START), th->pad); }
+        if (wx0 < RACE_END + 40 && wx1 > RACE_END - 40) { WSIDE(x0 < RACE_END + 40 && x1 > RACE_END - 40 ? x0 : RACE_END); if (WN) wnc_post_lights(RACE_END, z, tm); race_post(WX(Q8(RACE_END)), WY(land_y(Q8(RACE_END))), TR(T_FINISH), th->caps[3]); }
+#else
         if (wx0 < RACE_START + 40 && wx1 > RACE_START - 40) { WSIDE(x0 < RACE_START + 40 && x1 > RACE_START - 40 ? x0 : RACE_START); race_post(WX(Q8(RACE_START)), WY(land_y(Q8(RACE_START))), TR(T_RACE_START), th->pad); }
         if (wx0 < RACE_END + 40 && wx1 > RACE_END - 40) { WSIDE(x0 < RACE_END + 40 && x1 > RACE_END - 40 ? x0 : RACE_END); race_post(WX(Q8(RACE_END)), WY(land_y(Q8(RACE_END))), TR(T_FINISH), th->caps[3]); }
+#endif
         gclip_xall();
     }
     if ((G.phase == IP_PLAY || G.phase == IP_OUT) && !G.race && G.race_show <= 0 && z == 256 && wx0 < CTRL_X + 118 && wx1 > CTRL_X - 118) {
@@ -1102,6 +1169,9 @@ static void intro_draw(void)
         xy[0] = bx; xy[1] = by; xy[2] = bx + w; xy[3] = by; xy[4] = bx + w + h / 2 + nudge; xy[5] = by + h / 2;
         xy[6] = bx + w; xy[7] = by + h; xy[8] = bx; xy[9] = by + h;
         gpoly(xy, 5, th->panel); gpolyline(xy, 5, 1, th->pad);
+#if AC_WINTER
+        if (WN) wn_drift(bx - 1, bx + w + 1, by - 1, 2, 97u, WNC_SNOW);
+#endif
         gtextc(bx + 7 + tw / 2, by + 5 + a, l2[0], th->pad, a);
         if (l2[1][0]) gtextc(bx + 7 + tw / 2, by + 5 + 8 * a, l2[1], th->pad, a);
         TCH_AT(bx, by, w + h / 2, py - by, TCH_BTN, BTN_HOME);   /* (touch: the sign, the controls' lesson again) */
@@ -1132,6 +1202,9 @@ static void intro_draw(void)
         w += 12; h = nl * (TLH(a) + 2 * a) + 6;
         bx = WX(Q8(CTRL_X)) - w / 2; by = WY(land_y(Q8(CTRL_X))) - 58 - h;
         grect(bx, by, w, h, th->panel); gbox(bx, by, w, h, th->rim);
+#if AC_WINTER
+        if (WN) wnc_box_snow(bx, by, w, h, 96u);
+#endif
         TCH_AT(bx, by, w, h, TCH_BTN, BTN_HOME);   /* (touch: the box is HOME) */
         for (k = 0, n = -1; k < nw; k++) {
             int32_t ty = by + 4 + 2 * a + ln[k] * (TLH(a) + 2 * a), j;
@@ -1196,6 +1269,9 @@ static void intro_draw(void)
         galpha(256);
         for (i = 0; i < 4; i++)
             mush_draw(WX(Q8(CO_L + MM[i][0])), WY(yend + Q8(MM[i][1])), ZS(MM[i][2]), th->caps[(i + 1) % 5], th->stem, 128 + (tsin(tm, 20, i * 10430) >> 7));
+#if AC_WINTER
+        if (WN) wnc_cave(cx, cy, yend, z, tm);
+#endif
         gclip_xall();
     }
     for (i = 0; i < I_NSKY; i++) {
@@ -1209,6 +1285,9 @@ static void intro_draw(void)
         if (py < -30 || py > 270) continue;
         if (o->t == 0) {
             galpha(64); gdisc(px, py, ZS(4) + (tsin(tm, 50, o->x * 10430) > 0), th->caps[o->c]); galpha(256);
+#if AC_WINTER
+            if (WN) wn_flake(px, py, imax(2, ZS(3)), WNC_SNOW); else   /* (a snowflake, its glow as it was) */
+#endif
             grect(px - 1, py - 1, 2, 2, th->caps[o->c]);
         } else if (o->t == 1) {                  /* a jelly cap: squashes as it throws you */
             int32_t q = G.sky_sq[i] > 0 ? G.sky_sq[i] * 256 / 250 : 0, rx = ZS(15) * (256 + q * 3 / 10) / 256, ry = ZS(10) * (256 - q * 4 / 10) / 256;
@@ -1221,6 +1300,9 @@ static void intro_draw(void)
                 gline(tx + ZS(sw), py + ZS(7) * ry / imax(1, ZS(10)), tx, py + ZS(12 + (tsin(tm, 20, k * 10430) >> 13)) * ry / imax(1, ZS(10)), th->caps[o->c]);
             }
             grect(px - ZS(7), py - ZS(6), imax(1, ZS(2)), imax(1, ZS(2)), th->stem); grect(px + ZS(3), py - ZS(8), imax(1, ZS(2)), imax(1, ZS(2)), th->stem);
+#if AC_WINTER
+            if (WN) gellf(px, py - ry + 1, rx * 6 / 10, imax(1, ry / 3), WNC_SNOW, 1);
+#endif
         } else {
             garc(px, py, ZS(14), ZS(14), 0, 65536, th->pad, 1);
             for (k = 0; k < 8; k++) {
@@ -1232,9 +1314,15 @@ static void intro_draw(void)
     gclip_xall();
     for (i = 0; i < (int32_t)G.ntrail; i++) {
         galpha(imax(0, 256 - G.trail[i].t * 256 / 500));
+#if AC_WINTER
+        if (WN) { grect(WX(G.trail[i].x) - 2, WY(G.trail[i].y) - 1, 4, 2, WNC_SNOW); grect(WX(G.trail[i].x) - 1, WY(G.trail[i].y) - 2, 2, 4, WNC_SNOW); } else   /* (a puff of snow) */
+#endif
         grect(WX(G.trail[i].x) - 2, WY(G.trail[i].y) - 2, 4, 4, th->caps[iabs((G.trail[i].x >> 8) / 9) % 5]);
     }
     galpha(256);
+#if AC_WINTER
+    if (WN) wn_snow_near();
+#endif
     pfx_draw(G.camx, G.camy, z);
     roll_draw_fx(G.camx, G.camy, z);              /* the sparks of the keys' notes */
     prock_live(WX(r->x), WY(r->y), z, r->th, G.eyes);
