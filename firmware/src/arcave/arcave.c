@@ -58,6 +58,7 @@ static void wn_scope(void)
     look_i = AC_TEST_LOOK & 3;                   /* (tests: LOOK=n, whatever the save and the settings say) */
 #endif
     wn_classic = (uint8_t)((look_i >> 1) | !on); th = &LOOKS[on ? look_i : (look_i | 2u)];
+    wn_songs = (uint8_t)(!(look_i >> 1) && scene != SC_DUO);   /* (the carols: wn_carols.h) */
 }
 #endif
 static int dish_rec_screen(void) { return scene == SC_DISH && ds.stage != DS_STIR && !ds.intro; }   /* (OCT and EDIT are the dish's there) */
@@ -646,6 +647,9 @@ static void arcave_init(void)
     else if (AC_TEST_SCENE == 10) { scene = SC_DUO; mus_set(MUS_JUKE, 1); duo_enter(); }
     else if (AC_TEST_SCENE == 11) { scene = SC_ROOM; cave_enter(1); room_enter(); }   /* (11: in the music room) */   /* (10: down the well, UNDERSONG) */
     else { scene = SC_MACH; mus_set(MUS_JUKE, 2); ledge_go(AC_TEST_SCENE - 3); }
+#if AC_WINTER && defined(AC_TEST_TRACK)          /* (TRACK=n: the jukebox on that tune from the start, tests/winter_songs.sh) */
+    juke_track = AC_TEST_TRACK % JUKE_N; if (mus_mode == MUS_JUKE || scene == SC_CAVE) mus_set(MUS_JUKE, juke_track);
+#endif
 #ifdef DINGHY_HOST
     if (getenv("ADVROUND")) av_round_test();     /* (tests: YOUR SONG, an ADVANCED one, read and written again) */
 #endif

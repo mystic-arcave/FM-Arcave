@@ -20,6 +20,9 @@ typedef struct {
     const char *bass, *arp, *kick, *snare, *hat;
 } song_t;
 #define JUKE_N 6
+#if AC_WINTER
+#define SONGS SONGS_C                            /* (the game's own tunes; SONGS itself chooses, below) */
+#endif
 static const song_t SONGS[JUKE_N] = {
     /* 0: the tune the player made at the dish; its tempo and its notes come from the save */
     {"", 90, 48, 0, 26, 0, W_TRI, W_SINE, {{0, 2, 4}, {0, 2, 4}, {-2, 0, 2}, {1, 3, 5}},
@@ -40,7 +43,12 @@ static const song_t SONGS[JUKE_N] = {
  * SPORE DRIFT in C major, CRYSTAL STEPS in A minor, MYCELIUM NIGHTS in D minor, OPAL TIDE in F major, ROLL ON in G major */
 static const uint8_t SONG_KEY[JUKE_N] = {48, 48, 45, 50, 53, 55};
 static volatile uint8_t mus_shared;              /* LINK is on: every tune in the shared key (arcave.c sets it) */
+#if AC_WINTER
+#undef SONGS
+#include "wn_carols.h"                           /* the winter skin's tunes (docs/WINTER.md): SONGS_W, CAROLS, SONGS */
+#else
 static int32_t song_root(const song_t *s) { int32_t t = (int32_t)(s - SONGS); return mus_shared ? s->root : SONG_KEY[t]; }
+#endif
 
 /* the player's own tune (kept in the save; ac_game.c copies it here) */
 #define TAKE_MAX 48
@@ -318,6 +326,9 @@ static void take_voice(int32_t note, int irq) { take_voice_at(note, irq, 0); }
 static int32_t mus_deg(const song_t *s, int32_t d)
 {
     const uint8_t *sc = s->minor ? SC_MPEN : SC_PEN;
+#if AC_WINTER
+    if (song_carol(s)) return car_deg(s, d);
+#endif
     int32_t o = d >= 0 ? d / 5 : -((4 - d) / 5);
     return song_root(s) + sc[d - o * 5] + 12 * o;
 }
@@ -336,6 +347,9 @@ static int32_t key_play(int32_t key)
     int32_t r = song_root(s), base = 48 + ((r - 48) % 12 + 12) % 12, d = key * 15 / 26;
     const uint8_t *sc = s->minor ? SC_MPEN : SC_PEN;
     if (base > 54) base -= 12;
+#if AC_WINTER
+    if (song_carol(s)) return base + car_sc(s)[d % 7] + 12 * (d / 7);   /* (a carol: its seven notes, the ladder CRYSTAL ROAD reads) */
+#endif
     return base + sc[d % 5] + 12 * (d / 5);
 }
 
@@ -346,6 +360,9 @@ static void mus_intro(uint32_t step)
 {
     uint32_t bar = step / 32u, s = step % 32u, k;
     const uint8_t *ch = INTRO_CH[bar % 4u];
+#if AC_WINTER
+    if (wn_songs) { car_intro(step); return; }
+#endif
     if (s == 0u) {
         for (k = 0; k < 4u; k++) {
             sy_now(ch[k], 5600, W_SINE, 1640, 1600, 0, -5, (int32_t)k * 20 - 30, 0);
@@ -563,6 +580,9 @@ static int32_t mus_ladder(const song_t *g, int32_t d)   /* a step of the ladder 
     int32_t r = song_root(g), base = 48 + ((r - 48) % 12 + 12) % 12;
     const uint8_t *sc = g->minor ? SC_MPEN : SC_PEN;
     if (base > 54) base -= 12;
+#if AC_WINTER
+    if (song_carol(g)) return base + car_sc(g)[d % 7] + 12 * (d / 7);
+#endif
     return base + sc[d % 5] + 12 * (d / 5);
 }
 /* a song's note at step ss: its step on the ladder (0..15), or MUS_NONE. pitch: the note as it sounds (an octave over
@@ -583,6 +603,15 @@ static int32_t mus_note_at(uint32_t track, uint32_t ss, int32_t *pitch, int *par
         *pitch = rmx_p((uint32_t)k) + o[0].up; *part = 2;
         return key * 15 / 26;
     }
+#if AC_WINTER
+    if (song_carol(g)) {                         /* (a carol: its first bars are the chart) */
+        int32_t sharp;
+        d = car_mel(&CAROLS[track % JUKE_N], (ss / 16u) % mus_song_bars(track) * 16u + ss % 16u, &sharp);
+        if (d == MUS_NONE) return MUS_NONE;
+        *pitch = mus_ladder(g, d) + 12 + sharp; *part = 1;
+        return d;
+    }
+#endif
     bar = MELODY[track % JUKE_N][(ss / 16u) % mus_song_bars(track)];
     c = bar ? bar[ss % 16u] : '.';
     d = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : MUS_NONE;
@@ -599,6 +628,9 @@ static void mus_mel_voice(int32_t p, int irq, uint32_t vol, uint32_t delay)
     else { sy_cls = MXC_JUKE; sfx(p, delay, 340, W_SQUARE, 2800u * vol / 256u, 2, 24); sy_cls = MXC_JUKE; sfx(p + 12, delay, 260, W_SINE, 1500u * vol / 256u, 2, 30); }
 }
 
+#if AC_WINTER
+#include "wn_carolplay.h"                        /* mus_carol: a carol played (the winter skin) */
+#endif
 static void mus_juke(uint32_t step)
 {
     const song_t *g = &SONGS[mus_track % JUKE_N];
@@ -608,6 +640,9 @@ static void mus_juke(uint32_t step)
     int32_t d;
     char c;
     uint32_t nB = 0, nA = 0, nD = 0, nL = 0, nO = 0, nH = 0, nS = 0;   /* the nudges' levels (ac_mz.h); all 0: the tune as ever */
+#if AC_WINTER
+    if (song_carol(g)) { mus_carol(step); return; }
+#endif
     step = ss;                                   /* (the tune counts its bars from mus_step0: wrapping keeps them whole) */
     if (mus_demo && mus_chart_n) {               /* the demo: the tune goes round with the song, the bar between it the tune's last */
         uint32_t c = mus_cs(ss);

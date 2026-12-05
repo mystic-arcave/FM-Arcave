@@ -46,7 +46,7 @@ static void set_look(int l)
 #ifdef AC_TEST_LOOK
     l = AC_TEST_LOOK;                            /* (tests: LOOK=n, whatever the save and the settings say) */
 #endif
-    look_i = (uint8_t)(l & 3); wn_classic = look_i >> 1; th = &LOOKS[look_i];
+    look_i = (uint8_t)(l & 3); wn_classic = look_i >> 1; th = &LOOKS[look_i]; wn_songs = !wn_classic;
 }
 #else
 static void set_look(int l) { look_i = (uint8_t)(l & 1); th = &LOOKS[look_i]; }

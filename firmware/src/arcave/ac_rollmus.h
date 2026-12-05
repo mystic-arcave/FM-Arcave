@@ -51,6 +51,9 @@ static const uint8_t RM_PAT[3][8] = {{0, 1, 2, 1, 3, 1, 2, 1}, {0, 2, 1, 2, 3, 2
 typedef struct { uint8_t ch, pat; const char *mel; } rm_place_t;
 #define RM_NPLACE 28
 enum { RM_START = RM_NPLACE, RM_END, RM_HOLLOW, RM_NP };
+#if AC_WINTER
+#define RM_PLACE RM_PLACE_C                      /* (the game's own piece; RM_PLACE itself chooses, below) */
+#endif
 static const rm_place_t RM_PLACE[RM_NP] = {
     {RC_C9, 0, "gCDE..D."}, {RC_EMB, 0, "G.E.D.b."}, {RC_AM7, 0, "CDE...G."}, {RC_F7, 0, "E...C.a."},
     {RC_C9, 0, "gCDE..G."}, {RC_EM7, 0, "B.G.E.D."}, {RC_F7, 0, "A.G.E.C."}, {RC_GS, 0, "D...G..."},
@@ -63,11 +66,34 @@ static const rm_place_t RM_PLACE[RM_NP] = {
     {RC_C9, 2, "c...G.E."},                      /* the cave's mouth: home */
     {RC_FLY, 0, "B...E..."},                     /* the hollow */
 };
+#if AC_WINTER
+#undef RM_PLACE
+/* the winter skin's piece (docs/WINTER.md), in the same twenty-eight places and over the same chords' kinds, all on the
+ * white notes but one: FIRST LIGHT is JINGLE BELLS' chorus (its eight bars, ending open on G), THE VALLEY is GOD REST YE
+ * MERRY, GENTLEMEN (A minor, its first eight), THE POOLS a breath of SILENT NIGHT in long notes, THE CLIMB is DECK THE
+ * HALLS: its first line, then the line that steps up, left hanging on G for the cave's own C to answer. 'f': F sharp */
+static const rm_place_t RM_PLACE_W[RM_NP] = {
+    {RC_C9, 0, "E.E.E..."}, {RC_CE, 0, "E.E.E..."}, {RC_AM7, 0, "E.G.C..D"}, {RC_C9, 0, "E......."},
+    {RC_F7, 0, "F.F.F..F"}, {RC_CE, 0, "F.E.E.EE"}, {RC_DM9, 0, "E.D.D.E."}, {RC_G6, 0, "D...G..."},
+    {RC_AM9, 1, "a.E.E.D."}, {RC_AM7, 1, "C.b.a.g."}, {RC_F7, 1, "a.b.C.D."}, {RC_EM7, 1, "E.....a."},
+    {RC_AM9, 1, "a.E.E.D."}, {RC_CE, 1, "C.b.a.g."}, {RC_DM9, 1, "a.b.C.D."}, {RC_G6, 1, "E......."},
+    {RC_C9, 0, "G..AG..."}, {RC_AM9, 0, "E......."}, {RC_F7, 0, "G..AG..."}, {RC_CE, 0, "E......."},
+    {RC_C9, 2, "G..FE.D."}, {RC_CE, 2, "C.D.E.C."}, {RC_G6, 2, "DEFDE..D"}, {RC_C9, 2, "C.b.C..."},
+    {RC_DM9, 2, "D..EF.D."}, {RC_CE, 2, "E..FG.D."}, {RC_EM7, 2, "EfG.ABc."}, {RC_G6, 2, "B.A.G..."},
+    {RC_C9, 0, 0},                               /* before the start: the first chord, waiting */
+    {RC_C9, 2, "c...G.E."},                      /* the cave's mouth: home */
+    {RC_FLY, 0, "B...E..."},                     /* the hollow */
+};
+#define RM_PLACE (wn_songs ? RM_PLACE_W : RM_PLACE_C)
+#endif
 static int32_t rm_mel(char c)
 {
     static const char L[] = "gabCDEFGABcde";
     static const uint8_t N[] = {67, 69, 71, 72, 74, 76, 77, 79, 81, 83, 84, 86, 88};
     int32_t i;
+#if AC_WINTER
+    if (c == 'f') return 78;                     /* (F sharp over C5: the winter piece's one black note) */
+#endif
     for (i = 0; L[i]; i++) if (L[i] == c) return N[i];
     return 0;
 }
