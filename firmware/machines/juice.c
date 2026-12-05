@@ -344,17 +344,27 @@ static void jw_wn_steam(const mm_api_t *a, int32_t x, int32_t y, uint32_t tm, ui
     }
     a->alpha(256);
 }
-/* the main pipe at row y under snow, icicles under it between the tanks (centres x0, x0 + dx, ... n of them, r their
- * half width), from l to r1 */
-static void jw_wn_pipe(const mm_api_t *a, int32_t l, int32_t r1, int32_t y, int32_t x0, int32_t dx, int n, int32_t hw, int32_t ice)
+/* the main pipe at row y under snow, icicles under it between the tanks (centres x0, x0 + dx, ... n of them, hw their
+ * half width); in the wide picture on along the sides, each side drawn on its own (the middle 240 the same at any margin) */
+static void jw_wn_pipe(const mm_ctx_t *c, const mm_api_t *a, int32_t y, int32_t x0, int32_t dx, int n, int32_t hw, int32_t ice)
 {
-    int32_t k, from = l;
-    wm_drift(a, l, r1, y - 1, 2, 5u, WNC_SNOW);
+    int32_t k, from = 0;
+    wm_drift(a, 0, 240, y - 1, 2, 5u, WNC_SNOW);
     for (k = 0; k <= n; k++) {
-        int32_t to = k < n ? x0 + k * dx - hw : r1;
+        int32_t to = k < n ? x0 + k * dx - hw : 240;
         if (to - from > 4) wm_icicles(a, from, to, y + 1, 31u + (uint32_t)k * 7u, ice, WNC_ICE);
         from = x0 + k * dx + hw;
     }
+    if (!c->mx) return;
+    wm_drift(a, MM_VX0(c), 0, y - 1, 2, 6u, WNC_SNOW); wm_drift(a, 240, MM_VX1(c), y - 1, 2, 7u, WNC_SNOW);
+    wm_icicles(a, MM_VX0(c), 0, y + 1, 61u, ice, WNC_ICE); wm_icicles(a, 240, MM_VX1(c), y + 1, 67u, ice, WNC_ICE);
+}
+/* a string of fairy lights along row y, the middle's and each side's their own */
+static void jw_wn_lights(const mm_ctx_t *c, const mm_api_t *a, int32_t y, int32_t sag, uint32_t tm, uint32_t seed)
+{
+    wm_lights(a, 0, y, 240, y, sag, 16, tm, seed);
+    if (c->mx < 16) return;
+    wm_lights(a, MM_VX0(c), y, -1, y, sag, c->mx / 15, tm, seed + 1u); wm_lights(a, 241, y, MM_VX1(c), y, sag, c->mx / 15, tm, seed + 2u);
 }
 /* the floor's own winter in the wide picture's sides: falling snow, a tree on the left, a snowman on the right */
 static void jw_wn_sides(const mm_ctx_t *c, const mm_api_t *a, uint32_t tm, int32_t floor)
@@ -362,8 +372,8 @@ static void jw_wn_sides(const mm_ctx_t *c, const mm_api_t *a, uint32_t tm, int32
     int fill = WN_FILL(a);
     if (!c->mx) return;
     a->alpha(110);
-    wm_snow(a, tm, 501u, c->mx / 6 + 2, MM_VX0(c), 0, 0, floor, 10, 1, WNC_ICE);
-    wm_snow(a, tm, 777u, c->mx / 6 + 2, 240, MM_VX1(c), 0, floor, 10, 1, WNC_ICE);
+    wm_snow(a, tm, 501u, c->mx / 6 + 2, MM_VX0(c), -1, 0, floor, 10, 1, WNC_ICE);
+    wm_snow(a, tm, 777u, c->mx / 6 + 2, 241, MM_VX1(c), 0, floor, 10, 1, WNC_ICE);
     a->alpha(256);
     if (c->mx < 34) return;
     wm_tree(a, MM_VX0(c) / 2, floor, jw_min(70, c->mx * 3 / 4), tm, 41u, fill);
@@ -464,7 +474,7 @@ static void juice_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
     a->alpha(256);
     juice_sides(c, a, tm);
 #if AC_WINTER
-    if (wn) { jw_wn_sides(c, a, tm, JW_FLOOR); jw_wn_pipe(a, MM_VX0(c), MM_VX1(c), 16, JW_X(0), 60, 4, 24, 5); }   /* (snow on the main pipe, icicles under it) */
+    if (wn) { jw_wn_sides(c, a, tm, JW_FLOOR); jw_wn_pipe(c, a, 16, JW_X(0), 60, 4, 24, 5); }   /* (snow on the main pipe, icicles under it) */
 #endif
     for (k = 0; k < 4; k++) {
         int32_t x = JW_X(k), v = jw->valve[k], top = JW_FLOOR, pe = jw_env(a, (int)k), lv = a->nudge_level(JW_NUDGE[k]), tz = 0;
@@ -524,7 +534,7 @@ static void juice_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
     a->hline(0, 240, JW_FLOOR + 1, th[MMC_RIM]); a->hline(0, 240, JW_FLOOR + 4, th[MMC_MUTE]);
     jw_side_rect(c, a, JW_FLOOR + 1, 1, th[MMC_RIM]); jw_side_rect(c, a, JW_FLOOR + 4, 1, th[MMC_MUTE]);   /* (the floor on to the edges) */
 #if AC_WINTER
-    if (wn) wm_lights(a, MM_VX0(c), JW_FLOOR + 6, MM_VX1(c), JW_FLOOR + 6, 1, (MM_VX1(c) - MM_VX0(c)) / 15, tm, 3u);   /* (fairy lights along the counter's edge) */
+    if (wn) jw_wn_lights(c, a, JW_FLOOR + 6, 1, tm, 3u);   /* (fairy lights along the counter's edge) */
 #endif
     for (i = 0; i < JW_NTK; i++)                 /* the tickets: the drink as it should stand in the glass */
         if (jw->tk[i].on) {
@@ -744,7 +754,7 @@ static void jo_front(const mm_ctx_t *c, const mm_api_t *a, int32_t t, int32_t ox
     a->rect(0, 150, 240, 90, th[MMC_PANEL]); a->hline(0, 240, 150, th[MMC_RIM]); a->hline(0, 240, 152, th[MMC_MUTE]);
     jw_side_rect(c, a, 150, 90, th[MMC_PANEL]); jw_side_rect(c, a, 150, 1, th[MMC_RIM]); jw_side_rect(c, a, 152, 1, th[MMC_MUTE]);   /* (the counter on to the edges) */
 #if AC_WINTER
-    if (wn) wm_lights(a, MM_VX0(c), 154, MM_VX1(c), 154, 3, (MM_VX1(c) - MM_VX0(c)) / 16, tm, 2u);   /* (fairy lights along the counter) */
+    if (wn) jw_wn_lights(c, a, 154, 3, tm, 2u);   /* (fairy lights along the counter) */
 #endif
     cx = 124 + ox;
     a->rect(cx - 18, 116, 37, 26, th[MMC_BG]); a->box(cx - 18, 116, 37, 26, th[MMC_TEXT]); a->rect(cx - 3, 142, 7, 8, th[MMC_RIM]);
@@ -848,7 +858,7 @@ static int jl_scene(void *ls, mm_ctx_t *c, const mm_api_t *a, mm_scene_t *sc)
     a->hline(0, 240, 3, th[MMC_RIM]); jw_side_rect(c, a, 3, 1, th[MMC_RIM]);
     for (k = 0; k < 2; k++) { a->rect(BX[k] - 1, 3, 3, 3, th[MMC_RIM]); jl_tank(c, a, BX[k], (int)k, k == 0 ? (int)valve : 0); }
 #if AC_WINTER
-    if (WN_ON(a)) { jw_wn_pipe(a, MM_VX0(c), MM_VX1(c), 3, BX[0], BX[1] - BX[0], 2, 14, 3); wm_holly(a, 14, 70); }   /* (snow on the pipe, icicles, holly in a corner) */
+    if (WN_ON(a)) { jw_wn_pipe(c, a, 3, BX[0], BX[1] - BX[0], 2, 14, 3); wm_holly(a, 14, 70); }   /* (snow on the pipe, icicles, holly in a corner) */
 #endif
     if (valve) {                                 /* the stream, down to the glass */
         int32_t top = floor - 1 - (has ? jw_total(&g) * JW_UPX / 256 : 0), y;
