@@ -13,14 +13,19 @@
 /* a string of fairy lights; on 0: the jukebox not mended, the wire and its bulbs dark */
 static void wn_cave_string(int32_t x0, int32_t y0, int32_t x1, int32_t y1, int32_t sag, int32_t n, uint32_t tm, uint32_t seed, int on)
 {
+    uint32_t a0 = ga;
     int32_t i, px = x0, py = y0;
-    if (on) { wn_lights(x0, y0, x1, y1, sag, n, tm, seed); return; }
     for (i = 1; i <= 2 * n; i++) {               /* (wn_lights' own places) */
         int32_t t = i * 256 / (2 * n), x = x0 + (x1 - x0) * t / 256, y = y0 + (y1 - y0) * t / 256 + sag * 4 * t * (256 - t) / 65536;
-        gline(px, py, x, y, WNC_WIRE);
-        if (i & 1) { gp(x, y + 1, WNC_DEAD); gp(x, y + 2, WNC_DEAD); }
+        if (on) { if (i & 1) { ga = a0 * 9u >> 5; gdisc(x, y + 1, 3, wn_fairy(i / 2 + (int32_t)(seed % 5u))); } }   /* (lit: a soft glow round each) */
+        else {
+            gline(px, py, x, y, WNC_WIRE);
+            if (i & 1) { gp(x, y + 1, WNC_DEAD); gp(x, y + 2, WNC_DEAD); }
+        }
         px = x; py = y;
     }
+    ga = a0;
+    if (on) wn_lights(x0, y0, x1, y1, sag, n, tm, seed);
 }
 
 /* the roof: icicles hanging off its ragged line (and its teeth), and strings of lights along it */
@@ -170,6 +175,7 @@ static void wn_cave_juke(int32_t x, int32_t y, int32_t lit, uint32_t tm)
     garc(x, y - 35, 17, 16, 32768 + 5000, 65536 - 5000, WNC_SNOW, 1);
     ghl(x - 6, x + 7, y - 52, WNC_SNOW); ghl(x - 3, x + 4, y - 53, WNC_SNOW);
     wn_holly(x, y - 54);
+    if (cv.near == 2 && story < 4 && !dlg.on) galpha(lit * 90 / 256);   /* (REPAIR is written over it: the wreath steps back) */
     wn_wreath(x, y - 42, 5, tm);
     ga = a0;
 }

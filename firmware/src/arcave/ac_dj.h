@@ -333,6 +333,9 @@ static void dj_cut_over(int32_t rx, int32_t ry, uint32_t tm)
                 int32_t m = rr + (l - rr) / 2, w = (int32_t)(hsh >> 4 & 7u) - 3;
                 int32_t x0 = sx + ((c * rr) >> 14), y0 = sy + ((s * rr) >> 14), x1 = sx + ((c * m - s * w) >> 14), y1 = sy + ((s * m + c * w) >> 14);
                 galpha((q - 560) * 256 / 464);
+#if AC_WINTER
+                if (WN) { wn_flake(sx + ((c * l) >> 14), sy + ((s * l) >> 14), 2, WNC_SNOW); continue; }   /* (winter: the sparks are snowflakes) */
+#endif
                 gline(x0, y0, x1, y1, th->text); gline(x1, y1, sx + ((c * l) >> 14), sy + ((s * l) >> 14), th->caps[k % 5]);
             }
     }
@@ -364,6 +367,9 @@ static void dj_cut_over(int32_t rx, int32_t ry, uint32_t tm)
             int32_t a = k * 4096 + b * 20, r0 = rr + 4 + b * 60 / 800, r1 = r0 + 16 + b * 120 / 800, c = icos(a), s = isin(a);
             galpha((800 - b) * (k & 1 ? 160 : 230) / 800);
             gline(sx + ((c * r0) >> 14), sy + ((s * r0) >> 14), sx + ((c * r1) >> 14), sy + ((s * r1) >> 14), k & 1 ? th->text : th->caps[(k / 2) % 5]);
+#if AC_WINTER
+            if (WN && (k & 1)) wn_flake(sx + ((c * r1) >> 14), sy + ((s * r1) >> 14), 3, WNC_SNOW);   /* (winter: snow flung out on the white rays) */
+#endif
         }
     if (dj.h2 && b - dj.h2 < 400) { int32_t u = b - dj.h2; galpha(256 - u * 256 / 400); gcirc(sx, sy + rr, rr + u * 40 / 400, th->text); gcirc(sx, sy + rr, rr + 1 + u * 40 / 400, th->text); }
     if (b >= DJB_BANNER) dj_banner(b - DJB_BANNER, tm);
