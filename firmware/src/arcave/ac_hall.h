@@ -487,7 +487,14 @@ static void arr_draw(void)
             int32_t x = x0 - 4 + (int32_t)(((uint32_t)i * 37u + rm.t / 60u + (uint32_t)l * 13u) % (uint32_t)(236 - x0));
             galpha(70); ghl(x, x + 3, y + 9 + (i % 3) * 7, c); galpha(256);
         }
-        gtext(3, y + 14, NM[l], l == ar.cl ? th->text : c, 1);
+        {   /* (2026-12-08: a loaded instrument's row by its own name, its first four letters) */
+            char nm4[5];
+            const char *q = mi_on(l) ? ri_short(l) : NM[l];
+            int k;
+            for (k = 0; k < 4 && q[k]; k++) nm4[k] = q[k];
+            nm4[k] = 0;
+            gtext(3, y + 14, nm4, l == ar.cl ? th->text : c, 1);
+        }
         TCH_AT(0, y + 4, x0 - 4, 26, TCH_LINE, TCHL(l, l == ar.cl, ENC_ALGORITHM, TCH_NOENC, TCH_NOBTN, 0));   /* (touch: the channel's name goes to it) */
         for (s = s0; s < s0 + AR_VIS && s < ar.len; s++) {
             int32_t cx = x0 + (s - s0) * sw + sw / 2, cy = y + 17, v = AR_SLOT(ar.st[l][s]);
@@ -660,11 +667,19 @@ static const char *mix_knobs_draw(void)
         else if (BHELD(BTN_FX)) { for (i = 0; i < 4; i++) n[i] = FXN[i]; v[0] = rm.etime; m[0] = 3; w[0] = MX_ET[rm.etime & 3u]; v[1] = rm.efb; m[1] = 8; v[2] = rm.water; m[2] = EF_N - 1; w[2] = WATER_NAME[rm.water]; hint = "FX: ECHO, WATER  KEY: WET OR DRY"; }
         else if (BHELD(BTN_ENV)) { for (i = 0; i < 4; i++) { v[i] = rmx[i].tone; m[i] = 8; } hint = "ENV: THE TONE OF EACH"; }
     }
-    {
-        static const char *const NM[4] = {"ROOTS", "GEODE", "RACK", "SEAM"};
-        if (!hint || BHELD(BTN_ENV)) for (i = 0; i < 4; i++) n[i] = NM[i];
-        rm_knobs(n, v, m, 0, w, th->pad, rm_turned_t > 0 ? rm_turned : 0);
+    /* (2026-12-08, Ben, THE CASCADE loaded in the first place: "in the mixer it does say ROOTS") each knob by the short
+       name of what is in its place: a loaded instrument's own */
+    if (!hint || BHELD(BTN_ENV)) for (i = 0; i < 4; i++) n[i] = ri_short(i);
+#ifdef DINGHY_HOST
+    {   /* (tests/poolnames_test.sh) the names on the pool's knobs, whenever they change */
+        static const char *was[4];
+        if (n[0] != was[0] || n[1] != was[1] || n[2] != was[2] || n[3] != was[3]) {
+            for (i = 0; i < 4; i++) was[i] = n[i];
+            printf("%6u ms  the pool's knobs: %s, %s, %s, %s\n", fm1_ms, n[0], n[1], n[2], n[3]);
+        }
     }
+#endif
+    rm_knobs(n, v, m, 0, w, th->pad, rm_turned_t > 0 ? rm_turned : 0);
     return hint;
 }
 static void mix_draw(void)
