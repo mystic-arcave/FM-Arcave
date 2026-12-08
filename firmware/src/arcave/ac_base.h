@@ -111,7 +111,7 @@ static uint16_t ac_ft[2];                        /* its recent average, in eight
  * far (the FM-1's timer; nothing measures it on the host or in the browser) */
 static uint16_t ac_fs[2][2];
 static uint32_t ac_acc_us[2];
-#ifdef DINGHY_HOST
+#if defined DINGHY_HOST || defined __EMSCRIPTEN__
 #define AC_TK() 0u
 #define AC_TK_US(d_) 0u
 #else
