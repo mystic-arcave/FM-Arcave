@@ -11,7 +11,7 @@
  * Only the cave runs it (cave_tick calls idle_tick): never the roll, the music room, a machine, a menu or sheet (the
  * cave does not tick under them), UNDERSONG. Not while a box is up, the well, the door, DOUBLE JUMP's scene, the power
  * coming back, before the Hat has met Rock or while he has something to tell him (he calls from his post), and not
- * while idle_hold() is called (THE ATTIC: Rock in a lift basket or up there). It takes nothing from what else waits on
+ * while idle_hold() is called (for a place that wants him kept off). It takes nothing from what else waits on
  * a quiet panel: its own clock, read from the input, never written to it.
  * Included from ac_cave.h (it uses cv, dlg, dj). */
 #define IDL_WAIT 20000                           /* ms of no key, button, knob or touch before the Hat comes */

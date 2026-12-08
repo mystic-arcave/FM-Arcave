@@ -56,8 +56,15 @@ small synth you can hold in your hands.
 
 ## Status
 
-**Version 0.31.** Releases up to 0.30 have been installed and played on real FM-1s (the newer FM-1, the one with
-M-VAVE printed under the screen), UNDERSONG among them on two FM-1s at once. 0.31 adds the **double jump** (play three different machines and Rock
+**Version 0.32.** Releases up to 0.30 have been installed and played on real FM-1s (the newer FM-1, the one with
+M-VAVE printed under the screen), UNDERSONG among them on two FM-1s at once. 0.32 keeps the music room's tempo locked
+to real time however long a picture takes (on an FM-1, ALL FOUR used to slow the music down); gives each box of ALL
+FOUR a loudness bar at its outer edge, with a mark across it where that instrument's volume is set, in place of the
+whole box dimming; names a loaded instrument on the pool's knobs; eases THE GEODE's shell round instead of snapping
+it; puts the music room Hat's words back at the small size; adds HATS ON (nothing pressed for 20 seconds in the
+Arcave, and the Hat comes to sit on Rock) and SERPENTINE, a fifth loadable machine. The tempo, the loudness bars and
+the pool's names were played on an FM-1 before release; HATS ON and SERPENTINE have run in the browser build and in
+scripted runs only. 0.31 added the **double jump** (play three different machines and Rock
 powers up in the cave: a second jump in the air); the Hat showing Rock round the music room, in place of the room's
 lessons; three loadable instruments for the music room, played on an FM-1 before release: THE DRUM MILL (a drum
 machine), THE CASCADE (four streams down a cliff, nine singing bowls) and MOTH LANTERN (drones and pads); REC on an
@@ -336,10 +343,10 @@ FM-1 build (JieLi's toolchain runs in a container; [docs/MAKE-IT-YOURS.md](docs/
 ```
 python3 tools/gen_tables.py && python3 tools/gen_course.py   # the tables (already in firmware/gen)
 tests/run_arcave.sh intro            # the game on this computer: build/host/intro.png (screens), intro.wav
-web/emu/build.sh 0.31                # the browser build
+web/emu/build.sh 0.32                # the browser build
 ./build.sh                           # the FM-1 package build/fm-arcave.fwsc
 python3 tools/mm_build.py            # the loadable machines and instruments (build/machines)
-python3 tools/make_site.py 0.31 build/fm-arcave.fwsc    # the whole site in build/site
+python3 tools/make_site.py 0.32 build/fm-arcave.fwsc    # the whole site in build/site
 sh tests/run_arcave_tests.sh         # every test; none needs an FM-1
 ```
 
