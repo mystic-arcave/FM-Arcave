@@ -2,7 +2,8 @@
 """The old/new sine film's frames and sound (film.sh runs it): for each line of SEGMENTS (NAME START_S LENGTH_S WHAT),
 that stretch of the old run then the same stretch of the new run, each with the game's own frames (render.sh, a frame
 every 100 ms) under a band at the TOP that says OLD SINE or NEW SINE and what is playing; a short quiet card between.
-    film.py OLDDIR NEWDIR SEGMENTS OUTDIR        -> OUTDIR/png/NNNNN.png (10 a second) and OUTDIR/film.wav"""
+    film.py OLDDIR NEWDIR SEGMENTS OUTDIR [WAVDIR]  -> OUTDIR/png/NNNNN.png (10 a second), OUTDIR/film.wav and each
+                                                      stretch as WAVDIR/NAME-old.wav, NAME-new.wav"""
 import os
 import sys
 import wave
@@ -10,6 +11,7 @@ import glob
 from PIL import Image, ImageDraw, ImageFont
 
 old, new, segs, out = sys.argv[1:5]
+wavdir = sys.argv[5] if len(sys.argv) > 5 else None
 png = os.path.join(out, "png")
 os.makedirs(png, exist_ok=True)
 for f in glob.glob(os.path.join(png, "*.png")):
@@ -41,10 +43,15 @@ def card(what, secs):
     sound.extend(b"\0" * (int(secs * FS) * 4))
 
 
-def part(d, name, start, length, big, what, colour):
+def part(d, name, start, length, big, what, colour, tag):
     w = wave.open(os.path.join(d, name + ".wav"))
     w.setpos(int(start * FS))
-    sound.extend(w.readframes(int(length * FS)))
+    pcm = w.readframes(int(length * FS))
+    sound.extend(pcm)
+    if wavdir:
+        os.makedirs(wavdir, exist_ok=True)
+        x = wave.open(os.path.join(wavdir, "%s-%s.wav" % (name, tag)), "wb")
+        x.setnchannels(2); x.setsampwidth(2); x.setframerate(FS); x.writeframes(pcm); x.close()
     for k in range(int(length * 10)):
         p = os.path.join(d, "%s-%05d.ppm" % (name, int(start * 10) + k))
         g = Image.open(p).convert("RGB")
@@ -61,9 +68,9 @@ for line in open(segs):
         continue
     name, start, length, what = line.split(None, 3)
     start, length, what = float(start), float(length), what.strip()
-    part(old, name, start, length, "OLD SINE", what, (240, 200, 120))
+    part(old, name, start, length, "OLD SINE", what, (240, 200, 120), "old")
     card(what + ": now the new sine", 0.6)
-    part(new, name, start, length, "NEW SINE", what, (110, 225, 205))
+    part(new, name, start, length, "NEW SINE", what, (110, 225, 205), "new")
     card("", 0.8)
 o = wave.open(os.path.join(out, "film.wav"), "wb")
 o.setnchannels(2)
