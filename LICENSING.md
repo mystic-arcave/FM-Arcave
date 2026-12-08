@@ -17,7 +17,6 @@ complete source under the same licence too.
 | The game: `firmware/src/arcave/`, `firmware/src/fm_arcave.c`, `firmware/gen/arcave_*.h`, `tools/gen_tables.py`, `gen_course.py`, `make_site.py`, `sheet.py`, `site_shots.sh`, `web/emu/`, `web/site/`, `web/install/`, `web/link/`, `tests/run_arcave*.sh`, `tests/emu_test.mjs`, `tests/scripts/` (all but `midi.txt`, `smk37.txt`), `docs/LINK.md` | Copyright (C) 2026 benjamuels (FM-ARCAVE, from the Mystic Arcave) |
 | The rings and the dish (`ac_juke.h`): the rules are those of the lamp and the ring in UMBRA OBSCURA | benjamuels |
 | The update protocol in the browser: `web/lib/fm1ota.js`, `fm1pkg.js` | Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments, as JIANT / UMBRA LIVE carry them |
-| The voices' sine (`ac_synth.h` `sy_sine`) | after `dinghy.c` |
 
 ## Third-party material
 

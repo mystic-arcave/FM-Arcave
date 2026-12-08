@@ -470,13 +470,23 @@ static uint32_t sy_now_hold(int32_t note, uint32_t wave, uint32_t vol, uint32_t 
     return e.hid;
 }
 
+/* the sine of a phase (the whole of uint32 is one cycle), about 32767 sin, never past +-32767: a fifth-order
+   polynomial on the quarter wave, sin(pi/2 x) ~= x (a - x^2 (b - x^2 c)) for x = t / 32768 (15 bits of phase inside
+   the quarter; the second and fourth quarters run it backwards, the second half is the first negated). The three
+   constants, Q16: a 102909, b 42083, c 4714. Exactly pi/2, pi - 5/2 and pi/2 - 3/2 (a 102944, b 42047, c 4640) make
+   the top exactly 1 with no slope, but the curve is then out by up to 13 in 32767; these, each moved a little and
+   found by trying every one of the quarter's 32769 values (docs/reports/own-sine), are out by at most 3 (1.5 RMS),
+   and the top, a hair over 32767, is held there. Four multiplies, unsigned (t * v, the largest, is under 2^32) */
 static inline int32_t sy_sine(uint32_t ph)
 {
-    int32_t x = (int32_t)ph >> 16, ax = x < 0 ? -x : x, y, ay;
-    y = (x * (32768 - ax)) >> 13;
-    ay = y < 0 ? -y : y;
-    y += ((((y * ay) >> 15) - y) * 7373) >> 15;
-    return y;
+    uint32_t q = ph >> 30, t = (ph >> 15) & 0x7FFFu, x2, u, v, y;
+    if (q & 1u) t = 32768u - t;
+    x2 = (t * t + 8192u) >> 14;                  /* x^2, Q16 */
+    u = 42083u - ((x2 * 4714u) >> 16);           /* b - x^2 c */
+    v = 102909u - ((x2 * u) >> 16);              /* a - x^2 (b - x^2 c) */
+    y = (t * v + 32768u) >> 16;
+    if (y > 32767u) y = 32767u;
+    return q & 2u ? -(int32_t)y : (int32_t)y;
 }
 
 /* the song's EFFECT on its bus, a block (32 frames, left and right): its notes as the EFFECT has them, into the mix;
