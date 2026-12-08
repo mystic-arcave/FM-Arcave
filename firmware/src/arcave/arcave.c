@@ -625,6 +625,9 @@ static void arcave_init(void)
     else if (AC_TEST_SCENE == 9) {               /* (9: in the cave at AC_TEST_X, AC_TEST_Y: run_arcave.sh AT=x,y) */
         scene = SC_CAVE; cave_enter(1); cv.met = 1; cv.x = Q8(AC_TEST_X); cv.y = Q8(AC_TEST_Y);
         cv.camx = cv.x - Q8(120); cv.camy = cv.y - Q8(176);
+#ifdef AC_TEST_NOSONG                            /* (NOSONG=1: no song, as the cave before the jukebox is mended) */
+        mus_set(MUS_OFF, 0);
+#endif
     }
     else if (AC_TEST_SCENE == 7) { scene = SC_CAVE; cave_enter(1); cv.x = Q8(CV_DOOR_X + 62); cv.y = Q8(181); }   /* (7: in the room by the door) */
     else if (AC_TEST_SCENE == 10) { scene = SC_DUO; mus_set(MUS_JUKE, 1); duo_enter(); }

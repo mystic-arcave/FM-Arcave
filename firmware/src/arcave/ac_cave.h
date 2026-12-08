@@ -38,27 +38,16 @@ static void banner_draw(int32_t dt)
 static struct { int32_t shown, total, t, rest; uint16_t name_id, text_id; uint8_t on, top, page, lang_seen; uint16_t win; } dlg;
 static char dlg_buf[220];
 static const char *dlg_ins;                      /* what a '~' in the words stands for (the name of a thing bought) */
-static int32_t dlg_sc2;                          /* (2026-12-03, the music room's Hat, ac_rhat.h: his words at this size over a
-                                                    room or an instrument, in half steps (R4, Ben: between the cave's size and
-                                                    the small one: 5 = 2 and a half, gt_half); 0, as ever in the cave: ts(2, 4)) */
-static int32_t dlg_scale(void) { return dlg_sc2 ? dlg_sc2 >> 1 : ts(2, 4); }
-static int32_t dlg_lh(void) { int32_t h; gt_half = (uint8_t)(dlg_sc2 & 1); h = gpx(8, dlg_scale()); gt_half = 0; return h; }   /* a line */
-/* lines a boxful: the room's Hat 5 (4 at 3 and up), so his box is at most 130 px tall at the bottom and ends by y 120
-   at the top (THE INSTRUMENTS); the cave's as ever */
-static int32_t dlg_maxl(void) { return dlg_sc2 ? (dlg_sc2 >= 6 ? 4 : 5) : dlg_scale() >= 3 ? 4 : 6; }
-static int32_t dlg_per;                          /* the lines this boxful holds (dlg_layout) */
-/* the box's top lines: the speaker's name and the PLAY arrow at sn, the gaps round them. The room's Hat at the top
-   (THE INSTRUMENTS: R4, his words larger and the box still ending by y 120) has them small and the box nearer the top */
-static int32_t dlg_sn(void) { return dlg_sc2 && dlg.top ? 1 : ts(1, 2); }
-static int32_t dlg_pad(void) { return dlg_sc2 && dlg.top ? 4 : 6; }
+static int32_t dlg_sc;                           /* (2026-12-03, the music room's Hat, ac_rhat.h: his words at this scale over a
+                                                    room or an instrument; 0, as ever in the cave: ts(2, 4). R4 tried 2 and a
+                                                    half; 0.32, Ben: "leave it at the small size (2)", ts(1, 2)) */
+static int32_t dlg_scale(void) { return dlg_sc ? dlg_sc : ts(2, 4); }
+static int32_t dlg_per;                          /* the lines a boxful holds (dlg_layout) */
 /* the box's words wrapped (as dlg_layout and dlg_draw lay them out); the lines */
 static int32_t dlg_wrap(int32_t y0, col_t c, int32_t shown, int32_t *total, int draw, int32_t maxl, const char **rest)
 {
-    int32_t n, sc = dlg_scale();
-    gt_half = (uint8_t)(dlg_sc2 & 1);
-    n = gtext_wrap(12, y0, 216, dlg_buf, c, sc, gpx(8, sc), shown, 0, total, draw, maxl, rest);
-    gt_half = 0;
-    return n;
+    int32_t sc = dlg_scale();
+    return gtext_wrap(12, y0, 216, dlg_buf, c, sc, TLH(sc), shown, 0, total, draw, maxl, rest);
 }
 static void dlg_layout(int draw, int32_t y0)     /* the box's words from where it stands; fills total and rest */
 {
@@ -71,12 +60,7 @@ static void dlg_layout(int draw, int32_t y0)     /* the box's words from where i
     for (k = 0; k + dlg.win < n; k++) dlg_buf[k] = dlg_buf[k + dlg.win];
     n = imax(0, n - dlg.win);
     dlg_buf[n] = 0;
-    dlg_per = dlg_maxl();
-    if (dlg_sc2) {                               /* (R4: the room's Hat shares a long page out evenly, 8 lines as 4 and 4, 6 as
-                                                    3 and 3, so no boxful is left with a line or two) */
-        int32_t all = dlg_wrap(0, 0, -1, 0, 0, 0, 0), boxes = (all + dlg_per - 1) / dlg_per;
-        if (boxes > 1) dlg_per = (all + boxes - 1) / boxes;
-    }
+    dlg_per = dlg_scale() >= 3 ? 4 : 6;
     dlg_wrap(y0, th->text, draw ? dlg.shown : -1, &dlg.total, draw, dlg_per, &rest);
     dlg.rest = *rest ? (int32_t)(rest - dlg_buf) : 0;
 }
@@ -114,25 +98,24 @@ static int dlg_tick(int32_t dt)
 static int32_t dlg_h(void)                       /* how tall the box is, its words as they stand */
 {
     dlg_layout(0, 0);
-    return 2 * dlg_pad() + TLH(dlg_sn()) + 2 + dlg_wrap(0, 0, -1, 0, 0, dlg_per, 0) * dlg_lh();
+    return 6 + TLH(ts(1, 2)) + 2 + dlg_wrap(0, 0, -1, 0, 0, dlg_per, 0) * TLH(dlg_scale()) + 6;
 }
 static void dlg_draw(void)
 {
-    int32_t sn = dlg_sn(), pd = dlg_pad(), h, y, acc;
+    int32_t sn = ts(1, 2), h, y;
     if (!dlg.on) return;
     h = dlg_h();
-    y = dlg.top ? (dlg_sc2 ? 2 : 4) : 236 - h;
-    gt_half = (uint8_t)(dlg_sc2 & 1); acc = gpx(2, dlg_scale()); gt_half = 0;   /* (room for the first line's accents) */
-    if (dlg_sc2) galpha(176);                     /* (R3, Ben: the music room's Hat, his box see-through, the room under it) */
+    y = dlg.top ? 4 : 236 - h;
+    if (dlg_sc) galpha(176);                     /* (R3, Ben: the music room's Hat, his box see-through, the room under it) */
     grect(4, y, 232, h, th->panel);
     galpha(256);
     gbox(4, y, 232, h, th->rim);
     TCH_AT(4, y, 232, h, TCH_BTN, BTN_PLAY);       /* (touch: the box, its next page) */
-    gtext(12, y + pd - 1 + 2 * sn, TR(dlg.name_id), th->caps[3], sn);
-    dlg_layout(1, y + pd + TLH(sn) + 2 + acc);
+    gtext(12, y + 5 + 2 * sn, TR(dlg.name_id), th->caps[3], sn);
+    dlg_layout(1, y + 6 + TLH(sn) + 2 + 2 * dlg_scale());
     if (dlg.shown >= dlg.total) {                /* the page is all there: the PLAY button breathes, as the one on the panel does */
         galpha(56 + ipulse((uint32_t)dlg.t, 2400) * 200 / 256);
-        gtextr(228, y + pd - 1 + 2 * sn, dlg.rest ? PB " \xE2\x86\x93" : PB " \xE2\x86\x92", th->pad, sn);
+        gtextr(228, y + 5 + 2 * sn, dlg.rest ? PB " \xE2\x86\x93" : PB " \xE2\x86\x92", th->pad, sn);
         galpha(256);
     }
 }
@@ -276,6 +259,7 @@ static struct {
 } cv;
 static int32_t cvw_by(void) { return CV_WELL_Y - 58 + cv.low * 50 / 256; }   /* the bucket's rim (world y) */
 static uint8_t story;                            /* 0 the intro, 1 in the cave, 2 asked to mend the jukebox, 3 the light is back, 4 power */
+#include "ac_idle.h"                             /* HATS ON: the Hat comes to sit on Rock after 20 s of nothing pressed */
 
 /* the Hat with nothing he must say (O23, Ben): a line from his pool, what the Arcave is first; then a new one at random
  * (never the last again) only once HAT_NEW_S of play have gone by since the last was given: until then he says that one
@@ -339,6 +323,7 @@ static int cave_tick(int32_t dt)
     int32_t knob, jump = -1, first = 1, hx = cv.x >> 8, hy = cv.y >> 8, i;
     int act = CVA_NONE;
     cv.t += dt;
+    idle_tick(dt);
     if (in.kdown) snd_keys(in.kdown, 0);         /* the keyboard is an instrument here: every key its note, in the tune's key */
     if (in.hikey >= 0) deco_key_fx(KEY_ZONE[in.hikey], cv.x, cv.y);   /* (and its colour's spark, if it wears one) */
     pfx_tick(dt);
@@ -1297,7 +1282,7 @@ static void cave_draw(void)
         else cave_cabinet(lx, ly, ledge_which(i), ll, tm);
     }
     /* the Hat, a little off the ground, watching */
-    {
+    if (idl.ph == IDL_NONE) {
         int32_t x = SX(CV_HAT_X), y = SY(CV_GROUND - 22) + (tsin(tm, 16, 0) >> 12);
         int32_t bl = (tm % 4300u) < 180u ? iabs((int32_t)(tm % 4300u) - 90) * 256 / 90 : 256;
         galpha(34); gdisc(x, y - 6, 30, th->pad); galpha(256);
@@ -1317,7 +1302,8 @@ static void cave_draw(void)
     {   /* (what his keys threw off and what he leaves behind, then him, in the jump he wears) */
         if (dj.t) dj_cut_under(SX(cv.x >> 8), SY(cv.y >> 8), tm);   /* (DOUBLE JUMP's cutscene: the cave dims, a glow round him) */
         pfx_draw(cv.camx & ~255, cv.camy & ~255, 256);
-        prock_live(SX(cv.x >> 8) + (dj.t ? dj_cut_dx(tm) : 0), SY(cv.y >> 8), 256, cv.th, (tm % 3700u) < 160u ? iabs((int32_t)(tm % 3700u) - 80) * 256 / 80 : 256);
+        prock_live(SX(cv.x >> 8) + (dj.t ? dj_cut_dx(tm) : 0), SY(cv.y >> 8) + idl_rock_dy(), 256, idl_rock_a(), idl_rock_eyes((tm % 3700u) < 160u ? iabs((int32_t)(tm % 3700u) - 80) * 256 / 80 : 256));
+        idle_draw_hat(cx, cy);                   /* (HATS ON: the Hat away from his post) */
         TCH_AT(vx0(), 0, vx1() - vx0(), AC_H, TCH_IF(!dj.t || dj.b, TCH_ROLL), TCHXY(SX(cv.x >> 8), SY(cv.y >> 8)));   /* (not in DOUBLE JUMP's cue: a tap would skip it) */   /* (touch: the ground pushed, the air tapped; the whole picture, sides and all) */
     }
     /* words */
@@ -1332,7 +1318,7 @@ static void cave_draw(void)
         else gtext(238 - 7 * sc - 2 + (tsin(tm, 60, 0) >> 13), 155, "\xE2\x86\x92", th->pad, sc);
         galpha(256);
     }
-    if (cv.near && !dlg.on) {
+    if (cv.near && !dlg.on && idl.ph == IDL_NONE) {
         const char *s = cv.near == 1 ? TR(T_TALK) : cv.near == 2 ? TR(on ? T_NEWSONG : T_FIX) : cv.near == 6 ? TR(T_SCORES_PROMPT) : cv.near == 7 ? TR(T_EXIT) : cv.near == 9 || cv.near == 10 ? TR(T_MR_ENTER) : TR(T_START);
         int32_t px = SX(cv.x >> 8), py = SY(cv.y >> 8) - 30;
         if (cv.near >= 3 && cv.near <= 5) {      /* a machine: its name over it, and what PLAY does over that (clear of the machine) */

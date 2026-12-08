@@ -1,0 +1,9 @@
+# HATS ON stills (docs/reports/n032): he comes, he sits, he leaves
+20450 shot
+21300 shot
+23800 shot
+25000 keys 0x01
+25100 keys 0
+25250 shot
+25700 shot
+26500 end

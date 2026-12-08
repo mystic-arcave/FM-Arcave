@@ -50,12 +50,12 @@ static void rh_settle(void)
     rh.ride = -1; rh.vx = 0; rh.vy = 0; rh.g = 1; rh.drag = 0; rh.y = Q8(RH_FLOOR) - rock_rad(0);
     rh.x = iclamp(rh.x, Q8(RH_DOOR_X + 20), Q8(RH_W - 110));
 }
-/* his words' size (R4, Ben: halfway between the cave's box, ts(2, 4), and R1's small one, ts(1, 2)): in half steps,
-   5 (2 and a half) at the medium text size, 3 at small and on BIG SCREEN, 6 (3) at large */
-static int32_t rhat_sc2(void) { return ts(1, 2) + ts(2, 4); }
+/* his words' size: the small one, ts(1, 2): 2 at the medium and large text sizes, 1 at small and on BIG SCREEN (R4
+   tried 2 and a half; 0.32, Ben: "Don't change the text size in the end. Leave it at the small size (2).") */
+static int32_t rhat_sc(void) { return ts(1, 2); }
 static void rhat_say(int text_id)
 {
-    dlg_ins = 0; dlg_sc2 = rhat_sc2(); dlg_open(T_HAT, text_id); dlg.top = 0;
+    dlg_ins = 0; dlg_sc = rhat_sc(); dlg_open(T_HAT, text_id); dlg.top = 0;
     rhat.page = 0; rhat.pt = 0;
 #ifdef DINGHY_HOST
     printf("%6u ms  the Hat: %s\n", fm1_ms, TX_EN[text_id]);
@@ -127,7 +127,7 @@ static void rhat_list(int row)
 {
     rhat_out_of();
     rhat.st = RHS_LIST; rhat.row = (uint8_t)row; rhat.t = 0; rhat.wait = 0;
-    dlg_ins = 0; dlg_sc2 = rhat_sc2(); dlg_open(T_HAT, T_RH_OPEN); dlg.top = 0; dlg.page = 1; dlg.t = 100000;   /* (the list's own words, whole) */
+    dlg_ins = 0; dlg_sc = rhat_sc(); dlg_open(T_HAT, T_RH_OPEN); dlg.top = 0; dlg.page = 1; dlg.t = 100000;   /* (the list's own words, whole) */
 #ifdef DINGHY_HOST
     printf("%6u ms  the Hat: the list, %s chosen\n", fm1_ms, TX_EN[RHT_NAME[row]]);
 #endif
@@ -136,23 +136,24 @@ static void rhat_close(void)
 {
     if (!rhat.on) return;
     rhat_out_of();
-    rhat.on = 0; dlg.on = 0; dlg_sc2 = 0; rhome.down = 0;
+    rhat.on = 0; dlg.on = 0; dlg_sc = 0; rhome.down = 0;
 }
 #ifdef DINGHY_HOST
 /* (tests, RHFIT=1: every page he says, in every language, at every text size and on BIG SCREEN: its lines at his size,
-   in how many boxfuls, each box's height and where it ends; "TOO LONG" when a box ends below y 120 at the top (THE
-   INSTRUMENTS) or is taller than 130 at the bottom, or a word is wider than the box's line) */
+   in how many boxfuls, each box's height and where it ends; "TOO LONG" when a box ends below y 130 at the top (THE
+   INSTRUMENTS; 0.32: at the small size again a six-line page reaches y 130, as before R4, French's sixth) or is taller
+   than 130 at the bottom, or a word is wider than the box's line) */
 static void rhat_fit(void)
 {
     static const uint16_t T[] = {T_RH_ASK, T_RH_NO, T_RH_OPEN, T_RH_INST, T_RH_POOL, T_RH_FOUR, T_RH_MORE, T_RH_BYE};
     uint8_t keep_lw = lang_want, keep_ts = tsize, keep_dn = tsize_down, keep_top = dlg.top, keep_pg = dlg.page;
     uint16_t keep_id = dlg.text_id, keep_win = dlg.win;
-    int32_t keep_sc2 = dlg_sc2, l, z, t, pg;
+    int32_t keep_sc = dlg_sc, l, z, t, pg;
     for (z = 0; z < 4; z++)
         for (l = 0; l < 7; l++) {
             int32_t worst = 0, wt = 0, wp = 0, bad = 0;
             tsize = (uint8_t)(z < 3 ? z : 1); tsize_down = (uint8_t)(z == 3); lang_want = (uint8_t)l; lp_show();
-            dlg_sc2 = rhat_sc2();
+            dlg_sc = rhat_sc();
             for (t = 0; t < (int32_t)(sizeof T / sizeof T[0]); t++) {
                 const char *q = TR(T[t]);
                 int32_t np = 1;
@@ -163,7 +164,7 @@ static void rhat_fit(void)
                     dlg.text_id = T[t]; dlg.page = (uint8_t)pg; dlg.win = 0; dlg.top = T[t] == T_RH_INST;
                     dlg_layout(0, 0);
                     lines = dlg_wrap(0, 0, -1, 0, 0, 0, 0);
-                    gt_half = (uint8_t)(dlg_sc2 & 1);    /* (a word wider than the line would be cut) */
+                    /* (a word wider than the line would be cut) */
                     for (w = dlg_buf; *w; ) {
                         char word[64]; int32_t n = 0;
                         while (*w == ' ' || *w == '\n') w++;
@@ -171,10 +172,9 @@ static void rhat_fit(void)
                         word[n] = 0;
                         if (n && gtextw(word, dlg_scale()) > 216) wide = 1;
                     }
-                    gt_half = 0;
                     do {                                 /* boxful by boxful, as PLAY shows them */
-                        h = dlg_h(); bot = dlg.top ? 2 + h : 236; nb++;
-                        if ((dlg.top && bot > 120) || h > 130 || wide) {
+                        h = dlg_h(); bot = dlg.top ? 4 + h : 236; nb++;
+                        if ((dlg.top && bot > 130) || h > 130 || wide) {
                             bad = 1;
                             printf("the Hat fit: TOO LONG size %d lang %d text %d page %d box %d: %d lines, box %d tall, to y %d%s\n", (int)z, (int)l, (int)t, (int)pg + 1, (int)nb,
                                    (int)lines, (int)h, (int)bot, wide ? ", a word too wide" : "");
@@ -185,10 +185,10 @@ static void rhat_fit(void)
                     if (lines > worst) { worst = lines; wt = t; wp = pg; }
                 }
             }
-            printf("the Hat fit: size %d lang %d scale %d.%d: at most %d lines (text %d page %d)%s\n", (int)z, (int)l, (int)(dlg_sc2 >> 1), (int)(dlg_sc2 & 1) * 5,
+            printf("the Hat fit: size %d lang %d scale %d: at most %d lines (text %d page %d)%s\n", (int)z, (int)l, (int)dlg_sc,
                    (int)worst, (int)wt, (int)wp + 1, bad ? "" : ", all fit");
         }
-    lang_want = keep_lw; lp_show(); tsize = keep_ts; tsize_down = keep_dn; dlg.top = keep_top; dlg.page = keep_pg; dlg.text_id = keep_id; dlg.win = keep_win; dlg_sc2 = keep_sc2;
+    lang_want = keep_lw; lp_show(); tsize = keep_ts; tsize_down = keep_dn; dlg.top = keep_top; dlg.page = keep_pg; dlg.text_id = keep_id; dlg.win = keep_win; dlg_sc = keep_sc;
 }
 #endif
 /* the first time in the room: he drifts in, then asks */
@@ -341,7 +341,7 @@ static void rhat_tick(int32_t dt)
         break;
     }
     default:                                     /* RHS_OUT: he floats off */
-        if (rhat.t >= RH_DRIFT) { rhat.on = 0; dlg.on = 0; dlg_sc2 = 0; }
+        if (rhat.t >= RH_DRIFT) { rhat.on = 0; dlg.on = 0; dlg_sc = 0; }
         break;
     }
 }
@@ -409,7 +409,7 @@ static void rhat_draw(void)
     uint32_t tm = fm1_ms;
     if (rhat.st == RHS_IN || rhat.st == RHS_OUT) top = 180;
     else if (rhat.st == RHS_LIST) top = rhat_list_y();   /* (R3, Ben: with the list there, no box: only the list; R4: he sits on its top right) */
-    else if (dlg.top) top = 2 + rhat_box_h() + 50;   /* (the box at the top: he floats under it, at its right) */
+    else if (dlg.top) top = 4 + rhat_box_h() + 50;   /* (the box at the top: he floats under it, at its right) */
     else top = 236 - rhat_box_h();
     TCH_COVER();                                 /* (touch: the room under him is not touched while he talks; a tap is PLAY,
                                                     the YES/NO tag REC, the list's rows its rows) */
@@ -435,7 +435,7 @@ static void rhat_draw(void)
     hat_draw(hx, hy, 120, th->dark ? HEXC(0x0c1216) : th->hat, th->hat_eye, th->hat_pupil, bl, rhat.st == RHS_LIST ? -200 : -90, th->dark, th->hat_rim, 256);
 #ifdef DINGHY_HOST
     {   /* (tests: where his box is, told when it changes) */
-        static int32_t was = -2; int32_t now = rhat.st == RHS_IN || rhat.st == RHS_OUT || rhat.st == RHS_LIST || rhat.wait ? -1 : dlg.top ? 2 : 236 - rhat_box_h();
+        static int32_t was = -2; int32_t now = rhat.st == RHS_IN || rhat.st == RHS_OUT || rhat.st == RHS_LIST || rhat.wait ? -1 : dlg.top ? 4 : 236 - rhat_box_h();
         if (now >= 0) now = now * 1000 + rhat_box_h();   /* (R4: told when its height changes too) */
         if (now != was) { was = now; if (now < 0) printf("%6u ms  the Hat: box hidden%s\n", fm1_ms, rhat.st == RHS_LIST ? " (the list alone)" : "");
                           else printf("%6u ms  the Hat: box at y %d to %d\n", fm1_ms, (int)(now / 1000), (int)(now / 1000 + now % 1000)); }

@@ -494,6 +494,7 @@ EXPORT uint32_t web_peek(uint32_t i)
     case 30: return (uint32_t)mxl[0] | (uint32_t)mxl[1] << 4 | (uint32_t)mxl[2] << 8 | (uint32_t)mxl[3] << 12 | (uint32_t)(sy_ear ? 1 : 0) << 16
                   | (uint32_t)mn.mix << 17 | (uint32_t)story << 20 | (uint32_t)scene << 24;   /* (2026-12-01) the SOUND MIXER, the story, the scene */
     case 31: return (uint32_t)(cv.camx >> 8) & 0xFFFFu;   /* (2026-12-01) the cave's camera: where Rock comes out of the music room */
+    case 32: return (uint32_t)idl.ph | (uint32_t)idl.quiet << 8;   /* (0.32) HATS ON: where the Hat is (IDL_...) | ms of nothing << 8 */
     case 7: return (uint32_t)(mc.which == MACH_MM && mm_cur() == &mm_machine_road ? ((const rd_t *)mm_state)->hits : 0) | (uint32_t)gh_mode << 16 | (uint32_t)(mus_track % JUKE_N) << 20;   /* (CRYSTAL ROAD's notes caught: its RAM, road.c) */
     case 8: return (uint32_t)(uint8_t)pu.buf[0] | (uint32_t)(uint8_t)pu.buf[1] << 8 | (uint32_t)(uint8_t)pu.buf[2] << 16 | (uint32_t)(uint8_t)pu.buf[3] << 24;
     case 9: return (uint32_t)rm.focus | (uint32_t)(rm.edit ? 1 : 0) << 8 | (uint32_t)ge.omega << 16;

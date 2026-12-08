@@ -214,8 +214,11 @@ static int lang_write(uint32_t off, const void *p, uint32_t n)
 /* touch on the drawn screen: the places each screen names as it draws (TP_AT, touch_places.h) before the game, what a
  * finger does on them (touch.h) after it. Neither is in the FM-1's own build: there TP_AT is nothing */
 #include "touch_places.h"
+static int tch_held(void);                       /* (HATS ON, ac_idle.h: a finger on the drawn screen is input too) */
+#define IDL_TOUCH tch_held()
 #include "../../firmware/src/arcave/arcave.c"
 #include "touch.h"
+static int tch_held(void) { int i; for (i = 0; i < TCH_NF; i++) if (tch_f[i].on) return 1; return 0; }
 
 static int32_t w_blk[2 * 256];
 static float w_l[1024], w_r[1024];

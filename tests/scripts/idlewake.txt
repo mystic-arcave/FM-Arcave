@@ -1,0 +1,14 @@
+# HATS ON (ac_idle.h, tests/idle_test.sh): three visits, each ended by another kind of input, each press still doing
+# what it does: a key (Rock hops), a knob (ALGORITHM: the jukebox's next tune), a button (EDIT: the upgrades). The
+# visits keep time three ways: SWAY, HOP, TIP
+19500 shot
+24000 shot
+25000 keys 0x01
+25100 keys 0
+25400 shot
+48000 shot
+49500 enc 1 1
+49800 shot
+74000 shot
+75000 btn 6
+76000 end
