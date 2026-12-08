@@ -1138,6 +1138,12 @@ static const int16_t FW_BOX[5] = {0, 1, -1, 2, 3};   /* a station's box: 0 top l
 static void room_station(int st, int32_t x, int32_t fy);
 static void fw_box_xy(int b, int32_t *x, int32_t *y) { *x = (b & 1) ? 121 : 1; *y = (b & 2) ? FW_TOP + FW_BH + 6 : FW_TOP; }
 static int fw_st_of(int who) { int k; for (k = 0; k < 5; k++) if (RH_WHO[k] == who) return k; return 2; }
+/* where its volume is set, in rows up its loudness bar (0..FW_VH). 2026-12-08, Ben: "a small simple marker which shows
+   on the sound meter of instrument what the maximum volume is set to. That way even if no sounds are playing I can see
+   the volume the instruments have each been set to." The pool's level for it as it is now (so with the current on it
+   drifts as its stone does, and dived under it is at the foot), 16 of 16 at the top; by the bar's own law, the square
+   root, so the bar and the mark keep their proportion as the volume is turned */
+static int32_t fw_mark(int who) { return (int32_t)isqrt((uint32_t)imin(rm_lvl_eff(who), 16) * (uint32_t)(FW_VH * FW_VH) >> 4); }
 /* what each instrument sounds like now: the synth's voices that are its notes, their levels as heard, left and right */
 static void fw_meter(int32_t dt)
 {
@@ -1259,8 +1265,9 @@ static void fw_tick(int32_t dt)
 #ifdef DINGHY_HOST
     {   /* (tests: each one's loudness, as the boxes show it, twice a second) */
         static int32_t lt;
-        if ((lt += dt) >= 500) { lt = 0; printf("%6u ms  ALL FOUR: levels %d %d %d %d, raw %d %d %d %d, pans %d %d %d %d\n", fm1_ms, (int)fw.lv[0], (int)fw.lv[1], (int)fw.lv[2], (int)fw.lv[3],
-                                                (int)fw.raw[0], (int)fw.raw[1], (int)fw.raw[2], (int)fw.raw[3], (int)fw.pn[0], (int)fw.pn[1], (int)fw.pn[2], (int)fw.pn[3]); }
+        if ((lt += dt) >= 500) { lt = 0; printf("%6u ms  ALL FOUR: levels %d %d %d %d, raw %d %d %d %d, pans %d %d %d %d, marks %d %d %d %d\n", fm1_ms, (int)fw.lv[0], (int)fw.lv[1], (int)fw.lv[2], (int)fw.lv[3],
+                                                (int)fw.raw[0], (int)fw.raw[1], (int)fw.raw[2], (int)fw.raw[3], (int)fw.pn[0], (int)fw.pn[1], (int)fw.pn[2], (int)fw.pn[3],
+                                                (int)fw_mark(0), (int)fw_mark(1), (int)fw_mark(2), (int)fw_mark(3)); }
     }
 #endif
     if (who == RI_MIX) { mix_tempo(); mix_playing(kn, any); mix_leds(); }   /* the dish: as at the pool */
@@ -1293,9 +1300,10 @@ static void fw_tone(int32_t x0, int32_t y0, int32_t w, int32_t h, int32_t lv)
 }
 static void fw_draw(void)
 {
-    int32_t b, i, k;
+    int32_t b, i, k, solo = 0;
     uint32_t tm = rm.t;
     gclear(th->bg);
+    for (i = 0; i < RI_N; i++) solo |= rmx[i].solo;
     for (b = 0; b < 5; b++) {
         int bx = FW_BOX[b], who = RH_WHO[b], sel = fw.sel == b;
         int32_t x, y, lv, cx, bar, mk;
@@ -1322,6 +1330,7 @@ static void fw_draw(void)
             grect(vx, y + 2, FW_VW - 2, FW_BH - 4, th->bg);
             grect(vx + 1, y + 3, FW_VW - 4, FW_VH, th->panel);
             grect(vx + 1, y + 3 + FW_VH - vh, FW_VW - 4, vh, lch_stone(who) ? th->mute : c);
+            grect(vx, y + 2 + FW_VH - fw_mark(who), FW_VW - 2, 2, rmx[who].mute || (solo && !rmx[who].solo) ? th->mute : th->text);   /* (and where its volume is set: a mark across it, grey while it is not heard) */
         }
         {   /* its name in its outer corner (the one chosen: lit; a friend's: whose), stopped: a small square beside it */
             const char *nm = rn_free(b + 1) ? RD[who]->name : rn_who(b + 1);

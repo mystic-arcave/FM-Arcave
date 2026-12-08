@@ -184,7 +184,7 @@ lines, REC records onto the room's loop, SAVE keeps the whole room, HOME goes ba
   the volume, whether the instruments play when Rock comes in, playing together, and I HEAR. The room
   plays on under the settings, wherever in it GLO was tapped.
 - **HOME: ALL FOUR**, from anywhere in the room: the screen in four boxes, each an instrument's own picture at half
-  size, moving as it plays, a bar up its outer edge for how loud it is, a thin bar for where it sits left to right; the pool's dish in the middle. SELECT chooses a
+  size, moving as it plays, a bar up its outer edge for how loud it is with a mark across it where its volume is set, a thin bar for where it sits left to right; the pool's dish in the middle. SELECT chooses a
   box or the dish, and KNOB 1-4 then do what they do with that one open. A tap on PLAY starts or stops the chosen
   one as PLAY is let go; PLAY held opens it full screen (the dish: THE POOL). HOME again: the room.
 - **The Hat** drifts in the first time Rock comes into the room and asks whether to show him around (PLAY yes, REC

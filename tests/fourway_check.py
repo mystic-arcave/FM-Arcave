@@ -42,12 +42,32 @@ need(lat(8300)[0] > 120, "ROOTS started again but its level %d" % lat(8300)[0])
 # place of the whole box going dim and grey, which had every pixel of it sent to the screen again whenever its
 # loudness moved): the bar up ROOTS's outer edge (top left box, its left edge) well up playing, empty stopped; the
 # box's own picture as bright and as coloured stopped as playing
+# and across each bar a mark where that instrument's volume is set (2026-12-08, Ben: "a small simple marker ... what the
+# maximum volume is set to. That way even if no sounds are playing I can see the volume the instruments have each been
+# set to"): two bright rows the whole width of the bar's well, at the square root of its level in the pool (16: the top)
+import math
+def level(i, t): return int(part(at(t), NAMES[i]).split(" m")[1].split(",")[0])
+def mark_rows(i, t):
+    y0 = 123 if i & 2 else 5
+    top = y0 + 2 + 106 - math.isqrt(min(level(i, t), 16) * 106 * 106 // 16)
+    return (top, top + 1)
+NAMES = ("ROOTS", "THE GEODE", "MUSHROOM RACK", "CRYSTAL SEAM")
+def mark(i, t):
+    im = Image.open("%s-%d.ppm" % (base, t)).convert("RGB")
+    x, y0 = (233 if i & 1 else 3), (123 if i & 2 else 5)          # (the well's outer column: the bar itself never reaches it)
+    rows = tuple(y for y in range(y0 + 2, y0 + 110) if min(im.getpixel((x, y))) > 150)
+    need(rows == mark_rows(i, t), "%s's volume mark at %d ms is at rows %s, not %s (its level %d of 16)" % (NAMES[i], t, rows, mark_rows(i, t), level(i, t)))
+    return rows
+for i in range(4): mark(i, 2600)
+m_stop = mark(0, 6800)                                             # (ROOTS stopped and silent: its mark where it was)
+g0, g1 = mark(1, 2600), mark(1, 15800)                             # (THE GEODE's volume turned up at the dish at 13 s: its mark higher)
+need(level(1, 15800) == level(1, 2600) + 1 and g1 and g0 and g1[0] < g0[0], "THE GEODE's volume turned up (%d -> %d) but its mark went from rows %s to %s" % (level(1, 2600), level(1, 15800), g0, g1))
 def box(t):
     im = Image.open("%s-%d.ppm" % (base, t)).convert("RGB")
     px = [im.getpixel((x, y)) for x in range(10, 116, 2) for y in range(8, 114, 2)]
     lum = sum(0.3 * r + 0.59 * g + 0.11 * b for r, g, b in px) / len(px)
     sat = sum(max(p) - min(p) for p in px) / len(px)
-    col = [im.getpixel((5, y)) for y in range(8, 114)]            # (a column of the bar, top to bottom)
+    col = [im.getpixel((5, y)) for y in range(8, 114) if y not in mark_rows(0, t)]   # (a column of the bar, top to bottom, but for the mark across it)
     lit = [max(p) > 120 for p in col]
     need(lit == sorted(lit), "ROOTS's bar at %d ms is not one piece standing on the bottom" % t)
     return lum, sat, sum(lit)
@@ -63,7 +83,6 @@ def inner(im, b):
     return [im.getpixel((x, y)) for y in range(y0 + 16, y0 + 96) for x in range(x0 + 4, x0 + 114)
             if (x - 120) ** 2 + (y - 120) ** 2 > 36 ** 2]
 ia, ib = (Image.open("%s-%d.ppm" % (base, t)).convert("RGB") for t in (2600, 2800))
-NAMES = ("ROOTS", "THE GEODE", "MUSHROOM RACK", "CRYSTAL SEAM")
 detail = []
 for b in range(4):
     pa, pb = inner(ia, b), inner(ib, b)
@@ -87,5 +106,5 @@ need(len(hm) == 2 and 19350 <= hm[0] <= 19500 and 21550 <= hm[1] <= 21700, "PLAY
 need(has("station 2 opens") and has("station 3 opens"), "PLAY held: the station did not open (station 2, station 3)")
 need(all(run(t) == r0 for t in (19000, 19600, 20300, 21300, 21900, 22400)), "PLAY held: something started or stopped: %s" % [run(t) for t in (19000, 19600, 20300, 21300, 21900, 22400)])
 for b in bad: print("FAIL fourway: " + b)
-if not bad: print("fourway: opened from the room, an instrument and the pool; SELECT round all five; KNOB 2 as with THE GEODE and THE POOL open; ROOTS's level and its bar %d -> %d stopped -> %d rows of 106, its box as bright (%.0f, %.0f, %.0f); each box its own picture (detail/moving: %s); PLAY on release, held opens THE GEODE at %s and THE POOL at %s ms, nothing toggled" % (b0, b1, b2, l0, l1, l2, ", ".join(detail), hm[0], hm[1]))
+if not bad: print("fourway: opened from the room, an instrument and the pool; SELECT round all five; KNOB 2 as with THE GEODE and THE POOL open; ROOTS's level and its bar %d -> %d stopped -> %d rows of 106, its box as bright (%.0f, %.0f, %.0f); each bar's volume mark at its level's height (ROOTS rows %s, playing or stopped; THE GEODE %s -> %s turned up); each box its own picture (detail/moving: %s); PLAY on release, held opens THE GEODE at %s and THE POOL at %s ms, nothing toggled" % (b0, b1, b2, l0, l1, l2, m_stop, g0, g1, ", ".join(detail), hm[0], hm[1]))
 sys.exit(1 if bad else 0)

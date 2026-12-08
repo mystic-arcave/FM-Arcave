@@ -211,6 +211,9 @@ four boxes, one instrument each, with the pool's dish in the middle:
 
 - ROOTS top left, THE GEODE top right, MUSHROOM RACK bottom left, CRYSTAL SEAM bottom right.
 - Each box shows its instrument at half size. The bar up its outer edge shows how loud it is playing.
+- The white mark across that bar shows where the instrument's volume is set at the pool, even when it is silent. The
+  top of the bar is full volume. The mark is grey while the instrument is muted. Several notes at once can lift the bar
+  past the mark.
 - A thin bar over each top box (under each bottom box) shows where it is heard, left or right.
 - A small square by a name means that instrument is stopped.
 - The dish is the pool seen from above. Its water turns once a bar while the room plays; its stones sit where the mix
