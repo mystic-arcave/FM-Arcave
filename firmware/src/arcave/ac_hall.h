@@ -1250,14 +1250,20 @@ static void fw_tick(int32_t dt)
 static void fw_tone(int32_t x0, int32_t y0, int32_t w, int32_t h, int32_t lv)
 {
     int32_t x, y, sat = lv, br = 130 + lv * 126 / 256;
+    uint32_t was = 0x10000u;                     /* (2026-12-08, the picture's cost: a run of one colour is worked out once; no colour yet) */
+    col_t made = 0;
+    if (lv >= 256) return;                       /* (as loud as it gets: its own colours, nothing to do) */
     for (y = y0; y < y0 + h; y++) {
         col_t *p = FBP(x0, y);
         for (x = 0; x < w; x++) {
-            uint32_t c = p[x], r = c >> 11 & 31u, g = c >> 5 & 63u, b = c & 31u, l = (r * 2u + g + b * 2u) / 3u;   /* (l: as 6 bits) */
+            uint32_t c = p[x], r, g, b, l;
+            if (c == was) { p[x] = made; continue; }
+            r = c >> 11 & 31u; g = c >> 5 & 63u; b = c & 31u; l = (r * 2u + g + b * 2u) / 3u;   /* (l: as 6 bits) */
             r = ((uint32_t)((int32_t)(l >> 1) * (256 - sat) + (int32_t)r * sat) >> 8) * (uint32_t)br >> 8;
             g = ((uint32_t)((int32_t)l * (256 - sat) + (int32_t)g * sat) >> 8) * (uint32_t)br >> 8;
             b = ((uint32_t)((int32_t)(l >> 1) * (256 - sat) + (int32_t)b * sat) >> 8) * (uint32_t)br >> 8;
-            p[x] = (col_t)(imin((int32_t)r, 31) << 11 | imin((int32_t)g, 63) << 5 | imin((int32_t)b, 31));
+            was = c; made = (col_t)(imin((int32_t)r, 31) << 11 | imin((int32_t)g, 63) << 5 | imin((int32_t)b, 31));
+            p[x] = made;
         }
     }
 }
@@ -1273,11 +1279,16 @@ static void fw_draw(void)
         if (bx < 0) continue;
         fw_box_xy(bx, &x, &y);
         lv = fw.lv[who]; c = ri_col(who); cx = x + 59;
-        grect(x, y, 118, FW_BH, th->bg); galpha(24 + lv / 6); grect(x, y, 118, FW_BH, c); galpha(256);   /* (its ground glows with it) */
+        galpha(24 + lv / 6);                       /* (its ground glows with it: the two colours mixed once, not on every pixel) */
+        { col_t gc = ga >= 32u ? c : ga ? mix565(th->bg, c, ga) : th->bg; galpha(256); grect(x, y, 118, FW_BH, gc); }
         gh_on = 1; gh_x0 = x; gh_y0 = y; gh_x1 = x + 118; gh_y1 = y + FW_BH; gh_sx = FW_SX; gh_sy = FW_SY;
         RD[who]->draw(0);                         /* (more detailed, Ben 2026-11-30: its own picture as with it open, at half size) */
         gh_on = 0; galpha(256); gclip_y0 = 0; gclip_y1 = AC_H; gclip_xall();
+#ifdef DINGHY_HOST
+        { uint64_t t0 = room_cost_ns(); fw_tone(x, y, 118, FW_BH, lch_stone(who) ? 0 : lv); room_cost_tone += room_cost_ns() - t0; }
+#else
         fw_tone(x, y, 118, FW_BH, lch_stone(who) ? 0 : lv);
+#endif
         lch_box_stone(who, x, y, FW_BH);           /* (THE LAUNCHER: playing a slab, it is stone) */
         gbox(x, y, 118, FW_BH, sel ? th->text : c);
         if (sel) { gbox(x + 1, y + 1, 116, FW_BH - 2, th->text); gbox(x - 1 + (x == 1), y - 1, 120 - (x == 1), FW_BH + 2, c); }

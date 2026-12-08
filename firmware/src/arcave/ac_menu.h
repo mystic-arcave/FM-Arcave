@@ -251,20 +251,29 @@ static __attribute__((noinline)) void menu_draw(void)   /* (its own function: in
         if (mn.about == 4) {                     /* the version; and the battery's raw reading (to set its scale by) */
             s = APP_VER; while (*s && n < 260) buf[n++] = *s++;
             if (batt_raw >= 0) { int32_t v = batt_raw; buf[n++] = ' '; buf[n++] = 'B'; buf[n++] = (char)('0' + v / 1000 % 10); buf[n++] = (char)('0' + v / 100 % 10); buf[n++] = (char)('0' + v / 10 % 10); buf[n++] = (char)('0' + v % 10); }
-            if (sy_load_pk) {                    /* the sound's share of the time, now / the most: S 12/31% (FM-1 only) */
-                uint32_t k, v2[2]; v2[0] = (sy_load + 5u) / 10u; v2[1] = (sy_load_pk + 5u) / 10u;
-                buf[n++] = ' '; buf[n++] = 'S';
-                for (k = 0; k < 2u; k++) {
+#ifdef DINGHY_HOST
+            if (getenv("ABOUTLOAD")) { sy_load = 120; sy_load_pk = 311; }   /* (tests/roomclock_test.sh: as an FM-1, which measures) */
+#endif
+            if (sy_load_pk) {                    /* the sound's share of the time, now / the most: S 12/31% (FM-1 only); and
+                                                    (2026-12-08) how long a picture takes, in ms: F 43/78, the last screen
+                                                    that was not the music room's ALL FOUR / ALL FOUR when last up (0: not
+                                                    yet). Over 60 the game runs slow; the music room's clock does not */
+                uint32_t k, v2[4]; v2[0] = (sy_load + 5u) / 10u; v2[1] = (sy_load_pk + 5u) / 10u; v2[2] = (ac_ft[0] + 4u) / 8u; v2[3] = (ac_ft[1] + 4u) / 8u;
+                for (k = 0; k < 4u; k++) {
                     uint32_t v = v2[k] > 999u ? 999u : v2[k];
-                    buf[n++] = k ? '/' : ' ';
+                    if (!(k & 1u)) { buf[n++] = ' '; buf[n++] = k ? 'F' : 'S'; }
+                    buf[n++] = k & 1u ? '/' : ' ';
                     if (v >= 100u) buf[n++] = (char)('0' + v / 100u);
                     if (v >= 10u) buf[n++] = (char)('0' + v / 10u % 10u);
                     buf[n++] = (char)('0' + v % 10u);
+                    if (k == 1u) buf[n++] = '%';
                 }
-                buf[n++] = '%';
             }
         }
         buf[n] = 0;
+#ifdef DINGHY_HOST
+        { static uint8_t said; if (mn.about == 4 && !said && getenv("ABOUTLOAD")) { said = 1; printf("%6u ms  ABOUT's last page ends: %s\n", fm1_ms, buf + imax(0, n - 22)); } }
+#endif
         gfit(120, 6 + 2 * sh, 232, "FM-ARCAVE", th->caps[3], sh);
         top = 6 + TLH(sh) + 4; room = 238 - TLH(sf) - 4 - top;
         gtext_wrap(12, top + 2 * sc, 216, buf + imin(mn.win, n), th->text, sc, TLH(sc), -1, 0, 0, 1, imax(1, room / TLH(sc)), &rest);

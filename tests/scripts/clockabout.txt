@@ -1,0 +1,31 @@
+# the room, then ALL FOUR for 4 s, then the settings' ABOUT, its last page: how long a picture takes (FRAMEMS=45,78)
+1500 btn 8
+5500 btn 7
+6000 enc 0 1
+6200 enc 0 1
+6400 enc 0 1
+6600 enc 0 1
+6800 enc 0 1
+7000 enc 0 1
+7200 enc 0 1
+7700 btn 12
+8000 btn 12
+8300 btn 12
+8600 btn 12
+8900 btn 12
+9200 btn 12
+9500 btn 12
+9800 btn 12
+10100 btn 12
+10400 btn 12
+10700 btn 12
+11000 btn 12
+11300 btn 12
+11600 btn 12
+11900 btn 12
+12200 btn 12
+12500 btn 12
+12800 btn 12
+13100 btn 12
+13400 btn 12
+14000 end

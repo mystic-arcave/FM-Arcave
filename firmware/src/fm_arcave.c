@@ -40,13 +40,31 @@ static void app_audio(int32_t *out, uint32_t n) { arcave_audio(out, n); }
 #endif
 static uint8_t idle_ok;
 static void app_idle(void) { if (idle_ok) arcave_poll(); }
+#ifdef DINGHY_HOST
+/* (tests/roomclock_test.sh) the host draws a picture in no time; the FM-1 does not. FRAMEMS=a,b: every picture takes
+   a ms of the FM-1's time (b with the music room's ALL FOUR up), its sound running on meanwhile, as on the FM-1 */
+static void host_frame_cost(void)
+{
+    static int32_t a = -1, b;
+    int32_t k, n;
+    if (a < 0) { const char *e = getenv("FRAMEMS"), *c = e ? strchr(e, ',') : 0; a = e ? atoi(e) : 0; b = c ? atoi(c + 1) : a; }
+    n = (scene == SC_ROOM && fw.on ? b : a) - 1;
+    for (k = 0; k < n; k++) { platform_poll(); arcave_poll(); }
+}
+#endif
 static void app_main(void)
 {
     for (;;) {
+#ifdef DINGHY_HOST
+        uint32_t was = ac_last_ms;
+#endif
         platform_poll();
         arcave_poll();
         idle_ok = 1;
         arcave_frame();
         idle_ok = 0;
+#ifdef DINGHY_HOST
+        if (ac_last_ms != was) host_frame_cost();
+#endif
     }
 }

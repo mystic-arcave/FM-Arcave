@@ -1,0 +1,23 @@
+# what the music room's pictures cost (ROOMCOST=1): the room, ALL FOUR, then each instrument and the pool open
+# (PLAY held in ALL FOUR opens the chosen one; HOME from it is ALL FOUR again; SELECT the next)
+1500 btn 8
+8000 btndown 12
+8800 btnup 12
+14000 btn 8
+14500 enc 0 1
+15000 btndown 12
+15800 btnup 12
+21000 btn 8
+21500 enc 0 1
+22000 btndown 12
+22800 btnup 12
+28000 btn 8
+28500 enc 0 1
+29000 btndown 12
+29800 btnup 12
+35000 btn 8
+35500 enc 0 1
+36000 btndown 12
+36800 btnup 12
+42000 btn 8
+48000 end

@@ -1023,13 +1023,39 @@ static void ac_test_hold(uint32_t now)
     if (step < 3u && now >= (AC_TEST_HOLD == 1 ? 4000u : 3000u)) { step = 3; for (i = 0; i < SY_NV; i++) sfx_release(h[i]); }
 }
 #endif
+#ifdef DINGHY_HOST
+/* (ROOMCOST=1, host only: what the music room's picture costs) every 2 s of one view of the room: how long this
+   computer took to draw a picture of it (and ALL FOUR's colouring by loudness alone), and the pixels it sent to the
+   screen: on the FM-1 a pixel sent takes 0.8 us (16 bits at 20 MHz), so all 57,600 are 46 ms */
+static void room_cost_frame(void)
+{
+    static int8_t on = -1;
+    static uint32_t n, sent0, view = 99;
+    uint32_t v = scene != SC_ROOM ? 98u : fw.on ? 97u : (uint32_t)rm.focus;
+    if (on < 0) on = getenv("ROOMCOST") ? 1 : 0;
+    if (!on) return;
+    if (v != view || n >= 50u) {
+        if (n >= 10u && view != 98u)
+            printf("%6u ms  room cost: %s: %u pictures, drawn in %u us each (the colouring %u us), %u pixels sent each\n", fm1_ms,
+                   view == 97u ? "ALL FOUR" : view == (uint32_t)RI_WALK ? "the room" : view == (uint32_t)RI_MIX ? "THE POOL" : RD[view % RI_N]->name,
+                   (unsigned)n, (unsigned)(room_cost_draw / n / 1000u), (unsigned)(room_cost_tone / n / 1000u), (unsigned)((ac_sent - sent0) / n));
+        view = v; n = 0; sent0 = ac_sent; room_cost_draw = room_cost_tone = 0;
+    }
+    n++;
+}
+#endif
 static void arcave_frame(void)
 {
     uint32_t now = fm1_ms;
     int32_t dt, r;
     if (!ac_started) { ac_started = 1; ac_last_ms = now; arcave_init(); }
     if (now - ac_last_ms < 40u) return;
-    dt = imin((int32_t)(now - ac_last_ms), 60);
+    ac_real_dt = imin((int32_t)(now - ac_last_ms), 250);   /* (what really went by: the music room's clock, ac_base.h) */
+    dt = imin(ac_real_dt, 60);
+    if (!mn.on && !pu.on && !sh.on) {            /* (how long a picture takes: ABOUT's last page) */
+        uint16_t *f = &ac_ft[scene == SC_ROOM && fw.on];
+        *f = (uint16_t)(*f ? (*f * 7u + (uint32_t)ac_real_dt * 8u + 4u) / 8u : (uint32_t)ac_real_dt * 8u);
+    }
     ac_last_ms = now;
     if (!jk_hk_live) jk_keys_held(0);            /* (the dish's held keys let go when its record screen did not run) */
     jk_hk_live = 0;
@@ -1317,7 +1343,13 @@ static void arcave_frame(void)
     case SC_ADV: adv_draw(); break;
     case SC_MACH: mach_draw(); break;
     case SC_DUO: duo_draw(); break;
-    case SC_ROOM: room_draw(); break;
+    case SC_ROOM:
+#ifdef DINGHY_HOST
+        { uint64_t t0 = room_cost_ns(); room_draw(); room_cost_draw += room_cost_ns() - t0; }
+#else
+        room_draw();
+#endif
+        break;
     }
     /* the language tip: in with the title's last second, and out exactly as "press PLAY to wake up Rock" comes in */
     if (scene == SC_INTRO && G.phase == IP_TITLE) lang_tip_draw(smooth8(LANG_TIP_AT, LANG_TIP_AT + 700, G.t));
@@ -1335,6 +1367,9 @@ static void arcave_frame(void)
         batt_draw(237, 2, batt_pct(), 0, th->caps[0], th->caps[0]);
     }
     ac_present();
+#ifdef DINGHY_HOST
+    room_cost_frame();
+#endif
     if (kb_live && !mn.on && !pu.on && !sh.on) {   /* the keys' octave: OCT+ or OCT- lit while the keys are moved that way;
                                                     just stepped, the keys' quarter for it lit alone */
         if (kb_oct) led_btn_want |= 1u << (kb_oct > 0 ? BTN_OCT_UP : BTN_OCT_DOWN);

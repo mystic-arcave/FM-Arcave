@@ -667,14 +667,15 @@ static void pz_setup(const uint8_t *g)
         at += g[at] + mp_le16(g + at + 4) * g[at + 6];
     }
 }
-static void pz_frame(void)                       /* every frame while the song plays: its room hits of the next 60 ms */
+static void pz_frame(void)                       /* every frame while the song plays: its room hits of the next 60 ms (a long
+                                                    frame: of as long as the last one took and 20 ms, so none comes late) */
 {
     const uint8_t *g = ps_g;
     uint32_t now, s10, end, a, b, at, k, e, len = ps_len;
     if (!pz_on || !g || !len) return;
     now = tr_now_q8(); s10 = tr_bpm_q8 * 96u / 6000u;   /* (ticks Q8 in 10 ms, as rm_frame) */
     if (!s10) return;
-    end = now + s10 * 6u;
+    end = now + s10 * (uint32_t)imax(6, ac_real_dt / 10 + 2);
     if (!pz_done) pz_done = (ps_t0 - 1u) << 8;     /* (the first frame: from just before the song's tick 0) */
     if ((int32_t)(end - pz_done) > (int32_t)(TICKS_BAR << 9) || (int32_t)(end - pz_done) < 0) pz_done = now;
     a = (pz_done >> 8) + len - ps_t0; b = (end >> 8) + len - ps_t0;   /* (song ticks, a loop on: hits in (a, b] go out now) */

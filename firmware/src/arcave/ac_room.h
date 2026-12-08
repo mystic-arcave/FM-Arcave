@@ -1117,19 +1117,33 @@ static void ri_leds(int inst)
 }
 
 /* ---------------------------------------------------------------- the room's time: every instrument stepped, the loop played */
+/* (2026-12-08, Ben: in ALL FOUR "it just begins playing back at a lower tempo") Every 10 ms of the room is a step of its
+ * instruments, worked out a frame ahead and sounded on time (rm.sub). The steps were counted from the game's dt, which
+ * stops at 60 ms: a picture that took the FM-1 longer (ALL FOUR: four instruments drawn) got 6 steps for its 70 or
+ * 100 ms, so everything the instruments do by themselves ran at 60/70 or 60/100 of its speed, the clock (the sound's
+ * own) running on. Now the steps are counted from the time that really went by (ac_real_dt, to 250 ms: 25 steps): as
+ * many a second however long a picture takes. And a picture longer than the one before it left a gap the frame ahead
+ * had not reckoned with, taken in one step: the steps of that gap are now made too (late, at once), so the
+ * instruments' time never falls behind the clock's. With every picture 40 ms (the browser, the tests) nothing changes */
 static void rm_frame(int32_t dt)
 {
     static const uint16_t EVERY[4] = {384, 768, 1536, 3072};
     uint32_t t0, step = (rm_own ? (uint32_t)rm.bpm << 8 : tr_bpm_q8) * 96u / 6000u, n = 0;
+    dt = imax(dt, ac_real_dt);
     if (rm_own) { rm_own_q8 += step * (uint32_t)dt / 10u; t0 = rm_own_q8; } else t0 = tr_now_q8();   /* (heard from the tunnel: its own clock) */
     int i, s;
+    int32_t late = 0;
     rm.t += (uint32_t)dt;
     rm.acc += dt;
     for (i = 0; i < RI_N; i++) rm.pulse[i] = rm.pulse[i] * 3 / 4;
-    while (rm.acc >= 10 && n < 8u) {
-        rm.acc -= 10;
-        rm.sub = (int32_t)n * 10;
-        rm.tq8 = t0 + n * step;
+    if (rm.ptq8 && step && !rm_own) {            /* this picture came later than the last one reckoned (a picture longer than the
+                                                    one before): the steps between, late but none left out */
+        int32_t gap = (int32_t)(t0 - rm.ptq8);
+        if (gap > 0 && gap <= (int32_t)(TICKS_BAR << 8)) late = imin(gap / (int32_t)step - 1, 12);   /* (to 12: a long stall, a save to flash, is not made up in a burst of notes) */
+    }
+    while ((late > 0 || rm.acc >= 10) && n < 25u) {
+        if (late > 0) { late--; rm.sub = 0; rm.tq8 = rm.ptq8 + step; }
+        else { rm.acc -= 10; rm.sub = (int32_t)n * 10; rm.tq8 = t0 + n * step; n++; }
         if (rm.ptq8 == 0 || rm.tq8 - rm.ptq8 > (TICKS_BAR << 8)) rm.ptq8 = rm.tq8 - step;
         if ((int32_t)(rm.tq8 - rm.ptq8) > 0) {
             lch_step(rm.ptq8 >> 8, rm.tq8 >> 8, step);   /* THE LAUNCHER: the slabs, and what waits for a bar line */
@@ -1158,7 +1172,6 @@ static void rm_frame(int32_t dt)
             mix_step();
             rm.ptq8 = rm.tq8;
         }
-        n++;
     }
     if (rm.acc > 30) rm.acc = 0;
     rm.sub = 0;

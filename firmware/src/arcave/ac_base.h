@@ -99,6 +99,12 @@ static col_t fb_prev[AC_FBW * AC_H] AC_POOL;     /* what the screen shows */
 #define AC_TXROWS 32
 static col_t fb_tx[2][AC_FBW * AC_TXROWS] AC_POOL; /* a band on its way to the screen (two: one may still be going out) */
 static uint8_t fb_txi, fb_all = 1;
+/* (2026-12-08) the time since the last frame as it really was, to 250 ms. The game's own frames count at most 60 ms
+ * of it (arcave_frame: a long picture slows the game, it never jumps); music played from the main loop may not slow,
+ * so the music room's clock (rm_frame) and the MUSIC ROOM LOOP outside it (pz_frame) go by this */
+static int32_t ac_real_dt;
+static uint16_t ac_ft[2];                        /* its recent average, in eighths of a ms: [0] any screen, [1] the music room's
+                                                    ALL FOUR; not while the settings, the profile or a sheet is up (ABOUT's last page) */
 static uint32_t ga = 32;                         /* the ink's strength for everything drawn: 0..32 */
 static int32_t gclip_y0 = 0, gclip_y1 = AC_H;
 #if AC_MX
@@ -528,6 +534,12 @@ static int32_t gfoot(int32_t bottom, const char *s, col_t c, col_t bg, int32_t a
 }
 
 /* ---------------------------------------------------------------- to the screen: only the rows and columns that changed */
+#ifdef DINGHY_HOST
+#include <time.h>
+static uint32_t ac_sent;                         /* (ROOMCOST: the pixels sent to the screen so far) */
+static uint64_t room_cost_draw, room_cost_tone;   /* (ROOMCOST, arcave.c: this computer's time drawing the room) */
+static uint64_t room_cost_ns(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint64_t)t.tv_sec * 1000000000ull + (uint64_t)t.tv_nsec; }
+#endif
 #if AC_MX
 /* (the wide build) the whole row, sides and all, in the picture's own columns (0..AC_FBW-1; the stage at AC_MX): the
  * page shows the middle 240 + 2 * ac_mx of them. A screen that did not draw its sides this frame gets them black */
@@ -572,6 +584,9 @@ static void ac_present(void)
             int32_t i;
             for (i = 0; i <= x1 - x0; i++) { col_t v = a[i]; b[i] = v; o[i] = (col_t)(v >> 8 | v << 8); }
         }
+#ifdef DINGHY_HOST
+        ac_sent += (uint32_t)((x1 - x0 + 1) * rows);   /* (ROOMCOST: the pixels a picture sends to the screen) */
+#endif
         lcd_blit((uint32_t)x0, (uint32_t)y0, (uint32_t)(x1 - x0 + 1), (uint32_t)rows, tx);
     }
     fb_all = 0;
@@ -612,6 +627,9 @@ static void ac_present(void)
             int32_t i;
             for (i = 0; i <= x1 - x0; i++) { col_t v = a[i]; b[i] = v; o[i] = (col_t)(v >> 8 | v << 8); }
         }
+#ifdef DINGHY_HOST
+        ac_sent += (uint32_t)((x1 - x0 + 1) * rows);   /* (ROOMCOST: the pixels a picture sends to the screen) */
+#endif
         lcd_blit((uint32_t)x0, (uint32_t)y0, (uint32_t)(x1 - x0 + 1), (uint32_t)rows, tx);
     }
     fb_all = 0;

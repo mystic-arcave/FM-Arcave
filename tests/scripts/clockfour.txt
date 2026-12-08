@@ -1,0 +1,4 @@
+# the room playing, ALL FOUR up from 1.5 s
+1500 btn 8
+3000 shot
+32000 end
