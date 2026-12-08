@@ -944,11 +944,11 @@ static void lch_box_stone(int who, int32_t x, int32_t y, int32_t h)
     if (!lch_on() || lch.cur[who] < 1 || lx_type(s) != LT_SLAB) return;
     galpha(150); grect(x, y, 118, h, LCH_STONE_D); galpha(256);
     L = lx_ticks(s);
-    lch_strip(s, x + 6, y + h / 2 - 22, 106, 44, (int32_t)((lch_now() - lch.start[who]) % (L ? L : 1u)), ri_col(who));
+    lch_strip(s, x + 9, y + h / 2 - 22, 100, 44, (int32_t)((lch_now() - lch.start[who]) % (L ? L : 1u)), ri_col(who));   /* (clear of the loudness bar at either edge) */
     {
         char b[32], *e = lch_cat(b, "SLAB");
         e = lch_cat(e, " "); lch_num(e, lch.cur[who]);
-        gtext(x + 9, y + h / 2 - 19, b, 0xC618u, 1);
+        gtext(x + 12, y + h / 2 - 19, b, 0xC618u, 1);
     }
 }
 /* a box's four slots, small marks on its inner edge (toward the middle, clear of the dish): empty, a slab, playing,

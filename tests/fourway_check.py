@@ -38,17 +38,24 @@ need(min(lat(t)[0] for t in (2100, 3100, 4200)) > 120, "ROOTS playing but its le
 need(lat(6750)[0] < 40, "ROOTS stopped but its level %d" % lat(6750)[0])
 need(max(lat(6750)[1:]) > 60, "the other three silent while ROOTS was stopped: %s" % lat(6750))
 need(lat(8300)[0] > 120, "ROOTS started again but its level %d" % lat(8300)[0])
-# and the box shows it: ROOTS's box (top left) dim and grey stopped, bright and coloured playing, never black
+# and the box shows it (2026-12-08, Ben: "each box had on their left or right perimeter edge an output volume bar", in
+# place of the whole box going dim and grey, which had every pixel of it sent to the screen again whenever its
+# loudness moved): the bar up ROOTS's outer edge (top left box, its left edge) well up playing, empty stopped; the
+# box's own picture as bright and as coloured stopped as playing
 def box(t):
     im = Image.open("%s-%d.ppm" % (base, t)).convert("RGB")
-    px = [im.getpixel((x, y)) for x in range(4, 116, 2) for y in range(8, 114, 2)]
+    px = [im.getpixel((x, y)) for x in range(10, 116, 2) for y in range(8, 114, 2)]
     lum = sum(0.3 * r + 0.59 * g + 0.11 * b for r, g, b in px) / len(px)
     sat = sum(max(p) - min(p) for p in px) / len(px)
-    return lum, sat
-(l0, s0), (l1, s1), (l2, s2) = box(2600), box(6800), box(9000)
-need(l1 < 0.6 * min(l0, l2), "ROOTS's box not dimmer stopped: %.1f vs %.1f, %.1f" % (l1, l0, l2))
-need(s1 < 0.5 * min(s0, s2), "ROOTS's box not greyer stopped: %.1f vs %.1f, %.1f" % (s1, s0, s2))
-need(l1 > 6, "ROOTS's box black when stopped (%.1f): it should be dim and grey" % l1)
+    col = [im.getpixel((5, y)) for y in range(8, 114)]            # (a column of the bar, top to bottom)
+    lit = [max(p) > 120 for p in col]
+    need(lit == sorted(lit), "ROOTS's bar at %d ms is not one piece standing on the bottom" % t)
+    return lum, sat, sum(lit)
+(l0, s0, b0), (l1, s1, b1), (l2, s2, b2) = box(2600), box(6800), box(9000)
+need(min(b0, b2) > 40, "ROOTS playing but its bar low: %d and %d of 106 rows" % (b0, b2))
+need(b1 < 16, "ROOTS stopped but its bar still %d of 106 rows" % b1)
+need(l1 > 0.75 * min(l0, l2), "ROOTS's box dimmer stopped (%.1f vs %.1f, %.1f): the bar says how loud, the picture stays" % (l1, l0, l2))
+need(s1 > 0.75 * min(s0, s2), "ROOTS's box greyer stopped (%.1f vs %.1f, %.1f): the bar says how loud, the picture stays" % (s1, s0, s2))
 # each box its instrument's own picture, half size (Ben 2026-11-30, "more detailed"): inside it (clear of its name and
 # the dish) many pixels apart from its ground, and moving: 200 ms on, a good many of them changed
 def inner(im, b):
@@ -80,5 +87,5 @@ need(len(hm) == 2 and 19350 <= hm[0] <= 19500 and 21550 <= hm[1] <= 21700, "PLAY
 need(has("station 2 opens") and has("station 3 opens"), "PLAY held: the station did not open (station 2, station 3)")
 need(all(run(t) == r0 for t in (19000, 19600, 20300, 21300, 21900, 22400)), "PLAY held: something started or stopped: %s" % [run(t) for t in (19000, 19600, 20300, 21300, 21900, 22400)])
 for b in bad: print("FAIL fourway: " + b)
-if not bad: print("fourway: opened from the room, an instrument and the pool; SELECT round all five; KNOB 2 as with THE GEODE and THE POOL open; ROOTS's level and box %.0f/%.0f -> %.0f/%.0f stopped -> %.0f/%.0f; each box its own picture (detail/moving: %s); PLAY on release, held opens THE GEODE at %s and THE POOL at %s ms, nothing toggled" % (l0, s0, l1, s1, l2, s2, ", ".join(detail), hm[0], hm[1]))
+if not bad: print("fourway: opened from the room, an instrument and the pool; SELECT round all five; KNOB 2 as with THE GEODE and THE POOL open; ROOTS's level and its bar %d -> %d stopped -> %d rows of 106, its box as bright (%.0f, %.0f, %.0f); each box its own picture (detail/moving: %s); PLAY on release, held opens THE GEODE at %s and THE POOL at %s ms, nothing toggled" % (b0, b1, b2, l0, l1, l2, ", ".join(detail), hm[0], hm[1]))
 sys.exit(1 if bad else 0)

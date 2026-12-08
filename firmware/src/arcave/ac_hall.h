@@ -1106,11 +1106,19 @@ static void rm_load_test(void);                  /* (ac_adv.h, ROOMLOAD: the roo
  * The boxes: ROOTS top left, THE GEODE top right, MUSHROOM RACK bottom left, CRYSTAL SEAM bottom right (the room's
  * order); the dish is THE POOL seen from above (the room's middle), its stones where the mix puts them, its water
  * turning a turn a bar while the room plays. SELECT goes ROOTS, GEODE, POOL, RACK, SEAM, round again. HOME: the room,
- * Rock loose; HOME held: the room and the Hat (ac_rhat.h). Local only: nothing of it goes over the link. */
+ * Rock loose; HOME held: the room and the Hat (ac_rhat.h). Local only: nothing of it goes over the link.
+ * 2026-12-08, Ben, of the view slowing the FM-1 down: "I was wondering if it would be visually easier and more
+ * efficient if in four-way that each box had on their left or right perimeter edge an output volume bar." So: each
+ * box keeps its own colours however loud it is, and a bar up its outer edge (left boxes the left, right boxes the
+ * right) says how loud. Before, every pixel of a box changed whenever its loudness moved, and all of them went to the
+ * screen again: about 33,000 pixels a picture, 24,000 with the bar; and the colouring was a third of the drawing. */
 #define FW_TOP 5
 #define FW_BH 112
 #define FW_SX 2                                  /* a box shows the stage from (FW_SX, FW_SY), at half size: x 2..237, y -6..217 */
 #define FW_SY -6
+#define FW_VW 8                                  /* the loudness bar at a box's outer edge: this much of the box's width (the bar itself 4) */
+#define FW_VH (FW_BH - 6)                        /* and this tall when as loud as it gets */
+#define FW_GROUND 40                             /* a box's ground: this much of its colour (of 256) */
 static const int16_t FW_BOX[5] = {0, 1, -1, 2, 3};   /* a station's box: 0 top left, 1 top right, 2 bottom left, 3 bottom right (-1: the dish) */
 static void room_station(int st, int32_t x, int32_t fy);
 static void fw_box_xy(int b, int32_t *x, int32_t *y) { *x = (b & 1) ? 121 : 1; *y = (b & 2) ? FW_TOP + FW_BH + 6 : FW_TOP; }
@@ -1246,7 +1254,8 @@ static void fw_tick(int32_t dt)
     /* (a friend plays it: as when watching, its knobs do nothing here) */
     led_breathe_want |= 1u << BTN_HOME;
 }
-/* a box's colours as loud as it is: quiet, grey and dim (never black); loud, its full colour and brightness */
+/* a box's colours greyed and dimmed (never black): lv 0 all the way, 256 not at all. Until 2026-12-08 every box went
+   by its loudness; now only a box a slab plays is stone (lv 0), and the bar at its edge says how loud it is */
 static void fw_tone(int32_t x0, int32_t y0, int32_t w, int32_t h, int32_t lv)
 {
     int32_t x, y, sat = lv, br = 130 + lv * 126 / 256;
@@ -1279,22 +1288,29 @@ static void fw_draw(void)
         if (bx < 0) continue;
         fw_box_xy(bx, &x, &y);
         lv = fw.lv[who]; c = ri_col(who); cx = x + 59;
-        galpha(24 + lv / 6);                       /* (its ground glows with it: the two colours mixed once, not on every pixel) */
-        { col_t gc = ga >= 32u ? c : ga ? mix565(th->bg, c, ga) : th->bg; galpha(256); grect(x, y, 118, FW_BH, gc); }
+        galpha(FW_GROUND); { col_t gc = mix565(th->bg, c, ga); galpha(256); grect(x, y, 118, FW_BH, gc); }   /* (its ground: steady) */
         gh_on = 1; gh_x0 = x; gh_y0 = y; gh_x1 = x + 118; gh_y1 = y + FW_BH; gh_sx = FW_SX; gh_sy = FW_SY;
         RD[who]->draw(0);                         /* (more detailed, Ben 2026-11-30: its own picture as with it open, at half size) */
         gh_on = 0; galpha(256); gclip_y0 = 0; gclip_y1 = AC_H; gclip_xall();
+        if (lch_stone(who)) {                      /* (THE LAUNCHER: playing a slab, it is stone: grey and dim) */
 #ifdef DINGHY_HOST
-        { uint64_t t0 = room_cost_ns(); fw_tone(x, y, 118, FW_BH, lch_stone(who) ? 0 : lv); room_cost_tone += room_cost_ns() - t0; }
+            uint64_t t0 = room_cost_ns(); fw_tone(x, y, 118, FW_BH, 0); room_cost_tone += room_cost_ns() - t0;
 #else
-        fw_tone(x, y, 118, FW_BH, lch_stone(who) ? 0 : lv);
+            fw_tone(x, y, 118, FW_BH, 0);
 #endif
-        lch_box_stone(who, x, y, FW_BH);           /* (THE LAUNCHER: playing a slab, it is stone) */
+        }
+        lch_box_stone(who, x, y, FW_BH);
         gbox(x, y, 118, FW_BH, sel ? th->text : c);
         if (sel) { gbox(x + 1, y + 1, 116, FW_BH - 2, th->text); gbox(x - 1 + (x == 1), y - 1, 120 - (x == 1), FW_BH + 2, c); }
+        {   /* how loud it is: a bar up its outer edge, in its colour (grey with a slab playing it) */
+            int32_t vx = (bx & 1) ? x + 118 - FW_VW + 2 : x + 2, vh = lv * FW_VH / 256;
+            grect(vx, y + 2, FW_VW - 2, FW_BH - 4, th->bg);
+            grect(vx + 1, y + 3, FW_VW - 4, FW_VH, th->panel);
+            grect(vx + 1, y + 3 + FW_VH - vh, FW_VW - 4, vh, lch_stone(who) ? th->mute : c);
+        }
         {   /* its name in its outer corner (the one chosen: lit; a friend's: whose), stopped: a small square beside it */
             const char *nm = rn_free(b + 1) ? RD[who]->name : rn_who(b + 1);
-            int32_t w = imin(gtextw(nm, 1) + 8, 100), lx = (bx & 1) ? x + 115 - w : x + 3, ly = (bx & 2) ? y + FW_BH - 14 : y + 3;
+            int32_t w = imin(gtextw(nm, 1) + 8, 100), lx = (bx & 1) ? x + 115 - FW_VW - w : x + 3 + FW_VW, ly = (bx & 2) ? y + FW_BH - 14 : y + 3;
             grect(lx, ly, w, 11, th->panel); gbox(lx, ly, w, 11, sel ? th->text : c);
             gfit(lx + w / 2, ly + 2, w - 4, nm, sel ? th->text : th->mute, 1);
             if (!ri[who].run) { galpha(160); grect((bx & 1) ? lx - 10 : lx + w + 3, ly + 2, 7, 7, th->text); galpha(256); }   /* (as the pool shows) */
@@ -1304,7 +1320,7 @@ static void fw_draw(void)
         galpha(110); ghl(x + 4, x + 114, bar + 1, th->mute); grect(cx, bar, 1, 3, th->mute); galpha(256);
         mk = cx + fw.pn[who] * 50 / 256;
         galpha(90 + lv * 166 / 256); grect(mk - 5, bar, 11, 3, lv > 24 ? c : th->mute); galpha(256);
-        lch_box_slots(who, x, y, FW_BH, bx & 1, bx & 2, RH_WHO[fw.sel]);   /* (THE LAUNCHER: its four slots) */
+        lch_box_slots(who, (bx & 1) ? x - FW_VW : x + FW_VW, y, FW_BH, bx & 1, bx & 2, RH_WHO[fw.sel]);   /* (THE LAUNCHER: its four slots, clear of the bar) */
         TCH_AT(x, y, 118, FW_BH, TCH_LINE, TCHL(b, sel, ENC_SELECT, TCH_NOENC, TCH_NOBTN, 0));   /* (touch: a box chosen) */
     }
     {   /* the dish: THE POOL from above, in the middle over the four corners */

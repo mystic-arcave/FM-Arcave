@@ -210,7 +210,7 @@ Tap **HOME** anywhere in the room (loose, in an instrument, or at the pool) to o
 four boxes, one instrument each, with the pool's dish in the middle:
 
 - ROOTS top left, THE GEODE top right, MUSHROOM RACK bottom left, CRYSTAL SEAM bottom right.
-- Each box shows its instrument at half size. The louder it plays, the brighter its colours.
+- Each box shows its instrument at half size. The bar up its outer edge shows how loud it is playing.
 - A thin bar over each top box (under each bottom box) shows where it is heard, left or right.
 - A small square by a name means that instrument is stopped.
 - The dish is the pool seen from above. Its water turns once a bar while the room plays; its stones sit where the mix
