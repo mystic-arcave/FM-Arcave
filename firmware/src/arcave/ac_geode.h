@@ -113,8 +113,12 @@ static void ge_step(void)                        /* 10 ms */
         ge.omega += (want - ge.omega) / 20 + (want > ge.omega ? 1 : want < ge.omega ? -1 : 0);
         if (iabs(want - ge.omega) <= 2) ge.omega = want;
         if (ge.omega == want && want && !(ak % 16) && !(r->lfo_on && r->lfo[0])) {   /* at speed: held to the clock, so a part goes by on every step of the bar */
+            /* Only the part grid is held to the clock, not the whole turn: the shell is never more than half a part out,
+             * and it slips into step a little faster or slower than its speed (at most a sixth of it, never backwards),
+             * so a new SPIN or PLAY after a stop eases in where the shell is instead of jumping round to the clock's turn */
             uint32_t cyc = (rm.tq8 % (384u * 256u * 4u)) * (uint32_t)mult / 384u;
-            ge.theta += (int16_t)((kv < 0 ? 0u - cyc : cyc) - (uint32_t)ge.theta) / 6;
+            int32_t e = (int32_t)(((kv < 0 ? 0u - cyc : cyc) - (uint32_t)ge.theta + 2048u) & 4095u) - 2048, cap = iabs(ge.omega) / 6 + 1;
+            ge.theta += iclamp(e / 32 + (e > 0) - (e < 0), -cap, cap);
         }
     }
     ge.theta += ge.omega;
