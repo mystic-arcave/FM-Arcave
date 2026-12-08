@@ -43,14 +43,15 @@
 #include "../../machines/road.c"                /* (CRYSTAL ROAD, number 0, since stage M4: the same) */
 #include "../../machines/bloom.c"               /* (NIGHT BLOOM, number 2: the browser's game and the tests carry it as ever) */
 #include "../../machines/juice.c"               /* (JUICE WORKS, number 1: the same, since stage M3) */
+#include "../../machines/serpentine.c"          /* (SERPENTINE, number 17, MM_API 3) */
 #ifdef AC_TEST_MM2                               /* (tests, MM2=1: a small machine built for MM_API 2, not in the catalogue) */
 #include "../../machines/test_api2.c"
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_test_api2};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_serpentine, &mm_machine_test_api2};
 #elif defined AC_TEST_MM3                        /* (tests, MM3=1: LESSON TEST, a machine with a lesson of its own, MM_API 3) */
 #include "../../machines/test_api3.c"
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_test_api3};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_serpentine, &mm_machine_test_api3};
 #else
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_serpentine};
 #endif
 #include "../../instruments/spring.c"
 #include "../../instruments/mill.c"
@@ -303,10 +304,14 @@ static int ledge_cap(int i) { return ledge_loaded(i) ? mb.h[i]->cap % 5 : ledge_
 
 /* a loaded machine in the cave: one cabinet for them all, an upright case on a foot, the machine's own sign on its
  * screen in the machine's colour, two knobs and a slot of light under it. Dark (before the power): its outline */
+static void mm_cab_own(const mm_head_t *h, int32_t x, int32_t y, int on, int32_t lit, uint32_t tm);   /* (ac_mmrun.h) */
 static void mm_cabinet(int32_t x, int32_t y, const mm_head_t *h, int on, int32_t lit, uint32_t tm)
 {
     col_t c = on ? th->caps[h->cap % 5u] : th->rim;
     int32_t r, k;
+#ifndef AC_TEST_NOSONG                           /* (tests, NOSONG=1: the bit is not read, as 0.31 and before) */
+    if (h && h->api >= 3u && (h->flags & MMF_CAB)) { mm_cab_own(h, x, y, on, lit, tm); return; }   /* (MM_REV 4: its own) */
+#endif
     galpha(lit);
     grect(x - 14, y - 50, 28, 46, th->panel); gbox(x - 14, y - 50, 28, 46, c);
     grect(x - 18, y - 5, 36, 5, th->panel); gbox(x - 18, y - 5, 36, 5, c);
@@ -471,6 +476,8 @@ static void mb_test_load(void)
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, 0, 0, 1, 0};
 #elif defined AC_TEST_MJU                        /* (MJU=1: JUICE WORKS itself, number 1, MM_API 3, as the MACHINES page sends it) */
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, 1, 0, 1, 0};
+#elif defined AC_TEST_MSN                        /* (MSN=1: SERPENTINE, number 17, MM_API 3, as the MACHINES page sends it) */
+    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, 17, 0, 1, 0};
 #else
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 2, 0, 0, 0, 16, 0, AC_TEST_MVER, 0};   /* (GLOW CAPS: MM_API 2) */
 #endif

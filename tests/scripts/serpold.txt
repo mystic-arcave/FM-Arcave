@@ -1,0 +1,12 @@
+# SERPENTINE on a firmware that does not read MMF_SONG, as FM-ARCAVE 0.31 (MOD=1 MSN=1 NOSONG=1): on the card the
+# ALGORITHM knob turns the jukebox the jukebox's way (its banner, the next tune of its list); PLAY: that song's game.
+# In the game the knob still turns the jukebox: the game puts its song back and Rock turns all the same, up then down.
+900 enc 1 1
+1500 shot
+4500 btn 12
+9000 enc 1 1
+9300 shot
+10500 enc 4 1
+12000 enc 1 -1
+13500 shot
+14000 end

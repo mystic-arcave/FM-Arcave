@@ -130,6 +130,7 @@ static void les_song_off(void)
 _Static_assert(MUS_CHART_MAX == 512 && JUKE_N == 6, "mm.h: CRYSTAL ROAD's chart and songs (machines/road.c)");
 static const uint16_t MMW_ROAD_T[] = {T_GH_NEWMODES, T_NEWBEST, T_PLAY_AGAIN, T_GH_SONG, T_BEST, T_GH_MODE, T_GH_RECFIRST, T_PLAY_START, T_GAMEOVER, T_PERFECT, T_GOOD};
 static void mach_over(void);
+static uint8_t mm_tempo;                         /* (MMW_TEMPO) the machine that is up set the tempo */
 static intptr_t mmh_fw(int32_t what, intptr_t x, intptr_t y)
 {
     switch (what) {
@@ -213,6 +214,18 @@ static intptr_t mmh_fw(int32_t what, intptr_t x, intptr_t y)
     case MMW_LES_PLAY: les_mask = (uint32_t)x; les_auto = (uint8_t)(y != 0); return 1;
     case MMW_LES_STEP0: if (x >= 0) les_step0 = (uint32_t)x; return (intptr_t)les_step0;
     case MMW_LES_PITCH: return les_pitch((int32_t)x);
+    case MMW_TEMPO:                              /* (MM_REV 4) the machine's own tempo, until it leaves or the song changes */
+#ifdef AC_TEST_NOSONG                            /* (tests, NOSONG=1: a number 0.31 does not know) */
+        return 0;
+#else
+        if (x >= 400 && x <= 2400 && !tr_follow) {
+#ifdef DINGHY_HOST                               /* (tests: said at each whole beat a minute) */
+            if ((uint32_t)x / 10u != (tr_bpm_q8 * 10u >> 8) / 10u) printf("%6u ms  tempo: %u BPM (the machine's)\n", fm1_ms, (unsigned)x / 10u);
+#endif
+            tr_bpm_q8 = ((uint32_t)x * 256u + 5u) / 10u; mm_tempo = 1;
+        }
+        return (intptr_t)((tr_bpm_q8 * 10u + 128u) >> 8);
+#endif
     }
     return 0;
 }
@@ -232,6 +245,37 @@ static const mm_api_t MM_HOST = {
 static const mm_tutor_t *mm_tut(void) { const mm_head_t *h = mm_h(); return h->api >= 3u && (h->flags & MMF_TUTOR) ? h->tutor : 0; }
 static void *mm_ls(void) { return mm_state + ((mm_h()->state + 3u) & ~3u); }
 
+static void mm_cols(void)                        /* c->col: the look's colours as they are now */
+{
+    uint32_t i;
+    mb.col[MMC_BG] = th->bg; mb.col[MMC_TEXT] = th->text; mb.col[MMC_MUTE] = th->mute; mb.col[MMC_PAD] = th->pad;
+    mb.col[MMC_PANEL] = th->panel; mb.col[MMC_RIM] = th->rim;
+    for (i = 0; i < 5u; i++) mb.col[MMC_CAP0 + i] = th->caps[i];
+    for (i = 0; i < 4u; i++) mb.col[MMC_ZONE0 + i] = PF_KEYCOL[i];
+}
+/* (MM_REV 4, MMF_CAB) a loaded machine's own cabinet in the cave (ac_slots.h mm_cabinet): its draw, told MM_CAB, with
+ * where it stands in place of its RAM. Marked as every call into the bank is */
+static void mm_cab_own(const mm_head_t *h, int32_t x, int32_t y, int on, int32_t lit, uint32_t tm)
+{
+    mm_ctx_t c = {0};
+    mm_cab_t cab;
+    cab.x = x; cab.y = y; cab.lit = lit; cab.on = on;
+#ifdef DINGHY_HOST                               /* (tests: said once) */
+    { static const mm_head_t *said; if (said != h) { said = h; printf("%6u ms  cave: %s draws its own cabinet (%s)\n", fm1_ms, h->name, on ? "lit" : "dark"); } }
+#endif
+    mm_cols();
+    c.ms = tm; c.bpm_q8 = tr_bpm_q8; c.state = MM_CAB; c.lang = lang < LG_KNOWN ? lang : 0u; c.tsize = (uint8_t)tsz();
+    c.col = mb.col; c.zone = KEY_ZONE;
+    bank_mark(1);
+    h->draw(&cab, &c, &MM_HOST);
+    bank_mark(0);
+#if AC_MX
+    gclip_xall();
+#else
+    gclip_x(0, AC_W);
+#endif
+    gclip_y0 = 0; gclip_y1 = AC_H; galpha(256);
+}
 static void mm_fill(int32_t dt)
 {
     mm_ctx_t *c = &mb.c;
@@ -243,10 +287,7 @@ static void mm_fill(int32_t dt)
     c->enc[7] = 0;
     c->lang = lang < LG_KNOWN ? lang : 0u; c->state = mc.state;   /* (API 1 has texts for 0-6: a later language is told as English) */ c->tsize = (uint8_t)tsz(); c->score = mc.score; c->lives = mc.lives;
     c->led_keys = c->led_glow = 0;
-    mb.col[MMC_BG] = th->bg; mb.col[MMC_TEXT] = th->text; mb.col[MMC_MUTE] = th->mute; mb.col[MMC_PAD] = th->pad;
-    mb.col[MMC_PANEL] = th->panel; mb.col[MMC_RIM] = th->rim;
-    for (i = 0; i < 5u; i++) mb.col[MMC_CAP0 + i] = th->caps[i];
-    for (i = 0; i < 4u; i++) mb.col[MMC_ZONE0 + i] = PF_KEYCOL[i];
+    mm_cols();
     c->col = mb.col; c->zone = KEY_ZONE; c->keep = mb_twin ? mm_twin_keep : ms.rec[mb.cur].keep;   /* (a twin keeps nothing) */
     c->mode = mc.mode;                           /* (MM_API 2: 0 for a machine without MMF_MODES) */
     c->les = &tp;                                /* (MM_API 3) */
@@ -271,7 +312,18 @@ static void mm_enter_twin(int slot, const mm_head_t *h)
     mb_twin = h; mb.cur = (uint8_t)slot; mb.help = 0; mb.over = 0; mb.say = 0; mb.off = 0; mm_held_t = 0;
     mm_wipe();
 }
-static void mm_leave(void) { if (!mb_twin) bank_mark(0); mb.help = 0; mm_let_all("left"); mb_twin = 0; }
+static void mm_leave(void)
+{
+    if (!mb_twin) bank_mark(0);
+    mb.help = 0; mm_let_all("left"); mb_twin = 0;
+    if (mm_tempo) {                              /* (MMW_TEMPO: the song's own again) */
+        mm_tempo = 0;
+        if (!tr_follow && mus_mode == MUS_JUKE) tr_bpm_q8 = gh_bpm(mus_track) << 8;
+#ifdef DINGHY_HOST
+        printf("%6u ms  tempo: the machine is left, %u BPM\n", fm1_ms, (unsigned)(tr_bpm_q8 >> 8));
+#endif
+    }
+}
 /* (MM_API 3) the machine draws and ticks its own cards and HUD, and keeps its RAM between games (CRYSTAL ROAD) */
 static int mm_own_card(void) { return mc.which == MACH_MM && mm_h()->api >= 3u && (mm_h()->flags & MMF_CARD); }
 static void mm_start(void)

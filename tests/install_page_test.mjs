@@ -206,7 +206,7 @@ await cdp("Page.navigate", { url: url.replace("/install/", "/machines/") }); awa
 await until("the MACHINES page did not load", `!!(window.__fm1 && window.__fm1.ex) && document.querySelectorAll("#cat article").length > 0`);
 await js(`window.__fm1.fresh()`); await wait(300);
 const catRows = await js(`[...document.querySelectorAll("#cat article")].map((a) => a.querySelector("h3").textContent + "|" + a.querySelector(".tag").textContent)`);
-if (catRows.length !== 4 || !catRows.slice(0, 3).every((r) => /LOADED INTO A SLOT/.test(r)) || !/^GLOW CAPS\|/.test(catRows[3])) fail("the MACHINES page's catalogue: " + catRows.join(" / "));
+if (catRows.length !== 5 || !catRows.slice(0, 3).every((r) => /LOADED INTO A SLOT/.test(r)) || !/^GLOW CAPS\|/.test(catRows[3]) || !/^SERPENTINE\|/.test(catRows[4])) fail("the MACHINES page's catalogue: " + catRows.join(" / "));
 await click("d-usb");
 await until("the MACHINES page did not read the FM-1's ledges", `!document.getElementById("arcave").hidden`);
 const cards = await js(`[...document.querySelectorAll("#ledges .ledge")].map((c) => c.querySelector("h3").textContent + "|" + [...c.querySelectorAll(".pick .btn")].map((b) => b.textContent).join(";"))`);

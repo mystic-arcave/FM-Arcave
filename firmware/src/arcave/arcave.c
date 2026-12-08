@@ -391,7 +391,7 @@ static void ledge_go(int i)
     else if ((MACH_BUILTIN & 2u) != 0u && ledge_which(i) == 1) { mm_enter_twin(i, &mm_machine_juice); mach_enter(MACH_MM); }   /* (JUICE WORKS too, since M3) */
 #endif
     else mach_enter(ledge_which(i));
-    if (mach_no() == 0) { juke_track = 4; mus_set(MUS_JUKE, juke_track); }
+    if (mach_no() == 0 || mach_claims(MMF_SONG)) { juke_track = 4; mus_set(MUS_JUKE, juke_track); }
 }
 /* the install lock (docs/MACHINES.md): no ledge holds a working machine and this firmware carries none of its own, so
  * the install page has more to send. No title: FINISHING THE INSTALL, KEEP THE CABLE IN and a slow bar, the link answered
@@ -791,7 +791,7 @@ static void juke_change(int32_t d)
     }
     ps_stop();
     mus_set(MUS_JUKE, juke_track);
-    if (!(scene == SC_MACH && mach_no() == 0))   /* (CRYSTAL ROAD's card shows the song itself) */
+    if (!(scene == SC_MACH && (mach_no() == 0 || mach_claims(MMF_SONG))))   /* (CRYSTAL ROAD's card shows the song itself) */
         banner_show(TR(T_NOWPLAYING), juke_track ? SONGS[juke_track].name : TR(T_SONG_JUKE), 1);
 #ifdef DINGHY_HOST
     printf("%6u ms  jukebox: track %u (%s)\n", fm1_ms, (unsigned)juke_track, juke_track ? SONGS[juke_track].name : "YOUR SONG");
@@ -1243,7 +1243,7 @@ static void arcave_frame(void)
         if (scene != SC_ROOM && scene != SC_ADV && scene != SC_CARDS) fx_input(dt);   /* FX: a tap, the latch, the knobs while it is held (first: held, the knobs are its) */
         else fx_unlatch();                       /* (the music room's buttons are its own) */
         /* (in NIGHT BLOOM the ALGORITHM knob turns a ring, and CRYSTAL ROAD's song plays on: the jukebox waits) */
-        if (scene == SC_MACH && mach_no() == 0) { /* CRYSTAL ROAD's cards: SELECT, PRESETS and ALGORITHM all turn the song */
+        if (scene == SC_MACH && (mach_no() == 0 || mach_claims(MMF_SONG))) {   /* CRYSTAL ROAD's cards (and any song machine's, MM_REV 4): SELECT, PRESETS and ALGORITHM all turn the song */
             int32_t d = in.enc[ENC_ALGORITHM] + in.enc[ENC_SELECT] + in.enc[ENC_PRESETS];
             if (d && mc.state != MS_PLAY) {      /* (in their own order: slowest first) */
                 juke_track = (uint8_t)gh_song_step(juke_track, d);

@@ -1,0 +1,5 @@
+# SERPENTINE built without its speed-up (MOD=1 MSN=1 SNPLAY=1 SNFLAT=1: SN_SPEEDUP 0): PLAY, half a minute of the game
+# by itself. The tempo stays the song's. (tests/serp_test.sh reads the log.)
+2200 btn 12
+30000 shot
+31000 end
