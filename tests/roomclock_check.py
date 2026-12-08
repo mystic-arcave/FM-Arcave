@@ -24,7 +24,7 @@ for path, ms in ((slow, 100), (slower, 200)):
     same = sum(1 for t in R[2] if any(abs(t - u) <= 10 for u in S[2]))
     if same < len(R[2]) * (0.9 if ms == 100 else 0.8): bad.append("MUSHROOM RACK: only %d of %d sounds at the same moment with pictures of %d ms" % (same, len(R[2]), ms))
 A = [l for l in open(about) if "ABOUT's last page ends" in l]
-if not A or not A[0].rstrip().endswith("S 12/31% F 45/78"): bad.append("ABOUT's last page: not 'S 12/31% F 45/78' at its end: %s" % (A[0].strip() if A else "no line"))
+if not A or not A[0].rstrip().endswith("S 12/31% F 45/78 M 52/53 D 30/38"): bad.append("ABOUT's last page: not 'S 12/31% F 45/78 M 52/53 D 30/38' at its end: %s" % (A[0].strip() if A else "no line"))
 if bad:
     print("FAIL roomclock:"); [print("  " + b) for b in bad]; sys.exit(1)
-print("ok roomclock: the room plays as much, and its clock's hits at the same moments, with pictures of 100 and 200 ms; F 45/78")
+print("ok roomclock: the room plays as much, and its clock's hits at the same moments, with pictures of 100 and 200 ms; F 45/78 M 52/53 D 30/38")

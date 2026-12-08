@@ -105,6 +105,24 @@ static uint8_t fb_txi, fb_all = 1;
 static int32_t ac_real_dt;
 static uint16_t ac_ft[2];                        /* its recent average, in eighths of a ms: [0] any screen, [1] the music room's
                                                     ALL FOUR; not while the settings, the profile or a sheet is up (ABOUT's last page) */
+/* (2026-12-08, Ben's FM-1 with all four playing: "S 70/85% F 97/193") and where a picture's time goes, in eighths of a
+ * thousandth of it, the same two screens: [.][0] the music room's steps (rm_frame: its instruments moved), [.][1] the
+ * picture drawn and sent. ABOUT's last page: M and D, in percent. ac_acc_us: this picture's microseconds of each so
+ * far (the FM-1's timer; nothing measures it on the host or in the browser) */
+static uint16_t ac_fs[2][2];
+static uint32_t ac_acc_us[2];
+#ifdef DINGHY_HOST
+#define AC_TK() 0u
+#define AC_TK_US(d_) 0u
+#else
+#define AC_TK() fm1_ticks()
+#define AC_TK_US(d_) ((uint32_t)(d_) / FM1_TICKS_PER_US)
+#endif
+/* x / 2^k exactly as C divides it (towards 0), by shifts. The FM-1 is built for size, and its compiler then keeps the
+ * divide instruction even for a division by 256; in a loop gone round thousands of times every 10 ms that is most of
+ * the time (ROOTS' step, ac_roots.h) */
+_Static_assert((-1 >> 1) == -1, "sdp2: a negative number shifted right must keep its sign");
+static inline int32_t sdp2(int32_t x, int k) { return (x + (int32_t)((uint32_t)(x >> 31) >> (32 - k))) >> k; }
 static uint32_t ga = 32;                         /* the ink's strength for everything drawn: 0..32 */
 static int32_t gclip_y0 = 0, gclip_y1 = AC_H;
 #if AC_MX
@@ -538,7 +556,7 @@ static int32_t gfoot(int32_t bottom, const char *s, col_t c, col_t bg, int32_t a
 #include <time.h>
 #include <stdlib.h>
 static uint32_t ac_sent;                         /* (ROOMCOST: the pixels sent to the screen so far) */
-static uint64_t room_cost_draw, room_cost_tone;   /* (ROOMCOST, arcave.c: this computer's time drawing the room) */
+static uint64_t room_cost_draw, room_cost_tone, room_cost_tick, room_cost_send;   /* (ROOMCOST, arcave.c: this computer's time drawing the room) */
 static uint64_t room_cost_ns(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint64_t)t.tv_sec * 1000000000ull + (uint64_t)t.tv_nsec; }
 #endif
 #if AC_MX

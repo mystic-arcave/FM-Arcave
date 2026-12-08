@@ -50,7 +50,7 @@ static col_t roo_col(int k) { return k == ROO_POD ? th->caps[2] : k == ROO_NUT ?
 static int32_t roo_len(int s)                    /* a root's length, px */
 {
     static const int8_t PROF[RP_N] = {0, 2, 4, 3, 1, -2, -4, -3, 0, 3, 4, 2, -1, -3, -4, -2};
-    return 40 + roo.lk * 85 / 1024 + PROF[s];
+    return 40 + sdp2(roo.lk * 85, 10) + PROF[s];
 }
 static int32_t roo_mass(int s) { const rpart_t *p = &ri[RI_ROOTS].p[s]; return p->what ? 4 + (p->size & 7) : 3; }
 static int32_t roo_rad(int s) { const rpart_t *p = &ri[RI_ROOTS].p[s]; return p->what ? (6 + (p->size & 7)) * 128 : 0; }   /* Q8 px */
@@ -114,6 +114,12 @@ static int roo_bpos(uint32_t idx)                /* the root the beetle is on at
     default: return (int)(ihash(idx * 2654435761u + 17u) & 15u);
     }
 }
+/* (2026-12-08: what it costs) A step is 16 roots of 5 joints, their links pulled to length three times over: 240
+ * links, each a square root and eight divisions, and about 500 more divisions for the joints: 2,500 a step, a
+ * hundred steps a second, and on the host nine tenths of the time all four instruments take to move. Most of those
+ * divisions are by 256, 1024 or 16384, which the FM-1's compiler (built for size) leaves as divide instructions:
+ * sdp2 (ac_base.h) makes them shifts with the very same result, and a root's link length and its pod's give are
+ * worked out once a step, not three times. About 600 divisions left; not a sound or a pixel differs. */
 static void roo_step(void)                       /* 10 ms */
 {
     static const uint8_t STEADY[4] = {4, 2, 2, 4}, TURB[4] = {3, 1, 1, 4};
@@ -121,6 +127,7 @@ static void roo_step(void)                       /* 10 ms */
     int s, j, it, still = rm.edit && rm.focus == RI_ROOTS && !r->run, blow = r->run && !still, pre = r->preset & 3;
     int32_t lean = iclamp((int32_t)r->sel - 4, -4, 4), per = ROO_PER[iclamp((ri_k(RI_ROOTS, 1) + 8) / 16, 0, 7)], k3 = ri_k(RI_ROOTS, 3);
     int32_t damp = still ? 170 : 3 + k3 * k3 * 90 / 16384 + (r->run ? 0 : 26), sum = 0;
+    int16_t segs[RP_N], wbs[RP_N];               /* each root's link length (Q8 px) and how much its pod gives way: worked out once a step */
     uint32_t tick = rm.tq8 >> 8, idx = 0;
     int32_t ph1 = (int32_t)((tick % 192u) * 65536u / 192u), ph2 = (int32_t)((tick % 128u) * 512u);
     roo.w += iclamp((blow ? ri_k(RI_ROOTS, 0) : 0) - roo.w, -2, 2);   /* the wind comes up and drops, it is not switched */
@@ -151,36 +158,37 @@ static void roo_step(void)                       /* 10 ms */
     for (s = 0; s < RP_N; s++) {
         const rpart_t *p = &r->p[s];
         int32_t m = roo_mass(s), x0 = Q8(ROO_X(s)), aw;
-        aw = roo.w * lean * STEADY[pre] * 6 / 512
-           + (((isin(ph1 - s * 9000) + isin(ph2 + s * 5000) / 2) * roo.w) / 16384) * TURB[pre] * 12 / 512
+        aw = sdp2(roo.w * lean * STEADY[pre] * 6, 9)
+           + sdp2(sdp2((isin(ph1 - s * 9000) + sdp2(isin(ph2 + s * 5000), 1)) * roo.w, 14) * TURB[pre] * 12, 9)
            + roo.g[s];
         if (still) aw = 0;
         sum += aw;
         aw = aw * 8 / m;                         /* a light pod is blown further */
-        roo.g[s] = (int16_t)(roo.g[s] * 7 / 8);
+        roo.g[s] = (int16_t)sdp2(roo.g[s] * 7, 3);
         for (j = 0; j < ROO_NJ; j++) {
             int tip = j == ROO_TIP;
             int32_t vx = roo.x[s][j] - roo.px[s][j], vy = roo.y[s][j] - roo.py[s][j], fx;
-            vx = iclamp(vx - vx * damp / 1024, -1536, 1536); vy = iclamp(vy - vy * damp / 1024, -1536, 1536);
-            fx = (tip ? aw : aw * (j + 1) / (2 * ROO_NJ)) - (roo.x[s][j] - x0) * k3 / 16384;   /* a stiff root springs back to where it hangs */
+            vx = iclamp(vx - sdp2(vx * damp, 10), -1536, 1536); vy = iclamp(vy - sdp2(vy * damp, 10), -1536, 1536);
+            fx = (tip ? aw : aw * (j + 1) / (2 * ROO_NJ)) - sdp2((roo.x[s][j] - x0) * k3, 14);   /* a stiff root springs back to where it hangs */
             roo.px[s][j] = roo.x[s][j]; roo.py[s][j] = roo.y[s][j];
             roo.x[s][j] += vx + fx; roo.y[s][j] += vy + (tip && p->what ? 72 - (p->size & 7) * 4 : 56);   /* (a heavy pod swings slower) */
         }
     }
     roo.wd = sum / RP_N; roo.drift = (roo.drift + roo.wd) % (280 * 64);
     /* the roots keep their length: each link pulled back to it, the pod giving way least */
+    for (s = 0; s < RP_N; s++) { segs[s] = (int16_t)(roo_len(s) * 256 / ROO_NJ); wbs[s] = (int16_t)(512 / (2 + roo_mass(s))); }
     for (it = 0; it < 3; it++)
         for (s = 0; s < RP_N; s++) {
-            int32_t seg = roo_len(s) * 256 / ROO_NJ, wb_pod = 512 / (2 + roo_mass(s));
+            int32_t seg = segs[s], wb_pod = wbs[s];
             for (j = 0; j < ROO_NJ; j++) {
                 int32_t ax = j ? roo.x[s][j - 1] : Q8(ROO_X(s)), ay = j ? roo.y[s][j - 1] : Q8(ROO_Y0);
                 int32_t dx = roo.x[s][j] - ax, dy = roo.y[s][j] - ay, d, e, cx, cy, wb;
                 d = (int32_t)isqrt((uint32_t)((dx >> 2) * (dx >> 2) + (dy >> 2) * (dy >> 2))) << 2;
                 if (d < 16) continue;
-                e = d - seg; cx = dx * 256 / d * e / 256; cy = dy * 256 / d * e / 256;
+                e = d - seg; cx = sdp2(dx * 256 / d * e, 8); cy = sdp2(dy * 256 / d * e, 8);
                 wb = !j ? 256 : j == ROO_TIP && r->p[s].what ? wb_pod : 128;
-                roo.x[s][j] -= cx * wb / 256; roo.y[s][j] -= cy * wb / 256;
-                if (j) { roo.x[s][j - 1] += cx * (256 - wb) / 256; roo.y[s][j - 1] += cy * (256 - wb) / 256; }
+                roo.x[s][j] -= sdp2(cx * wb, 8); roo.y[s][j] -= sdp2(cy * wb, 8);
+                if (j) { roo.x[s][j - 1] += sdp2(cx * (256 - wb), 8); roo.y[s][j - 1] += sdp2(cy * (256 - wb), 8); }
             }
         }
     for (s = 0; s < RP_N; s++)

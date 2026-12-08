@@ -1128,7 +1128,7 @@ static void ri_leds(int inst)
 static void rm_frame(int32_t dt)
 {
     static const uint16_t EVERY[4] = {384, 768, 1536, 3072};
-    uint32_t t0, step = (rm_own ? (uint32_t)rm.bpm << 8 : tr_bpm_q8) * 96u / 6000u, n = 0;
+    uint32_t t0, step = (rm_own ? (uint32_t)rm.bpm << 8 : tr_bpm_q8) * 96u / 6000u, n = 0, tk0 = AC_TK();
     dt = imax(dt, ac_real_dt);
     if (rm_own) { rm_own_q8 += step * (uint32_t)dt / 10u; t0 = rm_own_q8; } else t0 = tr_now_q8();   /* (heard from the tunnel: its own clock) */
     int i, s;
@@ -1175,6 +1175,7 @@ static void rm_frame(int32_t dt)
     }
     if (rm.acc > 30) rm.acc = 0;
     rm.sub = 0;
+    ac_acc_us[0] += AC_TK_US(AC_TK() - tk0);     /* (the steps' share of a picture's time: ABOUT's last page, M) */
 }
 
 #include "ac_mirun.h"                         /* (a loaded instrument in a place of the room) */

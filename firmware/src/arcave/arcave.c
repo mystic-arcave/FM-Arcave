@@ -1036,26 +1036,34 @@ static void room_cost_frame(void)
     if (!on) return;
     if (v != view || n >= 50u) {
         if (n >= 10u && view != 98u)
-            printf("%6u ms  room cost: %s: %u pictures, drawn in %u us each (the colouring %u us), %u pixels sent each\n", fm1_ms,
+            printf("%6u ms  room cost: %s: %u pictures, its steps %u us each, drawn in %u us each (the colouring %u us), sent in %u us, %u pixels sent each\n", fm1_ms,
                    view == 97u ? "ALL FOUR" : view == (uint32_t)RI_WALK ? "the room" : view == (uint32_t)RI_MIX ? "THE POOL" : RD[view % RI_N]->name,
-                   (unsigned)n, (unsigned)(room_cost_draw / n / 1000u), (unsigned)(room_cost_tone / n / 1000u), (unsigned)((ac_sent - sent0) / n));
-        view = v; n = 0; sent0 = ac_sent; room_cost_draw = room_cost_tone = 0;
+                   (unsigned)n, (unsigned)(room_cost_tick / n / 1000u), (unsigned)(room_cost_draw / n / 1000u), (unsigned)(room_cost_tone / n / 1000u), (unsigned)(room_cost_send / n / 1000u), (unsigned)((ac_sent - sent0) / n));
+        view = v; n = 0; sent0 = ac_sent; room_cost_draw = room_cost_tone = room_cost_tick = room_cost_send = 0;
     }
     n++;
 }
 #endif
 static void arcave_frame(void)
 {
-    uint32_t now = fm1_ms;
+    uint32_t now = fm1_ms, tkd;
     int32_t dt, r;
     if (!ac_started) { ac_started = 1; ac_last_ms = now; arcave_init(); }
     if (now - ac_last_ms < 40u) return;
     ac_real_dt = imin((int32_t)(now - ac_last_ms), 250);   /* (what really went by: the music room's clock, ac_base.h) */
     dt = imin(ac_real_dt, 60);
     if (!mn.on && !pu.on && !sh.on) {            /* (how long a picture takes: ABOUT's last page) */
-        uint16_t *f = &ac_ft[scene == SC_ROOM && fw.on];
+        int w = scene == SC_ROOM && fw.on, k;
+        uint16_t *f = &ac_ft[w];
         *f = (uint16_t)(*f ? (*f * 7u + (uint32_t)ac_real_dt * 8u + 4u) / 8u : (uint32_t)ac_real_dt * 8u);
+        for (k = 0; k < 2; k++) {                /* (and its parts: microseconds of it / its ms = thousandths) */
+            uint32_t pm = ac_real_dt > 0 ? ac_acc_us[k] / (uint32_t)ac_real_dt : 0u;
+            if (pm > 999u) pm = 999u;
+            f = &ac_fs[w][k];
+            *f = (uint16_t)(*f ? (*f * 7u + pm * 8u + 4u) / 8u : pm * 8u);
+        }
     }
+    ac_acc_us[0] = ac_acc_us[1] = 0;
     ac_last_ms = now;
     if (!jk_hk_live) jk_keys_held(0);            /* (the dish's held keys let go when its record screen did not run) */
     jk_hk_live = 0;
@@ -1321,7 +1329,13 @@ static void arcave_frame(void)
             if (duo_tick(dt) < 0) to_cave(0);
             break;
         case SC_ROOM:
+#ifdef DINGHY_HOST
+            r = (int)(room_cost_ns() / 1000u);   /* (ROOMCOST: this computer's time in the room's steps, to the us) */
+            { int q = room_tick(dt); room_cost_tick += ((uint64_t)(uint32_t)((int)(room_cost_ns() / 1000u) - r)) * 1000u; r = q; }
+            if (r < 0) {
+#else
             if (room_tick(dt) < 0) {             /* back out of the door, into the tunnel's end */
+#endif
 #ifdef DINGHY_HOST
                 printf("%6u ms  out of the music room's door: %s\n", fm1_ms, story < 4u ? "the Arcave's entrance" : "the tunnel's end");
 #endif
@@ -1334,6 +1348,7 @@ static void arcave_frame(void)
     }
     if (room_bg && scene == SC_ROOM) room_under(dt);   /* (the settings, the profile or a sheet over the music room: it plays on) */
     if (scene != SC_DUO && du.on) duo_leave();   /* (out of the well some other way: the settings, a wipe) */
+    tkd = AC_TK();                               /* (the picture drawn and sent: its time, for ABOUT's last page) */
     switch (scene) {
     case SC_INTRO: intro_draw(); break;
     case SC_CAVE: cave_draw(); break;
@@ -1366,10 +1381,13 @@ static void arcave_frame(void)
         grect(216, 1, 23, 11, th->bg);
         batt_draw(237, 2, batt_pct(), 0, th->caps[0], th->caps[0]);
     }
-    ac_present();
 #ifdef DINGHY_HOST
+    { uint64_t t0 = room_cost_ns(); ac_present(); room_cost_send += room_cost_ns() - t0; }
     room_cost_frame();
+#else
+    ac_present();
 #endif
+    ac_acc_us[1] += AC_TK_US(AC_TK() - tkd);
     if (kb_live && !mn.on && !pu.on && !sh.on) {   /* the keys' octave: OCT+ or OCT- lit while the keys are moved that way;
                                                     just stepped, the keys' quarter for it lit alone */
         if (kb_oct) led_btn_want |= 1u << (kb_oct > 0 ? BTN_OCT_UP : BTN_OCT_DOWN);
