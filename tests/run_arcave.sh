@@ -96,12 +96,16 @@ if [ -n "$WIDE" ]; then BW="$K-$(printf '%s' "$D -DAC_MX=160" | hsh)"; mk "$BW" 
 [ -n "$BUILD_ONLY" ] && exit 0
 rm -f build/host/"$O"-[0-9]*.ppm
 if [ -z "$WIDE" ]; then
-"$B0" "build/host/$O" "tests/scripts/$N.txt" | grep -v 'screen ->' || true
+"$B0" "build/host/$O" "tests/scripts/$N.txt" > "build/host/$O.run.out" || true
+grep -v 'screen ->' "build/host/$O.run.out" || true
+grep -q '^FAIL the picture' "build/host/$O.run.out" && exit 1   # (ac_present's check: a changed pixel not sent to the screen)
+rm -f "build/host/$O.run.out"
 else
 rm -f build/host/"$O"-wide-[0-9]*.ppm
 "$B0" "build/host/$O" "tests/scripts/$N.txt" > "build/host/$O.m0.out" || true
 WIDE="$WIDE" "$BW" "build/host/$O-wide" "tests/scripts/$N.txt" > "build/host/$O-wide.out" || true
 grep -v 'screen ->' "build/host/$O.m0.out" || true
+grep -q '^FAIL the picture' "build/host/$O.m0.out" && exit 1
 python3 tests/wide_check.py "build/host/$O" "$WIDE" || exit 1
 fi
 "${PYTHON:-python3}" tools/sheet.py "build/host/$O.png" $(ls build/host/"$O"-[0-9]*.ppm) 2>/dev/null || echo "(no contact sheet: Pillow missing)"

@@ -536,6 +536,7 @@ static int32_t gfoot(int32_t bottom, const char *s, col_t c, col_t bg, int32_t a
 /* ---------------------------------------------------------------- to the screen: only the rows and columns that changed */
 #ifdef DINGHY_HOST
 #include <time.h>
+#include <stdlib.h>
 static uint32_t ac_sent;                         /* (ROOMCOST: the pixels sent to the screen so far) */
 static uint64_t room_cost_draw, room_cost_tone;   /* (ROOMCOST, arcave.c: this computer's time drawing the room) */
 static uint64_t room_cost_ns(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint64_t)t.tv_sec * 1000000000ull + (uint64_t)t.tv_nsec; }
@@ -592,12 +593,30 @@ static void ac_present(void)
     fb_all = 0;
 }
 #else
+/* a part of the picture on its way to the screen */
+static void ac_send(int32_t x0, int32_t x1, int32_t y0, int32_t rows)
+{
+    col_t *tx;
+    int32_t r;
+    fb_txi ^= 1u;
+    tx = fb_tx[fb_txi];                          /* the other buffer may still be going out */
+    for (r = 0; r < rows; r++) {
+        const col_t *a = &fb_px[(y0 + r) * AC_W + x0];
+        col_t *b = &fb_prev[(y0 + r) * AC_W + x0], *o = &tx[r * (x1 - x0 + 1)];
+        int32_t i;
+        for (i = 0; i <= x1 - x0; i++) { col_t v = a[i]; b[i] = v; o[i] = (col_t)(v >> 8 | v << 8); }
+    }
+#ifdef DINGHY_HOST
+    ac_sent += (uint32_t)((x1 - x0 + 1) * rows);   /* (ROOMCOST: the pixels a picture sends to the screen) */
+#endif
+    lcd_blit((uint32_t)x0, (uint32_t)y0, (uint32_t)(x1 - x0 + 1), (uint32_t)rows, tx);
+}
+#define AC_SPLIT 64                              /* a band goes out as two parts when that leaves out more pixels than this (a part more costs the FM-1 about as much) */
 static void ac_present(void)
 {
     int32_t y = 0;
     while (y < AC_H) {
-        int32_t x0 = AC_W, x1 = -1, y0, rows = 0, r;
-        col_t *tx;
+        int32_t x0 = AC_W, x1 = -1, y0, rows = 0, r, la = -1, rb = AC_W;
         /* find the next changed row */
         for (; y < AC_H; y++) {
             const col_t *a = &fb_px[y * AC_W], *b = &fb_prev[y * AC_W];
@@ -619,20 +638,33 @@ static void ac_present(void)
             if (i < x0) x0 = i;
             if (j > x1) x1 = j;
         }
-        fb_txi ^= 1u;
-        tx = fb_tx[fb_txi];                      /* the other buffer may still be going out */
-        for (r = 0; r < rows; r++) {
-            const col_t *a = &fb_px[(y0 + r) * AC_W + x0];
-            col_t *b = &fb_prev[(y0 + r) * AC_W + x0], *o = &tx[r * (x1 - x0 + 1)];
-            int32_t i;
-            for (i = 0; i <= x1 - x0; i++) { col_t v = a[i]; b[i] = v; o[i] = (col_t)(v >> 8 | v << 8); }
+        /* (2026-12-08, the picture's cost) changes at both sides and nothing between (ALL FOUR's boxes side by side,
+           two players' halves): the still middle is not sent. la: the left side's last changed column; rb: the right
+           side's first. Looked for from the middle outwards, given up as soon as too little would be left out. */
+        if (!fb_all && x0 < AC_W / 2 && x1 >= AC_W / 2) {
+            la = x0; rb = x1;
+            for (r = 0; r < rows && (rb - la - 1) * rows > AC_SPLIT; r++) {
+                const col_t *a = &fb_px[(y0 + r) * AC_W], *b = &fb_prev[(y0 + r) * AC_W];
+                int32_t i;
+                for (i = AC_W / 2 - 1; i > la && a[i] == b[i]; i--) ;
+                la = i;
+                for (i = AC_W / 2; i < rb && a[i] == b[i]; i++) ;
+                rb = i;
+            }
         }
-#ifdef DINGHY_HOST
-        ac_sent += (uint32_t)((x1 - x0 + 1) * rows);   /* (ROOMCOST: the pixels a picture sends to the screen) */
-#endif
-        lcd_blit((uint32_t)x0, (uint32_t)y0, (uint32_t)(x1 - x0 + 1), (uint32_t)rows, tx);
+        if (la >= 0 && (rb - la - 1) * rows > AC_SPLIT) { ac_send(x0, la, y0, rows); ac_send(rb, x1, y0, rows); }
+        else ac_send(x0, x1, y0, rows);
     }
     fb_all = 0;
+#ifdef DINGHY_HOST
+    {   /* (every test, every picture: nothing that changed was left out of what went to the screen) */
+        int32_t i;
+        for (i = 0; i < AC_W * AC_H; i++) if (fb_px[i] != fb_prev[i]) {
+            printf("FAIL the picture: a changed pixel at %d,%d was not sent to the screen\n", (int)(i % AC_W), (int)(i / AC_W));
+            fflush(stdout); abort();
+        }
+    }
+#endif
 }
 #endif
 
