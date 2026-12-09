@@ -157,9 +157,17 @@ function repair() {                                         // the MIDI ports ch
 // players' messages never mix on the way to the third. The music room played together (control changes 20 to 27, up to
 // four FM-1s in one room) goes the same way
 const duo = new Map();                                      // port id -> { out, seen, ble }
+// the door bell: the music room's hello alone (CC 20) goes to every FM-1 on the hub, spoken yet or not. One coming
+// into its room listens 600 ms before it says anything, to draw a number above those it heard: it must hear who is there
+const bell = (d) => d.length === 2 && d[0] === 20, rung = new Map();   // rung: port id -> value -> time (its echo, below)
 function relay(port, d) {
+  const to = (id) => id !== port.id && !twins.same(id, port.id) && twins.shadowOf(id) == null, done = new Set();
   for (const [id, x] of duo)
-    if (id !== port.id && !twins.same(id, port.id) && twins.shadowOf(id) == null && performance.now() - x.seen < 3000) send(x.out, d);
+    if (to(id) && performance.now() - x.seen < 3000) { send(x.out, d); done.add(id); }
+  if (bell(d)) for (const p of [...(midi ? midi.inputs.values() : []), ...ble.ports.values()]) {
+    const o = !done.has(p.id) && to(p.id) && outOf(p);
+    if (o) { send(o, d); (rung.get(p.id) || rung.set(p.id, new Map()).get(p.id)).set(d[1], performance.now()); }
+  }
 }
 function onMsg(port, data, t) {
   const [st, d1, d2] = data;
@@ -168,6 +176,8 @@ function onMsg(port, data, t) {
   if (twins.take(port.id, rankOf(port), d1, d2, t)) return; // a second road to an FM-1 already heard: left out
   const p = (port.acc ||= { tempo: 0, pos: 0 }), g = (port.gather ||= new Gather());
   if (passes(d1, d2)) {                                     // UNDERSONG's, the music room's, and their leader's clock: on to the friends
+    const r = d1 === 20 && rung.get(port.id)?.get(d2);      // (a port that sends back what it is sent, an IAC bus: the bell's echo, not an FM-1)
+    if (r != null && performance.now() - r < 100) return;
     if (d1 === 110 || d1 === 20) { const o = duo.get(port.id)?.out || outOf(port); if (o) duo.set(port.id, { out: o, seen: performance.now(), ble: isBle(port) }); }
     const d = g.take(d1, d2); if (d) relay(port, d);
     return;

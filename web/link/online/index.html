@@ -130,21 +130,35 @@ const pack = (d) => { const l = []; for (let i = 0; i + 1 < d.length; i += 2) l.
 const bytes = (d) => { const b = []; for (let i = 0; i + 1 < d.length; i += 2) b.push(0xBF, d[i], d[i + 1]); return b; };
 const inWell = (s) => now() - s.hello < 1500;
 const live = (s) => now() - s.hello < 3000;
+// the door bell (as on the LOCAL page): the music room's hello alone (CC 20) goes to every FM-1 here, spoken yet or
+// not. One coming into its room listens 600 ms before it says anything, to draw a number above those it heard
+const bell = (d) => d.length === 2 && d[0] === ROOM, rung = new Map();   // rung: port id -> value -> time (its echo)
+function ring(d, s) {                                       // to every FM-1 here the friends' loop left out (s: the sender)
+  const to = (id) => !s || (id !== s.id && !twins.same(id, s.id)), doors = [];
+  for (const x of here.values()) if (x.out && !live(x) && to(x.id) && twins.shadowOf(x.id) == null) doors.push([x.id, x.out]);
+  if (midi) for (const i of midi.inputs.values()) if (!here.has(i.id)) doors.push([i.id, outFor(midi, i)]);
+  for (const p of ble.ports.values()) if (!here.has(p.id)) doors.push([p.id, p]);
+  for (const [id, o] of doors) if (o) { try { o.send(bytes(d)); } catch (e) {} (rung.get(id) || rung.set(id, new Map()).get(id)).set(d[1], now()); }
+}
 
 function fromHere(s, cc, v) {
   // (an FM-1 that is in by a cable and by Bluetooth says everything twice: its second road is left out)
   if (s !== emu && twins.take(s.id, rankOf(s.kind === "ble" ? s.out : { name: s.label }), cc, v, now())) { s.twin = twins.shadowOf(s.id); return; }
+  const r = cc === ROOM && rung.get(s.id)?.get(v);         // (a port that sends back what it is sent, an IAC bus: the bell's echo, not an FM-1)
+  if (r != null && now() - r < 100) return;
   s.twin = null; s.heard = now();
   if (cc === HELLO || cc === ROOM) { if (!inWell(s) || !!s.room !== (cc === ROOM)) setTimeout(paintHere); s.hello = now(); s.room = cc === ROOM; }
   const d = s.g.take(cc, v);
   if (!d || !online) return;
   lobby.send(d);
   for (const x of here.values()) if (x !== s && x.out && live(x) && !twins.same(x.id, s.id) && twins.shadowOf(x.id) == null) try { x.out.send(bytes(d)); } catch (e) {}
+  if (bell(d)) ring(d, s);
   if (s !== emu && bc) bc.postMessage({ relay: 1, m: pack(d) });
 }
 function fromLobby(f, d) {
   if (!online) return;
   for (const x of here.values()) if (x.out && live(x) && twins.shadowOf(x.id) == null) try { x.out.send(bytes(d)); } catch (e) {}
+  if (bell(d)) ring(d, null);
   if (bc) bc.postMessage({ relay: 1, m: pack(d) });
 }
 function hookMidi() {

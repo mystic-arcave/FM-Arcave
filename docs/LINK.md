@@ -278,6 +278,10 @@ The messages, control changes on channel 16:
 | 24 + s | op | ends a message from seat s (0-3) and names it |
 
 The Link page holds 21, 22 and 23 until their 24-27 comes and passes the four on together (`web/link/undersong.js`).
+It passes a message only to an FM-1 it heard say 110 or 20 in the last 3 s, with one exception, the door bell: a 20
+alone goes to every FM-1 on the hub, so one coming in hears who is there in its 600 ms of listening (without it, it
+would draw blind, could take seat 0, and the first player's room would be lost). A 20 that comes straight back on a
+port the bell just rang with the same number is that port's echo (an IAC bus) and is left out (`tests/room_link_test.mjs`).
 
 | op | a, b, c | |
 | --- | --- | --- |
@@ -317,7 +321,8 @@ music room for all four):
   hour; a page whose connection breaks joins again by itself and keeps its place.
 - **What passes:** UNDERSONG's messages only, gathered as the LOCAL hub gathers them (`web/link/undersong.js`: 118, 115
   and 116 held for their 117; the leader's clock in one piece). From an FM-1 here they go to the lobby and to the
-  others here; from the lobby to every FM-1 here that is down the well, and to the emulator windows. What the page
+  others here; from the lobby to every FM-1 here that is down the well, and to the emulator windows. The music room's
+  hello alone (20) rings the door bell here too: it goes to every FM-1 here, whether it has spoken yet or not. What the page
   passes to the windows is marked (`{ relay, m }`), so another Link tab never sends it back out.
 - **One Link tab at a time** passes UNDERSONG on in a browser (a Web Lock, `fm-arcave-link-hub`): the LOCAL hub and
   an ONLINE lobby together would pass every message twice.
