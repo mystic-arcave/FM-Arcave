@@ -197,6 +197,8 @@ export class LobbyClient {
   const $ = await loadPage("online/index.html", { "../lobby.js": pathToFileURL(fakeLobby).href }), O = globalThis.__online;
   const { Gather } = await import(pathToFileURL(join(DIR, "undersong.js")).href);
   const slot = {}; for (const n of ["B", "C"]) addPort("FM-1 USB " + n, (b) => slot[n]?.(b));
+  let echoed = 0;
+  const iac = addPort("IAC Driver Bus 1", (b) => { for (let i = 0; i + 2 < b.length; i += 3) { echoed++; at(now + 0.5, () => hear(iac, b[i], b[i + 1], b[i + 2])); } });
   await $("usb").click(); await settle();
   await $("make").click(); await settle();
   if (O.lobby.status !== "in") fail("the ONLINE page is not in its lobby");
@@ -211,7 +213,8 @@ export class LobbyClient {
   const C = await plug(1, "C", 14000);
   const tIn = until("C was not sent the room", () => live().every((f) => st(f).np === 3 && !st(f).tuning && st(f).tag === st(A).tag) && same(), 20000);
   if ([A, B, C].map((f) => st(f).seat).join("") !== "012") fail("seats: " + [A, B, C].map((f) => st(f).seat));
-  console.log(`ONLINE: C (here) came in last: three in one room (tuned in ${tIn} ms), seats in the order they came`);
+  if ((O.here.get("in" + iac)?.hello ?? -1e9) > 0) fail("the IAC bus's echo of the bell was taken for an FM-1 in the room");
+  console.log(`ONLINE: C (here) came in last: three in one room (tuned in ${tIn} ms), seats in the order they came; the IAC bus sent back ${echoed} messages, none taken for an FM-1`);
   console.log(`room_link_test online: passed (${sends.length} sends by the page, ${DELAY} ms each way)`);
   process.exit(0);
 }
