@@ -1,0 +1,5 @@
+# the jukebox in the cave playing YOUR SONG (JUKESONG=1), Rock in front of it, nothing touched (own-sine report)
+1000 shot
+10000 shot
+20000 shot
+20500 end
