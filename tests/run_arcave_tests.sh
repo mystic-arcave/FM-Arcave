@@ -71,7 +71,7 @@ touches() {
         firmware/src/arcave/ac_remote.h|firmware/bt/*|tests/*bt*|tests/*ble*|tests/ota_test.c|tests/ldr_test.c) echo link ;;
         tests/scripts/*.txt) x=${1##*/}; echo "${x%.txt}" ;;
         tests/*.mjs) x=${1##*/}; echo "${x%.mjs}" ;;
-        web/*) echo account_test duo_test duo_wide_test online_test room_test remote_test remote_ble_test ctrl_only_test machines_test install_flow_test install_page_test machines_page_test save_test modes_test ble_web_test emu_test panel_test langs_test touch_test touch_page_test qr_link_page_test oct_test ;;
+        web/*) echo account_test duo_test duo_wide_test online_test room_test room_link_test remote_test remote_ble_test ctrl_only_test machines_test install_flow_test install_page_test machines_page_test save_test modes_test ble_web_test emu_test panel_test langs_test touch_test touch_page_test qr_link_page_test oct_test ;;
         *) echo ALL ;;
     esac
 }
@@ -283,6 +283,8 @@ tests() {
     if [ -f build/emu-catch/fm-arcave.wasm ]; then run undersong "UNDERSONG online: three browser builds through the lobby server (server/node.mjs) and the Online page's code, 80 ms each way: a lobby made, joined, refused; two games for two, a broken connection, ECHO STEPS for three, one leaving" node tests/online_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ]; then run room "the music room with friends: four browser builds through the Link page's relay code; one room sent to each who comes in, one player an instrument, knobs, layouts, the pool, the quick mix, THE LAUNCHER resting while together (each one's slots its own, nothing kept or launched, all four live), the host in the settings with the music going on, the host going dark, one turning TOGETHER off" node tests/room_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ]; then run room "the music room with friends, 150 ms each way (as online)" node tests/room_test.mjs 150; fi
+    if [ -f build/emu/fm-arcave.wasm ]; then run room "the music room together THROUGH the Link pages' own scripts (LOCAL and ONLINE): a newcomer coming in later hears the room's hello (the door bell) and is sent the first player's room; four in one room on the LOCAL page, three online; an IAC bus's echo of the bell never taken for an FM-1" node tests/room_link_test.mjs; fi
+    if [ -f build/emu/fm-arcave.wasm ]; then run room "the music room together through the Link pages, 150 ms from the page to each FM-1" node tests/room_link_test.mjs 150; fi
     if [ -f build/emu/fm-arcave.wasm ]; then run link "PLAY WITH MY FM-1: a browser build as the FM-1, the page's remote.js, a made-up MIDI port: the save over and back, buttons, keys, knobs, lights, goodbye, silence, a save of another size, a damaged one" node tests/remote_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ]; then run link "PLAY WITH MY FM-1 (BLUETOOTH): the same over a made-up Bluetooth link, 15 ms a connection event, 20-octet packets: both saves whole, nothing dropped, no hello missed; a language pack the same way" node tests/remote_ble_test.mjs; fi
     if [ -f build/emu/fm-arcave.wasm ]; then run link "PLAY WITH MY FM-1 (BLUETOOTH) as a Mac: writes taken at once, six packets an event, the FM-1's ring of 64 coming in now and then not read for 40 ms: the page's save paced by what the FM-1 says it has read" node tests/remote_ble_test.mjs mac; fi
