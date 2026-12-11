@@ -9,7 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Jersey+15&family=Jersey+20&family=Jersey+25&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../site.css">
 <style>
-main{padding:clamp(36px,6vw,72px) 0 0;display:grid;gap:36px;max-width:760px}
+main{padding:clamp(32px,5vw,56px) 0 0;display:grid;gap:28px;max-width:760px}
+.notes{display:grid;gap:10px}
 .lead{font-size:19px;color:var(--text)}
 ol.steps{list-style:none;margin:0;padding:0;display:grid;gap:0;counter-reset:s}
 ol.steps>li{counter-increment:s;display:grid;grid-template-columns:44px 1fr;gap:0 16px;padding:22px 0;border-top:1px solid var(--line)}
@@ -17,6 +18,7 @@ ol.steps>li::before{content:counter(s);font:400 29px/1 var(--p25);color:var(--op
 ol.steps h2{font-size:17px;letter-spacing:.08em;margin-bottom:8px}
 ol.steps p{color:var(--mute)}
 ol.steps .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
+ol.steps .row[hidden]{display:none}
 #dev{font:400 17px/1.4 var(--pix);letter-spacing:.06em;color:var(--text)}
 label.ck{display:flex;gap:12px;align-items:flex-start;margin-top:14px;color:var(--text);cursor:pointer}
 label.ck input{width:20px;height:20px;margin-top:3px;accent-color:var(--opal)}
@@ -31,8 +33,12 @@ details{border-top:1px solid var(--line);padding:16px 0}
 summary{font:400 17px/1.3 var(--pix);letter-spacing:.08em;cursor:pointer;color:var(--text)}
 details p{color:var(--mute);margin-top:10px}
 #log{font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--mute);white-space:pre-wrap;max-height:200px;overflow:auto;margin-top:10px}
-label.lg{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px;color:var(--text)}
-label.lg select,.picks select{font:400 17px/1.2 var(--pix);letter-spacing:.06em;background:#000;color:var(--text);border:1px solid var(--line2);padding:8px 10px}
+div.lg{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px;color:var(--text)}
+.lg-pick{display:inline-flex;gap:10px;align-items:center}
+.qm{width:34px;height:34px;flex:none;border-radius:50%;border:1px solid var(--line2);background:transparent;color:var(--mute);font:400 19px/1 var(--pix);cursor:pointer;padding:0}
+.qm:hover,.qm[aria-expanded="true"]{border-color:var(--opal);color:var(--opal)}
+#lang-note{margin-top:10px}
+.lg select,.picks select{font:400 17px/1.2 var(--pix);letter-spacing:.06em;background:#000;color:var(--text);border:1px solid var(--line2);padding:8px 10px}
 .ask{margin-top:16px;border-left:2px solid var(--opal);padding:4px 0 4px 16px}
 .ask .q{font:400 19px/1.35 var(--pix);letter-spacing:.06em;color:var(--text)}
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 16px;margin-top:14px}
@@ -51,56 +57,60 @@ label.lg select,.picks select{font:400 17px/1.2 var(--pix);letter-spacing:.06em;
   <div>
     <p class="kicker">Installer</p>
     <h1 style="font-size:clamp(28px,5vw,48px);margin:14px 0 18px">FM-ARCAVE on your FM-1</h1>
-    <p class="lead">This page puts FM-ARCAVE <span id="ver"></span> on an M-VAVE FM-1 over USB, then its mystic machines: CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM go into the ledges' slots as a second step, on the same bar. It takes about three minutes. You need Chrome or Edge on a computer, and a USB cable that carries data.</p>
+    <p class="lead">This page puts FM-ARCAVE <span id="ver"></span> on an M-VAVE FM-1 over USB, then a second step adds content which can be swapped later on the <a href="../machines/">MACHINES page</a> of this website. The whole installation takes about three minutes. You need Chrome or Edge on a computer, and a USB cable that carries data.</p>
   </div>
-  <p class="note">FM-ARCAVE replaces the firmware that is on the FM-1 now, and that firmware's songs and presets may not survive. It is a community firmware: installing it is at your own risk; see "Where this stands" below.</p>
-  <p class="note" style="border-left-color:var(--opal)">Updating an FM-1 that already runs FM-ARCAVE keeps its save. To be sure of it, <a href="../save/">back it up first</a>: it takes a few seconds.</p>
+  <div class="notes">
+    <p class="note">A community firmware, installed at your own risk. It replaces the FM-1's firmware, whose songs and presets may not survive.</p>
+    <p class="note" style="border-left-color:var(--opal)">Updating FM-ARCAVE keeps its save, but <a href="../save/">back it up first</a>.</p>
+  </div>
   <ol class="steps">
     <li><div>
       <h2>CONNECT</h2>
-      <p>Plug the FM-1 into this computer, switch it on, and close any other program that uses it (a DAW, another installer). Then let this page use MIDI when the browser asks.</p>
+      <p>Plug in the FM-1, switch it on, close other programs that use it, and allow MIDI when the browser asks.</p>
       <div class="row"><button class="btn" id="find">FIND MY FM-1</button><span id="dev">Not connected</span></div>
       <div id="bk" hidden style="margin-top:16px">
-        <p>Before anything is written: copy what this FM-1 holds into this browser. The game's save (the story, the scores, the music room) and the rock with its two songs, YOUR SONG and the MUSIC ROOM LOOP, are kept on the <a href="../save/">SAVES</a> page, to put back whenever you like. Another Mystic Arcave firmware keeps the rock on the FM-1, but not FM-ARCAVE's story.</p>
+        <p>First copy this FM-1's save and rock (with its two songs) into this browser. They stay on the <a href="../save/">SAVES</a> page.</p>
         <div class="row"><button class="btn" id="bkgo">BACK UP MY FM-1 FIRST</button><span id="bksay"></span></div>
       </div>
     </div></li>
     <li><div>
       <h2>INSTALL</h2>
-      <p>Leave the cable in and the FM-1 on until this page says DONE: the bar covers the firmware, the restart, the language and every machine. The FM-1's screen shows FM-ARCAVE and a bar while it writes, then FINISHING THE INSTALL while its machines come.</p>
+      <p>Keep the cable in and the FM-1 on until this page says DONE. The FM-1 shows a bar, then FINISHING THE INSTALL while its machines arrive.</p>
       <div class="ask" id="has" hidden>
         <p class="q" id="has-q">YOUR FM-1 HAS FM-ARCAVE. CHANGE ITS MYSTIC MACHINES OR INSTRUMENTS?</p>
-        <p id="has-note">Its save stays either way. KEEP THEM leaves every ledge and every place of the music room as it is; a ledge that showed CRYSTAL ROAD, JUICE WORKS or NIGHT BLOOM gets that machine loaded into its slot, since the new firmware no longer carries them.</p>
+        <p id="has-note">Its save stays either way. KEEP THEM leaves the ledges and the music room as they are.</p>
         <div class="row"><button class="btn" id="keep" aria-pressed="false">KEEP THEM</button><button class="btn" id="choose" aria-pressed="false">CHOOSE</button></div>
         <div id="pick" hidden><div class="picks" id="pick-ledges"></div><div class="picks" id="pick-places"></div></div>
       </div>
-      <label class="lg"><span>Extra language</span><select id="lang" aria-describedby="lang-note"><option value="">NO EXTRA LANGUAGE</option></select></label>
-      <p id="lang-note">English is always built in. An FM-1 holds one extra language beside it: pick one here and this page sends it once FM-ARCAVE is running, over the same cable. The <a href="../languages/">LANGUAGES</a> page can send or change it later.</p>
+      <div class="lg"><label for="lang">Extra language</label><span class="lg-pick"><select id="lang" aria-describedby="lang-note"><option value="">NO EXTRA LANGUAGE</option></select><button type="button" class="qm" id="lang-help" aria-label="About the extra language" aria-expanded="false" aria-controls="lang-note">?</button></span></div>
+      <p id="lang-note" hidden>English is always built in. The FM-1 holds one extra language: this page sends it after the install, and the <a href="../languages/">LANGUAGES</a> page can change it later.</p>
       <label class="ck"><input type="checkbox" id="ok"><span>I understand that this replaces the firmware on my FM-1 and that I install it at my own risk.</span></label>
       <div class="row"><button class="btn on" id="go" disabled>INSTALL FM-ARCAVE</button></div>
       <p id="unplug" hidden>DO NOT UNPLUG THE FM-1 UNTIL THIS PAGE SAYS DONE.</p>
       <progress id="bar" max="100" value="0" aria-label="Install progress"></progress>
       <div id="say" role="status"></div>
       <div class="row" id="again" hidden><button class="btn on" id="again-go">TRY AGAIN</button><button class="btn" id="again-skip">LEAVE IT OUT</button></div>
-      <details id="alone"><summary>THE MACHINES ALONE</summary>
-        <p>An FM-1 that shows FINISHING THE INSTALL has FM-ARCAVE but no machine on its ledges yet: the page was closed before DONE, or FM-ARCAVE came from another installer. This sends the three to it, without writing the firmware again. By Bluetooth only if Bluetooth was on in its settings (GLO) before; it is slower.</p>
-        <div class="row"><button class="btn" id="alone-usb">SEND ITS MACHINES BY USB</button><button class="btn" id="alone-bt">BY BLUETOOTH</button></div>
-      </details>
     </div></li>
     <li><div>
       <h2>PLAY</h2>
-      <p>The FM-1 restarts into the title once its machines are in, in the extra language if you chose one, else in English. OCT- and OCT+ turn between the two there; later it is in the settings (GLO), on the line with the globe. Press PLAY.</p>
+      <p>The FM-1 restarts into the title. OCT- and OCT+ switch the language there (later in GLO, on the globe line). Press PLAY.</p>
     </div></li>
   </ol>
   <div>
-    <details><summary>THE WAY BACK</summary>
-      <p>Any other firmware installs over FM-ARCAVE the usual way: the <a href="https://thefirmwarehub.com">Firmware Hub</a>, another firmware's installer, or M-VAVE's own updater with the official file.</p>
-      <p>Before you do, FIND MY FM-1 above and BACK UP MY FM-1 FIRST. Another Mystic Arcave game finds your rock, its tickets, everything bought and its two songs where FM-ARCAVE left them on the FM-1; FM-ARCAVE's own story and scores are kept only by that backup, and the stock firmware may not keep the rock either. Coming back to FM-ARCAVE, the SAVES page puts the game back.</p>
-      <p>If the FM-1 does not start, hold OCT- while switching it on. That is the USB rescue: no sound, only the updater, and this page (or any installer) can reach it. If an install was cut off, plug in again and press INSTALL: the FM-1 stays in update mode until one finishes.</p>
-      <p>If the FM-1 shows FINISHING THE INSTALL, its machines did not all arrive: plug it in and use THE MACHINES ALONE above. HOME and REC held together for five seconds let it play without them, with empty cabinets on the ledges; the MACHINES page fills them later.</p>
+    <details id="alone"><summary>THE MACHINES ALONE</summary>
+      <p>For an FM-1 that shows FINISHING THE INSTALL: sends its machines without writing the firmware again. Bluetooth works only if it was on in GLO before the update.</p>
+      <div class="row"><button class="btn" id="alone-usb">SEND ITS MACHINES BY USB</button><button class="btn" id="alone-bt">BY BLUETOOTH</button></div>
+    </details>
+    <details><summary>SOMETHING WENT WRONG?</summary>
+      <p>Install cut off: plug in again and press INSTALL. The FM-1 stays in update mode until one finishes.</p>
+      <p>FM-1 does not start: hold OCT- while switching it on. That is the USB rescue (no sound, only the updater); then press INSTALL.</p>
+      <p>FM-1 shows FINISHING THE INSTALL: use THE MACHINES ALONE above, or hold HOME and REC for five seconds to play with empty ledges.</p>
+    </details>
+    <details><summary>GOING BACK TO ANOTHER FIRMWARE</summary>
+      <p>Back up first (FIND MY FM-1, then BACK UP MY FM-1 FIRST), then install the other firmware the usual way: the <a href="https://thefirmwarehub.com">Firmware Hub</a>, its own installer, or M-VAVE's updater. Other Mystic Arcave firmwares keep your rock; FM-ARCAVE's story is kept only in the backup, which the SAVES page puts back.</p>
     </details>
     <details><summary>WHERE THIS STANDS</summary>
-      <p>The package on this page is built from the source by the project's own build, which refuses anything that would not fit or would touch the wrong part of the flash. It stands on Dinghy's platform, which other firmwares run on the FM-1 every day. Version 0.1 was installed from this page and played on a newer FM-1 (M-VAVE printed under the screen). Each later version is first tried in the browser build and in tests on a computer.</p>
+      <p>Built from the source by the project's own build, which refuses anything that would not fit or would touch the wrong part of the flash. It runs on Dinghy's platform, used by other FM-1 firmwares every day. 0.1 was installed from this page on a real FM-1; each later version is tested in the browser build and on a computer.</p>
     </details>
     <details><summary>WHAT THE PAGE DID</summary><div id="log"></div></details>
   </div>
@@ -127,7 +137,10 @@ let packs = null;                                   // the language packs (../la
 fetch("../languages/index.json").then((r) => r.json()).then((j) => {
   packs = j;
   for (const p of ourPacks(j)) { const o = document.createElement("option"); o.value = p.file; o.textContent = p.name; o.lang = p.tag; $("lang").appendChild(o); }
-}).catch(() => { $("lang-note").textContent = "The list of languages could not be read: the FM-1 will be in English. The LANGUAGES page can send one later."; });
+}).catch(() => { $("lang-note").textContent = "The list of languages could not be read: the FM-1 will be in English. The LANGUAGES page can send one later."; noteShown(true); });
+// the ? beside the extra language shows its note; an error in the note shows it without asking
+function noteShown(on) { $("lang-note").hidden = !on; $("lang-help").setAttribute("aria-expanded", String(on)); }
+$("lang-help").addEventListener("click", () => noteShown($("lang-note").hidden));
 let cat = { machines: [], instruments: [] };        // the machines and instruments this site has files for (tools/mm_build.py)
 fetch("../machines/catalog.json").then((r) => (r.ok ? r.json() : null)).then((c) => { if (c) cat = c; }).catch(() => {});
 const fileOf = fileCache("../machines/");
