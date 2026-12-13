@@ -906,7 +906,7 @@ static void ac_test_mvwaves(uint32_t now)
     else {
         uint32_t k = step / 2u % nw, oc = step / 2u / nw;
         sfx_tone(110, 110, 0, 0);
-        sy_who = 1;
+        sy_who = 5;                              /* (a note of the room's, but none of its own four's: AUTO by its wave) */
 #ifdef AC_TEST_MVTIMED
         sfx_fx(NOTE[oc], 0, 1000, W[k], 9000, 3, 0, 0, 0, 0, 0, 0); h = 0;   /* (a note of 1 s, not held) */
 #else

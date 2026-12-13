@@ -101,7 +101,7 @@ _Static_assert(W_SWARM == 18 && W_FM == 6 && W_STRING == 15 && W_PIPE == 16, "mv
 #define SY_MV_BYTES 18804u                       /* (pl_shot's 119 x 79 colours, to a word) */
 static uint32_t sy_mv_mem[SY_MV_BYTES / 4u] AC_POOL;
 static volatile uint8_t sy_eng;                  /* 1: MUTABLE */
-static volatile uint8_t sy_eng_voice;            /* 0 AUTO (each note's engine by its wave: sy_mv_pick), else the MVM_ engine
+static volatile uint8_t sy_eng_voice;            /* 0 AUTO (sy_mv_pick: each of the four its own, a loaded one by its wave), else the MVM_ engine
                                                     every pitched note takes (the room's MUTABLE VOICE) */
 static volatile uint8_t sy_mv_n;                 /* slots laid out (0: none, the memory is POTION CHOIR's) */
 static uint8_t sy_mv_own[MV_SLOTS_MAX];          /* (the interrupt's) the voice each slot is making, + 1 */
@@ -158,7 +158,10 @@ typedef struct {
     uint8_t bus;                                 /* through the song's EFFECT */
     uint8_t who;                                 /* (sy_who) */
 } sy_ev_t;
-/* (the interrupt) the engine a note of the room's takes: 0 none (it keeps its own wave) */
+static uint8_t mi_up;                            /* (ac_mirun.h) bit j: place j holds a loaded instrument */
+/* (the interrupt) the engine a note of the room's takes: 0 none (it keeps its own wave). AUTO: the room's own four each
+   take the engine Ben heard them best through (2026-12-13: ROOTS ANALOG, THE GEODE FORMANT, MUSHROOM RACK HARMONIC,
+   CRYSTAL SEAM ANALOG); an instrument loaded into a place, each note by its wave */
 static uint32_t sy_mv_pick(const sy_ev_t *e)
 {
     uint32_t w = e->wave, perc = !e->hid && e->dur_ms <= 600u;   /* (a held note is never a drum) */
@@ -168,6 +171,8 @@ static uint32_t sy_mv_pick(const sy_ev_t *e)
     }
     if (w == W_SINE && e->sweep && e->sweep < 65000u && !e->gl && perc) return MVM_KICK;   /* (a sine falling fast: a drum) */
     if (sy_eng_voice) return sy_eng_voice;
+    if (e->who - 1u < 4u && !(mi_up >> (e->who - 1u) & 1u))   /* (the places in ri's order; who 0 or past 4: none) */
+        return (uint32_t)(MVM_ANALOG | MVM_FORMANT << 4 | MVM_HARMONIC << 8 | MVM_ANALOG << 12) >> 4u * (e->who - 1u) & 15u;
     switch (w) {
     case W_SINE: return MVM_HARMONIC;
     case W_FM: return MVM_FM;

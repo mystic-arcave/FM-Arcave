@@ -115,7 +115,10 @@ inline float level_of(uint32_t model, uint32_t wave, float note, uint32_t held)
     const int8_t (*tl)[2] = held ? MV_TILT : MV_TILT_T;
     const float oct = clampf((note - 57.0f) * (1.0f / 12.0f), -4.0f, 4.0f);
     const uint32_t up = oct > 0.0f;
-    const float q = (float)lv[e][w] + oct * (float)(tl[e][up] + tl[MV_LEVEL_MODELS + w][up]);
+    float q = (float)lv[e][w] + oct * (float)(tl[e][up] + tl[MV_LEVEL_MODELS + w][up]);
+    if (model == MVM_FORMANT && note > 81.0f) q += 2.0f * (note - 81.0f);   /* (its formants stay where a voice's are:
+                                                    past A5 the note leaves them and it loses 6 dB an octave; THE GEODE's
+                                                    sparkle, D7 to D8) */
     return stmlib::SemitonesToRatio(clampf(q, -160.0f, 160.0f) * (0.25f * 12.0f / 6.0206f));   /* (40 dB at most) */
 }
 

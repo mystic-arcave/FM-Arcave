@@ -304,7 +304,9 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
     vel = iclamp(vel, 1, 255); size = iclamp(size, 0, 7); qual = iclamp(qual, 0, 7);
     rc.vol = (96 + vel * 160 / 255) * rm_lvl_eff(inst) / 12 * rset.vol / 8 * rm_gain / 256;
     rc.pan = rm_pan_eff(inst); rc.send = imin(255, rmx[inst].echo * 30); rc.rs = imin(255, rmx[inst].rev * 30); rc.drv = rmx[inst].drv;
-    rc.att = ATT[r->env[0]]; rc.len = LEN[r->env[1]]; rc.bend = r->env[2]; rc.bright = (r->env[3] - 4) * 6 + (rmx[inst].tone - 8) * 5;
+    rc.att = ATT[r->env[0]]; rc.len = LEN[imin(r->env[1] + (inst == RI_ROOTS && sy_eng && !(mi_up & 1u)), 8)];   /* (MUTABLE:
+                                                    ROOTS one LENGTH longer than its ENV says, Ben 2026-12-13) */
+    rc.bend = r->env[2]; rc.bright = (r->env[3] - 4) * 6 + (rmx[inst].tone - 8) * 5;
     rc.delay = delay; rc.flt = 0; rc.sus = 160; rc.rel = 300; rc.wet = rm.water && !rm_own ? rm.wl[inst] : 0;   /* (not from the tunnel: the song has the EFFECT there) */
     if (rc.wet && rm.water == EF_PINGPONG) rc.send = imax(rc.send, 120);   /* (DRIPS is the echo side to side: a wet note always sends to it) */
     rm.pulse[inst] = imax(rm.pulse[inst], vel);

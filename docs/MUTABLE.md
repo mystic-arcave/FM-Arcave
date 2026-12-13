@@ -15,7 +15,7 @@ MUSIC ROOM settings (GLO tap, MUSIC ROOM), the last two lines:
 | Line | Values | What it does |
 |---|---|---|
 | SOUND ENGINE | ARCAVE, MUTABLE | ARCAVE: the game's own sound, as before. MUTABLE: the instruments' notes go through the Mutable engines. |
-| MUTABLE VOICE | AUTO, HARMONIC, ANALOG, FM, MODAL, RINGS, ELEMENTS, FORMANT | AUTO picks an engine for each note by its wave. The others send every note through that one engine. Drums stay drums. |
+| MUTABLE VOICE | AUTO, HARMONIC, ANALOG, FM, MODAL, RINGS, ELEMENTS, FORMANT | AUTO gives each of the room's four instruments its own engine (below), and an instrument loaded into a place an engine for each note by its wave. The others send every note through that one engine. Drums stay drums. |
 
 PLAY or OCT+ changes a line, OCT- goes back. Switched to MUTABLE, the next note is the first through it. Switched back to
 ARCAVE, the next note is ARCAVE's, and the notes still sounding ring out through Mutable as they began. (Handing them to
@@ -27,7 +27,8 @@ reads only bits 0 to 3, so a save goes both ways between 0.32 and this branch. T
 ## Hearing it
 
 - **Film:** `docs/mutable/film/mutable.mp4`, the room playing by itself through ARCAVE, AUTO, RINGS, ELEMENTS and
-  HARMONIC, the caption on top (`docs/mutable/film/film.sh` makes it again).
+  HARMONIC, the caption on top (`docs/mutable/film/film.sh` makes it again). It was made before Ben's picks: its AUTO
+  section is the wave table's AUTO.
 - **In the browser:** `tools/make_site.py mutable build/fm-arcave.fwsc build/site-mutable` after `web/emu/build.sh
   mutable`. The launch entry `fm-arcave-mutable` serves it on port 8907.
 - **On the FM-1:** `build/fm-arcave.fwsc` from `./build.sh`, through the site's INSTALL page. Its identity is the
@@ -45,7 +46,28 @@ loop, and anything else the room plays as an instrument. The game's sounds, the 
 in the cave keep ARCAVE's sound. Leaving the room, its Mutable notes ring out. The engine's memory stays taken until
 POTION CHOIR's lesson asks for it back, and the lesson takes it before it draws there.
 
-### AUTO: which engine for which wave
+### AUTO: Ben's engine for each instrument
+
+Ben listened on 2026-12-13 and each of the four sounded best through a different engine. AUTO gives them those:
+
+| Instrument | Engine |
+|---|---|
+| ROOTS | ANALOG, and one ENV LENGTH longer (below) |
+| THE GEODE | FORMANT |
+| MUSHROOM RACK | HARMONIC |
+| CRYSTAL SEAM | ANALOG |
+
+Drums stay drums: their short noises and falling sines still go to SNARE, HAT and KICK, as in the table below.
+
+ROOTS through MUTABLE plays its notes as long as one more step of ENV LENGTH would (Ben: the default envelope length
+should be a bit longer). At the default LENGTH (4, the hit as it is) a note lasts 1.4 times as long; at 8 there is no
+step further. The ENV screen shows the same number as before, and through ARCAVE nothing changes. This holds with any
+MUTABLE VOICE, not only AUTO.
+
+### AUTO for a loaded instrument: which engine for which wave
+
+An instrument loaded into a place (THE SPRING, THE DRUM MILL and the others) has notes of every kind, so AUTO picks an
+engine for each note by its wave:
 
 | FM-ARCAVE wave | Mutable engine |
 |---|---|
@@ -85,6 +107,10 @@ in `firmware/mutable/mv_level.h`:
 
 The drums have one level each beside FM-ARCAVE's noises (`DRUM` in `mv.cpp`), and no table rows.
 
+FORMANT has one more correction above A5, in `level_of`. Its formants stay where a voice's are, so a note climbing
+past them loses 6 dB an octave. THE GEODE's sparkle (D7 to D8, in BREAK) was 10 dB quieter than through ARCAVE. From
+A5 up FORMANT is given those 6 dB an octave back; measured on its own, from A5 to D8 it stays within 1 dB of its level at A3.
+
 The tables come from `tests/mutable_waves.py`. Every pitched wave is played at A3, A5 and A1 through ARCAVE and through
 every engine. `--write` adds the differences to the level rows, `--write-tilt` adds them to the slopes, and `--timed`
 writes the second pair. Run them again after any change to what an engine is given.
@@ -115,8 +141,8 @@ limit. How many notes the FM-1 can carry is not measured yet: read the S% on ABO
 
 ## Memory
 
-- Program: the engines and their tables add 43,732 B to the image: 581,440 B of the 581,564 there is room for, so
-  124 B are left. Rings' and Elements' identical tables are kept once (`using rings::lut_4_decades` in
+- Program: the engines and their tables add 43,844 B to the image: 581,552 B of the 581,564 there is room for, so
+  12 B are left. (Ben's AUTO and the ROOTS length took 112 B; two help lines were shortened to fit them.) Rings' and Elements' identical tables are kept once (`using rings::lut_4_decades` in
   `elements/resources.h`). The level tables have rows only for the eight engines that stand in for a wave, not for
   the drums. Anything more on this branch needs room made first.
 - RAM: about 670 B more.
@@ -149,7 +175,10 @@ All of these are mine; none was asked for. Ben can change any of them.
   moves as it was made to. The difference heard is the engines' own.
 - **Only the room's instruments.** The game's sounds keep their own sound.
 - **The settings lines at the end**, so every earlier line stays where it was.
-- **AUTO's mapping** (the table above): each wave goes to the engine nearest its kind.
+- **AUTO's mapping for a loaded instrument** (the wave table above): each wave goes to the engine nearest its kind.
+  The four built-in instruments' engines are Ben's.
+- **ROOTS' longer notes in MUTABLE only**, as one ENV LENGTH step, leaving the ENV number as it was. ARCAVE's ROOTS
+  stays as it is on main.
 - **Held notes bowed or blown**, never struck.
 - **Matched loudness**, so a switch compares sound and not volume.
 - **The guard and the cap of 8**, so a busy room never breaks up. It cuts the quietest Mutable notes short, or plays
