@@ -589,5 +589,6 @@ h2+p{margin-top:16px;color:var(--mute)}
 })();
 fetch("firmware/versions.json").then((r) => r.json()).then((v) => { document.getElementById("ver").textContent = v.latest.version; }).catch(() => {});
 </script>
+<script type="module" src="i18n.js"></script>
 </body>
 </html>

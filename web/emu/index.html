@@ -630,5 +630,6 @@ addEventListener("pagehide", () => { if (remote) remote.stop(); });
 // like an app (appshell.js): no zoom or scroll in FULL SCREEN, the screen awake, the sound back, the phone held sideways
 appShell({ fm, isFull: () => $("fm").classList.contains("full"), audio: () => ac });
 </script>
+<script type="module" src="../i18n.js"></script>
 </body>
 </html>

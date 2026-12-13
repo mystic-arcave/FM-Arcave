@@ -217,5 +217,6 @@ $("d-empty").addEventListener("click", async () => {
 addEventListener("pagehide", () => { if (langs) langs.close(); });
 fetch("index.json").then((r) => r.json()).then((j) => { index = j; draw(); }).catch(() => { $("packs").textContent = "The list of packs could not be read."; });
 </script>
+<script type="module" src="../i18n.js"></script>
 </body>
 </html>
