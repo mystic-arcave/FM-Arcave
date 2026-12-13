@@ -34,6 +34,7 @@ input[type=number]{width:84px}
 .cols p{color:var(--mute)}
 @media (max-width:820px){.dev{grid-template-columns:44px 1fr 90px;row-gap:10px}.dev.head{display:none}.dev .beat{grid-column:1/-1}}
 </style>
+<script type="module" src="../i18n.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -343,6 +344,5 @@ $("clk").addEventListener("change", () => { ext.iv = []; ext.last = 0; ext.seen 
 $("clkin").addEventListener("change", () => { ext.iv = []; ext.last = 0; ext.seen = false; ext.bpm = 0; });
 window.__link = { devs, page, duo, ble, twins, proven, ext };
 </script>
-<script type="module" src="../i18n.js"></script>
 </body>
 </html>

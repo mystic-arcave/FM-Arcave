@@ -101,6 +101,7 @@ main>*{min-width:0}   /* (2026-12-02: without it the drawn FM-1 held the page 94
 .xfer-num span:last-child{color:var(--mute)}
 .xfer-note{margin:0;font:400 15px/1.6 var(--pix);letter-spacing:.06em;color:var(--mute);text-wrap:balance}
 </style>
+<script type="module" src="../i18n.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -630,6 +631,5 @@ addEventListener("pagehide", () => { if (remote) remote.stop(); });
 // like an app (appshell.js): no zoom or scroll in FULL SCREEN, the screen awake, the sound back, the phone held sideways
 appShell({ fm, isFull: () => $("fm").classList.contains("full"), audio: () => ac });
 </script>
-<script type="module" src="../i18n.js"></script>
 </body>
 </html>

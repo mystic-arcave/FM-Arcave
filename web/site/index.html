@@ -118,6 +118,7 @@ h2+p{margin-top:16px;color:var(--mute)}
 @media (max-width:400px){.cover h1 img{width:265px;height:35px}.btn{font-size:18px;padding:12px 14px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
+<script type="module" src="i18n.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -589,6 +590,5 @@ h2+p{margin-top:16px;color:var(--mute)}
 })();
 fetch("firmware/versions.json").then((r) => r.json()).then((v) => { document.getElementById("ver").textContent = v.latest.version; }).catch(() => {});
 </script>
-<script type="module" src="i18n.js"></script>
 </body>
 </html>

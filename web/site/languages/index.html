@@ -43,6 +43,7 @@ section[hidden]{display:none}
 .how-t td{color:var(--mute)}
 @media (max-width:820px){.how-t th{width:auto;display:block;border-bottom:0;padding-bottom:0}.how-t td{display:block}}
 </style>
+<script type="module" src="../i18n.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -217,6 +218,5 @@ $("d-empty").addEventListener("click", async () => {
 addEventListener("pagehide", () => { if (langs) langs.close(); });
 fetch("index.json").then((r) => r.json()).then((j) => { index = j; draw(); }).catch(() => { $("packs").textContent = "The list of packs could not be read."; });
 </script>
-<script type="module" src="../i18n.js"></script>
 </body>
 </html>
