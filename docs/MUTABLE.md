@@ -189,7 +189,8 @@ All of these are mine; none was asked for. Ben can change any of them.
 
 ## Not done
 
-- Played on an FM-1. The CPU numbers are Mutable Dreams', not measured here.
+- Played on an FM-1. The CPU numbers are Mutable Dreams', not measured here. `docs/JAMESOS-PLAITS.md` compares them
+  with official Plaits and JamesOS's faster Plaits as measured on an FM-1, and says what that means here.
 - Ben's ear. The levels are matched by measurement. Whether he likes the sound is the point of the branch.
 - Plaits' other engines (wavetable, chords, speech, noise, particles, string, the 2.0 engines) and Rings' and Elements'
   other parts. Mutable Dreams has them. Each would need its slot size and level row.
