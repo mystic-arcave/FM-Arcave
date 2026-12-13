@@ -197,7 +197,10 @@ static void rset_pack(uint8_t *m)
     if (getenv("F1OLDMETRO")) m[8] |= 1u << 2;   /* (tests/fx_f1_test.sh: a save from before F1, its METRONOME ON) */
 #endif
     m[9] = rset.vol; m[10] = (uint8_t)(rset.alone | rset.mine << 1 | rset.when << 2 | (rset.mvoice & 7u) << 4 | rset.engine << 7);   /* (when: THE LAUNCHER's WHEN TO SWITCH;
-                                                    bits 4-7, 0 in every save before: the MUTABLE engine, docs/MUTABLE.md) */   /* (m[11]: THE WATER, the room's own: room_pack) */
+                                                    bits 4-7, 0 in every save before: the MUTABLE engine, docs/MUTABLE.md) */
+    m[3] = (uint8_t)((m[3] & 0x7Fu) | (rset.mvoice >> 3 & 1u) << 7);   /* (the MUTABLE VOICE's fourth bit, 2026-12-14, in the
+                                                    byte of the STIR's rate, 0..3: bits 2-7 0 in every save before, and
+                                                    firmware before reads only bits 0-1) */   /* (m[11]: THE WATER, the room's own: room_pack) */
 }
 static void rset_defaults(void) { int i; for (i = 0; i < (int)sizeof rset; i++) ((uint8_t *)&rset)[i] = 0; rset.vol = 8; }
 static void rset_unpack(const uint8_t *m)
@@ -205,7 +208,7 @@ static void rset_unpack(const uint8_t *m)
     rset.rock = 0; rset.countin = m[8] >> 4 & 1u;   /* (bits 2-3, an old save's METRONOME, are left: it is off, F1) */
     rset.silent = m[8] >> 5 & 1u; rset.uioff = 0;   /* (bit 6, LESSONS OFF before 2026-12-03: let be) */ rset.vol = (uint8_t)imin(m[9], 8); rset.alone = m[10] & 1u; rset.mine = m[10] >> 1 & 1u;
     rset.when = (uint8_t)((m[10] >> 2 & 3u) % 3u);
-    rset.mvoice = (uint8_t)(m[10] >> 4 & 7u); rset.engine = (uint8_t)(m[10] >> 7 & 1u);
+    rset.mvoice = (uint8_t)((m[10] >> 4 & 7u) | (m[3] >> 7) << 3); rset.engine = (uint8_t)(m[10] >> 7 & 1u);
 #ifdef DINGHY_HOST
     printf("%6u ms  room settings read, the old LESSONS OFF bit %u (ignored)\n", fm1_ms, (unsigned)(m[8] >> 6 & 1u));
 #endif
@@ -912,10 +915,10 @@ static const char *const RS_HELP[RS_N] = {
     "WHETHER THE INSTRUMENTS ARE PLAYING WHEN ROCK COMES IN, OR WAIT FOR " PB " AT THE POOL.",
     "WITH A LINK PAGE OPEN, FRIENDS IN THEIR MUSIC ROOMS SHARE ONE ROOM: UP TO FOUR, AN INSTRUMENT EACH.",
     "PLAYING TOGETHER: THE WHOLE ROOM ON EVERY FM-1, OR ON EACH ONLY THE INSTRUMENT ITS PLAYER IS ON.",
-    "ARCAVE: THE GAME'S OWN SOUND. MUTABLE: THE INSTRUMENTS THROUGH MUTABLE INSTRUMENTS' PLAITS, RINGS AND ELEMENTS. "
-    "SWITCH AS THEY PLAY TO COMPARE.",
-    "ONE ENGINE FOR EVERY NOTE, DRUMS APART. AUTO: ROOTS AND SEAM ANALOG, GEODE FORMANT, RACK HARMONIC, A LOADED ONE "
-    "BY ITS SOUND.",
+    "ARCAVE: THE GAME'S OWN SOUND. MUTABLE: THE INSTRUMENTS THROUGH MUTABLE INSTRUMENTS' PLAITS AND MUTABLE DREAMS' "
+    "SOFT VOICES. SWITCH AS THEY PLAY TO COMPARE.",
+    "ONE ENGINE FOR EVERY NOTE, DRUMS APART; FELT TO VOWEL ARE MUTABLE DREAMS' SOFT ONES. AUTO: ROOTS AND SEAM ANALOG, "
+    "GEODE FORMANT, RACK HARMONIC, A LOADED ONE BY ITS SOUND.",
 };
 __attribute__((noinline)) static const char *rs_val(int row)
 {
@@ -960,7 +963,8 @@ static void rsm_tick(void)
     case RS_ENTER: rset.silent = !rset.silent; break;
     case RS_TOGETHER: rset.alone = !rset.alone; break;
     case RS_ENGINE: rset.engine = !rset.engine; room_engine_set(); break;
-    case RS_MVOICE: rset.mvoice = (uint8_t)((rset.mvoice + 8 + d) % 8); room_engine_set(); break;
+    case RS_MVOICE: rset.mvoice = (uint8_t)((rset.mvoice + MVM_KICK + d) % MVM_KICK); room_engine_set(); break;   /* (AUTO and the
+                                                    fifteen that sound a note) */
     default: rset.mine = !rset.mine; break;
     }
     snd_ui(79);
@@ -1015,7 +1019,7 @@ static void room_enter(void)
     if (rset.silent) { int i; mx.all_stop = 1; for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); } }   /* (COMING IN: STOPPED) */
     rn_enter();
 #ifdef AC_TEST_MUTABLE
-    rset.engine = 1; rset.mvoice = (uint8_t)((AC_TEST_MUTABLE - 1) & 7);   /* (tests: MUT=n, tests/run_arcave.sh) */
+    rset.engine = 1; rset.mvoice = (uint8_t)((AC_TEST_MUTABLE - 1) & 15);   /* (tests: MUT=n, tests/run_arcave.sh) */
 #endif
     room_engine_set();                           /* (the MUTABLE engine, if the room's SOUND ENGINE says so) */
     sfx(57, 0, 900, W_SINE, 2400, 60, 200); sfx(64, 120, 900, W_SINE, 2000, 60, 200); sfx(72, 260, 1400, W_SINE, 2000, 60, 220);

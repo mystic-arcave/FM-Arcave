@@ -15,27 +15,21 @@ fail=0
 say() { echo "FAIL  mutable: $*"; fail=1; }
 
 # 1. the waves: a quiet run (no notes) to take the game's own sound away, then ARCAVE and every engine
+# (0 ARCAVE, 1 AUTO, then each MUTABLE VOICE: 2 HARMONIC .. 16 VOWEL; eight runs at a time)
+V="0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16"
 (AS=mt_q tests/run_arcave.sh mvwaves > $H/mt_q.out 2>&1) &
-for n in 0 1 2 3 4 5 6 7 8 9; do
-    (MVWAVES=$n AS=mt_h$n tests/run_arcave.sh mvwaves > $H/mt_h$n.out 2>&1) &
-done
-wait
-for n in 0 1 2 3 4 5 6 7 8 9; do
-    (MVTIMED=1 MVWAVES=$n AS=mt_t$n tests/run_arcave.sh mvwaves > $H/mt_t$n.out 2>&1) &
-done
 wait
 for k in h t; do
-    python3 tests/mutable_waves.py $H/mt_q $H/mt_${k}0 $H/mt_${k}1 $H/mt_${k}2 $H/mt_${k}3 $H/mt_${k}4 $H/mt_${k}5 \
-        $H/mt_${k}6 $H/mt_${k}7 $H/mt_${k}8 $H/mt_${k}9 || say "the waves $( [ $k = h ] && echo held || echo struck )"
+    echo $V | tr ' ' '\n' | xargs -P 8 -I N sh -c "MVTIMED=$( [ $k = t ] && echo 1 ) MVWAVES=N AS=mt_${k}N tests/run_arcave.sh mvwaves > $H/mt_${k}N.out 2>&1"
+    python3 tests/mutable_waves.py $H/mt_q $(for n in $V; do echo $H/mt_$k$n; done) || say "the waves $( [ $k = h ] && echo held || echo struck )"
 done
 
 # 2. the room's own voices
+M="1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16"   # (MUT=n: MUTABLE VOICE n - 1, 1 AUTO)
 (RVOICE=1 AS=mt_rv0 tests/run_arcave.sh rvoices 4 11 > $H/mt_rv0.out 2>&1) &
-for n in 1 2 3 4 5 6 7 8; do
-    (MUT=$n RVOICE=1 AS=mt_rv$n tests/run_arcave.sh rvoices 4 11 > $H/mt_rv$n.out 2>&1) &
-done
+echo $M | tr ' ' '\n' | xargs -P 8 -I N sh -c "MUT=N RVOICE=1 AS=mt_rvN tests/run_arcave.sh rvoices 4 11 > $H/mt_rvN.out 2>&1"
 wait
-for n in 1 2 3 4 5 6 7 8; do
+for n in $M; do
     python3 tests/mutable_level.py $H/mt_rv0 $H/mt_rv$n > $H/mt_rv$n.lvl || { cat $H/mt_rv$n.lvl; say "the voices, MUT=$n"; }
     grep -q "sound engine MUTABLE" $H/mt_rv$n.out || say "MUT=$n: the room never on MUTABLE"
 done
@@ -67,7 +61,7 @@ echo "ok    mutable guard: $shed notes given back, $late through MUTABLE after"
 # 4. the settings
 AS=mt_set tests/run_arcave.sh mutsettings 4 11 > $H/mt_set.out 2>&1 || say "the settings run"
 for v in "MUTABLE, voice AUTO" "MUTABLE, voice HARMONIC" "MUTABLE, voice ANALOG"; do
-    grep -q "sound engine $v, 10 slots" $H/mt_set.out || say "the settings: no \"sound engine $v\" with 10 slots"
+    grep -q "sound engine $v, 12 slots" $H/mt_set.out || say "the settings: no \"sound engine $v\" with 12 slots"
 done
 
 [ $fail = 0 ] && echo "ok    mutable: the waves, the room's voices, the guard and the settings"

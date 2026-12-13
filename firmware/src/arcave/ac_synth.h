@@ -106,7 +106,9 @@ static volatile uint8_t sy_eng_voice;            /* 0 AUTO (sy_mv_pick: each of 
 static volatile uint8_t sy_mv_n;                 /* slots laid out (0: none, the memory is POTION CHOIR's) */
 static uint8_t sy_mv_own[MV_SLOTS_MAX];          /* (the interrupt's) the voice each slot is making, + 1 */
 #ifndef SY_MV_CAP
-#define SY_MV_CAP 8u                             /* at most this many sound at once */
+#define SY_MV_CAP 12u                            /* at most this many sound at once (8 until 2026-12-14: with RINGS and
+                                                    ELEMENTS gone a slot is half the size, and the soft voices cost little;
+                                                    on the FM-1 the time guard below is what limits them) */
 #endif
 #ifndef SY_MV_BUSY
 #define SY_MV_BUSY 850u                          /* (the FM-1) the sound's recent share past this (tenths of a percent): no
@@ -177,8 +179,8 @@ static uint32_t sy_mv_pick(const sy_ev_t *e)
     case W_SINE: return MVM_HARMONIC;
     case W_FM: return MVM_FM;
     case W_RING: return MVM_MODAL;
-    case W_STRING: return MVM_RINGS;
-    case W_PIPE: return MVM_ELEMENTS;
+    case W_STRING: return MVM_FELT;              /* (a plucked string: Mutable Dreams' soft struck bar; RINGS until 2026-12-14) */
+    case W_PIPE: return MVM_AERO;                /* (a pipe: its blown tube; ELEMENTS' breath until 2026-12-14) */
     case W_VOICE: return MVM_FORMANT;
     case W_SWARM: return MVM_SWARM;
     default: return MVM_ANALOG;                  /* (triangle, square, saw, sync, phase distortion, fold, sub) */

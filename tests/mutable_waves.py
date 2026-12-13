@@ -29,7 +29,7 @@ def samples(base):
 
 def notes(base):
     log = open(base + ".out").read()
-    eng = re.search(r"mvwaves: engine (\w+), voice (\w+)", log)
+    eng = re.search(r"mvwaves: engine (\w+), voice ([A-Z][A-Z ]*)$", log, re.M)   # (a voice's name may be two words: ANALOG VCF)
     return (eng.group(1) + " " + eng.group(2) if eng else "?"), \
         [(int(t), int(w), int(n)) for t, w, n in re.findall(r"^ *(\d+) ms  mvwaves: wave (\d+) note (\d+)$", log, re.M)]
 
@@ -104,17 +104,17 @@ for r in runs:
     print("%-22s %2d notes, middle %+5.1f dB (from %+.1f to %+.1f)" % (name, len(diffs), med, min(diffs), max(diffs)))
     if abs(med) > tol:
         fail.append("%s: middle %+.1f dB" % (name, med))
-    if name.split()[-1] in ("HARMONIC", "ANALOG", "FM") and "--write" not in sys.argv and "--write-tilt" not in sys.argv:
+    if name.split(" ", 1)[1] in ("HARMONIC", "ANALOG", "FM") and "--write" not in sys.argv and "--write-tilt" not in sys.argv:
         UA = UA if "UA" in dir() else under(quiet, arc)
         UM = under(quiet, r)
         for key in sorted(UM):
             if key in UA and UM[key] > UA[key] + 10.0:
                 fail.append("%s: %s note %d its own sine %.0f dB under its strongest (ARCAVE's %.0f): not the note's pitch"
                             % (name, WNAME.get(key[0], key[0]), key[1], UM[key], UA[key]))
-    if "--write" in sys.argv and name.startswith("MUTABLE ") and name.split()[1] != "AUTO":
+    if "--write" in sys.argv and name.startswith("MUTABLE ") and name.split(" ", 1)[1] != "AUTO":
         LV = "firmware/mutable/mv_level.h"
         rows = open(LV).read().split("\n")
-        model = name.split()[1]
+        model = name.split(" ", 1)[1]
         for i, l in enumerate(rows):
             m = re.match(r"^    \{([-0-9, ]+)\},   /\* (.+) \*/$", l)
             if m and m.group(2) == model + SUF and m.group(1).count(",") == 18:   # (a row of the levels, not of MV_TILT)
@@ -135,9 +135,9 @@ if "--write-tilt" in sys.argv:
     per = {}
     for r in runs:
         name, M = levels(quiet, r)
-        if not name.startswith("MUTABLE ") or name.split()[1] == "AUTO":
+        if not name.startswith("MUTABLE ") or name.split(" ", 1)[1] == "AUTO":
             continue
-        per[name.split()[1]] = {k: db(A[k]) - db(M[k]) for k in A if A[k] >= 20 and M.get(k, 0) > 0}
+        per[name.split(" ", 1)[1]] = {k: db(A[k]) - db(M[k]) for k in A if A[k] >= 20 and M.get(k, 0) > 0}
     def lean(d, w):
         if (w, 57) not in d: return None
         lo = (d[(w, 33)] - d[(w, 57)]) / -2.0 if (w, 33) in d else None

@@ -139,16 +139,15 @@ static void sheet_draw(void)
         int32_t st = ts(2, 4), rh = TLH(ts(1, 3)) + 4, y, used, t = (int32_t)play_s, n;
         used = gfit(120, 6 + 2 * st, 232, TR(T_SCORES), th->caps[3], st);
         y = 6 + 2 * st + 5 * used + 10;
-        rh = imin(rh, (238 - TLH(ts(1, 2)) - 6 - y) / 6);   /* six rows above the foot */
+        rh = imin(rh, (238 - TLH(ts(1, 2)) - 6 - y) / 5);   /* five rows above the foot (RACE BACK, the sixth, went with
+                                                    the race back, 2026-12-14) */
         num_str(b[0], gh_crystals()); for (n = 0; b[0][n]; n++) ;
         b[0][n++] = '/'; b[0][n++] = '5'; b[0][n++] = '4'; b[0][n] = 0;
         num_str(b[1], (int32_t)best[2]);
         sheet_row(y, MACH_NAME[0], b[0], th->caps[0]); y += rh;
         sheet_row(y, MACH_NAME[2], b[1], th->caps[4]); y += rh;
         num_str(b[3], (int32_t)best[1]);
-        sheet_row(y, MACH_NAME[1], b[3], th->caps[2]); y += rh;
-        if (race_best_cs) race_str(b[4], race_best_cs); else { b[4][0] = '-'; b[4][1] = 0; }
-        sheet_row(y, TR(T_RACE), b[4], th->caps[3]); y += rh + 2;
+        sheet_row(y, MACH_NAME[1], b[3], th->caps[2]); y += rh + 2;
         num_str(b[2], t / 3600); for (n = 0; b[2][n]; n++) ;
         b[2][n++] = ':'; b[2][n++] = (char)('0' + t / 600 % 6); b[2][n++] = (char)('0' + t / 60 % 10);
         b[2][n++] = ':'; b[2][n++] = (char)('0' + t / 10 % 6); b[2][n++] = (char)('0' + t % 10); b[2][n] = 0;

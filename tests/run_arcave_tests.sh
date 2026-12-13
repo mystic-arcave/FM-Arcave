@@ -3,7 +3,7 @@
 # FM-ARCAVE's tests, none of which needs an FM-1. From the repo root:
 #   sh tests/run_arcave_tests.sh                 everything (what GitHub runs before the site and a release)
 #   sh tests/run_arcave_tests.sh AREA|NAME ...   only those: an area, or a test by its name (its log's or its script's)
-#        course      the title, the roll and the course, its lessons, the race back, languages, text sizes, settings
+#        course      the title, the roll and the course, its lessons, out of the upper door, languages, text sizes, settings
 #        cave        the Arcave: the Hat, the rings, the jukebox, keys, the profile, the shop, tickets
 #        machines    CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM, their lessons, the ledges' slots, GLOW CAPS
 #        room        the music room, its instruments and the Hat, THE SPRING, the tunnel, friends in the room
@@ -184,11 +184,8 @@ tests() {
     run cave "the keys' octave in the cave (OCT- OCT+, O7): a step up an octave, up to two, the top a dull blip; down to one under, the bottom the same; back in the middle; kept (and saved)" env AT=440,242 sh -c 'tests/run_arcave.sh octave 4 9 > build/host/octave.log 2>&1 && grep -q " 1001 ms  key 13 plays 64 (tune 0)" build/host/octave.log && grep -q " 2001 ms  key 13 plays 76 (tune 0)" build/host/octave.log && grep -q " 3521 ms  key 0 plays 72 (tune 0)" build/host/octave.log && grep -q " 5601 ms  key 0 plays 36 (tune 0)" build/host/octave.log && grep -q " 6521 ms  key 13 plays 64 (tune 0)" build/host/octave.log && grep "the keys. octave" build/host/octave.log | awk "{print \$NF}" | tr "\n" " " | grep -q "^1 2 1 0 -1 0 $" && grep -q "settings 0 saved" build/host/octave.log'
     run cave "the battery: its level in the settings' corner; low, flashing in the corner on any screen" env AT=440,242 sh -c 'tests/run_arcave.sh batt 4 9 > build/host/batt.log 2>&1 && grep -q "^sound" build/host/batt.log'
     run cave "a booster, a secret high up; GLO held does nothing but open the settings as it is let go; on their last line PLAY held three seconds: the save wiped (and saved)" sh -c 'tests/run_arcave.sh boost 4 > build/host/boost.log 2>&1 && grep -q "cave: Rock lands on the high left ledge" build/host/boost.log && grep -q "the whole save wiped" build/host/boost.log && ! grep -q "1[0-7][0-9][0-9][0-9] ms  the whole save wiped" build/host/boost.log'
-    run course "the room up on the left, its door, outside: over the start line" play door 4 7
-    run course "the race back: cheering rock friends where the signs stood" play racecrowd 4 6
-    run course "the race back, start to finish, downhill all the way (and the time saved)" sh -c 'tests/run_arcave.sh race 4 6 > build/host/race.log 2>&1 && grep -q "race back: over the finish" build/host/race.log && grep -q "settings 0 saved" build/host/race.log'
-    run course "the race back, its start: out of the Arcave door at the top, the start line, the first drop" play racestart 4 6
-    run course "the race back, its end: into the opening area, over the finish; the congratulations, the opening course back under them; then the short way down" sh -c 'tests/run_arcave.sh racefinish 4 6 > build/host/racefinish.log 2>&1 && grep -q "race back: the opening course back (Rock at x" build/host/racefinish.log'
+    run course "the room up on the left, its door, outside: the opening course from its start" play door 4 7
+    run course "out of the Arcave door at the top: awake at the start of the opening course, in from black, rolling on" play outside 4 6
     run machines "CRYSTAL ROAD, every note caught: the start card, SPORE DRIFT in PEBBLE to its end (ROCK and CRYSTAL open), KNOB 1 to CRYSTAL, HOME, EDIT: every song (and saved)" env CATCH=1 sh -c 'tests/run_arcave.sh road 4 3 > build/host/road.log 2>&1 && grep -q "CRYSTAL ROAD tune 1 mode 2: 23 notes" build/host/road.log && grep -q "settings 0 saved (3608 B)" build/host/road.log'
     run machines "CRYSTAL ROAD: all six songs, each its own road, SELECT turning the song" env CATCH=1 sh -c 'tests/run_arcave.sh roadsongs 4 3 > build/host/roadsongs.log 2>&1 && grep -q "CRYSTAL ROAD tune 0 mode 0" build/host/roadsongs.log'
     run machines "CRYSTAL ROAD's start card plays the song as a perfect player would, its keys lighting as each note plays" sh -c 'tests/run_arcave.sh roaddemo 4 3 > build/host/roaddemo.log 2>&1 && grep -q "demo: keys lit 00FE000 (tune 1, PEBBLE)" build/host/roaddemo.log'

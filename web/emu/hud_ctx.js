@@ -152,7 +152,7 @@ export function describe(raw) {
       glo(1); upgrades(); fxbtn(); c.keys = 1; c.keysBy = "";
       return finish(c, r);
     }
-    set("course", fl & 2 ? "course:race" : phase === IP.PLAY ? "course:play" : "course:" + (phase === IP.WAKE ? "wake" : "out"));
+    set("course", phase === IP.PLAY ? "course:play" : "course:" + (phase === IP.WAKE ? "wake" : "out"));
     if (phase === IP.PLAY) {
       knob(E.PRESETS, "ROLL", 2);                    // (every knob rolls: PRESETS, the one the lesson's left hand turns)
       if (fl & 1 || tipB(r, B.PLAY)) btn(B.PLAY, "GO IN", 2);   // (and while ENTER ARCAVE / PRESS PLAY fades)

@@ -25,7 +25,6 @@ def hash_(i):
 
 
 Y0, XS, SL = 300, 130, 0.062
-L_LONG = 15800   # the race back keeps the first length (the opening roll's: L_SHORT, below)
 L = XE = XSTOP = 0
 HX0 = -780
 WALLX, LEDGE, XMIN, LOOPX, LOOPR, CARDX, CAMMIN = 18, Y0 - 58, -690, -626, 32, -377, -770
@@ -134,7 +133,7 @@ TOL_Q4 = 4      # (how far, in 1/16 px, the curve may be from the land as tuned 
 # and on the opening roll the two kickers, run-in to the end of the landing, are kept as tuned whatever the curve: their
 # landings were fitted to Rock's flight so that he comes down without a thud, and a quarter pixel brought the thud back
 # (the roll's music at place 6 lost its melody on 4 of 10 runs, the keys shifted a few ms; none on the land as tuned)
-KEEP_X = {"S": [(1240, 2124), (3690, 4361)], "R": []}
+KEEP_X = {"S": [(1240, 2124), (3690, 4361)]}
 
 
 def co_curve(ha, k, n):
@@ -315,41 +314,11 @@ def build_short():
 
 
 SHORT = build_short()
-LONG = build(L_LONG)    # (only to make the race from: its land, pads, sky and pools mirrored, its mushrooms and props kept)
-
-
-def build_race(c):
-    """The race back: out of the Arcave's upper door (on the right, at the top) downhill all the way to where the game
-    began. As long as the first build's course. Its land is the long course's turned round (what went down to the right
-    goes down to the left), with a flat stretch at the door for the start line; at its left end the opening area exactly
-    as it is, only lower. Over the finish (x = 74) the opening course comes back in its place, behind the
-    congratulations, so the two ends must look the same: they do, moved down by D."""
-    lm = XE                                     # (Y is the long course's still: L, XE are the long one's)
-    m = lm + XS                                 # the mirror: x on the race is m - x on the long course
-    d = Y(lm) - Y0                              # how much lower the opening area sits at the race's end
-
-    def R(x):
-        if x < XS:
-            return Y(x) + d                     # (left of XS the long course's land is the short one's)
-        if x <= lm:
-            return Y(m - x)
-        return Y0
-    ht = [round(R(x) * 16) for x in range(HX0, L + 61)]
-    assert max(ht) < 32767 and min(ht) > 0, (min(ht), max(ht))
-    pads = sorted(((m - px, m - far) for px, far in c["pads"]), key=lambda q: q[0])
-    sky = sorted(((t, m - x, y, col) for t, x, y, col in c["sky"]), key=lambda o: o[1])
-    pools = sorted(((m - b, m - a, lv, col) for a, b, lv, col in c["pools"]), key=lambda o: o[0])
-    return dict(L=L, XE=XE, XSTOP=XSTOP, ht=ht, yend=round(R(L) * 16), shrooms=c["shrooms"], pads=pads, sky=sky,
-                props=c["props"], pools=pools, d=d)
-
-
-RACE = build_race(LONG)
 
 out = []
 w = out.append
 w("/* SPDX-License-Identifier: GPL-3.0-only */")
-w("/* FM-ARCAVE's intro courses: the opening roll (short) and the race back (the first build's length, downhill to the")
-w(" * left all the way, ending in the opening area set CO_RACE_D px lower).")
+w("/* FM-ARCAVE's intro course: the opening roll (the race back, a second course, went 2026-12-14).")
 w(" * Written by tools/gen_course.py: do not edit. */")
 w(f"#define CO_XS {XS}")
 w(f"#define CO_WALLX {WALLX}")
@@ -360,14 +329,13 @@ w(f"#define CO_LOOPR {LOOPR}")
 w(f"#define CO_CARDX {CARDX}")
 w(f"#define CO_CAMMIN {CAMMIN}")
 w(f"#define CO_HX0 ({HX0})")
-w(f"#define CO_RACE_D {round(RACE['d'])}")
 w("typedef struct { int16_t x; uint8_t s, c, ph; } co_shroom_t;   /* s: size * 256, ph: phase, 256 = a turn */")
 w("typedef struct { int16_t x, far; } co_pad_t;")
 w("typedef struct { int16_t x, y; uint8_t t, c; } co_sky_t;   /* t: 0 spore, 1 jelly, 2 ring */")
 w("typedef struct { int16_t x, vx, vy; } co_step_t;   /* a booster at the foot of a big step: where, and its throw */")
 w("typedef struct { int16_t x; uint8_t t, c; uint16_t n; } co_prop_t;   /* t: 0 pal (n: size*256), 1 crystal (n), 2 gate, 3 lamp, 4 sign (n: which) */")
 w("typedef struct { int16_t a, b, lv; uint8_t c; } co_pool_t;   /* lv in 1/16 px */")
-for sfx, c in (("S", SHORT), ("R", RACE)):
+for sfx, c in (("S", SHORT),):
     # the land's height at every pixel, in 1/16 px, in a sixth of the room: every sixteenth height whole (CO_HA), the
     # fifteen after it on a smooth curve through them (Catmull-Rom, worked out in whole numbers as ac_intro.h's land_h
     # does: co_curve, below), so that only where the curve is more than TOL_Q4 off the land it was tuned as (the wall,
@@ -438,8 +406,8 @@ for sfx, c in (("S", SHORT), ("R", RACE)):
     for o in c["pools"]:
         w(f"    {{{round(o[0])},{round(o[1])},{round(o[2] * 16)},{o[3]}}},")
     w("};")
-w(f"#define CO_MAXPAD {max(len(SHORT['pads']), len(RACE['pads']))}")
-w(f"#define CO_MAXSKY {max(len(SHORT['sky']), len(RACE['sky']))}")
+w(f"#define CO_MAXPAD {len(SHORT['pads'])}")
+w(f"#define CO_MAXSKY {len(SHORT['sky'])}")
 w("typedef struct {")
 w("    int32_t l, xe, xstop, hn, yend_q4;")
 w("    const int16_t *ha; const uint16_t *hc; const int8_t *hd; int32_t hoff, nha, nhc;   /* the land's heights: every sixteenth, the sixteens kept, their steps, where the sixteens start, how many */")
@@ -448,15 +416,14 @@ w("    int32_t nshroom, npad, nsky, nprop, npool;")
 w("} course_t;")
 assert len(PLACE_X) == 29 and PLACE_X[0] == XS and PLACE_X[-1] == SHORT["L"] - 64 and PLACE_X == sorted(PLACE_X)
 w(f"static const int16_t CO_PLACEX[{len(PLACE_X)}] = {{ {', '.join(str(v) for v in PLACE_X)} }};   /* the opening roll: where each place of its piece begins (ac_rollmus.h) */")
-for sfx, name, c in (("S", "CO_SHORT", SHORT), ("R", "CO_RACE", RACE)):
+for sfx, name, c in (("S", "CO_SHORT", SHORT),):
     w(f"static const course_t {name} = {{ {c['L']}, {c['XE']}, {c['XSTOP']}, {len(c['ht'])}, {c['yend']}, CO_HA_{sfx}, CO_HC_{sfx}, CO_HD_{sfx}, {c['hoff']}, {c['nha']}, {c['nkept']},")
     w(f"    CO_SHROOM_{sfx}, CO_PAD_{sfx}, CO_SKY_{sfx}, CO_PROP_{sfx}, CO_POOL_{sfx},")
     w(f"    {len(c['shrooms'])}, {len(c['pads'])}, {len(c['sky'])}, {len(c['props'])}, {len(c['pools'])} }};")
 
 dst = Path(__file__).resolve().parent.parent / "firmware" / "gen" / "arcave_course.h"
 dst.write_text("\n".join(out) + "\n")
-for name, c in (("short", SHORT), ("race", RACE)):
+for name, c in (("short", SHORT),):
     print(f"{name}: land {len(c['ht'])} px, {len(c['shrooms'])} mushrooms, {len(c['pads'])} pads, {len(c['sky'])} sky, {len(c['props'])} props, "
           f"{len(c['pools'])} pools")
     print(f"{name}: {c['nkept']} of {c['nha']} sixteens kept; elsewhere the curve is at most {c['worst'][0]}/16 px off the land (at x {c['worst'][1]})")
-print(f"race: the opening area {RACE['d']:.0f} px lower; land {min(RACE['ht']) / 16:.0f}..{max(RACE['ht']) / 16:.0f}")
