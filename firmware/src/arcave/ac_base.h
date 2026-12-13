@@ -734,18 +734,20 @@ static void ac_input(void)
 #define BHELD(b) (in.btn >> (b) & 1u)
 
 /* the battery. The platform gives the raw reading of the FM-1's battery divider (batt_raw, 0..1023, -1: none, as in a
- * browser). Taken as half the cell's voltage into a 3.3 V ADC: 4.15 V full, 3.40 V empty. Not yet checked against a
- * real FM-1 (the ABOUT page's last line shows the raw number, for that); a reading far outside a cell's range counts
- * as no battery, so a wrong guess shows nothing rather than a false alarm. Low: 15 % and under, until it is over 20. */
-#define BATT_MV(raw) ((raw) * 6600 / 1023)
+ * browser). The scale is in those raw counts, set on Ben's FM-1 (2026-12-11): freshly charged (charge light green),
+ * unplugged and running, it read 622 (about 4.01 V taken as half the cell into 3.3 V); 615 and up is 100 %, so a full
+ * battery shows full for a while. Empty stays where it was (527, about 3.40 V by that sum), not yet measured on a nearly
+ * flat FM-1 (the ABOUT page's last line shows the raw number, for that). A reading far outside a cell's range (under 434
+ * or over 728, about 2.8 / 4.7 V) counts as no battery, so a wrong guess shows nothing rather than a false alarm.
+ * Low: 15 % and under, until it is over 20. */
+#define BATT_FULL 615
+#define BATT_EMPTY 527
 static uint8_t batt_low;
 static int32_t batt_pct(void)
 {
-    int32_t mv, p;
-    if (batt_raw < 0) return -1;
-    mv = BATT_MV(batt_raw);
-    if (mv < 2800 || mv > 4700) return -1;
-    p = iclamp((mv - 3400) * 100 / (4150 - 3400), 0, 100);
+    int32_t p;
+    if (batt_raw < 434 || batt_raw > 728) return -1;
+    p = iclamp((batt_raw - BATT_EMPTY) * 100 / (BATT_FULL - BATT_EMPTY), 0, 100);
     if (p <= 15) batt_low = 1; else if (p > 20) batt_low = 0;
     return p;
 }
