@@ -23,12 +23,13 @@
  *                 CC 77 h, l  its end: the sum of its bytes (14 bits), high, then low
  * A hello with a new number (another page, or the page reloaded) has the save sent again. No hello for 3 s, or a
  * goodbye: the FM-1 is itself again, as after a power-on, with the save it now holds.
+ * Its screen meanwhile is THE RING (ac_fmv.h): the game's music and the hands on this FM-1, and the game's news as words.
  * The save goes out four messages a millisecond at most: the USB ring holds 64 and is emptied at 2 kHz. Over
  * Bluetooth (bt_tx_room) it goes no faster than the radio empties its queue of 64, which a connection event takes a
  * dozen or so of. The page sends its own at two a millisecond by USB; by Bluetooth no faster than CC 69 says this
  * FM-1 has read it (remote.js): a computer can hand the radio six packets an event or more, and a full ring of 64
- * coming in drops. While one comes in this FM-1 draws nothing, so the ring is read often (a picture can take a
- * while). */
+ * coming in drops. While one comes in this FM-1 draws nothing but the waves (ac_fmv.h), and those read the ring on
+ * between their pieces and between the parts that go to the screen (fmr_mid), so it never waits a picture long. */
 
 /* (protocol 3) The machine bank (ac_slots.h), for the site's MYSTIC MACHINES page, while the FM-1 is the page's:
  *   to the FM-1   CC 60 k     what the next save-shaped thing sent (CC 74..77) is: 0 a save; 1 + slot a piece of the
@@ -59,7 +60,10 @@
  *                             comes (a language, a save, a machine, an instrument), in place of ON THE COMPUTER. Not
  *                             answered. A page sends it only to an FM-1 that says 6 or more (an older one would answer
  *                             CC 62 1). A language coming shows LOADING whichever page sends it. */
-#define FMR_PROTO 6u
+/* (protocol 7) The game's music and news, for the FM-1's own screen meanwhile (THE RING, ac_fmv.h):
+ *   to the FM-1   CC 40..51   notes, drums, the clock, the tempo, the place, words (ac_fmv.h has the table). Not
+ *                             answered; a page sends them only to an FM-1 that says 7 or more */
+#define FMR_PROTO 7u
 #define FMR_ACT_MS 2500u                          /* LOADING stays this long after the last of it (the page's pauses between pieces) */
 #define FMR_DONE_MS 2500u                         /* ... and LOADED this long after it is all in */
 #define FMR_BUF 4096u                             /* the largest save taken (the game's is 3608 bytes: the room's places' slots, FX's settings, THE STEPPING STONES, the take's SOUNDs and QUALITIES, the machines' modes) */
@@ -90,6 +94,25 @@ static struct {
 } fmr;
 enum { FMS_GAME, FMS_PAGE, FMS_LANG, FMS_SAVE, FMS_MACH, FMS_INST };   /* the FM-1's screen meanwhile (fmr_shows) */
 static uint8_t fmr_rxb[FMR_BUF];
+/* (2026-12-11) while a save comes in, between pieces of the waves' picture (ac_mid): its bytes read on, so the ring of
+ * 64 never fills while the picture is drawn and sent. The first message that is not the save's or the screen's is held
+ * where it is (fmr_hold), and all after it wait in the ring: link_poll takes them in order after the picture */
+static uint8_t fmr_hold[4];
+static int fmr_rx(uint32_t d1, uint32_t d2);
+static void fmr_mid(void)
+{
+    uint8_t st, d1, d2;
+    while (!fmr_hold[0] && fmr.rx_on && midi_get(&st, &d1, &d2)) {
+        if (st == 0xBFu && (d1 == 76u || (d1 >= 40u && d1 <= 51u))) (void)fmr_rx(d1, d2);
+        else { fmr_hold[0] = 1; fmr_hold[1] = st; fmr_hold[2] = d1; fmr_hold[3] = d2; }
+    }
+}
+/* (link_poll) the next message: one held by fmr_mid first */
+static int link_get(uint8_t *st, uint8_t *d1, uint8_t *d2)
+{
+    if (fmr_hold[0]) { fmr_hold[0] = 0; *st = fmr_hold[1]; *d1 = fmr_hold[2]; *d2 = fmr_hold[3]; return 1; }
+    return midi_get(st, d1, d2);
+}
 static void fmr_doing(uint32_t what) { fmr.act = (uint8_t)what; fmr.act_ms = fm1_ms; fmr.done = 0; }
 static void fmr_did(uint32_t what) { fmr.act = 0; fmr.done = (uint8_t)what; fmr.done_ms = fm1_ms; }
 
@@ -102,6 +125,7 @@ static void fmr_start(const void *p, uint32_t n)
     for (i = 0; i < 13u; i++) fmr.lg[i] = 0;
     for (i = 0; i < 7u; i++) (void)fm1_enc_take(i);   /* (a turn from before is not sent) */
     fmr.tx = fmr.sv = (const uint8_t *)p; fmr.tx_len = fmr.sv_len = (uint16_t)n; fmr.tx_st = 1; fmr.kind = 0; fmr.tx_kind = 0;
+    fmv_reset(); fmv_words(FMW_PLACE, TR(T_RM_TITLE));   /* (THE RING, opening with where the game is: ON THE COMPUTER) */
     fb_all = 1;
 }
 
@@ -116,6 +140,7 @@ static int fmr_rx(uint32_t d1, uint32_t d2)
         else if (d2 != fmr.nonce) { fmr.nonce = (uint8_t)d2; fmr.tx = fmr.sv; fmr.tx_len = fmr.sv_len; fmr.tx_kind = 0; fmr.kind = 0; fmr.tx_st = 1; }   /* (a new page: the save again) */
         return 1;
     }
+    if (d1 >= 40u && d1 <= 51u) { if (fmr.on) fmv_rx(d1, d2); return 1; }   /* (protocol 7: for the screen) */
     if (d1 == 60u || d1 == 61u) {                /* the machine bank */
         if (!fmr.on) return 1;
         if (d1 == 60u) fmr.kind = (uint8_t)d2;
@@ -204,6 +229,7 @@ static void fmr_poll(void)
     fmr.prev_keys = cur;
     for (e = 0; e < 7u; e++) {
         int32_t d = fm1_enc_take(e);
+        if (d) fmv_knob(e, d);
         while (d) { int32_t s = iclamp(d, -8, 7); midi_send(0xBFu, 73u, e * 16u + (uint32_t)(8 + s)); d -= s; }
     }
     if (!fmr.tx_st || fm1_ms == fmr.tx_ms) return;
@@ -245,6 +271,22 @@ static int32_t fmr_word_w(const char *s, int32_t a)
         if (!*s) return best;
     }
 }
+/* the screen while a page's game is played from here: THE RING (ac_fmv.h), and at its foot, small, what only this FM-1
+ * knows: a save of the page's kept, or that it cannot keep one */
+static void fmr_ring(void)
+{
+    fmv_step(); fmv_draw();
+#ifdef DINGHY_HOST
+    { static uint32_t was = 99; if (was != 0u) { was = 0; printf("%6u ms  remote: the screen shows THE RING\n", fm1_ms); } }
+#endif
+    if (fmr.msg == 2u) gfoot(236, TR(T_RM_UPDATE), FMV_WHITE, FMV_BG, ts(1, 2));
+    else if (fmr.msg == 1u && fm1_ms - fmr.msg_ms < 1800u) {
+        int32_t age = (int32_t)(fm1_ms - fmr.msg_ms);
+        gamul(age < 1400 ? 256 : 256 - (age - 1400) * 256 / 400);
+        gfit(120, 225, 108, TR(T_RM_SAVED), HEXC(0x7FE08A), 1);
+        gamul(256);
+    }
+}
 /* what the FM-1's screen shows now: FMS_GAME (the game is on the computer), FMS_PAGE (a page with no game, nothing coming),
  * or what is loading (FMS_LANG..FMS_INST); *done: FMS_LANG or FMS_SAVE when LOADED is up for it */
 static uint32_t fmr_shows(uint32_t *done)
@@ -263,7 +305,8 @@ static void fmr_draw(void)
     uint32_t tm = fm1_ms - fmr.t0, i, done, s = fmr_shows(&done);
     int32_t ry = 152 + ((tsin(tm, 9, 0) * 3) >> 14), a = ts(3, 3), h;
     int load = s >= FMS_LANG && !done, still = s == FMS_PAGE || done;
-    const char *title = TR(s == FMS_GAME ? T_RM_TITLE : done ? T_LD_DONE : load ? T_LD_TITLE : T_PG_TITLE);
+    const char *title = TR(done ? T_LD_DONE : load ? T_LD_TITLE : T_PG_TITLE);
+    if (s == FMS_GAME) { fmr_ring(); return; }   /* (a page with a game: THE RING) */
 #ifdef DINGHY_HOST
     static uint32_t was = 99;
     if (s * 8u + done != was) { was = s * 8u + done; printf("%6u ms  remote: the screen shows %s\n", fm1_ms, title); }
@@ -287,14 +330,11 @@ static void fmr_draw(void)
     rock_draw(120, ry, 600, (int32_t)((tsin(tm, 7, 0) * 3) >> 4),
               (tm % 3900u) < 160u ? iabs((int32_t)(tm % 3900u) - 80) * 256 / 80 : 256,
               th->rock, th->rock_rim, 1, th->moss, th->eye, th->pupil);
-    if (s != FMS_GAME) {
+    {
         static const uint16_t FOOT[] = {T_PG_BODY, T_PG_BODY, T_LD_LANG, T_LD_SAVE, T_LD_MACH, T_LD_INST};
         if (done) gfoot(236, TR(done == FMS_LANG ? T_LD_LANG_OK : T_LD_SAVE_OK), th->caps[2], th->bg, ts(1, 2));
         else gfoot(236, TR(FOOT[s]), load ? th->caps[0] : th->mute, th->bg, ts(1, 2));
     }
-    else if (fmr.msg == 2u) gfoot(236, TR(T_RM_UPDATE), th->caps[0], th->bg, ts(1, 2));
-    else if (fmr.msg == 1u && fm1_ms - fmr.msg_ms < 1800u) gfoot(236, TR(T_RM_SAVED), th->caps[2], th->bg, ts(1, 2));
-    else gfoot(236, TR(T_RM_BODY), th->mute, th->bg, ts(1, 2));
 }
 /* in place of a frame of the game; the page gone quiet for 3 s: the game again */
 static void fmr_frame(void)
@@ -307,8 +347,10 @@ static void fmr_frame(void)
     led_key_want = (fmr.lg[3] | (uint32_t)fmr.lg[4] << 7 | (uint32_t)fmr.lg[5] << 14 | (uint32_t)fmr.lg[6] << 21) & ((1u << AC_NKEY) - 1u);
     led_key_dim_want = (fmr.lg[7] | (uint32_t)fmr.lg[8] << 7 | (uint32_t)fmr.lg[9] << 14 | (uint32_t)fmr.lg[10] << 21) & ((1u << AC_NKEY) - 1u);
     led_breathe_want = (fmr.lg[11] | (uint32_t)fmr.lg[12] << 7) & 0x3FFFu;
-    if (fmr.rx_on) { ac_leds_end(); return; }   /* (a save coming in: the ring is read, not the picture drawn) */
+    if (fmr.rx_on && fmr_shows(0) != FMS_GAME) { ac_leds_end(); return; }   /* (a save coming in: the ring is read, not the picture drawn) */
+    ac_mid = fmr_mid;                            /* (the waves go on while one comes in: the ring read between their pieces) */
     fmr_draw();
     ac_present();
+    ac_mid = 0;
     ac_leds_end();
 }

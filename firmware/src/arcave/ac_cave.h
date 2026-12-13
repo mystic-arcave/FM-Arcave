@@ -8,6 +8,10 @@
 static struct { const char *a, *b, *c; int32_t t; uint8_t on, note; } banner;   /* c: a second small line under b ("": none) */
 static void banner_show(const char *small, const char *big, int note)
 {
+#ifdef FMV_WAVES
+    if (!note)                                   /* (THE WAVES: not the songs' names) */
+#endif
+    fmv_say(0, small, big);                      /* (a page's game: on the screen of the FM-1 it is played with too) */
     banner.a = small; banner.b = big; banner.c = ""; banner.t = 0; banner.on = 1; banner.note = (uint8_t)note;
 }
 static void banner_draw(int32_t dt)

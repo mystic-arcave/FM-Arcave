@@ -381,8 +381,11 @@ play. With YOUR FM-1'S SAVE every save the game makes still goes back and is kep
 the FM-1 had not saved yet when the link started (the time played since its last save, a change made in the second and
 a half before) is lost if the page never sends a save back.
 
-Meanwhile the FM-1 shows a screen of its own (ON THE COMPUTER, Rock under the computer, in its language) and makes no
-sound: the sound is the computer's. The pages with no game (the install page, LANGUAGES, MYSTIC MACHINES, SAVES) tell an FM-1 of protocol 6 so with every
+Meanwhile the FM-1 makes no sound (the sound is the computer's) and shows a screen of its own, **THE RING** (Ben,
+2026-12-10: "beautiful minimalist visualizations based on the music and player input controls", with "text popups if
+an important change is noted from the main game and relayed to the FM-1"; [RING.md](RING.md) has the figure and its
+messages, protocol 7). It opens with ON THE COMPUTER in the FM-1's language. An FM-1 from before protocol 7 shows the
+old picture (ON THE COMPUTER, Rock under the computer) and is sent none of it. The pages with no game (the install page, LANGUAGES, MYSTIC MACHINES, SAVES) tell an FM-1 of protocol 6 so with every
 hello (CC 61 121, not answered), and it shows CONNECTED instead; while something comes, LOADING, the signals coming
 down from the computer to Rock, and what it is at the foot (A LANGUAGE / A SAVE / A MACHINE / AN INSTRUMENT IS
 LOADING. KEEP THE FM-1 CONNECTED.; a language with a bar of how much is in), then LOADED for a moment. A language
@@ -418,6 +421,7 @@ the page's `web/emu/remote.js`:
 | 77, 77 | both ways | its end: the sum of its bytes (14 bits), high, then low |
 | 79 | from it | what became of the page's save: 1 kept, 2 not this FM-1's size (it needs the page's version), 3 damaged |
 | 80-92 | to the FM-1 | the lights, 7 bits each: lit buttons (bit 14 PLAY lit, 15 PLAY breathing) in 3, lit keys in 4, glowing keys in 4, breathing buttons in 2 |
+| 40-51 | to the FM-1 | (protocol 7) the game's notes, drums, clock, tempo, place and words, for the FM-1's own screen: [RING.md](RING.md). Not answered |
 
 The save is 3608 bytes (with the music room, the slots of its places and, since 0.30, FX's settings, THE STEPPING STONES, the jukebox take's SOUNDs its SOUND QUALITIES and the machines' modes), about 3900 messages. The FM-1 sends four a millisecond at most (its USB
 ring holds 64 and is emptied at 2 kHz); the page sends two a millisecond by Web MIDI's own timestamps, and the FM-1
