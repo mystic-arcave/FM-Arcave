@@ -30,7 +30,8 @@ reads only bits 0 to 3, so a save goes both ways between 0.32 and this branch. T
   HARMONIC, the caption on top (`docs/mutable/film/film.sh` makes it again). It was made before Ben's picks: its AUTO
   section is the wave table's AUTO.
 - **In the browser:** `tools/make_site.py mutable build/fm-arcave.fwsc build/site-mutable` after `web/emu/build.sh
-  mutable`. The launch entry `fm-arcave-mutable` serves it on port 8907.
+  mutable` and `tools/mm_build.py` (without that, the MACHINES page offers only the firmware's own instruments, and
+  THE SPRING, THE DRUM MILL, THE CASCADE and MOTH LANTERN cannot be loaded). The launch entry `fm-arcave-mutable` serves it on port 8907.
 - **On the FM-1:** `build/fm-arcave.fwsc` from `./build.sh`, through the site's INSTALL page. Its identity is the
   normal one (FM-1_960): it installs over FM-ARCAVE as an update does. The save is the same format, and 0.32 reads
   it again afterwards.
