@@ -591,11 +591,10 @@ msgctxt "T_FX_NAME3"
 msgid "DISTORTION"
 msgstr "DISTORSIÓN"
 
-#, fuzzy
 #| msgid "CHORUS"
 msgctxt "T_FX_NAME4"
 msgid "SHIMMER"
-msgstr "CHORUS"
+msgstr "BRILLO"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_FX_1"
@@ -613,11 +612,10 @@ msgid "KNOB 3: DISTORTION\nTHE NOTES TURN ROUGH AND BUZZY"
 msgstr "KNOB 3: DISTORSIÓN\nLAS NOTAS SE VUELVEN ÁSPERAS Y ZUMBONAS"
 
 #. \n starts a new line. Keep as many.
-#, fuzzy
 #| msgid "KNOB 4: CHORUS\nEVERY NOTE BECOMES THREE, A LITTLE APART: WIDE AND SHIMMERING"
 msgctxt "T_FX_4"
 msgid "KNOB 4: SHIMMER\nTHE NOTES RING ON IN A HALL, AN OCTAVE ABOVE THEM SHINING"
-msgstr "KNOB 4: CHORUS\nCADA NOTA SE VUELVE TRES, ALGO SEPARADAS: ANCHO Y BRILLANTE"
+msgstr "KNOB 4: BRILLO\nLAS NOTAS RESUENAN EN UNA SALA, Y UNA OCTAVA MÁS ARRIBA BRILLA"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_FX_5"
@@ -943,11 +941,10 @@ msgctxt "T_MR_OPEN"
 msgid "[PLAY]: PLAY IT"
 msgstr "[PLAY]: TOCAR"
 
-#, fuzzy
 #| msgid "HOME: HOW TO PLAY"
 msgctxt "T_MR_HOW"
 msgid "HOLD HOME: HOW TO PLAY"
-msgstr "HOME: CÓMO SE TOCA"
+msgstr "MANTÉN HOME: CÓMO SE JUEGA"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_MR_OUT"
@@ -1101,11 +1098,10 @@ msgctxt "T_SH_OWNED"
 msgid "YOURS"
 msgstr "TUYO"
 
-#, fuzzy
 #| msgid "SELECT ↑↓   PRESETS ←→   EDIT: CLOSE"
 msgctxt "T_SH_CLOSE"
 msgid "SELECT ←→   ALGORITHM ↑↓   EDIT: CLOSE"
-msgstr "SELECT ↑↓   PRESETS ←→   EDIT: CERRAR"
+msgstr "SELECT ←→   ALGORITHM ↑↓   EDIT: CERRAR"
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_HAT_TICKETS"
@@ -1216,75 +1212,75 @@ msgstr "NO SE PUDO GUARDAR"
 
 msgctxt "T_SONG_JUKE"
 msgid "YOUR SONG"
-msgstr ""
+msgstr "TU CANCIÓN"
 
 msgctxt "T_SONG_ROOM"
 msgid "MUSIC ROOM LOOP"
-msgstr ""
+msgstr "BUCLE DE LA SALA DE MÚSICA"
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_TU_BACK"
 msgid "PRESS|@|TO RETURN"
-msgstr ""
+msgstr "PULSA|@|PARA VOLVER"
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_SIGN_ROLLTO"
 msgid "ROLL TO|ARCAVE"
-msgstr ""
+msgstr "RUEDA A|LA ARCAVE"
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_HAT_ARCAVE"
 msgid "YOU MIGHT BE WONDERING.|WHAT IS AN ARCAVE ANYWAYS?|WELL, IT'S AN ARCADE IN A CAVE. SIMPLE AS THAT."
-msgstr ""
+msgstr "QUIZÁ TE PREGUNTES.|¿QUÉ ES UNA ARCAVE, AL FIN Y AL CABO?|PUES UN SALÓN RECREATIVO EN UNA CUEVA. ASÍ DE SIMPLE."
 
 msgctxt "T_FXH"
 msgid "FX HELPERS"
-msgstr ""
+msgstr "AYUDAS DE FX"
 
 msgctxt "T_VER_NONE"
 msgid "NO VERSION"
-msgstr ""
+msgstr "SIN VERSIÓN"
 
 msgctxt "T_SONG_LIVE"
 msgid "MUSIC ROOM LIVE"
-msgstr ""
+msgstr "SALA DE MÚSICA EN DIRECTO"
 
 msgctxt "T_GLO_TELE"
 msgid "KEEP HOLDING GLO: TO THE MUSIC ROOM"
-msgstr ""
+msgstr "SIGUE PULSANDO GLO: A LA SALA DE MÚSICA"
 
 msgctxt "T_HAT_TIP1"
 msgid "HOLD FX A MOMENT AND IT KEEPS TIME FOR YOU. TAP IT AND IT STOPS."
-msgstr ""
+msgstr "MANTÉN FX UN MOMENTO Y LLEVA EL COMPÁS POR TI. PÚLSALO Y SE PARA."
 
 msgctxt "T_HAT_TIP2"
 msgid "HOLD GLO OUT HERE AND I WILL WHISK YOU TO THE MUSIC ROOM."
-msgstr ""
+msgstr "MANTÉN GLO AQUÍ FUERA Y TE LLEVO VOLANDO A LA SALA DE MÚSICA."
 
 msgctxt "T_HAT_TIP3"
 msgid "HOLD FX AND TURN A KNOB. EVERY EFFECT HAS SECRETS."
-msgstr ""
+msgstr "MANTÉN FX Y GIRA UN MANDO. CADA EFECTO TIENE SECRETOS."
 
 msgctxt "T_HAT_TIP4"
 msgid "OCT- AND OCT+ MOVE YOUR VOICE UP AND DOWN. TRY IT IN THE CAVE."
-msgstr ""
+msgstr "OCT- Y OCT+ SUBEN Y BAJAN TU VOZ. PRUÉBALO EN LA CUEVA."
 
 msgctxt "T_HAT_FL1"
 msgid "THE WIZARD LEFT ME HIS EYE. I KEEP IT ON YOU."
-msgstr ""
+msgstr "EL MAGO ME DEJÓ SU OJO. LO TENGO PUESTO EN TI."
 
 msgctxt "T_HAT_FL2"
 msgid "THE MUSHROOMS HUM WHEN NOBODY IS LISTENING. I LISTEN ANYWAY."
-msgstr ""
+msgstr "LAS SETAS TARAREAN CUANDO NADIE ESCUCHA. YO ESCUCHO IGUAL."
 
 msgctxt "T_HAT_FL3"
 msgid "SOME ROCKS ROLL. YOU ROCK AND ROLL."
-msgstr ""
+msgstr "ALGUNAS PIEDRAS RUEDAN. TÚ ERES PURO ROCK AND ROLL."
 
 msgctxt "T_HAT_FL4"
 msgid "I USED TO SIT ON A HEAD. NOW I SIT ON A HUNCH."
-msgstr ""
+msgstr "ANTES ME SENTABA EN UNA CABEZA. AHORA ME FÍO DE UNA CORAZONADA."
 
 msgctxt "T_LAMP_ARROW"
 msgid "TURN 4 KNOBS ON RIGHT"
@@ -1332,976 +1328,976 @@ msgstr "ESTE FM-1 ESTÁ CONECTADO A UNA PÁGINA EN EL ORDENADOR."
 
 msgctxt "T_JK_NEWER"
 msgid "MADE WITH A NEWER FM-ARCAVE"
-msgstr ""
+msgstr "HECHA CON UNA FM-ARCAVE MÁS NUEVA"
 
 msgctxt "T_AV_TITLE"
 msgid "RE-RECORD SONG"
-msgstr ""
+msgstr "VOLVER A GRABAR"
 
 msgctxt "T_AV_HOW"
 msgid "HOW DO YOU WANT TO RECORD?"
-msgstr ""
+msgstr "¿CÓMO QUIERES GRABAR?"
 
 msgctxt "T_AV_NORMAL"
 msgid "NORMAL"
-msgstr ""
+msgstr "NORMAL"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_AV_NORMAL2"
 msgid "PLAY IT, KEEP IT\nTWO BARS"
-msgstr ""
+msgstr "TÓCALA, GUÁRDALA\nDOS COMPASES"
 
 msgctxt "T_AV_ADV"
 msgid "ADVANCED"
-msgstr ""
+msgstr "AVANZADO"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_AV_ADV2"
 msgid "4 TRACKS AND A KIT\nUP TO 16 BARS"
-msgstr ""
+msgstr "4 PISTAS Y UN KIT\nHASTA 16 COMPASES"
 
 msgctxt "T_AV_FIRST"
 msgid "FOR PLAYERS WHO KNOW THEIR WAY ROUND A SEQUENCER. YOUR SONG STAYS UNTIL YOU KEEP A NEW ONE."
-msgstr ""
+msgstr "PARA QUIEN SE MANEJA CON UN SECUENCIADOR. TU CANCIÓN SE QUEDA HASTA QUE GUARDES OTRA."
 
 msgctxt "T_AV_STAYS"
 msgid "YOUR SONG STAYS UNTIL YOU KEEP A NEW ONE."
-msgstr ""
+msgstr "TU CANCIÓN SE QUEDA HASTA QUE GUARDES OTRA."
 
 msgctxt "T_AV_EMPTY"
 msgid "PRESETS: START EMPTY"
-msgstr ""
+msgstr "PRESETS: EMPEZAR VACÍA"
 
 msgctxt "T_AV_FROM"
 msgid "PRESETS: START FROM YOUR SONG"
-msgstr ""
+msgstr "PRESETS: EMPEZAR DESDE TU CANCIÓN"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_CARDS_FOOT"
 msgid "SELECT: CHOOSE   [PLAY]: GO   HOME: BACK"
-msgstr ""
+msgstr "SELECT: ELEGIR   [PLAY]: VAMOS   HOME: ATRÁS"
 
 msgctxt "T_AV_REC"
 msgid "REC"
-msgstr ""
+msgstr "REC"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_FOOT"
 msgid "[PLAY]: PLAY   REC: RECORD   OCT: BARS"
-msgstr ""
+msgstr "[PLAY]: TOCAR   REC: GRABAR   OCT: COMPASES"
 
 msgctxt "T_AV_FOOT_REC"
 msgid "REC: STOP   REC HELD: CLEAR THE BAR"
-msgstr ""
+msgstr "REC: PARAR   REC MANTENIDO: BORRA EL COMPÁS"
 
 msgctxt "T_AV_FOOT2"
 msgid "SELECT: STEP  ALGO: TRACK  PRESETS: NOTE"
-msgstr ""
+msgstr "SELECT: PASO  ALGO: PISTA  PRESETS: NOTA"
 
 msgctxt "T_AV_CLEARED"
 msgid "BAR CLEARED. REC HELD A MOMENT: UNDO"
-msgstr ""
+msgstr "COMPÁS BORRADO. REC MANTENIDO UN MOMENTO: DESHACER"
 
 msgctxt "T_AV_UNDONE"
 msgid "UNDONE"
-msgstr ""
+msgstr "DESHECHO"
 
 msgctxt "T_AV_NOUNDO"
 msgid "NOTHING TO UNDO"
-msgstr ""
+msgstr "NADA QUE DESHACER"
 
 msgctxt "T_AV_MUTED"
 msgid "MUTED"
-msgstr ""
+msgstr "SILENCIADA"
 
 msgctxt "T_AV_PLAYS"
 msgid "PLAYS"
-msgstr ""
+msgstr "SUENA"
 
 msgctxt "T_AV_KEEPQ"
 msgid "KEEP YOUR SONG?"
-msgstr ""
+msgstr "¿GUARDAR TU CANCIÓN?"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_KEEPYN"
 msgid "[PLAY]: KEEP   REC: LEAVE IT   HOME: STAY"
-msgstr ""
+msgstr "[PLAY]: GUARDAR   REC: DEJARLA   HOME: QUEDARSE"
 
 msgctxt "T_AV_NONOTE"
 msgid "NO NOTE HERE"
-msgstr ""
+msgstr "NO HAY NOTA AQUÍ"
 
 msgctxt "T_AV_LENGTH"
 msgid "LENGTH"
-msgstr ""
+msgstr "DURACIÓN"
 
 msgctxt "T_AV_LEVEL"
 msgid "LEVEL"
-msgstr ""
+msgstr "NIVEL"
 
 msgctxt "T_AV_TONE"
 msgid "TONE"
-msgstr ""
+msgstr "TONO"
 
 msgctxt "T_AV_CHANCE"
 msgid "CHANCE"
-msgstr ""
+msgstr "PROBABILIDAD"
 
 msgctxt "T_AV_REPEATS"
 msgid "REPEATS"
-msgstr ""
+msgstr "REPETICIONES"
 
 msgctxt "T_AV_TIMING"
 msgid "TIMING"
-msgstr ""
+msgstr "TIEMPO"
 
 msgctxt "T_AV_SNAP"
 msgid "RECORDING SNAPS TO"
-msgstr ""
+msgstr "LA GRABACIÓN SE AJUSTA A"
 
 msgctxt "T_AV_SNAP0"
 msgid "SIXTEENTHS"
-msgstr ""
+msgstr "SEMICORCHEAS"
 
 msgctxt "T_AV_SNAP1"
 msgid "THIRTY-SECONDS"
-msgstr ""
+msgstr "FUSAS"
 
 msgctxt "T_AV_SNAP2"
 msgid "TRIPLETS"
-msgstr ""
+msgstr "TRESILLOS"
 
 msgctxt "T_AV_SNAP3"
 msgid "NOTHING"
-msgstr ""
+msgstr "NADA"
 
 msgctxt "T_AV_RINGS"
 msgid "RINGS OUT"
-msgstr ""
+msgstr "RESUENA"
 
 msgctxt "T_AV_TRKTONE"
 msgid "THE TRACK'S"
-msgstr ""
+msgstr "LA DE LA PISTA"
 
 msgctxt "T_AV_ALWAYS"
 msgid "ALWAYS"
-msgstr ""
+msgstr "SIEMPRE"
 
 msgctxt "T_AV_ONCE"
 msgid "ONCE"
-msgstr ""
+msgstr "UNA VEZ"
 
 msgctxt "T_AV_HITLEN"
 msgid "A HIT HAS ITS OWN LENGTH"
-msgstr ""
+msgstr "UN GOLPE TIENE SU PROPIA DURACIÓN"
 
 msgctxt "T_AV_VOICE"
 msgid "VOICE"
-msgstr ""
+msgstr "VOZ"
 
 msgctxt "T_AV_MIX"
 msgid "MIX"
-msgstr ""
+msgstr "MEZCLA"
 
 msgctxt "T_AV_THEKIT"
 msgid "THE KIT"
-msgstr ""
+msgstr "EL KIT"
 
 msgctxt "T_AV_SOUND"
 msgid "SOUND"
-msgstr ""
+msgstr "SONIDO"
 
 msgctxt "T_AV_OCTAVE"
 msgid "OCTAVE"
-msgstr ""
+msgstr "OCTAVA"
 
 msgctxt "T_AV_MOVE"
 msgid "MOVE"
-msgstr ""
+msgstr "MOVIMIENTO"
 
 msgctxt "T_AV_HOWMUCH"
 msgid "HOW MUCH"
-msgstr ""
+msgstr "CUÁNTO"
 
 msgctxt "T_AV_ATTACK"
 msgid "ATTACK"
-msgstr ""
+msgstr "ATAQUE"
 
 msgctxt "T_AV_RELEASE"
 msgid "RELEASE"
-msgstr ""
+msgstr "SALIDA"
 
 msgctxt "T_AV_DRIVE"
 msgid "DRIVE"
-msgstr ""
+msgstr "SATURACIÓN"
 
 msgctxt "T_AV_CHAMB"
 msgid "TO THE CHAMBERS"
-msgstr ""
+msgstr "A LAS CÁMARAS"
 
 msgctxt "T_AV_MV0"
 msgid "NONE"
-msgstr ""
+msgstr "NINGUNO"
 
 msgctxt "T_AV_MV1"
 msgid "VIBRATO"
-msgstr ""
+msgstr "VIBRATO"
 
 msgctxt "T_AV_MV2"
 msgid "TREMOLO"
-msgstr ""
+msgstr "TRÉMOLO"
 
 msgctxt "T_AV_MV3"
 msgid "FILTER"
-msgstr ""
+msgstr "FILTRO"
 
 msgctxt "T_AV_MV4"
 msgid "PULSE"
-msgstr ""
+msgstr "PULSO"
 
 msgctxt "T_AV_PAN"
 msgid "PAN"
-msgstr ""
+msgstr "PANORAMA"
 
 msgctxt "T_AV_ECHO"
 msgid "ECHO"
-msgstr ""
+msgstr "ECO"
 
 msgctxt "T_AV_REVERB"
 msgid "REVERB"
-msgstr ""
+msgstr "REVERB"
 
 msgctxt "T_AV_ALONE"
 msgid "ALONE"
-msgstr ""
+msgstr "SOLO"
 
 msgctxt "T_AV_LEFT"
 msgid "LEFT"
-msgstr ""
+msgstr "IZQUIERDA"
 
 msgctxt "T_AV_RIGHT"
 msgid "RIGHT"
-msgstr ""
+msgstr "DERECHA"
 
 msgctxt "T_AV_MIDDLE"
 msgid "MIDDLE"
-msgstr ""
+msgstr "CENTRO"
 
 msgctxt "T_AV_KITROW"
 msgid "KIT"
-msgstr ""
+msgstr "KIT"
 
 msgctxt "T_AV_MADEOF"
 msgid "MADE OF"
-msgstr ""
+msgstr "HECHO DE"
 
 msgctxt "T_AV_TUNE"
 msgid "TUNE"
-msgstr ""
+msgstr "AFINACIÓN"
 
 msgctxt "T_AV_FALL"
 msgid "FALL"
-msgstr ""
+msgstr "CAÍDA"
 
 msgctxt "T_AV_FALLSP"
 msgid "HOW FAST IT FALLS"
-msgstr ""
+msgstr "LO RÁPIDO QUE CAE"
 
 msgctxt "T_AV_BREATH"
 msgid "BREATH"
-msgstr ""
+msgstr "SOPLO"
 
 msgctxt "T_AV_STOPS"
 msgid "STOPS"
-msgstr ""
+msgstr "SE CORTA"
 
 msgctxt "T_AV_DRY"
 msgid "STAYS DRY"
-msgstr ""
+msgstr "QUEDA SECO"
 
 msgctxt "T_AV_KDRIVE"
 msgid "THE KIT'S DRIVE"
-msgstr ""
+msgstr "SATURACIÓN DEL KIT"
 
 msgctxt "T_AV_KCHAMB"
 msgid "THE KIT TO THE CHAMBERS"
-msgstr ""
+msgstr "EL KIT A LAS CÁMARAS"
 
 msgctxt "T_AV_YES"
 msgid "YES"
-msgstr ""
+msgstr "SÍ"
 
 msgctxt "T_AV_NO"
 msgid "NO"
-msgstr ""
+msgstr "NO"
 
 msgctxt "T_AV_CHANGED"
 msgid "CHANGED"
-msgstr ""
+msgstr "CAMBIADO"
 
 msgctxt "T_AV_LOADQ"
 msgid "THE KIT WAS CHANGED. LOAD ANOTHER?"
-msgstr ""
+msgstr "EL KIT HA CAMBIADO. ¿CARGAR OTRO?"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_LOADYN"
 msgid "[PLAY]: LOAD IT   HOME: KEEP THIS ONE"
-msgstr ""
+msgstr "[PLAY]: CARGARLO   HOME: QUEDARME ESTE"
 
 msgctxt "T_AV_VFOOT"
 msgid "SELECT: TABS  ALGO: ROWS  PRESETS: VALUE"
-msgstr ""
+msgstr "SELECT: PESTAÑAS  ALGO: FILAS  PRESETS: VALOR"
 
 msgctxt "T_AV_VFOOT2"
 msgid "OCT: TRACK   HOME: BACK"
-msgstr ""
+msgstr "OCT: PISTA   HOME: ATRÁS"
 
 msgctxt "T_AV_MFOOT"
 msgid "ALGO: TRACK   KNOB 1-4: THE FOUR"
-msgstr ""
+msgstr "ALGO: PISTA   KNOB 1-4: LAS CUATRO"
 
 msgctxt "T_AV_MFOOT2"
 msgid "PRESETS: PLAYS, MUTED, ALONE"
-msgstr ""
+msgstr "PRESETS: SUENA, SILENCIADA, SOLO"
 
 msgctxt "T_AV_KFOOT"
 msgid "A KEY PICKS THE HIT   PRESETS: VALUE"
-msgstr ""
+msgstr "UNA TECLA ELIGE EL GOLPE   PRESETS: VALOR"
 
 msgctxt "T_AV_KFOOT2"
 msgid "KNOB 1 TUNE  2 FALL  3 LENGTH  4 TONE"
-msgstr ""
+msgstr "KNOB 1 AFINA  2 CAÍDA  3 DURACIÓN  4 TONO"
 
 msgctxt "T_AV_TN0"
 msgid "GLASS HAS NO TONE TO TURN"
-msgstr ""
+msgstr "EL CRISTAL NO TIENE TONO QUE GIRAR"
 
 msgctxt "T_AV_TN1"
 msgid "TONE: HOW BRIGHT THE BELL RINGS ON"
-msgstr ""
+msgstr "TONO: LO CLARA QUE SUENA LA CAMPANA"
 
 msgctxt "T_AV_TN2"
 msgid "TONE: HOW HARD THE KEYS ARE STRUCK"
-msgstr ""
+msgstr "TONO: LA FUERZA CON QUE SE TOCAN LAS TECLAS"
 
 msgctxt "T_AV_TN3"
 msgid "TONE: HOW SHARP THE PLUCK STAYS"
-msgstr ""
+msgstr "TONO: LO NÍTIDO QUE QUEDA EL PUNTEO"
 
 msgctxt "T_AV_TN4"
 msgid "TONE: HOW FAR THE TEAR PULLS"
-msgstr ""
+msgstr "TONO: CUÁNTO TIRA EL DESGARRO"
 
 msgctxt "T_AV_TN5"
 msgid "TONE: HOW MUCH THE HOLLOW BUZZES"
-msgstr ""
+msgstr "TONO: CUÁNTO ZUMBA EL HUECO"
 
 msgctxt "T_AV_TN6"
 msgid "TONE: HOW HARSH THE CLANG IS"
-msgstr ""
+msgstr "TONO: LO ÁSPERO QUE ES EL GOLPE METÁLICO"
 
 msgctxt "T_AV_TN7"
 msgid "TONE: HOW DEEP THE BUZZ GOES"
-msgstr ""
+msgstr "TONO: LO PROFUNDO QUE LLEGA EL ZUMBIDO"
 
 msgctxt "T_AV_TN8"
 msgid "TONE: HOW HARD THE STRING IS PLUCKED"
-msgstr ""
+msgstr "TONO: LA FUERZA CON QUE SE PUNTEA LA CUERDA"
 
 msgctxt "T_AV_TN9"
 msgid "TONE: HOW BREATHY THE PIPE IS"
-msgstr ""
+msgstr "TONO: CUÁNTO AIRE LLEVA LA FLAUTA"
 
 msgctxt "T_AV_TN10"
 msgid "TONE: THE VOWEL THE CHOIR SINGS"
-msgstr ""
+msgstr "TONO: LA VOCAL QUE CANTA EL CORO"
 
 msgctxt "T_AV_TN11"
 msgid "TONE: HOW WIDE THE SWARM SPREADS"
-msgstr ""
+msgstr "TONO: LO ANCHO QUE SE ABRE EL ENJAMBRE"
 
 msgctxt "T_AV_EUCLID"
 msgid "EUCLID"
-msgstr ""
+msgstr "EUCLID"
 
 msgctxt "T_AV_MORE"
 msgid "MORE"
-msgstr ""
+msgstr "MÁS"
 
 msgctxt "T_AV_HITS"
 msgid "HITS"
-msgstr ""
+msgstr "GOLPES"
 
 msgctxt "T_AV_STEPS"
 msgid "STEPS"
-msgstr ""
+msgstr "PASOS"
 
 msgctxt "T_AV_TURN"
 msgid "TURN"
-msgstr ""
+msgstr "GIRO"
 
 msgctxt "T_AV_LOOSE"
 msgid "LOOSE"
-msgstr ""
+msgstr "SUELTO"
 
 msgctxt "T_AV_FULL"
 msgid "HOW FULL"
-msgstr ""
+msgstr "CUÁN LLENO"
 
 msgctxt "T_AV_ALLHITS"
 msgid "ALL HITS"
-msgstr ""
+msgstr "TODOS LOS GOLPES"
 
 msgctxt "T_AV_ACCENT"
 msgid "ACCENT"
-msgstr ""
+msgstr "ACENTO"
 
 msgctxt "T_AV_GHOST"
 msgid "GHOST"
-msgstr ""
+msgstr "FANTASMA"
 
 msgctxt "T_AV_MOTION"
 msgid "MOTION"
-msgstr ""
+msgstr "MOVIMIENTO"
 
 msgctxt "T_AV_CHORDS"
 msgid "CHORDS"
-msgstr ""
+msgstr "ACORDES"
 
 msgctxt "T_AV_CYCLE"
 msgid "WHEN THE CYCLE IS NOT A BAR"
-msgstr ""
+msgstr "CUANDO EL CICLO NO ES UN COMPÁS"
 
 msgctxt "T_AV_CY0"
 msgid "STRETCH IT TO THE BAR"
-msgstr ""
+msgstr "ESTIRARLO AL COMPÁS"
 
 msgctxt "T_AV_CY1"
 msgid "START AGAIN EACH BAR"
-msgstr ""
+msgstr "EMPEZAR DE NUEVO CADA COMPÁS"
 
 msgctxt "T_AV_CY2"
 msgid "LET IT RUN ON"
-msgstr ""
+msgstr "DEJARLO SEGUIR"
 
 msgctxt "T_AV_BACK"
 msgid "YOUR PATTERN IS BACK"
-msgstr ""
+msgstr "TU PATRÓN HA VUELTO"
 
 msgctxt "T_AV_STOPREC"
 msgid "STOP RECORDING TO USE EUCLID"
-msgstr ""
+msgstr "PARA LA GRABACIÓN PARA USAR EUCLID"
 
 msgctxt "T_AV_EUFULL"
 msgid "TOO MANY NOTES HERE TO SET THEM ASIDE"
-msgstr ""
+msgstr "DEMASIADAS NOTAS AQUÍ PARA APARTARLAS"
 
 msgctxt "T_AV_EFOOT"
 msgid "KNOB 1-4: HITS  STEPS  TURN  LOOSE"
-msgstr ""
+msgstr "KNOB 1-4: GOLPES  PASOS  GIRO  SUELTO"
 
 msgctxt "T_AV_EFOOT2"
 msgid "PRESETS: HIT  OCT: ANOTHER  SEQ: STEPS"
-msgstr ""
+msgstr "PRESETS: GOLPE  OCT: OTRO  SEQ: PASOS"
 
 msgctxt "T_AV_MFOOT3"
 msgid "KNOB 1-4: THE FOUR  PRESETS: THE CYCLE"
-msgstr ""
+msgstr "KNOB 1-4: LAS CUATRO  PRESETS: EL CICLO"
 
 msgctxt "T_AV_MFOOT4"
 msgid "SELECT: EUCLID  SEQ: STEPS"
-msgstr ""
+msgstr "SELECT: EUCLID  SEQ: PASOS"
 
 msgctxt "T_AV_RHYTHMS"
 msgid "RHYTHMS"
-msgstr ""
+msgstr "RITMOS"
 
 msgctxt "T_AV_FROM0"
 msgid "WEST AFRICA"
-msgstr ""
+msgstr "ÁFRICA OCCIDENTAL"
 
 msgctxt "T_AV_FROM1"
 msgid "CUBA"
-msgstr ""
+msgstr "CUBA"
 
 msgctxt "T_AV_FROM2"
 msgid "BRAZIL"
-msgstr ""
+msgstr "BRASIL"
 
 msgctxt "T_AV_FROM3"
 msgid "THE BALKANS"
-msgstr ""
+msgstr "LOS BALCANES"
 
 msgctxt "T_AV_FROM4"
 msgid "ARAB RHYTHMS"
-msgstr ""
+msgstr "RITMOS ÁRABES"
 
 msgctxt "T_AV_FROM5"
 msgid "NORTH INDIA"
-msgstr ""
+msgstr "INDIA DEL NORTE"
 
 msgctxt "T_AV_RD0"
 msgid "A BELL LINE OF SEVEN STROKES IN TWELVE"
-msgstr ""
+msgstr "UNA LÍNEA DE CAMPANA DE SIETE GOLPES EN DOCE"
 
 msgctxt "T_AV_RD1"
 msgid "THE BELL OF A GA DANCE FROM GHANA: THE SAME STROKES AS SON CLAVE"
-msgstr ""
+msgstr "LA CAMPANA DE UNA DANZA GA DE GHANA: LOS MISMOS GOLPES QUE LA SON CLAVE"
 
 msgctxt "T_AV_RD2"
 msgid "TWO STICKS: THREE STROKES, THEN TWO"
-msgstr ""
+msgstr "DOS PALOS: TRES GOLPES, LUEGO DOS"
 
 msgctxt "T_AV_RD3"
 msgid "THE SAME CLAVE FROM ITS OTHER HALF: TWO, THEN THREE"
-msgstr ""
+msgstr "LA MISMA CLAVE DESDE SU OTRA MITAD: DOS, LUEGO TRES"
 
 msgctxt "T_AV_RD4"
 msgid "LIKE SON CLAVE, ITS THIRD STROKE A STEP LATER"
-msgstr ""
+msgstr "COMO LA SON CLAVE, SU TERCER GOLPE UN PASO MÁS TARDE"
 
 msgctxt "T_AV_RD5"
 msgid "THREE STROKES IN EIGHT: 3 + 3 + 2"
-msgstr ""
+msgstr "TRES GOLPES EN OCHO: 3 + 3 + 2"
 
 msgctxt "T_AV_RD6"
 msgid "FIVE STROKES IN EIGHT"
-msgstr ""
+msgstr "CINCO GOLPES EN OCHO"
 
 msgctxt "T_AV_RD7"
 msgid "THE STANDARD BELL UNDER ITS CUBAN NAME"
-msgstr ""
+msgstr "LA CAMPANA ESTÁNDAR CON SU NOMBRE CUBANO"
 
 msgctxt "T_AV_RD8"
 msgid "THE RIM'S FIVE STROKES IN SIXTEEN"
-msgstr ""
+msgstr "LOS CINCO GOLPES DEL ARO EN DIECISÉIS"
 
 msgctxt "T_AV_RD9"
 msgid "A LIMPING DANCE IN FIVE: 2 + 3"
-msgstr ""
+msgstr "UNA DANZA COJA EN CINCO: 2 + 3"
 
 msgctxt "T_AV_RD10"
 msgid "A QUICK DANCE IN SEVEN: 2 + 2 + 3"
-msgstr ""
+msgstr "UNA DANZA RÁPIDA EN SIETE: 2 + 2 + 3"
 
 msgctxt "T_AV_RD11"
 msgid "AN EASY DANCE IN SEVEN: 3 + 2 + 2"
-msgstr ""
+msgstr "UNA DANZA TRANQUILA EN SIETE: 3 + 2 + 2"
 
 msgctxt "T_AV_RD12"
 msgid "A DANCE IN NINE: 2 + 2 + 2 + 3"
-msgstr ""
+msgstr "UNA DANZA EN NUEVE: 2 + 2 + 2 + 3"
 
 msgctxt "T_AV_RD13"
 msgid "A DANCE IN ELEVEN: 2 + 2 + 3 + 2 + 2"
-msgstr ""
+msgstr "UNA DANZA EN ONCE: 2 + 2 + 3 + 2 + 2"
 
 msgctxt "T_AV_RD14"
 msgid "FOUR STROKES IN NINE, THE LAST ONE LONG"
-msgstr ""
+msgstr "CUATRO GOLPES EN NUEVE, EL ÚLTIMO LARGO"
 
 msgctxt "T_AV_RD15"
 msgid "THE EVERYDAY ONE: DUM, TEK, TEK, DUM, TEK"
-msgstr ""
+msgstr "EL DE CADA DÍA: DUM, TEK, TEK, DUM, TEK"
 
 msgctxt "T_AV_RD16"
 msgid "LIKE MAQSUM, OPENING WITH TWO DUMS"
-msgstr ""
+msgstr "COMO MAQSUM, PERO ABRE CON DOS DUM"
 
 msgctxt "T_AV_RD17"
 msgid "FROM UPPER EGYPT: TWO DUMS IN THE MIDDLE"
-msgstr ""
+msgstr "DEL ALTO EGIPTO: DOS DUM EN EL MEDIO"
 
 msgctxt "T_AV_RD18"
 msgid "QUICK AND LIGHT: ONE DUM, TWO TEKS"
-msgstr ""
+msgstr "RÁPIDO Y LIGERO: UN DUM, DOS TEK"
 
 msgctxt "T_AV_RD19"
 msgid "A SLOW CYCLE OF TEN (SAMAI THAQIL)"
-msgstr ""
+msgstr "UN CICLO LENTO DE DIEZ (SAMAI THAQIL)"
 
 msgctxt "T_AV_RD20"
 msgid "SIXTEEN BEATS: CLAP, CLAP, WAVE, CLAP"
-msgstr ""
+msgstr "DIECISÉIS TIEMPOS: PALMA, PALMA, ONDA, PALMA"
 
 msgctxt "T_AV_RD21"
 msgid "EIGHT BEATS: CLAP, WAVE"
-msgstr ""
+msgstr "OCHO TIEMPOS: PALMA, ONDA"
 
 msgctxt "T_AV_RD22"
 msgid "SIX BEATS: CLAP, WAVE"
-msgstr ""
+msgstr "SEIS TIEMPOS: PALMA, ONDA"
 
 msgctxt "T_AV_RD23"
 msgid "SEVEN BEATS THAT BEGIN ON THE WAVE"
-msgstr ""
+msgstr "SIETE TIEMPOS QUE EMPIEZAN EN LA ONDA"
 
 msgctxt "T_AV_RD24"
 msgid "TEN BEATS: 2 + 3 + 2 + 3"
-msgstr ""
+msgstr "DIEZ TIEMPOS: 2 + 3 + 2 + 3"
 
 msgctxt "T_AV_RD25"
 msgid "TWELVE BEATS IN SIX PAIRS"
-msgstr ""
+msgstr "DOCE TIEMPOS EN SEIS PARES"
 
 msgctxt "T_AV_UNIT0"
 msgid "SIXTEENTHS"
-msgstr ""
+msgstr "SEMICORCHEAS"
 
 msgctxt "T_AV_UNIT1"
 msgid "TRIPLETS"
-msgstr ""
+msgstr "TRESILLOS"
 
 msgctxt "T_AV_UNIT2"
 msgid "EIGHTHS"
-msgstr ""
+msgstr "CORCHEAS"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_RIN"
 msgid "IN # @"
-msgstr ""
+msgstr "EN # @"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_BARQ"
 msgid "THIS RHYTHM IS IN #. SET THE SONG'S BAR TO # @?"
-msgstr ""
+msgstr "ESTE RITMO VA EN #. ¿PONER EL COMPÁS DE LA CANCIÓN EN # @?"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_BARYN"
 msgid "[PLAY]: SET IT  REC: STRETCH IT  HOME: LEAVE IT"
-msgstr ""
+msgstr "[PLAY]: PONERLO  REC: ESTIRARLO  HOME: DEJARLO"
 
 msgctxt "T_AV_SUITQ"
 msgid "THIS RHYTHM SUITS ANOTHER KIT. LOAD IT?"
-msgstr ""
+msgstr "ESTE RITMO VA CON OTRO KIT. ¿CARGARLO?"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_SUITS"
 msgid "IT SUITS THE @"
-msgstr ""
+msgstr "VA CON @"
 
 msgctxt "T_AV_LAID"
 msgid "LAID INTO THE BAR"
-msgstr ""
+msgstr "COLOCADO EN EL COMPÁS"
 
 msgctxt "T_AV_RFOOT"
 msgid "ALGO: WHERE FROM  PRESETS: WHICH"
-msgstr ""
+msgstr "ALGO: DE DÓNDE  PRESETS: CUÁL"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_RFOOT2"
 msgid "[PLAY]: HEAR  REC: LAY IT  SELECT: EUCLID"
-msgstr ""
+msgstr "[PLAY]: OÍR  REC: COLOCARLO  SELECT: EUCLID"
 
 msgctxt "T_AV_SONG"
 msgid "SONG"
-msgstr ""
+msgstr "CANCIÓN"
 
 msgctxt "T_AV_BARSTEPS"
 msgid "STEPS IN A BAR"
-msgstr ""
+msgstr "PASOS POR COMPÁS"
 
 msgctxt "T_AV_STEPIS"
 msgid "A STEP IS"
-msgstr ""
+msgstr "UN PASO ES"
 
 msgctxt "T_AV_BARNOTE"
 msgid "NOTES PAST THE BAR'S END ARE KEPT, SILENT"
-msgstr ""
+msgstr "LAS NOTAS TRAS EL FINAL DEL COMPÁS SE GUARDAN, CALLADAS"
 
 msgctxt "T_AV_SFOOT2"
 msgid "SEL OR HOME: BACK"
-msgstr ""
+msgstr "SEL O HOME: ATRÁS"
 
 msgctxt "T_AV_BARS"
 msgid "THE BARS"
-msgstr ""
+msgstr "LOS COMPASES"
 
 msgctxt "T_AV_OFBARS"
 msgid "# OF 16 BARS"
-msgstr ""
+msgstr "# DE 16 COMPASES"
 
 msgctxt "T_AV_WHICHPAT"
 msgid "PRESETS: WHICH PATTERN"
-msgstr ""
+msgstr "PRESETS: QUÉ PATRÓN"
 
 msgctxt "T_AV_BTRACK"
 msgid "TRACK #"
-msgstr ""
+msgstr "PISTA #"
 
 msgctxt "T_AV_BBAR"
 msgid "BAR #"
-msgstr ""
+msgstr "COMPÁS #"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_BPAT"
 msgid "PATTERN @"
-msgstr ""
+msgstr "PATRÓN @"
 
 msgctxt "T_AV_BAS"
 msgid "AS BARS"
-msgstr ""
+msgstr "COMO COMPASES"
 
 msgctxt "T_AV_BREST"
 msgid "A REST"
-msgstr ""
+msgstr "UN SILENCIO"
 
 msgctxt "T_AV_NOPAT"
 msgid "ALL 16 PATTERNS OF THIS TRACK ARE IN USE"
-msgstr ""
+msgstr "LOS 16 PATRONES DE ESTA PISTA ESTÁN EN USO"
 
 msgctxt "T_AV_OWNCOPY"
 msgid "A COPY OF ITS OWN"
-msgstr ""
+msgstr "UNA COPIA PROPIA"
 
 msgctxt "T_AV_COPIED"
 msgid "COPIED ONTO THE NEXT BAR"
-msgstr ""
+msgstr "COPIADO AL COMPÁS SIGUIENTE"
 
 msgctxt "T_AV_BFOOT"
 msgid "SELECT: BAR  ALGO: TRACK  OCT: LENGTH"
-msgstr ""
+msgstr "SELECT: COMPÁS  ALGO: PISTA  OCT: DURACIÓN"
 
 msgctxt "T_AV_BFOOT2"
 msgid "EDIT: OWN COPY  HELD: ONTO THE NEXT"
-msgstr ""
+msgstr "EDIT: COPIA PROPIA  MANTENIDO: AL SIGUIENTE"
 
 msgctxt "T_AV_CHAMBERS"
 msgid "CHAMBERS"
-msgstr ""
+msgstr "CÁMARAS"
 
 msgctxt "T_AV_TOCH"
 msgid "TO THE CHAMBERS"
-msgstr ""
+msgstr "A LAS CÁMARAS"
 
 msgctxt "T_AV_CH1"
 msgid "CHAMBER 1"
-msgstr ""
+msgstr "CÁMARA 1"
 
 msgctxt "T_AV_CH2"
 msgid "CHAMBER 2"
-msgstr ""
+msgstr "CÁMARA 2"
 
 msgctxt "T_AV_CHLV"
 msgid "ITS LEVEL"
-msgstr ""
+msgstr "SU NIVEL"
 
 msgctxt "T_AV_ECHOT"
 msgid "ECHO TIME"
-msgstr ""
+msgstr "TIEMPO DEL ECO"
 
 msgctxt "T_AV_ECHOB"
 msgid "ECHO COMES BACK"
-msgstr ""
+msgstr "EL ECO VUELVE"
 
 msgctxt "T_AV_RVSIZE"
 msgid "REVERB SIZE"
-msgstr ""
+msgstr "TAMAÑO DEL REVERB"
 
 msgctxt "T_AV_SDRIVE"
 msgid "THE WHOLE SONG'S DRIVE"
-msgstr ""
+msgstr "SATURACIÓN DE TODA LA CANCIÓN"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_OUT0"
 msgid "@ IS OUT: IT NEEDS THE SHORT DELAY'S ROOM"
-msgstr ""
+msgstr "@ QUEDA FUERA: NECESITA EL SITIO DEL RETARDO CORTO"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_OUT1"
 msgid "@ IS OUT: IT NEEDS THE ECHO'S ROOM"
-msgstr ""
+msgstr "@ QUEDA FUERA: NECESITA EL SITIO DEL ECO"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_OUT2"
 msgid "@ IS OUT: IT NEEDS THE REVERB'S ROOM"
-msgstr ""
+msgstr "@ QUEDA FUERA: NECESITA EL SITIO DEL REVERB"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_NEEDECHO"
 msgid "@ NEEDS A TRACK'S ECHO SEND"
-msgstr ""
+msgstr "@ NECESITA EL ENVÍO DE ECO DE UNA PISTA"
 
 msgctxt "T_AV_CFOOT"
 msgid "ALGO: ROWS  PRESETS: VALUE  KNOB 1: LEVEL"
-msgstr ""
+msgstr "ALGO: FILAS  PRESETS: VALOR  KNOB 1: NIVEL"
 
 msgctxt "T_AV_CFOOT2"
 msgid "SELECT: TABS  OCT: TRACK  FX: BACK"
-msgstr ""
+msgstr "SELECT: PESTAÑAS  OCT: PISTA  FX: ATRÁS"
 
 msgctxt "T_AV_TEMPO"
 msgid "TEMPO"
-msgstr ""
+msgstr "TEMPO"
 
 msgctxt "T_AV_SWING"
 msgid "SWING"
-msgstr ""
+msgstr "SWING"
 
 msgctxt "T_AV_KEYSPLAY"
 msgid "KEYS PLAY"
-msgstr ""
+msgstr "LAS TECLAS TOCAN"
 
 msgctxt "T_AV_ALLKEYS"
 msgid "ALL KEYS"
-msgstr ""
+msgstr "TODAS LAS TECLAS"
 
 msgctxt "T_AV_LENGTHB"
 msgid "LENGTH"
-msgstr ""
+msgstr "DURACIÓN"
 
 msgctxt "T_AV_BARSN"
 msgid "# BARS"
-msgstr ""
+msgstr "# COMPASES"
 
 msgctxt "T_AV_SONGIS"
 msgid "SONG IS"
-msgstr ""
+msgstr "LA CANCIÓN ESTÁ"
 
 msgctxt "T_AV_FULLP"
 msgid "# % FULL"
-msgstr ""
+msgstr "AL # %"
 
 msgctxt "T_AV_SHAREIT"
 msgid "SHARE IT"
-msgstr ""
+msgstr "COMPÁRTELA"
 
 msgctxt "T_AV_ONSAVES"
 msgid "ON THE SAVES PAGE"
-msgstr ""
+msgstr "EN LA PÁGINA SAVES"
 
 msgctxt "T_AV_HELPROW"
 msgid "THE FOUR CARDS"
-msgstr ""
+msgstr "LAS CUATRO TARJETAS"
 
 msgctxt "T_AV_AGAIN"
 msgid "PRESETS: AGAIN"
-msgstr ""
+msgstr "PRESETS: OTRA VEZ"
 
 msgctxt "T_AV_HC1T"
 msgid "THE RINGS"
-msgstr ""
+msgstr "LOS ANILLOS"
 
 msgctxt "T_AV_HC1"
 msgid "ONE TURN IS A BAR, EACH RING A TRACK. SELECT: THE STEP. ALGO: THE TRACK. A KEY PUTS A NOTE."
-msgstr ""
+msgstr "UNA VUELTA ES UN COMPÁS, CADA ANILLO UNA PISTA. SELECT: EL PASO. ALGO: LA PISTA. UNA TECLA PONE UNA NOTA."
 
 msgctxt "T_AV_HC2T"
 msgid "THE STRIP"
-msgstr ""
+msgstr "LA FRANJA"
 
 msgctxt "T_AV_HC2"
 msgid "UNDER THE DISH: THE TRACK'S BAR. KNOB 1-4: LENGTH, LEVEL, TONE, CHANCE."
-msgstr ""
+msgstr "BAJO EL PLATO: EL COMPÁS DE LA PISTA. KNOB 1-4: DURACIÓN, NIVEL, TONO, PROBABILIDAD."
 
 msgctxt "T_AV_HC3T"
 msgid "BARS AND RHYTHMS"
-msgstr ""
+msgstr "COMPASES Y RITMOS"
 
 msgctxt "T_AV_HC3"
 msgid "SEQ: THE BARS, RHYTHMS, EUCLID, MORE. REC RECORDS WHAT YOU PLAY."
-msgstr ""
+msgstr "SEQ: LOS COMPASES, RITMOS, EUCLID, MÁS. REC GRABA LO QUE TOCAS."
 
 msgctxt "T_AV_HC4T"
 msgid "THE TABS"
-msgstr ""
+msgstr "LAS PESTAÑAS"
 
 msgctxt "T_AV_HC4"
 msgid "EDIT: THE VOICE. FX: THE CHAMBERS. SEL: THE SONG. HOME: BACK."
-msgstr ""
+msgstr "EDIT: LA VOZ. FX: LAS CÁMARAS. SEL: LA CANCIÓN. HOME: ATRÁS."
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_HCFOOT"
 msgid "[PLAY]: NEXT  HOME: CLOSE"
-msgstr ""
+msgstr "[PLAY]: SIGUIENTE  HOME: CERRAR"
 
 msgctxt "T_FW_HOME"
 msgid "HOME: ALL FOUR"
-msgstr ""
+msgstr "HOME: LOS CUATRO"
 
 msgctxt "T_FW_ROOM"
 msgid "HOME: ROOM"
-msgstr ""
+msgstr "HOME: SALA"
 
 msgctxt "T_FW_FOOT"
 msgid "SELECT: CHOOSE  HOME: ROOM"
-msgstr ""
+msgstr "SELECT: ELEGIR  HOME: SALA"
 
 msgctxt "T_FW_PLAY"
 msgid "HOLD PLAY: FULL SCREEN"
-msgstr ""
+msgstr "MANTÉN PLAY: PANTALLA COMPLETA"
 
 msgctxt "T_JK_HELP1"
 msgid "PRESETS KNOB: SOUND VOLUME"
-msgstr ""
+msgstr "MANDO PRESETS: VOLUMEN"
 
 msgctxt "T_JK_SELW"
 msgid "SELECT KNOB:"
-msgstr ""
+msgstr "MANDO SELECT:"
 
 msgctxt "T_JK_QUAL"
 msgid "ALGORITHM KNOB: CHOOSE SOUND"
-msgstr ""
+msgstr "MANDO ALGORITHM: ELIGE SONIDO"
 
 msgctxt "T_JK_FXW"
 msgid "KNOBS 1-4 : CHANGE VALUE"
-msgstr ""
+msgstr "MANDOS 1-4 : CAMBIAR VALOR"
 
 msgctxt "T_JK_PGQ"
 msgid "SOUND QUALITIES"
-msgstr ""
+msgstr "CUALIDADES DEL SONIDO"
 
 msgctxt "T_JK_PGF"
 msgid "SONG FX"
-msgstr ""
+msgstr "FX DE LA CANCIÓN"
 
 msgctxt "T_JK_VOL"
 msgid "VOLUME"
-msgstr ""
+msgstr "VOLUMEN"
 
 msgctxt "T_JK_OCT1"
 msgid "TAP OCT - / OCT +: CHANGE OCTAVE"
-msgstr ""
+msgstr "PULSA OCT - / OCT +: CAMBIAR OCTAVA"
 
 msgctxt "T_JK_OCT2"
 msgid "LONGPRESS OCT - / OCT +: UNDO / REDO"
-msgstr ""
+msgstr "MANTÉN OCT - / OCT +: DESHACER / REHACER"
 
 msgctxt "T_JK_UNDO"
 msgid "UNDO"
-msgstr ""
+msgstr "DESHACER"
 
 msgctxt "T_JK_REDO"
 msgid "REDO"
-msgstr ""
+msgstr "REHACER"
 
 msgctxt "T_MIX"
 msgid "SOUND MIXER"
-msgstr ""
+msgstr "MEZCLADOR"
 
 msgctxt "T_MIX_JUKE"
 msgid "JUKEBOX"
-msgstr ""
+msgstr "JUKEBOX"
 
 msgctxt "T_MIX_UI"
 msgid "UI SOUNDS"
-msgstr ""
+msgstr "SONIDOS DE MENÚ"
 
 msgctxt "T_MIX_ROCK"
 msgid "ROCK SOUNDS"
-msgstr ""
+msgstr "SONIDOS DE ROCK"
 
 msgctxt "T_MIX_MAIN"
 msgid "MASTER LEVEL"
-msgstr ""
+msgstr "NIVEL GENERAL"
 
 msgctxt "T_MIX_EAR"
 msgid "HOLD REC TWO SECONDS TO TURN IT ON OR OFF"
-msgstr ""
+msgstr "MANTÉN REC DOS SEGUNDOS PARA ACTIVARLO O DESACTIVARLO"
 
 msgctxt "T_BLOOM_TUNE"
 msgid "KEYS: SPARKLE  SEQ: HUSH  LFO: BREEZE"
-msgstr ""
+msgstr "TECLAS: CHISPAS  SEQ: SILENCIO  LFO: BRISA"
 
 msgctxt "T_MM_EMPTY"
 msgid "LOAD A MACHINE: FM-ARCAVE SITE, MACHINES"

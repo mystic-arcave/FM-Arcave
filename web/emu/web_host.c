@@ -661,7 +661,7 @@ static void hud_fill(void)
     b[HUD_MNSEL] = mn.sel; b[HUD_MNFL] = (uint8_t)((mn.about ? 1 : 0) | (mn.sure ? 2 : 0) | (mn.mix ? 4 : 0));
     b[HUD_PU] = pu.on; b[HUD_SH] = sh.on;
     b[HUD_NEAR] = cv.near; b[HUD_CAVE] = (uint8_t)((cv.wl & 7u) | (cv.enter ? 8 : 0) | (dj.t && !dj.b ? 16 : 0) | (dj.t && dj.b ? 32 : 0));
-    b[HUD_INTRO] = (uint8_t)((G.phase == IP_PLAY && G.cave_a > 128 ? 1 : 0) | (G.race ? 2 : 0) | (G.phase == IP_WIDE ? 4 : 0)));   /* (8: the title's language tip, gone 2026-12-13: always 0) */
+    b[HUD_INTRO] = (uint8_t)((G.phase == IP_PLAY && G.cave_a > 128 ? 1 : 0) | (G.race ? 2 : 0) | (G.phase == IP_WIDE ? 4 : 0));   /* (8: the title's language tip, gone 2026-12-13: always 0) */
     b[HUD_LAMP] = (uint8_t)((lp.hint ? 1 : 0) | (lp.done ? 2 : 0) | (lp.skip ? 4 : 0) | (lp_stuck >= LP_HINT_MS ? 8 : 0) | (lp_stuck >= LP_SKIP_MS ? 16 : 0));
     b[HUD_DISH] = (uint8_t)((ds.stage & 7u) | (ds.intro ? 8 : 0) | (jk_page ? 16 : 0)
                   | (ds.stage == DS_REVIEW || (ds.stage == DS_WAIT && dish_can_dub()) ? 32 : 0));

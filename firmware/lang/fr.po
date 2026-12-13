@@ -2249,7 +2249,7 @@ msgstr "FX CHANSON"
 
 msgctxt "T_JK_VOL"
 msgid "VOLUME"
-msgstr ""
+msgstr "VOLUME"
 
 msgctxt "T_JK_OCT1"
 msgid "TAP OCT - / OCT +: CHANGE OCTAVE"
@@ -2273,7 +2273,7 @@ msgstr "MIXAGE"
 
 msgctxt "T_MIX_JUKE"
 msgid "JUKEBOX"
-msgstr ""
+msgstr "JUKE-BOX"
 
 msgctxt "T_MIX_UI"
 msgid "UI SOUNDS"
