@@ -93,9 +93,9 @@ static sy_voice_t sy_v[SY_NV];
    Elements, as Kid Bunka's Mutable Dreams runs them on the FM-1. The music room's SOUND ENGINE (its settings, ac_hall.h)
    sets sy_eng while the room is open: then a note one of the room's instruments asks for (who != 0) takes one of the
    engine's slots, and that slot's engine makes the voice's wave, block by block (mv_block). Everything after the wave
-   stays FM-ARCAVE's: the envelope, held notes, the filter, pan, echo, reverb, the EFFECTs, movement. sy_eng 0: nothing
-   here is ever called. The memory is POTION CHOIR's lesson's (pl_shot, ac_potlesson.h), never drawn while the room is
-   open; the room takes it (sy_mv_on) and gives it back (sy_mv_off) */
+   stays FM-ARCAVE's: the envelope, held notes, the filter, pan, echo, reverb, the EFFECTs, movement. sy_eng 0: no note
+   takes a slot, and those still sounding ring out (never taken, the engine is never called). The memory is POTION CHOIR's lesson's (pl_shot, ac_potlesson.h), never drawn while the room is
+   open; the room takes it (sy_mv_on), and the lesson takes it back (sy_mv_off) before it draws there */
 #include "../../mutable/mv.h"
 _Static_assert(W_SWARM == 18 && W_FM == 6 && W_STRING == 15 && W_PIPE == 16, "mv.cpp keeps a copy of the waves' numbers");
 #define SY_MV_BYTES 18804u                       /* (pl_shot's 119 x 79 colours, to a word) */

@@ -103,19 +103,20 @@ inline float ring_of(uint32_t dur_ms) { return clampf(log2f((float)(dur_ms < 40u
 /* each engine's level in the place of each of FM-ARCAVE's waves, in quarters of a dB: the engine's held A3 as loud as
    that wave's (mv_level.h, written by tests/mutable_waves.py --write from every engine on every wave) */
 #include "mv_level.h"
+static_assert(MV_LEVEL_MODELS == MVM_SWARM && MVM_KICK == MVM_SWARM + 1, "mv_level.h: its rows are HARMONIC .. SWARM");
 /* the drums, which stand in for no wave: their level beside FM-ARCAVE's noises, measured on the room's own voices
    (tests/mutable_level.py) */
 const float DRUM[3] = { 1.0f, 3.0f, 2.2f };      /* KICK, SNARE, HAT */
 inline float level_of(uint32_t model, uint32_t wave, float note, uint32_t held)
 {
-    const uint32_t w = wave < MV_LEVEL_WAVES ? wave : 0u;
+    const uint32_t w = wave < MV_LEVEL_WAVES ? wave : 0u, e = model - 1u;   /* (the tables' rows: HARMONIC first) */
+    if (model >= MVM_KICK) return DRUM[model - MVM_KICK];   /* (a drum: its own level, beside FM-ARCAVE's noises) */
     const int8_t (*lv)[MV_LEVEL_WAVES] = held ? MV_LEVEL : MV_LEVEL_T;
     const int8_t (*tl)[2] = held ? MV_TILT : MV_TILT_T;
     const float oct = clampf((note - 57.0f) * (1.0f / 12.0f), -4.0f, 4.0f);
     const uint32_t up = oct > 0.0f;
-    const float q = (float)lv[model][w] + oct * (float)(tl[model][up] + tl[MVM_N + w][up]);
-    return stmlib::SemitonesToRatio(clampf(q, -160.0f, 160.0f) * (0.25f * 12.0f / 6.0206f))   /* (40 dB at most) */
-         * (model >= MVM_KICK ? DRUM[model - MVM_KICK] : 1.0f);
+    const float q = (float)lv[e][w] + oct * (float)(tl[e][up] + tl[MV_LEVEL_MODELS + w][up]);
+    return stmlib::SemitonesToRatio(clampf(q, -160.0f, 160.0f) * (0.25f * 12.0f / 6.0206f));   /* (40 dB at most) */
 }
 
 }  // namespace

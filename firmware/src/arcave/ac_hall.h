@@ -934,7 +934,8 @@ static void room_engine_set(void)
 {
     sy_eng_voice = rset.mvoice;
     if (rset.engine && sy_mv_on()) sy_eng = 1;
-    else sy_mv_off();
+    else sy_eng = 0;                             /* (ARCAVE: no note takes a slot from here, and the notes sounding through
+                                                    MUTABLE ring out as they began: handed to their own wave they would click) */
 #ifdef DINGHY_HOST
     printf("%6u ms  sound engine %s, voice %s, %u slots of %u B\n", fm1_ms, sy_eng ? "MUTABLE" : "ARCAVE",
            rset.mvoice ? mv_name(rset.mvoice) : "AUTO", (unsigned)sy_mv_n, (unsigned)mv_slot_bytes());
@@ -1018,9 +1019,10 @@ static void room_enter(void)
     room_engine_set();                           /* (the MUTABLE engine, if the room's SOUND ENGINE says so) */
     sfx(57, 0, 900, W_SINE, 2400, 60, 200); sfx(64, 120, 900, W_SINE, 2000, 60, 200); sfx(72, 260, 1400, W_SINE, 2000, 60, 220);
 }
-static void room_leave(void)
+static void room_leave(void)                    /* (the MUTABLE engine's notes ring out; its memory stays taken until
+                                                    POTION CHOIR asks for it back, pl_two) */
 {
-    rhat_close(); rm_keys_up(0); rm_let_keys(); rn_leave(); sy_mv_off(); sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_x.fmode = 0; sy_x.gl = 0;
+    rhat_close(); rm_keys_up(0); rm_let_keys(); rn_leave(); sy_eng = 0; sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_x.fmode = 0; sy_x.gl = 0;
     sy_efx = EF_NONE; sy_efx_lvl = 8; sy_rv_fb = 214; sy_rv_hold = 4200;   /* (O28 stage 2: the water stays in the room) */
 }
 static void room_back(void) { rm.focus = RI_WALK; rm.edit = 0; rm.menu = 0; mx.menu = 0; rh.zoom = 260; rh.closing = 1; }   /* out of an instrument, to the room */

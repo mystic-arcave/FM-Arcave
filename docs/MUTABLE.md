@@ -18,10 +18,21 @@ MUSIC ROOM settings (GLO tap, MUSIC ROOM), the last two lines:
 | MUTABLE VOICE | AUTO, HARMONIC, ANALOG, FM, MODAL, RINGS, ELEMENTS, FORMANT | AUTO picks an engine for each note by its wave. The others send every note through that one engine. Drums stay drums. |
 
 PLAY or OCT+ changes a line, OCT- goes back. Switched to MUTABLE, the next note is the first through it. Switched back to
-ARCAVE, the notes still sounding go on in their own ARCAVE wave.
+ARCAVE, the next note is ARCAVE's, and the notes still sounding ring out through Mutable as they began. (Handing them to
+their own wave in the middle clicked: a jump of 10,000 where the music around it jumped 4,000 at most.)
 
 The two lines are saved with the room's other settings, in bits 4 to 7 of the byte that holds them (`m[10]`). 0.32
 reads only bits 0 to 3, so a save goes both ways between 0.32 and this branch. The room always starts on what was saved.
+
+## Hearing it
+
+- **Film:** `docs/mutable/film/mutable.mp4`, the room playing by itself through ARCAVE, AUTO, RINGS, ELEMENTS and
+  HARMONIC, the caption on top (`docs/mutable/film/film.sh` makes it again).
+- **In the browser:** `tools/make_site.py mutable build/fm-arcave.fwsc build/site-mutable` after `web/emu/build.sh
+  mutable`. The launch entry `fm-arcave-mutable` serves it on port 8907.
+- **On the FM-1:** `build/fm-arcave.fwsc` from `./build.sh`, through the site's INSTALL page. Its identity is the
+  normal one (FM-1_960): it installs over FM-ARCAVE as an update does. The save is the same format, and 0.32 reads
+  it again afterwards.
 
 ## What changes and what stays
 
@@ -31,7 +42,8 @@ wave would have, and everything after it is the same code.
 
 Only the room's instruments go through it: the notes of THE ROOTS, THE GEODE, THE RACK and THE SEAM, played or from a
 loop, and anything else the room plays as an instrument. The game's sounds, the jukebox, the Hat and MUSIC ROOM LIVE
-in the cave keep ARCAVE's sound. Leaving the room gives the engine's memory back, so POTION CHOIR has its buffer again.
+in the cave keep ARCAVE's sound. Leaving the room, its Mutable notes ring out. The engine's memory stays taken until
+POTION CHOIR's lesson asks for it back, and the lesson takes it before it draws there.
 
 ### AUTO: which engine for which wave
 
@@ -71,7 +83,7 @@ in `firmware/mutable/mv_level.h`:
 - `MV_LEVEL_T` and `MV_TILT_T` do the same for a note of 1 s that is not held. The struck engines ring and lean with
   pitch differently when struck than when bowed.
 
-The drums have one level each beside FM-ARCAVE's noises (`DRUM` in `mv.cpp`).
+The drums have one level each beside FM-ARCAVE's noises (`DRUM` in `mv.cpp`), and no table rows.
 
 The tables come from `tests/mutable_waves.py`. Every pitched wave is played at A3, A5 and A1 through ARCAVE and through
 every engine. `--write` adds the differences to the level rows, `--write-tilt` adds them to the slopes, and `--timed`
@@ -103,12 +115,14 @@ limit. How many notes the FM-1 can carry is not measured yet: read the S% on ABO
 
 ## Memory
 
-- Program: the engines and their tables add about 42 KB to the image. Rings' and Elements' identical tables are kept
-  once (`using rings::lut_4_decades` in `elements/resources.h`).
+- Program: the engines and their tables add 43,732 B to the image: 581,440 B of the 581,564 there is room for, so
+  124 B are left. Rings' and Elements' identical tables are kept once (`using rings::lut_4_decades` in
+  `elements/resources.h`). The level tables have rows only for the eight engines that stand in for a wave, not for
+  the drums. Anything more on this branch needs room made first.
 - RAM: about 670 B more.
 - The engines' working memory (one slot per sounding note, about 1.75 KB each) is the buffer POTION CHOIR's lesson
-  draws in (`pl_shot`, 18,804 B, `sy_mv_mem`). That lesson cannot run while the room is open, and the room gives the
-  buffer back when it closes. That makes 10 slots, and 8 are used.
+  draws in (`pl_shot`, 18,804 B, `sy_mv_mem`). That lesson cannot run while the room is open, and it takes the
+  buffer back (`sy_mv_off`) before it draws. That makes 10 slots, and 8 are used.
 
 ## Tests
 
@@ -145,9 +159,6 @@ All of these are mine; none was asked for. Ben can change any of them.
 
 ## Not done
 
-- Since the last level changes (2026-12-13): the FM-1 image not rebuilt (it was 579,856 B of 581,564 before them),
-  `tests/mutable_test.sh` and the whole room suite not run as a whole, the browser test site not built and the film
-  (`docs/mutable/film/mutable.mp4`) not made again (it has the old levels).
 - Played on an FM-1. The CPU numbers are Mutable Dreams', not measured here.
 - Ben's ear. The levels are matched by measurement. Whether he likes the sound is the point of the branch.
 - Plaits' other engines (wavetable, chords, speech, noise, particles, string, the 2.0 engines) and Rings' and Elements'
