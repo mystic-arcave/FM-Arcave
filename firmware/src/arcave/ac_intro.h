@@ -25,9 +25,7 @@ static const course_t *co = &CO_SHORT;
 #define CO_NPOOL (co->npool)
 
 enum { IP_TITLE, IP_WIDE, IP_WAKE, IP_PLAY, IP_OUT, IP_DONE };
-static uint8_t lang_touched;                     /* OCT- or OCT+ pressed since power-on (the title's tip, OCT's breaths) */
 #define KEEP_AT 90000
-#define LANG_TIP_AT 3200                         /* the title's "change language" comes up (arcave.c fades it in from here) */                            /* on the course this long and not at its end: "keep going" */
 
 typedef struct {
     int32_t x, y, vx, vy;                        /* Q8 px, px/s */
@@ -52,7 +50,7 @@ static struct {
     uint8_t race;                                /* the race back: 0 not, 1 out of the door (before the line), 2 on the clock,
                                                     3 over the finish: the congratulations, the opening course back behind them */
     int32_t race_ms, race_show, cheer_t;
-    uint8_t oct;                                 /* OCT- and OCT+ breathing three times from "change language": 1 on, 2 done */
+    uint8_t oct;                                 /* (unused since 2026-12-13: was OCT breathing under the title's language tip) */
     uint8_t tutored;                             /* back from the controls' lesson: the box by the start is a ROLL sign now */
 } G;
 /* the race back: out of the Arcave's upper door, over the start line, downhill to where the game began (the race
@@ -383,11 +381,6 @@ static int intro_tick(int32_t dt)
     rock_t *r = &G.r;
     G.t += dt; in_time += (uint32_t)dt;
     if (BDOWN(BTN_PLAY)) intro_press_play();
-    /* OCT- and OCT+ breathe three times from when "change language" comes up under the title (a breath from dark,
-     * then), on into the wide shot beside PLAY's own; a language chosen stops them, and they never hold anything up */
-    if (G.phase == IP_TITLE && G.t >= LANG_TIP_AT && !G.oct && !lang_touched) { fm1_breath_sync(); G.oct = 1; }
-    if (G.oct == 1 && (fm1_breaths() >= 3u || lang_touched || G.phase > IP_WIDE)) G.oct = 2;
-    if (G.oct == 1) led_breathe_want |= 1u << BTN_OCT_DOWN | 1u << BTN_OCT_UP;
     if (in.kdown && G.phase != IP_TITLE) { if (G.phase == IP_PLAY && rv.on) roll_keys(in.kdown); else snd_keys(in.kdown, 0); }   /* (on the course: the chord's notes) */
     if (in.hikey >= 0 && G.phase == IP_PLAY) deco_key_fx(KEY_ZONE[in.hikey], r->x, r->y);
     pfx_tick(dt);
@@ -648,33 +641,6 @@ static void far_layer(int32_t tlx, int32_t tly, int32_t par256, int32_t base, in
         }
     }
 #endif
-}
-
-/* the tip at the foot of the title: "change language" between OCT- and OCT+ until one of them is pressed, the
- * language's name after. arcave.c draws it over the title and for three seconds past it. a: 0..256 */
-static void lang_tip_draw(int32_t a)
-{
-    const char *s = TR(lang_touched ? T_LANG : T_CHANGE_LANG);
-    int32_t wd = gtextw(s, 1), sc = ts(1, 2);
-    if (a <= 0) return;
-    /* (touch: each button where it is written; the words measured inside TCH_AT, which on the FM-1 is nothing) */
-#define TIP_WL gtextw("\xE2\x86\x90 OCT-", sc)
-#define TIP_WR gtextw("OCT+ \xE2\x86\x92", sc)
-    TCH_AT(sc == 1 ? 121 - wd / 2 - 26 - TIP_WL / 2 - 6 : 2, sc == 1 ? 212 : 221 - 2 * sc, TIP_WL + 12, sc == 1 ? 18 : 9 * sc, TCH_IF(a > 128, TCH_BTN), BTN_OCT_DOWN);
-    TCH_AT(sc == 1 ? 121 + wd / 2 + 26 - TIP_WR / 2 - 6 : 226 - TIP_WR, sc == 1 ? 212 : 221 - 2 * sc, TIP_WR + 12, sc == 1 ? 18 : 9 * sc, TCH_IF(a > 128, TCH_BTN), BTN_OCT_UP);
-#undef TIP_WL
-#undef TIP_WR
-    if (sc == 1) {                               /* small: all on one line, the words between the two buttons */
-        T8(s, 121, 222, th->text, a);
-        T8("\xE2\x86\x90 OCT-", 121 - wd / 2 - 26, 222, th->mute, a);
-        T8("OCT+ \xE2\x86\x92", 121 + wd / 2 + 26, 222, th->mute, a);
-        return;
-    }
-    galpha(a);                                   /* larger: the words, and under them the two buttons left and right */
-    gfit(120, 206, 232, s, th->text, sc);
-    gtext(8, 225, "\xE2\x86\x90 OCT-", th->mute, sc);
-    gtextr(232, 225, "OCT+ \xE2\x86\x92", th->mute, sc);
-    galpha(256);
 }
 
 static void intro_draw_title(void)

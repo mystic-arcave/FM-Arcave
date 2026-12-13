@@ -1,5 +1,5 @@
-# power on, nothing pressed: OCT- and OCT+ start breathing as "change language" comes up under the title, three breaths
-# (2.25 s each); the wide shot, its words and PLAY's breath come at their usual time, beside the third; then OCT goes dark
+# power on, nothing pressed: the title has no language tip (2026-12-13), so OCT- and OCT+ never breathe; the wide shot,
+# its words and PLAY's breath come at their usual time
 3000 shot
 4000 shot
 7000 shot

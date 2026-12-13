@@ -1,5 +1,4 @@
-# Dutch: into the cave, the Hat, the rings, the dish, the power back, the jukebox, the settings (OCT- first: Dutch)
-200 btn 0
+# Dutch: into the cave, the Hat, the rings, the dish, the power back, the jukebox, the settings (TLANG=6: Dutch)
 600 btn 12
 3600 shot
 3800 enc 2 8
