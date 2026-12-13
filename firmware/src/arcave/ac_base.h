@@ -97,6 +97,7 @@ static int32_t ipulse(uint32_t ms, uint32_t period_ms)   /* 0..256, a slow sine 
 static col_t fb_px[AC_FBW * AC_H] AC_POOL;       /* what the game draws (rows AC_FBW long: the stage and its sides) */
 static col_t fb_prev[AC_FBW * AC_H] AC_POOL;     /* what the screen shows */
 #define AC_TXROWS 32
+static void (*ac_mid)(void);                     /* (2026-12-11) between the parts of a picture: what must not wait for it (ac_remote.h: a save coming in) */
 static col_t fb_tx[2][AC_FBW * AC_TXROWS] AC_POOL; /* a band on its way to the screen (two: one may still be going out) */
 static uint8_t fb_txi, fb_all = 1;
 /* (2026-12-08) the time since the last frame as it really was, to 250 ms. The game's own frames count at most 60 ms
@@ -601,6 +602,7 @@ static void ac_present(void)
         ac_sent += (uint32_t)((x1 - x0 + 1) * rows);   /* (ROOMCOST: the pixels a picture sends to the screen) */
 #endif
         lcd_blit((uint32_t)x0, (uint32_t)y0, (uint32_t)(x1 - x0 + 1), (uint32_t)rows, tx);
+        if (ac_mid) ac_mid();
     }
     fb_all = 0;
 }
@@ -622,6 +624,7 @@ static void ac_send(int32_t x0, int32_t x1, int32_t y0, int32_t rows)
     ac_sent += (uint32_t)((x1 - x0 + 1) * rows);   /* (ROOMCOST: the pixels a picture sends to the screen) */
 #endif
     lcd_blit((uint32_t)x0, (uint32_t)y0, (uint32_t)(x1 - x0 + 1), (uint32_t)rows, tx);
+    if (ac_mid) ac_mid();
 }
 #define AC_SPLIT 64                              /* a band goes out as two parts when that leaves out more pixels than this (a part more costs the FM-1 about as much) */
 static void ac_present(void)

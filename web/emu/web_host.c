@@ -490,6 +490,44 @@ EXPORT uint32_t web_prof_about(uint32_t i)
          : i == 8u ? pz_hits : i == 9u ? pz_stand : i == 10u ? pz_on : i == 11u ? (uint32_t)pr_claimed() : i == 12u ? take_n : i == 13u ? take_bpm : i == 14u ? (uint32_t)mus_mode | (uint32_t)juke_track << 8
          : i == 15u ? (uint32_t)(banner.on && banner.c[0]) : i == 16u ? av_heard : i == 17u ? (uint32_t)ps_adv | (uint32_t)av_on << 1 : 0u;   /* (15, F8 stage 0: NOW PLAYING says MADE WITH A NEWER FM-ARCAVE) */
 }
+/* THE RING (ac_fmv.h): the game here tells the FM-1 it is played with what to show. web_fmv(1): one that reads it is
+ * linked (0: no longer); web_fmv_out: the next message for it, CC << 8 | value, or -1; web_fmv_shows (tests, the FM-1's
+ * part): marks alive | its words' length << 8 | their kind << 16 | the place << 20 | the clock heard << 24;
+ * web_fmv_words: the words up; web_fmv_mark(i): mark i, kind | v << 4 | loud << 12 | held << 14 | its angle << 16 */
+EXPORT void web_fmv(uint32_t on) { fmv_tell(on); }
+EXPORT int32_t web_fmv_out(void) { return fmv_out(); }
+EXPORT uint32_t web_fmv_shows(void)
+{
+    uint32_t i, n = 0;
+#ifdef FMV_WAVES
+    for (i = 0; i < FMW_NL; i++) n += fv.ln[i].n;  /* (THE WAVES: the lifts of every line) */
+#else
+    for (i = 0; i < FMV_NMARK; i++) n += fv.m[i].kind != FMK_NONE;
+#endif
+    if (n > 255u) n = 255u;
+    return n | (uint32_t)fv.wn << 8 | (uint32_t)fv.w_kind << 16 | (uint32_t)(fv.place & 15u) << 20 | (uint32_t)fv.clock << 24;
+}
+EXPORT const char *web_fmv_words(void) { return fv.w; }
+#ifdef FMV_WAVES
+/* THE WAVES (FMV_WAVES): web_fmv_look 1; web_fmv_line(a, k): the line a eighths old (0: the newest), its lift k:
+ * x / 4 | h << 8 | white << 16, or 0; k 255: how many lifts | drum << 8 | beat << 16; 0xFFFFFFFF: no such line */
+EXPORT uint32_t web_fmv_look(void) { return 1; }
+EXPORT uint32_t web_fmv_line(uint32_t a, uint32_t k)
+{
+    const fmw_line_t *l = &fv.ln[(uint16_t)(fv.e8 - a) % FMW_NL];
+    if (a >= FMW_NL || l->e != (uint16_t)(fv.e8 - a)) return 0xFFFFFFFFu;
+    if (k == 255u) return l->n | (uint32_t)l->drum << 8 | (uint32_t)l->beat << 16;
+    return k < l->n ? l->b[k].x | (uint32_t)l->b[k].h << 8 | (uint32_t)l->b[k].white << 16 : 0u;
+}
+#else
+EXPORT uint32_t web_fmv_look(void) { return 0; }
+EXPORT uint32_t web_fmv_mark(uint32_t i) { const fmv_mark_t *m = &fv.m[i % FMV_NMARK]; return m->kind | (uint32_t)m->v << 4 | (uint32_t)m->loud << 12 | (uint32_t)m->held << 14 | (uint32_t)m->ang << 16; }
+#endif
+EXPORT uint32_t web_fmv_clock(void) { return fv.ph >> 8 | (uint32_t)fv.bpm << 16; }
+/* (tests) a save coming in: how many of its CC 76 are read | 1 << 16 while it comes | 1 << 17 a message held by fmr_mid;
+ * web_fmr_mid: fmr_mid now, as between the pieces of a picture on the FM-1 (where messages arrive while it is drawn) */
+EXPORT uint32_t web_fmr_rx(void) { return fmr.rx_m | (uint32_t)fmr.rx_on << 16 | (uint32_t)fmr_hold[0] << 17; }
+EXPORT void web_fmr_mid(void) { fmr_mid(); }
 EXPORT uint32_t web_remote(void) { return fmr.on | (uint32_t)fmr.msg << 1 | (uint32_t)fmr.tx_st << 4; }
 EXPORT uint32_t web_scene(void) { return scene | (uint32_t)story << 8 | (uint32_t)lang << 16 | (uint32_t)lk.state << 24; }
 

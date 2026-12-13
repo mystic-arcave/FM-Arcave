@@ -174,6 +174,7 @@ static void rm_note_name(char *b, int32_t note)
 static void rm_say(const char *a, const char *b)  /* what was just changed, over the strip for a moment */
 {
     int n = 0;
+    fmv_say(1, a, b);
     rm.note_a = a; rm.note_t = 1500;
     while (b && b[n] && n < 26) { rm.note_b[n] = b[n]; n++; }
     rm.note_b[n] = 0;

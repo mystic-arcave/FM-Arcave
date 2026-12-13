@@ -87,6 +87,19 @@ static void sy_mv_set(sy_mv_t *d, const sy_mv_t *s) { *d = *s; }
 static void sy_mv_clear(sy_mv_t *d) { static const sy_mv_t z; *d = z; }
 static sy_voice_t sy_v[SY_NV];
 
+/* (ac_fmv.h) what a page's game tells the FM-1 it is played with, for that FM-1's screen. An FM-1 never tells: none of
+   it is in its image */
+#ifndef FMV_RING                                 /* (Ben, 2026-12-11: THE WAVES is the look; -DFMV_RING=1 builds THE RING) */
+#define FMV_WAVES 1
+#endif
+#if defined __EMSCRIPTEN__ || defined DINGHY_HOST
+#define FMV_TELLS 1
+static void fmv_note(int32_t note, uint32_t vol, uint32_t wave);
+static void fmv_say(uint32_t kind, const char *a, const char *b);
+#else
+#define fmv_note(n, v, w) ((void)0)
+#define fmv_say(k, a, b) ((void)0)
+#endif
 typedef struct {
     uint32_t at;                                 /* in samples of sy_t */
     uint16_t vol, att_ms, dur_ms, sweep;
@@ -247,6 +260,7 @@ static uint32_t sy_inc(int32_t note, int32_t det)
 static volatile uint8_t sy_nv_lim = SY_NV;
 static void sy_start(const sy_ev_t *e)           /* in the interrupt */
 {
+    if (!e->kind) fmv_note(e->note, e->vol, e->wave);   /* (the page's game: for the screen of the FM-1 it is played with) */
     uint32_t i, pick = 0, lim = sy_nv_lim && sy_nv_lim < SY_NV ? sy_nv_lim : SY_NV;
     int32_t low = 0x7FFFFFFF, blocks;
     sy_voice_t *v;
