@@ -70,6 +70,7 @@ typedef struct {
                                                     8 all (as sfx_bus always sent), 1-7 that many eighths (F8 stage 7: a track's send) */
     uint8_t ks;                                  /* W_STRING, W_PIPE: its delay, sy_ks[ks - 1] (0: none) */
     uint8_t who;                                 /* whose note (sy_who as it was asked for): the music room's instrument + 1, 0 anyone */
+    uint8_t mvs;                                 /* (the MUTABLE engine, below) the slot making its wave, + 1 (0: its own wave) */
     uint16_t kw;                                 /* where it writes in it */
     int32_t kz;                                  /* the pipe's loop filter */
     int32_t fs[4];                               /* W_VOICE: its two resonances' state */
@@ -87,6 +88,46 @@ static void sy_mv_set(sy_mv_t *d, const sy_mv_t *s) { *d = *s; }
 static void sy_mv_clear(sy_mv_t *d) { static const sy_mv_t z; *d = z; }
 static sy_voice_t sy_v[SY_NV];
 
+/* ---- the MUTABLE engine (2026-12-13, Ben: "implements the sound engine of mutable instruments ... next to it ... so I
+   can hear them one after another"; docs/MUTABLE.md). firmware/mutable/: Mutable Instruments' Plaits, Rings and
+   Elements, as Kid Bunka's Mutable Dreams runs them on the FM-1. The music room's SOUND ENGINE (its settings, ac_hall.h)
+   sets sy_eng while the room is open: then a note one of the room's instruments asks for (who != 0) takes one of the
+   engine's slots, and that slot's engine makes the voice's wave, block by block (mv_block). Everything after the wave
+   stays FM-ARCAVE's: the envelope, held notes, the filter, pan, echo, reverb, the EFFECTs, movement. sy_eng 0: nothing
+   here is ever called. The memory is POTION CHOIR's lesson's (pl_shot, ac_potlesson.h), never drawn while the room is
+   open; the room takes it (sy_mv_on) and gives it back (sy_mv_off) */
+#include "../../mutable/mv.h"
+_Static_assert(W_SWARM == 18 && W_FM == 6 && W_STRING == 15 && W_PIPE == 16, "mv.cpp keeps a copy of the waves' numbers");
+#define SY_MV_BYTES 18804u                       /* (pl_shot's 119 x 79 colours, to a word) */
+static uint32_t sy_mv_mem[SY_MV_BYTES / 4u] AC_POOL;
+static volatile uint8_t sy_eng;                  /* 1: MUTABLE */
+static volatile uint8_t sy_eng_voice;            /* 0 AUTO (each note's engine by its wave: sy_mv_pick), else the MVM_ engine
+                                                    every pitched note takes (the room's MUTABLE VOICE) */
+static volatile uint8_t sy_mv_n;                 /* slots laid out (0: none, the memory is POTION CHOIR's) */
+static uint8_t sy_mv_own[MV_SLOTS_MAX];          /* (the interrupt's) the voice each slot is making, + 1 */
+#ifndef SY_MV_CAP
+#define SY_MV_CAP 8u                             /* at most this many sound at once */
+#endif
+#ifndef SY_MV_BUSY
+#define SY_MV_BUSY 850u                          /* (the FM-1) the sound's recent share past this (tenths of a percent): no
+                                                    more slots sounding than now; a new note takes the quietest's */
+#endif
+#ifdef DINGHY_HOST
+static uint32_t host_mv_notes[MVM_N], host_mv_steals;   /* (tests) notes each engine began; slots taken from a sounding one */
+#endif
+static uint32_t sy_load_recent(void);
+static uint32_t sy_mv_on(void)                   /* (the main loop) the engine's memory taken: how many slots */
+{
+    if (!sy_mv_n) sy_mv_n = (uint8_t)mv_attach(sy_mv_mem, sizeof sy_mv_mem);
+    return sy_mv_n;
+}
+static void sy_mv_off(void)                      /* (the main loop) given back. The interrupt reads sy_mv_n each block, so
+                                                    from here no slot is made again; a voice that had one goes on in its own
+                                                    wave */
+{
+    if (sy_mv_n) { sy_mv_n = 0; mv_attach(0, 0); }
+    sy_eng = 0;
+}
 /* (ac_fmv.h) what a page's game tells the FM-1 it is played with, for that FM-1's screen. An FM-1 never tells: none of
    it is in its image */
 #ifndef FMV_RING                                 /* (Ben, 2026-12-11: THE WAVES is the look; -DFMV_RING=1 builds THE RING) */
@@ -117,6 +158,68 @@ typedef struct {
     uint8_t bus;                                 /* through the song's EFFECT */
     uint8_t who;                                 /* (sy_who) */
 } sy_ev_t;
+/* (the interrupt) the engine a note of the room's takes: 0 none (it keeps its own wave) */
+static uint32_t sy_mv_pick(const sy_ev_t *e)
+{
+    uint32_t w = e->wave, perc = !e->hid && e->dur_ms <= 600u;   /* (a held note is never a drum) */
+    if (w == W_NOISE || w == W_HAT || w == W_METAL || w == W_NES || w == W_CRACK) {
+        if (!perc) return MVM_NONE;              /* (a long noise, wind or the sea: as it is) */
+        return w == W_NOISE && !(e->fmode && e->cut >= 90u) ? MVM_SNARE : MVM_HAT;
+    }
+    if (w == W_SINE && e->sweep && e->sweep < 65000u && !e->gl && perc) return MVM_KICK;   /* (a sine falling fast: a drum) */
+    if (sy_eng_voice) return sy_eng_voice;
+    switch (w) {
+    case W_SINE: return MVM_HARMONIC;
+    case W_FM: return MVM_FM;
+    case W_RING: return MVM_MODAL;
+    case W_STRING: return MVM_RINGS;
+    case W_PIPE: return MVM_ELEMENTS;
+    case W_VOICE: return MVM_FORMANT;
+    case W_SWARM: return MVM_SWARM;
+    default: return MVM_ANALOG;                  /* (triangle, square, saw, sync, phase distortion, fold, sub) */
+    }
+}
+/* (the interrupt, sy_start) voice vi's note takes a slot: a free one, else the quietest's, which fades out at once in
+   its own wave */
+static void sy_mv_take(const sy_ev_t *e, uint32_t vi)
+{
+    uint32_t m = sy_mv_pick(e), n = sy_mv_n < SY_MV_CAP ? sy_mv_n : SY_MV_CAP, s, got = 255u, low_s = 255u, used = 0;
+    int32_t low = 0x7FFFFFFF;
+    if (m == MVM_NONE) return;
+    for (s = 0; s < n; s++) {
+        uint32_t o = sy_mv_own[s];
+        sy_voice_t *q = o ? &sy_v[o - 1u] : 0;
+        if (!q || !q->on || q->mvs != s + 1u) { if (got == 255u) got = s; continue; }
+        used++;
+        {
+            int32_t a = q->stage == 0u ? q->vol : q->amp;
+            if (q->hid && q->stage != 4u) a = (a >> 2) + 0x40000000;   /* (held: after every other) */
+            if (a < low) { low = a; low_s = s; }
+        }
+    }
+    if (got != 255u && used && sy_load_recent() > SY_MV_BUSY) got = 255u;   /* (the FM-1 busy: no more at once) */
+    if (got == 255u) {
+        sy_voice_t *q;
+        if (low_s == 255u) return;
+        got = low_s; q = &sy_v[sy_mv_own[got] - 1u];
+        q->mvs = 0; q->stage = 4u; q->hid = 0; q->rel = 65536u - 328499u / 20u;   /* (given way: gone in a few ms) */
+#ifdef DINGHY_HOST
+        host_mv_steals++;
+#endif
+    }
+    sy_mv_own[got] = (uint8_t)(vi + 1u); sy_v[vi].mvs = (uint8_t)(got + 1u);
+    mv_begin(got, m | (e->hid ? MVM_HELD : 0u), sy_v[vi].inc, (uint32_t)e->vol >> 7, e->wave, e->tm.ratio,
+             e->hid ? 4000u : e->dur_ms, e->tm.t0);   /* (a held note: as long as one rings) */
+#ifdef DINGHY_HOST
+    host_mv_notes[m]++;
+#endif
+#ifdef AC_TEST_MUTABLE
+    printf("%6u ms  mutable %s, slot %u, wave %u, note of %u ms, pitch %d%s\n", fm1_ms, mv_name(m), (unsigned)got, (unsigned)e->wave,
+           (unsigned)e->dur_ms, (int)e->note, e->hid ? ", held" : "");
+    printf("%6u ms  mutable note: vol %u, tone %u to %u in %u ms, ratio %u, filter %u cut %u res %u, attack %u ms, drive %u, sweep %u\n", fm1_ms, (unsigned)e->vol, (unsigned)e->tm.t0, (unsigned)e->tm.t1, (unsigned)e->tm.tms, (unsigned)e->tm.ratio, (unsigned)e->fmode, (unsigned)e->cut, (unsigned)e->res,
+           (unsigned)e->att_ms, (unsigned)e->drv, (unsigned)e->sweep);
+#endif
+}
 /* whose notes are being asked for just now (the music room's instrument + 1, set round its voice; 0: anyone's): each
    voice keeps it, so the four-way view can read what each instrument sounds like now (fw_meter, ac_hall.h) */
 static uint8_t sy_who;
@@ -277,6 +380,7 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
     if (sy_v[pick].on) host_sy_steals++;         /* (tests: every voice busy, the quietest gave way) */
 #endif
     v = &sy_v[pick];
+    v->mvs = 0;                                  /* (its slot, if it had one, is free from here) */
     v->inc = sy_inc(e->note, e->det);
     v->ph = e->wave == W_SINE || (e->wave >= W_FM && e->wave <= W_FOLD) ? 0u : 0x40000000u;   /* (FM: both phases from 0, so
                                                     a ratio that puts a sideband at 0 Hz leaves nothing there) */
@@ -360,6 +464,7 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
         v->rel = 65536u - 328499u / (uint32_t)imax((int32_t)e->rel_ms, 20);
     }
     v->on = 1;
+    if (sy_eng && e->who && sy_mv_n) sy_mv_take(e, pick);   /* (MUTABLE: the room's instruments' notes) */
 }
 
 /* in the interrupt: let held note h go (h 0: every held note). One still waiting to start becomes a note that rings
@@ -807,8 +912,10 @@ static volatile uint32_t sy_load, sy_load_pk;
    as a song starts (sy_load_reset). sy_load_pk stays the most since power-on (the ABOUT page) */
 #define SY_RC_MS 1500u
 static volatile uint32_t sy_rc[2], sy_rc_ms;
+static volatile uint32_t sy_load_last;           /* (the interrupt) the last block's share (the MUTABLE engine's guard) */
 static void sy_load_note(uint32_t pm, uint32_t ms)    /* (the interrupt: one block's share, at fm1_ms) */
 {
+    sy_load_last = pm;
     sy_load = sy_load ? (sy_load * 7u + pm) / 8u : pm;
     if (ms <= 2000u) return;                     /* (not the start-up's first blocks) */
     if (pm > sy_load_pk) sy_load_pk = pm;
@@ -825,10 +932,46 @@ static uint32_t sy_noise = 0xACE1ACE1u;
 static uint32_t sy_dph[3], sy_lfo;
 static int32_t sy_rlp, sy_rlp2, sy_hat_z;
 
+/* (the interrupt, MUTABLE) the FM-1 nearly out of time: the last block took more than SY_MV_SHED of the time a block has.
+   The quietest note an engine slot is making goes on in its own FM-ARCAVE wave from this block (its sound changes, the
+   sound never stops), one note a block until there is time again. The constant sound first (Ben, 2026-12-08) */
+#ifndef SY_MV_SHED
+#define SY_MV_SHED 900u
+#endif
+#ifdef DINGHY_HOST
+static uint32_t host_mv_shed;                    /* (tests) notes given back to their own wave */
+#endif
+static void sy_mv_guard(void)
+{
+    uint32_t s, low_s = 255u, n = sy_mv_n;
+    int32_t low = 0x7FFFFFFF;
+#ifdef AC_TEST_MVSHED
+    sy_load_last = (fm1_ms / 1000u) % 4u == 3u ? 1000u : 0u;   /* (tests: MVSHED=1, every fourth second the FM-1 out of time) */
+#endif
+    if (!n || sy_load_last <= SY_MV_SHED) return;
+    for (s = 0; s < n; s++) {
+        uint32_t o = sy_mv_own[s];
+        sy_voice_t *q = o ? &sy_v[o - 1u] : 0;
+        int32_t a;
+        if (!q || !q->on || q->mvs != s + 1u) continue;
+        a = q->stage == 0u ? q->vol : q->amp;
+        if (a < low) { low = a; low_s = s; }
+    }
+    if (low_s == 255u) return;
+    sy_v[sy_mv_own[low_s] - 1u].mvs = 0; sy_mv_own[low_s] = 0;
+    sy_load_last = 0;                            /* (one a block: the next block's share decides again) */
+#ifdef DINGHY_HOST
+    host_mv_shed++;
+#endif
+#ifdef AC_TEST_MUTABLE
+    printf("%6u ms  mutable: out of time, slot %u back to its own wave\n", fm1_ms, (unsigned)low_s);
+#endif
+}
 static void arcave_audio(int32_t *out, uint32_t n)
 {
     uint32_t b, i, v;
     while (sy_qr != sy_qw && sy_npend < SY_PN) sy_pend[sy_npend++] = sy_q[sy_qr++ % SY_QN];
+    sy_mv_guard();
     for (b = 0; b < n; b += 32u) {
         int32_t mix[64], snd[32], rvb[32], fxm[64];
         uint32_t t = sy_t, k, f0, f1;
@@ -865,7 +1008,8 @@ static void arcave_audio(int32_t *out, uint32_t n)
             sy_voice_t *o = &sy_v[v];
             uint32_t ph, inc, pw = 0x80000000u, tk0 = 0, tk1 = 0, tk2 = 0, mi[6];
             int32_t *mx = o->bus ? fxm : mix;
-            int32_t a, gl, gr, sd, rs, dr, ff = 0, fq = 0, flp = 0, fbp = 0, mvl = 0, sqdc = 0, mv = 0, fgl = 0, fgr = 0;
+            int32_t a, gl, gr, sd, rs, dr, ff = 0, fq = 0, flp = 0, fbp = 0, mvl = 0, sqdc = 0, mv = 0, fgl = 0, fgr = 0, te = 0;
+            int32_t mvb[32], *mvp = 0;           /* (MUTABLE) the slot's block of the wave, or 0: the voice's own */
             if (!o->on) continue;
             if (o->stage == 0u) { o->amp += o->att; if (o->amp >= o->vol) { o->amp = o->vol; o->stage = o->hid ? 3u : 1u; } }
             else if (o->stage == 1u) { o->amp = (int32_t)(((int64_t)o->amp * o->dec) >> 16); if (o->amp < 2048) { o->on = 0; continue; } }
@@ -906,7 +1050,6 @@ static void arcave_audio(int32_t *out, uint32_t n)
             }
             if (rs) sy_rv_live = sy_rv_hold;     /* (three seconds after its last note, longer for a long reverb) */
             if (o->wave >= W_FM) {               /* the TONE now (movement's filter depth sways it, with no filter on) */
-                int32_t te;
                 o->tm = o->tmt + (int32_t)(((int64_t)(o->tm - o->tmt) * o->tdec) >> 16);
                 te = (o->tm >> 8) + (o->fmode ? 0 : ((o->filt * mvl) >> 13));
                 te = iclamp(te, 0, 255);
@@ -949,10 +1092,16 @@ static void arcave_audio(int32_t *out, uint32_t n)
                 }
                 tk0 = o->wave == W_PD ? tk0 : (uint32_t)te;
             }
+            if (o->mvs) {                        /* (MUTABLE) the wave from the slot's engine, at the pitch and TONE now */
+                uint32_t sl = o->mvs - 1u;
+                if (sl < sy_mv_n && sy_mv_own[sl] == v + 1u) { mv_block(sl, inc, (uint32_t)te, mvb); mvp = mvb; }
+                else o->mvs = 0;                 /* (the engine's memory given back: on in its own wave) */
+            }
             for (i = 0; i < 32u; i++) {
                 int32_t s;
                 ph += inc;
-                switch (o->wave) {
+                if (mvp) s = mvp[i];
+                else switch (o->wave) {
                 case W_SINE: s = sy_sine(ph); break;
                 case W_TRI:                      /* (its shape as it always was, flat top and all, less its average:
                                                     14336 off zero, which held notes piled up into the clip) */

@@ -45,6 +45,9 @@ LOADER_NAME = b"usb_hid_ota.bin"    # the file name the SPL looks for
 DOCKER_IMAGE = os.environ.get("JIELI_DOCKER_IMAGE", "debian:bookworm-slim")
 CFLAGS = ["-Os", "-ffunction-sections", "-fno-builtin", "-Wall", "-Wno-unused-function"]   # keep -Os: with -O2 (unity
                                     # build, usb.c inside) the FM-1's USB-MIDI IN babbled on the device (OberVave, 2026-10-13)
+MV_FLAGS = ["-mcpu=r3", "-mfprev1", "-ffp-contract=off", "-O2", "-ffunction-sections", "-fdata-sections", "-std=c++11",
+            "-fno-exceptions", "-fno-rtti", "-fno-threadsafe-statics", "-DTEST", "-Ifirmware/mutable/compat",
+            "-Ifirmware/mutable/third_party", "-Ifirmware/mutable", "-w"]   # (the MUTABLE engine's unit: tools/build.py build_app)
 LINE = re.compile(r"^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2} )+)\s*\t(.*)$")
 
 # SDK files of AC79NN_SDK_V1.2.1_2023-12-13 (the tested version)
@@ -182,6 +185,10 @@ def build_app():
             ("cc", "-c", FW / "hal" / "fm1_isr.S", "-o", OUT / "fm1_isr.o"),
             ("cc", *flags, "-c", FW / "src" / "fm_arcave.c", "-o", OUT / "fm-arcave.o")]
     objs = [OUT / "crt0.o", OUT / "fm1_vec.o", OUT / "fm1_isr.o", OUT / "fm-arcave.o"]
+    # the MUTABLE engine (docs/MUTABLE.md): Mutable Instruments' DSP in C++ on the FM-1's single-precision FPU, a unit of
+    # its own (the game stays C with no float); -O2 as Mutable Dreams builds it, sections so only what is used is kept
+    cmds.append(("cc", *BOARD_DEFS[BOARD], *MV_FLAGS, "-c", FW / "mutable" / "mv_unity.cpp", "-o", OUT / "mv.o"))
+    objs.append(OUT / "mv.o")
     if BOARD == "fm1":              # Bluetooth LE MIDI (firmware/bt/bt_radio.c: the stack and the radio's driver, a unit
                                     # of its own so that its names meet none of the game's; src/bt.c calls it)
         cmds.append(("cc", *CFLAGS, "-fdata-sections", "-Ifirmware/hal", "-Ifirmware/bt/ble", "-c",   # (JIANT's flags for it)

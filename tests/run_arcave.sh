@@ -81,15 +81,28 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$PXCOUNT" ] && D="$D -DAC_PXCOUNT=1"   # PXCOUNT=1: count the pixels each frame writes, solid and blended (host only; with PXSWEEP=1 in the lit cave, every view: cave_pxsweep)
 [ -n "$NOSONG" ] && D="$D -DAC_TEST_NOSONG=1"   # NOSONG=1: with SCENE 9, no song in the cave (as before the jukebox is mended)
 # IDLE=0 (read by the game itself, host only): HATS ON (ac_idle.h) never starts, for tests about something else that sit still in the cave
+[ -n "$MUT" ] && D="$D -DAC_TEST_MUTABLE=$MUT"   # MUT=1: the music room's SOUND ENGINE on MUTABLE, voice AUTO; MUT=n: MUTABLE VOICE n-1 (firmware/mutable/mv.h MVM_); each note's engine in the log (docs/MUTABLE.md)
+[ -n "$MVWAVES" ] && D="$D -DAC_TEST_MVWAVES=$MVWAVES"   # MVWAVES=0|1|m+1: each pitched wave held as a room's note through ARCAVE, MUTABLE (AUTO) or MUTABLE VOICE m (tests/mutable_waves.py)
+[ -n "$MVTIMED" ] && D="$D -DAC_TEST_MVTIMED=1"   # MVTIMED=1: with MVWAVES, notes of 1 s, not held (tests/mutable_waves.py --timed)
+[ -n "$MVSHED" ] && D="$D -DAC_TEST_MVSHED=1"   # MVSHED=1: with MUT, every fourth second the FM-1 as if out of time: the MUTABLE engine's guard gives its notes back to their own waves
 [ -n "$LPMUT" ] && D="$D -DLCH_MUT=$LPMUT"   # LPMUT=1..10: THE LAUNCHER test with one thing broken on purpose (tests/launcher*_test.sh, tests/rtall_test.sh --mutants)
+MVF="-O2 -std=c++11 -fno-exceptions -fno-rtti -fno-threadsafe-statics -ffp-contract=off -DTEST -w -Ifirmware/mutable/compat -Ifirmware/mutable/third_party -Ifirmware/mutable"
+mkmv() {   # mkmv OBJ: the MUTABLE engine's unit (C++, docs/MUTABLE.md), once for these sources, whatever the settings
+until [ -f "$1" ]; do
+    if mkdir "$1.lock" 2>/dev/null; then
+        c++ $MVF -c firmware/mutable/mv_unity.cpp -o "$1.tmp$$" && mv "$1.tmp$$" "$1"; rmdir "$1.lock"; [ -f "$1" ] || return 1
+    else sleep 0.2; fi
+done
+}
 mk() {   # mk BIN DEFINES: the build for those settings, made once (runs side by side with the same settings wait for it)
 B="$1"; D="$2"
 L="$B.lock"; w=0
 until [ -x "$B" ]; do
     if mkdir "$L" 2>/dev/null; then                 # this run makes the build; any other with these settings waits
         trap 'rm -f "$B.tmp$$"; rmdir "$L" 2>/dev/null' EXIT
+        mkmv "$K-mv.o" || exit 1
         cc -O2 -Wall -Wno-unused-function -Wno-unused-variable -Wno-unused-const-variable -Wno-empty-body -DDINGHY_HOST \
-           '-Dsection(x)=' -DAPP_VER='"dev"' $D -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$B.tmp$$" firmware/src/fm_arcave.c
+           '-Dsection(x)=' -DAPP_VER='"dev"' $D -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$B.tmp$$" firmware/src/fm_arcave.c "$K-mv.o"
         mv "$B.tmp$$" "$B"; rmdir "$L"; trap - EXIT
     elif [ -n "$BUILD_ONLY" ]; then exit 0           # another run is making it
     else sleep 0.2; w=$((w + 1)); [ "$w" -lt 1500 ] || { rmdir "$L" 2>/dev/null || true; w=0; }   # a build left half-done (5 min): take over

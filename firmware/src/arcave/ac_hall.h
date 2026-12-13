@@ -196,7 +196,8 @@ static void rset_pack(uint8_t *m)
 #ifdef DINGHY_HOST
     if (getenv("F1OLDMETRO")) m[8] |= 1u << 2;   /* (tests/fx_f1_test.sh: a save from before F1, its METRONOME ON) */
 #endif
-    m[9] = rset.vol; m[10] = (uint8_t)(rset.alone | rset.mine << 1 | rset.when << 2);   /* (when: THE LAUNCHER's WHEN TO SWITCH) */   /* (m[11]: THE WATER, the room's own: room_pack) */
+    m[9] = rset.vol; m[10] = (uint8_t)(rset.alone | rset.mine << 1 | rset.when << 2 | (rset.mvoice & 7u) << 4 | rset.engine << 7);   /* (when: THE LAUNCHER's WHEN TO SWITCH;
+                                                    bits 4-7, 0 in every save before: the MUTABLE engine, docs/MUTABLE.md) */   /* (m[11]: THE WATER, the room's own: room_pack) */
 }
 static void rset_defaults(void) { int i; for (i = 0; i < (int)sizeof rset; i++) ((uint8_t *)&rset)[i] = 0; rset.vol = 8; }
 static void rset_unpack(const uint8_t *m)
@@ -204,6 +205,7 @@ static void rset_unpack(const uint8_t *m)
     rset.rock = 0; rset.countin = m[8] >> 4 & 1u;   /* (bits 2-3, an old save's METRONOME, are left: it is off, F1) */
     rset.silent = m[8] >> 5 & 1u; rset.uioff = 0;   /* (bit 6, LESSONS OFF before 2026-12-03: let be) */ rset.vol = (uint8_t)imin(m[9], 8); rset.alone = m[10] & 1u; rset.mine = m[10] >> 1 & 1u;
     rset.when = (uint8_t)((m[10] >> 2 & 3u) % 3u);
+    rset.mvoice = (uint8_t)(m[10] >> 4 & 7u); rset.engine = (uint8_t)(m[10] >> 7 & 1u);
 #ifdef DINGHY_HOST
     printf("%6u ms  room settings read, the old LESSONS OFF bit %u (ignored)\n", fm1_ms, (unsigned)(m[8] >> 6 & 1u));
 #endif
@@ -898,9 +900,11 @@ static void rq_draw(int32_t y)
 /* (2026-12-01, Ben) ROCK'S SOUNDS and UI SOUNDS were its first two lines: they are the settings' SOUND MIXER now, for the
    whole game (ac_menu.h). rset.rock and rset.uioff are no longer read from the save (a save's are carried into the
    SOUND MIXER once, arcave.c); rset.rock is only the room's own lessons and tests keeping Rock quiet */
-enum { RS_COUNT, RS_WHEN, RS_VOL, RS_ENTER, RS_TOGETHER, RS_HEAR, RS_N };   /* (LESSONS, between COMING IN and TOGETHER, went with the lessons, 2026-12-03;
+enum { RS_COUNT, RS_WHEN, RS_VOL, RS_ENTER, RS_TOGETHER, RS_HEAR, RS_ENGINE, RS_MVOICE, RS_N };   /* (the last two: the MUTABLE engine, 2026-12-13, at
+                                                    the end so that every line before keeps its place) */   /* (LESSONS, between COMING IN and TOGETHER, went with the lessons, 2026-12-03;
                                                     METRONOME, the first line, went on Ben's word, F1 2026-12-03: COUNT-IN still clicks) */
-static const char *const RS_NAME[RS_N] = {"COUNT-IN", "WHEN TO SWITCH", "VOLUME", "COMING IN", "TOGETHER", "I HEAR"};
+static const char *const RS_NAME[RS_N] = {"COUNT-IN", "WHEN TO SWITCH", "VOLUME", "COMING IN", "TOGETHER", "I HEAR", "SOUND ENGINE",
+                                          "MUTABLE VOICE"};
 static const char *const RS_HELP[RS_N] = {
     "REC HELD IN ALL FOUR WAITS FOR THE NEXT BAR LINE AND CLICKS YOU IN, SO THE PATH IS WRITTEN FROM THE ONE.",
     "A SLAB OR AN AMBER LAUNCHED BY HAND STARTS ON THE NEXT BAR LINE, THE NEXT BEAT, OR AT ONCE. BACK TO LIVE IS ALWAYS ON THE BAR LINE.",
@@ -908,6 +912,9 @@ static const char *const RS_HELP[RS_N] = {
     "WHETHER THE INSTRUMENTS ARE PLAYING WHEN ROCK COMES IN, OR WAIT FOR " PB " AT THE POOL.",
     "WITH A LINK PAGE OPEN, FRIENDS IN THEIR MUSIC ROOMS SHARE ONE ROOM: UP TO FOUR, AN INSTRUMENT EACH.",
     "PLAYING TOGETHER: THE WHOLE ROOM ON EVERY FM-1, OR ON EACH ONLY THE INSTRUMENT ITS PLAYER IS ON.",
+    "ARCAVE: THE GAME'S OWN SOUND. MUTABLE: THE INSTRUMENTS PLAY THROUGH MUTABLE INSTRUMENTS' PLAITS, RINGS AND ELEMENTS. "
+    "SWITCH WHILE THEY PLAY TO HEAR ONE AFTER THE OTHER.",
+    "WITH MUTABLE: THE ENGINE EVERY NOTE GOES THROUGH. AUTO PICKS ONE FOR EACH NOTE BY ITS OWN SOUND. DRUMS STAY DRUMS.",
 };
 __attribute__((noinline)) static const char *rs_val(int row)
 {
@@ -917,8 +924,21 @@ __attribute__((noinline)) static const char *rs_val(int row)
     case RS_ENTER: return rset.silent ? "STOPPED" : "PLAYING";
     case RS_TOGETHER: return rset.alone ? "OFF" : "ON";
     case RS_HEAR: return rset.mine ? "MY OWN" : "ALL";
+    case RS_ENGINE: return rset.engine ? "MUTABLE" : "ARCAVE";
+    case RS_MVOICE: return rset.mvoice ? mv_name(rset.mvoice) : "AUTO";
     default: return 0;
     }
+}
+/* the room's SOUND ENGINE as its settings have it, into the synth (and the engine's memory taken or given back) */
+static void room_engine_set(void)
+{
+    sy_eng_voice = rset.mvoice;
+    if (rset.engine && sy_mv_on()) sy_eng = 1;
+    else sy_mv_off();
+#ifdef DINGHY_HOST
+    printf("%6u ms  sound engine %s, voice %s, %u slots of %u B\n", fm1_ms, sy_eng ? "MUTABLE" : "ARCAVE",
+           rset.mvoice ? mv_name(rset.mvoice) : "AUTO", (unsigned)sy_mv_n, (unsigned)mv_slot_bytes());
+#endif
 }
 static void rsm_open(void) { rsm.on = 1; rsm.row = 0; rq.on = 0; rq.held = 0; snd_ui(76); }
 static void rsm_tick(void)
@@ -937,6 +957,8 @@ static void rsm_tick(void)
     case RS_VOL: rset.vol = (uint8_t)iclamp(rset.vol + d, 0, 8); break;
     case RS_ENTER: rset.silent = !rset.silent; break;
     case RS_TOGETHER: rset.alone = !rset.alone; break;
+    case RS_ENGINE: rset.engine = !rset.engine; room_engine_set(); break;
+    case RS_MVOICE: rset.mvoice = (uint8_t)((rset.mvoice + 8 + d) % 8); room_engine_set(); break;
     default: rset.mine = !rset.mine; break;
     }
     snd_ui(79);
@@ -990,11 +1012,15 @@ static void room_enter(void)
 #endif
     if (rset.silent) { int i; mx.all_stop = 1; for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); } }   /* (COMING IN: STOPPED) */
     rn_enter();
+#ifdef AC_TEST_MUTABLE
+    rset.engine = 1; rset.mvoice = (uint8_t)((AC_TEST_MUTABLE - 1) & 7);   /* (tests: MUT=n, tests/run_arcave.sh) */
+#endif
+    room_engine_set();                           /* (the MUTABLE engine, if the room's SOUND ENGINE says so) */
     sfx(57, 0, 900, W_SINE, 2400, 60, 200); sfx(64, 120, 900, W_SINE, 2000, 60, 200); sfx(72, 260, 1400, W_SINE, 2000, 60, 220);
 }
 static void room_leave(void)
 {
-    rhat_close(); rm_keys_up(0); rm_let_keys(); rn_leave(); sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_x.fmode = 0; sy_x.gl = 0;
+    rhat_close(); rm_keys_up(0); rm_let_keys(); rn_leave(); sy_mv_off(); sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_x.fmode = 0; sy_x.gl = 0;
     sy_efx = EF_NONE; sy_efx_lvl = 8; sy_rv_fb = 214; sy_rv_hold = 4200;   /* (O28 stage 2: the water stays in the room) */
 }
 static void room_back(void) { rm.focus = RI_WALK; rm.edit = 0; rm.menu = 0; mx.menu = 0; rh.zoom = 260; rh.closing = 1; }   /* out of an instrument, to the room */

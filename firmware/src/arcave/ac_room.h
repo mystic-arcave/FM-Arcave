@@ -55,7 +55,8 @@ static struct { uint8_t lvl, pan, echo, rev, drv, tone, mute, solo; } rmx[RI_N];
  *   vol       the room's own volume, 0..8
  *   alone     playing together is off: this FM-1 does not say it is here (ac_roomnet.h)
  *   mine      playing together, only the instrument this player is on is heard here (one FM-1, one instrument) */
-static struct { uint8_t rock, countin, silent, vol, alone, mine, uioff, when; } rset;   /* when: THE LAUNCHER's WHEN TO SWITCH (0 BAR LINE, 1 BEAT, 2 AT ONCE) */
+static struct { uint8_t rock, countin, silent, vol, alone, mine, uioff, when, engine, mvoice; } rset;   /* when: THE LAUNCHER's WHEN TO SWITCH (0 BAR LINE, 1 BEAT, 2 AT ONCE);
+                                                    engine: the SOUND ENGINE (1 MUTABLE), mvoice its MUTABLE VOICE (0 AUTO, else an MVM_ engine) */
 static int32_t rkv(int32_t v) { return rset.rock == 1 ? v / 3 : v; }   /* one of Rock's sounds, as loud as the setting has it */
 /* playing together (ac_roomnet.h) */
 static int rn_auth(int inst);                    /* this FM-1 is the one that tends instrument inst, and records it (RI_MIX: the pool's dives) */

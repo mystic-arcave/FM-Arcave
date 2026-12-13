@@ -1,0 +1,3 @@
+# each pitched wave held as a note of the music room's (tests/mutable_test.sh): the title left alone; MVWAVES=n holds
+# each wave in turn over it through ARCAVE or MUTABLE, the same run without MVWAVES gives the difference
+64500 end

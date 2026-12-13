@@ -1,0 +1,316 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* FM-ARCAVE's MUTABLE sound engine: see mv.h. Every choice of what each engine is given (the per-engine defaults, the
+ * strikes, the levels) is FM-ARCAVE's (Claude, 2026-12-13); the engines are Mutable Instruments' code as Mutable Dreams
+ * keeps it (third_party/, their notices kept). Compiled with the FPU (-mcpu=r3 -mfprev1) on the FM-1, as C++11 with
+ * no exceptions, no RTTI and no allocation: each slot's engine is built in place in the memory mv_attach was given. */
+#include "mv.h"
+#include <math.h>
+#include <string.h>
+#include <new>
+#include "plaits/dsp/engine/additive_engine.h"
+#include "plaits/dsp/engine/fm_engine.h"
+#include "plaits/dsp/engine/virtual_analog_engine.h"
+#include "plaits/dsp/engine/modal_engine.h"
+#include "plaits/dsp/engine/grain_engine.h"
+#include "plaits/dsp/engine/swarm_engine.h"
+#include "plaits/dsp/drums/analog_bass_drum.h"
+#include "plaits/dsp/drums/analog_snare_drum.h"
+#include "plaits/dsp/drums/hi_hat.h"
+#include "plaits/resources.h"
+#include "rings/dsp/resonator.h"
+#include "elements/dsp/exciter.h"
+#include "elements/dsp/resonator.h"
+#include "stmlib/dsp/units.h"
+#include "stmlib/utils/buffer_allocator.h"
+
+extern "C" void __cxa_pure_virtual(void) { for (;;) { } }   /* (never called: every engine is a whole class) */
+
+namespace {
+
+/* FM-ARCAVE's waves (ac_synth.h's enum, which checks these with _Static_assert) */
+enum { W_SINE, W_TRI, W_SQUARE, W_SAW, W_NOISE, W_HAT, W_FM, W_PD, W_SYNC, W_RING, W_FOLD, W_SUB, W_NES, W_METAL,
+       W_CRACK, W_STRING, W_PIPE, W_VOICE, W_SWARM };
+
+const unsigned N = 32;                           /* a block, as FM-ARCAVE's */
+typedef plaits::HiHat<plaits::SquareNoise, plaits::SwingVCA, false, true> Hat;
+
+struct Elements { elements::Exciter ex; elements::Resonator body; };
+struct Swarm { plaits::SwarmEngine eng; plaits::SwarmVoice grain[plaits::kNumSwarmVoices]; };   /* (its grains in the union, not in mem) */
+union Engine {
+    plaits::AdditiveEngine additive; plaits::FMEngine fm; plaits::VirtualAnalogEngine va; plaits::ModalEngine modal;
+    plaits::GrainEngine grain; Swarm swarm; plaits::AnalogBassDrum kick; plaits::AnalogSnareDrum snare;
+    Hat hat; rings::Resonator rings; Elements el;
+    Engine() { }
+    ~Engine() { }
+};
+
+const unsigned MEM_FLOATS = 72;                  /* what an engine asks its allocator for: the analog's and the modal's
+                                                    block (64), the additive's 24 harmonics */
+struct Slot {
+    Engine e;
+    float mem[MEM_FLOATS];
+    float f0, timbre, morph, harm, accent, gain, damping, strike, noise_lp, gate, dc, air;
+    uint32_t rng, model, wave, first, held, exm;
+};
+
+Slot *slots;                                     /* (in the memory mv_attach was given) */
+volatile uint32_t nslots;
+float buf_out[N], buf_aux[N], buf_a[N], buf_b[N];   /* one engine renders at a time: shared */
+
+inline float clampf(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
+inline float inc_to_f(uint32_t inc) { return (float)inc * (1.0f / 4294967296.0f); }   /* cycles a sample */
+inline float f_to_note(float f)                  /* MIDI note of f (cycles a sample at 44.1 kHz) */
+{
+    return 69.0f + 12.0f * log2f(clampf(f, 1e-5f, 0.49f) * (44100.0f / 440.0f));
+}
+inline float u8(uint32_t v) { return (float)(v > 255u ? 255u : v) * (1.0f / 255.0f); }
+inline float noise(uint32_t &r) { r ^= r << 13; r ^= r >> 17; r ^= r << 5; return (float)(r >> 8) * (1.0f / 8388608.0f) - 1.0f; }
+
+/* FM's ratio (16ths) as Plaits' HARMONICS: where its frequency quantizer reads that many semitones */
+float fm_harmonics(uint32_t ratio16)
+{
+    const float want = 12.0f * log2f((ratio16 ? (float)ratio16 : 16.0f) / 16.0f);
+    float best = 1e9f; int at = 64;
+    for (int i = 0; i <= 128; i++) {
+        const float d = fabsf(plaits::lut_fm_frequency_quantizer[i] - want);
+        if (d < best) { best = d; at = i; }
+    }
+    return (float)at / 128.0f;
+}
+
+/* Plaits' additive organ shaped as a wave is: its strongest sine the note's own, the others falling away above it by
+   how bright (m, Plaits' MORPH: 0.30 a saw's falling, 0.46 a triangle's, 0.8 the note alone). TIMBRE puts the middle
+   of the hump on the first sine whatever the width (Plaits: centre = timbre (n + margin) - margin / 2, n = 23,
+   margin = 1 / slope - 1, slope = 0.01 + 1.99 m^3 when HARMONICS is 0: one hump, no ripples) */
+inline void organ_shape(float &timbre, float &morph, float m)
+{
+    const float slope = 0.01f + 1.99f * m * m * m, margin = 1.0f / slope - 1.0f;
+    morph = m;
+    timbre = margin > 0.0f ? 0.5f * margin / (23.0f + margin) : 0.0f;
+}
+/* TONE as FM-ARCAVE's W_FM has it: the second sine sways the phase by 0.00499 TONE cycles (tk2 = TONE x 654 of a
+   Q15 sine on a 32-bit phase); Plaits' FM sways it by 2 TIMBRE^2 cycles, so TIMBRE = sqrt(TONE / 400). Any other wave
+   with a TONE: its TONE sways a little over a third as far (the second sine at twice the note: further, and the note's
+   own sine gives way to its third) */
+inline float fm_timbre(uint32_t wave, float t)
+{
+    return sqrtf(t * (255.0f / 400.0f)) * (wave == W_FM || wave == W_RING ? 1.0f : 0.6f);
+}
+
+/* how long the note was asked to ring, 0..1 (40 ms .. 6 s), for the engines that ring by themselves */
+inline float ring_of(uint32_t dur_ms) { return clampf(log2f((float)(dur_ms < 40u ? 40u : dur_ms) / 40.0f) / 7.2f, 0.0f, 1.0f); }
+
+/* each engine's level in the place of each of FM-ARCAVE's waves, in quarters of a dB: the engine's held A3 as loud as
+   that wave's (mv_level.h, written by tests/mutable_waves.py --write from every engine on every wave) */
+#include "mv_level.h"
+/* the drums, which stand in for no wave: their level beside FM-ARCAVE's noises, measured on the room's own voices
+   (tests/mutable_level.py) */
+const float DRUM[3] = { 1.0f, 3.0f, 2.2f };      /* KICK, SNARE, HAT */
+inline float level_of(uint32_t model, uint32_t wave, float note, uint32_t held)
+{
+    const uint32_t w = wave < MV_LEVEL_WAVES ? wave : 0u;
+    const int8_t (*lv)[MV_LEVEL_WAVES] = held ? MV_LEVEL : MV_LEVEL_T;
+    const int8_t (*tl)[2] = held ? MV_TILT : MV_TILT_T;
+    const float oct = clampf((note - 57.0f) * (1.0f / 12.0f), -4.0f, 4.0f);
+    const uint32_t up = oct > 0.0f;
+    const float q = (float)lv[model][w] + oct * (float)(tl[model][up] + tl[MVM_N + w][up]);
+    return stmlib::SemitonesToRatio(clampf(q, -160.0f, 160.0f) * (0.25f * 12.0f / 6.0206f))   /* (40 dB at most) */
+         * (model >= MVM_KICK ? DRUM[model - MVM_KICK] : 1.0f);
+}
+
+}  // namespace
+
+extern "C" uint32_t mv_slot_bytes(void) { return (uint32_t)sizeof(Slot); }
+
+extern "C" uint32_t mv_attach(void *mem, uint32_t bytes)
+{
+    uint32_t n;
+    nslots = 0;                                  /* (the audio sees none from here: the main loop lays them out) */
+    if (!mem) { slots = 0; return 0; }
+    n = bytes / (uint32_t)sizeof(Slot);
+    if (n > MV_SLOTS_MAX) n = MV_SLOTS_MAX;
+    slots = static_cast<Slot *>(mem);
+    for (uint32_t i = 0; i < n; i++) { memset(static_cast<void *>(&slots[i]), 0, sizeof(Slot)); slots[i].rng = 0x9E3779B9u * (i + 1u); }
+    __asm__ volatile("" ::: "memory");
+    nslots = n;
+    return n;
+}
+
+extern "C" const char *mv_name(uint32_t model)
+{
+    static const char *const NAME[MVM_N] = {"ARCAVE", "HARMONIC", "ANALOG", "FM", "MODAL", "RINGS", "ELEMENTS", "FORMANT",
+                                            "SWARM", "KICK", "SNARE", "HAT"};
+    return model < MVM_N ? NAME[model] : "?";
+}
+
+extern "C" void mv_begin(uint32_t s, uint32_t model, uint32_t inc, uint32_t vel, uint32_t wave, uint32_t ratio,
+                         uint32_t dur_ms, uint32_t tone)
+{
+    const uint32_t held = (model & MVM_HELD) != 0;
+    model &= ~MVM_HELD;
+    if (s >= nslots || model == MVM_NONE || model >= MVM_N) return;
+    Slot &v = slots[s];
+    stmlib::BufferAllocator a(v.mem, sizeof v.mem);
+    const float t = wave >= W_FM ? u8(tone) : -1.0f;   /* (-1: a wave with no TONE: the engine's own colour) */
+    const float ring = ring_of(dur_ms);
+    v.model = model; v.wave = wave; v.first = 1;
+    v.f0 = inc_to_f(inc); v.accent = 0.35f + 0.65f * u8(vel); v.held = held;
+    v.gain = level_of(model, wave, f_to_note(v.f0), held);
+    v.noise_lp = 0.0f; v.gate = 0.0f; v.strike = held ? 0.0f : 1.0f; v.dc = 0.0f; v.air = 0.0f;
+    memset(static_cast<void *>(&v.e), 0, sizeof v.e);
+    switch (model) {
+    case MVM_HARMONIC:                           /* an organ of 24 sines: the note's own the strongest, the rest falling away */
+        new (&v.e.additive) plaits::AdditiveEngine(); v.e.additive.Init(&a); v.e.additive.Reset();
+        v.harm = 0.0f;
+        organ_shape(v.timbre, v.morph, t >= 0.0f ? 0.46f - 0.16f * t : wave == W_SINE ? 0.8f : wave == W_TRI ? 0.46f : 0.32f);
+        break;
+    case MVM_ANALOG: {                           /* two oscillators a few cents apart: a triangle-to-saw and a square */
+        new (&v.e.va) plaits::VirtualAnalogEngine(); v.e.va.Init(&a);
+        v.harm = 0.515f;
+        switch (wave) {
+        case W_SAW: case W_SUB: case W_SWARM: v.morph = 0.42f; v.timbre = 0.0f; break;
+        case W_SQUARE: v.morph = 1.0f; v.timbre = 0.38f; break;
+        case W_SYNC: v.morph = 0.42f; v.timbre = 0.5f + 0.45f * (t >= 0.0f ? t : 0.4f); break;
+        case W_PD: case W_FOLD: v.morph = 0.12f + 0.3f * (t >= 0.0f ? t : 0.5f); v.timbre = 0.0f; break;
+        default: v.morph = 0.0f; v.timbre = 0.0f; break;   /* (sine, triangle: the triangle, the softest it has) */
+        }
+        break;
+    }
+    case MVM_FM:                                 /* two operators: the ratio from the wave's, TONE the index */
+        new (&v.e.fm) plaits::FMEngine(); v.e.fm.Init(&a);
+        v.harm = fm_harmonics(wave == W_FM || wave == W_RING ? ratio : 32u);
+        v.timbre = t >= 0.0f ? fm_timbre(wave, t) : 0.28f; v.morph = 0.5f;
+        break;
+    case MVM_MODAL:                              /* a struck bar or bell: Plaits' own modal resonator */
+        new (&v.e.modal) plaits::ModalEngine(); v.e.modal.Init(&a);
+        v.harm = wave == W_RING || wave == W_METAL || wave == W_FM ? 0.55f : 0.28f;
+        v.timbre = t >= 0.0f ? 0.25f + 0.5f * t : 0.42f; v.morph = 0.25f + 0.65f * ring;
+        break;
+    case MVM_RINGS:                              /* Rings' modal resonator, struck by a soft mallet */
+        new (&v.e.rings) rings::Resonator(); v.e.rings.Init();
+        v.harm = wave == W_RING || wave == W_METAL ? 0.6f : wave == W_FM ? 0.45f : 0.22f;
+        v.timbre = t >= 0.0f ? 0.25f + 0.55f * t : 0.42f; v.damping = 0.3f + 0.62f * ring;
+        break;
+    case MVM_ELEMENTS: {                         /* Elements: a mallet, a plectrum or breath into its resonator */
+        new (&v.e.el) Elements(); v.e.el.ex.Init(); v.e.el.body.Init();
+        v.e.el.body.set_modulation_frequency(0.5f / 44100.0f); v.e.el.body.set_modulation_offset(0.25f);
+        elements::ExciterModel em = held || wave == W_PIPE || wave == W_VOICE ? elements::EXCITER_MODEL_FLOW   /* (held: breathed, never struck) */
+                                  : wave == W_STRING || wave == W_PD ? elements::EXCITER_MODEL_PLECTRUM : elements::EXCITER_MODEL_MALLET;
+        v.e.el.ex.set_model(em); v.exm = em;
+        v.e.el.ex.set_parameter(em == elements::EXCITER_MODEL_PLECTRUM ? 0.12f : em == elements::EXCITER_MODEL_FLOW ? 0.35f : 0.3f);
+        v.harm = wave == W_RING || wave == W_METAL ? 0.6f : 0.3f;
+        v.timbre = t >= 0.0f ? 0.25f + 0.5f * t : 0.4f; v.damping = 0.3f + 0.6f * ring;
+        v.gate = em == elements::EXCITER_MODEL_FLOW ? 1e9f : 44100.0f * 0.03f;   /* (breath: as long as the note) */
+        if (em == elements::EXCITER_MODEL_FLOW) v.gain = level_of(model, wave, f_to_note(v.f0), 1u);   /* (blown: as loud
+                                                    as a held note, held or not) */
+        (void)v.exm;
+        break;
+    }
+    case MVM_FORMANT:                            /* two grainlets: a voice's formants, TONE the vowel */
+        new (&v.e.grain) plaits::GrainEngine(); v.e.grain.Init(&a);
+        v.timbre = t >= 0.0f ? 0.32f + 0.3f * t : 0.4f; v.harm = 0.62f; v.morph = 0.35f;
+        break;
+    case MVM_SWARM:                              /* eight drifting sawtooth grains */
+        { stmlib::BufferAllocator g(v.e.swarm.grain, sizeof v.e.swarm.grain);
+          new (&v.e.swarm.eng) plaits::SwarmEngine(); v.e.swarm.eng.Init(&g); v.e.swarm.eng.Reset(); }
+        v.timbre = 0.55f; v.harm = t >= 0.0f ? 0.18f + 0.5f * t : 0.3f; v.morph = 0.85f;
+        break;
+    case MVM_KICK:
+        new (&v.e.kick) plaits::AnalogBassDrum(); v.e.kick.Init();
+        v.f0 = clampf(v.f0 * 0.5f, 38.0f / 44100.0f, 95.0f / 44100.0f);
+        v.timbre = 0.45f; v.damping = 0.35f + 0.5f * ring;
+        break;
+    case MVM_SNARE:
+        new (&v.e.snare) plaits::AnalogSnareDrum(); v.e.snare.Init();
+        v.f0 = clampf(v.f0, 140.0f / 44100.0f, 320.0f / 44100.0f);
+        v.timbre = 0.5f; v.damping = 0.45f + 0.4f * ring;   /* (its own decay longer than a short note: the note's envelope shapes it) */
+        break;
+    default:                                     /* MVM_HAT */
+        new (&v.e.hat) Hat(); v.e.hat.Init();
+        v.f0 = clampf(v.f0, 320.0f / 44100.0f, 1200.0f / 44100.0f);
+        v.timbre = 0.6f; v.damping = 0.45f + 0.4f * ring;
+        break;
+    }
+}
+
+extern "C" void mv_block(uint32_t s, uint32_t inc, uint32_t tone, int32_t *out)
+{
+    unsigned i;
+    if (s >= nslots) { for (i = 0; i < N; i++) out[i] = 0; return; }
+    Slot &v = slots[s];
+    const bool trig = v.first != 0;
+    const float f = inc_to_f(inc);
+    float *o = buf_out, *x = buf_aux;
+    bool env = false;
+    v.first = 0;
+    if (v.wave >= W_FM) {                        /* TONE as it moves now, for the engines that read it per block */
+        const float t = u8(tone);
+        switch (v.model) {
+        case MVM_HARMONIC: organ_shape(v.timbre, v.morph, 0.46f - 0.16f * t); break;
+        case MVM_FM: v.timbre = fm_timbre(v.wave, t); break;
+        case MVM_FORMANT: v.timbre = 0.32f + 0.3f * t; break;
+        case MVM_SWARM: v.harm = 0.18f + 0.5f * t; break;
+        default: break;
+        }
+    }
+    plaits::EngineParameters p;
+    p.trigger = trig ? plaits::TRIGGER_RISING_EDGE : plaits::TRIGGER_LOW;
+    p.note = f_to_note(f); p.timbre = v.timbre; p.morph = v.morph; p.harmonics = v.harm; p.accent = v.accent;
+    switch (v.model) {
+    case MVM_HARMONIC: v.e.additive.plaits::AdditiveEngine::Render(p, o, 0, N, &env); break;
+    case MVM_ANALOG: v.e.va.plaits::VirtualAnalogEngine::Render(p, o, 0, N, &env); break;
+    case MVM_FM: v.e.fm.plaits::FMEngine::Render(p, o, 0, N, &env); break;
+    case MVM_MODAL:
+        if (v.held) p.trigger = plaits::TRIGGER_UNPATCHED;   /* (held: never struck, its own exciter goes on as with no trigger patched) */
+        v.e.modal.plaits::ModalEngine::Render(p, o, x, N, &env); break;
+    case MVM_FORMANT: v.e.grain.plaits::GrainEngine::Render(p, o, x, N, &env); break;
+    case MVM_SWARM:
+        p.trigger = plaits::TRIGGER_UNPATCHED;   /* (a cloud that goes on, not a burst) */
+        v.e.swarm.eng.plaits::SwarmEngine::Render(p, o, x, N, &env); break;
+    case MVM_KICK: v.e.kick.Render(false, trig, v.accent, v.f0, v.timbre, v.damping, 0.55f, 0.12f, o, N); break;
+    case MVM_SNARE: v.e.snare.Render(false, trig, v.accent, v.f0, v.timbre, v.damping, 0.55f, o, N); break;
+    case MVM_HAT: v.e.hat.Render(false, trig, v.accent, v.f0, v.timbre, v.damping, 0.6f, buf_a, buf_b, o, N); break;
+    case MVM_RINGS: {
+        rings::Resonator &r = v.e.rings;
+        const float mallet = 0.08f + 0.5f * v.timbre;
+        r.set_frequency(f); r.set_structure(v.harm); r.set_brightness(v.timbre * (0.6f + 0.4f * v.timbre));
+        r.set_damping(v.damping); r.set_position(0.3f); r.set_resolution(12);   /* (Mutable Dreams' economy: 12 modes) */
+        for (i = 0; i < N; i++) {                /* (a damped mallet and a little air, as Mutable Dreams strikes it) */
+            v.noise_lp += ((trig && i == 0 && !v.held ? 26.0f : 0.0f) - v.noise_lp) * mallet;   /* (ten times Mutable Dreams'
+                                                    strike: its level row then needs no 30 dB of gain) */
+            buf_a[i] = v.noise_lp + noise(v.rng) * v.strike * 0.6f;   /* (not by velocity: the note's envelope is) */
+            v.strike *= 0.99f;
+            if (v.held) { v.air += (noise(v.rng) - v.air) * 0.15f; buf_a[i] += v.air * 0.5f; }   /* (held: never struck, a breath of noise keeps it singing) */
+        }
+        r.Process(buf_a, o, x, N);
+        break;
+    }
+    default: {                                   /* MVM_ELEMENTS */
+        Elements &el = v.e.el;
+        uint8_t flags = (trig ? elements::EXCITER_FLAG_RISING_EDGE : 0) | (v.gate > 0.0f ? elements::EXCITER_FLAG_GATE : 0);
+        v.gate -= (float)N;
+        el.ex.set_timbre(0.1f + 0.8f * v.timbre * v.timbre);
+        el.ex.Process(flags, buf_a, N);
+        for (i = 0; i < N; i++) { buf_b[i] = 0.0f; o[i] = 0.0f; x[i] = 0.0f; }   /* (it adds into both; not by velocity) */
+        el.body.set_frequency(f); el.body.set_geometry(v.harm); el.body.set_brightness(v.timbre * (0.6f + 0.4f * v.timbre));
+        el.body.set_damping(v.damping); el.body.set_position(0.3f); el.body.set_resolution(8);   /* (as Mutable Dreams' ECO: 8 modes) */
+        el.body.Process(buf_b, buf_a, o, x, N);
+        break;
+    }
+    }
+    {
+        const float g = v.gain * 32767.0f;
+        for (i = 0; i < N; i++) {
+            float y = o[i] * g;
+            v.dc += (y - v.dc) * 0.0014f;        /* (no offset from zero into the voice's envelope: under ~10 Hz out) */
+            y -= v.dc;
+            if (!(y == y)) y = 0.0f;             /* (never a NaN into the mix) */
+            if (y > 36000.0f || y < -36000.0f) { /* (a soft knee, not a hard edge: a peak past 36000 rounds off toward 60000) */
+                const float a = y > 0.0f ? y : -y, t = clampf((a - 36000.0f) * (1.0f / 24000.0f), 0.0f, 3.0f);
+                const float k = 36000.0f + 24000.0f * (t * (27.0f + t * t) / (27.0f + 9.0f * t * t));   /* (tanh, near enough) */
+                y = y > 0.0f ? k : -k;
+            }
+            out[i] = (int32_t)clampf(y, -60000.0f, 60000.0f);
+        }
+    }
+}

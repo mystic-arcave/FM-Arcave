@@ -885,6 +885,40 @@ static void ac_test_mz(uint32_t now)
 }
 #endif
 
+#ifdef AC_TEST_MVWAVES
+/* (tests/mutable_waves.py, docs/MUTABLE.md) each pitched wave held 1 s, A3, 1.5 s apart from 1 s, as a note of the
+   music room's (sy_who), over the title left alone: AC_TEST_MVWAVES 0 through FM-ARCAVE's own sound, 1 through MUTABLE
+   (AUTO), m + 1 through MUTABLE VOICE m. Then the same at A5 and at A1. The same run with no notes (MVWAVES unset) is
+   the difference */
+static void ac_test_mvwaves(uint32_t now)
+{
+    static const uint8_t W[] = {W_SINE, W_TRI, W_SQUARE, W_SAW, W_FM, W_PD, W_SYNC, W_RING, W_FOLD, W_SUB, W_STRING, W_PIPE,
+                                W_VOICE, W_SWARM};
+    static const int8_t NOTE[3] = {57, 81, 33};
+    static uint32_t step, h;
+    const uint32_t nw = sizeof W, n = (now - 1000u) / 750u;
+    if (now < 1000u || step >= 2u * nw * 3u || n < step) return;
+    if (!step) {
+        if (AC_TEST_MVWAVES && sy_mv_on()) { sy_eng = 1; sy_eng_voice = (uint8_t)(AC_TEST_MVWAVES - 1); }
+        printf("%6u ms  mvwaves: engine %s, voice %s\n", fm1_ms, sy_eng ? "MUTABLE" : "ARCAVE", sy_eng_voice ? mv_name(sy_eng_voice) : "AUTO");
+    }
+    if (step & 1u) { sfx_release(h); h = 0; }
+    else {
+        uint32_t k = step / 2u % nw, oc = step / 2u / nw;
+        sfx_tone(110, 110, 0, 0);
+        sy_who = 1;
+#ifdef AC_TEST_MVTIMED
+        sfx_fx(NOTE[oc], 0, 1000, W[k], 9000, 3, 0, 0, 0, 0, 0, 0); h = 0;   /* (a note of 1 s, not held) */
+#else
+        h = sfx_hold(NOTE[oc], W[k], 9000, 3, 50, 255, 60, 0, 0, 0, 0, 0);
+#endif
+        sy_who = 0;
+        printf("%6u ms  mvwaves: wave %u note %d\n", fm1_ms, (unsigned)W[k], NOTE[oc]);
+    }
+    step++;
+}
+#endif
+
 #ifdef AC_TEST_HOLD
 /* tests/hold_test.sh: held notes, played over whatever the game sounds (the test takes the difference with a run
    without them). 1: a chord held 1-4 s through a burst of 30 notes at 2 s (more than there are voices: the chord must
@@ -1098,6 +1132,9 @@ static void arcave_frame(void)
     rhold_service();                             /* (the music room's held sounds: the loop's let go on time) */
 #ifdef AC_TEST_HOLD
     ac_test_hold(now);
+#endif
+#ifdef AC_TEST_MVWAVES
+    ac_test_mvwaves(now);
 #endif
 #ifdef AC_TEST_MZ
     ac_test_mz(now);
