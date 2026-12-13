@@ -762,8 +762,8 @@ static void intro_draw(void)
 #define wx1 x1
 #define WSIDE(w) ((void)0)
 #endif
-    if (G.phase == IP_TITLE) {                   /* (touch: a tap is PLAY, a swipe the language, as OCT- and OCT+ are here) */
-        TCH_AT(0, 0, AC_W, AC_H, TCH_SWIPE, TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_OCT_UP), TCHB1(BTN_OCT_DOWN)));
+    if (G.phase == IP_TITLE) {                   /* (touch: a tap is PLAY; a swipe nothing, the language no longer on the title, Ben 2026-12-13) */
+        TCH_AT(0, 0, AC_W, AC_H, TCH_SWIPE, TCHS(TCHB1(BTN_PLAY), 0, 0));
         intro_draw_title(); return;
     }
     sky_draw();

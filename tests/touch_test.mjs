@@ -89,15 +89,13 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   g.run(3000);
   if (!g.find(K.SWIPE)) fail("the title names no place");
   g.tap(120, 120); g.run(2700);
-  const oct = g.places().filter((p) => p.kind === K.BTN);
-  if (oct.length !== 2 || !oct.every((p) => p.y > 200)) fail("the language tip: OCT- and OCT+ are not where they are written");
   const lang0 = g.ex.web_scene() >> 16 & 255;
-  g.tap(...g.mid(oct[1])); g.run(200);
-  if ((g.ex.web_scene() >> 16 & 255) === lang0) fail("a tap on OCT+ under the title did not change the language");
-  g.tap(...g.mid(oct[0])); g.run(200);
+  if (g.places().some((p) => p.kind === K.BTN && p.y > 200)) fail("the title still names OCT- / OCT+ under it (the language tip is gone, Ben 2026-12-13)");
+  g.run(860);   // (the time the two OCT taps took: the rest is timed from it; oct_test checks OCT leaves the language)
+  if ((g.ex.web_scene() >> 16 & 255) !== lang0) fail("the title changed the language by itself");
   g.tap(120, 100); g.run(4500);
   if ((g.ex.web_peek(2) >>> 24) !== 3) fail("a tap did not wake Rock (phase " + (g.ex.web_peek(2) >>> 24) + ")");
-  ok("the title: a tap is PLAY; OCT- and OCT+ tapped where they are written change the language");
+  ok("the title: a tap is PLAY; no language tip under it, the language left alone");
   const roll = g.find(K.ROLL); if (!roll) fail("the course names no ground");
   const [rx, ry] = rockOf(roll), x0 = g.ex.web_peek(2) & 0xffffff;
   g.drag(1, 40, ry + 30, 200, ry + 30, 900);
@@ -107,9 +105,9 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   ok(`the ground pushed to the right rolls Rock on (${x0} -> ${x1} px)`);
   g.shot("course");
   const [, ry2] = rockOf(g.find(K.ROLL));
-  g.down(2, 6, ry2 - 90); g.run(30);
+  g.down(2, 20, ry2 - 90); g.run(30);   // (x 20: clear of the HOME box sliding in at the left, which reaches x 2 in English and a tap catches near it)
   let h = g.held(); if (!(h.keys & (1 << 1))) fail("the air high over Rock, at the left: not the top row's first key (" + h.keys.toString(2) + ")");
-  g.up(2, 6, ry2 - 90); g.run(1500);           // (down again: where he is now)
+  g.up(2, 20, ry2 - 90); g.run(1500);           // (down again: where he is now)
   const [, ry3] = rockOf(g.find(K.ROLL));
   g.down(2, 230, ry3 - 20); g.run(30);
   h = g.held(); if (!(h.keys & (1 << 26))) fail("the air just over Rock, at the right: not the bottom row's last key (" + h.keys.toString(2) + ")");
