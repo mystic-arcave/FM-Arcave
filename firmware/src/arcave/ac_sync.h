@@ -38,8 +38,8 @@ static void link_poll(void)
 {
     uint8_t st, d1, d2;
     uint32_t now = fm1_ms;
-    while (midi_get(&st, &d1, &d2)) {
-        if (st == 0xBFu && ((d1 >= 74u && d1 <= 92u) || d1 == 60u || d1 == 61u) && fmr_rx(d1, d2)) ;   /* the page that plays with this FM-1 (ac_remote.h) */
+    while (link_get(&st, &d1, &d2)) {
+        if (st == 0xBFu && ((d1 >= 74u && d1 <= 92u) || d1 == 60u || d1 == 61u || (d1 >= 40u && d1 <= 51u)) && fmr_rx(d1, d2)) ;   /* the page that plays with this FM-1 (ac_remote.h) */
         else if (st == 0xBFu && d1 >= 110u && d1 <= 118u) duo_rx(d1, d2);   /* UNDERSONG's own messages (ac_duo.h) */
         else if (st == 0xBFu && d1 >= 20u && d1 <= 27u) rn_rx(d1, d2);   /* the music room with friends (ac_roomnet.h) */
         else if (st == 0xBFu && (link_id || duo_follows() || rn_follows())) {

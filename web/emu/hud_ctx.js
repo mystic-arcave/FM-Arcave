@@ -138,17 +138,17 @@ export function describe(raw) {
   }
 
   switch (scene) {
-  case SC.INTRO: {                                  // ac_intro.h intro_tick; arcave.c (HOME: the lesson, OCT: the language)
+  case SC.INTRO: {                                  // ac_intro.h intro_tick; arcave.c (HOME: the lesson)
     const fl = r[HUD.INTRO];
     if (phase === IP.TITLE) {
       set("title", "title");
-      btn(B.PLAY, "SKIP", 2); btn(B.OCTD, "LANGUAGE"); btn(B.OCTU, "LANGUAGE"); glo(1, false); fxbtn();
+      btn(B.PLAY, "SKIP", 2); glo(1, false); fxbtn();
       return finish(c, r);
     }
     if (phase === IP.WIDE) {
       set("title", "title:wake");
       btn(B.PLAY, "WAKE ROCK", 2);
-      if (fl & 8) { btn(B.OCTD, "LANGUAGE"); btn(B.OCTU, "LANGUAGE"); } else octave();
+      octave();
       glo(1); upgrades(); fxbtn(); c.keys = 1; c.keysBy = "";
       return finish(c, r);
     }
@@ -568,10 +568,10 @@ function finish(c, r) {
 // top to bottom; only those the context says do something here are kept, so one layout serves several screens. A
 // tipped control the layout does not name is given a home: a knob on the side with knobs (else the left), a button on
 // the side with buttons (else the right). Every other control stays reachable from ALL KNOBS and MORE.
-// Where the picture shows where a control is (the lesson's drawn FM-1, the lamp's arrow, the language tip's arrows), that
+// Where the picture shows where a control is (the lesson's drawn FM-1, the lamp's arrow), that
 // side wins; otherwise the FM-1's own: SELECT, PRESETS, ALGORITHM and OCT at its left, KNOB 1-4 and the buttons at its right.
 export const LAYOUTS = {
-  // the title and the wide shot: CHANGE LANGUAGE is drawn "<- OCT-" at the left and "OCT+ ->" at the right; PLAY is
+  // the title and the wide shot (the title has no language tip since 2026-12-13): OCT- at the left, OCT+ at the right; PLAY is
   // the FM-1's right hand
   // (H10) OCT- and OCT+ side by side at the foot, level with the drawn line; PLAY above OCT+ (null: a cell left empty)
   title: { L: { knobs: [], under: "buttons", buttons: [B.OCTD] }, R: { knobs: [], under: "buttons", buttons: [B.OCTU, null, B.PLAY] } },

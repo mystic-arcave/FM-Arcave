@@ -34,6 +34,7 @@ class FmArcave extends AudioWorkletProcessor {
         }
         if (m.seed && ex.web_seed) ex.web_seed(m.seed >>> 0);   // (a new rock's id: the browser's own randomness in it)
         ex.web_boot();
+        if (this.ringOn && ex.web_fmv) ex.web_fmv(1);   // (the game started again from the FM-1's save: it goes on telling)
         this.pgen = ex.web_prof_gen ? ex.web_prof_gen() : 0;
         ex.web_big(m.big ? 1 : 0);
         if (ex.web_wide) ex.web_wide(m.wide | 0);
@@ -53,6 +54,7 @@ class FmArcave extends AudioWorkletProcessor {
     else if (m.type === "hidden") this.hidden = m.on;
     else if (m.type === "big") ex.web_big(m.on ? 1 : 0);
     else if (m.type === "wide") { if (ex.web_wide) ex.web_wide(m.m | 0); }
+    else if (m.type === "ring") { this.ringOn = !!m.on; if (ex.web_fmv) ex.web_fmv(m.on ? 1 : 0); }   // (an FM-1 that shows THE RING is linked, or gone)
     else if (m.type === "save") ex.web_save_now();             // (the next frame carries it)
     else if (m.type === "call" && /^web_(touch_goto|touch_pl|to_room|to_ledge|room_open|peek|scene|mach|room|duo|hud_gen|room_hat|lang_step|lang_now)$/.test(m.fn) && ex[m.fn])   // (tests: a screen, the game's state)
       this.port.postMessage({ type: "called", id: m.id, v: ex[m.fn](...(m.args || [])) >>> 0 });
@@ -73,6 +75,11 @@ class FmArcave extends AudioWorkletProcessor {
       const out = [];
       for (let v; (v = ex.web_midi_out()) >= 0;) out.push(v);
       if (out.length) this.port.postMessage({ type: "midi", midi: out });
+    }
+    if (ex.web_fmv_out) {                         // (THE RING: what the FM-1 this game is played with shows, as it happens)
+      let ring = null;
+      for (let v; (v = ex.web_fmv_out()) >= 0;) (ring ||= []).push(v);
+      if (ring) this.port.postMessage({ type: "ring", cc: ring });
     }
     if (this.count >= (this.hidden ? 11025 : 1470)) {            // 30 times a second; 4 when the tab is hidden
       this.count = 0;

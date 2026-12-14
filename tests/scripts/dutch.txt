@@ -1,6 +1,5 @@
-# Dutch: OCT- once on the title (from English, the last language), the tip, "press PLAY to wake up Rock", the controls
+# Dutch (TLANG=6): the title, "press PLAY to wake up Rock", the controls
 # sheet, then the settings line by line and the ABOUT pages
-3000 btn 0
 4600 shot
 7800 shot
 8600 shot

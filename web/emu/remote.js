@@ -7,6 +7,8 @@
 //   opts.page: a page with no game (install, LANGUAGES, MACHINES, SAVES): an FM-1 of protocol 6 is told so with every hello,
 //   and shows CONNECTED and LOADING in place of ON THE COMPUTER
 //   r.sendSave(bytes); r.progress(): how far a save between them has got (for a loading screen)
+//   r.ring(list): the game's music and news for the FM-1's own screen (THE RING, ac_fmv.h: CC << 8 | value, from the
+//   worklet), to an FM-1 of protocol 7; r.shows(): is this FM-1 one (the page then has the game tell: web_fmv)
 // The machine bank (the MYSTIC MACHINES page, machines.js; an FM-1 of protocol 3): await r.bankInfo() (its state, bytes),
 //   await r.bank(v) (a command's answer), await r.sendPiece(1 + slot, bytes) (a piece of a machine: 1 kept, 3 not)
 // The language place (langs.js, the install and LANGUAGES pages; protocol 4): await r.blob(114) (what it holds),
@@ -14,7 +16,7 @@
 // By Bluetooth (web/link/ble.js's BlePorts): new Fm1Remote(bleAccess(port), ...), and the port's messages to access.heard.
 // Everything that takes time comes from opts.now (performance.now in a browser), so a test can run it on its own clock.
 const CH16 = 0xbf, KIND = 60, BANK = 61, BANK_SAYS = 62, COMING = 63, TAKEN = 69, HELLO = 78, HERE = 70, BTN = 71, KEY = 72, KNOB = 73, LEN_HI = 74, LEN_LO = 75, DATA = 76, SUM = 77,
-  KEPT = 79, LIGHTS = 80, PAGE = 121;
+  KEPT = 79, LIGHTS = 80, PAGE = 121, RING = 40, RING_WORDS = 48, RING_END = 51;
 const HELLO_MS = 500, ABSENT_MS = 4000, LOST_MS = 2500, GAP_MS = 0.5;   // the save: two messages a millisecond
 const CHUNK = 42;                                 // by Bluetooth: seven packets of the save at a time (six to a packet)
 const WINDOW = 40, PER_TAKEN = 16;                // ... and never more than 40 of its bytes' messages beyond what the
@@ -125,6 +127,29 @@ export class Fm1Remote {
     const [lit, keys, dim, br] = leds, g = [lit, lit >>> 7, lit >>> 14, keys, keys >>> 7, keys >>> 14, keys >>> 21,
       dim, dim >>> 7, dim >>> 14, dim >>> 21, br, br >>> 7];
     for (let i = 0; i < 13; i++) { const v = g[i] & 127; if (v !== this.lit[i]) { this.lit[i] = v; this.cc(LIGHTS + i, v); } }
+  }
+  // THE RING (protocol 7): what the game sounds, its clock, its place and its news, for the FM-1's screen. Never while a
+  // save is on its way (the FM-1 draws nothing then, and its ring coming in is the save's). By Bluetooth a note, a drum
+  // or a clock message is dropped when the radio still has the last ones to write; words are whole or not at all, and
+  // wait their turn
+  shows() { return this.state === "connected" && this.proto >= 7; }
+  ring(list) {
+    if (!this.shows()) return;
+    const o = this.outs()[0], bt = !!(o && o.backlog), t = this.now();
+    const busy = this.txq.length > 0 || t < this.txEnd || !!this.leaving;
+    this.words ||= [];
+    for (const v of list) {
+      const c = v >> 8, d = v & 127;
+      if (c >= RING_WORDS && c <= RING_END) {
+        if (c === RING_WORDS) this.wordsNew = [];
+        if (this.wordsNew) this.wordsNew.push(CH16, c, d);
+        if (c === RING_END && this.wordsNew) { this.words = this.wordsNew; this.wordsNew = null; }   // (the newest only)
+      } else if (c >= RING && c < RING_WORDS && !busy && !(bt && o.backlog() >= 2)) this.cc(c, d);
+    }
+    if (this.words.length && !busy && !(bt && o.backlog() >= 2)) {
+      if (bt) o.send(this.words); else for (let i = 0; i < this.words.length; i += 3) this.cc(this.words[i + 1], this.words[i + 2]);
+      this.words = [];
+    }
   }
   // a save of the game's, to be kept on the FM-1: paced, so the FM-1's ring of 64 coming in is never overrun
   sendSave(bytes) {

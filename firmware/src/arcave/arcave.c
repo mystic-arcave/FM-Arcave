@@ -40,6 +40,7 @@
 #include "ac_shop.h"
 #include "ac_sheet.h"
 #include "ac_potlesson.h"                       /* (after ac_sheet.h: it uses the lessons' parts) */
+#include "ac_fmv.h"                              /* THE RING: the FM-1's screen while a page plays with it */
 #include "ac_remote.h"
 #include "ac_sync.h"
 #include "ac_menu.h"
@@ -682,7 +683,30 @@ static int fmr_game_keep(const uint8_t *p, uint32_t n)
     return settings_save(p, n) == 0 ? 1 : 3;
 }
 
-static int lang_tip_up(void) { return scene == SC_INTRO && G.phase == IP_WIDE && G.t < 1800; }
+#ifdef FMV_TELLS
+/* (a page's game) for the screen of the FM-1 it is played with (ac_fmv.h): the name of the place come to, where it has
+ * one; tickets paid out; and once a frame the clock and what waits to be said */
+static void fmv_tell_place(void)
+{
+    if (scene == SC_ROOM) fmv_say(FMW_PLACE, "", TR(T_MR_NAME));
+    else if (scene == SC_DISH) fmv_say(FMW_PLACE, "", TR(T_MIX_JUKE));
+    else if (scene == SC_DUO) fmv_say(FMW_PLACE, "", "UNDERSONG");
+    else if (scene == SC_MACH && mc.which == MACH_MM && mm_cur()) fmv_say(FMW_PLACE, "", mm_cur()->name);
+}
+static void fmv_frame(void)
+{
+    static uint8_t tix_was;
+    if (tix.on && !tix_was) {
+        char b[6]; int n = 0, v = tix.n;
+        b[n++] = '+';
+        if (v >= 10) b[n++] = (char)('0' + v / 10 % 10);
+        b[n++] = (char)('0' + v % 10); b[n] = 0;
+        fmv_say(FMW_GOOD, TR(T_TICKETS), b);
+    }
+    tix_was = tix.on;
+    fmv_tick(scene);
+}
+#endif
 /* ---- MUSIC ROOM LIVE (O22, Ben: "the live audio as it's being played in the music room"): the last of the jukebox's
  * list, in the cave only. The room plays on out here as it does in there: its loop, its instruments tending
  * themselves, and the friends linked to it (it joins them as it does on coming in); the jukebox's tune is off. It ends
@@ -1086,6 +1110,9 @@ static void arcave_frame(void)
     }
 #endif
     if (fmr.on) { fmr_frame(); return; }           /* a page plays with this FM-1: its own screen, the page's lights */
+#ifdef FMV_TELLS
+    fmv_frame();                                 /* (a page's game: what the FM-1 it is played with shows) */
+#endif
     ac_input();
 #ifdef AC_TEST_MODAT                             /* (tests, MODAT=ms: the machine comes in then, as the install page sends it) */
     if (now >= AC_TEST_MODAT && !(ms.slot[AC_TEST_MOD - 1] & MS_LOADED)) { mb_test_load(); mb_check_all(); ms.slot[AC_TEST_MOD - 1] |= MS_LOADED; }
@@ -1108,18 +1135,13 @@ static void arcave_frame(void)
         if (scene == SC_ADV || (ps_adv && av_on && mus_mode == MUS_SONG)) { take_bus(0); av_bus(1); }   /* (an ADVANCED song's own, ac_adv.h) */
         else { av_bus(0); take_bus((scene == SC_DISH && ds.stage != DS_STIR) || (mus_mode == MUS_JUKE && mus_track % JUKE_N == 0u)); }
     }
-    /* OCT- and OCT+ step through the languages on the title, where its tip shows them (and while the tip fades out past
-       it); everywhere else the language is the settings' LANGUAGE line, and the two buttons are the keys' octave (below) */
-    if ((BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) && !mn.on && !lp_card_on && ((scene == SC_INTRO && G.phase == IP_TITLE) || lang_tip_up())) {
-        int k = lang_step(BDOWN(BTN_OCT_UP) ? 1 : -1);   /* (English all there is here: the languages card instead, ac_menu.h) */
-        if (k >= 0) { lang_touched = 1; snd_ui(72 + k * 2); save_soon(); }
-        else snd_ui(76);
-    }
-    /* elsewhere they are the keys' octave, where they are free: the course past its title, the cave, the machines (not a
+    /* (Ben, 2026-12-13: the language is no longer changed in play, nor shown on the title: it is the settings' LANGUAGE
+       line, the install page and the app's menu; OCT- and OCT+ are the keys' octave wherever they are free) */
+    /* they are the keys' octave, where they are free: the course past its title, the cave, the machines (not a
        loaded one: its buttons are its own). Not over the settings, a sheet, the profile's pages or the languages card */
     kb_live = (scene == SC_INTRO && G.phase != IP_TITLE) || scene == SC_CAVE || (scene == SC_MACH && !mach_claims(MMF_OCT));   /* (F1: every machine, loaded or
                                                     not, unless it claims OCT for itself) */
-    if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP) && kb_live && !mn.on && !lp_card_on && !pu.on && !sh.on && !tele_t && !lang_tip_up())
+    if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP) && kb_live && !mn.on && !lp_card_on && !pu.on && !sh.on && !tele_t)
         kb_step(BDOWN(BTN_OCT_UP) ? 1 : -1);
     /* GLO: a tap opens the settings (as it is let go). Wiping the save is in there, on its last line, and nowhere else */
     mn_room_ok = scene == SC_ROOM;
@@ -1370,8 +1392,6 @@ static void arcave_frame(void)
         break;
     }
     /* the language tip: in with the title's last second, and out exactly as "press PLAY to wake up Rock" comes in */
-    if (scene == SC_INTRO && G.phase == IP_TITLE) lang_tip_draw(smooth8(LANG_TIP_AT, LANG_TIP_AT + 700, G.t));
-    else if (lang_tip_up() && !mn.on) lang_tip_draw(256 - iclamp((G.t - 1000) * 256 / 800, 0, 256));
     fx_apply(dt);
     if (sh.on && !mn.on) sheet_draw();
     if (pu.on && !mn.on) pu_draw();

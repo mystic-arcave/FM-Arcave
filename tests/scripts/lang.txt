@@ -1,4 +1,4 @@
-# the tip at the foot of the title: change language, then the language; it stays three seconds past the title; GLO tapped: the settings
+# OCT- and OCT+ on the title: no tip, no language change (2026-12-13); GLO tapped: the settings
 4600 shot
 5000 btn 1
 5600 shot

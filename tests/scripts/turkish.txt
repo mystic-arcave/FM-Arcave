@@ -1,10 +1,5 @@
-# Turkish: OCT+ five times on the title, the tip fading out as "press PLAY to wake up Rock" fades in, the controls sheet,
+# Turkish (TLANG=5): the title, "press PLAY to wake up Rock" fading in, the controls sheet,
 # the ledge behind the start (a shelf in a rock face), up onto it and in: the face fades and the hollow shows
-3000 btn 1
-3200 btn 1
-3400 btn 1
-3600 btn 1
-3800 btn 1
 4600 shot
 7400 shot
 7800 shot
