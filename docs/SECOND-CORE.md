@@ -140,6 +140,39 @@ the notes fading for the limit were not counted, and each still cost a whole MUT
 Memory after: program 563,200 B; RAM 98,020 of 98,304 (284 B free); pool 343,768 of 344,064 (296 B free). Not run on
 an FM-1.
 
+## 2026-12-14, round 5: Ben's second LOG
+
+Two sessions on round 4. The first, the same instruments as the first LOG (THE DRUM MILL, MOTH LANTERN, THE CASCADE,
+THE SPRING), a long one: **one** busy moment (S 94 %, C 62 %, WAIT 0 %). Round 4 did what it was for there. But that
+moment had THE DRUM MILL at 15 notes, its limit 6, CUT 43.
+
+The second, THE ROOTS, THE GEODE, THE RACK, THE SEAM: 14 busy moments, S 91-105 %, C 65-78 %, WAIT 1-6 %, 11 to 17
+notes, every one MUTABLE, CORE2 0 every time, SH about 20/16 (the engine's notes split about evenly).
+
+What they said:
+
+- **The wait is gone; the first core is still full and the second has a third of its time spare.** With every note
+  MUTABLE, the second core had no voices at all: only the engine's work was shared. The rest of each MUTABLE note, its
+  envelope, filter, pan and sends (`sy_vrun`), was always the first core's, because it also writes the slot's next
+  block onto the list (`sy_c1_add`), which is the first core's alone.
+- **The Mill's limit leaked in a burst.** With several notes starting in one block, each start picked the same quietest
+  note, already being cut, and cut nothing more.
+
+What changed:
+
+- A MUTABLE voice whose slot's block is made goes into the second core's share (`sy_c2_post`) like any other voice. On
+  the second core it does not write the list: it leaves its pitch and TONE (`sy_c2.madd`, `minc`, `mte`) and the first
+  core adds them when it takes the voices back (`sy_c2_take`), before the list is handed over. A voice whose block is
+  not made (it would make it now, with the first core's scratch) stays on the first core. `sy_c2_q` moves as before,
+  now counting every voice the first core made.
+- THE DRUM MILL's limit skips a note already being cut (4 ms): it neither counts nor is picked again, so every new
+  note past six cuts one more.
+- Pool 180 B free (+116 B for the voices' pitches); RAM unchanged (284 B free); program 563,600 B.
+
+Expected: S lower by roughly what C has spare, toward 80-85 % in those moments, with C up to meet it; CORE2 in the LOG
+no longer 0 when every note is MUTABLE. THE ROOTS and THE GEODE themselves (10 to 13 notes each) are untouched: no limit
+on them (Ben, round 3: the limit for the Mill only).
+
 ## Reading it (DEV, and ABOUT before round 2)
 
 The DEV page (and before round 2 ABOUT's last page) has a second reading after S:

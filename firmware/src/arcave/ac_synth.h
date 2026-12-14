@@ -196,7 +196,9 @@ static uint32_t sy_c1_sum(const sy_c1_job_t *j, uint32_t n)   /* the list's chec
 }
 /* the job: the second core's (or the first's, where there is none). It reads the list again if it read it wrong (some
    FM-1s' second core now and then misreads the RAM: hal/fm1_cpu1.h); twice more wrong, it makes nothing and says so */
-typedef struct { int32_t mix[64], fxm[64], snd[32], rvb[32]; uint32_t mask, check, took, nz; int32_t hz; } sy_c2_t;
+typedef struct { int32_t mix[64], fxm[64], snd[32], rvb[32]; uint32_t mask, check, took, nz; int32_t hz;
+                 uint32_t madd, minc[SY_NV]; uint8_t mte[SY_NV]; } sy_c2_t;   /* (round 5: madd, the MUTABLE voices it
+                                                    made whose slot's next block goes on the list after, sy_c2_take) */
 static sy_c2_t sy_c2 AC_POOL;                   /* (the second core's voices, below: sy_c2_post; mix and fxm
                                                     are its scratch for the engines while it makes slots, before them) */
 static void sy_c1_run(const sy_c1_job_t *j, uint32_t from, uint32_t to, uintptr_t r, uint32_t core)   /* entries from..to-1 */
@@ -700,6 +702,8 @@ static void sy_who_trim(uint32_t who)
         const sy_voice_t *o = &sy_v[i];
         int32_t a;
         if (!o->on || o->who != who) continue;
+        if (o->stage == 4u && o->rel <= SY_CUT_REL) continue;   /* (round 5: being cut, gone in 4 ms; a burst of starts
+                                                    had picked the same one again and again: 15 notes on the LOG) */
         n++;
         a = o->stage == 0u ? o->vol : o->amp;
         if (o->hid && o->stage != 4u) a = (a >> 2) + 0x40000000;   /* (held: after the others) */
@@ -1352,7 +1356,7 @@ static void sy_mv_guard(void)
 }
 /* one voice's block (its envelope, its movement, its wave or its engine slot's, its filter, into the busses): the first
    core's, or (2026-12-14, round 2) the second core's for the voices it is given (sy_c2_job). Each core its own noise */
-static void sy_vrun(sy_voice_t *o, uint32_t v, int32_t *mix, int32_t *fxm, int32_t *snd, int32_t *rvb, uint32_t *nzp, int32_t *hzp)
+static void sy_vrun(sy_voice_t *o, uint32_t v, int32_t *mix, int32_t *fxm, int32_t *snd, int32_t *rvb, uint32_t *nzp, int32_t *hzp, uint32_t c2)
 {
     uint32_t i;
         uint32_t ph, inc, pw = 0x80000000u, tk0 = 0, tk1 = 0, tk2 = 0, mi[6];
@@ -1452,8 +1456,11 @@ static void sy_vrun(sy_voice_t *o, uint32_t v, int32_t *mix, int32_t *fxm, int32
             if (sl < sy_mv_n && sy_mv_own[sl] == v + 1u && sy_c1) {
                 sy_c1_e_t x;
                 if (sy_c1_ready >> sl & 1u) mvp = sy_c1->r[sl];
-                else { mv_clock(sy_c1_blk); mv_block(sl, inc, (uint32_t)te, mvb); mvp = mvb; }   /* (none made: now) */
-                x.slot = (uint8_t)sl; x.start = 0; x.inc = inc; x.tone = (uint8_t)te; sy_c1_add(&x);
+                else { mv_clock(sy_c1_blk); mv_block(sl, inc, (uint32_t)te, mvb); mvp = mvb; }   /* (none made: now; never
+                                                    on the second core, sy_c2_post) */
+                if (c2) { sy_c2.minc[v] = inc; sy_c2.mte[v] = (uint8_t)te; sy_c2.madd |= 1u << v; }   /* (the list is the
+                                                    first core's: it adds this one after, sy_c2_take) */
+                else { x.slot = (uint8_t)sl; x.start = 0; x.inc = inc; x.tone = (uint8_t)te; sy_c1_add(&x); }
             }
             else o->mvs = 0;                 /* (the engine's memory given back: on in its own wave) */
         }
@@ -1589,7 +1596,7 @@ static void sy_c2_job(uintptr_t a)
     for (i = 0; i < 64u; i++) w->mix[i] = w->fxm[i] = 0;
     for (i = 0; i < 32u; i++) w->snd[i] = w->rvb[i] = 0;
     if (!w->nz) w->nz = 0x2468ACE1u;
-    for (v = 0; v < SY_NV; v++) if (m >> v & 1u) sy_vrun(&sy_v[v], v, w->mix, w->fxm, w->snd, w->rvb, &w->nz, &w->hz);
+    for (v = 0; v < SY_NV; v++) if (m >> v & 1u) sy_vrun(&sy_v[v], v, w->mix, w->fxm, w->snd, w->rvb, &w->nz, &w->hz, 1u);
     w->took = SY_C1_TICKS() - t0;
 }
 static uint32_t sy_c2_post(void)                 /* (the interrupt) the second core's voices this block, handed over: which */
@@ -1605,13 +1612,18 @@ static uint32_t sy_c2_post(void)                 /* (the interrupt) the second c
     for (v = 0; v < SY_NV; v++) {
         if (!sy_v[v].on) continue;
         on++;
-        if (sy_v[v].mvs) { mv++; continue; }
+        if (sy_v[v].mvs) {                       /* (round 5, Ben's LOG: S near 100% and C near 70% with every note
+                                                    MUTABLE, CORE2 0) a MUTABLE voice shared too, once its slot's block
+                                                    is made: the envelope, filter and mix of it, not the engine */
+            mv++;
+            if (!sy_c1 || !(sy_c1_ready >> (sy_v[v].mvs - 1u) & 1u)) continue;
+        }
         if (split && (acc += sy_c2_q) >= 32u) { acc -= 32u; m |= 1u << v; }   /* (sy_c2_q in 32, spread evenly) */
     }
     sy_dv_on = (uint16_t)on; sy_dv_mv = (uint16_t)mv; sy_dv_c2v = (uint16_t)__builtin_popcount(m);
     if (on > sy_dv_on_pk) sy_dv_on_pk = (uint16_t)on;
     if (!m) return 0;
-    sy_c2.mask = m; sy_c2.check = SY_C2_CHK(m);
+    sy_c2.mask = m; sy_c2.check = SY_C2_CHK(m); sy_c2.madd = 0;
 #if FM1_CPU1
     if (fm1_cpu1_on && fm1_cpu1_run((fm1_cpu1_fn)sy_c2_job, (uint32_t)(uintptr_t)&sy_c2)) sy_c2_out = 1;
     else sy_c2_job((uintptr_t)&sy_c2);
@@ -1639,6 +1651,14 @@ static void sy_c2_take(int32_t *mix, int32_t *fxm, int32_t *snd, int32_t *rvb)
         sy_c2_job((uintptr_t)&sy_c2);            /* (AC_TEST_C1LATE: here, as late as it can be) */
 #endif
         sy_c2_out = 0;
+    }
+    if (sy_c2.madd) {                            /* (its MUTABLE voices' slots: their next blocks onto the list) */
+        uint32_t v, ma = sy_c2.madd;
+        sy_c2.madd = 0;
+        for (v = 0; v < SY_NV; v++) if (ma >> v & 1u && sy_v[v].mvs) {
+            sy_c1_e_t x;
+            x.slot = (uint8_t)(sy_v[v].mvs - 1u); x.start = 0; x.inc = sy_c2.minc[v]; x.tone = sy_c2.mte[v]; sy_c1_add(&x);
+        }
     }
     for (i = 0; i < 64u; i++) { mix[i] += sy_c2.mix[i]; fxm[i] += sy_c2.fxm[i]; }
     for (i = 0; i < 32u; i++) { snd[i] += sy_c2.snd[i]; rvb[i] += sy_c2.rvb[i]; }
@@ -1731,7 +1751,7 @@ static void arcave_audio(int32_t *out, uint32_t n)
             w1 = sy_pf_wait;
             c2m = sy_c2_post();
             for (v = 0; v < SY_NV; v++)
-                if (!(c2m >> v & 1u) && sy_v[v].on) { sy_vrun(&sy_v[v], v, mix, fxm, snd, rvb, &sy_noise, &sy_hat_z); n1 += !sy_v[v].mvs; }
+                if (!(c2m >> v & 1u) && sy_v[v].on) { sy_vrun(&sy_v[v], v, mix, fxm, snd, rvb, &sy_noise, &sy_hat_z, 0u); n1++; }
             t1 = SY_C1_TICKS() - t1 - (w1 - w0);
             if (c2m) sy_c2_take(mix, fxm, snd, rvb);
 #if FM1_CPU1

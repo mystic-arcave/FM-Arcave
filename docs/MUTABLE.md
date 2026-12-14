@@ -213,6 +213,12 @@ Ben's first LOG: the busiest moments were THE DRUM MILL alone, every note MUTABL
 time for the second. Now both cores make MUTABLE notes (a share that moves block by block), and the Mill's limit of 6
 counts its fading notes too ([SECOND-CORE.md](SECOND-CORE.md), round 4).
 
+### 2026-12-14, round 5
+
+Ben's second LOG: the Mill's session down to one busy moment; THE ROOTS, GEODE, RACK and SEAM at S 91-105 % with the
+second core at 65-78 %. Now the second core shares the MUTABLE notes' envelopes and mixing too, not only the engine's
+work, and the Mill's limit no longer leaks in a burst of starts ([SECOND-CORE.md](SECOND-CORE.md), round 5).
+
 ## Memory
 
 - Program: 556,828 B of the 581,564 there is room for, so 24,736 B are free (2026-12-14, with the second core). The
