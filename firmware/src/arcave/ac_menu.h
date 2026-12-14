@@ -12,9 +12,9 @@
  * mended and Rock is not in it already: there at once, in a beam of light (arcave.c). In the music room the first line
  * is MUSIC ROOM: the room's own settings (ac_hall.h), and the list opens on it. */
 
-enum { MI_ROOM, MI_PROFILE, MI_TELE, MI_LANG, MI_TEXT, MI_MIX, MI_LOOK, MI_LINK, MI_BT, MI_ABOUT, MI_REPLAY, MI_SKIP, MI_DUORESET, MI_FXH, MI_VER, MI_WIPE, MI_N };
+enum { MI_DEV, MI_ROOM, MI_PROFILE, MI_TELE, MI_LANG, MI_TEXT, MI_MIX, MI_LOOK, MI_LINK, MI_BT, MI_ABOUT, MI_REPLAY, MI_SKIP, MI_DUORESET, MI_FXH, MI_VER, MI_WIPE, MI_N };
 enum { MA_NONE, MA_REPLAY, MA_DUORESET, MA_DUOWIPE, MA_CHANGED, MA_SKIP, MA_PROFILE, MA_WIPE, MA_BT, MA_TELE, MA_ROOM };
-static struct { uint8_t on, sel, about, sure, mix; int32_t t, win, rest, hold; } mn;   /* (mix: the SOUND MIXER's page is up) */
+static struct { uint8_t on, sel, about, sure, mix, dev; int32_t t, win, rest, hold; } mn;   /* (dev: the DEV page is up) */   /* (mix: the SOUND MIXER's page is up) */
 /* the SOUND MIXER (2026-12-01, Ben: "a simple game sound mixer ... 4 sliders each controlled by knob 1-4 ... JUKEBOX,
  * UI SOUNDS, ROCK SOUNDS, MASTER LEVEL. This sub menu can also absorb the CHILD EAR PROTECTION"; in the line's place).
  * Levels 0..8, 3 dB a step, 8 as everything always was, 0 silent (ac_synth.h sy_mxg says which sounds are which).
@@ -31,13 +31,24 @@ static void mx_apply(void)
 }
 static uint8_t mn_tele_ok;                        /* (arcave.c, each frame: the music room can be teleported to) */
 static uint8_t mn_room_ok;                        /* (arcave.c: Rock is in the music room: its own settings are the first line) */
-static int mi_shown(int i) { return (i != MI_BT || bt_state() != BT_NONE) && (i != MI_TELE || mn_tele_ok) && (i != MI_ROOM || mn_room_ok); }
+/* (2026-12-14, round 2, Ben: "an easier to access screen for reading the measurements ... a new settings menu item called
+   DEV which could go at the very top so its the first thing selected") DEV: where the FM-1 measures (the host and the
+   browser measure nothing: no line, the list as it was) */
+static int32_t dev_lg_pages(void);              /* (the LOG's pages, below) */
+static int dev_ok(void)
+{
+#ifdef DINGHY_HOST
+    if (getenv("ABOUTLOAD")) return 1;           /* (tests/roomclock_test.sh: as an FM-1, which measures) */
+#endif
+    return sy_c1_why != 255u || sy_load_pk || sy_load;
+}
+static int mi_shown(int i) { return (i != MI_BT || bt_state() != BT_NONE) && (i != MI_TELE || mn_tele_ok) && (i != MI_ROOM || mn_room_ok) && (i != MI_DEV || dev_ok()); }
 static int mi_pickable(int i) { return mi_shown(i) && i != MI_VER; }   /* (the version is only read) */
 #ifndef APP_VER
 #define APP_VER "dev"
 #endif
 
-static void menu_open(void) { mn.on = 1; mn.sel = mn_room_ok ? MI_ROOM : MI_PROFILE; mn.about = 0; mn.sure = 0; mn.mix = 0; mn.t = 0; mn.hold = 0; snd_ui(76); }
+static void menu_open(void) { mn.on = 1; mn.sel = dev_ok() ? MI_DEV : mn_room_ok ? MI_ROOM : MI_PROFILE; mn.about = 0; mn.sure = 0; mn.mix = 0; mn.dev = 0; mn.t = 0; mn.hold = 0; snd_ui(76); }
 static void set_look(int l) { look_i = (uint8_t)(l & 1); th = &LOOKS[look_i]; }
 
 static int menu_tick(int32_t dt)
@@ -56,6 +67,24 @@ static int menu_tick(int32_t dt)
         if (ch < 0) { if (mn.win) mn.win = 0; else if (mn.about > 1) mn.about--; }
         if (BDOWN(BTN_GLO)) { mn.about = 0; snd_ui(67); }
         led_play_breathe = 1;
+        return MA_NONE;
+    }
+    if (mn.dev > 1u) {                           /* the LOG (round 3): SELECT (KNOB 1, ALGORITHM) a page on or back; GLO or OCT-
+                                                    back to DEV */
+        int32_t np = dev_lg_pages(), pg = (int32_t)mn.dev - 2 + (mv > 0) - (mv < 0);
+        if (mv) { mn.dev = (uint8_t)(2 + iclamp(pg, 0, np - 1)); snd_ui(72); }
+        if (BDOWN(BTN_GLO) || BDOWN(BTN_OCT_DOWN)) { mn.dev = 1; snd_ui(67); }
+        led_btn_want |= 1u << BTN_GLO;
+        return MA_NONE;
+    }
+    if (mn.dev) {                                /* DEV: PLAY the most of each back to 0; PRESETS (or OCT+) the top bar's
+                                                    numbers on or off; SELECT (KNOB 1, ALGORITHM) the LOG; GLO or OCT- back
+                                                    to the list */
+        if (BDOWN(BTN_PLAY)) { sy_dev_reset(); snd_ui(79); }
+        if (in.enc[ENC_PRESETS] + in.enc[ENC_KNOB2] || BDOWN(BTN_OCT_UP)) { dev_bar = !dev_bar; snd_ui(dev_bar ? 76 : 67); }
+        if (mv > 0) { mn.dev = 2; snd_ui(72); }
+        if (BDOWN(BTN_GLO) || BDOWN(BTN_OCT_DOWN)) { mn.dev = 0; snd_ui(67); }
+        led_play_breathe = 1; led_btn_want |= 1u << BTN_GLO;
         return MA_NONE;
     }
     if (mn.sure) {                               /* START UNDERSONG OVER's question: OCT- the story, OCT+ its scores too */
@@ -114,6 +143,7 @@ static int menu_tick(int32_t dt)
     if (ch) {
         int d = ch > 0 ? 1 : -1;
         switch (mn.sel) {
+        case MI_DEV: if (ok) mn.dev = 1; break;
         case MI_ROOM: if (ok) { mn.on = 0; act = MA_ROOM; } break;
         case MI_PROFILE: if (ok) { mn.on = 0; act = MA_PROFILE; } break;
         case MI_TELE: if (ok) { mn.on = 0; act = MA_TELE; } break;
@@ -233,9 +263,186 @@ static __attribute__((noinline)) void mx_draw(void)
     gfit(120, foot + 2 * sf, 232, TR(T_CLOSE), th->pad, sf);
     TCH_AT(16, foot, 208, TLH(sf) + 2, TCH_BTN, BTN_GLO);
 }
+/* (2026-12-14, round 3, Ben: "a deeper dev measurement system ... takes a snapshot or logs of the instrument settings
+   when the cores are pushed too far ... a longer session of testing and then forward the results") the LOG: a busy
+   moment begins when a callback takes more than DEV_LG_AT of its time (S over 90%) and lasts DEV_LG_MS; its busiest
+   callback (ac_synth.h sy_lg) and, from its first frame, each place's instrument and settings. The DEV_LG_N busiest kept,
+   the busiest first (until the FM-1 is turned off); all of them counted. The records in the pool (not cleared at start:
+   only the first dev_lg_n are read) */
+#define DEV_LG_N 12
+#define DEV_LG_AT 900u
+#define DEV_LG_MS 3000u
+typedef struct { uint8_t id, algo, preset, sel, fl, k[4]; } dev_lp_t;   /* id: 0 the firmware's own, else the loaded one's + 1;
+                                                    fl: 1 playing, 2 SEQ, 4 ARP, 8 LFO */
+typedef struct { uint32_t ms; uint16_t s, c, w; uint8_t on, mv, c2, q, qm, f, cut, nv[4]; dev_lp_t pl[4]; } dev_lg_rec_t;
+static dev_lg_rec_t dev_lg[DEV_LG_N + 1] AC_POOL;   /* ([DEV_LG_N]: the moment going on) */
+static uint8_t dev_lg_n;
+static uint32_t dev_lg_all, dev_lg_t0, dev_lg_cut0;   /* busy moments since power-on; when this one began (0: none going) */
+static int32_t dev_lg_pages(void) { return imax(1, (dev_lg_n + 1) / 2); }
+static void dev_log_tick(void)
+{
+    dev_lg_rec_t *r = &dev_lg[DEV_LG_N];
+    uint32_t now = fm1_ms, j, k;
+#ifdef DINGHY_HOST
+    if (getenv("DEVLOG") && now > 2500u && !dev_lg_t0 && (now / 1000u) % 4u == 0u) {   /* (tests/scripts/devlog.txt: a busy moment every 4 s) */
+        sy_lg.s = (uint16_t)(905u + now / 1000u * 37u % 500u); sy_lg.c = (uint16_t)(sy_lg.s - 60u); sy_lg.w = 230; sy_lg.on = 22; sy_lg.mv = 6; sy_lg.c2 = 4; sy_lg.q = 9;
+        for (k = 0; k < 4u; k++) sy_lg.nv[k] = (uint8_t)(3u + k);
+    }
+#endif
+    if (!dev_lg_t0) {
+        if (sy_lg.s <= DEV_LG_AT) { sy_lg.s = 0; return; }
+        dev_lg_t0 = now ? now : 1u; dev_lg_cut0 = sy_dv_cut;   /* a busy moment begins: what each place is doing */
+        r->ms = now; r->f = (uint8_t)imin((ac_ft[0] + 4u) / 8u, 255);
+        for (j = 0; j < 4u; j++) {
+            const rinst_t *ri_ = &ri[j];
+            dev_lp_t *p = &r->pl[j];
+            p->id = (uint8_t)(mi_on((int)j) ? mi_was[j] : 0u);
+            p->algo = ri_->algo; p->preset = ri_->preset; p->sel = ri_->sel;
+            p->fl = (uint8_t)((ri_->run ? 1u : 0u) | (ri_->seq ? 2u : 0u) | (ri_->arp ? 4u : 0u) | (ri_->lfo_on ? 8u : 0u));
+            for (k = 0; k < 4u; k++) p->k[k] = ri_->k[k];
+        }
+        return;
+    }
+    if (now - dev_lg_t0 < DEV_LG_MS) return;
+    dev_lg_t0 = 0; dev_lg_all++;                 /* it is over: its busiest callback */
+    r->s = sy_lg.s; r->c = sy_lg.c; r->w = sy_lg.w; r->on = sy_lg.on; r->mv = sy_lg.mv; r->c2 = sy_lg.c2; r->q = sy_lg.q; r->qm = sy_lg.qm;
+    for (k = 0; k < 4u; k++) r->nv[k] = sy_lg.nv[k];
+    r->cut = (uint8_t)imin((int32_t)(sy_dv_cut - dev_lg_cut0), 255);
+    sy_lg.s = 0;
+    for (k = dev_lg_n; k > 0u && dev_lg[k - 1u].s < r->s; k--) if (k < DEV_LG_N) dev_lg[k] = dev_lg[k - 1u];   /* (the busiest first) */
+    if (k < DEV_LG_N) { dev_lg[k] = *r; if (dev_lg_n < DEV_LG_N) dev_lg_n++; }
+}
+static const char *dev_lg_name(const dev_lp_t *p, int j)   /* the instrument's short name, if it is still there; else its number */
+{
+    static const char *const NM[4] = {"ROOTS", "GEODE", "RACK", "SEAM"};
+    static char b[6];
+    char *e;
+    if (!p->id) return NM[j & 3];
+    if (mi_on(j) && mi_was[j] == p->id) return ri_short(j);
+    e = dev_s(b, "#"); e = dev_n(e, p->id - 1u); *e = 0;
+    return b;
+}
+static __attribute__((noinline)) void dev_log_draw(void)   /* two moments a page: the time since power-on, S C WAIT; the
+                                                    notes; then each place: name, its notes, the four knobs, SELECT, the
+                                                    devices on (S SEQ, A ARP, L LFO; - none, OFF stopped), its layout; SH the second core's share
+                                                    of 32, the voices in their own waves / the MUTABLE notes, CUT THE DRUM MILL's notes faded (the picture's ms is
+                                                    kept, not shown: 41 in every one of Ben's first LOG) */
+{
+    char t[48], *b;
+    int32_t sh = ts(2, 4), sf = ts(1, 2), y, pg = (int32_t)mn.dev - 2, i, j, k, lh = TLH(1) + 2;
+    TCH_AT(0, 0, AC_W, AC_H, TCH_SWIPE, TCHS(TCHB1(BTN_GLO), TCHB1(BTN_GLO), TCHB1(BTN_GLO)));
+    gveil(th->bg, 25); gveil(th->bg, 25);        /* (darker: read in a photo) */
+    b = dev_s(t, "LOG "); b = dev_n(b, (uint32_t)pg + 1u); *b++ = '/'; b = dev_n(b, (uint32_t)dev_lg_pages()); *b = 0;
+    gfit(120, 6 + 2 * sh, 232, t, th->caps[3], sh);
+    y = 6 + TLH(sh) + 6;
+    b = dev_s(t, "BUSY MOMENTS (S OVER 90%): "); b = dev_n(b, dev_lg_all); *b = 0;
+    gtext(12, y, t, th->mute, 1);
+    y += lh + 4;
+    if (!dev_lg_n) gtext(12, y, "NONE YET", th->text, 1);
+    for (i = pg * 2; i < pg * 2 + 2 && i < dev_lg_n; i++) {
+        const dev_lg_rec_t *r = &dev_lg[i];
+        uint32_t sec = r->ms / 1000u;
+        b = dev_s(t, "#"); b = dev_n(b, (uint32_t)i + 1u); *b++ = ' '; b = dev_n(b, sec / 60u); *b++ = ':';
+        *b++ = (char)('0' + sec % 60u / 10u); *b++ = (char)('0' + sec % 10u);
+        b = dev_s(b, "  S "); b = dev_n(b, DEV_PC(r->s)); b = dev_s(b, "% C "); b = dev_n(b, DEV_PC(r->c));
+        b = dev_s(b, "% WAIT "); b = dev_n(b, DEV_PC(r->w)); *b++ = '%'; *b = 0;
+        gtext(12, y, t, th->pad, 1); y += lh;
+        b = dev_s(t, "NOTES "); b = dev_n(b, r->on); b = dev_s(b, " MUT "); b = dev_n(b, r->mv); b = dev_s(b, " CORE2 "); b = dev_n(b, r->c2);
+        b = dev_s(b, " SH"); b = dev_n(b, r->q); *b++ = '/'; b = dev_n(b, r->qm); b = dev_s(b, " CUT "); b = dev_n(b, r->cut); *b = 0;
+        gtext(12, y, t, th->text, 1); y += lh;
+        for (j = 0; j < 4; j++) {
+            const dev_lp_t *p = &r->pl[j];
+            const char *al = 0;
+            if (p->id == (uint8_t)(mi_on(j) ? mi_was[j] : 0u) && RD[j] && RD[j]->algos && p->algo < RD[j]->nalgo) al = RD[j]->algos[p->algo];
+            b = dev_s(t, dev_lg_name(p, j)); *b++ = ' '; b = dev_n(b, r->nv[j]); b = dev_s(b, "N K");
+            for (k = 0; k < 4; k++) { *b++ = ' '; b = dev_n(b, p->k[k]); }
+            b = dev_s(b, " SEL"); b = dev_n(b, p->sel); *b++ = ' ';
+            if (!(p->fl & 1u)) b = dev_s(b, "OFF");
+            else { *b++ = p->fl & 2u ? 'S' : '-'; *b++ = p->fl & 4u ? 'A' : '-'; *b++ = p->fl & 8u ? 'L' : '-'; }
+            *b++ = ' ';
+            if (al) { for (k = 0; k < 9 && al[k]; k++) *b++ = al[k]; } else { *b++ = 'P'; b = dev_n(b, p->algo); }
+            *b = 0;
+            gtext(18, y, t, th->mute, 1); y += lh;
+        }
+        y += 6;
+    }
+    gfit(120, 238 - TLH(sf) + 2 * sf, 232, "SELECT PAGE   GLO BACK", th->pad, sf);
+#ifdef DINGHY_HOST
+    { static uint8_t said; if (!said && getenv("DEVLOG")) { said = 1; printf("%6u ms  LOG page: %u kept, %u busy\n", fm1_ms, (unsigned)dev_lg_n, (unsigned)dev_lg_all); } }
+#endif
+}
+/* the DEV page (2026-12-14, round 2): the FM-1's measures, live, the room playing on under it. Each share of the time in
+   percent, now / the most since PLAY last set it to 0. S the sound on the first core, its parts under it (STEP the clock and
+   notes starting, VOICES those it makes, WAIT for the second core, FX EFFECT, hum, echo and reverb, OUT the limiter); C
+   the second core (or OFF and why: docs/SECOND-CORE.md); NOTES sounding now / the most, of them MUTABLE and on CORE 2;
+   LATE the MUTABLE notes begun a block or two late (no more than two begin in one), FADED the tails faded for time; F how
+   long a picture takes in ms, M and D of it the instruments' steps and the drawing (ALL FOUR after the /) */
+static __attribute__((noinline)) void dev_draw(void)
+{
+    static const char *const PN[SY_PF_N] = {"STEP", "VOICES", "WAIT", "FX", "OUT"};
+    static const char *const RN[5] = {"SOUNDING", "MUTABLE", "ON CORE 2", "LATE", "FADED"};
+    char t[2][24], v[16], *b;
+    int32_t sh = ts(2, 4), sf = ts(1, 2), sb = 2, y, i, lh = TLH(1) + 5;
+    uint32_t rv[5][2];
+#ifdef DINGHY_HOST
+    if (getenv("ABOUTLOAD")) { sy_load = 120; sy_load_pk = 311; ac_fs[0][0] = 52 * 80; ac_fs[1][0] = 53 * 80; ac_fs[0][1] = 30 * 80; ac_fs[1][1] = 38 * 80; }   /* (tests/roomclock_test.sh: as an FM-1, which measures) */
+#endif
+    TCH_AT(0, 0, AC_W, AC_H, TCH_SWIPE, TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_PLAY), TCHB1(BTN_OCT_DOWN)));
+    gveil(th->bg, 25); gveil(th->bg, 25);        /* (darker: read in a photo) */
+    gfit(120, 6 + 2 * sh, 232, "DEV", th->caps[3], sh);
+    y = 6 + TLH(sh) + 8;
+    /* the two that matter most, large: S and C, now / the most */
+    b = dev_pair(t[0], "S ", DEV_PC(sy_load), DEV_PC(sy_load_pk), 1); *b = 0;
+    b = t[1];
+    if (sy_c1_why == 255u) b = dev_s(b, "C NONE");
+    else if (sy_c1_why) { b = dev_s(b, "C OFF "); b = dev_n(b, sy_c1_why); }
+    else b = dev_pair(b, "C ", DEV_PC(sy_c1_load), DEV_PC(sy_c1_pk), 1);
+    *b = 0;
+    gtext(12, y, t[0], sy_load > 1000u ? th->caps[0] : th->text, sb);
+    gtextr(228, y, t[1], sy_c1_why && sy_c1_why != 255u ? th->caps[0] : th->text, sb);
+    y += TLH(sb) + 4;
+    b = dev_s(t[0], "LAST 3 SECONDS: S "); b = dev_n(b, DEV_PC(sy_load_recent())); *b++ = '%';
+    if (!sy_c1_why) { b = dev_s(b, "  SHARE "); b = dev_n(b, sy_c2_q); *b++ = '/'; b = dev_n(b, 32u - sy_c1_q); }   /* (round 3: the second core's) */
+    *b = 0;
+    gtext(12, y, t[0], th->mute, 1);
+    y += lh + 4;
+    /* then small, two columns: the first core's parts (now / most); the notes */
+    gtext(12, y, "CORE 1", th->pad, 1); gtext(130, y, "NOTES", th->pad, 1);
+    y += lh;
+    rv[0][0] = sy_dv_on; rv[0][1] = sy_dv_on_pk; rv[1][0] = sy_dv_mv; rv[2][0] = sy_dv_c2v; rv[3][0] = sy_dv_late; rv[4][0] = sy_dv_fade;
+    for (i = 0; i < 5; i++) {
+        b = dev_pair(v, "", DEV_PC(sy_pf[i]), DEV_PC(sy_pf_pk[i]), 1); *b = 0;
+        gtext(12, y, PN[i], th->mute, 1); gtextr(112, y, v, th->text, 1);
+        b = i ? dev_n(v, rv[i][0]) : dev_pair(v, "", rv[0][0], rv[0][1], 0); *b = 0;
+        gtext(130, y, RN[i], th->mute, 1); gtextr(228, y, v, th->text, 1);
+        y += lh;
+    }
+    y += 4;
+    b = dev_pair(t[0], "PICTURE MS  F ", (ac_ft[0] + 4u) / 8u, (ac_ft[1] + 4u) / 8u, 0);
+    b = dev_pair(b, "  M ", (ac_fs[0][0] + 40u) / 80u, (ac_fs[1][0] + 40u) / 80u, 0);
+    *b = 0; gtext(12, y, t[0], th->mute, 1);
+    b = dev_pair(t[1], "D ", (ac_fs[0][1] + 40u) / 80u, (ac_fs[1][1] + 40u) / 80u, 0); *b = 0;
+    gtextr(228, y, t[1], th->mute, 1);
+    y += lh + 6;
+    gtext(12, y, dev_bar ? "TOP BAR NUMBERS: ON" : "TOP BAR NUMBERS: OFF", th->pad, sf);
+    gfit(120, 238 - 2 * TLH(sf) + 2 * sf, 232, PB " ZERO THE MOST   PRESETS TOP BAR", th->mute, sf);
+    gfit(120, 238 - TLH(sf) + 2 * sf, 232, "SELECT LOG   GLO BACK", th->pad, sf);
+#ifdef DINGHY_HOST
+    { static uint8_t said; if (!said && getenv("ABOUTLOAD")) {
+        char f[48];
+        b = dev_pair(f, "F ", (ac_ft[0] + 4u) / 8u, (ac_ft[1] + 4u) / 8u, 0);
+        b = dev_pair(b, " M ", (ac_fs[0][0] + 40u) / 80u, (ac_fs[1][0] + 40u) / 80u, 0);
+        b = dev_pair(b, " D ", (ac_fs[0][1] + 40u) / 80u, (ac_fs[1][1] + 40u) / 80u, 0); *b = 0;
+        b = dev_pair(t[0], "S ", DEV_PC(sy_load), DEV_PC(sy_load_pk), 1); *b = 0;
+        b = t[1];
+        if (sy_c1_why == 255u) b = dev_s(b, "C NONE"); else if (sy_c1_why) b = dev_s(b, "C OFF"); else b = dev_pair(b, "C ", DEV_PC(sy_c1_load), DEV_PC(sy_c1_pk), 1);
+        *b = 0;
+        said = 1; printf("%6u ms  DEV page: %s | %s | %s\n", fm1_ms, t[0], t[1], f); } }
+#endif
+}
 static __attribute__((noinline)) void menu_draw(void)   /* (its own function: inside arcave_frame it cost twice its size) */
 {
-    static const int LAB[MI_N] = {T_MR_NAME, T_PROFILE, T_TELE, T_LANGUAGE, T_TEXTSIZE, T_MIX, T_LOOK, T_LINK, T_BT, T_ABOUT, T_REPLAY, T_SKIP, T_DUO_RESET, T_FXH, T_VERSION, T_WIPE_ALL};
+    static const int LAB[MI_N] = {T_MR_NAME, T_MR_NAME, T_PROFILE, T_TELE, T_LANGUAGE, T_TEXTSIZE, T_MIX, T_LOOK, T_LINK, T_BT, T_ABOUT, T_REPLAY, T_SKIP, T_DUO_RESET, T_FXH, T_VERSION, T_WIPE_ALL};
     static const int BTS[5] = {T_OFF, T_BT_START, T_BT_ADV, T_BT_CONN, T_BT_FAIL};
     int bt_up = mn.sel == MI_BT && bt_state() != BT_OFF && bt_state() != BT_NONE;   /* the radio's line, and it is doing something */
     static const int LKS[4] = {T_LINK_ALONE, T_LINK_FOLLOW, T_LINK_LEAD, T_LINK_CLOCK};
@@ -251,31 +458,10 @@ static __attribute__((noinline)) void menu_draw(void)   /* (its own function: in
         if (mn.about == 4) {                     /* the version; and the battery's raw reading (to set its scale by) */
             s = APP_VER; while (*s && n < 260) buf[n++] = *s++;
             if (batt_raw >= 0) { int32_t v = batt_raw; buf[n++] = ' '; buf[n++] = 'B'; buf[n++] = (char)('0' + v / 1000 % 10); buf[n++] = (char)('0' + v / 100 % 10); buf[n++] = (char)('0' + v / 10 % 10); buf[n++] = (char)('0' + v % 10); }
-#ifdef DINGHY_HOST
-            if (getenv("ABOUTLOAD")) { sy_load = 120; sy_load_pk = 311; ac_fs[0][0] = 52 * 80; ac_fs[1][0] = 53 * 80; ac_fs[0][1] = 30 * 80; ac_fs[1][1] = 38 * 80; }   /* (tests/roomclock_test.sh: as an FM-1, which measures) */
-#endif
-            if (sy_load_pk) {                    /* the sound's share of the time, now / the most: S 12/31% (FM-1 only); and
-                                                    (2026-12-08) how long a picture takes, in ms: F 43/78, the last screen
-                                                    that was not the music room's ALL FOUR / ALL FOUR when last up (0: not
-                                                    yet). Over 60 the game runs slow; the music room's clock does not.
-                                                    And of that time, in percent, the same two screens: M 52/53 the music
-                                                    room's instruments moved (its steps), D 30/38 the picture drawn and sent */
-                uint32_t k, v2[8]; v2[0] = (sy_load + 5u) / 10u; v2[1] = (sy_load_pk + 5u) / 10u; v2[2] = (ac_ft[0] + 4u) / 8u; v2[3] = (ac_ft[1] + 4u) / 8u;
-                for (k = 0; k < 4u; k++) v2[4u + k] = (ac_fs[k & 1u][k >> 1] + 40u) / 80u;
-                for (k = 0; k < 8u; k++) {
-                    uint32_t v = v2[k] > 999u ? 999u : v2[k];
-                    if (!(k & 1u)) { buf[n++] = ' '; buf[n++] = "SFMD"[k >> 1]; }
-                    buf[n++] = k & 1u ? '/' : ' ';
-                    if (v >= 100u) buf[n++] = (char)('0' + v / 100u);
-                    if (v >= 10u) buf[n++] = (char)('0' + v / 10u % 10u);
-                    buf[n++] = (char)('0' + v % 10u);
-                    if (k == 1u) buf[n++] = '%';
-                }
-            }
+            /* (the sound's and the pictures' measures: the DEV page since 2026-12-14, dev_draw) */
         }
         buf[n] = 0;
 #ifdef DINGHY_HOST
-        { static uint8_t said; if (mn.about == 4 && !said && getenv("ABOUTLOAD")) { said = 1; printf("%6u ms  ABOUT's last page ends: %s\n", fm1_ms, buf + imax(0, n - 38)); } }
 #endif
         gfit(120, 6 + 2 * sh, 232, "FM-ARCAVE", th->caps[3], sh);
         top = 6 + TLH(sh) + 4; room = 238 - TLH(sf) - 4 - top;
@@ -286,6 +472,8 @@ static __attribute__((noinline)) void menu_draw(void)   /* (its own function: in
         return;
     }
     if (mn.mix) { mx_draw(); return; }
+    if (mn.dev > 1u) { dev_log_draw(); return; }
+    if (mn.dev) { dev_draw(); return; }
     {   /* the title, and the FM-1's battery in the top right corner (when there is one to read) */
         int32_t bp = batt_pct();
         gfit(120, 6 + 2 * sh, bp >= 0 ? 160 : 232, TR(T_SETTINGS), th->text, sh);
@@ -310,11 +498,11 @@ static __attribute__((noinline)) void menu_draw(void)   /* (its own function: in
         static char idb[2];
         rh = TLH(sh) + 6;
         for (i = 0; i < MI_N; i++) {
-            const char *lab = i == MI_LANG ? mi_lang_lab() : TR(LAB[i]), *val = "";
+            const char *lab = i == MI_DEV ? "DEV" : i == MI_LANG ? mi_lang_lab() : TR(LAB[i]), *val = "";
             int32_t sc = sh;
             if (!mi_shown(i)) { vals[i] = val; scs[i] = sc; lw[i] = 216; hs[i] = 0; continue; }
             if (i == MI_PROFILE) val = pf_named() ? pf.name : "\xE2\x86\x92";
-            else if (i == MI_TELE || i == MI_ROOM || i == MI_MIX) val = "\xE2\x86\x92";
+            else if (i == MI_TELE || i == MI_ROOM || i == MI_MIX || i == MI_DEV) val = "\xE2\x86\x92";
             else if (i == MI_BT) val = TR(pf.flags & PF_BT ? T_ON : T_OFF);
             else if (i == MI_VER) val = APP_VER;
             else if (i == MI_LANG) val = TR(T_LANG);
@@ -341,7 +529,7 @@ static __attribute__((noinline)) void menu_draw(void)   /* (its own function: in
         while (first > 0 && tot + hs[first - 1] <= room) { first--; tot += hs[first]; vis++; }
         while (first + vis < MI_N && tot + hs[first + vis] <= room) { tot += hs[first + vis]; vis++; }
         for (i = first, y = y0; i < first + vis; y += hs[i], i++) {
-            const char *lab = i == MI_LANG ? mi_lang_lab() : TR(LAB[i]);
+            const char *lab = i == MI_DEV ? "DEV" : i == MI_LANG ? mi_lang_lab() : TR(LAB[i]);
             int32_t sel = i == mn.sel, two = lw[i] < 0, bh = gblock_h(two ? 216 : lw[i], lab, scs[i]), gx = i == MI_LANG ? 16 : 0;
             if (!hs[i]) continue;
             if (sel) { grect(6, y, 228, hs[i] - 2, th->panel); gbox(6, y, 228, hs[i] - 2, i == MI_WIPE ? th->caps[0] : th->pad); }
