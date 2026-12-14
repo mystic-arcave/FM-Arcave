@@ -9,8 +9,8 @@ and then asked for it built straight to a version he can try on his FM-1:
 > using the second core should help here. Since the other firmwares work so well I'll take the risk with testing the
 > second core.
 
-It is built on branch `mutable/engine`: the second core makes the MUTABLE engine's notes. It has run only in the
-emulator and the host tests, never on an FM-1.
+It is built on branch `mutable/engine`: the second core makes the MUTABLE engine's notes and, since round 2 below, two
+in three of the voices in FM-ARCAVE's own waves. It has run only in the emulator and the host tests, never on an FM-1.
 
 ## What it does
 
@@ -34,9 +34,49 @@ The cap on MUTABLE notes sounding at once rises from 12 to 16 while the second c
 guards (`SY_MV_BUSY`, `SY_MV_SHED`) are unchanged: they read the first core's time, so they still keep the sound whole if
 it runs short.
 
-## Reading it on ABOUT
+## 2026-12-14, round 2
 
-ABOUT's last page has a second reading after S:
+Ben's first reading on his FM-1 with this build, a very busy DRUM MILL and THE SPRING playing: **S 89/144%, C 5/151%**.
+
+> I really like all the instruments and when they're playing solo it works decently, but as soon as they're all playing
+> at the same time it falls apart.
+
+So the second core was nearly idle (5 % on average): the MUTABLE notes were only a small part of the work, and most of S
+was still the voices in FM-ARCAVE's own waves, the effects and the rest on the first core. Its rare long job (151 %) also
+made the first core wait. What was built in answer:
+
+1. **The own-wave voices shared.** Each block, after taking back the MUTABLE job, the first core hands two in three of
+   the voices playing in their own waves to the second core (`SY_C2_SHARE 3`; `sy_c2_post`, `sy_c2_job`, `sy_c2_take`
+   in `ac_synth.h`). Each core makes its voices into its own busses with its own noise generator, and the first adds
+   the second's busses in before the effects. A voice's block is now one function, `sy_vrun`, used by both cores.
+   Without a second core everything stays on the first core and the sound is the same as before. Host check: `C2=1`
+   (shared as on an FM-1) against `C2=1 C1LATE=1` (the second core's work made as late as it can be) is the same to the
+   bit (`tests/mutable_test.sh`). Its memory, `sy_c2_t` (about 800 B), is in the pool.
+2. **Note starts spread.** At most two MUTABLE notes begin in one job (`SY_C1_STARTS`); the rest wait a block or two
+   (0.7 to 1.5 ms). A waiting voice is marked: `mvw` 1 while its start is on a list, 2 once that list is handed over (it
+   sounds from the next block). With `C1STARTS=16` the host's sound is the same as the previous build to the bit.
+3. **A note budget** (`sy_budget`). When the last block took more than 80 % of its time, the quietest tail (a note dying
+   away or let go, never a held one or one still rising) fades out over about 20 ms; over 95 %, two of them, each 5.8 ms
+   callback. New notes always start. Test option `BUDGET=1`.
+4. **Measures.** The first core's time in five parts (STEP: the clock and notes starting; VOICES; WAIT for the second
+   core; FX: EFFECT, hum, echo, reverb; OUT: the limiter), and counts: notes sounding now and most, of them MUTABLE and on
+   the second core, LATE (notes begun late by rule 2), FADED (tails faded by rule 3). C now counts both of the second
+   core's jobs in a block.
+5. **The DEV page.** A new first line of the settings (GLO), selected as they open, shown only where the FM-1 measures
+   (not in the emulator or the host tests, so the menu is as it was there). S and C large (now / most %), the most of
+   the last 3 seconds, then two columns: CORE 1's parts and NOTES; PICTURE MS F, M, D; TOP BAR NUMBERS ON or OFF. PLAY
+   sets every "most" back to 0, PRESETS (or OCT+) turns the top bar numbers on or off, GLO or OCT- goes back. The
+   measures left ABOUT's last page (the version and battery reading stay there). `tests/roomclock_test.sh` reads the DEV
+   page now.
+6. **The top bar.** On an instrument's screen, in place of its name: S now / most of the last 3 seconds, and C the same
+   (red when S is over 100 %). FM-1 only; DEV turns it off.
+
+Memory after: program 560,140 B of 581,564; RAM 97,924 of 98,304 (380 B free); pool 342,988 of 344,064. Not run on an
+FM-1.
+
+## Reading it (DEV, and ABOUT before round 2)
+
+The DEV page (and before round 2 ABOUT's last page) has a second reading after S:
 
 - **C 23/41%**: the second core's share of a block now / the most it has taken since power-on (its first two seconds
   left out).
@@ -54,8 +94,13 @@ ABOUT's last page has a second reading after S:
 
 With no reading after S, the build has no second core (the emulator, or the SMK board).
 
-What to look for: with SOUND ENGINE on MUTABLE and the room busy, S should sit lower and spike less than in the last
-build, and C should stay well under 100%.
+What to look for:
+
+- Read the top bar on an instrument's screen while everything plays. S should sit lower and spike less than in the last
+  build, and C should now carry a real share (well over 5 %) while staying under 100 %.
+- Open DEV (GLO, PLAY: it is the first line) to see which part of the first core's time is largest: VOICES, WAIT, FX or
+  STEP. A large WAIT means the second core is the slower one; FADED counts how often the budget thinned the sound.
+- C OFF n means the second core was retired and the first is doing all of it again: the table above says why.
 
 ## Safety
 
@@ -96,7 +141,8 @@ sit at the end of the MUTABLE engine's working memory (`sy_mv_mem`, POTION CHOIR
 | Start, stop, check word, fallback | `firmware/hal/fm1_cpu1.h`, `fm1_cpu1.S`, `fm1_cpu1_stop.h` |
 | Power-on start and test | `firmware/src/fm_arcave.c` (`app_cpu1_boot`), called from `firmware/src/platform.c` |
 | The lists, the job, taking it back | `firmware/src/arcave/ac_synth.h` (`sy_c1_*`, `sy_c1_check`) |
-| The ABOUT reading | `firmware/src/arcave/ac_menu.h` |
+| The DEV page and the reading | `firmware/src/arcave/ac_menu.h` (`dev_draw`); the top bar in `ac_room.h` (`rm_head`) |
+| Shared voices, starts spread, budget, measures | `firmware/src/arcave/ac_synth.h` (`sy_vrun`, `sy_c2_*`, `SY_C1_STARTS`, `sy_budget`, `sy_pf`) |
 | Faults, reboot, flash | `firmware/hal/fm1_irq.h`, `fm1_vec.S`, `fm1_sys.h`, `fm1_flash.h` |
 | Its RAM code | `firmware/app.ld` (`.c1_text`), `tools/build.py` |
 
@@ -108,7 +154,6 @@ byte for byte.
 
 - **Run on an FM-1.** Nothing here has. Whether C stays OFF on some FM-1s, how high C goes, and how much S falls are
   for Ben's FM-1 to say.
-- **ARCAVE's own voices on the second core.** With SOUND ENGINE on ARCAVE the second core has nothing to do. Splitting
-  FM-ARCAVE's 22 voices between the cores would be the next step if S still spikes there.
+- **ARCAVE's own voices on the second core:** done in round 2 (two in three of them).
 - **The effects** (echo, reverb, EFFECT) stay on the first core.
 - JamesOS also runs its FM-1 faster (396 MHz, by raising the core voltage). That is a separate step, not taken.

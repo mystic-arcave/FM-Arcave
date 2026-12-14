@@ -58,6 +58,12 @@ sys.exit(1 if bad or pm >= 32767 else 0)
 EOF
 echo "ok    mutable guard: $shed notes given back, $late through MUTABLE after"
 
+# 3b. the second core (2026-12-14): the room with the voices shared as on an FM-1 (C2=1), its work made at once and
+#     made as late as it may be (C1LATE=1): the same sound to the bit
+MUT=1 C2=1 AS=mt_c2 tests/run_arcave.sh room 4 11 > $H/mt_c2.out 2>&1 || say "the shared run"
+MUT=1 C2=1 C1LATE=1 AS=mt_c2L tests/run_arcave.sh room 4 11 > $H/mt_c2L.out 2>&1 || say "the shared run, made late"
+cmp -s $H/mt_c2.wav $H/mt_c2L.wav && echo "ok    mutable second core: the shared voices and the engine's notes the same made late" || say "the second core's work made late does not sound the same"
+
 # 4. the settings
 AS=mt_set tests/run_arcave.sh mutsettings 4 11 > $H/mt_set.out 2>&1 || say "the settings run"
 for v in "MUTABLE, voice AUTO" "MUTABLE, voice HARMONIC" "MUTABLE, voice ANALOG"; do

@@ -191,6 +191,15 @@ them as before. Either way three rules keep the sound from breaking up:
 
 The emulator has no such limit, and no second core: there the notes are made at the block's end, with the same sound.
 
+### 2026-12-14, round 2
+
+Ben's FM-1 read S 89/144%, C 5/151% with a busy DRUM MILL and THE SPRING ("as soon as they're all playing at the same
+time it falls apart"). Since then ([SECOND-CORE.md](SECOND-CORE.md), round 2): two in three of the voices in their own
+waves are made on the second core too; at most two MUTABLE notes begin in one block (`SY_C1_STARTS`), the rest a block
+or two later; over 80 % of a block the quietest tail fades out over about 20 ms (`sy_budget`; two over 95 %); and the
+settings' new first line, DEV, shows S, C and the first core's time in parts, with S and C also in an instrument's top
+bar in place of its name. Program 560,140 B, RAM 97,924 of 98,304 B (380 B free) after it.
+
 ## Memory
 
 - Program: 556,828 B of the 581,564 there is room for, so 24,736 B are free (2026-12-14, with the second core). The

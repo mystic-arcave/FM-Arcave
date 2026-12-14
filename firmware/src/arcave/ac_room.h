@@ -853,6 +853,18 @@ static void rm_head(const char *name, const char *tag, col_t c)
     grect(vx0(), 0, -vx0(), 12, th->bg); grect(AC_W, 0, vx1() - AC_W, 12, th->bg); ghl(vx0(), 0, 12, th->mute); ghl(AC_W, vx1(), 12, th->mute);   /* (the sides: the head's line on to the edges) */
 #endif
     TCH_AT(218, 0, 22, 13, TCH_BTN, BTN_REC);   /* (touch: the header's corner, where REC's dot is, is REC) */
+    if (dev_bar && (sy_load || sy_load_pk)) {    /* (2026-12-14, round 2, the FM-1 only: the sound's share now / the most of
+                                                    the last moments on each core, in the name's place: S 62/97 C 18/40;
+                                                    the settings' DEV page turns it off) */
+        static char db[40];
+        uint32_t cr = sy_c1_rc[0] > sy_c1_rc[1] ? sy_c1_rc[0] : sy_c1_rc[1];
+        char *p2 = dev_pair(db, "S ", DEV_PC(sy_load), DEV_PC(sy_load_recent()), 0);
+        if (sy_c1_why == 0u) p2 = dev_pair(p2, "  C ", DEV_PC(sy_c1_load), DEV_PC(cr), 0);
+        else if (sy_c1_why != 255u) p2 = dev_s(p2, "  C OFF");
+        *p2 = 0;
+        gtext(4, 3, db, sy_load_recent() > 1000u ? th->caps[0] : c, 1);
+        tag = 0; name = db;
+    } else
     gtext(4, 3, name, c, 1);
     if (tag && 8 + gtextw(name, 1) + gtextw(tag, 1) < RST_X0 - 7) gtext(8 + gtextw(name, 1), 3, tag, th->text, 1);   /* (a tag that
                                                     would run into the strip is left out: the strip says it) */
