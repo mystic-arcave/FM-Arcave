@@ -219,6 +219,12 @@ Ben's second LOG: the Mill's session down to one busy moment; THE ROOTS, GEODE, 
 second core at 65-78 %. Now the second core shares the MUTABLE notes' envelopes and mixing too, not only the engine's
 work, and the Mill's limit no longer leaks in a burst of starts ([SECOND-CORE.md](SECOND-CORE.md), round 5).
 
+### 2026-12-14, round 6
+
+Ben's third LOG: both cores full with THE GEODE or THE RACK at 10 to 13 notes. FORMANT and SWARM no longer make an
+output FM-ARCAVE never used, and HARMONIC skips its upper 12 partials while they are silent: a third to a half less work
+for those engines, the sound the same ([SECOND-CORE.md](SECOND-CORE.md), round 6).
+
 ## Memory
 
 - Program: 556,828 B of the 581,564 there is room for, so 24,736 B are free (2026-12-14, with the second core). The

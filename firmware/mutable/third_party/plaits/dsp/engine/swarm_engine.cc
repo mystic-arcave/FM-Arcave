@@ -66,7 +66,8 @@ void SwarmEngine::Render(
   const bool start_burst = parameters.trigger & TRIGGER_RISING_EDGE;
 
   fill(&out[0], &out[size], 0.0f);
-  fill(&aux[0], &aux[size], 0.0f);
+  float* const sine = main_only ? 0 : aux;
+  if (sine) fill(&aux[0], &aux[size], 0.0f);
   
   for (int i = 0; i < kNumSwarmVoices; ++i) {
     swarm_voice_[i].Render(
@@ -77,7 +78,7 @@ void SwarmEngine::Render(
         spread,
         size_ratio,
         out,
-        aux,
+        sine,
         size);
     size_ratio *= 0.97f;
   }

@@ -136,7 +136,13 @@ void AdditiveEngine::Render(
       integer_harmonics,
       24);
   harmonic_oscillator_[0].Render<1>(f0, &amplitudes_[0], out, size);
-  harmonic_oscillator_[1].Render<13>(f0, &amplitudes_[12], out, size);
+  // FM-ARCAVE (2026-12-14): harmonics 13-24 skipped while all of them are
+  // below -80 dB of the whole (a soft organ's are, the most of the time).
+  float upper = 0.0f;
+  for (int i = 12; i < 24; ++i) upper = std::max(upper, amplitudes_[i]);
+  if (upper > 1e-4f) {
+    harmonic_oscillator_[1].Render<13>(f0, &amplitudes_[12], out, size);
+  }
 
   // Mutable Dreams: organ AUX is independent of the main harmonic output.
   if (aux) {

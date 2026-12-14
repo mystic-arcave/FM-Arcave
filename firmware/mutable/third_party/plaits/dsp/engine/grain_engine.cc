@@ -73,6 +73,8 @@ void GrainEngine::Render(
     out[i] = dc_blocker_[0].Process<FILTER_MODE_HIGH_PASS>(out[i] + aux[i]);
   }
 
+  if (main_only) return;  // FM-ARCAVE: aux unheard
+
   const float cutoff = NoteToFrequency(root + 96.0f * parameters.timbre);
   z_oscillator_.Render(
       f0,

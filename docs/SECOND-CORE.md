@@ -173,6 +173,32 @@ Expected: S lower by roughly what C has spare, toward 80-85 % in those moments, 
 no longer 0 when every note is MUTABLE. THE ROOTS and THE GEODE themselves (10 to 13 notes each) are untouched: no limit
 on them (Ben, round 3: the limit for the Mill only).
 
+## 2026-12-14, round 6: Ben's third LOG, the engines lighter
+
+Round 5 worked as meant: CORE2 7 to 9, C up from 65-78 % to 82-99 %, WAIT 1-5 %. But S stayed 96-105 %, so both cores
+are now full: the work itself is too much. 60 busy moments with THE ROOTS, THE GEODE, MUSHROOM RACK and CRYSTAL SEAM;
+the heaviest have THE RACK at 9 to 12 notes (FIRST LINE, HOLES) or THE GEODE at 12 to 13 (ALL OF IT, HALF AND HALF), 12
+to 16 MUTABLE notes in all. Ben: "I'm ok with them getting a pass that makes them more efficient."
+
+Each engine timed on this Mac (ns for one note's block of 32, `MUTABLE` only, not the FM-1's numbers but their ratios):
+
+| Engine | Who | Before | After | |
+|---|---|---|---|---|
+| FORMANT | THE GEODE | 1,427 | 931 | -35 %, the same sound byte for byte |
+| HARMONIC | MUSHROOM RACK | 896 | 574 | -36 %, the same within -80 dB |
+| SWARM | THE DRUM MILL | 1,338 | 614 | -54 %, the same sound byte for byte |
+| ANALOG | THE ROOTS, CRYSTAL SEAM | 439 | 439 | |
+
+- **FORMANT** (Plaits' grain engine) made a second output, a Z oscillator, every block, which FM-ARCAVE never used.
+  It is no longer made (`GrainEngine::main_only`).
+- **SWARM** made eight sines beside its eight saws for the same unused output. No longer (`SwarmEngine::main_only`).
+- **HARMONIC** (Plaits' additive organ) makes 24 partials in two sets of 12. With the organ's soft shape the upper 12
+  are nearly always silent; they are skipped while every one of them is below -80 dB of the whole
+  (`AdditiveEngine::Render`), and come back as TONE brightens.
+
+No notes are cut and no limit is added. Expected on the FM-1: the MUTABLE part of each moment a third lighter, S and C
+toward 75-85 % in the moments logged. Program 563,744 B; RAM and pool unchanged.
+
 ## Reading it (DEV, and ABOUT before round 2)
 
 The DEV page (and before round 2 ABOUT's last page) has a second reading after S:

@@ -51,6 +51,10 @@ class GrainEngine : public Engine {
       float* aux,
       size_t size,
       bool* already_enveloped);
+
+  // FM-ARCAVE (2026-12-14): true when only out is heard; aux's Z oscillator is
+  // then not rendered (out is the same).
+  bool main_only = false;
     
  private:
   GrainletOscillator grainlet_[2];

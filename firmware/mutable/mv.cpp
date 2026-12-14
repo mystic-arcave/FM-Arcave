@@ -217,12 +217,13 @@ extern "C" void mv_begin(uint32_t s, uint32_t model, uint32_t inc, uint32_t vel,
         break;
     }
     case MVM_FORMANT:                            /* two grainlets: a voice's formants, TONE the vowel */
-        new (&v.e.grain) plaits::GrainEngine(); v.e.grain.Init(&a);
+        new (&v.e.grain) plaits::GrainEngine(); v.e.grain.Init(&a); v.e.grain.main_only = true;   /* (its aux unheard) */
         v.timbre = t >= 0.0f ? 0.32f + 0.3f * t : 0.4f; v.harm = 0.62f; v.morph = 0.35f;
         break;
     case MVM_SWARM:                              /* eight drifting sawtooth grains */
         { stmlib::BufferAllocator g(v.e.swarm.grain, sizeof v.e.swarm.grain);
-          new (&v.e.swarm.eng) plaits::SwarmEngine(); v.e.swarm.eng.Init(&g); v.e.swarm.eng.Reset(); }
+          new (&v.e.swarm.eng) plaits::SwarmEngine(); v.e.swarm.eng.Init(&g); v.e.swarm.eng.Reset();
+          v.e.swarm.eng.main_only = true; }
         v.timbre = 0.55f; v.harm = t >= 0.0f ? 0.18f + 0.5f * t : 0.3f; v.morph = 0.85f;
         break;
     case MVM_KICK:

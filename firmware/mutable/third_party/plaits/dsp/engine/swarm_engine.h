@@ -220,7 +220,7 @@ class SwarmVoice {
     f0 *= 1.0f + linear_amount;
 
     saw_.Render(f0, amplitude, saw, size);
-    sine_.Render(f0, amplitude, sine, size);
+    if (sine) sine_.Render(f0, amplitude, sine, size);  // FM-ARCAVE: 0, unheard
   };
   
  private:
@@ -236,6 +236,10 @@ class SwarmEngine : public Engine {
   SwarmEngine() { }
   ~SwarmEngine() { }
   
+  // FM-ARCAVE (2026-12-14): true when only out is heard; the sine aux is not
+  // rendered (out is the same).
+  bool main_only = false;
+
   virtual void Init(stmlib::BufferAllocator* allocator);
   virtual void Reset();
   virtual void LoadUserData(const uint8_t* user_data) { }
