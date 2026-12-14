@@ -71,6 +71,7 @@ typedef struct {
     uint8_t ks;                                  /* W_STRING, W_PIPE: its delay, sy_ks[ks - 1] (0: none) */
     uint8_t who;                                 /* whose note (sy_who as it was asked for): the music room's instrument + 1, 0 anyone */
     uint8_t mvs;                                 /* (the MUTABLE engine, below) the slot making its wave, + 1 (0: its own wave) */
+    uint8_t mvw;                                 /* (the MUTABLE engine) 1: its slot's first block is being made, it waits */
     uint16_t kw;                                 /* where it writes in it */
     int32_t kz;                                  /* the pipe's loop filter */
     int32_t fs[4];                               /* W_VOICE: its two resonances' state */
@@ -110,6 +111,9 @@ static uint8_t sy_mv_own[MV_SLOTS_MAX];          /* (the interrupt's) the voice 
                                                     ELEMENTS gone a slot is half the size, and the soft voices cost little;
                                                     on the FM-1 the time guard below is what limits them) */
 #endif
+#ifndef SY_MV_CAP2
+#define SY_MV_CAP2 16u                           /* with the second core making them (MV_SLOTS_MAX) */
+#endif
 #ifndef SY_MV_BUSY
 #define SY_MV_BUSY 850u                          /* (the FM-1) the sound's recent share past this (tenths of a percent): no
                                                     more slots sounding than now; a new note takes the quietest's */
@@ -118,16 +122,193 @@ static uint8_t sy_mv_own[MV_SLOTS_MAX];          /* (the interrupt's) the voice 
 static uint32_t host_mv_notes[MVM_N], host_mv_steals;   /* (tests) notes each engine began; slots taken from a sounding one */
 #endif
 static uint32_t sy_load_recent(void);
+/* ---- (2026-12-14) the MUTABLE notes on the FM-1's second core (docs/SECOND-CORE.md; Ben: "I've been testing all
+   these builds on a real FM-1, and when everything is playing the S value can jump around a lot ... I'm expecting using
+   the second core should help here"). Each block the interrupt writes down, for every slot sounding, what its next
+   block needs (its pitch and TONE now; for a note beginning, all mv_begin takes) and at the block's end hands the list
+   to the second core as one job (sy_c1_job), which makes the next block of each slot while the first core goes on: the
+   rest of this block, then the next one's voices in their own waves. At the next block's MUTABLE voices the first core
+   takes the job back (it is done long before, as a rule) and each slot's block from sy_c1->r. So the engine's notes
+   follow their pitch and TONE one block (0.73 ms) late, and a note begins one block late, its voice waiting that block
+   (mvw) so none of its start is lost. Where there is no second core (the host, the browser, an FM-1 whose second core
+   is off), the first core does the job itself at the block's end: the same notes, the same sound. The memory: the end
+   of the engine's (sy_mv_mem), so it is the room's only while the slots are */
+typedef struct {
+    uint32_t inc;                                /* the phase step now */
+    uint16_t model, dur;                         /* (a note beginning) its engine with MVM_HELD, MVM_SWELL, its lane; its ms */
+    uint8_t slot, tone, vel, wave, ratio, start; /* tone: its TONE now (beginning: its first); start: mv_begin first */
+    uint8_t pad[2];
+} sy_c1_e_t;
+typedef struct { uintptr_t r; uint32_t blk, n, took, check; sy_c1_e_t e[MV_SLOTS_MAX]; } sy_c1_job_t;   /* (r: sy_c1->r) */
+typedef struct { int32_t r[MV_SLOTS_MAX][32]; sy_c1_job_t job[2]; } sy_c1_t;
+#define SY_C1_AT ((SY_MV_BYTES - (uint32_t)sizeof(sy_c1_t)) & ~7u)   /* (in sy_mv_mem, after the slots) */
+static sy_c1_t *volatile sy_c1;                  /* (0: no slots) */
+static uint8_t sy_c1_fill, sy_c1_out = 255u;     /* (the interrupt's) the list being written; the one handed over, not taken back */
+static uint32_t sy_c1_mask, sy_c1_ready, sy_c1_blk;   /* the slots the job handed over makes; those made for this block; blocks */
+static volatile uint32_t sy_c1_bad;              /* (the second core) a list it could not read right */
+static volatile uint32_t sy_c1_load, sy_c1_pk, sy_c1_jobs;   /* the second core's share of a block, as sy_load (the ABOUT
+                                                    page's C); jobs it made */
+static uint8_t sy_c1_why = 255u;                 /* (the FM-1) 0: the second core on; else why not (fm_arcave.c app_cpu1_boot;
+                                                    255: never started, the host and the browser) */
+#if FM1_CPU1
+#define SY_C1_TICKS() fm1_ticks()
+#else
+#define SY_C1_TICKS() 0u
+#endif
+static uint32_t sy_c1_sum(const sy_c1_job_t *j, uint32_t n)   /* the list's check word */
+{
+    const uint32_t *w = (const uint32_t *)(const void *)j->e;
+    uint32_t h = 0x811C9DC5u ^ j->blk, i;
+    h = (h ^ n) * 16777619u; h = (h ^ (uint32_t)j->r) * 16777619u;
+    for (i = 0; i < n * (uint32_t)(sizeof(sy_c1_e_t) / 4u); i++) h = (h ^ w[i]) * 16777619u;
+    return h;
+}
+/* the job: the second core's (or the first's, where there is none). It reads the list again if it read it wrong (some
+   FM-1s' second core now and then misreads the RAM: hal/fm1_cpu1.h); twice more wrong, it makes nothing and says so */
+static void sy_c1_job(uintptr_t a)
+{
+    sy_c1_job_t *j = (sy_c1_job_t *)(uintptr_t)a;
+    uint32_t i, n = 0, t0 = SY_C1_TICKS(), tries;
+    uintptr_t r = 0;
+    for (tries = 0; tries < 3u; tries++) {
+        n = j->n; r = j->r;
+        if (n <= MV_SLOTS_MAX && sy_c1_sum(j, n) == j->check) break;
+    }
+    if (tries == 3u) { sy_c1_bad = 1; return; }
+    mv_clock(j->blk);
+    for (i = 0; i < n; i++) {
+        sy_c1_e_t e = j->e[i];
+        if (e.slot >= MV_SLOTS_MAX) continue;
+        if (e.start) mv_begin(e.slot, e.model, e.inc, e.vel, e.wave, e.ratio, e.dur, e.tone);
+        mv_block(e.slot, e.inc, e.tone, ((int32_t (*)[32])(uintptr_t)r)[e.slot]);
+    }
+    j->took = SY_C1_TICKS() - t0;
+}
+/* (the interrupt) slot x->slot's next block onto the list (a note beginning there is never undone by its going on) */
+static void sy_c1_add(const sy_c1_e_t *x)
+{
+    sy_c1_t *c = sy_c1;
+    sy_c1_job_t *j;
+    uint32_t i;
+    if (!c || !sy_mv_n || x->slot >= MV_SLOTS_MAX) return;
+    j = &c->job[sy_c1_fill];
+    for (i = 0; i < j->n && j->e[i].slot != x->slot; i++) { }
+    if (i < j->n && j->e[i].start && !x->start) return;
+    if (i == j->n) { if (i >= MV_SLOTS_MAX) return; j->n = i + 1u; }
+    j->e[i] = *x;
+}
+/* (the interrupt, before its MUTABLE voices) the job handed over at the last block's end taken back: those slots' blocks
+   are ready. A second core that failed is retired (one core from here; hal/fm1_cpu1.h) and the first does the job */
+static void sy_c1_take(void)
+{
+    sy_c1_t *c = sy_c1;
+    if (sy_c1_out != 255u) {
+#if FM1_CPU1
+        int bad = fm1_cpu1_wait() < 0;
+        if (!bad && sy_c1_bad) { bad = 1; fm1_cpu1_retire(FM1_CPU1_MISREAD); }
+        if (bad) {
+            sy_c1_bad = 0; sy_c1_why = fm1_cpu1_gave_up ? fm1_cpu1_gave_up : 1u;
+            if (c) sy_c1_job((uintptr_t)&c->job[sy_c1_out]);
+        } else if (c) {                          /* (its share of the block: 17414 ticks a block at 24 MHz) */
+            uint32_t pm = c->job[sy_c1_out].took * 1000u / 17414u;
+            sy_c1_load = sy_c1_load ? (sy_c1_load * 7u + pm) / 8u : pm;
+            if (pm > sy_c1_pk && fm1_ms > 2000u) sy_c1_pk = pm;
+            sy_c1_jobs++;
+        }
+#else
+        if (c) sy_c1_job((uintptr_t)&c->job[sy_c1_out]);   /* (AC_TEST_C1LATE: here, as late as it can be) */
+#endif
+        sy_c1_out = 255u;
+    }
+    sy_c1_ready = c ? sy_c1_mask : 0u;
+}
+/* (the interrupt, at a block's end) the list handed over: to the second core, or made now by the first */
+static void sy_c1_post(void)
+{
+    sy_c1_t *c = sy_c1;
+    sy_c1_job_t *j;
+    uint32_t i, m = 0;
+    sy_c1_mask = 0;
+    if (!c || !sy_mv_n) return;
+    j = &c->job[sy_c1_fill];
+    if (j->n) {
+        for (i = 0; i < j->n; i++) m |= 1u << j->e[i].slot;
+        j->blk = ++sy_c1_blk; j->r = (uintptr_t)c->r; j->check = sy_c1_sum(j, j->n);
+        sy_c1_mask = m;
+#if FM1_CPU1
+        if (fm1_cpu1_on && fm1_cpu1_run((fm1_cpu1_fn)sy_c1_job, (uint32_t)(uintptr_t)j)) sy_c1_out = sy_c1_fill;
+        else sy_c1_job((uintptr_t)j);
+#elif defined AC_TEST_C1LATE                     /* (tests: made only when taken back, as a second core's would be) */
+        sy_c1_out = sy_c1_fill;
+#else
+        sy_c1_job((uintptr_t)j);
+#endif
+    }
+    sy_c1_fill ^= 1u;
+    c->job[sy_c1_fill].n = 0;
+}
+#if FM1_CPU1
+/* (the FM-1, at power-on, before the audio runs) the second core's check: the same notes made by each core must come out
+   the same to the bit (Mutable Dreams' check, its CPU0 against CPU2: an FPU or a RAM that does not do the same on the
+   second core shows here). Seven engines, five blocks each, the slots laid out afresh for each core. 1: the same */
+static uint32_t sy_c1_hash(const sy_c1_t *c, uint32_t n, uint32_t h)
+{
+    uint32_t s, i;
+    for (s = 0; s < n; s++) for (i = 0; i < 32u; i++) h = (h ^ (uint32_t)c->r[s][i]) * 16777619u;
+    return h;
+}
+static int sy_c1_check(void)
+{
+    static const uint8_t M[7] = {MVM_HARMONIC, MVM_ANALOG, MVM_FORMANT, MVM_SILK, MVM_AERO, MVM_BREATH | 0x80u, MVM_KICK};
+    uint32_t h[2] = {0x811C9DC5u, 0x811C9DC5u}, k, b, s;
+    sy_c1_t *c = (sy_c1_t *)(void *)((uint8_t *)sy_mv_mem + SY_C1_AT);
+    if (mv_attach(sy_mv_mem, SY_C1_AT) < 7u) return 0;
+    for (k = 0; k < 2u; k++) {                   /* (k 0: the first core; 1: the second) */
+        mv_attach(sy_mv_mem, SY_C1_AT);
+        for (b = 0; b < 5u; b++) {
+            sy_c1_job_t *j = &c->job[0];
+            j->n = 7; j->blk = 1000u + b; j->r = (uintptr_t)c->r; j->took = 0;
+            for (s = 0; s < 7u; s++) {
+                sy_c1_e_t *e = &j->e[s];
+                e->slot = (uint8_t)s; e->start = b == 0u; e->model = M[s]; e->inc = 21424u * 1024u + s * 977u * 1024u;
+                e->vel = 200; e->wave = s == 3u ? 15u : 0u; e->ratio = 16; e->dur = 900; e->tone = (uint8_t)(40u + s * 30u);
+                e->pad[0] = e->pad[1] = 0;
+            }
+            j->check = sy_c1_sum(j, 7u);
+            sy_c1_bad = 0;
+            if (k) { if (!fm1_cpu1_run((fm1_cpu1_fn)sy_c1_job, (uint32_t)(uintptr_t)j) || fm1_cpu1_wait() < 0) { mv_attach(0, 0); return 0; } }
+            else sy_c1_job((uintptr_t)j);
+            if (sy_c1_bad) { mv_attach(0, 0); return 0; }
+            h[k] = sy_c1_hash(c, 7u, h[k]);
+        }
+    }
+    mv_attach(0, 0);
+    return h[0] == h[1];
+}
+#endif
 static uint32_t sy_mv_on(void)                   /* (the main loop) the engine's memory taken: how many slots */
 {
-    if (!sy_mv_n) sy_mv_n = (uint8_t)mv_attach(sy_mv_mem, sizeof sy_mv_mem);
+    if (!sy_mv_n) {
+        sy_c1_t *c = (sy_c1_t *)(void *)((uint8_t *)sy_mv_mem + SY_C1_AT);
+        uint32_t n = mv_attach(sy_mv_mem, SY_C1_AT);
+        c->job[0].n = c->job[1].n = 0;
+        sy_c1 = n ? c : 0;
+        sy_mv_n = (uint8_t)n;
+    }
     return sy_mv_n;
 }
 static void sy_mv_off(void)                      /* (the main loop) given back. The interrupt reads sy_mv_n each block, so
-                                                    from here no slot is made again; a voice that had one goes on in its own
-                                                    wave */
+                                                    from here no slot is made again, and no job handed over; one the second
+                                                    core may be making yet is waited for. A voice that had a slot goes on in
+                                                    its own wave */
 {
-    if (sy_mv_n) { sy_mv_n = 0; mv_attach(0, 0); }
+    if (sy_mv_n) {
+        sy_mv_n = 0;
+#if FM1_CPU1
+        while (fm1_cpu1_busy()) { }
+#endif
+        sy_c1 = 0; mv_attach(0, 0);
+    }
     sy_eng = 0;
 }
 /* (ac_fmv.h) what a page's game tells the FM-1 it is played with, for that FM-1's screen. An FM-1 never tells: none of
@@ -161,9 +342,25 @@ typedef struct {
     uint8_t who;                                 /* (sy_who) */
 } sy_ev_t;
 static uint8_t mi_up;                            /* (ac_mirun.h) bit j: place j holds a loaded instrument */
-/* (the interrupt) the engine a note of the room's takes: 0 none (it keeps its own wave). AUTO: the room's own four each
-   take the engine Ben heard them best through (2026-12-13: ROOTS ANALOG, THE GEODE FORMANT, MUSHROOM RACK HARMONIC,
-   CRYSTAL SEAM ANALOG); an instrument loaded into a place, each note by its wave */
+static uint8_t sy_mv_place[4];                   /* (ac_mirun.h, mi_set) AUTO: the engine of the instrument loaded into
+                                                    each place (sy_mv_for), with MVM_SWELL; 0: each note by its wave */
+/* AUTO: the engine Ben picked for each loaded instrument he has (2026-12-14: THE DRUM MILL SWARM, THE CASCADE AERO,
+   THE SPRING SILK, MOTH LANTERN BREATH; the last two with a slow swell through every note, "otherwise can be too
+   grating as a sound source"); 0: another's, each note by its wave */
+static uint32_t sy_mv_for(uint32_t id)
+{
+    switch (id) {
+    case 23: return MVM_SWARM;                   /* THE DRUM MILL (its drums still Plaits' drums: sy_mv_pick) */
+    case 24: return MVM_AERO | MVM_SWELL;        /* THE CASCADE */
+    case 16: return MVM_SILK;                    /* THE SPRING */
+    case 25: return MVM_BREATH | MVM_SWELL;      /* MOTH LANTERN */
+    default: return 0;
+    }
+}
+/* (the interrupt) the engine a note of the room's takes, with MVM_SWELL and its lane (mv.h): 0 none (it keeps its own
+   wave). AUTO: the room's own four each take the engine Ben heard them best through (2026-12-13: ROOTS ANALOG, THE
+   GEODE FORMANT, MUSHROOM RACK HARMONIC, CRYSTAL SEAM ANALOG); an instrument loaded into a place its own (sy_mv_for),
+   or one with none each note by its wave */
 static uint32_t sy_mv_pick(const sy_ev_t *e)
 {
     uint32_t w = e->wave, perc = !e->hid && e->dur_ms <= 600u;   /* (a held note is never a drum) */
@@ -173,13 +370,15 @@ static uint32_t sy_mv_pick(const sy_ev_t *e)
     }
     if (w == W_SINE && e->sweep && e->sweep < 65000u && !e->gl && perc) return MVM_KICK;   /* (a sine falling fast: a drum) */
     if (sy_eng_voice) return sy_eng_voice;
-    if (e->who - 1u < 4u && !(mi_up >> (e->who - 1u) & 1u))   /* (the places in ri's order; who 0 or past 4: none) */
-        return (uint32_t)(MVM_ANALOG | MVM_FORMANT << 4 | MVM_HARMONIC << 8 | MVM_ANALOG << 12) >> 4u * (e->who - 1u) & 15u;
-    switch (w) {
-    case W_SINE: return MVM_HARMONIC;
-    case W_FM: return MVM_FM;
-    case W_RING: return MVM_MODAL;
-    case W_STRING: return MVM_FELT;              /* (a plucked string: Mutable Dreams' soft struck bar; RINGS until 2026-12-14) */
+    if (e->who - 1u < 4u) {                      /* (the places in ri's order; who 0 or past 4: none) */
+        uint32_t j = e->who - 1u, m;
+        if (!(mi_up >> j & 1u))
+            return (uint32_t)(MVM_ANALOG | MVM_FORMANT << 4 | MVM_HARMONIC << 8 | MVM_ANALOG << 12) >> 4u * j & 15u;
+        if ((m = sy_mv_place[j]) != 0) return m | j << 8;   /* (each place in its own lane of the swell) */
+    }
+    switch (w) {                                 /* (since 2026-12-14 only the engines an instrument takes are here) */
+    case W_SINE: case W_FM: case W_RING: return MVM_HARMONIC;   /* (FM's and the modal bar's until 2026-12-14) */
+    case W_STRING: return MVM_SILK;              /* (a plucked string: RINGS, then FELT until 2026-12-14) */
     case W_PIPE: return MVM_AERO;                /* (a pipe: its blown tube; ELEMENTS' breath until 2026-12-14) */
     case W_VOICE: return MVM_FORMANT;
     case W_SWARM: return MVM_SWARM;
@@ -190,9 +389,14 @@ static uint32_t sy_mv_pick(const sy_ev_t *e)
    its own wave */
 static void sy_mv_take(const sy_ev_t *e, uint32_t vi)
 {
-    uint32_t m = sy_mv_pick(e), n = sy_mv_n < SY_MV_CAP ? sy_mv_n : SY_MV_CAP, s, got = 255u, low_s = 255u, used = 0;
+    uint32_t m = sy_mv_pick(e), cap = SY_MV_CAP, n, s, got = 255u, low_s = 255u, used = 0;
     int32_t low = 0x7FFFFFFF;
-    if (m == MVM_NONE) return;
+    sy_c1_e_t x;
+#if FM1_CPU1
+    if (fm1_cpu1_on) cap = SY_MV_CAP2;           /* (the second core makes them: more at once) */
+#endif
+    n = sy_mv_n < cap ? sy_mv_n : cap;
+    if ((m & 15u) == MVM_NONE) return;
     for (s = 0; s < n; s++) {
         uint32_t o = sy_mv_own[s];
         sy_voice_t *q = o ? &sy_v[o - 1u] : 0;
@@ -209,19 +413,21 @@ static void sy_mv_take(const sy_ev_t *e, uint32_t vi)
         sy_voice_t *q;
         if (low_s == 255u) return;
         got = low_s; q = &sy_v[sy_mv_own[got] - 1u];
-        q->mvs = 0; q->stage = 4u; q->hid = 0; q->rel = 65536u - 328499u / 20u;   /* (given way: gone in a few ms) */
+        q->mvs = 0; q->mvw = 0; q->stage = 4u; q->hid = 0; q->rel = 65536u - 328499u / 20u;   /* (given way: gone in a few ms) */
 #ifdef DINGHY_HOST
         host_mv_steals++;
 #endif
     }
-    sy_mv_own[got] = (uint8_t)(vi + 1u); sy_v[vi].mvs = (uint8_t)(got + 1u);
-    mv_begin(got, m | (e->hid ? MVM_HELD : 0u), sy_v[vi].inc, (uint32_t)e->vol >> 7, e->wave, e->tm.ratio,
-             e->hid ? 4000u : e->dur_ms, e->tm.t0);   /* (a held note: as long as one rings) */
+    sy_mv_own[got] = (uint8_t)(vi + 1u); sy_v[vi].mvs = (uint8_t)(got + 1u); sy_v[vi].mvw = 1;
+    x.slot = (uint8_t)got; x.start = 1; x.model = (uint16_t)(m | (e->hid ? MVM_HELD : 0u)); x.inc = sy_v[vi].inc;
+    x.vel = (uint8_t)(e->vol >> 7); x.wave = e->wave; x.ratio = e->tm.ratio; x.tone = e->tm.t0;
+    x.dur = (uint16_t)(e->hid ? 4000u : e->dur_ms);   /* (a held note: as long as one rings) */
+    sy_c1_add(&x);                               /* (made at this block's end, sounding from the next: sy_c1_job) */
 #ifdef DINGHY_HOST
-    host_mv_notes[m]++;
+    host_mv_notes[m & 15u]++;
 #endif
 #ifdef AC_TEST_MUTABLE
-    printf("%6u ms  mutable %s, slot %u, wave %u, note of %u ms, pitch %d%s\n", fm1_ms, mv_name(m), (unsigned)got, (unsigned)e->wave,
+    printf("%6u ms  mutable %s, slot %u, wave %u, note of %u ms, pitch %d%s\n", fm1_ms, mv_name(m & 15u), (unsigned)got, (unsigned)e->wave,
            (unsigned)e->dur_ms, (int)e->note, e->hid ? ", held" : "");
     printf("%6u ms  mutable note: vol %u, tone %u to %u in %u ms, ratio %u, filter %u cut %u res %u, attack %u ms, drive %u, sweep %u\n", fm1_ms, (unsigned)e->vol, (unsigned)e->tm.t0, (unsigned)e->tm.t1, (unsigned)e->tm.tms, (unsigned)e->tm.ratio, (unsigned)e->fmode, (unsigned)e->cut, (unsigned)e->res,
            (unsigned)e->att_ms, (unsigned)e->drv, (unsigned)e->sweep);
@@ -387,7 +593,7 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
     if (sy_v[pick].on) host_sy_steals++;         /* (tests: every voice busy, the quietest gave way) */
 #endif
     v = &sy_v[pick];
-    v->mvs = 0;                                  /* (its slot, if it had one, is free from here) */
+    v->mvs = 0; v->mvw = 0;                      /* (its slot, if it had one, is free from here) */
     v->inc = sy_inc(e->note, e->det);
     v->ph = e->wave == W_SINE || (e->wave >= W_FM && e->wave <= W_FOLD) ? 0u : 0x40000000u;   /* (FM: both phases from 0, so
                                                     a ratio that puts a sideband at 0 Hz leaves nothing there) */
@@ -965,7 +1171,7 @@ static void sy_mv_guard(void)
         if (a < low) { low = a; low_s = s; }
     }
     if (low_s == 255u) return;
-    sy_v[sy_mv_own[low_s] - 1u].mvs = 0; sy_mv_own[low_s] = 0;
+    sy_v[sy_mv_own[low_s] - 1u].mvs = 0; sy_v[sy_mv_own[low_s] - 1u].mvw = 0; sy_mv_own[low_s] = 0;
     sy_load_last = 0;                            /* (one a block: the next block's share decides again) */
 #ifdef DINGHY_HOST
     host_mv_shed++;
@@ -976,7 +1182,7 @@ static void sy_mv_guard(void)
 }
 static void arcave_audio(int32_t *out, uint32_t n)
 {
-    uint32_t b, i, v;
+    uint32_t b, i, v, vv;
     while (sy_qr != sy_qw && sy_npend < SY_PN) sy_pend[sy_npend++] = sy_q[sy_qr++ % SY_QN];
     sy_mv_guard();
     for (b = 0; b < n; b += 32u) {
@@ -1011,13 +1217,17 @@ static void arcave_audio(int32_t *out, uint32_t n)
             else k++;
         }
         sy_music += (sy_music_want - sy_music) > 0 ? imin(4, sy_music_want - sy_music) : imax(-4, sy_music_want - sy_music);
-        for (v = 0; v < SY_NV; v++) {
-            sy_voice_t *o = &sy_v[v];
+        /* the voices: first each in its own wave, then those an engine slot makes (MUTABLE), their blocks taken back from
+           the second core in between (sy_c1_take), so it has had all the first ones' time to make them */
+        for (vv = 0; vv < 2u * SY_NV; vv++) {
+            sy_voice_t *o = &sy_v[v = vv < SY_NV ? vv : vv - SY_NV];
             uint32_t ph, inc, pw = 0x80000000u, tk0 = 0, tk1 = 0, tk2 = 0, mi[6];
             int32_t *mx = o->bus ? fxm : mix;
             int32_t a, gl, gr, sd, rs, dr, ff = 0, fq = 0, flp = 0, fbp = 0, mvl = 0, sqdc = 0, mv = 0, fgl = 0, fgr = 0, te = 0;
             int32_t mvb[32], *mvp = 0;           /* (MUTABLE) the slot's block of the wave, or 0: the voice's own */
-            if (!o->on) continue;
+            if (vv == SY_NV) sy_c1_take();
+            if (!o->on || (vv >= SY_NV) != (o->mvs != 0u)) continue;
+            if (o->mvs && o->mvw) { o->mvw = 0; continue; }   /* (its slot's first block not made yet: it waits a block) */
             if (o->stage == 0u) { o->amp += o->att; if (o->amp >= o->vol) { o->amp = o->vol; o->stage = o->hid ? 3u : 1u; } }
             else if (o->stage == 1u) { o->amp = (int32_t)(((int64_t)o->amp * o->dec) >> 16); if (o->amp < 2048) { o->on = 0; continue; } }
             else if (o->stage == 3u) {           /* held: falling to sus, then staying */
@@ -1099,9 +1309,16 @@ static void arcave_audio(int32_t *out, uint32_t n)
                 }
                 tk0 = o->wave == W_PD ? tk0 : (uint32_t)te;
             }
-            if (o->mvs) {                        /* (MUTABLE) the wave from the slot's engine, at the pitch and TONE now */
+            if (o->mvs) {                        /* (MUTABLE) the wave from the slot's engine, made by the job of the last
+                                                    block's end (sy_c1_job); its next block onto this block's list, at the
+                                                    pitch and TONE now */
                 uint32_t sl = o->mvs - 1u;
-                if (sl < sy_mv_n && sy_mv_own[sl] == v + 1u) { mv_block(sl, inc, (uint32_t)te, mvb); mvp = mvb; }
+                if (sl < sy_mv_n && sy_mv_own[sl] == v + 1u && sy_c1) {
+                    sy_c1_e_t x;
+                    if (sy_c1_ready >> sl & 1u) mvp = sy_c1->r[sl];
+                    else { mv_clock(sy_c1_blk); mv_block(sl, inc, (uint32_t)te, mvb); mvp = mvb; }   /* (none made: now) */
+                    x.slot = (uint8_t)sl; x.start = 0; x.inc = inc; x.tone = (uint8_t)te; sy_c1_add(&x);
+                }
                 else o->mvs = 0;                 /* (the engine's memory given back: on in its own wave) */
             }
             for (i = 0; i < 32u; i++) {
@@ -1220,6 +1437,7 @@ static void arcave_audio(int32_t *out, uint32_t n)
             o->ph = ph;
             if (o->fmode) { o->lp = flp; o->bp = fbp; }
         }
+        sy_c1_post();                            /* (MUTABLE: the slots' next blocks, made from here) */
         sy_efx_block(fxm, mix, rvb, snd);             /* the song's EFFECT on its notes */
         /* the cave's hum: two low sines a hair apart and a fifth that comes and goes */
         sy_drone += iclamp(sy_drone_want - sy_drone, -1, 1);

@@ -15,17 +15,17 @@ fail=0
 say() { echo "FAIL  mutable: $*"; fail=1; }
 
 # 1. the waves: a quiet run (no notes) to take the game's own sound away, then ARCAVE and every engine
-# (0 ARCAVE, 1 AUTO, then each MUTABLE VOICE: 2 HARMONIC .. 16 VOWEL; eight runs at a time)
-V="0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16"
+# (0 ARCAVE, 1 AUTO, then each MUTABLE VOICE: 2 HARMONIC .. 8 BREATH; nine runs at a time)
+V="0 1 2 3 4 5 6 7 8"
 (AS=mt_q tests/run_arcave.sh mvwaves > $H/mt_q.out 2>&1) &
 wait
 for k in h t; do
-    echo $V | tr ' ' '\n' | xargs -P 8 -I N sh -c "MVTIMED=$( [ $k = t ] && echo 1 ) MVWAVES=N AS=mt_${k}N tests/run_arcave.sh mvwaves > $H/mt_${k}N.out 2>&1"
+    echo $V | tr ' ' '\n' | xargs -P 9 -I N sh -c "MVTIMED=$( [ $k = t ] && echo 1 ) MVWAVES=N AS=mt_${k}N tests/run_arcave.sh mvwaves > $H/mt_${k}N.out 2>&1"
     python3 tests/mutable_waves.py $H/mt_q $(for n in $V; do echo $H/mt_$k$n; done) || say "the waves $( [ $k = h ] && echo held || echo struck )"
 done
 
 # 2. the room's own voices
-M="1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16"   # (MUT=n: MUTABLE VOICE n - 1, 1 AUTO)
+M="1 2 3 4 5 6 7 8"   # (MUT=n: MUTABLE VOICE n - 1, 1 AUTO)
 (RVOICE=1 AS=mt_rv0 tests/run_arcave.sh rvoices 4 11 > $H/mt_rv0.out 2>&1) &
 echo $M | tr ' ' '\n' | xargs -P 8 -I N sh -c "MUT=N RVOICE=1 AS=mt_rvN tests/run_arcave.sh rvoices 4 11 > $H/mt_rvN.out 2>&1"
 wait
@@ -61,7 +61,7 @@ echo "ok    mutable guard: $shed notes given back, $late through MUTABLE after"
 # 4. the settings
 AS=mt_set tests/run_arcave.sh mutsettings 4 11 > $H/mt_set.out 2>&1 || say "the settings run"
 for v in "MUTABLE, voice AUTO" "MUTABLE, voice HARMONIC" "MUTABLE, voice ANALOG"; do
-    grep -q "sound engine $v, 12 slots" $H/mt_set.out || say "the settings: no \"sound engine $v\" with 12 slots"
+    grep -q "sound engine $v, 16 slots" $H/mt_set.out || say "the settings: no \"sound engine $v\" with 16 slots"
 done
 
 [ $fail = 0 ] && echo "ok    mutable: the waves, the room's voices, the guard and the settings"

@@ -345,22 +345,22 @@ static void ca_voice(void *wv, mi_ctx_t *c, const mi_api_t *a, int voice, int32_
     switch (voice) {
     case 0:                                      /* CHOIR: OO opening to O, behind a low-pass, a slow vibrato coming in late */
         n += 12;
-        a->flt(1, n + 33, 10, 0, 100); a->tone(255, 200, 5000, 0); a->move(46, 1400, 7, 14, 0, 0); a->sus(215, 5500);
+        a->flt(1, n + 33, 10, 0, 100); a->tone(255, 200, 5000, 0); a->move(46, 1400, 7, 14, 0, 0); a->sus(190, 3000);
         a->vo(n, 0, 1500, MIW_VOICE, 5200, att, 0, pan);
         break;
     case 1:                                      /* GLASS: two sines, an octave or two up, never above the top of a piano's middle */
         n += 24; while (n > 88) n -= 12;
-        a->tone(8, 28 + vel / 8, 6000, 32); a->move(3, 0, 0, 28, 0, 0); a->sus(200, 6000);
+        a->tone(8, 28 + vel / 8, 6000, 32); a->move(3, 0, 0, 28, 0, 0); a->sus(180, 3300);
         a->vo(n, 0, 1800, MIW_FM, 2000, att, 0, pan);
         break;
     case 2:                                      /* STRINGS: five saws close together, well behind a filter that sways a little */
         n += 12;
-        a->flt(1, n + 29 + vel / 16, 14, 0, 100); a->tone(24, 95, 6000, 0); a->move(2, 0, 0, 0, 7, 0); a->sus(220, 5500);
+        a->flt(1, n + 29 + vel / 16, 14, 0, 100); a->tone(24, 95, 6000, 0); a->move(2, 0, 0, 0, 7, 0); a->sus(195, 3000);
         a->vo(n, 0, 1500, MIW_SWARM, 3600, att, 0, pan);
         break;
     case 3:                                      /* DEEP: nearly a sine, an octave under the others and never out of the bass, bending a little as it stays */
         n -= 12; while (n > 52) n -= 12;
-        a->tone(10, 44 + vel / 8, 7000, 0); a->move(2, 0, 0, 22, 0, 0); a->sus(225, 6000);
+        a->tone(10, 44 + vel / 8, 7000, 0); a->move(2, 0, 0, 22, 0, 0); a->sus(200, 3300);
         a->vo(n, 0, 1800, MIW_PD, 3000, att, 0, pan / 2);
         break;
     case 4:                                      /* SPARKLE: a small glass bell, two octaves up (qual: a fifth above that) */
@@ -373,10 +373,12 @@ static void ca_voice(void *wv, mi_ctx_t *c, const mi_api_t *a, int voice, int32_
         a->tone(30 + qual * 18, 6 + qual * 4, 160 + qual * 40, 48);
         a->vo(n, 0, 120 + qual * 45, MIW_FM, 500 + vel * 4, 2, 0, pan);
         break;
-    default:                                     /* a drip: a short round note that slides up into place */
-        n += 24; while (n > 91) n -= 12;
-        a->glide(-4, 45); a->tone(40, 0, 120, 0);
-        a->vo(n, 0, 260, MIW_PD, 600 + vel * 5, 2, 0, pan);
+    default:                                     /* a drip (version 3, Ben 2026-12-14: "I don't love the dripping sounds. Try
+                                                    something softer"): a round note an octave lower than it was, breathed in
+                                                    over 30 ms and settling a little from below, not plucked and sliding */
+        n += 12; while (n > 79) n -= 12;
+        a->glide(-1, 90); a->tone(16, 0, 200, 0);
+        a->vo(n, 0, 380, MIW_PD, 380 + vel * 3, 30, 0, pan);
         break;
     }
 }
@@ -715,7 +717,8 @@ static const mi_topic_t CA_TOPICS[7] = {{"STREAMS AND BOWLS", 0, 2}, {"STONES AN
                                         {"THE BOWLS' NOTES", 6, 1}, {"FREEZE", 7, 1}, {"SEQ: TURNING STONE", 8, 1}};
 
 MI_INSTRUMENT(cascade) = {
-    MI_MAGIC, 4u, sizeof(ca_t), 24, 2, 0, 0,     /* MI_API 4 (EDIT's words); its number (24 is THE CASCADE), its version (2: THROW, NOTE, RING) */
+    MI_MAGIC, 4u, sizeof(ca_t), 24, 3, 0, 0,     /* MI_API 4 (EDIT's words); its number (24 is THE CASCADE), its version (2: THROW, NOTE, RING;
+                                                    3: softer drips, shorter sustains and releases, Ben 2026-12-14) */
     "THE CASCADE", "CASCAD", "CA",
     {"CHOIR", "GLASS", "STRINGS", "DEEP"}, {8, 8, 8, 8}, {4, 0, 0, 0}, {0, 0, 0, 0},
     "SPARKLE", 8, 3, CAK_N, 3,

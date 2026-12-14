@@ -258,9 +258,12 @@ static void spg_voice(void *wv, mi_ctx_t *c, const mi_api_t *a, int voice, int32
     if (voice == 15) { a->sus(200, 250); a->vo(n + 12, 0, 300, MM_SAW, 3000, 15, 0, -20); a->sus(200, 250); a->vo(n + 19, 0, 300, MM_SAW, 2000, 15, 6, 20); return; }
 #endif
     switch (voice) {
-    case SPV_PEBBLE:                             /* a plip: a high sine that falls into its note, and a tick */
-        a->glide(12 + qual, 30); a->vo(n + 36, 0, 50 + size * 10, MM_SINE, 2600, 0, 0, 0);
-        a->flt(2, 100 + qual * 2, 80, 0, 30); a->vo(60, 0, 14, MI_HAT, 900, 0, 0, 0);
+    case SPV_PEBBLE:                             /* a plip: a sine that falls into its note (version 2, Ben 2026-12-14:
+                                                    "pebbles need to have a default sound which isn't so sharp": an octave
+                                                    lower, a softer start, a slower and smaller fall, a little longer; the
+                                                    tick only on the better pebbles, and quieter) */
+        a->glide(5 + qual, 55); a->vo(n + 24, 0, 90 + size * 14, MM_SINE, 2400, 6, 0, 0);
+        if (qual >= 5) { a->flt(2, 96 + qual * 2, 60, 0, 30); a->vo(60, 0, 12, MI_HAT, 160 + (qual - 5) * 120, 0, 0, 0); }
         break;
     case SPV_REED:                               /* a whistle, with breath on it for the better ones */
         a->vo(n + 24, 0, 220 + size * 60, MM_TRI, 2400, 12, 0, 0);
@@ -511,7 +514,8 @@ static const mi_topic_t SPG_TOPICS[6] = {{"VENTS AND HEAT", 0, 1}, {"DEPTH", 1, 
 #define SPG_API 1u
 #endif
 MI_INSTRUMENT(spring) = {
-    MI_MAGIC, SPG_API, sizeof(spg_t), 16, 1, 0, 0,   /* its number (16 is THE SPRING), its version */
+    MI_MAGIC, SPG_API, sizeof(spg_t), 16, 2, 0, 0,   /* its number (16 is THE SPRING), its version (2: a softer pebble,
+                                                    Ben 2026-12-14) */
     "THE SPRING", "SPRING", "SP",
     {"HEAT", "DEPTH", "CURRENT", "FIZZ"}, {8, 8, 8, 8}, {4, 3, 4, 0}, {0, 0, 1, 0},
     "LILY PADS", 4, 0, SPK_N, 4,

@@ -2,12 +2,13 @@
 /* FM-ARCAVE's MUTABLE sound engine (2026-12-13, Ben: "implements the sound engine of mutable instruments ... next to
  * it if there's space so I can hear them one after another").
  *
- * Mutable Instruments' own DSP (Emilie Gillet, MIT): Plaits' additive, analog, FM, modal, formant and swarm engines,
- * its filtered analog (ANALOG VCF, Plaits 1.2) and its three drums, in the versions Kid Bunka's Mutable Dreams
- * (github.com/kidbee85-beep/mutable-dreams, MIT / GPL-3.0) made run on the FM-1: single-precision maths with no libm
- * (fastmath.h), 64-sample tiles. And eight of Mutable Dreams' own soft voices (dreams.cpp): FELT, SILK, VELVET KEYS,
- * REED, AERO, MELLOW, BREATH and VOWEL, a few sines and a little noise each. Rings and Elements were here until
- * 2026-12-14 (Ben: "ok with taking out RINGS and ELEMENTS"): the two biggest and dearest, for the soft ones.
+ * Mutable Instruments' own DSP (Emilie Gillet, MIT): Plaits' additive, analog, formant and swarm engines and its three
+ * drums, in the versions Kid Bunka's Mutable Dreams (github.com/kidbee85-beep/mutable-dreams, MIT / GPL-3.0) made run
+ * on the FM-1: single-precision maths with no libm (fastmath.h), 64-sample tiles. And three of Mutable Dreams' own
+ * soft voices (dreams.cpp): SILK, AERO and BREATH, a few sines and a little noise each. Rings and Elements were here
+ * until 2026-12-14 (Ben: "ok with taking out RINGS and ELEMENTS"); the same day, once each of FM-ARCAVE's instruments
+ * had its own engine, the ones none took went too (Ben: "all of the unused sound engines can be taken out"): Plaits'
+ * FM, modal and ANALOG VCF, and the soft FELT, VELVET KEYS, REED, MELLOW and VOWEL.
  *
  * The C side (ac_synth.h) keeps every voice as it was: its envelope, filter, pan, echo, reverb, EFFECT, movement and
  * held notes. Only where the voice's wave would be made, a Mutable engine makes it instead (mv_block). This face is
@@ -19,15 +20,17 @@
 extern "C" {
 #endif
 
-/* the engines. HARMONIC to VOWEL sound a note (up to VCF Plaits', from FELT Mutable Dreams' soft voices); KICK, SNARE
-   and HAT are Plaits' drums. The MUTABLE VOICE setting is one of the first sixteen (0: AUTO), kept in four bits */
-enum { MVM_NONE, MVM_HARMONIC, MVM_ANALOG, MVM_FM, MVM_MODAL, MVM_FORMANT, MVM_SWARM, MVM_VCF,
-       MVM_FELT, MVM_SILK, MVM_VELVET, MVM_REED, MVM_AERO, MVM_MELLOW, MVM_BREATH, MVM_VOWEL,
+/* the engines. HARMONIC to BREATH sound a note (to SWARM Plaits', from SILK Mutable Dreams' soft voices); KICK, SNARE
+   and HAT are Plaits' drums. The MUTABLE VOICE setting is one of the first eight (0: AUTO), kept in three bits */
+enum { MVM_NONE, MVM_HARMONIC, MVM_ANALOG, MVM_FORMANT, MVM_SWARM, MVM_SILK, MVM_AERO, MVM_BREATH,
        MVM_KICK, MVM_SNARE, MVM_HAT, MVM_N };
-#define MV_SLOTS_MAX 12
+#define MV_SLOTS_MAX 16
 #define MVM_HELD 0x40u                           /* (with a model, to mv_begin) a held note: the engines that are struck are
-                                                    bowed or blown instead, as long as it is held, never struck (Plaits' modal
-                                                    resonator unpatched) */
+                                                    bowed or blown instead, as long as it is held, never struck */
+
+#define MVM_SWELL 0x80u                          /* (with a model) a slow swell through the note: its tone opening and
+                                                    closing and its level a little with it, 8 s a turn (mv.cpp); bits 8..11
+                                                    of the model: its place in the swell, sixteen apart */
 
 /* lay the engines' slots out in mem (bytes long, 8-aligned; the main loop, while the audio uses none of them).
    Returns how many slots fit (0: none; then nothing is ever made). mv_attach(0, 0) gives the memory back. */
@@ -44,6 +47,7 @@ void mv_begin(uint32_t s, uint32_t model, uint32_t inc, uint32_t vel, uint32_t w
 void mv_block(uint32_t s, uint32_t inc, uint32_t tone, int32_t *out);
 
 const char *mv_name(uint32_t model);             /* "HARMONIC" ... */
+void mv_clock(uint32_t blocks);                  /* (before a block's slots) blocks since power-on: the swell's clock */
 
 #ifdef __cplusplus
 }

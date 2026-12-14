@@ -83,6 +83,7 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 # IDLE=0 (read by the game itself, host only): HATS ON (ac_idle.h) never starts, for tests about something else that sit still in the cave
 [ -n "$MUT" ] && D="$D -DAC_TEST_MUTABLE=$MUT"   # MUT=1: the music room's SOUND ENGINE on MUTABLE, voice AUTO; MUT=n: MUTABLE VOICE n-1 (firmware/mutable/mv.h MVM_); each note's engine in the log (docs/MUTABLE.md)
 [ -n "$MVWAVES" ] && D="$D -DAC_TEST_MVWAVES=$MVWAVES"   # MVWAVES=0|1|m+1: each pitched wave held as a room's note through ARCAVE, MUTABLE (AUTO) or MUTABLE VOICE m (tests/mutable_waves.py)
+[ -n "$C1LATE" ] && D="$D -DAC_TEST_C1LATE=1"   # C1LATE=1: the MUTABLE notes' job made only when taken back, as the FM-1's second core's (ac_synth.h sy_c1_post): the sound must be the same
 [ -n "$MVTIMED" ] && D="$D -DAC_TEST_MVTIMED=1"   # MVTIMED=1: with MVWAVES, notes of 1 s, not held (tests/mutable_waves.py --timed)
 [ -n "$MVSHED" ] && D="$D -DAC_TEST_MVSHED=1"   # MVSHED=1: with MUT, every fourth second the FM-1 as if out of time: the MUTABLE engine's guard gives its notes back to their own waves
 [ -n "$LPMUT" ] && D="$D -DLCH_MUT=$LPMUT"   # LPMUT=1..10: THE LAUNCHER test with one thing broken on purpose (tests/launcher*_test.sh, tests/rtall_test.sh --mutants)

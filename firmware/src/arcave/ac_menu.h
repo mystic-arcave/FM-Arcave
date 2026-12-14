@@ -271,6 +271,23 @@ static __attribute__((noinline)) void menu_draw(void)   /* (its own function: in
                     buf[n++] = (char)('0' + v % 10u);
                     if (k == 1u) buf[n++] = '%';
                 }
+                if (sy_c1_why != 255u) {         /* (2026-12-14) the second core: its share of a block now / the most, C 23/41%;
+                                                    or C OFF and why (fm_arcave.c app_cpu1_boot) */
+                    uint32_t v3[2], q;
+                    buf[n++] = ' '; buf[n++] = 'C'; buf[n++] = ' ';
+                    if (sy_c1_why) { buf[n++] = 'O'; buf[n++] = 'F'; buf[n++] = 'F'; buf[n++] = ' '; buf[n++] = (char)('0' + sy_c1_why % 10u); }
+                    else {
+                        v3[0] = (sy_c1_load + 5u) / 10u; v3[1] = (sy_c1_pk + 5u) / 10u;
+                        for (k = 0; k < 2u; k++) {
+                            q = v3[k] > 999u ? 999u : v3[k];
+                            if (k) buf[n++] = '/';
+                            if (q >= 100u) buf[n++] = (char)('0' + q / 100u);
+                            if (q >= 10u) buf[n++] = (char)('0' + q / 10u % 10u);
+                            buf[n++] = (char)('0' + q % 10u);
+                        }
+                        buf[n++] = '%';
+                    }
+                }
             }
         }
         buf[n] = 0;

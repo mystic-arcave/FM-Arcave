@@ -106,9 +106,16 @@ static void fm1_reset_reason(void)
     fm1_boot.wdt_con = fm1_p33_read(FM1_P3_WDT_CON);
 }
 
+#if FM1_CPU1
+#include "fm1_cpu1_stop.h"                      /* (a running second core held first: fm1_cpu1.h) */
+#define FM1_SYS_HOLD_CPU1() fm1_cpu1_stop()
+#else
+#define FM1_SYS_HOLD_CPU1() ((void)0)
+#endif
 static void fm1_reboot(void)
 {
     __asm__ volatile("cli");
+    FM1_SYS_HOLD_CPU1();
     fm1_p33_or(FM1_P3_PR_PWR, 0x10);
     for (;;)
         ;
@@ -119,6 +126,7 @@ static void fm1_enter_uboot(void)
     static const char k[16] = "usb_update_mode";
     uint32_t i;
     __asm__ volatile("cli");
+    FM1_SYS_HOLD_CPU1();
     /* CPU0 write limits (fm1_guard.h) may cover the mailbox: drop them all */
     if (!(*(volatile uint32_t *)0x1EEE240u & 1u))
         *(volatile uint32_t *)0x1EEE240u = 0xE7u;

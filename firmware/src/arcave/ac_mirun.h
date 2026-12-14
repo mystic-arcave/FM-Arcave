@@ -170,6 +170,7 @@ static const rdesc_t *mi_set(int j, int on)
     mi_lit[j] = 0;
     if (!on || !h) { mi_up &= (uint8_t)~(1u << j); return 0; }
     if (mi_was[j] != (uint16_t)(h->id + 1u)) { for (i = 0; i < MI_STATE_MAX; i++) mi_state[j][i] = 0; mi_was[j] = (uint16_t)(h->id + 1u); }
+    sy_mv_place[j] = (uint8_t)sy_mv_for(h->id);  /* (MUTABLE, AUTO: its own engine, ac_synth.h) */
     d->name = h->name;
     for (i = 0; i < 4u; i++) {
         d->kn[i] = h->kn[i]; d->kmax[i] = h->kmax[i] ? h->kmax[i] : 1u; d->kdef[i] = (uint8_t)imin(h->kdef[i], d->kmax[i]); d->kmid[i] = h->kmid[i];

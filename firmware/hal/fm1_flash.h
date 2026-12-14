@@ -209,7 +209,10 @@ static void fl_plain_window_init(void)
     __asm__ volatile("csync\n\tsti" ::: "memory");
 }
 
-static inline uint32_t irq_save(void) { __asm__ volatile("cli" ::: "memory"); return 0; }
+#ifndef FM1_FLASH_QUIET
+#define FM1_FLASH_QUIET() ((void)0)              /* (FM-ARCAVE with the second core: fm1_cpu1_quiet, its job back first) */
+#endif
+static inline uint32_t irq_save(void) { __asm__ volatile("cli" ::: "memory"); FM1_FLASH_QUIET(); return 0; }
 static inline void irq_restore(uint32_t f) { (void)f; __asm__ volatile("csync\n\tsti" ::: "memory"); }
 
 static int fl_erase4k(uint32_t off, uint32_t *took_us)

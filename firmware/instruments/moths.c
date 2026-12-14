@@ -364,22 +364,24 @@ static void mh_voice(void *wv, mi_ctx_t *c, const mi_api_t *a, int voice, int32_
 {
     const mh_t *w = (const mh_t *)wv;
     int kind = 1 + (voice >> 1) % (MHK_N - 1), small = voice & 1;
-    int32_t n = mh_pitch(a, deg, small), att = MH_ATT[size & 7], rel = MH_REL[qual & 7], pan = w->pan;
+    int32_t n = mh_pitch(a, deg, small), att = MH_ATT[size & 7], rel = MH_REL[qual & 7] * 3 / 5, pan = w->pan;   /* (version
+                                                    3, Ben 2026-12-14: its sustain and release "a bit too long": each release
+                                                    three fifths of its light's, each sustain a little lower) */
     int32_t dp = c->k[2], rate = dp ? MH_RATE[kind] : 0, tr = dp * 120 / 128, fs = dp * 9 / 128, lv,
             del = c->held && w->vph ? -(int32_t)w->vph : 0;   /* (MI_API 4: below 0, the sway starts at -1 - del of 256 a turn) */
     (void)vel;
     if (!c->held) { att = 200; }
     switch (kind) {
     case MHK_CAP:                                /* CHOIR: a voice, OO opening a little */
-        a->flt(1, n + 28, 10, 0, 100); a->tone(255, 205, att + 2500, 0); a->move(rate, del, dp ? 4 : 0, tr, fs, 0); a->sus(215, rel);
+        a->flt(1, n + 28, 10, 0, 100); a->tone(255, 205, att + 2500, 0); a->move(rate, del, dp ? 4 : 0, tr, fs, 0); a->sus(190, rel);
         lv = small ? 3600 : 10400; a->vo(n, 0, 1500, MIW_VOICE, lv, att, 0, pan);
         break;
     case MHK_PAPER:                              /* STRINGS: five saws a little apart, well behind a filter */
-        a->flt(1, n + 24, 14, 0, 100); a->tone(20, 80, att + 3000, 0); a->move(rate, del, 0, tr, fs, 0); a->sus(220, rel);
+        a->flt(1, n + 24, 14, 0, 100); a->tone(20, 80, att + 3000, 0); a->move(rate, del, 0, tr, fs, 0); a->sus(195, rel);
         lv = small ? 5600 : 5000; a->vo(n, 0, 1500, MIW_SWARM, lv, att, 0, pan);
         break;
     case MHK_GLASS:                              /* GLASS: a sine with a little of a second one an octave up in it */
-        a->flt(1, n + 34, 6, 0, 100); a->tone(4, 22, att + 2500, 32); a->move(rate, del, 0, tr, fs, 0); a->sus(205, rel);
+        a->flt(1, n + 34, 6, 0, 100); a->tone(4, 22, att + 2500, 32); a->move(rate, del, 0, tr, fs, 0); a->sus(180, rel);
         lv = small ? 1300 : 1000; a->vo(n, 0, 1500, MIW_FM, lv, att, 0, pan);
         break;
     case MHK_CANDLE:                             /* FLUTE: a reed pipe with breath in it. The pipe is only breath in a loop, so its
@@ -387,15 +389,15 @@ static void mh_voice(void *wv, mi_ctx_t *c, const mi_api_t *a, int voice, int32_
                                                     the others, and its level (9000, 11000) was over the 8000 a loaded
                                                     instrument's a->vo is held to, so raising that did nothing. 100: as loud as
                                                     the middle of the other five, big and small (tests/moths_level.py) */
-        a->flt(1, n + 31, 6, 0, 100); a->tone(80, 100, att + 1200, 0); a->move(rate, del, dp ? 5 : 0, tr, fs, 0); a->sus(215, rel);
+        a->flt(1, n + 31, 6, 0, 100); a->tone(80, 100, att + 1200, 0); a->move(rate, del, dp ? 5 : 0, tr, fs, 0); a->sus(190, rel);
         lv = 8000; a->vo(n, 0, 1500, MIW_PIPE, lv, att, 0, pan);
         break;
     case MHK_JAR:                                /* HUM: a saw and the square under it, nearly shut */
-        a->flt(1, n + 17, 22, 0, 100); a->tone(150, 150, 0, 0); a->move(rate, del, 0, tr, fs + (dp ? 2 : 0), 0); a->sus(225, rel);
+        a->flt(1, n + 17, 22, 0, 100); a->tone(150, 150, 0, 0); a->move(rate, del, 0, tr, fs + (dp ? 2 : 0), 0); a->sus(200, rel);
         lv = small ? 3400 : 3800; a->vo(n, 0, 1500, MIW_SUB, lv, att, 0, pan);
         break;
     default:                                     /* PURE: nearly a sine */
-        a->tone(4, 26, att + 1500, 0); a->move(rate, del, 0, tr, 0, 0); a->sus(225, rel);
+        a->tone(4, 26, att + 1500, 0); a->move(rate, del, 0, tr, 0, 0); a->sus(200, rel);
         lv = small ? 2200 : 1600; a->vo(n, 0, 1500, MIW_PD, lv, att, 0, pan);
         break;
     }
@@ -710,8 +712,8 @@ static const mi_topic_t MH_TOPICS[6] = {{"LANTERNS AND MOTHS", 0, 2}, {"THE TOP 
                                         {"PULSE AND WIND", 7, 1}, {"SLEEP, MOON, DAY", 8, 1}};
 
 MI_INSTRUMENT(moths) = {
-    MI_MAGIC, 4u, sizeof(mh_t), 25, 2, 0, 0,     /* MI_API 4 (EDIT's words, the swell's start; on MI_API 5 its top row's lights too); its
-                                                    number (25 is MOTH LANTERN), its version (2: R3, the lit keys) */
+    MI_MAGIC, 4u, sizeof(mh_t), 25, 3, 0, 0,     /* MI_API 4 (EDIT's words, the swell's start; on MI_API 5 its top row's lights too); its
+                                                    number (25 is MOTH LANTERN), its version (2: R3, the lit keys; 3: shorter sustains and releases, Ben 2026-12-14) */
     "MOTH LANTERN", "MOTHS", "MO",
     {"GLOW", "EDGE", "PULSE", "WIND"}, {8, 8, 8, 8}, {4, 4, 3, 4}, {0, 0, 0, 1},
     "SLEEP", 8, 3, MHK_N, 2,

@@ -24,18 +24,20 @@
 #include "mi.h"
 #define MB_NSLOT (MM_NSLOT + MI_NSLOT)           /* the bank's slots: the ledges', then the room's places' */
 
-/* (tests) the version a loaded file says: TVER=n (AC_TEST_VER) for both kinds, else GLOW CAPS' (4) and THE SPRING's (1) */
+/* (tests) the version a loaded file says: TVER=n (AC_TEST_VER) for both kinds, else GLOW CAPS' (4) and THE SPRING's (2) */
 #ifdef AC_TEST_VER
 #define AC_TEST_MVER AC_TEST_VER
 #define AC_TEST_IVER AC_TEST_VER
 #else
 #define AC_TEST_MVER 4                           /* (GLOW CAPS version 4 since F1: EDIT its own) */
 #if defined AC_TEST_INSID && AC_TEST_INSID == 24
-#define AC_TEST_IVER 2                           /* (THE CASCADE version 2 since F1: THROW, NOTE, RING) */
+#define AC_TEST_IVER 3                           /* (THE CASCADE version 2 since F1: THROW, NOTE, RING; 3 since 2026-12-14) */
 #elif defined AC_TEST_INSID && AC_TEST_INSID == 25
-#define AC_TEST_IVER 2                           /* (MOTH LANTERN version 2 since R3: its moths' keys lit) */
+#define AC_TEST_IVER 3                           /* (MOTH LANTERN version 2 since R3: its moths' keys lit; 3 since 2026-12-14) */
+#elif defined AC_TEST_INSID && AC_TEST_INSID == 23
+#define AC_TEST_IVER 1                           /* (THE DRUM MILL) */
 #else
-#define AC_TEST_IVER 1
+#define AC_TEST_IVER 2                           /* (THE SPRING version 2 since 2026-12-14: a softer pebble) */
 #endif
 #endif
 #ifndef MM_XIP

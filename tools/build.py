@@ -185,6 +185,9 @@ def build_app():
             ("cc", "-c", FW / "hal" / "fm1_isr.S", "-o", OUT / "fm1_isr.o"),
             ("cc", *flags, "-c", FW / "src" / "fm_arcave.c", "-o", OUT / "fm-arcave.o")]
     objs = [OUT / "crt0.o", OUT / "fm1_vec.o", OUT / "fm1_isr.o", OUT / "fm-arcave.o"]
+    if BOARD == "fm1":              # the second core (hal/fm1_cpu1.h, docs/SECOND-CORE.md): its entry and its stacks
+        cmds.insert(3, ("cc", "-c", FW / "hal" / "fm1_cpu1.S", "-o", OUT / "fm1_cpu1.o"))
+        objs.append(OUT / "fm1_cpu1.o")
     # the MUTABLE engine (docs/MUTABLE.md): Mutable Instruments' DSP in C++ on the FM-1's single-precision FPU, a unit of
     # its own (the game stays C with no float); -O2 as Mutable Dreams builds it, sections so only what is used is kept
     cmds.append(("cc", *BOARD_DEFS[BOARD], *MV_FLAGS, "-c", FW / "mutable" / "mv_unity.cpp", "-o", OUT / "mv.o"))
@@ -240,7 +243,13 @@ def check(img, syms, dis, rt):
         errors.append(f"_start is not at {APP_XIP:#x}")
     if img[:4] != bytes.fromhex("04818000"):
         errors.append(f"image starts with {img[:4].hex()}, not the entry stub")
-    rt_calls = [ln for ln in rt.splitlines() if re.search(r"\bcall\b", ln)]
+    def symq(name):
+        mm = re.search(r"^([0-9a-f]+) .*\s" + name + r"$", syms, re.M)
+        return int(mm.group(1), 16) if mm else 0
+    c1a, c1b = symq("_c1_start"), symq("_c1_end")   # (the second core's loop calls its job, which runs from the flash:
+                                    # CPU0 turns the flash off only with no job outstanding, hal/fm1_cpu1.h)
+    rt_calls = [ln for ln in rt.splitlines() if re.search(r"\bcall\b", ln)
+                and not (LINE.match(ln) and c1a <= int(LINE.match(ln).group(1), 16) < c1b)]
     if rt_calls:                    # RAM code runs with the flash off: no calls into XIP
         errors.append(f".ram_text contains calls: {rt_calls[:3]}")
     else:

@@ -4,13 +4,20 @@ A second sound for the music room's instruments, next to FM-ARCAVE's own. The no
 Plaits, as Mutable Dreams runs it on the same FM-1, or through Mutable Dreams' own soft voices. Switch between the two
 while the room plays to hear the same song one way and then the other.
 
-Rings and Elements were here too until 2026-12-14. Ben was "ok with taking out RINGS and ELEMENTS" to hear the soft
-sounds of Mutable Dreams and Plaits instead, with MOTH LANTERN and THE CASCADE in mind. The race back out of the
-Arcave's upper door went the same day, to make room (Ben: "I think very few people play that").
-
 Asked by Ben on 2026-12-13 ("in place of the existing sound engine, or next to it if there's space so I can hear them
-one after another"). There was room, so it sits next to it. Built on branch `mutable/engine`. It has not been played on
-an FM-1 yet.
+one after another"). There was room, so it sits next to it. Built on branch `mutable/engine`.
+
+What happened since:
+
+- **2026-12-14, morning.** Rings and Elements went out, and so did the race back out of the Arcave's upper door (Ben:
+  "I think very few people play that"). That made room for Mutable Dreams' soft voices and Plaits' ANALOG VCF.
+- **2026-12-14, after Ben played it.** Every instrument now has its own Mutable voice, and every engine no instrument
+  uses went out (Ben: "that should be all the current pushed instruments having Mutable or Plaits sound engines instead
+  of the defaults. So in this next build all of the unused sound engines can be taken out"). CASCADE and MOTH LANTERN
+  got a slow swell, and the loaded instruments' tails got shorter. Turning a knob while an instrument plays no longer
+  plays a note. The MUTABLE notes moved to the FM-1's second core ([SECOND-CORE.md](SECOND-CORE.md)).
+
+The second core and this round's changes have not been played on an FM-1 yet.
 
 ## Where it is
 
@@ -19,17 +26,16 @@ MUSIC ROOM settings (GLO tap, MUSIC ROOM), the last two lines:
 | Line | Values | What it does |
 |---|---|---|
 | SOUND ENGINE | ARCAVE, MUTABLE | ARCAVE: the game's own sound, as before. MUTABLE: the instruments' notes go through the Mutable engines. |
-| MUTABLE VOICE | AUTO, then Plaits' HARMONIC, ANALOG, FM, MODAL, FORMANT, SWARM, ANALOG VCF, then Mutable Dreams' FELT, SILK, VELVET KEYS, REED, AERO, MELLOW, BREATH, VOWEL | AUTO gives each of the room's four instruments its own engine (below), and an instrument loaded into a place an engine for each note by its wave. The others send every note through that one voice. Drums stay drums. |
+| MUTABLE VOICE | AUTO, then Plaits' HARMONIC, ANALOG, FORMANT, SWARM, then Mutable Dreams' SILK, AERO, BREATH | AUTO gives every instrument its own voice (below). The others send every note through that one voice. Drums stay drums. |
 
 PLAY or OCT+ changes a line, OCT- goes back. Switched to MUTABLE, the next note is the first through it. Switched back to
 ARCAVE, the next note is ARCAVE's, and the notes still sounding ring out through Mutable as they began. (Handing them to
 their own wave in the middle clicked: a jump of 10,000 where the music around it jumped 4,000 at most.)
 
-The two lines are saved with the room's other settings, in bits 4 to 7 of the byte that holds them (`m[10]`). The
-voice's fourth bit (there are sixteen values now) is bit 7 of the STIR rate's byte (`m[3]`, whose rate needs only bits
-0 and 1). 0.32 reads neither, so a save goes both ways between 0.32 and this branch. The room always starts on what was
-saved. A voice saved on this branch before 2026-12-14 comes back as the voice now in its place (RINGS as FORMANT,
-ELEMENTS as SWARM, FORMANT as ANALOG VCF).
+The two lines are saved with the room's other settings, in bits 4 to 7 of the byte that holds them (`m[10]`). 0.32 reads
+neither, so a save goes both ways between 0.32 and this branch. The room always starts on what was saved. A voice saved
+on this branch earlier comes back as the voice that now has its number. (For one day, while there were fifteen voices,
+a fourth bit sat in bit 7 of `m[3]`; it is no longer read or written.)
 
 ## Hearing it
 
@@ -38,10 +44,12 @@ ELEMENTS as SWARM, FORMANT as ANALOG VCF).
   (`docs/mutable/film/film.sh` makes it again).
 - **In the browser:** `tools/make_site.py mutable build/fm-arcave.fwsc build/site-mutable` after `web/emu/build.sh
   mutable` and `tools/mm_build.py` (without that, the MACHINES page offers only the firmware's own instruments, and
-  THE SPRING, THE DRUM MILL, THE CASCADE and MOTH LANTERN cannot be loaded). The launch entry `fm-arcave-mutable` serves it on port 8907.
+  THE SPRING, THE DRUM MILL, THE CASCADE and MOTH LANTERN cannot be loaded). The launch entry `fm-arcave-mutable` serves
+  it on port 8907.
 - **On the FM-1:** `build/fm-arcave.fwsc` from `./build.sh`, through the site's INSTALL page. Its identity is the
   normal one (FM-1_960): it installs over FM-ARCAVE as an update does. The save is the same format, and 0.32 reads
-  it again afterwards.
+  it again afterwards. Load the new versions of THE SPRING (2), THE CASCADE (3) and MOTH LANTERN (3) from the MACHINES
+  page to hear their softer sounds.
 
 ## What changes and what stays
 
@@ -49,42 +57,39 @@ Only the oscillator changes. Each note keeps FM-ARCAVE's envelope, filter, pan, 
 tremolo, filter sway) and TONE as it moves. In the voice loop, the Mutable slot gives the raw sample where the ARCAVE
 wave would have, and everything after it is the same code.
 
-Only the room's instruments go through it: the notes of THE ROOTS, THE GEODE, THE RACK and THE SEAM, played or from a
-loop, and anything else the room plays as an instrument. The game's sounds, the jukebox, the Hat and MUSIC ROOM LIVE
-in the cave keep ARCAVE's sound. Leaving the room, its Mutable notes ring out. The engine's memory stays taken until
-POTION CHOIR's lesson asks for it back, and the lesson takes it before it draws there.
+Only the room's instruments go through it: the notes of every instrument in the room, played or from a loop, and
+anything else the room plays as an instrument. The game's sounds, the jukebox, the Hat and MUSIC ROOM LIVE in the cave
+keep ARCAVE's sound. Leaving the room, its Mutable notes ring out. The engine's memory stays taken until POTION CHOIR's
+lesson asks for it back, and the lesson takes it before it draws there.
 
-### AUTO: Ben's engine for each instrument
+### AUTO: each instrument its own voice
 
-Ben listened on 2026-12-13 and each of the four sounded best through a different engine. AUTO gives them those:
+Ben listened and each instrument sounded best through a different engine. AUTO gives them those:
 
-| Instrument | Engine |
+| Instrument | Voice |
 |---|---|
-| ROOTS | ANALOG, and one ENV LENGTH longer (below) |
+| THE ROOTS | ANALOG, and one ENV LENGTH longer (below) |
 | THE GEODE | FORMANT |
 | MUSHROOM RACK | HARMONIC |
 | CRYSTAL SEAM | ANALOG |
+| THE DRUM MILL | SWARM, and its middle LENGTH the longest (below) |
+| THE CASCADE | AERO, with the slow swell |
+| THE SPRING | SILK |
+| MOTH LANTERN | BREATH, with the slow swell |
 
-Drums stay drums: their short noises and falling sines still go to SNARE, HAT and KICK, as in the table below.
+The four built-in ones were Ben's picks of 2026-12-13, the four loaded ones his of 2026-12-14. A loaded instrument is
+known by its number (`sy_mv_for` in `ac_synth.h`), whichever place it is in.
 
-ROOTS through MUTABLE plays its notes as long as one more step of ENV LENGTH would (Ben: the default envelope length
-should be a bit longer). At the default LENGTH (4, the hit as it is) a note lasts 1.4 times as long; at 8 there is no
-step further. The ENV screen shows the same number as before, and through ARCAVE nothing changes. This holds with any
-MUTABLE VOICE, not only AUTO.
+Drums stay drums: short noises and falling sines still go to Plaits' SNARE, HAT and KICK, as in the table below.
 
-### AUTO for a loaded instrument: which engine for which wave
+An instrument loaded later that is none of these gets a voice for each note by its wave:
 
-An instrument loaded into a place (THE SPRING, THE DRUM MILL and the others) has notes of every kind, so AUTO picks an
-engine for each note by its wave:
-
-| FM-ARCAVE wave | Mutable engine |
+| FM-ARCAVE wave | Mutable voice |
 |---|---|
-| SINE | HARMONIC (Plaits' additive organ) |
+| SINE, FM, RING | HARMONIC (Plaits' additive organ) |
 | TRI, SQUARE, SAW, SYNC, PD, FOLD, SUB | ANALOG (Plaits' virtual analogue: two oscillators a few cents apart) |
-| FM | FM (Plaits' two-operator FM, TONE the index) |
-| RING | MODAL (Plaits' modal resonator: a struck bar or bell) |
-| STRING | FELT (Mutable Dreams' tuned bar, softly struck; RINGS until 2026-12-14) |
-| PIPE | AERO (Mutable Dreams' blown tube; ELEMENTS until 2026-12-14) |
+| STRING | SILK |
+| PIPE | AERO |
 | VOICE | FORMANT (Plaits' grain formants, TONE the vowel) |
 | SWARM | SWARM (Plaits' eight drifting saws) |
 | short NOISE (under 600 ms) | SNARE (Plaits' analogue snare), or HAT when it is filtered high |
@@ -92,149 +97,173 @@ engine for each note by its wave:
 | short SINE that falls fast | KICK (Plaits' analogue bass drum) |
 | long NOISE, wind, sea | stays ARCAVE |
 
+### Longer notes for ROOTS and THE DRUM MILL
+
+ROOTS through MUTABLE plays its notes as long as one more step of ENV LENGTH would (Ben: the default envelope length
+should be a bit longer). At the default LENGTH (4, the hit as it is) a note lasts 1.4 times as long; at 8 there is no
+step further.
+
+THE DRUM MILL through MUTABLE (Ben: "its default envelope length should be the current max") plays its middle LENGTH as
+long as the longest one did before, 1.1 s, and the steps above it go on to 1.5, 2, 2.7 and 3.6 s.
+
+In both, the ENV screen shows the same number as before, and through ARCAVE nothing changes. This holds with any
+MUTABLE VOICE, not only AUTO.
+
+### The slow swell (CASCADE and MOTH LANTERN)
+
+Ben asked for "a default long slow swell inside each sound stream, for example a slowly undulating filter". Every note
+of THE CASCADE and MOTH LANTERN through MUTABLE swells slowly: once every 8 seconds its tone opens and closes (TONE from
+0.45 to 1 of its own) and its level rises and falls a little (about 1.3 dB either way). The swell runs on the room's
+clock, so a note that begins mid-swell joins it where it is. Each place is at its own point of it, and the notes of a
+chord a little apart, so the room breathes rather than pumps.
+
 ### Held notes are bowed or blown
 
-A held note (a pad, an ooze held down, THE SEAM's song) has no end that the engine knows of. The struck engines would
-ring out and go quiet under a note that is still held. So for a held note:
+A held note (a pad, an ooze held down, THE SEAM's song) has no end that the engine knows of. The kept voices all sustain
+by themselves, so a held note holds as long as it is held. A held note is never a drum.
 
-- MODAL plays with no trigger. Plaits then excites it with its own noise and it sustains.
+## The loaded instruments' own changes (2026-12-14)
 
-The soft voices sustain by themselves. FELT and VELVET KEYS strike as a note begins, held or not, and then hold their
-body.
+These are in the instruments' files, so they hold through ARCAVE too. Each has a new version for the MACHINES page.
 
-A held note is never a drum.
+- **THE CASCADE, version 3.** Its streams' sustain and release are shorter (Ben: "It's sustain and/or release also feel
+  a bit too long"). The drips are softer: an octave lower than they were (never above G5), breathed in over 30 ms,
+  a darker tone, settling a little into their note instead of sliding up into it, longer and less loud.
+- **MOTH LANTERN, version 3.** The release is 3/5 of what it was, and the sustains a little lower.
+- **THE SPRING, version 2.** The pebbles are less sharp by default: an octave lower, a softer start (6 ms), a slower and
+  smaller fall into their note, a little longer and quieter.
+  Their tick comes only from QUALITY 5 up, and softer.
+
+## No preview note while it plays
+
+Turning ENV's knobs, or a hand knob, used to strike a note so the change could be heard. While the instrument is playing
+(its `run` on) it no longer does: the music already says what the knob did (Ben: "When an instrument is playing,
+turning parameters should not trigger a preview note"). Stopped, the knobs strike a note as before.
 
 ## How loud
 
-Each engine is as loud as the ARCAVE wave it replaces. Two tables, measured and written by the tests, do this. They are
+Each voice is as loud as the ARCAVE wave it replaces. Two tables, measured and written by the tests, do this. They are
 in `firmware/mutable/mv_level.h`:
 
-- `MV_LEVEL`: each engine on each wave, in quarter dB, for a held note at A3. `MV_TILT` adds how that difference leans
-  with pitch: one slope below A3 and one above, for the engine and for the wave.
-- `MV_LEVEL_T` and `MV_TILT_T` do the same for a note of 1 s that is not held. The struck engines ring and lean with
-  pitch differently when struck than when bowed.
+- `MV_LEVEL`: each voice on each wave, in quarter dB, for a held note at A3. `MV_TILT` adds how that difference leans
+  with pitch: one slope below A3 and one above, for the voice and for the wave.
+- `MV_LEVEL_T` and `MV_TILT_T` do the same for a note of 1 s that is not held.
 
 The drums have one level each beside FM-ARCAVE's noises (`DRUM` in `mv.cpp`), and no table rows.
 
 FORMANT has one more correction above A5, in `level_of`. Its formants stay where a voice's are, so a note climbing
-past them loses 6 dB an octave. THE GEODE's sparkle (D7 to D8, in BREAK) was 10 dB quieter than through ARCAVE. From
-A5 up FORMANT is given those 6 dB an octave back; measured on its own, from A5 to D8 it stays within 1 dB of its level at A3.
+past them loses 6 dB an octave. From A5 up FORMANT is given those 6 dB an octave back.
 
 The tables come from `tests/mutable_waves.py`. Every pitched wave is played at A3, A5 and A1 through ARCAVE and through
-every engine. `--write` adds the differences to the level rows, `--write-tilt` adds them to the slopes, and `--timed`
-writes the second pair. Run them again after any change to what an engine is given. Then run the check with neither,
+every voice. `--write` adds the differences to the level rows, `--write-tilt` adds them to the slopes, and `--timed`
+writes the second pair. Run them again after any change to what a voice is given. Then run the check with neither,
 and if a voice's middle is off, `--write` once more: `--write` takes the middle of the three octaves, so a voice whose
 A3 is not between its A1 and A5 is left off at A3, and `--write-tilt` then carries that to the others (SILK's struck
-notes, 2026-12-14: its two side sines beat slowly and dip at A3).
+notes: its two side sines beat slowly and dip at A3).
 
-The engines' character is kept. HARMONIC, ANALOG and FM are shaped like the wave they stand in for: the note's own sine
-is the strongest, and the FM index is the same as ARCAVE's at the same TONE. MODAL, FORMANT, ANALOG VCF and the soft
-voices sound like themselves.
+When the unused engines went out, their rows went with them; the kept rows are unchanged. On the room's four
+instruments every voice's middle is within 0.6 dB of ARCAVE (`tests/mutable_level.py`, 2026-12-14).
+
+The voices' character is kept. HARMONIC and ANALOG are shaped like the wave they stand in for: the note's own sine is
+the strongest. FORMANT and the soft voices sound like themselves. The swell's level change is on top of the matched
+level, and averages out.
 
 Peaks above 36,000 (of 60,000) are rounded off by a soft knee, not cut. Every slot also has a DC blocker and a guard
 against a NaN.
 
 ## The FM-1's time
 
-FM-ARCAVE renders 32 samples at a time. The room already uses 70 to 85 % of each block on Ben's FM-1 (the S% on ABOUT).
-Mutable Dreams measured its engines on the same chip. In its own budget a note costs about 8 % (ANALOG, KICK, HAT),
-13 % (SNARE) or 17 to 18 % (HARMONIC, FM). Its soft voices are a few sines each and cost far less. So the engine cannot
-take every note, and three rules keep the sound from breaking up:
+FM-ARCAVE makes its sound 32 samples at a time. Ben's FM-1 shows S% (the first core's share of the sound's time) mostly
+under 50 to 60 % with everything playing, but spiking as high as 150 %. Mutable Dreams measured its engines on the same
+chip: a Plaits note costs about 8 % (ANALOG, KICK, HAT), 13 % (SNARE) or 17 to 18 % (HARMONIC) of its budget. Its soft
+voices are a few sines each and cost far less.
 
-- At most 12 notes go through Mutable at once (`SY_MV_CAP`; 8 until 2026-12-14, when the slots halved in size). A
-  thirteenth takes the slot of the quietest one, which fades out in a few ms. Held notes are taken last.
-- When the last block used more than 85 % (`SY_MV_BUSY`), a new note takes over the quietest Mutable note in the same
-  way instead of adding one.
+The MUTABLE notes are now made on the FM-1's second core, one block ahead ([SECOND-CORE.md](SECOND-CORE.md)), and
+ABOUT shows its share of the time after S: C now/most%, or C OFF and why. If the second core is off, the first makes
+them as before. Either way three rules keep the sound from breaking up:
+
+- At most 16 notes go through Mutable at once while the second core runs (`SY_MV_CAP2`), 12 without it (`SY_MV_CAP`).
+  One more takes the slot of the quietest one, which fades out in a few ms. Held notes are taken last.
+- When the first core's recent share is over 85 % (`SY_MV_BUSY`), a new note takes over the quietest Mutable note in
+  the same way instead of adding one.
 - When the last block used more than 90 % (`SY_MV_SHED`), the quietest Mutable note goes back to its own ARCAVE wave.
   It moves one note per block, and the note does not stop.
 
-So on the FM-1, MUTABLE is as many Mutable notes as the time allows, and the rest stay ARCAVE. The emulator has no such
-limit. How many notes the FM-1 can carry is not measured yet: read the S% on ABOUT with SOUND ENGINE on MUTABLE.
+The emulator has no such limit, and no second core: there the notes are made at the block's end, with the same sound.
 
 ## Memory
 
-- Program: 563,144 B of the 581,564 there is room for, so 18,420 B are free (2026-12-14). Taking out the race back
-  freed 13,224 B; RINGS and ELEMENTS out and ANALOG VCF and the eight soft voices in freed another 5,184 B. (Before,
-  with Rings and Elements, the engines and their tables took 43,844 B and left 12 B.) The level tables have rows only
-  for the fifteen voices that stand in for a wave, not for the drums.
-- RAM: about 670 B more.
-- The engines' working memory (one slot per sounding note, about 0.9 KB each since RINGS and ELEMENTS went; 1.75 KB
-  before) is the buffer POTION CHOIR's lesson draws in (`pl_shot`, 18,804 B, `sy_mv_mem`). That lesson cannot run
-  while the room is open, and it takes the buffer back (`sy_mv_off`) before it draws. 20 slots would fit; 12 are laid
-  out (`MV_SLOTS_MAX`) and all 12 are used.
+- Program: 556,828 B of the 581,564 there is room for, so 24,736 B are free (2026-12-14, with the second core). The
+  engines no instrument uses (Plaits' FM, MODAL and ANALOG VCF, and the soft FELT, VELVET KEYS, REED, MELLOW and VOWEL)
+  freed about 6 KB more than the second core's code took.
+- RAM: 97,556 B of 98,304 (748 B free). The second core's stack is 2 KB of it.
+- The engines' working memory (one slot per sounding note, about 1 KB each) is the buffer POTION CHOIR's lesson draws in
+  (`pl_shot`, 18,804 B, `sy_mv_mem`). That lesson cannot run while the room is open, and it takes the buffer back
+  (`sy_mv_off`) before it draws. 16 slots are laid out (`MV_SLOTS_MAX`), and after them the second core's lists and
+  blocks.
 
 ## Tests
 
 | Test | What it checks |
 |---|---|
 | `tests/mutable_test.sh` | All of the below, in the suite's room area. |
-| `tests/mutable_waves.py` | Every pitched wave held and struck at three octaves, through every engine: the middle within 3 dB of ARCAVE, no note further than 12 dB, none silent. HARMONIC, ANALOG and FM keep the note's pitch: the note's own sine no further below the strongest than ARCAVE's is, plus 10 dB. |
-| `tests/mutable_level.py` | Every voice of the four instruments through AUTO and every forced engine: their middle within 2 dB of ARCAVE, each engine heard in four voices or more within 3 dB, no voice further than 12 dB, none silent, nothing clipped, no offset from zero. |
+| `tests/mutable_waves.py` | Every pitched wave held and struck at three octaves, through every voice: the middle within 3 dB of ARCAVE, no note further than 12 dB, none silent. HARMONIC and ANALOG keep the note's pitch. |
+| `tests/mutable_level.py` | Every voice of the four instruments through AUTO and every forced voice: their middle within 2 dB of ARCAVE, each voice heard in four voices or more within 3 dB, no voice further than 12 dB, none silent, nothing clipped, no offset from zero. |
 | `MVSHED=1` run | The guard: with the time forced short, Mutable notes go back to their own wave and the sound goes on. |
+| `C1LATE=1` run | Each second-core job held until it is taken back, as on the FM-1: the same recording byte for byte. |
 | `tests/roomhat_test.sh` | The settings menu has its eight lines. |
 
-With SOUND ENGINE on ARCAVE, the room's sound is byte for byte what it is on main: 168 of the room suite's 169
-recordings are identical. The one that is not is `roomsettings`, because its script presses PLAY on every line and now
-reaches SOUND ENGINE.
+With SOUND ENGINE on ARCAVE, the room's sound is what it is on main, except where this round changed the room for both
+engines: no preview note while an instrument plays, and the loaded instruments' new versions.
 
-`MUT=n` (1 AUTO, 2 to 16 a forced voice: n - 1 is its number in MUTABLE VOICE) runs any host test with SOUND ENGINE
-on MUTABLE.
+`MUT=n` (1 AUTO, 2 to 8 a forced voice: n - 1 is its number in MUTABLE VOICE) runs any host test with SOUND ENGINE on
+MUTABLE.
 
 ## Choices I made
 
-All of these are mine; none was asked for. Ben can change any of them.
+All of these are mine unless marked Ben's. Ben can change any of them.
 
 - **Next to ARCAVE, not in place of it.** It fits, and a switch is the only way to hear the two one after the other.
+  The saved setting still starts on ARCAVE; MUTABLE is one press away.
 - **Only the oscillator.** Keeping FM-ARCAVE's envelope, filter and effects means every instrument still plays and
-  moves as it was made to. The difference heard is the engines' own.
+  moves as it was made to.
 - **Only the room's instruments.** The game's sounds keep their own sound.
-- **The settings lines at the end**, so every earlier line stays where it was.
-- **AUTO's mapping for a loaded instrument** (the wave table above): each wave goes to the engine nearest its kind.
-  The four built-in instruments' engines are Ben's.
-- **ROOTS' longer notes in MUTABLE only**, as one ENV LENGTH step, leaving the ENV number as it was. ARCAVE's ROOTS
-  stays as it is on main.
-- **Held notes bowed or blown**, never struck.
-- **Matched loudness**, so a switch compares sound and not volume.
-- **The guard and the cap of 12**, so a busy room never breaks up. It cuts the quietest Mutable notes short, or plays
-  them as ARCAVE, instead.
-- **SWARM is a forced voice now.** With RINGS and ELEMENTS gone there was room in the list. Before, it was only for
-  the SWARM wave.
+- **Which voices stay** (Ben's rule: the ones the instruments use). Kept with them are HARMONIC, ANALOG, FORMANT, SWARM,
+  SILK, AERO and BREATH, and the three drums the drum sounds need.
+- **The by-wave table** for an instrument loaded later: each wave goes to the nearest kept voice.
+- **The swell's numbers:** 8 s a turn, the tone and a little level, each place and chord note at its own point.
+- **THE DRUM MILL's longer steps** (1.5 to 3.6 s) above its new middle, so there is still somewhere to go.
+- **The instruments' new sounds:** how much shorter the tails, how soft the drips and pebbles. Ben asked for softer and
+  shorter; the amounts are mine.
+- **No preview note while the instrument plays**, for every knob that struck one, in both engines.
 - **The soft voices' settings.** Mutable Dreams gives each a TONE, HARMONICS and SHAPE knob. Here TONE follows the
   wave's TONE where it has one (kept between 0.15 and 0.75), and otherwise each voice gets a soft setting of mine
   (`SOFT` in `mv.cpp`). What reads Mutable Dreams' own envelope and its BREATHE is left out.
-- **ANALOG VCF set soft:** a saw with a little of its octave below, through a four-pole low-pass an octave over the
-  note, with no resonance. TONE opens it.
-- **Which soft voices.** All eight of Mutable Dreams' that need no tables (FELT, SILK, VELVET KEYS, REED, AERO, MELLOW,
-  BREATH, VOWEL) and Plaits' ANALOG VCF. Left out: SATIN and SPECTRAL (8 KB tables each), CHOIR (a chord for every
-  note), CEDAR and BOWED (delay lines), and Plaits' STRING MACHINE (4 KB a note), WAVETABLE and WAVE TERRAIN (large
-  tables).
+- **Matched loudness**, so a switch compares sound and not volume.
 
 ## Not done
 
-- Played on an FM-1. The CPU numbers are Mutable Dreams', not measured here. `docs/JAMESOS-PLAITS.md` compares them
-  with official Plaits and JamesOS's faster Plaits as measured on an FM-1, and says what that means here.
-- Ben's ear. The levels are matched by measurement. Whether he likes the sound is the point of the branch.
-- Plaits' other engines (wavetable, chords, speech, noise, particles, string, the other 2.0 engines). Mutable Dreams
-  has them. Each would need its slot size and level row.
-- Per-instrument AUTO picks for MOTH LANTERN and THE CASCADE. They wait for Ben to hear the soft voices with them
-  (MUTABLE VOICE set to each in turn).
-- The second core (`docs/SECOND-CORE.md`).
+- Played on an FM-1, with the second core. The CPU numbers are Mutable Dreams', not measured here.
+  `docs/JAMESOS-PLAITS.md` compares them with official Plaits and JamesOS's faster Plaits.
+- Ben's ear on the swell and the new instrument versions.
+- A new film.
 
 ## Source and licences
 
 The engines are Émilie Gillet's (Mutable Instruments) code, MIT licence, as Mutable Dreams by Kid Bunka keeps it for
 the FM-1 (https://github.com/kidbee85-beep/mutable-dreams, commit 8729227, 2026-12-10). Mutable Dreams' changes are
 MIT (`firmware/mutable/LICENSE-MIT-MutableDreams.txt`), and Mutable Dreams is also given out under GPL-3.0, which is
-FM-ARCAVE's licence. Its `compat/fastmath.h` is MPL-2.0. Every file keeps its own
-notice. FM-ARCAVE's own parts (`mv.h`, `mv.cpp`, `mv_unity.cpp`, `mv_level.h`, the tests) are GPL-3.0.
+FM-ARCAVE's licence. Its `compat/fastmath.h` and its FM-1 second-core code (`firmware/hal/fm1_cpu1*`) are MPL-2.0.
+Every file keeps its own notice. FM-ARCAVE's own parts (`mv.h`, `mv.cpp`, `mv_unity.cpp`, `mv_level.h`, the tests) are
+GPL-3.0.
 
-The soft voices (FELT to VOWEL) are Mutable Dreams' own (`app/dsp/dreams.cpp`, MIT or GPL-3.0), written again in
-`mv.cpp`'s `soft_render` as it renders them. ANALOG VCF is Plaits 1.2's `engine2/virtual_analog_vcf_engine.cc` as
-Mutable Dreams keeps it.
+SILK, AERO and BREATH are Mutable Dreams' own (`app/dsp/dreams.cpp`, MIT or GPL-3.0), written again in `mv.cpp`'s
+`soft_render` as it renders them.
 
 What I changed in the vendored files (each line marked `FM-ARCAVE:`):
 
 - `compat/algorithm`: `std::copy` added.
+- `fm1_cpu1.h`: its fallback on, its timeout and stack set, the flash-quiet hook added (each change marked).
 
-The Rings and Elements sources were taken out of `third_party/` with their engines (in the history before
-2026-12-14).
+The Rings and Elements sources, and the Plaits engines no instrument uses, were taken out with their engines (in the
+history before 2026-12-14's second commit).
