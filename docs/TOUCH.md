@@ -45,7 +45,7 @@ what the panel's computer keys send. I wrote down what the hands do and what is 
 
 | Screen | What the hands do | What is drawn where |
 |---|---|---|
-| **The title** | PLAY skips it. OCT- and OCT+ step the language. | The Hat and FM-ARCAVE fill the middle. At the foot, CHANGE LANGUAGE, with `← OCT-` at the left and `OCT+ →` at the right. |
+| **The title** | PLAY skips it. | The Hat and FM-ARCAVE fill the middle. (Until 2026-12-13 CHANGE LANGUAGE was at its foot, between OCT- and OCT+; the language is now only in the settings.) |
 | **The course** | Any knob rolls Rock: a detent pushes, and the push dies away in a quarter second. A bottom-row key is a hop, a top-row key a big hop, and which key sets the chord note and the sparks' colour. HOME breathes near the controls box. PLAY at the cave mouth goes in. | Rock sits low, in the lower half. The ground runs across the whole width below him; the sky is above. The controls box ("FOR CONTROLS PRESS THE HOME BUTTON") stands in the land, so rolling on leaves it behind. ENTER THE CAVE and PRESS PLAY appear in the sky at the end. |
 | **The cave** | Knobs roll Rock and keys jump, as on the course. PLAY does whatever the floating words over the nearest thing say: talk to the Hat, mend the jukebox, start a machine, the scores, the door out, the well, the music room, the gift shop. PLAY turns the Hat's pages. | The camera follows Rock. Over the thing he is at float its name and what PLAY does there. The Hat's words are in a box at the foot (or the top) with a breathing PLAY at its corner. |
 | **The settings** | GLO opens them. SELECT (or KNOB 1) moves a line at a time: the game reads only the turn's direction, so a fast spin still moves one line a frame. PLAY or OCT+ is OK or the next value, OCT- the value back. GLO or HOME closes. ERASE EVERYTHING needs PLAY held three seconds. | The lines fill the middle. The selected line is boxed, and the list scrolls under it. Each value is at the line's right; LANGUAGE has its globe. At the foot: `SELECT ↑↓ OCT+ OK` and `GLO: CLOSE`. |
@@ -318,7 +318,7 @@ emulator page in headless Chrome: with the mouse alone in BIG SCREEN, then with 
 
 | Screen | Drawn in | What a finger does | Tested |
 |---|---|---|---|
-| The title, the wake-up, the course | `ac_intro.h` | (F4) a tap is PLAY, a swipe the language; the ground pushed, the air tapped; the controls box and its sign are HOME | node |
+| The title, the wake-up, the course | `ac_intro.h` | (F4) a tap is PLAY (no swipe: the language is not on the title since 2026-12-13); the ground pushed, the air tapped; the controls box and its sign are HOME | node |
 | HOME on the course: the controls lesson | `ac_tutor.h` `tutor_draw`, `tu_device`, `tp_foot` | while a step is shown, a tap skips it (as PLAY); the drawn FM-1's knobs are rings (all but MASTER and ALGORITHM), its 27 drawn keys are keys; the foot is the button it names (HOME, PLAY, REC) | node |
 | The race back | `ac_intro.h` | the course's ground and air, as ever | (as the course) |
 | The cave, the Hat's box, the prompts | `ac_cave.h` | (F4) | node |

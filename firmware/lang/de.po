@@ -2273,7 +2273,7 @@ msgstr "MISCHPULT"
 
 msgctxt "T_MIX_JUKE"
 msgid "JUKEBOX"
-msgstr ""
+msgstr "JUKEBOX"
 
 msgctxt "T_MIX_UI"
 msgid "UI SOUNDS"

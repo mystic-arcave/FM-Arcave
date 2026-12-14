@@ -101,9 +101,9 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   g.run(600);
   let c = check(g.ctx(), "the title");
   want(c.scene === "title" && has(c, BTN.PLAY, "SKIP") && !offered(c, BTN.PLAY) && c.keys === 0, "the title: PLAY skips (not offered: no tip asks for it), no keys");
-  want(has(c, BTN.OCT_DOWN, "LANGUAGE") && has(c, BTN.OCT_UP, "LANGUAGE"), "the title: OCT is the language");
+  want(!has(c, BTN.OCT_DOWN, "LANGUAGE") && !has(c, BTN.OCT_UP, "LANGUAGE"), "the title: OCT is still the language (Ben, 2026-12-13: not in play any more)");
   want(c.buttons[BTN.PLAY].drawn, "the title: PLAY is drawn (the whole title is its tap)");
-  ok("the title: PLAY skips (drawn), OCT- OCT+ the language, no keys");
+  ok("the title: PLAY skips (drawn), OCT- OCT+ not the language, no keys");
   g.press(BTN.PLAY); g.run(1500);
   c = check(g.ctx(), "the wide shot");
   want(c.id === "title:wake" && has(c, BTN.PLAY, "WAKE ROCK"), "the wide shot: PLAY wakes Rock " + c.id);
@@ -319,7 +319,7 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
     }
   };
   const both = (f) => { f(A); f(Bg); };
-  step(7000);                                        // the title, its language tip, into the wide shot
+  step(7000);                                        // the title (no language tip since 2026-12-13), into the wide shot
   step(3000);                                        // PRESS PLAY TO WAKE UP ROCK
   both((g) => g.hold(BTN.PLAY)); step(100); both((g) => g.let(BTN.PLAY));
   step(6000);                                        // Rock wakes; the course, the controls box by the start
@@ -340,7 +340,6 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   const enterMax = Math.max(-1, ...frames[firstPlay].r.filter((y) => y < 120));
   const atMouth = (f) => frames.indexOf(f) >= firstPlay - 12;
   const CH = [
-    ["CHANGE LANGUAGE <- OCT- OCT+ ->", (f) => !!(f.c.buttons[BTN.OCT_DOWN]?.tip && f.c.buttons[BTN.OCT_UP]?.tip), (f) => f.ph <= 1 && lo(f, 195, 239)],
     ["PRESS PLAY TO WAKE UP ROCK", (f) => f.ph === 1 && !!f.c.buttons[BTN.PLAY]?.tip, (f) => f.ph === 1 && lo(f, 0, 100)],
     ["FOR CONTROLS PRESS THE HOME BUTTON", (f) => f.ph === 3 && !!f.c.buttons[BTN.HOME]?.tip, (f) => f.ph === 3 && f.home],
     ["ENTER ARCAVE / PRESS PLAY", (f) => f.ph === 3 && !!f.c.buttons[BTN.PLAY]?.tip, (f) => f.ph === 3 && atMouth(f) && f.r.some((y) => y > enterMax + 1 && y < 120)],
@@ -360,9 +359,8 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
     for (const [id, v] of Object.entries(f.c.knobs)) want(v.prio < 2 || v.tip, `the opening at ${f.t} ms (${f.c.id}): ${ENC_NAMES[id]} offered, no tip asks for it`);
     check(f.c, "the opening at " + f.t);
   }
-  // the OCT pair only while the language tip is drawn; the layout's homes never move while a tip shows
-  const octOn = frames.filter((f) => f.c.buttons[BTN.OCT_DOWN]?.tip);
-  want(octOn.every((f) => f.c.layout.left.buttons.includes(BTN.OCT_DOWN) && f.c.layout.right.buttons.includes(BTN.OCT_UP)), "the language tip: OCT- at the left, OCT+ at the right");
+  // no language on OCT anywhere in the opening (Ben, 2026-12-13: the language is not changed in play)
+  want(!frames.some((f) => f.c && (has(f.c, BTN.OCT_DOWN, "LANGUAGE") || has(f.c, BTN.OCT_UP, "LANGUAGE"))), "the opening: OCT- / OCT+ offered as the language");
   const playOn = frames.filter((f) => f.ph === 1 && f.c.buttons[BTN.PLAY]?.tip);
   want(playOn.every((f) => f.c.layout.right.buttons.includes(BTN.PLAY)), "PRESS PLAY: PLAY at the right");
   ok(`the opening (${frames.length} pictures, ${(t / 1000).toFixed(1)} s): each tip's flag rises and falls with its words on the picture, within two pictures: ` + CH.map(([n]) => n).join("; ") + "; nothing else offered");

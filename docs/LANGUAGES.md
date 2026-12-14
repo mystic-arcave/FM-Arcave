@@ -175,8 +175,9 @@ which one the FM-1 holds and whether it was made for this firmware, and sends on
 Someone who reads no English, with a new FM-1 and no pack (the install page sends one, so this is someone who
 installed another way, or sent none):
 
-- The title is as ever: FM-ARCAVE, its tagline, and at its foot CHANGE LANGUAGE between OCT- and OCT+.
-- OCT- or OCT+ there, with no language but English on the FM-1, opens the **languages card** (**mine**): the globe
+- The title is as ever: FM-ARCAVE and its tagline. (Since 2026-12-13, Ben: no CHANGE LANGUAGE at its foot, and OCT- / OCT+
+  no longer change the language anywhere; the settings' LANGUAGE line does.)
+- The LANGUAGE line in the settings, with no language but English on the FM-1, opens the **languages card** (**mine**): the globe
   of the settings' LANGUAGE line, every language that has a pack in its own name (DEUTSCH, DANSK, FRANÇAIS, ESPAÑOL,
   TÜRKÇE, NEDERLANDS), and a QR code of the LANGUAGES page (`https://mystic-arcave.github.io/FM-Arcave/languages/`).
   Any button, key or knob closes it. No sentence on it needs reading: the names are each reader's own word, the QR

@@ -614,11 +614,7 @@ static void hud_tips(uint32_t *b, uint32_t *k, int *keys)
     if (ks.on) { TB(BTN_PLAY); TB(BTN_HOME); return; }   /* ks_draw: PLAY: YES   HOME: NO */
     switch (scene) {
     case SC_INTRO:
-        if (G.phase == IP_TITLE) {                 /* arcave.c: lang_tip_draw(smooth8(LANG_TIP_AT, ...)): CHANGE LANGUAGE, <- OCT- OCT+ -> */
-            if (smooth8(LANG_TIP_AT, LANG_TIP_AT + 700, G.t) > 0) { TB(BTN_OCT_DOWN); TB(BTN_OCT_UP); }
-            break;
-        }
-        if (lang_tip_up() && 256 - iclamp((G.t - 1000) * 256 / 800, 0, 256) > 0) { TB(BTN_OCT_DOWN); TB(BTN_OCT_UP); }   /* (and its fade) */
+        if (G.phase == IP_TITLE) break;            /* (the title tips nothing: the language is no longer on it) */
         if (G.phase == IP_WIDE && G.t > 1000) TB(BTN_PLAY);   /* intro_draw: PRESS [PLAY] TO / WAKE UP ROCK */
         if (G.phase == IP_WIDE && story >= 1u && !replay) break;   /* (further on in the story: straight in, nothing asked) */
         if ((G.phase == IP_PLAY || G.phase == IP_OUT) && !G.race && G.race_show <= 0 && G.camz == 256 && !G.tutored) {
@@ -703,7 +699,7 @@ static void hud_fill(void)
     b[HUD_MNSEL] = mn.sel; b[HUD_MNFL] = (uint8_t)((mn.about ? 1 : 0) | (mn.sure ? 2 : 0) | (mn.mix ? 4 : 0));
     b[HUD_PU] = pu.on; b[HUD_SH] = sh.on;
     b[HUD_NEAR] = cv.near; b[HUD_CAVE] = (uint8_t)((cv.wl & 7u) | (cv.enter ? 8 : 0) | (dj.t && !dj.b ? 16 : 0) | (dj.t && dj.b ? 32 : 0));
-    b[HUD_INTRO] = (uint8_t)((G.phase == IP_PLAY && G.cave_a > 128 ? 1 : 0) | (G.race ? 2 : 0) | (G.phase == IP_WIDE ? 4 : 0) | (lang_tip_up() ? 8 : 0));
+    b[HUD_INTRO] = (uint8_t)((G.phase == IP_PLAY && G.cave_a > 128 ? 1 : 0) | (G.race ? 2 : 0) | (G.phase == IP_WIDE ? 4 : 0));   /* (8: the title's language tip, gone 2026-12-13: always 0) */
     b[HUD_LAMP] = (uint8_t)((lp.hint ? 1 : 0) | (lp.done ? 2 : 0) | (lp.skip ? 4 : 0) | (lp_stuck >= LP_HINT_MS ? 8 : 0) | (lp_stuck >= LP_SKIP_MS ? 16 : 0));
     b[HUD_DISH] = (uint8_t)((ds.stage & 7u) | (ds.intro ? 8 : 0) | (jk_page ? 16 : 0)
                   | (ds.stage == DS_REVIEW || (ds.stage == DS_WAIT && dish_can_dub()) ? 32 : 0));

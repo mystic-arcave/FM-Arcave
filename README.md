@@ -93,7 +93,7 @@ rescue).
 | **Knobs in menus** | SELECT goes left and right through pages or shelves, ALGORITHM up and down, PRESETS through the options of the row chosen (KNOB 1 and KNOB 2 as before; [docs/KNOBS.md](docs/KNOBS.md) has every screen) |
 | **Keys** | jump: the bottom row a hop, the top row a big one. In the cave and NIGHT BLOOM every key plays its note in the tune's key |
 | **GLO** | the settings, over the paused game: the player's profile, a teleport, language (the line with the globe, its name turning through all seven languages), text size, child ear protection, look, LINK, Bluetooth, about, replay the intro, skip to the Mystic Arcave, UNDERSONG's story again, FX HELPERS, the version, and last, erasing everything (PLAY held three seconds on that line, and nowhere else). In there PLAY or OCT+ confirms. The FM-1's battery level is in their corner; a low battery flashes there on any screen |
-| **OCT- / OCT+** | on the title, the language: English and the language pack the FM-1 holds (the browser game: English, German, Danish, French, Spanish, Turkish and Dutch; after the title, the settings' LANGUAGE line). With no pack, the languages card: each language by its own name and a QR code of the LANGUAGES page. On the course, in the cave and in the machines, the keys' octave: what the keys play (Rock's key voice, the note a machine sounds from a key) moves down one or up two octaves; a quarter of the keys glows a moment to show which, and OCT+ or OCT- stays lit while the keys are moved that way; kept in the save. In UNDERSONG, a sung "yay!" (OCT+) or "hey!" (OCT-) in your key voice, your Rock bouncing on every player's screen. Elsewhere they belong to the screen they are on: the music room's octave, the jukebox's keys, the settings' steps, NAME YOUR ROCK, a loaded machine's own buttons |
+| **OCT- / OCT+** | On the course, in the cave and in the machines, the keys' octave: what the keys play (Rock's key voice, the note a machine sounds from a key) moves down one or up two octaves; a quarter of the keys glows a moment to show which, and OCT+ or OCT- stays lit while the keys are moved that way; kept in the save. In UNDERSONG, a sung "yay!" (OCT+) or "hey!" (OCT-) in your key voice, your Rock bouncing on every player's screen. Elsewhere they belong to the screen they are on: the music room's octave, the jukebox's keys, the settings' steps, NAME YOUR ROCK, a loaded machine's own buttons |
 | **HOME** | how it is played: the controls on the course, a lesson in each machine; in the music room, HOME held brings the Hat |
 | **EDIT** | the upgrades (outside the music room) |
 | **FX** | one of a dozen effects, picture and sound. Held half a second: latched, the chosen one on the beat until FX is tapped; held, the knobs set it: PRESETS which, SELECT how often (every 2 bars to every 16th), ALGORITHM a glitch, KNOB 4 its volume, KNOB 3 and 2 two qualities, KNOB 1 its strength ([docs/FX.md](docs/FX.md)) |
@@ -103,8 +103,7 @@ rescue).
 
 ### The opening roll
 
-The title; as "change language" comes up under it, OCT- and OCT+ breathe three times, carrying on into "press PLAY to
-wake up Rock" as PLAY breathes. Then Rock rolls down a long hill to the cave, and the hill is a piece of music: 28
+The title, then "press PLAY to wake up Rock" as PLAY breathes. Then Rock rolls down a long hill to the cave, and the hill is a piece of music: 28
 bars laid along the course, from FIRST LIGHT through THE VALLEY and THE POOLS to THE CLIMB. Where Rock is sets the
 chord; how well he rolls (his speed, the launch pads, spores, jelly caps and star rings he takes) brings the layers in,
 from slow notes to the full melody and its sixteenths. The keys play the chord's notes and a jumping key adds a run up
