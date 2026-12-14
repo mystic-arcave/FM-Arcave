@@ -1,0 +1,89 @@
+# The music room heard through FM-ARCAVE's own sound and through the MUTABLE engine, one after the other
+# (docs/mutable/film/film.sh): the room plays by itself; the switch is in its settings. "#@" lines are the captions.
+#! start 1000
+#! still 20000
+#! still 42000
+#@ 1200 THE MUSIC ROOM playing by itself. SOUND ENGINE: ARCAVE, the game's own sound
+#@ 11000 GLO: MUSIC ROOM SETTINGS. SOUND ENGINE: PLAY -> MUTABLE
+#@ 14260 MUTABLE, voice AUTO: each note through the Mutable Instruments engine that suits its own wave
+#@ 25000 Back to ARCAVE, the same room going on
+#@ 28260 ARCAVE
+#@ 35000 MUTABLE again, MUTABLE VOICE: PLAY five times -> RINGS
+#@ 40810 MUTABLE VOICE: RINGS. Every pitched note through Rings' resonator (drums stay drums)
+#@ 47000 MUTABLE VOICE: one more -> ELEMENTS
+#@ 50420 MUTABLE VOICE: ELEMENTS. A mallet, a plectrum or breath into Elements' resonator
+#@ 58000 MUTABLE VOICE: three more -> HARMONIC
+#@ 62320 MUTABLE VOICE: HARMONIC. Plaits' organ of sines
+#@ 69000 SOUND ENGINE: back to ARCAVE
+#@ 72260 ARCAVE
+11000 btn 7
+11500 btn 12
+11800 enc 0 1
+11960 enc 0 1
+12120 enc 0 1
+12280 enc 0 1
+12440 enc 0 1
+12600 enc 0 1
+13010 btn 12
+14060 btn 7
+25000 btn 7
+25500 btn 12
+25800 enc 0 1
+25960 enc 0 1
+26120 enc 0 1
+26280 enc 0 1
+26440 enc 0 1
+26600 enc 0 1
+27010 btn 12
+28060 btn 7
+35000 btn 7
+35500 btn 12
+35800 enc 0 1
+35960 enc 0 1
+36120 enc 0 1
+36280 enc 0 1
+36440 enc 0 1
+36600 enc 0 1
+37010 btn 12
+37460 enc 0 1
+37760 btn 12
+38210 btn 12
+38660 btn 12
+39110 btn 12
+39560 btn 12
+40610 btn 7
+47000 btn 7
+47500 btn 12
+47800 enc 0 1
+47960 enc 0 1
+48120 enc 0 1
+48280 enc 0 1
+48440 enc 0 1
+48600 enc 0 1
+48760 enc 0 1
+49170 btn 12
+50220 btn 7
+58000 btn 7
+58500 btn 12
+58800 enc 0 1
+58960 enc 0 1
+59120 enc 0 1
+59280 enc 0 1
+59440 enc 0 1
+59600 enc 0 1
+59760 enc 0 1
+60170 btn 12
+60620 btn 12
+61070 btn 12
+62120 btn 7
+69000 btn 7
+69500 btn 12
+69800 enc 0 1
+69960 enc 0 1
+70120 enc 0 1
+70280 enc 0 1
+70440 enc 0 1
+70600 enc 0 1
+71010 btn 12
+72060 btn 7
+78060 end

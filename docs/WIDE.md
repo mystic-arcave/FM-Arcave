@@ -90,7 +90,7 @@ still come out of the compiler in another order (the first try of this moved 19 
 5. **Things placed on the screen, not in the world** (stars, confetti): add more for the sides under `#if AC_MX`,
    placed over the whole `AC_MX` and only shown as far as `ac_mx` reaches, so they do not move when the margin
    changes. Keep them to their side.
-6. **Curtains, fades and flashes** cover `vx0() .. vx1()` (the race back's iris curtain, the teleport's beam).
+6. **Curtains, fades and flashes** cover `vx0() .. vx1()` (the teleport's beam; the race back's iris curtain was one, until the race went 2026-12-14).
 7. **Never decide anything from the edges.** A cull, a spawn, a "has it left the screen" that changes the game stays
    on the stage. Only drawing reads `vx0()`, `vx1()` or `ac_mx`.
 8. **Touch.** Places stay in stage coordinates; a place that is "the whole screen" may run `vx0()` to `vx1()` (the
@@ -141,7 +141,7 @@ a 21:9 window or wider gets 560 x 240.
 | Screen | Sides today | Who fills them |
 |---|---|---|
 | The title (dark theme: the night sky, its stars into the sides; light theme: the background) | **filled** | O15 |
-| The wake, the roll, the course, the race back and its curtain, the hollow behind the start, the mountain | **filled** | O15 |
+| The wake, the roll, the course, the hollow behind the start, the mountain | **filled** | O15 |
 | The settings (GLO) over any scene, its ABOUT pages | **filled**: the scene, veiled as the stage is (`gveil` covers the whole picture) | O15, kept by O19 |
 | The controls lesson (HOME on the course) and its ALL DONE card | **filled**: the page and its stars to the edges; the little course's ground and mushrooms on into the sides; the hands, going out, seen there | O19 |
 | The sheets: the dish's song effects (a page over black), the scores and CRYSTAL ROAD's page of them | **filled**: black to the edges, the page's two rules across; the scores veil the scene's sides with the stage | O19 |
@@ -168,7 +168,7 @@ a 21:9 window or wider gets 560 x 240.
 Nothing shows anything left from an earlier screen: a scene that does not say `AC_SIDES()` gets black sides every
 frame. After O19 every screen in the game says it. Black that is left is the screen's own: BLACK OPAL's background is
 black, so a plain page there has black sides by right (in SLOW GLASS the same pages are its dusk blue to the edges);
-the race back's iris curtain is black outside its ring across the whole picture; the FM-1's own ON THE COMPUTER
+the FM-1's own ON THE COMPUTER
 screen is never wide (it is the FM-1's).
 
 ---

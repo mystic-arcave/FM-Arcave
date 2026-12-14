@@ -1,0 +1,27 @@
+     1 ms  sound engine ARCAVE, voice AUTO, 0 slots of 1776 B
+ 13041 ms  sound engine MUTABLE, voice AUTO, 10 slots of 1776 B
+ 13041 ms  room setting SOUND ENGINE -> MUTABLE
+ 27041 ms  sound engine ARCAVE, voice AUTO, 10 slots of 1776 B
+ 27041 ms  room setting SOUND ENGINE -> ARCAVE
+ 37041 ms  sound engine MUTABLE, voice AUTO, 10 slots of 1776 B
+ 37041 ms  room setting SOUND ENGINE -> MUTABLE
+ 37761 ms  sound engine MUTABLE, voice HARMONIC, 10 slots of 1776 B
+ 37761 ms  room setting MUTABLE VOICE -> HARMONIC
+ 38241 ms  sound engine MUTABLE, voice ANALOG, 10 slots of 1776 B
+ 38241 ms  room setting MUTABLE VOICE -> ANALOG
+ 38681 ms  sound engine MUTABLE, voice FM, 10 slots of 1776 B
+ 38681 ms  room setting MUTABLE VOICE -> FM
+ 39121 ms  sound engine MUTABLE, voice MODAL, 10 slots of 1776 B
+ 39121 ms  room setting MUTABLE VOICE -> MODAL
+ 39561 ms  sound engine MUTABLE, voice RINGS, 10 slots of 1776 B
+ 39561 ms  room setting MUTABLE VOICE -> RINGS
+ 49201 ms  sound engine MUTABLE, voice ELEMENTS, 10 slots of 1776 B
+ 49201 ms  room setting MUTABLE VOICE -> ELEMENTS
+ 60201 ms  sound engine MUTABLE, voice FORMANT, 10 slots of 1776 B
+ 60201 ms  room setting MUTABLE VOICE -> FORMANT
+ 60641 ms  sound engine MUTABLE, voice AUTO, 10 slots of 1776 B
+ 60641 ms  room setting MUTABLE VOICE -> AUTO
+ 61081 ms  sound engine MUTABLE, voice HARMONIC, 10 slots of 1776 B
+ 61081 ms  room setting MUTABLE VOICE -> HARMONIC
+ 71041 ms  sound engine ARCAVE, voice HARMONIC, 10 slots of 1776 B
+ 71041 ms  room setting SOUND ENGINE -> ARCAVE

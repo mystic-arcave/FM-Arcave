@@ -4,7 +4,7 @@
 #   not unlocked: a second press in the air does nothing (cave, course, music room)
 #   unlocked (DJ=1): one second jump a time in the air, back on landing; KNOB 2 in its boost moves the landing, the same
 #     turns after the boost do not (the course: not at all; the cave: only its usual air steering)
-#   the race back: no second jump (the best times stay fair); the music room's floor: it works
+#   the music room's floor: it works (the race back, where it did not, went 2026-12-14)
 #   three different machines started (SAVEOUT -> SAVEIN between runs): the third unlocks it, the cutscene follows in
 #     the cave, plays once, its bit kept; the same machine on another ledge counts once; a title left does not count
 #   the cutscene (v2, Ben 2026-12-03): its cue waits for a knob as long as it takes (21 s here); turning charges it to
@@ -54,9 +54,6 @@ x2=$(landed)
 echo "dj_test: course landings: no knob $x0, knob in the boost $x1, the same after it $x2"
 [ $((x1 - x0)) -ge 120 ] || say "KNOB 2 in the boost moved the course landing only $((x1 - x0)) px"
 [ "$x2" = "$x0" ] || say "KNOB 2 after the boost moved the course landing ($x0 -> $x2)"
-r djk_race env DJ=1 AS=djk_race tests/run_arcave.sh djstill 4 6
-grep -q 'course: a jump at x [0-9]* (race 1)' $L || say "the race run did not jump"
-grep -q 'double jump at' $L && say "a second jump in the race back"
 
 # the music room
 r djr env DJ=1 AS=djr tests/run_arcave.sh djroom 4 11

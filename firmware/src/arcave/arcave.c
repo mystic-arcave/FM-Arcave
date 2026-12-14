@@ -48,6 +48,8 @@
 enum { SC_INTRO, SC_CAVE, SC_LAMP, SC_DISH, SC_MACH, SC_DUO, SC_ROOM, SC_CARDS, SC_ADV };   /* (SC_CARDS: NORMAL or ADVANCED; SC_ADV:
                                                     the advanced dish, ac_adv.h) */
 static uint8_t scene, replay, thanks_due;
+static uint32_t race_best_cs;                    /* (the save's race_cs: the race back went 2026-12-14, its best time is
+                                                    carried on as it was) */
 static int dish_rec_screen(void) { return scene == SC_DISH && ds.stage != DS_STIR && !ds.intro; }   /* (OCT and EDIT are the dish's there) */
 static uint32_t ac_last_ms, save_at;
 static uint8_t ac_started, juke_track;
@@ -79,7 +81,8 @@ typedef struct {                                 /* (the same as save3_t as far 
     uint32_t play_s;                             /* the time played, seconds */
     uint8_t ear, secrets, rsv[2];                /* rsv[0]: (0.30) the keys' octave, -1..2 (0 in every save before); rsv[1]:
                                                     (2026-11-28) the song's SOUND + 1 (0: GLASS, as every song before) */
-    uint32_t race_cs;                            /* the best race back, hundredths of a second (0: never run) */
+    uint32_t race_cs;                            /* the best race back, hundredths of a second (0: never run); the race
+                                                    went 2026-12-14: carried on as it was read, never shown */
     uint8_t fx1[4];                              /* the song's effects, each + 1 (0: a save from before them) */
     uint16_t gh_best[JUKE_N][3];                 /* CRYSTAL ROAD: the best of each song in each mode */
     uint8_t gh_gem[JUKE_N];                      /* its crystals, two bits a mode */
@@ -618,7 +621,7 @@ static void arcave_init(void)
     else if (AC_TEST_SCENE == 12) { scene = SC_CARDS; cards_open(); }   /* (12: NORMAL or ADVANCED; 13: the advanced dish, empty;
                                                     14: the advanced dish from YOUR SONG) */
     else if (AC_TEST_SCENE == 13 || AC_TEST_SCENE == 14) { scene = SC_ADV; adv_open(AC_TEST_SCENE == 14); }
-    else if (AC_TEST_SCENE == 6) intro_race_start();                 /* (6: out of the upper door, the race back) */
+    else if (AC_TEST_SCENE == 6) intro_outside();                    /* (6: out of the upper door: the opening course) */
     else if (AC_TEST_SCENE == 8) {               /* (8: on the course, up on the ledge behind the start) */
         G.phase = IP_PLAY; G.t = 0; G.eyes = 256; G.turned = 1;
         G.r.x = Q8(CO_WALLX - 4); G.r.y = Q8(CO_LEDGE) - rock_rad(0); G.cam_y = G.r.y - Q8(130);
@@ -884,6 +887,40 @@ static void ac_test_mz(uint32_t now)
 }
 #endif
 
+#ifdef AC_TEST_MVWAVES
+/* (tests/mutable_waves.py, docs/MUTABLE.md) each pitched wave held 1 s, A3, 1.5 s apart from 1 s, as a note of the
+   music room's (sy_who), over the title left alone: AC_TEST_MVWAVES 0 through FM-ARCAVE's own sound, 1 through MUTABLE
+   (AUTO), m + 1 through MUTABLE VOICE m. Then the same at A5 and at A1. The same run with no notes (MVWAVES unset) is
+   the difference */
+static void ac_test_mvwaves(uint32_t now)
+{
+    static const uint8_t W[] = {W_SINE, W_TRI, W_SQUARE, W_SAW, W_FM, W_PD, W_SYNC, W_RING, W_FOLD, W_SUB, W_STRING, W_PIPE,
+                                W_VOICE, W_SWARM};
+    static const int8_t NOTE[3] = {57, 81, 33};
+    static uint32_t step, h;
+    const uint32_t nw = sizeof W, n = (now - 1000u) / 750u;
+    if (now < 1000u || step >= 2u * nw * 3u || n < step) return;
+    if (!step) {
+        if (AC_TEST_MVWAVES && sy_mv_on()) { sy_eng = 1; sy_eng_voice = (uint8_t)(AC_TEST_MVWAVES - 1); }
+        printf("%6u ms  mvwaves: engine %s, voice %s\n", fm1_ms, sy_eng ? "MUTABLE" : "ARCAVE", sy_eng_voice ? mv_name(sy_eng_voice) : "AUTO");
+    }
+    if (step & 1u) { sfx_release(h); h = 0; }
+    else {
+        uint32_t k = step / 2u % nw, oc = step / 2u / nw;
+        sfx_tone(110, 110, 0, 0);
+        sy_who = 5;                              /* (a note of the room's, but none of its own four's: AUTO by its wave) */
+#ifdef AC_TEST_MVTIMED
+        sfx_fx(NOTE[oc], 0, 1000, W[k], 9000, 3, 0, 0, 0, 0, 0, 0); h = 0;   /* (a note of 1 s, not held) */
+#else
+        h = sfx_hold(NOTE[oc], W[k], 9000, 3, 50, 255, 60, 0, 0, 0, 0, 0);
+#endif
+        sy_who = 0;
+        printf("%6u ms  mvwaves: wave %u note %d\n", fm1_ms, (unsigned)W[k], NOTE[oc]);
+    }
+    step++;
+}
+#endif
+
 #ifdef AC_TEST_HOLD
 /* tests/hold_test.sh: held notes, played over whatever the game sounds (the test takes the difference with a run
    without them). 1: a chord held 1-4 s through a burst of 30 notes at 2 s (more than there are voices: the chord must
@@ -1098,6 +1135,9 @@ static void arcave_frame(void)
 #ifdef AC_TEST_HOLD
     ac_test_hold(now);
 #endif
+#ifdef AC_TEST_MVWAVES
+    ac_test_mvwaves(now);
+#endif
 #ifdef AC_TEST_MZ
     ac_test_mz(now);
 #endif
@@ -1291,7 +1331,6 @@ static void arcave_frame(void)
                 break;
             }
             if (intro_tick(dt)) { if (story < 1u) story = 1; replay = 0; to_cave(1); save_soon(); }
-            if (race_save_due) { race_save_due = 0; save_soon(); }
             if (G.hollow) { G.hollow = 0; if (!(cv.secrets & 8u)) { cave_secret(3); save_soon(); } }   /* the third secret: the hollow behind the start */
             break;
         case SC_CAVE:
@@ -1300,8 +1339,9 @@ static void arcave_frame(void)
             if (r == CVA_LAMP) { scene = SC_LAMP; lamp_reset(); sy_rumble_want = 0; }
             else if (r == CVA_SCORES) sheet_open(SH_SCORES);
             else if (r == CVA_DISH) { scene = SC_CARDS; cards_open(); sy_rumble_want = 0; snd_ui(79); }   /* (NORMAL or ADVANCED first) */
-            else if (r == CVA_EXIT) {            /* out of the upper door: the course again, to be raced back */
-                scene = SC_INTRO; replay = 1; intro_race_start(); mus_set(MUS_INTRO, 0); sy_drone_want = 0; sy_music_want = 256; sy_rumble_want = 0;
+            else if (r == CVA_EXIT) {            /* out of the upper door: the opening course again, from its start (the
+                                                    race back it was went 2026-12-14) */
+                scene = SC_INTRO; replay = 1; intro_outside(); mus_set(MUS_INTRO, 0); sy_drone_want = 0; sy_music_want = 256; sy_rumble_want = 0;
                 snd_ui(79);
             }
             else if (r == CVA_DUO) { scene = SC_DUO; duo_enter(); sy_rumble_want = 0; }

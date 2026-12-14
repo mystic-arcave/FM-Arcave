@@ -108,7 +108,7 @@ A machine goes over in pieces of 1 KiB, each answered (CC 79) before the next.
 Ben, 2026-11-27: "Machines and instruments going forward should have version numbers." Every machine and instrument
 has one, in its header (`ver`, beside its number). The rule, for both (also in `mm.h` and `mi.h`):
 
-- A whole number that only goes up. 1 is the first: THE SPRING is version 1; GLOW CAPS is version 3 (2 on 2026-11-27:
+- A whole number that only goes up. 1 is the first: THE SPRING is version 2 (2026-12-14: a softer pebble); GLOW CAPS is version 3 (2 on 2026-11-27:
   it draws its sides in the browser's wide BIG SCREEN; 3 on 2026-12-01: another game, the holding one, for `MM_API` 2,
   so it needs an FM-ARCAVE with held notes: [MACHINE-MUSIC.md](MACHINE-MUSIC.md), "GLOW CAPS").
 - A new number for any change a player could see, hear or keep: its game, its picture, its sound, its words, what it
@@ -316,7 +316,7 @@ instrument the same controls and keeps, saves and shares its layout and its laws
     key i (0..10) lit, the others dark, kept until it is called again (never called: dark, as before; EDIT and SELECT's
     menu still light the row their own way). It adds nothing to the header, so an instrument built for an older API may
     call it once it has seen `a->api >= 5`: it then runs unchanged on an older firmware, without the lights. MOTH
-    LANTERN (version 2, still MI_API 4) lights each moth's key while that moth sings
+    LANTERN (version 2 on, still MI_API 4) lights each moth's key while that moth sings
 - **its world**: `init` (set up from the layout, also after every change of it) and `step` (10 ms of it). The world is
   `st`, as many bytes as the header says (up to 2048), zero before `init` is first called. `c->r` is the instrument as
   the room keeps it (the parts `p[16]`, the knobs, `run`, `seq`, `sel`, `preset`); `c->k[4]` are the four laws as the
@@ -368,3 +368,9 @@ Change an instrument's kinds, knobs' ranges or layouts and it is another instrum
 version is part of what an FM-1 says it has), so give it a new version.
 
 Instrument numbers: 0 to 3 are the firmware's own, by place; 16 THE SPRING; 23 THE DRUM MILL; 24 THE CASCADE; 25 MOTH LANTERN; take the next free one for yours.
+
+On the `mutable/engine` branch the room's MUTABLE engine knows the loaded instruments by these numbers: with MUTABLE
+VOICE on AUTO, 23 plays through SWARM, 24 through AERO with a slow swell, 16 through SILK and 25 through BREATH with a
+slow swell ([MUTABLE.md](MUTABLE.md)). A new instrument is given a voice for each note by its wave until it is added
+there (`sy_mv_for` in `firmware/src/arcave/ac_synth.h`). The versions of 2026-12-14 (THE SPRING 2, THE CASCADE 3,
+MOTH LANTERN 3) are softer and shorter in both engines.

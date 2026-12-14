@@ -123,9 +123,8 @@ hat with no body. The jukebox that powered the three arcade machines has gone ou
 
 - **The gift shop.** The unmarked left booster throws Rock up to a ledge and a room with a stall under a striped
   awning, its keeper asleep behind the counter until Rock comes. PLAY there opens the upgrades. Past it is the door
-  back outside: the way out is through the gift shop, and through it the course becomes a **race back** to where the
-  game began, with a start line, a clock, the pads and boosters turned round and crowds of rock friends cheering. The
-  best time is kept with the scores.
+  back outside: the way out is through the gift shop, and through it Rock is back at the start of the course, to roll
+  it down to the Arcave again.
 - **The scores board** hangs on the small ledge high on the right wall: the best scores and the time played. Beside
   it, a tunnel leads down to the **music room**.
 - **The well** appears, a surprise, once the jukebox is mended: UNDERSONG.

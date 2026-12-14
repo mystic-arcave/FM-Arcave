@@ -50,10 +50,18 @@ enum { ENC_SELECT = 0, ENC_ALGORITHM = 1, ENC_KNOB1 = 2, ENC_KNOB2 = 3, ENC_KNOB
 #include "../../tests/host.c"                  /* on a computer: a fake FM-1 (tests/host.c) */
 #else
 #include <stdint.h>
+#if !BOARD_SMK37 && !defined FM1_CPU1
+#define FM1_CPU1 1                              /* the FM-1's second core (hal/fm1_cpu1.h, docs/SECOND-CORE.md): started at
+                                                 * power-on, the MUTABLE engine's notes rendered there (arcave/ac_synth.h) */
+#endif
 #include "fm1_time.h"
 #include "fm1_sys.h"
 #include "fm1_irq.h"
 #include "fm1_guard.h"
+#if FM1_CPU1
+#include "fm1_cpu1.h"
+static void app_cpu1_boot(int may);             /* (the app: start it, or not, and check it) */
+#endif
 #if BOARD_SMK37
 #include "smk_input.h"                          /* keys with velocity, buttons, 8 encoders, LEDs, pads, faders, wheels */
 static void fm1_led_key_glow(uint32_t id, int on) { (void)id; (void)on; }   /* (no key LEDs: the pads glow) */
@@ -156,6 +164,9 @@ static uint32_t fm1_breaths(void) { return (fm1_ms - smk_br_t0) / 2250u; }
 
 /* ---- flash: read anywhere; erase / program only the update's staging area and the app's store (store.h) */
 #include "store.h"
+#if FM1_CPU1
+#define FM1_FLASH_QUIET() fm1_cpu1_quiet()      /* (the flash off only with the second core in its RAM loop) */
+#endif
 #include "fm1_flash.h"
 static uint8_t flash_ok;
 static int st_read(uint32_t off, void *dst, uint32_t n)
@@ -628,6 +639,10 @@ void fm1_cstart(void)
     fm1_boot.p3_rst = (uint8_t)p3;
     if (boot_mode == BOOT_RECOVERY || recovery_key())
         recovery_main();                        /* OCT- at power-on: the USB rescue */
+#if FM1_CPU1
+    app_cpu1_boot(bootguard.failed == 0u);      /* (before the audio and the timers, interrupts off: the start that works on
+                                                 * Melodee and X0X. After a start that did not end well, one core) */
+#endif
 #if BOARD_SMK37
     smk_jedec = FL_FAR(fl_jedec_ram)();         /* (the panel check shows it: units may carry another part) */
     flash_ok = FL_JEDEC_OK(smk_jedec);
