@@ -320,7 +320,6 @@ emulator page in headless Chrome: with the mouse alone in BIG SCREEN, then with 
 |---|---|---|---|
 | The title, the wake-up, the course | `ac_intro.h` | (F4) a tap is PLAY (no swipe: the language is not on the title since 2026-12-13); the ground pushed, the air tapped; the controls box and its sign are HOME | node |
 | HOME on the course: the controls lesson | `ac_tutor.h` `tutor_draw`, `tu_device`, `tp_foot` | while a step is shown, a tap skips it (as PLAY); the drawn FM-1's knobs are rings (all but MASTER and ALGORITHM), its 27 drawn keys are keys; the foot is the button it names (HOME, PLAY, REC) | node |
-| The race back | `ac_intro.h` | the course's ground and air, as ever | (as the course) |
 | The cave, the Hat's box, the prompts | `ac_cave.h` | (F4) | node |
 | The well: lowering the bucket | `ac_cave.h` `cave_draw` | the knob drawn over the well is a ring on KNOB 1 | node, page |
 | DOUBLE JUMP's cutscene: the cue and the charge | `ac_dj.h` `dj_cut_over` | the knob drawn by Rock is a ring on KNOB 1; the ground is not pushed then (a tap in the air would skip it) | node (`hud_ctx_test`) |

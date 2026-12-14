@@ -1,0 +1,24 @@
+# the MUSIC ROOM settings' SOUND ENGINE and MUTABLE VOICE (docs/MUTABLE.md): GLO tap, MUSIC ROOM, SELECT to SOUND ENGINE,
+# PLAY: MUTABLE; SELECT to MUTABLE VOICE, PLAY: CHOOSE (each instrument's line below it); SELECT to ROOTS, PLAY: FORMANT;
+# SELECT to GEODE, PLAY: SWARM; GLO closes (and saves)
+3400 btn 7
+4000 btn 12
+4600 enc 0 1
+4800 enc 0 1
+5000 enc 0 1
+5200 enc 0 1
+5400 enc 0 1
+5600 enc 0 1
+6000 shot
+6400 btn 12
+7000 shot
+7400 enc 0 1
+7800 btn 12
+8100 shot
+8400 enc 0 1
+8700 btn 12
+9000 enc 0 1
+9300 btn 12
+9600 shot
+10000 btn 7
+11000 end

@@ -538,33 +538,9 @@ msgctxt "T_EXIT"
 msgid "[PLAY]: GO OUTSIDE"
 msgstr "[PLAY]: NACH DRAUSSEN"
 
-msgctxt "T_RACE_GO"
-msgid "← RACE BACK TO THE START"
-msgstr "← RENNEN ZURÜCK ZUM START"
-
-msgctxt "T_RACE_START"
-msgid "START"
-msgstr "START"
-
-msgctxt "T_FINISH"
-msgid "FINISH"
-msgstr "ZIEL"
-
-msgctxt "T_RACE_TIME"
-msgid "RACE TIME"
-msgstr "RENNZEIT"
-
 msgctxt "T_NEWBEST"
 msgid "NEW BEST!"
 msgstr "NEUER REKORD!"
-
-msgctxt "T_RACE"
-msgid "RACE BACK"
-msgstr "RENNEN ZURÜCK"
-
-msgctxt "T_CONGRATS"
-msgid "CONGRATULATIONS!"
-msgstr "GLÜCKWUNSCH!"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_NEWSONG"
@@ -2656,6 +2632,30 @@ msgstr "GEIST"
 msgctxt "item: STAR JUMP"
 msgid "STAR JUMP"
 msgstr "STERNSPRUNG"
+
+#~ msgctxt "T_RACE_GO"
+#~ msgid "← RACE BACK TO THE START"
+#~ msgstr "← RENNEN ZURÜCK ZUM START"
+
+#~ msgctxt "T_RACE_START"
+#~ msgid "START"
+#~ msgstr "START"
+
+#~ msgctxt "T_FINISH"
+#~ msgid "FINISH"
+#~ msgstr "ZIEL"
+
+#~ msgctxt "T_RACE_TIME"
+#~ msgid "RACE TIME"
+#~ msgstr "RENNZEIT"
+
+#~ msgctxt "T_RACE"
+#~ msgid "RACE BACK"
+#~ msgstr "RENNEN ZURÜCK"
+
+#~ msgctxt "T_CONGRATS"
+#~ msgid "CONGRATULATIONS!"
+#~ msgstr "GLÜCKWUNSCH!"
 
 #~ msgctxt "lesson: THE GEODE 1"
 #~ msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."

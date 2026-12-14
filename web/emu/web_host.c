@@ -544,7 +544,8 @@ enum {
     HUD_PU, HUD_SH,                                /* the profile's screen PU_*; the sheet SH_* */
     HUD_NEAR, HUD_CAVE,                            /* cv.near; the well's state (0-3) | 8 going into the room | 16 DOUBLE JUMP's
                                                       cutscene, its cue and charge (ac_dj.h) | 32 its burst */
-    HUD_INTRO,                                     /* 1 PLAY goes into the cave, 2 the race back, 4 PLAY wakes Rock, 8 the language tip */
+    HUD_INTRO,                                     /* 1 PLAY goes into the cave, 4 PLAY wakes Rock, 8 the language tip (2 was the race
+                                                      back, gone 2026-12-14) */
     HUD_LAMP,                                      /* 1 the hint page, 2 done, 4 skipping, 8 HOME offers the hint, 16 HOME held skips */
     HUD_DISH, HUD_DSOCT, HUD_SND,                  /* stage | 8 welcome | 16 KNOB 1-4 on SONG FX | 32 EDIT adds a part; its octave;
                                                       the SOUND (take_snd) */
@@ -617,7 +618,7 @@ static void hud_tips(uint32_t *b, uint32_t *k, int *keys)
         if (G.phase == IP_TITLE) break;            /* (the title tips nothing: the language is no longer on it) */
         if (G.phase == IP_WIDE && G.t > 1000) TB(BTN_PLAY);   /* intro_draw: PRESS [PLAY] TO / WAKE UP ROCK */
         if (G.phase == IP_WIDE && story >= 1u && !replay) break;   /* (further on in the story: straight in, nothing asked) */
-        if ((G.phase == IP_PLAY || G.phase == IP_OUT) && !G.race && G.race_show <= 0 && G.camz == 256 && !G.tutored) {
+        if ((G.phase == IP_PLAY || G.phase == IP_OUT) && G.camz == 256 && !G.tutored) {
             /* intro_draw: FOR CONTROLS PRESS THE [HOME] BUTTON, the box by the start, while any of it is on the picture */
             int32_t z = G.camz, tlx = G.camx >> 8, x0 = tlx - 30, x1 = tlx + (240 << 8) / z + 30;
             x0 -= (ac_mx << 8) / z; x1 += (ac_mx << 8) / z;
@@ -699,7 +700,7 @@ static void hud_fill(void)
     b[HUD_MNSEL] = mn.sel; b[HUD_MNFL] = (uint8_t)((mn.about ? 1 : 0) | (mn.sure ? 2 : 0) | (mn.mix ? 4 : 0));
     b[HUD_PU] = pu.on; b[HUD_SH] = sh.on;
     b[HUD_NEAR] = cv.near; b[HUD_CAVE] = (uint8_t)((cv.wl & 7u) | (cv.enter ? 8 : 0) | (dj.t && !dj.b ? 16 : 0) | (dj.t && dj.b ? 32 : 0));
-    b[HUD_INTRO] = (uint8_t)((G.phase == IP_PLAY && G.cave_a > 128 ? 1 : 0) | (G.race ? 2 : 0) | (G.phase == IP_WIDE ? 4 : 0));   /* (8: the title's language tip, gone 2026-12-13: always 0) */
+    b[HUD_INTRO] = (uint8_t)((G.phase == IP_PLAY && G.cave_a > 128 ? 1 : 0) | (G.phase == IP_WIDE ? 4 : 0));   /* (2: the race back, gone 2026-12-14; 8: the title's language tip, gone 2026-12-13: always 0) */
     b[HUD_LAMP] = (uint8_t)((lp.hint ? 1 : 0) | (lp.done ? 2 : 0) | (lp.skip ? 4 : 0) | (lp_stuck >= LP_HINT_MS ? 8 : 0) | (lp_stuck >= LP_SKIP_MS ? 16 : 0));
     b[HUD_DISH] = (uint8_t)((ds.stage & 7u) | (ds.intro ? 8 : 0) | (jk_page ? 16 : 0)
                   | (ds.stage == DS_REVIEW || (ds.stage == DS_WAIT && dish_can_dub()) ? 32 : 0));

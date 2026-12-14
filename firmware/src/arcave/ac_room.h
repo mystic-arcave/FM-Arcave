@@ -55,7 +55,9 @@ static struct { uint8_t lvl, pan, echo, rev, drv, tone, mute, solo; } rmx[RI_N];
  *   vol       the room's own volume, 0..8
  *   alone     playing together is off: this FM-1 does not say it is here (ac_roomnet.h)
  *   mine      playing together, only the instrument this player is on is heard here (one FM-1, one instrument) */
-static struct { uint8_t rock, countin, silent, vol, alone, mine, uioff, when; } rset;   /* when: THE LAUNCHER's WHEN TO SWITCH (0 BAR LINE, 1 BEAT, 2 AT ONCE) */
+static struct { uint8_t rock, countin, silent, vol, alone, mine, uioff, when, engine, mvoice, eng[RI_N]; } rset;   /* when: THE LAUNCHER's WHEN TO SWITCH (0 BAR LINE, 1 BEAT, 2 AT ONCE);
+                                                    engine: the SOUND ENGINE (1 MUTABLE), mvoice its MUTABLE VOICE (0 AUTO,
+                                                    1 CHOOSE), eng each place's engine on CHOOSE (0 its own, else an MVM_) */
 static int32_t rkv(int32_t v) { return rset.rock == 1 ? v / 3 : v; }   /* one of Rock's sounds, as loud as the setting has it */
 /* playing together (ac_roomnet.h) */
 static int rn_auth(int inst);                    /* this FM-1 is the one that tends instrument inst, and records it (RI_MIX: the pool's dives) */
@@ -294,7 +296,8 @@ static void rm_wl_set(int i, int32_t v)
 }
 static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual, uint32_t delay)
 {
-    static const uint16_t ATT[9] = {0, 3, 8, 16, 30, 60, 110, 190, 320}, LEN[9] = {70, 110, 160, 210, 256, 360, 512, 760, 1100};
+    static const uint16_t ATT[9] = {0, 3, 8, 16, 30, 60, 110, 190, 320}, LEN[13] = {70, 110, 160, 210, 256, 360, 512, 760, 1100,
+                                                                                1500, 2000, 2700, 3600};   /* (9.. THE DRUM MILL's only) */
     const rinst_t *r = &ri[inst];
     int32_t k, any = 0;
     for (k = 0; k < RI_N; k++) any |= rmx[k].solo;
@@ -303,7 +306,14 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
     vel = iclamp(vel, 1, 255); size = iclamp(size, 0, 7); qual = iclamp(qual, 0, 7);
     rc.vol = (96 + vel * 160 / 255) * rm_lvl_eff(inst) / 12 * rset.vol / 8 * rm_gain / 256;
     rc.pan = rm_pan_eff(inst); rc.send = imin(255, rmx[inst].echo * 30); rc.rs = imin(255, rmx[inst].rev * 30); rc.drv = rmx[inst].drv;
-    rc.att = ATT[r->env[0]]; rc.len = LEN[r->env[1]]; rc.bend = r->env[2]; rc.bright = (r->env[3] - 4) * 6 + (rmx[inst].tone - 8) * 5;
+    rc.att = ATT[r->env[0]];
+    if (sy_eng && (mi_up >> inst & 1u) && (sy_mv_place[inst] & 15u) == MVM_SWARM)
+        rc.len = LEN[imin(r->env[1] + 4, 12)];   /* (MUTABLE: THE DRUM MILL's middle LENGTH is the longest ENV had, Ben
+                                                    2026-12-14: "the default envelope length should be what is currently the
+                                                    max length"; above it, longer still) */
+    else rc.len = LEN[imin(r->env[1] + (inst == RI_ROOTS && sy_eng && !(mi_up & 1u)), 8)];   /* (MUTABLE: ROOTS one LENGTH
+                                                    longer than its ENV says, Ben 2026-12-13) */
+    rc.bend = r->env[2]; rc.bright = (r->env[3] - 4) * 6 + (rmx[inst].tone - 8) * 5;
     rc.delay = delay; rc.flt = 0; rc.sus = 160; rc.rel = 300; rc.wet = rm.water && !rm_own ? rm.wl[inst] : 0;   /* (not from the tunnel: the song has the EFFECT there) */
     if (rc.wet && rm.water == EF_PINGPONG) rc.send = imax(rc.send, 120);   /* (DRIPS is the echo side to side: a wet note always sends to it) */
     rm.pulse[inst] = imax(rm.pulse[inst], vel);
@@ -992,7 +1002,8 @@ static void ri_playing(int inst, const int32_t *kn, int32_t any, uint32_t low, u
         for (i = 0; i < 4; i++) if (kn[i]) { r->lfo[i] = (uint8_t)iclamp(r->lfo[i] + kn[i], 0, 8); r->lfo_on = 1; }
         if (in.enc[ENC_SELECT]) { r->lfo_rate = (uint8_t)iclamp(r->lfo_rate + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, 5); any = 1; }
         if (any) rm.held_used = 1;
-    } else if (BHELD(BTN_ENV)) { for (i = 0; i < 4; i++) if (kn[i]) r->env[i] = (uint8_t)iclamp(r->env[i] + kn[i], 0, 8); if (any) { rm.held_used = 1; ri_strike(inst, r->hand ? 0 : 0, 150); } }
+    } else if (BHELD(BTN_ENV)) { for (i = 0; i < 4; i++) if (kn[i]) r->env[i] = (uint8_t)iclamp(r->env[i] + kn[i], 0, 8); if (any) { rm.held_used = 1; if (!r->run) ri_strike(inst, 0, 150); } }   /* (a note to hear the new shape;
+                                                    none while it plays, Ben 2026-12-14: it is heard in what plays) */
     else if (BHELD(BTN_FX)) {
         if (kn[0]) rmx[inst].echo = (uint8_t)iclamp(rmx[inst].echo + kn[0], 0, 8);
         if (kn[1]) rmx[inst].rev = (uint8_t)iclamp(rmx[inst].rev + kn[1], 0, 8);
@@ -1080,7 +1091,8 @@ static int ri_tick(int inst, int32_t dt)
         if (top >> 10 & 1u) { if (!rm.sc_mask) rm.sc_mask = 0xFE; ri_scatter(inst); }
         if (ch) {
             ri_touch(inst);
-            for (s = 0; s < RP_N; s++) if (r->hand >> s & 1u) { if (kn[0] || kn[1] || kn[2] || kn[3] || (top & 63u)) ri_strike(inst, s, 150); break; }
+            if (!r->run)                         /* (none while it plays: Ben 2026-12-14) */
+                for (s = 0; s < RP_N; s++) if (r->hand >> s & 1u) { if (kn[0] || kn[1] || kn[2] || kn[3] || (top & 63u)) ri_strike(inst, s, 150); break; }
         }
         if (in.enc[ENC_ALGORITHM]) { ri_load_algo(inst, (r->algo + d->nalgo + (in.enc[ENC_ALGORITHM] > 0 ? 1 : -1)) % d->nalgo); rm_say("LAYOUT", d->algos[r->algo]); }
         if (BDOWN(BTN_PLAY)) { r->run = !r->run; d->play(r->run); rm_set_going(); }   /* hear it turn, still open */

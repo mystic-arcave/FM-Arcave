@@ -19,7 +19,10 @@ static const uint16_t PL_MS[PL_N] = {4600, 5200, 3600, 3200, 5000, 6000};
 #define PL_INFO (1u << 0 | 1u << 1 | 1u << 4 | 1u << 5)
 #define PL_SY 36                                 /* the game's screen from this row, in the half-size pictures */
 #define PL_END_MS 1800                           /* ALL DONE, this long, then the card */
-static col_t pl_shot[119 * TU_SCENE_H] AC_POOL;  /* your friend's screen, half size, while yours is drawn */
+/* your friend's screen, half size, while yours is drawn: in the memory the MUTABLE engine has while the music room is
+   open (ac_synth.h sy_mv_mem); pl_two gives it back first, though the room is always left before a machine's lesson */
+#define pl_shot ((col_t *)sy_mv_mem)
+_Static_assert(sizeof(col_t) * 119u * TU_SCENE_H <= sizeof sy_mv_mem, "pl_shot fits the MUTABLE engine's memory");
 static int pl_me, pl_fr, pl_need;                /* you, your friend (seats), the rock that needs it (third along yours) */
 static int32_t pl_endt;
 #define PV_POS tp.v[0]                           /* your turn: the potion over rock PV_POS of your order */
@@ -66,6 +69,7 @@ static void pl_two(int r, int32_t now, int hot, uint32_t tm)
 {
     int s;
     int32_t y;
+    sy_mv_off();                                 /* (the memory is the lesson's again) */
     pl_view(pl_fr, r, 0, -1, now); pl_half(pl_shot, 119);
     pl_view(pl_me, r, 0, -1, now); pl_half(FBP(0, 0), AC_FBW);
     for (y = 0; y < TU_SCENE_H; y++) {
