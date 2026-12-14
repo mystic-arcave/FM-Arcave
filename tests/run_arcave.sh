@@ -54,6 +54,9 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$SNMODE" ] && D="$D -DAC_TEST_SNMODE=$SNMODE"   # SNMODE=0|1|2: SERPENTINE plays in that mode whatever is open
 [ -n "$NOSONG" ] && D="$D -DAC_TEST_NOSONG=1"   # NOSONG=1: the firmware does not read MMF_SONG or MMF_CAB and does not know MMW_TEMPO, as 0.31 and before (SERPENTINE must still play)
 [ -n "$SNFLAT" ] && D="$D -DSN_SPEEDUP=0"        # SNFLAT=1: SERPENTINE built without its speed-up (SN_SPEEDUP 0): the song keeps its tempo
+[ -n "$MSB" ] && D="$D -DAC_TEST_MSB=$MSB"   # MSB=1: with MOD, the loaded machine is SLING BELLS (firmware/machines/slingbells.c, number 18)
+[ -n "$SBPLAY" ] && D="$D -DAC_TEST_SBPLAY=$SBPLAY"   # SBPLAY=1|2|3: SLING BELLS plays itself (3: as 1, dragging Rock to its pull click by click and letting go on the beat, for the film; 1: each sling the one of some hundreds tried that wakes the most; 2: a weak sling every time, which wakes nobody)
+[ -n "$SBMODE" ] && D="$D -DAC_TEST_SBMODE=$SBMODE"   # SBMODE=0|1|2: SLING BELLS plays in that mode whatever the card says
 [ -n "$MJU" ] && D="$D -DAC_TEST_MJU=$MJU"   # MJU=1: with MOD, the loaded machine is JUICE WORKS itself (firmware/machines/juice.c, number 1), as the FM-1 gets it
 [ -n "$BUILT" ] && D="$D -DMACH_BUILTIN=$BUILT"   # BUILT=n: the machines this build carries itself, a bit each (1 CRYSTAL ROAD, 2 JUICE WORKS, 4 NIGHT BLOOM); the FM-1: 3 after M2, 1 after M3, 0 after M4
 [ -n "$NOBUILT" ] && D="$D -DMACH_BUILTIN=0"   # NOBUILT=1: none of the three machines built in, as the FM-1 will be: empty cabinets, the install lock

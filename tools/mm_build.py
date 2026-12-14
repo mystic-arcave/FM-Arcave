@@ -80,6 +80,11 @@ MACHINES = [
      "in the song from then on. Never roll into your own line. Choose the song as on CRYSTAL ROAD: its tempo is the "
      "speed, and the song speeds up as it is gathered. Power-ups pulse in the buttons FX to LFO. Three difficulties, "
      "three verses a song. Needs MM_API 3.", 3),
+    ("slingbells", 18, "SLING BELLS", 1,         # 1 (2026-12-05): the first
+     "A big jellyfish holds Rock in its tentacles: pull him back with the knobs, let go with a key, and he flies. Wake "
+     "the little jellyfish asleep in the reef by touching them or knocking the stones from under them, bounce off the "
+     "big bells, which ring in the song's scale, hop and roll on while under way. Let go on the beat for double. "
+     "Three difficulties, up to eight reefs. Needs MM_API 3.", 3),
 ]
 # built like the catalogue's machines, for the tests, and in no catalogue (the MACHINES page never offers them)
 TEST_MACHINES = [

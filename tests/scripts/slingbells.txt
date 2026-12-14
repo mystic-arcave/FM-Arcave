@@ -1,0 +1,53 @@
+# SLING BELLS, the machine loaded into the first ledge's slot (MOD=1 MSB=1): its start card over its own picture, HOME:
+# its own words, HOME again; PLAY: a game in PEBBLE. The pull: KNOB 1 and KNOB 4 back, SELECT up, PRESETS down, and
+# ALGORITHM, which is the jukebox's and must not move Rock. A key lets go; under way a key is a hop and KNOB 2 spins
+# him. REC's question in the middle of the next pull, PLAY. Then the pull is turned to almost nothing, straight up, and
+# let go again and again: nobody is woken, two misses cost nothing, the next five a heart each, the card after the
+# game; REC: back to the Arcave.
+900 shot
+1100 btn 8
+1600 shot
+1800 btn 8
+2200 btn 12
+3000 enc 2 -4
+3200 enc 5 -3
+3400 enc 0 2
+3600 enc 6 -6
+3800 enc 1 1
+4000 shot
+4200 keys 0x1000
+4300 keys 0
+4500 keys 0x4
+4550 shot
+4600 keys 0
+4900 enc 3 5
+5100 shot
+6000 shot
+12000 btn 13
+12500 shot
+13000 btn 12
+13300 shot
+13500 enc 2 17
+13700 enc 0 5
+14000 shot
+14200 keys 0x100
+14300 keys 0
+18200 keys 0x100
+18300 keys 0
+18600 shot
+22200 keys 0x100
+22300 keys 0
+26200 keys 0x100
+26300 keys 0
+30200 keys 0x100
+30300 keys 0
+34200 keys 0x100
+34300 keys 0
+38200 keys 0x100
+38300 keys 0
+42200 keys 0x100
+42300 keys 0
+46000 shot
+47000 btn 13
+47600 shot
+48000 end

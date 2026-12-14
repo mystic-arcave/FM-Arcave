@@ -5,7 +5,7 @@
 #   sh tests/run_arcave_tests.sh AREA|NAME ...   only those: an area, or a test by its name (its log's or its script's)
 #        course      the title, the roll and the course, its lessons, the race back, languages, text sizes, settings
 #        cave        the Arcave: the Hat, the rings, the jukebox, keys, the profile, the shop, tickets
-#        machines    CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM, their lessons, the ledges' slots, GLOW CAPS
+#        machines    CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM, their lessons, the ledges' slots, GLOW CAPS, SLING BELLS
 #        room        the music room, its instruments and the Hat, THE SPRING, the tunnel, friends in the room
 #        undersong   the well and UNDERSONG: every game, for two and three, between browsers and online
 #        link        PLAY WITH MY FM-1, Bluetooth, saves, the browser build, the update path
@@ -59,6 +59,7 @@ touches() {
         tests/idle_test.sh|tests/scripts/idle*.txt) echo idle_test ;;
         tests/idle_touch_test.mjs) echo idle_touch_test ;;
         tests/serp_test.sh|tests/scripts/serp*.txt) echo serp_test ;;
+        tests/sling_test.sh|tests/scripts/sling*.txt) echo sling_test ;;
         tests/mm3_test.sh|tests/fixtures/save-0.30-bloom.bin|tests/scripts/mm3*.txt|tests/scripts/ilock*.txt|tests/scripts/mmempty.txt) echo mm3_test ;;
         tests/ms_m2_test.sh) echo ms_m2_test ;;
         tests/ms_m3_test.sh|tests/juice_*.ref|tests/fixtures/save-0.30-juice.bin|tests/scripts/juiceold.txt|tests/scripts/juicesave.txt) echo ms_m3_test ;;
@@ -326,6 +327,7 @@ tests() {
     run machines "JUICE WORKS in a slot (tests/ms_m3_test.sh, stage M3): loaded on the second ledge by a build without its own copy, PEBBLE and CRYSTAL are the games they were and it sounds, opens and teaches as the browser's copy; a 0.30 save keeps its bests and open modes; no copy and an empty slot: an empty cabinet" sh tests/ms_m3_test.sh
     run machines "CRYSTAL ROAD in a slot (tests/ms_m4_test.sh, stage M4): loaded on the first ledge by a build without its own copy, its cards, songs, demo and lesson look and sound as the browser's copy; a 0.30 save keeps its bests and crystals; no copy and an empty slot: an empty cabinet" sh tests/ms_m4_test.sh
     run machines "SERPENTINE, machine 17 (tests/serp_test.sh): every knob and steering key turns Rock its way, the steering keys lit, ALGORITHM turns no jukebox in a game, a held game goes on; the song knobs on the card; each power-up pulses its own button on the beat and is used by it; ROCK's walls and the game's end; a firmware without MMF_SONG (0.31) has its song put back; a song played to its end opens ROCK and CRYSTAL, kept in the save; the speed-up: the tempo climbs with the notes, falls back at a miss, is the song's own again on the card and when the machine is left, and never moves with SN_SPEEDUP 0 or on 0.31; its own cabinet in the cave (MMF_CAB), the plain one on 0.31" sh tests/serp_test.sh
+    run machines "SLING BELLS, machine 18 (tests/sling_test.sh): KNOB 1-4 drag Rock back and forth, SELECT and PRESETS up and down, ALGORITHM stays the jukebox's; a key lets go with its note held and its colour; under way a key hops and a knob spins him; a sling that wakes nobody costs a heart after the free ones; aiming for itself every reef is woken in every mode and ROCK and CRYSTAL are worth more; nothing lies inside anything else; the modes opened by 320 points; the wide picture the same game; its own cabinet in the cave (lit, dark, the plain one on 0.31)" sh tests/sling_test.sh
     #
     # -- GLOW CAPS, rebuilt for MM_API 2: under this line
     run machines "GLOW CAPS version 3, the holding game (tests/glow_test.sh): a late key still drinks, REC's question and the note held anew, a cap asleep in the dark, the knobs, FX, the top row and drinking reach the tune; the first eight lights free; nobody playing ends in every mode; held exactly no heart is lost and ROCK and CRYSTAL are worth more, with their new things; the modes opened by 160 points and chosen by KNOB 1" sh tests/glow_test.sh

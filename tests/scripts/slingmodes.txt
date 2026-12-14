@@ -1,0 +1,16 @@
+# SLING BELLS (MOD=1 MSB=1 SBPLAY=2 TSCORE=320), Rock let go straight up every time so that nobody is ever woken: a
+# game in PEBBLE that ends when its two free misses and five hearts are gone, with the 320 points it began with, which
+# open ROCK and CRYSTAL (five tickets); KNOB 1: ROCK, a game over sooner (one free miss, four hearts); KNOB 1: CRYSTAL,
+# sooner still (three hearts, none free)
+500 shot
+700 btn 12
+27500 shot
+29000 enc 2 1
+29400 shot
+29600 btn 12
+50000 shot
+52000 enc 2 1
+52400 btn 12
+54500 shot
+68000 shot
+68500 end

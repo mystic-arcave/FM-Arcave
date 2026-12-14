@@ -290,8 +290,8 @@ ROCK's and CRYSTAL's in `mo.hi[n - 1]`; CRYSTAL ROAD's songs in `gh_best`, `gh_g
 CRYSTAL ROAD's `gh_mode`), ROCK and CRYSTAL open (`gh_flags`), its first visit's HOME box (`pf.once`) and a round done
 (`pf.mach_done`). So a save from before (0.30) keeps all of it when the three become loaded machines, and moving one
 to another ledge loses nothing (`tests/mm3_test.sh`: a 0.30 save's NIGHT BLOOM bests, read by a machine loaded as
-number 2). Any other number keeps its best with its slot (`ms.rec`), as before. 16 is GLOW CAPS, 17 SERPENTINE; take the next
-free one for yours. 32767 is HUM TEST (`firmware/machines/test_api2.c`, `MM_API` 2), 32766 LESSON TEST: the tests' own.
+number 2). Any other number keeps its best with its slot (`ms.rec`), as before. 16 is GLOW CAPS, 17 SERPENTINE,
+18 SLING BELLS; take the next free one for yours. 32767 is HUM TEST (`firmware/machines/test_api2.c`, `MM_API` 2), 32766 LESSON TEST: the tests' own.
 
 ## Writing an instrument
 

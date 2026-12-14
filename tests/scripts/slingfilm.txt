@@ -1,0 +1,9 @@
+# SLING BELLS' film (docs/reports/slingbells/film.sh; MOD=1 MSB=1 SBPLAY=3, SCENE 9 AT=736,316: the game aiming for
+# itself, dragging Rock to each pull click by click and letting go on the beat). The cave first: Rock beside its
+# cabinet on the first ledge. PLAY: its card. PLAY: a whole game in PEBBLE, which opens ROCK and CRYSTAL. KNOB 1: ROCK;
+# PLAY: forty seconds of ROCK (the jellyfish sways Rock in time).
+3000 btn 12
+7000 btn 12
+59000 enc 2 1
+60500 btn 12
+101000 end
