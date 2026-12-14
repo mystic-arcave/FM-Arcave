@@ -131,8 +131,8 @@ async function play(where) {
   await strip(BTN.GLO); await wait(300);
   if (!((await peek(0)) & 1)) fail(where + ": GLO on the strip did not open the settings");
   const lang0 = (await call("web_scene")) >> 16 & 255;
-  for (let i = 0; i < 8 && !(await find(4, (p) => (p.arg & 255) === 3)); i++) { await drag(120, 150, 120, 110, 250); await wait(300); }   // (scrolled to LANGUAGE)
-  const L = await find(4, (p) => (p.arg & 255) === 3);
+  for (let i = 0; i < 8 && !(await find(4, (p) => (p.arg & 255) === 4)); i++) { await drag(120, 150, 120, 110, 250); await wait(300); }   // (scrolled to LANGUAGE)
+  const L = await find(4, (p) => (p.arg & 255) === 4);
   if (!L) fail(where + ": the settings: no LANGUAGE line to tap");
   await tap(...mid(L)); await wait(900);
   if (((await call("web_scene")) >> 16 & 255) === lang0) fail(where + ": the settings: LANGUAGE tapped, the language did not step");
