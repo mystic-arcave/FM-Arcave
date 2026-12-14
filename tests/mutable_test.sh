@@ -4,11 +4,12 @@
 # FM-ARCAVE's own sound.
 #   1. every pitched wave, held and struck, at A3, A5 and A1, through ARCAVE, AUTO and each engine
 #      (tests/mutable_waves.py): as loud as ARCAVE's, HARMONIC, ANALOG and FM at the note's own pitch
-#   2. every voice of the room's four instruments through AUTO and each forced engine (tests/mutable_level.py): as loud
+#   2. every voice of the room's four instruments through AUTO and each engine chosen for all four (tests/mutable_level.py): as loud
 #      as ARCAVE's, nothing clipped, no offset
 #   3. the guard: the FM-1 out of time every fourth second (MVSHED=1), the Mutable notes go back to their own waves one
 #      a block, and the room sounds on as loud as ARCAVE's, every second of it
-#   4. the settings: SOUND ENGINE to MUTABLE, MUTABLE VOICE to HARMONIC and ANALOG, as the synth hears it
+#   4. the settings: SOUND ENGINE to MUTABLE, MUTABLE VOICE to CHOOSE, ROOTS to FORMANT and THE GEODE to SWARM, as the
+#      synth hears it
 cd "$(dirname "$0")/.." && mkdir -p build/host || exit 1
 H=build/host
 fail=0
@@ -25,7 +26,7 @@ for k in h t; do
 done
 
 # 2. the room's own voices
-M="1 2 3 4 5 6 7 8"   # (MUT=n: MUTABLE VOICE n - 1, 1 AUTO)
+M="1 2 3 4 5 6 7 8"   # (MUT=n: 1 AUTO, else CHOOSE with every instrument on engine n - 1)
 (RVOICE=1 AS=mt_rv0 tests/run_arcave.sh rvoices 4 11 > $H/mt_rv0.out 2>&1) &
 echo $M | tr ' ' '\n' | xargs -P 8 -I N sh -c "MUT=N RVOICE=1 AS=mt_rvN tests/run_arcave.sh rvoices 4 11 > $H/mt_rvN.out 2>&1"
 wait
@@ -66,7 +67,8 @@ cmp -s $H/mt_c2.wav $H/mt_c2L.wav && echo "ok    mutable second core: the shared
 
 # 4. the settings
 AS=mt_set tests/run_arcave.sh mutsettings 4 11 > $H/mt_set.out 2>&1 || say "the settings run"
-for v in "MUTABLE, voice AUTO" "MUTABLE, voice HARMONIC" "MUTABLE, voice ANALOG"; do
+for v in "MUTABLE, voice AUTO" "MUTABLE, voice CHOOSE ANALOG FORMANT HARMONIC ANALOG" "MUTABLE, voice CHOOSE FORMANT FORMANT HARMONIC ANALOG" \
+         "MUTABLE, voice CHOOSE FORMANT SWARM HARMONIC ANALOG"; do
     grep -q "sound engine $v, 16 slots" $H/mt_set.out || say "the settings: no \"sound engine $v\" with 16 slots"
 done
 

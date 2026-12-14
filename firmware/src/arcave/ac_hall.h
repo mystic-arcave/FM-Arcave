@@ -207,7 +207,8 @@ static void rset_unpack(const uint8_t *m)
     rset.rock = 0; rset.countin = m[8] >> 4 & 1u;   /* (bits 2-3, an old save's METRONOME, are left: it is off, F1) */
     rset.silent = m[8] >> 5 & 1u; rset.uioff = 0;   /* (bit 6, LESSONS OFF before 2026-12-03: let be) */ rset.vol = (uint8_t)imin(m[9], 8); rset.alone = m[10] & 1u; rset.mine = m[10] >> 1 & 1u;
     rset.when = (uint8_t)((m[10] >> 2 & 3u) % 3u);
-    rset.mvoice = (uint8_t)(m[10] >> 4 & 7u); rset.engine = (uint8_t)(m[10] >> 7 & 1u);
+    rset.mvoice = (uint8_t)((m[10] >> 4 & 7u) != 0u); rset.engine = (uint8_t)(m[10] >> 7 & 1u);   /* (MUTABLE VOICE: 0 AUTO,
+                                                    else CHOOSE; until 2026-12-14 an engine for every note, CHOOSE now) */
 #ifdef DINGHY_HOST
     printf("%6u ms  room settings read, the old LESSONS OFF bit %u (ignored)\n", fm1_ms, (unsigned)(m[8] >> 6 & 1u));
 #endif
@@ -235,6 +236,8 @@ static void room_pack(void)
 #ifdef DINGHY_HOST
         if (getenv("F1OLDSAVE")) s->strip[i][6] &= 1u;   /* (tests: the room kept as firmware before F1 kept it) */
 #endif
+        s->strip[i][7] = (uint8_t)((rmx[i].solo & 1u) | (rset.eng[i] & 7u) << 1);   /* (2026-12-14) the place's engine on
+                                                    CHOOSE in the solo byte's spare bits: firmware before reads bit 0 alone */
         s->inst[i] = ri[i];
         if (rm.edit && rm.focus == i) s->inst[i].run = 1;   /* (R2: open in EDIT it holds still, but it was playing) */
     }
@@ -279,6 +282,7 @@ static void room_unpack(void)                    /* a saved room back into the r
         const rdesc_t *d = RD[i];
         rinst_t *r = &ri[i];
         for (k = 0; k < 8; k++) ((uint8_t *)&rmx[i])[k] = s->strip[i][k];
+        rset.eng[i] = (uint8_t)(s->strip[i][7] >> 1 & 7u);   /* (0 in every save before: the instrument's own) */
         {   /* (F1) the send into THE WATER; a save from before: a wet stone the middle (4), a dry one 0 (Ben) */
             uint32_t b = s->strip[i][6], e = b >> 1 & 15u;
             rm.wlast[i] = (uint8_t)((b >> 5) + 1u);
@@ -294,7 +298,7 @@ static void room_unpack(void)                    /* a saved room back into the r
            sounds: wiped */
         if (is_.act[i] != place_kind(i)) {
             uint16_t want = (uint16_t)place_kind(i);
-            wipe |= 1 << i;
+            wipe |= 1 << i; rset.eng[i] = 0;     /* (another instrument there: its own engine) */
             if (is_.oid[i] == want) {
                 rinst_t t = s->inst[i];
                 s->inst[i] = is_.other[i]; is_.other[i] = t; is_.oid[i] = is_.act[i]; is_.act[i] = want;
@@ -902,12 +906,17 @@ static void rq_draw(int32_t y)
 /* (2026-12-01, Ben) ROCK'S SOUNDS and UI SOUNDS were its first two lines: they are the settings' SOUND MIXER now, for the
    whole game (ac_menu.h). rset.rock and rset.uioff are no longer read from the save (a save's are carried into the
    SOUND MIXER once, arcave.c); rset.rock is only the room's own lessons and tests keeping Rock quiet */
-enum { RS_COUNT, RS_WHEN, RS_VOL, RS_ENTER, RS_TOGETHER, RS_HEAR, RS_ENGINE, RS_MVOICE, RS_N };   /* (the last two: the MUTABLE engine, 2026-12-13, at
+enum { RS_COUNT, RS_WHEN, RS_VOL, RS_ENTER, RS_TOGETHER, RS_HEAR, RS_ENGINE, RS_MVOICE, RS_V0, RS_N = RS_V0 + RI_N };   /* (RS_V0..: each
+                                                    place's engine, shown on CHOOSE, 2026-12-14) */
+#define RS_VIS RS_V0                             /* (the lines seen at once: more scroll) */   /* (the last two: the MUTABLE engine, 2026-12-13, at
                                                     the end so that every line before keeps its place) */   /* (LESSONS, between COMING IN and TOGETHER, went with the lessons, 2026-12-03;
                                                     METRONOME, the first line, went on Ben's word, F1 2026-12-03: COUNT-IN still clicks) */
-static const char *const RS_NAME[RS_N] = {"COUNT-IN", "WHEN TO SWITCH", "VOLUME", "COMING IN", "TOGETHER", "I HEAR", "SOUND ENGINE",
-                                          "MUTABLE VOICE"};
-static const char *const RS_HELP[RS_N] = {
+static const char *const RS_NAME[RS_V0] = {"COUNT-IN", "WHEN TO SWITCH", "VOLUME", "COMING IN", "TOGETHER", "I HEAR", "SOUND ENGINE",
+                                           "MUTABLE VOICE"};
+static int rs_n(void) { return rset.mvoice ? RS_N : RS_V0; }   /* (the lines there are: the four places' on CHOOSE) */
+static const char *rs_name(int row) { return row < RS_V0 ? RS_NAME[row] : ri_short(row - RS_V0); }
+static uint32_t rs_eng(int j) { return rset.eng[j] ? rset.eng[j] : sy_mv_auto((uint32_t)j) & 15u; }   /* (0: by its waves) */
+static const char *const RS_HELP[RS_V0 + 1] = {
     "REC HELD IN ALL FOUR WAITS FOR THE NEXT BAR LINE AND CLICKS YOU IN, SO THE PATH IS WRITTEN FROM THE ONE.",
     "A SLAB OR AN AMBER LAUNCHED BY HAND STARTS ON THE NEXT BAR LINE, THE NEXT BEAT, OR AT ONCE. BACK TO LIVE IS ALWAYS ON THE BAR LINE.",
     "HOW LOUD THE ROOM'S INSTRUMENTS ARE, ALL TOGETHER.",
@@ -916,8 +925,9 @@ static const char *const RS_HELP[RS_N] = {
     "PLAYING TOGETHER: THE WHOLE ROOM ON EVERY FM-1, OR ON EACH ONLY THE INSTRUMENT ITS PLAYER IS ON.",
     "ARCAVE: THE GAME'S OWN SOUND. MUTABLE: THE INSTRUMENTS THROUGH MUTABLE INSTRUMENTS' PLAITS AND MUTABLE DREAMS' "
     "SOFT VOICES. SWITCH AS THEY PLAY TO COMPARE.",
-    "ONE ENGINE FOR EVERY NOTE, DRUMS APART; SILK, AERO AND BREATH ARE MUTABLE DREAMS' SOFT ONES. AUTO: EACH INSTRUMENT "
-    "ITS OWN: ROOTS AND SEAM ANALOG, GEODE FORMANT, RACK HARMONIC, MILL SWARM, CASCADE AERO, SPRING SILK, MOTHS BREATH.",
+    "AUTO: EACH INSTRUMENT ITS OWN: ROOTS AND SEAM ANALOG, GEODE FORMANT, RACK HARMONIC, MILL SWARM, CASCADE AERO, "
+    "SPRING SILK, MOTHS BREATH. CHOOSE: PICK EACH ONE'S BELOW.",
+    "THE ENGINE THIS INSTRUMENT'S NOTES TAKE, ITS DRUMS APART. SILK, AERO AND BREATH ARE MUTABLE DREAMS' SOFT ONES.",
 };
 __attribute__((noinline)) static const char *rs_val(int row)
 {
@@ -928,20 +938,25 @@ __attribute__((noinline)) static const char *rs_val(int row)
     case RS_TOGETHER: return rset.alone ? "OFF" : "ON";
     case RS_HEAR: return rset.mine ? "MY OWN" : "ALL";
     case RS_ENGINE: return rset.engine ? "MUTABLE" : "ARCAVE";
-    case RS_MVOICE: return rset.mvoice ? mv_name(rset.mvoice) : "AUTO";
-    default: return 0;
+    case RS_MVOICE: return rset.mvoice ? "CHOOSE" : "AUTO";
+    case RS_VOL: return 0;
+    default: return rs_eng(row - RS_V0) ? mv_name(rs_eng(row - RS_V0)) : "BY WAVE";
     }
 }
 /* the room's SOUND ENGINE as its settings have it, into the synth (and the engine's memory taken or given back) */
 static void room_engine_set(void)
 {
-    sy_eng_voice = rset.mvoice;
+    int j;
+    for (j = 0; j < RI_N; j++) sy_mv_mine[j] = (uint8_t)(rset.mvoice ? rset.eng[j] : 0u);
     if (rset.engine && sy_mv_on()) sy_eng = 1;
     else sy_eng = 0;                             /* (ARCAVE: no note takes a slot from here, and the notes sounding through
                                                     MUTABLE ring out as they began: handed to their own wave they would click) */
 #ifdef DINGHY_HOST
-    printf("%6u ms  sound engine %s, voice %s, %u slots of %u B\n", fm1_ms, sy_eng ? "MUTABLE" : "ARCAVE",
-           rset.mvoice ? mv_name(rset.mvoice) : "AUTO", (unsigned)sy_mv_n, (unsigned)mv_slot_bytes());
+    {
+        char v[48] = "AUTO";
+        if (rset.mvoice) { snprintf(v, sizeof v, "CHOOSE %s %s %s %s", rs_val(RS_V0), rs_val(RS_V0 + 1), rs_val(RS_V0 + 2), rs_val(RS_V0 + 3)); }
+        printf("%6u ms  sound engine %s, voice %s, %u slots of %u B\n", fm1_ms, sy_eng ? "MUTABLE" : "ARCAVE", v, (unsigned)sy_mv_n, (unsigned)mv_slot_bytes());
+    }
 #endif
 }
 static void rsm_open(void) { rsm.on = 1; rsm.row = 0; rq.on = 0; rq.held = 0; snd_ui(76); }
@@ -949,7 +964,7 @@ static void rsm_tick(void)
 {
     int32_t mv = in.enc[ENC_ALGORITHM] + in.enc[ENC_SELECT] + in.enc[ENC_KNOB1], ch = in.enc[ENC_PRESETS] + in.enc[ENC_KNOB2], d;   /* (ALGORITHM up and down: Ben's rule) */
     if (BDOWN(BTN_GLO) || BDOWN(BTN_HOME)) { rsm.on = 0; rhome.down = 0; room_save_now(); snd_ui(67); return; }
-    if (mv) { rsm.row = (uint8_t)iclamp(rsm.row + (mv > 0 ? 1 : -1), 0, RS_N - 1); snd_ui(64 + rsm.row); }
+    if (mv) { rsm.row = (uint8_t)iclamp(rsm.row + (mv > 0 ? 1 : -1), 0, rs_n() - 1); snd_ui(64 + imin(rsm.row, 9)); }
     if (BDOWN(BTN_PLAY) || BDOWN(BTN_OCT_UP)) ch = 1;
     if (BDOWN(BTN_OCT_DOWN)) ch = -1;
     led_btn_want |= 1u << BTN_GLO; led_play_breathe = 1;
@@ -962,34 +977,48 @@ static void rsm_tick(void)
     case RS_ENTER: rset.silent = !rset.silent; break;
     case RS_TOGETHER: rset.alone = !rset.alone; break;
     case RS_ENGINE: rset.engine = !rset.engine; room_engine_set(); break;
-    case RS_MVOICE: rset.mvoice = (uint8_t)((rset.mvoice + MVM_KICK + d) % MVM_KICK); room_engine_set(); break;   /* (AUTO and the
-                                                    seven that sound a note) */
-    default: rset.mine = !rset.mine; break;
+    case RS_MVOICE: rset.mvoice = !rset.mvoice; room_engine_set(); break;   /* (AUTO, or CHOOSE: each place's line below) */
+    case RS_HEAR: rset.mine = !rset.mine; break;
+    default: {                                   /* a place's engine: the seven that sound a note, from the one it has */
+        int j = rsm.row - RS_V0;
+        uint32_t c = rs_eng(j);
+        rset.eng[j] = (uint8_t)(c ? (c - 1u + (uint32_t)(MVM_KICK - 1 + d)) % (MVM_KICK - 1) + 1u : d > 0 ? 1u : MVM_KICK - 1u);
+        room_engine_set();
+        break;
+    }
     }
     snd_ui(79);
 #ifdef DINGHY_HOST
-    printf("%6u ms  room setting %s -> %s\n", fm1_ms, RS_NAME[rsm.row], rs_val(rsm.row) ? rs_val(rsm.row) : "(volume)");
+    printf("%6u ms  room setting %s -> %s\n", fm1_ms, rs_name(rsm.row), rs_val(rsm.row) ? rs_val(rsm.row) : "(volume)");
 #endif
 }
 static void rsm_draw(void)
 {
-    int32_t x = 6, y = 8, w = 228, h = 224, i, hh;
+    int32_t x = 6, y = 8, w = 228, h = 224, i, hh, n = rs_n(), first = imax(0, rsm.row - (RS_VIS - 1));
     gveil(th->bg, 22);
     TCH_COVER();                                 /* (touch: as the settings: a line, a drag, a swipe back; GLO: CLOSE) */
     grect(x, y, w, h, th->panel); gbox(x, y, w, h, th->pad);
     gfit(120, y + 8, w - 12, "MUSIC ROOM SETTINGS", th->text, 2);
-    for (i = 0; i < RS_N; i++) {
-        int32_t ry = y + 25 + i * 17, sel = i == rsm.row, sc = 2;
-        const char *v = rs_val(i);
-        while (sc > 1 && gtextw(RS_NAME[i], sc) + (v ? gtextw(v, sc) : 60) + 18 > w - 12) sc--;
+    if (rsm.row >= n) rsm.row = (uint8_t)(n - 1);
+    for (i = first; i < n && i < first + RS_VIS; i++) {
+        int32_t ry = y + 25 + (i - first) * 17, sel = i == rsm.row, sc = 2, ix = i >= RS_V0 ? 12 : 0;   /* (a place's line set in) */
+        const char *v = rs_val(i), *nm = rs_name(i);
+        while (sc > 1 && gtextw(nm, sc) + (v ? gtextw(v, sc) : 60) + 18 + ix > w - 12) sc--;
         if (sel) { grect(x + 3, ry, w - 6, 16, th->bg); gbox(x + 3, ry, w - 6, 16, th->pad); }
         TCH_AT(x + 3, ry, w - 6, 16, TCH_LINE, TCHL(i, sel, ENC_SELECT, ENC_SELECT, BTN_PLAY, TCHL_BACK));
-        gtext(x + 9, ry + (sc == 2 ? 4 : 6), RS_NAME[i], sel ? th->text : th->mute, sc);
+        gtext(x + 9 + ix, ry + (sc == 2 ? 4 : 6), nm, sel ? th->text : th->mute, sc);
         if (v) gtextr(x + w - 9, ry + (sc == 2 ? 4 : 6), v, sel ? th->pad : th->mute, sc);
         else rm_bar(x + w - 70, ry + 6, 60, rset.vol, 8, 0, sel ? th->pad : th->mute);
     }
-    hh = gblock_h(w - 16, RS_HELP[rsm.row], 1);
-    gblock(x + 8, y + h - 16 - hh, w - 16, RS_HELP[rsm.row], th->text, 1, 0);
+    {   /* (more lines above or below: a small mark at the list's right end, pointing to them) */
+        int32_t k, ax = x + w - 8;
+        for (k = 0; k < 3; k++) {
+            if (first > 0) ghl(ax - k, ax + k + 1, y + 22 + k, th->pad);
+            if (first + RS_VIS < n) ghl(ax - (2 - k), ax + (2 - k) + 1, y + 25 + RS_VIS * 17 + k, th->pad);
+        }
+    }
+    hh = gblock_h(w - 16, RS_HELP[imin(rsm.row, RS_V0)], 1);
+    gblock(x + 8, y + h - 16 - hh, w - 16, RS_HELP[imin(rsm.row, RS_V0)], th->text, 1, 0);
     gfit(120, y + h - 11, w - 10, "ALGORITHM: LINE   PRESETS: SET   GLO: CLOSE", th->mute, 1);
     TCH_AT(x + 3, y + h - 14, w - 6, 12, TCH_BTN, BTN_GLO);
 }
@@ -1018,7 +1047,9 @@ static void room_enter(void)
     if (rset.silent) { int i; mx.all_stop = 1; for (i = 0; i < RI_N; i++) { ri[i].run = 0; RD[i]->play(0); } }   /* (COMING IN: STOPPED) */
     rn_enter();
 #ifdef AC_TEST_MUTABLE
-    rset.engine = 1; rset.mvoice = (uint8_t)((AC_TEST_MUTABLE - 1) & 7);   /* (tests: MUT=n, tests/run_arcave.sh) */
+    rset.engine = 1; rset.mvoice = AC_TEST_MUTABLE > 1;   /* (tests: MUT=n, tests/run_arcave.sh: 1 AUTO, else CHOOSE with
+                                                    every place on engine n - 1) */
+    { int j_; for (j_ = 0; j_ < RI_N; j_++) rset.eng[j_] = (uint8_t)((AC_TEST_MUTABLE - 1) & 7); }
 #endif
     room_engine_set();                           /* (the MUTABLE engine, if the room's SOUND ENGINE says so) */
     sfx(57, 0, 900, W_SINE, 2400, 60, 200); sfx(64, 120, 900, W_SINE, 2000, 60, 200); sfx(72, 260, 1400, W_SINE, 2000, 60, 220);

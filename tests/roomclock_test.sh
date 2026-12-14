@@ -4,7 +4,7 @@
 # at a lower tempo"). The host draws a picture in no time, so FRAMEMS=a,b makes every picture take a ms of the FM-1's
 # time (b with ALL FOUR up; firmware/src/fm_arcave.c). The room plays 32 s seen from the room at 40 ms a picture, then
 # in ALL FOUR at 100 and at 200 ms a picture: its instruments must play as much, and what is tied to the clock at the
-# same moments (tests/roomclock_check.py). Then the settings' DEV page says how long a picture takes: F 45/78.
+# same moments (tests/roomclock_check.py). Then ABOUT's last page says how long a picture takes: F 45/78.
 cd "$(dirname "$0")/.."
 PY="${PYTHON:-python3}"
 HITLOG=1 AS=roomclock40 tests/run_arcave.sh clockroom 4 11 > build/host/roomclock40.log 2>&1 || { echo "FAIL roomclock: the run at 40 ms"; exit 1; }

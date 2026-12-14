@@ -21,12 +21,17 @@ The second core and this round's changes have not been played on an FM-1 yet.
 
 ## Where it is
 
-MUSIC ROOM settings (GLO tap, MUSIC ROOM), the last two lines:
+MUSIC ROOM settings (GLO tap, MUSIC ROOM), the last lines:
 
 | Line | Values | What it does |
 |---|---|---|
 | SOUND ENGINE | ARCAVE, MUTABLE | ARCAVE: the game's own sound, as before. MUTABLE: the instruments' notes go through the Mutable engines. |
-| MUTABLE VOICE | AUTO, then Plaits' HARMONIC, ANALOG, FORMANT, SWARM, then Mutable Dreams' SILK, AERO, BREATH | AUTO gives every instrument its own voice (below). The others send every note through that one voice. Drums stay drums. |
+| MUTABLE VOICE | AUTO, CHOOSE | AUTO gives every instrument its own voice (below). CHOOSE shows a line for each of the room's four instruments under it. |
+| (each instrument, on CHOOSE) | Plaits' HARMONIC, ANALOG, FORMANT, SWARM, then Mutable Dreams' SILK, AERO, BREATH | The voice that instrument's notes go through. It starts on the instrument's own; drums stay drums, and CASCADE and MOTH LANTERN keep their slow swell. An instrument with no voice of its own shows BY WAVE until one is picked. |
+
+(Until 2026-12-14 MUTABLE VOICE was one voice for every note; Ben: "it would be much better if when you don't choose
+AUTO to make selections available for each individual instrument". The list shows eight lines at a time and scrolls,
+with a small mark at its right end when there are more above or below.)
 
 PLAY or OCT+ changes a line, OCT- goes back. Switched to MUTABLE, the next note is the first through it. Switched back to
 ARCAVE, the next note is ARCAVE's, and the notes still sounding ring out through Mutable as they began. (Handing them to
@@ -107,7 +112,7 @@ THE DRUM MILL through MUTABLE (Ben: "its default envelope length should be the c
 long as the longest one did before, 1.1 s, and the steps above it go on to 1.5, 2, 2.7 and 3.6 s.
 
 In both, the ENV screen shows the same number as before, and through ARCAVE nothing changes. This holds with any
-MUTABLE VOICE, not only AUTO.
+voice, not only AUTO.
 
 ### The slow swell (CASCADE and MOTH LANTERN)
 
@@ -250,8 +255,17 @@ for those engines, the sound the same ([SECOND-CORE.md](SECOND-CORE.md), round 6
 With SOUND ENGINE on ARCAVE, the room's sound is what it is on main, except where this round changed the room for both
 engines: no preview note while an instrument plays, and the loaded instruments' new versions.
 
-`MUT=n` (1 AUTO, 2 to 8 a forced voice: n - 1 is its number in MUTABLE VOICE) runs any host test with SOUND ENGINE on
-MUTABLE.
+`MUT=n` (1 AUTO, 2 to 8 CHOOSE with all four instruments on voice n - 1: HARMONIC to BREATH) runs any host test with
+SOUND ENGINE on MUTABLE.
+
+### 2026-12-14, the DEV page out, a voice for each instrument
+
+Ben, after round 6: "Everything worked super well and it can be pushed to main. I don't need the DEV part in there
+anymore and the Instrument's names can be added back to the top bar." The DEV page, its LOG, the top bar's S and C and
+the measures only they read are gone (program 559,440 B, 4,304 B less; RAM 444 B free, pool 960 B free). ABOUT's last
+page has S, F, M and D again, as in 0.32. MUTABLE VOICE is AUTO or CHOOSE, with a voice for each instrument (above).
+Each one's choice is kept in the spare bits of its mixer strip's SOLO byte (bits 1-3; 0, its own, in every save before;
+firmware before reads bit 0 alone). A place that gets another instrument starts on that one's own voice.
 
 ## Choices I made
 

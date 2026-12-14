@@ -1133,7 +1133,6 @@ static void arcave_frame(void)
     if (!jk_hk_live) jk_keys_held(0);            /* (the dish's held keys let go when its record screen did not run) */
     jk_hk_live = 0;
     rhold_service();                             /* (the music room's held sounds: the loop's let go on time) */
-    dev_log_tick();                              /* (the DEV page's LOG: busy moments, ac_menu.h) */
 #ifdef AC_TEST_HOLD
     ac_test_hold(now);
 #endif

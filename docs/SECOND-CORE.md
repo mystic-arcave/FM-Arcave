@@ -201,6 +201,9 @@ toward 75-85 % in the moments logged. Program 563,744 B; RAM and pool unchanged.
 
 ## Reading it (DEV, and ABOUT before round 2)
 
+(2026-12-14, after round 6: Ben no longer needs it, and the DEV page, its LOG and the top bar's numbers are gone.
+ABOUT's last page has S, F, M and D again, as in 0.32; the readings below are kept as a record.)
+
 The DEV page (and before round 2 ABOUT's last page) has a second reading after S:
 
 - **C 23/41%**: the second core's share of a block now / the most it has taken since power-on (its first two seconds
@@ -266,8 +269,7 @@ sit at the end of the MUTABLE engine's working memory (`sy_mv_mem`, POTION CHOIR
 | Start, stop, check word, fallback | `firmware/hal/fm1_cpu1.h`, `fm1_cpu1.S`, `fm1_cpu1_stop.h` |
 | Power-on start and test | `firmware/src/fm_arcave.c` (`app_cpu1_boot`), called from `firmware/src/platform.c` |
 | The lists, the job, taking it back | `firmware/src/arcave/ac_synth.h` (`sy_c1_*`, `sy_c1_check`) |
-| The DEV page and the reading | `firmware/src/arcave/ac_menu.h` (`dev_draw`); the top bar in `ac_room.h` (`rm_head`) |
-| Shared voices, starts spread, budget, measures | `firmware/src/arcave/ac_synth.h` (`sy_vrun`, `sy_c2_*`, `SY_C1_STARTS`, `sy_budget`, `sy_pf`) |
+| Shared voices, starts spread, budget | `firmware/src/arcave/ac_synth.h` (`sy_vrun`, `sy_c2_*`, `SY_C1_STARTS`, `sy_budget`) |
 | Faults, reboot, flash | `firmware/hal/fm1_irq.h`, `fm1_vec.S`, `fm1_sys.h`, `fm1_flash.h` |
 | Its RAM code | `firmware/app.ld` (`.c1_text`), `tools/build.py` |
 
