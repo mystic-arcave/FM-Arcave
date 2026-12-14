@@ -274,7 +274,7 @@ static __attribute__((noinline)) void mx_draw(void)
 #define DEV_LG_MS 3000u
 typedef struct { uint8_t id, algo, preset, sel, fl, k[4]; } dev_lp_t;   /* id: 0 the firmware's own, else the loaded one's + 1;
                                                     fl: 1 playing, 2 SEQ, 4 ARP, 8 LFO */
-typedef struct { uint32_t ms; uint16_t s, c, w; uint8_t on, mv, c2, q, f, cut, nv[4]; dev_lp_t pl[4]; } dev_lg_rec_t;
+typedef struct { uint32_t ms; uint16_t s, c, w; uint8_t on, mv, c2, q, qm, f, cut, nv[4]; dev_lp_t pl[4]; } dev_lg_rec_t;
 static dev_lg_rec_t dev_lg[DEV_LG_N + 1] AC_POOL;   /* ([DEV_LG_N]: the moment going on) */
 static uint8_t dev_lg_n;
 static uint32_t dev_lg_all, dev_lg_t0, dev_lg_cut0;   /* busy moments since power-on; when this one began (0: none going) */
@@ -305,7 +305,7 @@ static void dev_log_tick(void)
     }
     if (now - dev_lg_t0 < DEV_LG_MS) return;
     dev_lg_t0 = 0; dev_lg_all++;                 /* it is over: its busiest callback */
-    r->s = sy_lg.s; r->c = sy_lg.c; r->w = sy_lg.w; r->on = sy_lg.on; r->mv = sy_lg.mv; r->c2 = sy_lg.c2; r->q = sy_lg.q;
+    r->s = sy_lg.s; r->c = sy_lg.c; r->w = sy_lg.w; r->on = sy_lg.on; r->mv = sy_lg.mv; r->c2 = sy_lg.c2; r->q = sy_lg.q; r->qm = sy_lg.qm;
     for (k = 0; k < 4u; k++) r->nv[k] = sy_lg.nv[k];
     r->cut = (uint8_t)imin((int32_t)(sy_dv_cut - dev_lg_cut0), 255);
     sy_lg.s = 0;
@@ -325,7 +325,8 @@ static const char *dev_lg_name(const dev_lp_t *p, int j)   /* the instrument's s
 static __attribute__((noinline)) void dev_log_draw(void)   /* two moments a page: the time since power-on, S C WAIT; the
                                                     notes; then each place: name, its notes, the four knobs, SELECT, the
                                                     devices on (S SEQ, A ARP, L LFO; - none, OFF stopped), its layout; SH the second core's share
-                                                    of 32, PIC a picture's ms, CUT THE DRUM MILL's notes faded */
+                                                    of 32, the voices in their own waves / the MUTABLE notes, CUT THE DRUM MILL's notes faded (the picture's ms is
+                                                    kept, not shown: 41 in every one of Ben's first LOG) */
 {
     char t[48], *b;
     int32_t sh = ts(2, 4), sf = ts(1, 2), y, pg = (int32_t)mn.dev - 2, i, j, k, lh = TLH(1) + 2;
@@ -347,7 +348,7 @@ static __attribute__((noinline)) void dev_log_draw(void)   /* two moments a page
         b = dev_s(b, "% WAIT "); b = dev_n(b, DEV_PC(r->w)); *b++ = '%'; *b = 0;
         gtext(12, y, t, th->pad, 1); y += lh;
         b = dev_s(t, "NOTES "); b = dev_n(b, r->on); b = dev_s(b, " MUT "); b = dev_n(b, r->mv); b = dev_s(b, " CORE2 "); b = dev_n(b, r->c2);
-        b = dev_s(b, " SH"); b = dev_n(b, r->q); b = dev_s(b, " PIC "); b = dev_n(b, r->f); b = dev_s(b, " CUT "); b = dev_n(b, r->cut); *b = 0;
+        b = dev_s(b, " SH"); b = dev_n(b, r->q); *b++ = '/'; b = dev_n(b, r->qm); b = dev_s(b, " CUT "); b = dev_n(b, r->cut); *b = 0;
         gtext(12, y, t, th->text, 1); y += lh;
         for (j = 0; j < 4; j++) {
             const dev_lp_t *p = &r->pl[j];
@@ -401,7 +402,7 @@ static __attribute__((noinline)) void dev_draw(void)
     gtextr(228, y, t[1], sy_c1_why && sy_c1_why != 255u ? th->caps[0] : th->text, sb);
     y += TLH(sb) + 4;
     b = dev_s(t[0], "LAST 3 SECONDS: S "); b = dev_n(b, DEV_PC(sy_load_recent())); *b++ = '%';
-    if (!sy_c1_why) { b = dev_s(b, "   SHARE "); b = dev_n(b, sy_c2_q); b = dev_s(b, "/32"); }   /* (round 3: the second core's) */
+    if (!sy_c1_why) { b = dev_s(b, "  SHARE "); b = dev_n(b, sy_c2_q); *b++ = '/'; b = dev_n(b, 32u - sy_c1_q); }   /* (round 3: the second core's) */
     *b = 0;
     gtext(12, y, t[0], th->mute, 1);
     y += lh + 4;

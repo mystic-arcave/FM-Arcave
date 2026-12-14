@@ -207,6 +207,12 @@ the own-wave voices moves block by block toward whichever core finished first; T
 once (a seventh fades its quietest over about 20 ms); and DEV has a LOG of the 12 busiest moments (S over 90 %), each
 with every place's instrument and settings, to be read from photos. Program 563,152 B, RAM 300 B free, pool 348 B free.
 
+### 2026-12-14, round 4
+
+Ben's first LOG: the busiest moments were THE DRUM MILL alone, every note MUTABLE, the first core waiting 55-90 % of its
+time for the second. Now both cores make MUTABLE notes (a share that moves block by block), and the Mill's limit of 6
+counts its fading notes too ([SECOND-CORE.md](SECOND-CORE.md), round 4).
+
 ## Memory
 
 - Program: 556,828 B of the 581,564 there is room for, so 24,736 B are free (2026-12-14, with the second core). The

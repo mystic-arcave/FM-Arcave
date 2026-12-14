@@ -172,7 +172,7 @@ static volatile uint32_t sy_c1_load, sy_c1_pk, sy_c1_jobs;   /* the second core'
    far") the LOG's busiest moment (ac_menu.h dev_log_tick): the interrupt keeps the callback with the most S since the
    main loop last emptied it, and what was sounding then: S, C (its busiest block), the wait, notes sounding, MUTABLE, on
    CORE 2, the second core's share of the voices (sy_c2_q), each place's notes */
-typedef struct { uint16_t s, c, w; uint8_t on, mv, c2, q, nv[4]; } sy_lg_t;
+typedef struct { uint16_t s, c, w; uint8_t on, mv, c2, q, qm, nv[4]; } sy_lg_t;
 static volatile sy_lg_t sy_lg;
 static uint32_t sy_lg_c, sy_lg_w;                /* (the interrupt) this callback's busiest C block, its wait */
 static volatile uint32_t sy_dv_cut;              /* THE DRUM MILL's notes faded for a newer one (sy_who_lim) */
@@ -196,25 +196,49 @@ static uint32_t sy_c1_sum(const sy_c1_job_t *j, uint32_t n)   /* the list's chec
 }
 /* the job: the second core's (or the first's, where there is none). It reads the list again if it read it wrong (some
    FM-1s' second core now and then misreads the RAM: hal/fm1_cpu1.h); twice more wrong, it makes nothing and says so */
-static void sy_c1_job(uintptr_t a)
+typedef struct { int32_t mix[64], fxm[64], snd[32], rvb[32]; uint32_t mask, check, took, nz; int32_t hz; } sy_c2_t;
+static sy_c2_t sy_c2 AC_POOL;                   /* (the second core's voices, below: sy_c2_post; mix and fxm
+                                                    are its scratch for the engines while it makes slots, before them) */
+static void sy_c1_run(const sy_c1_job_t *j, uint32_t from, uint32_t to, uintptr_t r, uint32_t core)   /* entries from..to-1 */
+{
+    uint32_t i;
+    mv_clock(j->blk);
+    for (i = from; i < to; i++) {
+        sy_c1_e_t e = j->e[i];
+        if (e.slot >= MV_SLOTS_MAX) continue;
+        if (e.start) mv_begin(e.slot, e.model, e.inc, e.vel, e.wave, e.ratio, e.dur, e.tone);
+        mv_block_on(e.slot, e.inc, e.tone, ((int32_t (*)[32])(uintptr_t)r)[e.slot], core ? (float *)(void *)sy_c2.mix : 0);
+    }
+}
+static void sy_c1_jobc(uintptr_t a, uint32_t core)
 {
     sy_c1_job_t *j = (sy_c1_job_t *)(uintptr_t)a;
-    uint32_t i, n = 0, t0 = SY_C1_TICKS(), tries;
+    uint32_t n = 0, t0 = SY_C1_TICKS(), tries;
     uintptr_t r = 0;
     for (tries = 0; tries < 3u; tries++) {
         n = j->n; r = j->r;
         if (n <= MV_SLOTS_MAX && sy_c1_sum(j, n) == j->check) break;
     }
     if (tries == 3u) { sy_c1_bad = 1; return; }
-    mv_clock(j->blk);
-    for (i = 0; i < n; i++) {
-        sy_c1_e_t e = j->e[i];
-        if (e.slot >= MV_SLOTS_MAX) continue;
-        if (e.start) mv_begin(e.slot, e.model, e.inc, e.vel, e.wave, e.ratio, e.dur, e.tone);
-        mv_block(e.slot, e.inc, e.tone, ((int32_t (*)[32])(uintptr_t)r)[e.slot]);
-    }
+    sy_c1_run(j, 0, n, r, core);
     j->took = SY_C1_TICKS() - t0;
 }
+static void sy_c1_job(uintptr_t a) { sy_c1_jobc(a, 0); }   /* (the first core's: its scratch, mv_block_on) */
+static void sy_c1_job2(uintptr_t a) { sy_c1_jobc(a, 1); }  /* (the second core's) */
+/* (2026-12-14, round 3: Ben's LOG, the busiest moments THE DRUM MILL alone, 10 to 12 notes all MUTABLE, the first core
+   WAITING 55-90% of its time for the second) the slots shared too: of every 32 entries on the list the first core
+   makes sy_c1_q itself (the list's last ones), at the next block's start before it waits for the second core's, which
+   it hands over as before. On the FM-1 it moves a step a block: the first waited, it makes one more; the second was
+   done with time to spare for one more of the first's, one fewer. The host keeps 0 (C2=1: 11, so the tests share) */
+#ifdef AC_TEST_C2
+static uint8_t sy_c1_q = 11u;
+#elif FM1_CPU1
+static uint8_t sy_c1_q = 12u;
+#else
+static uint8_t sy_c1_q;
+#endif
+static uint8_t sy_c1_lo, sy_c1_hi, sy_c1_on2;    /* the first core's entries of the job handed over; the second has the rest */
+static uint32_t sy_c1_tpost;                     /* (FM-1) when it was handed over */
 /* (the interrupt) slot x->slot's next block onto the list (a note beginning there is never undone by its going on) */
 static void sy_c1_add(const sy_c1_e_t *x)
 {
@@ -244,17 +268,30 @@ static void sy_c1_take(void)
 {
     sy_c1_t *c = sy_c1;
     if (sy_c1_out != 255u) {
+        sy_c1_job_t *j = c ? &c->job[sy_c1_out] : 0;   /* (no slots now: the second core still waited for) */
 #if FM1_CPU1
-        uint32_t w0 = SY_C1_TICKS();
-        int bad = fm1_cpu1_wait() < 0;
-        sy_pf_wait += SY_C1_TICKS() - w0;
-        if (!bad && sy_c1_bad) { bad = 1; fm1_cpu1_retire(FM1_CPU1_MISREAD); }
-        if (bad) {
-            sy_c1_bad = 0; sy_c1_why = fm1_cpu1_gave_up ? fm1_cpu1_gave_up : 1u;
-            if (c) sy_c1_job((uintptr_t)&c->job[sy_c1_out]);
-        } else if (c) { sy_c1_blocktook += c->job[sy_c1_out].took; sy_c1_jobs++; }
+        uint32_t h0 = SY_C1_TICKS(), t1p = 0, k1 = (uint32_t)(sy_c1_hi - sy_c1_lo);
+        if (k1 && j) { sy_c1_run(j, sy_c1_lo, sy_c1_hi, (uintptr_t)c->r, 0); t1p = SY_C1_TICKS() - h0; }   /* (its own, the second's going on) */
+        if (sy_c1_on2) {
+            uint32_t w0 = SY_C1_TICKS(), w;
+            int bad = fm1_cpu1_wait() < 0;
+            w = SY_C1_TICKS() - w0;
+            sy_pf_wait += w;
+            if (!bad && sy_c1_bad) { bad = 1; fm1_cpu1_retire(FM1_CPU1_MISREAD); }
+            if (bad) {
+                sy_c1_bad = 0; sy_c1_why = fm1_cpu1_gave_up ? fm1_cpu1_gave_up : 1u;
+                if (j) sy_c1_job((uintptr_t)j);
+            } else if (j) {
+                uint32_t h = h0 - sy_c1_tpost, cost = k1 ? t1p / k1 : 0u;
+                sy_c1_blocktook += j->took; sy_c1_jobs++;
+                if (w > 174u) { if (sy_c1_q < 32u) sy_c1_q++; }   /* (waited over 1% of a block: the first makes more) */
+                else if (k1 && sy_c1_q && j->took + cost < h + t1p - cost) sy_c1_q--;   /* (the second could have made one more) */
+            }
+        } else if (k1 && sy_c1_q && !sy_c1_why) sy_c1_q--;   /* (the second core had none) */
 #else
-        if (c) sy_c1_job((uintptr_t)&c->job[sy_c1_out]);   /* (AC_TEST_C1LATE: here, as late as it can be) */
+        if (sy_c1_on2 && j) sy_c1_job((uintptr_t)j);  /* (AC_TEST_C1LATE: here, as late as it can be; the second's before the
+                                                    first's, as they are made where the job is made at once) */
+        if (j && sy_c1_hi > sy_c1_lo) sy_c1_run(j, sy_c1_lo, sy_c1_hi, (uintptr_t)c->r, 0);
 #endif
         sy_c1_out = 255u;
     }
@@ -277,16 +314,31 @@ static void sy_c1_post(void)
             ow = sy_mv_own[sl];  /* (its voice: sounding from the next block, when this job is taken back) */
             if (ow && sy_v[ow - 1u].mvs == sl + 1u && sy_v[ow - 1u].mvw) sy_v[ow - 1u].mvw = 2;
         }
-        j->blk = ++sy_c1_blk; j->r = (uintptr_t)c->r; j->check = sy_c1_sum(j, j->n);
-        sy_c1_mask = m;
+        {
+            uint32_t nt = j->n, k1 = 0;
+            int two = 0;
 #if FM1_CPU1
-        if (fm1_cpu1_on && fm1_cpu1_run((fm1_cpu1_fn)sy_c1_job, (uint32_t)(uintptr_t)j)) sy_c1_out = sy_c1_fill;
-        else sy_c1_job((uintptr_t)j);
-#elif defined AC_TEST_C1LATE                     /* (tests: made only when taken back, as a second core's would be) */
-        sy_c1_out = sy_c1_fill;
-#else
-        sy_c1_job((uintptr_t)j);
+            two = fm1_cpu1_on && !sy_c1_why;
 #endif
+#ifdef AC_TEST_C2
+            two = 1;
+#endif
+            if (two) k1 = (uint32_t)imin((int32_t)((nt * sy_c1_q + 16u) / 32u), (int32_t)nt);
+            j->n = nt - k1; sy_c1_lo = (uint8_t)j->n; sy_c1_hi = (uint8_t)nt; sy_c1_on2 = 0;
+            j->blk = ++sy_c1_blk; j->r = (uintptr_t)c->r; j->check = sy_c1_sum(j, j->n);
+            sy_c1_mask = m;
+            if (j->n) {
+#if FM1_CPU1
+                if (two && fm1_cpu1_run((fm1_cpu1_fn)sy_c1_job2, (uint32_t)(uintptr_t)j)) sy_c1_on2 = 1;
+                else sy_c1_job((uintptr_t)j);
+#elif defined AC_TEST_C1LATE                     /* (tests: made only when taken back, as a second core's would be) */
+                sy_c1_on2 = 1;
+#else
+                sy_c1_job((uintptr_t)j);
+#endif
+            }
+            if (sy_c1_on2 || k1) { sy_c1_out = sy_c1_fill; sy_c1_tpost = SY_C1_TICKS(); }
+        }
     }
     sy_c1_fill ^= 1u;
     c->job[sy_c1_fill].n = 0;
@@ -328,7 +380,7 @@ static int sy_c1_check(void)
             }
             j->check = sy_c1_sum(j, 7u);
             sy_c1_bad = 0;
-            if (k) { if (!fm1_cpu1_run((fm1_cpu1_fn)sy_c1_job, (uint32_t)(uintptr_t)j) || fm1_cpu1_wait() < 0) { mv_attach(0, 0); return 0; } }
+            if (k) { if (!fm1_cpu1_run((fm1_cpu1_fn)sy_c1_job2, (uint32_t)(uintptr_t)j) || fm1_cpu1_wait() < 0) { mv_attach(0, 0); return 0; } }
             else sy_c1_job((uintptr_t)j);
             if (sy_c1_bad) { mv_attach(0, 0); return 0; }
             h[k] = sy_c1_hash(c, 7u, h[k]);
@@ -630,11 +682,14 @@ static volatile uint8_t sy_nv_lim = SY_NV;
 /* (2026-12-14, round 3, Ben: "a lot of the struggles were caused by drum mill playing too much too quickly ... The
    instrument note limit may only need apply to Drum Mill") the most notes one place may have sounding (ac_mirun.h mi_set:
    THE DRUM MILL SY_MILL_LIM, the others 0, no limit), by who (the place + 1). One more: its quietest fades out over
-   about 20 ms (SY_FAST_REL, as the note budget's) and the new one takes a voice as ever */
+   about 20 ms (SY_FAST_REL, as the note budget's) and the new one takes a voice as ever. (Round 3, Ben's LOG: the Mill
+   at 10 to 12 notes, the fading ones not counted and each still a whole MUTABLE note to make.) Every one of the place's
+   notes counts, fading or not; the quietest one, if it is fading already, goes in about 4 ms (SY_CUT_REL) */
 #ifndef SY_MILL_LIM
 #define SY_MILL_LIM 6u
 #endif
 #define SY_FAST_REL (65536u - 328499u / 40u)
+#define SY_CUT_REL (65536u - 328499u / 8u)
 static uint8_t sy_who_lim[5];
 static void sy_who_trim(uint32_t who)
 {
@@ -644,14 +699,15 @@ static void sy_who_trim(uint32_t who)
     for (i = 0; i < SY_NV; i++) {
         const sy_voice_t *o = &sy_v[i];
         int32_t a;
-        if (!o->on || o->who != who || (o->stage == 4u && o->rel <= SY_FAST_REL)) continue;   /* (one fading already: not counted) */
+        if (!o->on || o->who != who) continue;
         n++;
         a = o->stage == 0u ? o->vol : o->amp;
         if (o->hid && o->stage != 4u) a = (a >> 2) + 0x40000000;   /* (held: after the others) */
         if (a < low) { low = a; pick = i; }
     }
     if (n < lim || pick == SY_NV) return;
-    sy_v[pick].stage = 4u; sy_v[pick].hid = 0; sy_v[pick].rel = SY_FAST_REL;
+    if (sy_v[pick].stage == 4u && sy_v[pick].rel <= SY_FAST_REL) { if (sy_v[pick].rel > SY_CUT_REL) sy_v[pick].rel = SY_CUT_REL; }
+    else { sy_v[pick].stage = 4u; sy_v[pick].hid = 0; sy_v[pick].rel = SY_FAST_REL; }
     sy_dv_cut++;
 }
 static void sy_start(const sy_ev_t *e)           /* in the interrupt */
@@ -1218,7 +1274,7 @@ static void sy_load_note(uint32_t pm, uint32_t ms)    /* (the interrupt: one blo
         uint8_t nv[4] = {0, 0, 0, 0};
         for (v = 0; v < SY_NV; v++) { k = sy_v[v].who; if (sy_v[v].on && k >= 1u && k <= 4u) nv[k - 1u]++; }
         sy_lg.s = (uint16_t)pm; sy_lg.c = (uint16_t)sy_lg_c; sy_lg.w = (uint16_t)sy_lg_w;
-        sy_lg.on = (uint8_t)sy_dv_on; sy_lg.mv = (uint8_t)sy_dv_mv; sy_lg.c2 = (uint8_t)sy_dv_c2v; sy_lg.q = sy_c2_q;
+        sy_lg.on = (uint8_t)sy_dv_on; sy_lg.mv = (uint8_t)sy_dv_mv; sy_lg.c2 = (uint8_t)sy_dv_c2v; sy_lg.q = sy_c2_q; sy_lg.qm = (uint8_t)(32u - sy_c1_q);
         for (k = 0; k < 4u; k++) sy_lg.nv[k] = nv[k];
     }
     if (ms - sy_rc_ms >= SY_RC_MS) {
@@ -1521,8 +1577,6 @@ static void sy_vrun(sy_voice_t *o, uint32_t v, int32_t *mix, int32_t *fxm, int32
    second core had time to spare) the voices in their own waves shared: the second core makes these into its own busses
    while the first makes the others, then the first adds them in. Its memory in the pool; a check word on the list of
    voices as on the engine's (sy_c1_job) */
-typedef struct { int32_t mix[64], fxm[64], snd[32], rvb[32]; uint32_t mask, check, took, nz; int32_t hz; } sy_c2_t;
-static sy_c2_t sy_c2 AC_POOL;
 static uint8_t sy_c2_out;                        /* 1: a job handed to the second core, not taken back */
 static volatile uint32_t sy_c2_bad;
 #define SY_C2_CHK(m) ((m) * 2654435761u ^ 0x5EC0DC0Du)

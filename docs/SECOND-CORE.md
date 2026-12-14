@@ -117,6 +117,29 @@ He chose the LOG page (read from photos) over a downloadable file. What was buil
 Memory after: program 563,152 B of 581,564; RAM 98,004 of 98,304 (300 B free); pool 343,716 of 344,064 (348 B free).
 Not run on an FM-1.
 
+## 2026-12-14, round 4: Ben's first LOG
+
+Ben's LOG after a session: 26 busy moments. Nearly all of the 12 kept were THE DRUM MILL alone (CLATTER, the others
+stopped or silent): 10 to 12 notes sounding, all of them MUTABLE, none of its own-wave voices for the second core to
+share (CORE2 0), S 95-116 %, C 86-107 %, and **WAIT 55-90 %**: the first core spent most of its time waiting for the
+second, which made every MUTABLE note. The Mill also had 10 to 12 notes against its limit of 6 (CUT up to 71 in 3 s):
+the notes fading for the limit were not counted, and each still cost a whole MUTABLE note.
+
+1. **The MUTABLE notes shared.** Of every 32 entries on the job's list the first core makes `sy_c1_q` itself (the
+   list's last ones), at the next block's start, while the second core makes the rest; then it waits for the second's.
+   On the FM-1 the share moves a step a block: if the first core waited more than 1 % of a block, it takes one more;
+   if the second core was done with time for one more of the first's, it takes one fewer. It starts at 12 of 32. Each
+   slot is made by one core only; the engines' scratch is one set per core (`mv_block_on`; the second core's is the
+   voice job's mix and fxm buffers, free while it makes slots, so no RAM is added). The host keeps all on one core
+   (`C2=1`: 11 of 32 to the first, so the C2 / C1LATE test covers the split).
+2. **The Mill's limit counts every note it has sounding,** fading or not. At the limit its quietest note fades over
+   about 20 ms; if that one is fading already, it goes in about 4 ms (`SY_CUT_REL`).
+3. **DEV's SHARE** is now `a/b`: of 32, the own-wave voices and the MUTABLE notes the second core makes. The LOG's
+   second line shows the same as `SHn/m` in place of PIC (41 ms in every moment of the first LOG).
+
+Memory after: program 563,200 B; RAM 98,020 of 98,304 (284 B free); pool 343,768 of 344,064 (296 B free). Not run on
+an FM-1.
+
 ## Reading it (DEV, and ABOUT before round 2)
 
 The DEV page (and before round 2 ABOUT's last page) has a second reading after S:

@@ -53,7 +53,8 @@ struct Slot {
 Slot *slots;                                     /* (in the memory mv_attach was given) */
 volatile uint32_t nslots;
 uint32_t clock_blocks;                           /* (mv_clock) blocks since power-on, for the slow swell */
-float buf_out[N], buf_aux[N], buf_a[N], buf_b[N];   /* one engine renders at a time: shared */
+float buf_out[N], buf_aux[N], buf_a[N], buf_b[N];   /* one engine renders at a time on a core: the first core's (the
+                                                    second's, 2026-12-14 round 3, its own: mv_block_on) */
 
 inline float clampf(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
 inline float inc_to_f(uint32_t inc) { return (float)inc * (1.0f / 4294967296.0f); }   /* cycles a sample */
@@ -249,14 +250,15 @@ extern "C" void mv_begin(uint32_t s, uint32_t model, uint32_t inc, uint32_t vel,
     }
 }
 
-extern "C" void mv_block(uint32_t s, uint32_t inc, uint32_t tone, int32_t *out)
+extern "C" void mv_block_on(uint32_t s, uint32_t inc, uint32_t tone, int32_t *out, float *scr)
 {
+    float *const sa = scr ? scr + 2u * N : buf_a, *const sb = scr ? scr + 3u * N : buf_b;
     unsigned i;
     if (s >= nslots) { for (i = 0; i < N; i++) out[i] = 0; return; }
     Slot &v = slots[s];
     const bool trig = v.first != 0;
     const float f = inc_to_f(inc);
-    float *o = buf_out, *x = buf_aux;
+    float *o = scr ? scr : buf_out, *x = scr ? scr + N : buf_aux;
     bool env = false;
     v.first = 0;
     if (v.wave >= W_FM) {                        /* TONE as it moves now, for the engines that read it per block */
@@ -292,7 +294,7 @@ extern "C" void mv_block(uint32_t s, uint32_t inc, uint32_t tone, int32_t *out)
         v.e.swarm.eng.plaits::SwarmEngine::Render(p, o, x, N, &env); break;
     case MVM_KICK: v.e.kick.Render(false, trig, v.accent, v.f0, v.timbre, v.damping, 0.55f, 0.12f, o, N); break;
     case MVM_SNARE: v.e.snare.Render(false, trig, v.accent, v.f0, v.timbre, v.damping, 0.55f, o, N); break;
-    case MVM_HAT: v.e.hat.Render(false, trig, v.accent, v.f0, v.timbre, v.damping, 0.6f, buf_a, buf_b, o, N); break;
+    case MVM_HAT: v.e.hat.Render(false, trig, v.accent, v.f0, v.timbre, v.damping, 0.6f, sa, sb, o, N); break;
     default: soft_render(v, s % 6u, f, o); break;   /* (SILK, AERO, BREATH) */
     }
     v.timbre = keep;
@@ -312,5 +314,7 @@ extern "C" void mv_block(uint32_t s, uint32_t inc, uint32_t tone, int32_t *out)
         }
     }
 }
+
+extern "C" void mv_block(uint32_t s, uint32_t inc, uint32_t tone, int32_t *out) { mv_block_on(s, inc, tone, out, 0); }
 
 extern "C" void mv_clock(uint32_t blocks) { clock_blocks = blocks; }

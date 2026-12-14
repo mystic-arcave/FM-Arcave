@@ -45,6 +45,9 @@ void mv_begin(uint32_t s, uint32_t model, uint32_t inc, uint32_t vel, uint32_t w
 /* (the audio interrupt) 32 samples of slot s, about as loud as FM-ARCAVE's sine (+-32767 at its peak), into out;
    inc and tone as the voice has them now (glide, vibrato and TONE moves come in here) */
 void mv_block(uint32_t s, uint32_t inc, uint32_t tone, int32_t *out);
+/* the same with scratch of its own (4 x 32 floats; 0: the shared one): the two cores may each make slots at once (each
+   slot by one of them) */
+void mv_block_on(uint32_t s, uint32_t inc, uint32_t tone, int32_t *out, float *scr);
 
 const char *mv_name(uint32_t model);             /* "HARMONIC" ... */
 void mv_clock(uint32_t blocks);                  /* (before a block's slots) blocks since power-on: the swell's clock */
