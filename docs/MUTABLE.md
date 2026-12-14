@@ -200,6 +200,13 @@ or two later; over 80 % of a block the quietest tail fades out over about 20 ms 
 settings' new first line, DEV, shows S, C and the first core's time in parts, with S and C also in an instrument's top
 bar in place of its name. Program 560,140 B, RAM 97,924 of 98,304 B (380 B free) after it.
 
+### 2026-12-14, round 3
+
+After Ben's DEV readings and DRUM MILL photos ([SECOND-CORE.md](SECOND-CORE.md), round 3): the second core's share of
+the own-wave voices moves block by block toward whichever core finished first; THE DRUM MILL has at most six notes at
+once (a seventh fades its quietest over about 20 ms); and DEV has a LOG of the 12 busiest moments (S over 90 %), each
+with every place's instrument and settings, to be read from photos. Program 563,152 B, RAM 300 B free, pool 348 B free.
+
 ## Memory
 
 - Program: 556,828 B of the 581,564 there is room for, so 24,736 B are free (2026-12-14, with the second core). The

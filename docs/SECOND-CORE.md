@@ -74,6 +74,49 @@ made the first core wait. What was built in answer:
 Memory after: program 560,140 B of 581,564; RAM 97,924 of 98,304 (380 B free); pool 342,988 of 344,064. Not run on an
 FM-1.
 
+## 2026-12-14, round 3
+
+Ben's DEV page readings after round 2: S about 52-60 % on average (from 89 %) but still peaking near 138 %; WAIT 20-26 %
+on average even with only 11 notes sounding (the second core had all the MUTABLE notes plus two in three of the others).
+His photos of THE DRUM MILL: about 20 pegs on YOUR OWN peaked at S 104 % / C 113 %, 8 pegs on TAKING TURNS at 41 / 42 %.
+
+> I do think a lot of the struggles were caused by drum mill playing too much too quickly ... The instrument note limit
+> may only need apply to Drum Mill. Potentially an even deeper dev measurement system ... takes a snapshot or logs of
+> the instrument settings when the cores are pushed too far.
+
+He chose the LOG page (read from photos) over a downloadable file. What was built:
+
+1. **The share moves.** `SY_C2_SHARE` is gone. `sy_c2_q` (0-32, starting at 21, two in three) says how many of every 32
+   own-wave voices the second core makes, spread evenly. On the FM-1, after each block: if the first core waited more
+   than 1 % of a block for those voices, the share drops by one; if the second core finished with time for one more of
+   the first core's voices to spare, it rises by one. The wait at the block's start for the MUTABLE job does not move
+   it (the share cannot mend that). The host and the browser keep 21, so `C2=1` and `C2=1 C1LATE=1` still match to the
+   bit. DEV shows it as SHARE n/32.
+2. **THE DRUM MILL at most six notes.** `sy_who_lim` by place (set in `mi_set` for instrument 23, `SY_MILL_LIM 6`). A
+   seventh note fades the Mill's quietest one over about 20 ms (`SY_FAST_REL`, the note budget's fade) and then starts
+   as usual. Only the Mill is limited.
+3. **The LOG.** From DEV, SELECT (or KNOB 1, ALGORITHM) opens it; SELECT turns its pages, GLO goes back. A busy moment
+   starts when one callback takes over 90 % of its time and lasts 3 s. Its busiest callback is kept (`sy_lg` in
+   `sy_load_note`): S, C (its busiest block), WAIT, notes, MUTABLE, on core 2, the share, each place's notes. From the
+   moment's first frame, each place's instrument, its four knobs, SELECT, SEQ/ARP/LFO, playing or not, and its layout
+   (YOUR OWN, TAKING TURNS, ...), plus the picture time and the Mill notes faded during it. The 12 busiest are kept,
+   busiest first, until the FM-1 is turned off (`dev_lg`, 728 B of the pool); all are counted. Two a page:
+
+   ```
+   #1 0:12  S 135% C 129% WAIT 23%
+   NOTES 22 MUT 6 CORE2 4 SH9 PIC 40 CUT 6
+     ROOTS 3N K 4 5 4 4 SEL6 S-L YOUR OWN
+     MILL 4N K 0 0 0 4 SEL1 --L YOUR OWN
+   ```
+
+   (#1 at 0 min 12 s; nN the place's notes; S SEQ, A ARP, L LFO, OFF stopped; SH the share of 32; PIC a picture's ms; CUT
+   Mill notes faded.) Host test: `ABOUTLOAD=1 DEVLOG=1 INS=2 INSID=23 tests/run_arcave.sh devlog 4 11` (DEVLOG fakes a
+   busy moment every 4 s).
+4. DEV and LOG draw over a darker veil, for photos.
+
+Memory after: program 563,152 B of 581,564; RAM 98,004 of 98,304 (300 B free); pool 343,716 of 344,064 (348 B free).
+Not run on an FM-1.
+
 ## Reading it (DEV, and ABOUT before round 2)
 
 The DEV page (and before round 2 ABOUT's last page) has a second reading after S:

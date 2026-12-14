@@ -168,6 +168,17 @@ static uint32_t sy_c1_blocktook;
 static volatile uint32_t sy_c1_rc[2], sy_c1_rcms;   /* (the second core's most of the last moments, as sy_rc: the top bar) */                 /* (the interrupt) the second core's ticks for this block, both its jobs */
 static volatile uint32_t sy_c1_load, sy_c1_pk, sy_c1_jobs;   /* the second core's share of a block, as sy_load (the ABOUT
                                                     page's C); jobs it made */
+/* (2026-12-14, round 3, Ben: "a deeper dev measurement system ... takes a snapshot ... when the cores are pushed too
+   far") the LOG's busiest moment (ac_menu.h dev_log_tick): the interrupt keeps the callback with the most S since the
+   main loop last emptied it, and what was sounding then: S, C (its busiest block), the wait, notes sounding, MUTABLE, on
+   CORE 2, the second core's share of the voices (sy_c2_q), each place's notes */
+typedef struct { uint16_t s, c, w; uint8_t on, mv, c2, q, nv[4]; } sy_lg_t;
+static volatile sy_lg_t sy_lg;
+static uint32_t sy_lg_c, sy_lg_w;                /* (the interrupt) this callback's busiest C block, its wait */
+static volatile uint32_t sy_dv_cut;              /* THE DRUM MILL's notes faded for a newer one (sy_who_lim) */
+static uint8_t sy_c2_q = 21u;                    /* (2026-12-14, round 3) of every 32 voices in their own waves, how many the
+                                                    second core makes (21: two in three, as round 2); on the FM-1 it moves
+                                                    a step a block toward whichever core finished first */
 static uint8_t sy_c1_why = 255u;                 /* (the FM-1) 0: the second core on; else why not (fm_arcave.c app_cpu1_boot;
                                                     255: never started, the host and the browser) */
 #if FM1_CPU1
@@ -616,12 +627,40 @@ static uint32_t sy_inc(int32_t note, int32_t det)
 /* (the sound load, 2026-11-30) at most this many voices are taken for new notes (SY_NV: all, as always); a voice past it
    that still sounds rings out. Tests' LOADTEST weighs it for an ADVANCED song */
 static volatile uint8_t sy_nv_lim = SY_NV;
+/* (2026-12-14, round 3, Ben: "a lot of the struggles were caused by drum mill playing too much too quickly ... The
+   instrument note limit may only need apply to Drum Mill") the most notes one place may have sounding (ac_mirun.h mi_set:
+   THE DRUM MILL SY_MILL_LIM, the others 0, no limit), by who (the place + 1). One more: its quietest fades out over
+   about 20 ms (SY_FAST_REL, as the note budget's) and the new one takes a voice as ever */
+#ifndef SY_MILL_LIM
+#define SY_MILL_LIM 6u
+#endif
+#define SY_FAST_REL (65536u - 328499u / 40u)
+static uint8_t sy_who_lim[5];
+static void sy_who_trim(uint32_t who)
+{
+    uint32_t i, n = 0, pick = SY_NV, lim = who < 5u ? sy_who_lim[who] : 0u;
+    int32_t low = 0x7FFFFFFF;
+    if (!lim) return;
+    for (i = 0; i < SY_NV; i++) {
+        const sy_voice_t *o = &sy_v[i];
+        int32_t a;
+        if (!o->on || o->who != who || (o->stage == 4u && o->rel <= SY_FAST_REL)) continue;   /* (one fading already: not counted) */
+        n++;
+        a = o->stage == 0u ? o->vol : o->amp;
+        if (o->hid && o->stage != 4u) a = (a >> 2) + 0x40000000;   /* (held: after the others) */
+        if (a < low) { low = a; pick = i; }
+    }
+    if (n < lim || pick == SY_NV) return;
+    sy_v[pick].stage = 4u; sy_v[pick].hid = 0; sy_v[pick].rel = SY_FAST_REL;
+    sy_dv_cut++;
+}
 static void sy_start(const sy_ev_t *e)           /* in the interrupt */
 {
     if (!e->kind) fmv_note(e->note, e->vol, e->wave);   /* (the page's game: for the screen of the FM-1 it is played with) */
     uint32_t i, pick = 0, lim = sy_nv_lim && sy_nv_lim < SY_NV ? sy_nv_lim : SY_NV;
     int32_t low = 0x7FFFFFFF, blocks;
     sy_voice_t *v;
+    sy_who_trim(e->who);
     for (i = 0; i < lim; i++) {
         if (!sy_v[i].on) { pick = i; break; }
         {                                        /* (the quietest gives way; one still swelling counts as what it swells to,
@@ -1174,6 +1213,14 @@ static void sy_load_note(uint32_t pm, uint32_t ms)    /* (the interrupt: one blo
     sy_load = sy_load ? (sy_load * 7u + pm) / 8u : pm;
     if (ms <= 2000u) return;                     /* (not the start-up's first blocks) */
     if (pm > sy_load_pk) sy_load_pk = pm;
+    if (pm > sy_lg.s) {                          /* (the LOG: the busiest callback since the main loop last looked) */
+        uint32_t v, k;
+        uint8_t nv[4] = {0, 0, 0, 0};
+        for (v = 0; v < SY_NV; v++) { k = sy_v[v].who; if (sy_v[v].on && k >= 1u && k <= 4u) nv[k - 1u]++; }
+        sy_lg.s = (uint16_t)pm; sy_lg.c = (uint16_t)sy_lg_c; sy_lg.w = (uint16_t)sy_lg_w;
+        sy_lg.on = (uint8_t)sy_dv_on; sy_lg.mv = (uint8_t)sy_dv_mv; sy_lg.c2 = (uint8_t)sy_dv_c2v; sy_lg.q = sy_c2_q;
+        for (k = 0; k < 4u; k++) sy_lg.nv[k] = nv[k];
+    }
     if (ms - sy_rc_ms >= SY_RC_MS) {
         sy_rc[1] = ms - sy_rc_ms >= 2u * SY_RC_MS ? 0u : sy_rc[0];
         sy_rc[0] = 0; sy_rc_ms = ms;
@@ -1474,9 +1521,6 @@ static void sy_vrun(sy_voice_t *o, uint32_t v, int32_t *mix, int32_t *fxm, int32
    second core had time to spare) the voices in their own waves shared: the second core makes these into its own busses
    while the first makes the others, then the first adds them in. Its memory in the pool; a check word on the list of
    voices as on the engine's (sy_c1_job) */
-#ifndef SY_C2_SHARE
-#define SY_C2_SHARE 3u                           /* of every SY_C2_SHARE voices in their own waves, all but one to the second core */
-#endif
 typedef struct { int32_t mix[64], fxm[64], snd[32], rvb[32]; uint32_t mask, check, took, nz; int32_t hz; } sy_c2_t;
 static sy_c2_t sy_c2 AC_POOL;
 static uint8_t sy_c2_out;                        /* 1: a job handed to the second core, not taken back */
@@ -1496,7 +1540,7 @@ static void sy_c2_job(uintptr_t a)
 }
 static uint32_t sy_c2_post(void)                 /* (the interrupt) the second core's voices this block, handed over: which */
 {
-    uint32_t v, m = 0, k = 0, on = 0, mv = 0;
+    uint32_t v, m = 0, acc = 16u, on = 0, mv = 0;
     int split = 0;
 #if FM1_CPU1
     split = fm1_cpu1_on;
@@ -1508,7 +1552,7 @@ static uint32_t sy_c2_post(void)                 /* (the interrupt) the second c
         if (!sy_v[v].on) continue;
         on++;
         if (sy_v[v].mvs) { mv++; continue; }
-        if (split && ++k % SY_C2_SHARE != 0u) m |= 1u << v;
+        if (split && (acc += sy_c2_q) >= 32u) { acc -= 32u; m |= 1u << v; }   /* (sy_c2_q in 32, spread evenly) */
     }
     sy_dv_on = (uint16_t)on; sy_dv_mv = (uint16_t)mv; sy_dv_c2v = (uint16_t)__builtin_popcount(m);
     if (on > sy_dv_on_pk) sy_dv_on_pk = (uint16_t)on;
@@ -1555,7 +1599,7 @@ static void sy_c2_take(int32_t *mix, int32_t *fxm, int32_t *snd, int32_t *rvb)
 #ifndef SY_BUD_AT2
 #define SY_BUD_AT2 950u
 #endif
-#define SY_BUD_REL (65536u - 328499u / 40u)
+#define SY_BUD_REL SY_FAST_REL
 static void sy_budget(uint32_t last)
 {
     uint32_t k, v, n;
@@ -1589,7 +1633,7 @@ static void arcave_audio(int32_t *out, uint32_t n)
         sy_budget(last);
     }
     uint32_t pf[SY_PF_N] = {0}, tp = SY_C1_TICKS(), tq;   /* (the DEV page: each part's ticks in this callback) */
-    sy_pf_wait = 0;
+    sy_pf_wait = 0; sy_lg_c = 0;
     for (b = 0; b < n; b += 32u) {
         int32_t mix[64], snd[32], rvb[32], fxm[64];
         uint32_t t = sy_t, k, f0, f1;
@@ -1627,14 +1671,33 @@ static void arcave_audio(int32_t *out, uint32_t n)
         /* the voices (2026-12-14, round 2): the engine slots' blocks taken back from the second core (sy_c1_take); then
            with the second core on, two in three of the voices in their own waves made by it (sy_c2_post) while the first
            makes the rest and those an engine slot makes (MUTABLE); its busses added in after (sy_c2_take) */
-        sy_c1_take();
-        c2m = sy_c2_post();
-        for (v = 0; v < SY_NV; v++)
-            if (!(c2m >> v & 1u) && sy_v[v].on) sy_vrun(&sy_v[v], v, mix, fxm, snd, rvb, &sy_noise, &sy_hat_z);
-        if (c2m) sy_c2_take(mix, fxm, snd, rvb);
+        {
+            uint32_t w0 = sy_pf_wait, w1, n1 = 0, t1 = SY_C1_TICKS();   /* (t1: the first core's own time for the voices) */
+            sy_c1_take();
+            w1 = sy_pf_wait;
+            c2m = sy_c2_post();
+            for (v = 0; v < SY_NV; v++)
+                if (!(c2m >> v & 1u) && sy_v[v].on) { sy_vrun(&sy_v[v], v, mix, fxm, snd, rvb, &sy_noise, &sy_hat_z); n1 += !sy_v[v].mvs; }
+            t1 = SY_C1_TICKS() - t1 - (w1 - w0);
+            if (c2m) sy_c2_take(mix, fxm, snd, rvb);
+#if FM1_CPU1
+            /* (2026-12-14, round 3: Ben's DEV page read WAIT 23% with 11 notes sounding) the share moves a step toward the
+               core that finished first: the first waited for those voices (more than 1% of a block), the second makes
+               less; the second was done with time for another of the first's voices to spare, it makes more */
+            if (fm1_cpu1_on && !sy_c1_why) {
+                uint32_t w = sy_pf_wait - w1, c1 = t1;   /* (the wait for its voices; the MUTABLE job's at the block's
+                                                    start is not the share's to mend) */
+                if (w > 174u) { if (sy_c2_q) sy_c2_q--; }
+                else if (c2m && n1 && sy_c2.took + c1 / n1 < c1) { if (sy_c2_q < 32u) sy_c2_q++; }
+                else if (!c2m && n1 > 1u && sy_c2_q < 32u) sy_c2_q++;
+            }
+#endif
+            (void)n1; (void)t1;
+        }
 #if FM1_CPU1
         if (fm1_cpu1_on) {                       /* (the second core's share of this block: 17414 ticks a block at 24 MHz) */
             uint32_t pm = sy_c1_blocktook * 1000u / 17414u;
+            if (pm > sy_lg_c) sy_lg_c = pm;
             sy_c1_load = sy_c1_load ? (sy_c1_load * 7u + pm) / 8u : pm;
             if (pm > sy_c1_pk && fm1_ms > 2000u) sy_c1_pk = pm;
             if (sy_c1_rcms != sy_rc_ms) { sy_c1_rc[1] = sy_c1_rc[0]; sy_c1_rc[0] = 0; sy_c1_rcms = sy_rc_ms; }   /* (with S's windows) */
@@ -1757,6 +1820,7 @@ static void arcave_audio(int32_t *out, uint32_t n)
     }
 #if FM1_CPU1
     pf[1] -= sy_pf_wait; pf[2] = sy_pf_wait;     /* (the voices' part less its waits for the second core) */
+    sy_lg_w = sy_pf_wait * 1000u / (n * 544u);
     {
         uint32_t k, cb = n * 544u;               /* (the callback's ticks: n samples at 44.1 kHz, 24 MHz) */
         for (k = 0; k < SY_PF_N; k++) {
