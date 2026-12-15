@@ -3,10 +3,10 @@
  * line drawing of the FM-1 and the two hands that hold it; each is shown once (WATCH), then waits for the player to do
  * it on the real FM-1 (YOUR TURN: the scene answers the real knobs and keys) and is ticked off:
  *   roll        the left hand turns PRESETS: Rock rolls                         yours: any knob but ALGORITHM, 12 clicks
- *   hop         the right thumb, holding the bottom right corner, on a bottom key: a hop     yours: two bottom keys
- *   big hop     the same thumb on a top key: a big hop                                       yours: two top keys
+ *   hop         the right thumb, holding the bottom right corner, on a bottom key: a hop     yours: a bottom key
+ *   big hop     the same thumb on a top key: a big hop                                       yours: a top key
  *   the jump    rolling over the white keys in a hill, a top key: Rock is thrown from the crest, lands on a glowing
- *               bounce mushroom and is thrown again: BONUS        yours: roll up onto the white keys, then a top key
+ *               bounce mushroom and is thrown again: BONUS        yours: roll up onto the white keys, then any key
  *   or          the other grip, last: the right hand on KNOB 4, the left thumb on the keys   (only shown: on at its end,
  *               or at a key, knob or button)
  * The device and the hands are lit lines on the dark, as the Hat and Rock are. The knob hand pinches its knob and
@@ -71,6 +71,9 @@ static void tp_go(int32_t step)
     tp.prog = 0; tp.goal = 1; tp.meter = 0; tp.ev = tp.kev = TP_LONG; tp.evk = -1;
 }
 static void tp_begin(void) { int k; tp.done = 0; for (k = 0; k < 8; k++) tp.v[k] = 0; tp_go(0); }
+static int32_t tp_late;                          /* (set round a lesson's own tp_run and tp_overlay) ms a step that was done shows
+                                                    what was done before its tick and its chime (Ben, 2026-12-15: "immediately
+                                                    show you doing it followed by the check box") */
 static int (*tp_take)(void);                     /* during WATCH: does this frame's input do what the step asks (0: no take-over) */
 static void tp_after(int32_t n) { if (tp.step + 1 >= n) { tp.phase = TP_END; tp.pt = 0; } else tp_go(tp.step + 1); }
 /* a frame of a lesson of n steps, whose step's demo lasts watch_ms: start() sets a step's own state the first time its
@@ -98,12 +101,13 @@ static void tp_run(int32_t dt, int32_t n, int32_t watch_ms, int info, void (*sta
         tp.idle = act ? 0 : tp.idle + dt;
         live(dt);
         tp.meter = iclamp(tp.prog * 256 / imax(1, tp.goal), 0, 256);
-        if (tp.prog >= tp.goal) { tp.phase = TP_DONE; tp.pt = 0; tp.done |= 1u << tp.step; snd_chime(1); }
+        if (tp.prog >= tp.goal) { tp.phase = TP_DONE; tp.pt = 0; tp.done |= 1u << tp.step; if (!tp_late) snd_chime(1); }
         else if (tp.idle >= tp.idle_max) { tp.phase = TP_WATCH; tp.pt = 0; tp.prev = -1; }
         return;
     }
     live(dt);
-    if (tp.pt >= TP_DONE_MS) { tp_after(n); if (tp.phase == TP_END) snd_chime(1); }
+    if (tp_late && tp.prev < tp_late && tp.pt >= tp_late) snd_chime(1);
+    if (tp.pt >= TP_DONE_MS + tp_late) { tp_after(n); if (tp.phase == TP_END) snd_chime(1); }
 }
 #define TP_AT(ms) (tp.prev < (ms) && tp.pt >= (ms))   /* the demo has just passed ms */
 static int tp_live(void) { return tp.phase == TP_TRY || tp.phase == TP_DONE; }
@@ -141,9 +145,9 @@ static void tp_overlay(int32_t cy, col_t c)
         galpha(a * 3 / 4); grect(0, cy - 3 * sc - 3, AC_W, 5 * sc + 6, th->bg); SIDE_RECT(cy - 3 * sc - 3, 5 * sc + 6, th->bg);   /* (the band on to the edges: O17) */
         galpha(a); gfit(120, cy - 3 * sc + 1, 228, TR(T_TU_TURN), c, sc); galpha(256);
     }
-    if (tp.phase == TP_DONE) {
-        int32_t a = imin(256, tp.pt * 256 / 150), r = 8 + 6 * ease8(imin(256, tp.pt * 256 / 260)) / 256;
-        if (tp.pt > TP_DONE_MS - 250) a = imax(0, (TP_DONE_MS - tp.pt) * 256 / 250);
+    if (tp.phase == TP_DONE && tp.pt >= tp_late) {
+        int32_t t = tp.pt - tp_late, a = imin(256, t * 256 / 150), r = 8 + 6 * ease8(imin(256, t * 256 / 260)) / 256;
+        if (t > TP_DONE_MS - 250) a = imax(0, (TP_DONE_MS - t) * 256 / 250);
         galpha(a * 3 / 4); gdisc(120, cy, r + 5, th->bg);
         galpha(a); gcirc(120, cy, r + 5, th->pad); gcirc(120, cy, r + 4, th->pad);
         tp_check(120, cy, r * 3 / 2, th->pad);
@@ -299,7 +303,9 @@ static void tu_demo(int32_t dt)
     tu_sim(dt, turn, hop);
 }
 static int tu_live;                              /* the scene being drawn is the player's: the knob and keys as they are */
-static int32_t tu_want_knob, tu_pulse;           /* tu_pulse: the row (1 bottom, 2 top) breathing until it is tapped */
+static int32_t tu_want_knob, tu_pulse, tu_both;  /* tu_pulse: the row (1 bottom, 2 top, 3 both) breathing until it is tapped;
+                                                    tu_both: 3 in the jump, where both rows light and either throws (Ben, 2026-12-15) */
+#define TU_LATE 450                              /* the hop's tick waits until Rock is seen hopping */
 #define TU_PULSE_MS 1600
 static void tu_open(void) { tu_sim_reset(0); tus.step = 0; tus.phase = TP_WATCH; tus.tapped = 0; tu_pulse = 0; }
 static void tu_start(void)
@@ -307,7 +313,7 @@ static void tu_start(void)
     const tu_step_t *s = &TU_STEP[tp.step];
     if (s->act == TA_JUMP && (tp.seen != 2 || tus.thrown)) tu_sim_reset(1);   /* (your turn at the jump: from the foot of the
                                                     hill; taken over mid-demo, from where Rock is) */
-    tp.goal = s->act == TA_ROLL ? 12 : s->act == TA_HOP ? 2 : 1;
+    tp.goal = s->act == TA_ROLL ? 12 : 1;   /* (one right press is enough: Ben, 2026-12-15; it asked for two) */
 }
 static void tu_live_tick(int32_t dt)
 {
@@ -324,15 +330,15 @@ static void tu_live_tick(int32_t dt)
         switch (s->act) {
         case TA_ROLL: tp.prog = imin(tp.goal, tp.prog + iabs(d)); break;
         case TA_HOP: if (in.kdown && KEY_IS_SHARP[tp.evk] == (s->row[0] == 2)) tp.prog++; break;   /* the row it teaches */
-        default:                                 /* the jump: roll up the hill; a top key on the white keys throws */
-            if (in.kdown && KEY_IS_SHARP[tp.evk] && tu_can_throw()) { tu_throw(); hop = -1; }
+        default:                                 /* the jump: roll up the hill; a key of either row on the white keys throws */
+            if (in.kdown && tu_can_throw()) { tu_throw(); hop = -1; }
         }
     }
     tu_sim(dt, d, hop);
     if (s->act == TA_JUMP && tus.land_t >= (tus.near ? 900 : 400)) tp.prog = 1;   /* (down, and BONUS up a while) */
 }
 /* the row a step asks for: 1 the bottom keys, 2 the top, 3 both, 0 none */
-static int32_t tu_want_row(const tu_step_t *s) { return s->act == TA_HOP ? s->row[0] : s->act == TA_JUMP ? 2 : s->act == TA_SWAP ? 3 : 0; }
+static int32_t tu_want_row(const tu_step_t *s) { return s->act == TA_HOP ? s->row[0] : s->act == TA_JUMP || s->act == TA_SWAP ? 3 : 0; }
 /* Help along the way. The wrong control (a key in the roll, the other row in a hop, a bottom key in the jump, or a top
  * key before Rock is on the white keys) puts a tip under the scene, in place of the step's line, and the control to
  * use flashes: three blinks of its row on the drawing and on the FM-1, arrows either side of the row (or a ring round
@@ -365,7 +371,6 @@ static int tu_wrong(int32_t *what)
         *what = s->row[0]; return s->row[0] == 2 ? T_TU_TIP_TOP : T_TU_TIP_LOW;
     case TA_JUMP:
         if (tp.phase == TP_TRY && tus.thrown) return 0;   /* (thrown: the rest is Rock's) */
-        if (!KEY_IS_SHARP[k]) { *what = 2; return T_TU_TIP_TOP; }
         if (tp.phase == TP_TRY && !tu_can_throw()) { *what = 4; return T_TU_TIP_HILL; }
         return 0;
     default: return 0;
@@ -389,7 +394,7 @@ static void tu_help_tick(int32_t dt)
     }
     else if (tp.phase == TP_TRY && s->act != TA_SWAP && tp.idle >= TU_NUDGE_MS && (tp.idle - dt) / TU_NUDGE_MS != tp.idle / TU_NUDGE_MS) {
         tu_blink_t = 0;                          /* left alone: the control to use flashes again */
-        tu_blink_what = s->act == TA_HOP ? s->row[0] : s->act == TA_JUMP && (tus.thrown || tu_on_keys()) ? 2 : 4;
+        tu_blink_what = s->act == TA_HOP ? s->row[0] : s->act == TA_JUMP && (tus.thrown || tu_on_keys()) ? 3 : 4;
     }
     if (tu_blinking() && (tu_blink_what & 3)) {   /* on the FM-1 itself: the row to use, bright */
         for (k = 0; k < AC_NKEY; k++) if (tu_blink_what >> KEY_IS_SHARP[k] & 1) m |= 1u << k;
@@ -401,9 +406,9 @@ static void tutor_tick(int32_t dt)
     const tu_step_t *s;
     int32_t j, row, age, k;
     uint32_t rowmask = 0;
-    tp_take = tu_take;
+    tp_take = tu_take; tp_late = TU_STEP[tp.step].act == TA_HOP ? TU_LATE : 0;
     tp_run(dt, TU_N, TU_STEP[tp.step].ms, TU_STEP[tp.step].act == TA_SWAP, tu_start, tu_live_tick);   /* (the other grip: only shown) */
-    tp_take = 0;
+    tp_take = 0; tp_late = 0;
     tu_help_tick(dt);
     if (tp.phase == TP_END) return;
     s = &TU_STEP[tp.step];
@@ -415,14 +420,13 @@ static void tutor_tick(int32_t dt)
         tus.step = (uint8_t)tp.step; tus.phase = (uint8_t)tp.phase;
     }
     /* the jump missed (Ben, 2026-11-29): at YOUR TURN, Rock over the crest and on his way down without the throw (rolled
-     * past the white keys, or hopped over them with a bottom key): back to the foot of the hill to try again, the top
-     * row flashing */
+     * past the white keys): back to the foot of the hill to try again, both rows flashing */
     if (tp.phase == TP_TRY && s->act == TA_JUMP && !tus.thrown && tu_rx() > TU_CREST + TU_MISS) {
 #ifdef DINGHY_HOST
         printf("%6u ms  lesson: the jump missed at x %d, back to the foot of the hill\n", fm1_ms, (int)tu_rx());
 #endif
         tu_sim_reset(1); tus.tapped = 0; tp.idle = 0;
-        tu_blink_t = 0; tu_blink_what = 2;
+        tu_blink_t = 0; tu_blink_what = 3;
         sfx(55, 0, 260, W_TRI, 2400, 4, 140); sfx(48, 120, 420, W_TRI, 2400, 6, 140);
     }
     if (tp.phase == TP_WATCH) {                  /* the demo's sounds: a press is the key's own note, as on the course */
@@ -431,7 +435,7 @@ static void tutor_tick(int32_t dt)
         tu_demo(dt);
         /* on the FM-1 itself: the row being shown glows, and lights as the key goes down */
         age = tu_tap(tp.step, tp.pt % s->ms, &row);
-        if (row) for (k = 0; k < AC_NKEY; k++) if (KEY_IS_SHARP[k] == (row == 2)) rowmask |= 1u << k;
+        if (row) for (k = 0; k < AC_NKEY; k++) if (s->act == TA_JUMP || KEY_IS_SHARP[k] == (row == 2)) rowmask |= 1u << k;
         led_key_dim_want |= rowmask;
         if (age >= 0 && age < 220) led_key_want |= rowmask;
         return;
@@ -440,7 +444,7 @@ static void tutor_tick(int32_t dt)
      * a key of it has been tapped (Ben, 2026-11-27) */
     row = tu_want_row(s);
     for (k = 0; k < AC_NKEY; k++) if (row >> KEY_IS_SHARP[k] & 1) rowmask |= 1u << k;
-    if (tp.phase == TP_TRY && in.kdown && row != 3 && (row >> KEY_IS_SHARP[tu_hikey()] & 1)) tus.tapped = 1;
+    if (tp.phase == TP_TRY && in.kdown && (row >> KEY_IS_SHARP[tu_hikey()] & 1)) tus.tapped = 1;
     tu_pulse = tp.phase == TP_TRY && !tus.tapped && (s->act == TA_HOP || s->act == TA_JUMP) ? row : 0;
     if (tu_pulse && ipulse((uint32_t)tp.pt, TU_PULSE_MS) > 150) led_key_want |= rowmask;
     led_key_dim_want |= rowmask;
@@ -550,20 +554,19 @@ static void tu_device(int grip, int turn, int32_t row, int32_t rf, int32_t age, 
             if (KEY_IS_SHARP[tp.evk]) { ps = TU_SHARP_AFTER[imin(ns, 10)]; as = tp.ev; aw = -1; } else { pw = nw; aw = tp.ev; as = -1; }
         }
         /* (touch: the drawn keys are the keys, at your turn and in the demo alike) */
-        for (k = 0; k < 16; k++) { tu_key(x0 + 11 + k * 8, y0 + 69, row & 1, k == pw ? aw : -1, c); TCH_AT(x0 + 11 + k * 8 - 1, y0 + 68, 8, 15, TCH_KEY, R_LOW[k]); }
-        for (k = 0; k < 11; k++) { tu_key(x0 + 15 + TU_SHARP_AFTER[k] * 8, y0 + 54, (row & 2) != 0, TU_SHARP_AFTER[k] == ps ? as : -1, c); TCH_AT(x0 + 15 + TU_SHARP_AFTER[k] * 8 - 1, y0 + 53, 8, 15, TCH_KEY, R_TOP[k]); }
+        for (k = 0; k < 16; k++) { tu_key(x0 + 11 + k * 8, y0 + 69, (row | tu_both) & 1, k == pw ? aw : -1, c); TCH_AT(x0 + 11 + k * 8 - 1, y0 + 68, 8, 15, TCH_KEY, R_LOW[k]); }
+        for (k = 0; k < 11; k++) { tu_key(x0 + 15 + TU_SHARP_AFTER[k] * 8, y0 + 54, ((row | tu_both) & 2) != 0, TU_SHARP_AFTER[k] == ps ? as : -1, c); TCH_AT(x0 + 15 + TU_SHARP_AFTER[k] * 8 - 1, y0 + 53, 8, 15, TCH_KEY, R_TOP[k]); }
     }
     if (tu_live && tu_pulse) {                   /* the row to tap, breathing slowly until a key of it is tapped */
-        int32_t ry = tu_pulse == 2 ? y0 + 54 : y0 + 69;
         galpha(ipulse((uint32_t)tp.pt, TU_PULSE_MS) * 200 / 256);
-        if (tu_pulse == 2) { for (k = 0; k < 11; k++) grect(x0 + 16 + TU_SHARP_AFTER[k] * 8, ry + 1, 4, 11, c); }
-        else for (k = 0; k < 16; k++) grect(x0 + 12 + k * 8, ry + 1, 4, 11, c);
+        if (tu_pulse & 2) for (k = 0; k < 11; k++) grect(x0 + 16 + TU_SHARP_AFTER[k] * 8, y0 + 55, 4, 11, c);
+        if (tu_pulse & 1) for (k = 0; k < 16; k++) grect(x0 + 12 + k * 8, y0 + 70, 4, 11, c);
         galpha(256);
     }
     if (tu_blinking() && (tu_blink_what & 3)) {   /* the row to use, flashing, an arrow either side of it pointing in */
-        int32_t top = tu_blink_what == 2, ry = top ? y0 + 54 : y0 + 69, xy[6];
-        if (top) { for (k = 0; k < 11; k++) grect(x0 + 16 + TU_SHARP_AFTER[k] * 8, ry + 1, 4, 11, c); }
-        else for (k = 0; k < 16; k++) grect(x0 + 12 + k * 8, ry + 1, 4, 11, c);
+        int32_t ry = (tu_blink_what & 3) == 3 ? y0 + 61 : tu_blink_what & 2 ? y0 + 54 : y0 + 69, xy[6];
+        if (tu_blink_what & 2) for (k = 0; k < 11; k++) grect(x0 + 16 + TU_SHARP_AFTER[k] * 8, y0 + 55, 4, 11, c);
+        if (tu_blink_what & 1) for (k = 0; k < 16; k++) grect(x0 + 12 + k * 8, y0 + 70, 4, 11, c);
         xy[0] = x0 - 12; xy[1] = ry + 1; xy[2] = x0 - 3; xy[3] = ry + 6; xy[4] = x0 - 12; xy[5] = ry + 11; gpoly(xy, 3, c);
         xy[0] = x0 + 162; xy[2] = x0 + 153; xy[4] = x0 + 162; gpoly(xy, 3, c);
     }
@@ -828,7 +831,7 @@ static void tutor_draw(void)
     if (tp.phase == TP_END) { tp_end_card(TU_N, th->caps[0], tm); tp_foot(2, tm); return; }
     step = tp.step; st = &TU_STEP[step];
     u = tp.pt % st->ms;
-    tu_live = live; tu_want_knob = st->act != TA_HOP;
+    tu_live = live; tu_want_knob = st->act != TA_HOP; tu_both = st->act == TA_JUMP ? 3 : 0;
     if (live) { age = tp.ev; row = tu_want_row(st); }   /* your turn: Rock where the player has put him */
     else age = tu_tap(step, u, &row);
     c = st->act == TA_ROLL ? th->caps[0] : st->act == TA_JUMP ? th->pad : st->act == TA_SWAP ? th->caps[3] : th->caps[row == 2 ? 4 : 2];
@@ -867,7 +870,7 @@ static void tutor_draw(void)
         gtextc(120, 4 + 2 * sc, word, c, sc);
         galpha(256);
     }
-    tp_overlay(42, c);
+    tp_late = st->act == TA_HOP ? TU_LATE : 0; tp_overlay(42, c); tp_late = 0;
     /* where in the lesson it is: a mark for each step under the scene */
     tp_pips(TU_N, TU_SCENE_H + 1, st->ms, c, tm);
     {   /* the demo: the thumb moves to the top row as a step changes to it, and in the last step before its second press;

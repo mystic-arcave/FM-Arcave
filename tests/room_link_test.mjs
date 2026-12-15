@@ -143,7 +143,7 @@ function firstInRoom(A) {                                   // A, alone: ROOTS, 
   tap(A, 2, 600);
   if (st(A).focus !== 0) fail("A did not get ROOTS: " + JSON.stringify(st(A)));
   A.ex.web_enc(2, 3); run(300);
-  tap(A, 8, 500); tap(A, 8, 500);                           // (HOME: ALL FOUR; HOME again: the room, loose)
+  tap(A, 8, 500); tap(A, 8, 500); tap(A, 8, 500);           // (HOME: ALL FOUR, THE POOL, the room, loose)
   return { wind: byte(A, 128), s0: sum(A) };
 }
 function cameIn(A, B, a, who) {                             // B, later: sent A's room, as a guest, above A

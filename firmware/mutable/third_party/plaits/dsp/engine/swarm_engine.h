@@ -195,7 +195,6 @@ class SwarmVoice {
     rank_ = rank;
     envelope_.Init();
     saw_.Init();
-    sine_.Init();
   }
   
   void Render(
@@ -220,7 +219,7 @@ class SwarmVoice {
     f0 *= 1.0f + linear_amount;
 
     saw_.Render(f0, amplitude, saw, size);
-    if (sine) sine_.Render(f0, amplitude, sine, size);  // FM-ARCAVE: 0, unheard
+    (void)sine;  // FM-ARCAVE: the sine aux is never heard, so a voice keeps no oscillator for it
   };
   
  private:
@@ -228,7 +227,6 @@ class SwarmVoice {
 
   GrainEnvelope envelope_;
   AdditiveSawOscillator saw_;
-  FastSineOscillator sine_;
 };
 
 class SwarmEngine : public Engine {

@@ -11,7 +11,9 @@
  * The clock counts ticks, 96 to a quarter note, from power-on and never stops: bars are 384 ticks. Tunes read their
  * place from it, so two FM-1s whose clocks agree (ac_sync.h) play in step whatever tune or scene each is in. */
 
-#define SY_NV 22
+#define SY_NV 30                                 /* (2026-12-15, Ben: "Let's see if we can push the note count up") */
+#define SY_NV_OLD 22u                            /* but the game's own sound, and the room on ARCAVE, use these many as ever: the
+                                                    rest are only for the room on MUTABLE (sy_start) */
 enum { W_SINE, W_TRI, W_SQUARE, W_SAW, W_NOISE, W_HAT,
        /* (2026-11-28) waves with a TONE (sfx_tone: 0..255, from where it starts to where it settles):
           W_FM    a sine whose phase a second sine sways: TONE how far (bright bells, keys), the ratio its pitch to the note's
@@ -110,16 +112,21 @@ static volatile uint8_t sy_mv_mine[4];           /* (2026-12-14, Ben: "selection
 static volatile uint8_t sy_mv_n;                 /* slots laid out (0: none, the memory is POTION CHOIR's) */
 static uint8_t sy_mv_own[MV_SLOTS_MAX];          /* (the interrupt's) the voice each slot is making, + 1 */
 #ifndef SY_MV_HALF
-#define SY_MV_HALF 0                             /* (2026-12-14) 1: the half-rate test build (mv.h mv_half; DINGHY_DEFS=-DSY_MV_HALF=1,
-                                                    tests MVHALF=1) */
+#define SY_MV_HALF 1                             /* (2026-12-15, Ben heard no difference) the engines at half the rate (mv.h
+                                                    mv_half); 0: at the whole (DINGHY_DEFS=-DSY_MV_HALF=0, tests MVHALF=0) */
 #endif
 #ifndef SY_MV_CAP
-#define SY_MV_CAP 12u                            /* at most this many sound at once (8 until 2026-12-14: with RINGS and
+#if !FM1_CPU1
+#define SY_MV_CAP 24u                            /* (the browser, the host: as an FM-1 with both its cores) */
+#else
+#define SY_MV_CAP 16u                            /* at most this many sound at once (8 until 2026-12-14: with RINGS and
                                                     ELEMENTS gone a slot is half the size, and the soft voices cost little;
-                                                    on the FM-1 the time guard below is what limits them) */
+                                                    on the FM-1 the time guard below is what limits them; 12 until
+                                                    2026-12-15, the engines at half the rate since) */
+#endif
 #endif
 #ifndef SY_MV_CAP2
-#define SY_MV_CAP2 16u                           /* with the second core making them (MV_SLOTS_MAX) */
+#define SY_MV_CAP2 24u                           /* with the second core making them (MV_SLOTS_MAX) */
 #endif
 #ifndef SY_MV_BUSY
 #define SY_MV_BUSY 850u                          /* (the FM-1) the sound's recent share past this (tenths of a percent): no
@@ -147,7 +154,7 @@ typedef struct {
     uint8_t pad[2];
 } sy_c1_e_t;
 typedef struct { uintptr_t r; uint32_t blk, n, took, check; sy_c1_e_t e[MV_SLOTS_MAX]; } sy_c1_job_t;   /* (r: sy_c1->r) */
-typedef struct { int32_t r[MV_SLOTS_MAX][32]; sy_c1_job_t job[2]; } sy_c1_t;
+typedef struct { int32_t r[MV_SLOTS_MAX][32]; sy_c1_job_t job[2]; sy_c1_e_t dfr[MV_SLOTS_MAX]; } sy_c1_t;
 #define SY_C1_AT ((SY_MV_BYTES - (uint32_t)sizeof(sy_c1_t)) & ~7u)   /* (in sy_mv_mem, after the slots) */
 static sy_c1_t *volatile sy_c1;                  /* (0: no slots) */
 static uint8_t sy_c1_fill, sy_c1_out = 255u;     /* (the interrupt's) the list being written; the one handed over, not taken back */
@@ -157,7 +164,7 @@ static uint32_t sy_c1_mask, sy_c1_ready, sy_c1_blk;   /* the slots the job hande
 #ifndef SY_C1_STARTS
 #define SY_C1_STARTS 2u
 #endif
-static sy_c1_e_t sy_c1_dfr[MV_SLOTS_MAX];
+/* (they wait in sy_c1->dfr) */
 static uint8_t sy_c1_ndfr;
 /* (2026-12-14, round 2) the DEV page's measures (ac_menu.h): each a share of the time, tenths of a percent, now (smoothed)
    and the most since they were last set to 0 (sy_dev_reset). The parts of the sound's time on the first core:
@@ -248,13 +255,13 @@ static uint8_t sy_c1_q;
 /* (2026-12-14, Ben's LOG: WAIT up to 30 % with THE GEODE at 15 notes) the share is of the work, not of the entries: a
    FORMANT note costs twice an ANALOG one (docs/SECOND-CORE.md, round 6, on this Mac: FORMANT 931 ns a block, SWARM 614,
    HARMONIC 574, ANALOG 439). Each slot's engine kept as its note begins (sy_mv_take); SY_MVW its weight, in 32nds of
-   about a microsecond. The half-rate build's three halved */
+   about a microsecond. At half the rate (SY_MV_HALF) the first four halved */
 static uint8_t sy_mv_mod[MV_SLOTS_MAX];
 static uint32_t sy_mvw(uint32_t slot)
 {
     static const uint8_t W[16] = {16, 18, 14, 29, 19, 16, 16, 16, 10, 10, 12, 16, 16, 16, 16, 16};
     uint32_t m = sy_mv_mod[slot] & 15u, w = W[m];
-    if (SY_MV_HALF && m >= 1u && m <= 3u) w = (w + 1u) / 2u;
+    if (SY_MV_HALF && m >= 1u && m <= 4u) w = (w + 1u) / 2u;
     return w;
 }
 static uint8_t sy_c1_lo, sy_c1_hi, sy_c1_on2;    /* the first core's entries of the job handed over; the second has the rest */
@@ -273,9 +280,9 @@ static void sy_c1_add(const sy_c1_e_t *x)
         uint32_t k, st = 0;
         for (k = 0; k < j->n; k++) st += j->e[k].start;
         if (st >= SY_C1_STARTS) {
-            for (k = 0; k < sy_c1_ndfr && sy_c1_dfr[k].slot != x->slot; k++) { }
+            for (k = 0; k < sy_c1_ndfr && c->dfr[k].slot != x->slot; k++) { }
             if (k == sy_c1_ndfr) { if (k >= MV_SLOTS_MAX) return; sy_c1_ndfr = (uint8_t)(k + 1u); }
-            sy_c1_dfr[k] = *x; sy_dv_late++;
+            c->dfr[k] = *x; sy_dv_late++;
             return;
         }
     }
@@ -379,7 +386,7 @@ static void sy_c1_post(void)
     if (sy_c1_ndfr) {                            /* (the notes that waited: first onto the next list, as many as may) */
         sy_c1_e_t d[MV_SLOTS_MAX];
         uint32_t k, nd = sy_c1_ndfr;
-        for (k = 0; k < nd; k++) d[k] = sy_c1_dfr[k];
+        for (k = 0; k < nd; k++) d[k] = c->dfr[k];
         sy_c1_ndfr = 0;
         for (k = 0; k < nd; k++) { sy_c1_add(&d[k]); }
         sy_dv_late -= sy_c1_ndfr;                /* (counted once each, not each block they wait) */
@@ -756,7 +763,7 @@ static void sy_who_trim(uint32_t who)
 static void sy_start(const sy_ev_t *e)           /* in the interrupt */
 {
     if (!e->kind) fmv_note(e->note, e->vol, e->wave);   /* (the page's game: for the screen of the FM-1 it is played with) */
-    uint32_t i, pick = 0, lim = sy_nv_lim && sy_nv_lim < SY_NV ? sy_nv_lim : SY_NV;
+    uint32_t i, pick = 0, top = sy_eng ? SY_NV : SY_NV_OLD, lim = sy_nv_lim && sy_nv_lim < top ? sy_nv_lim : top;
     int32_t low = 0x7FFFFFFF, blocks;
     sy_voice_t *v;
     sy_who_trim(e->who);

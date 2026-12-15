@@ -300,7 +300,8 @@ room is a small physical world of 16 parts, one to each key of the bottom row, s
 whole numbers, and a sound comes only when something in that world meets something else. The firmware gives every
 instrument the same controls and keeps, saves and shares its layout and its laws; the instrument brings
 
-- **names**: its own, a short one and two letters; KNOB 1-4's laws, SELECT's, SEQ's device and its four, the kinds of
+- **names**: its own, a short one and two letters; KNOB 1-4's laws, a fifth (`seln`: SELECT with ARP held, since
+  2026-12-15; SELECT alone goes to the next instrument), SEQ's device and its four, the kinds of
   thing a part can be (eight at most, the first is "nothing"), PRESETS, the ready-made layouts (`algos[0]` is YOUR OWN)
   - **MI_API 4** (2026-12-02) lets EDIT speak the instrument's own words. Three lists at the end of the header: `edn`,
     four names for KNOB 1-4 in EDIT (instead of WHAT, SIZE, NOTE, QUALITY), and `sizen` and `qualn`, eight names each

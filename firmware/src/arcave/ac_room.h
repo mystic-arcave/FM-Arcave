@@ -13,11 +13,13 @@
  * going while Rock rolls about the room. One set of controls serves all four:
  *
  *   KNOB 1-4     the world's four laws (each instrument names its own)
- *   SELECT, PRESETS, ALGORITHM   a fifth law; what is loose in the world; ready-made layouts (0: your own)
+ *   SELECT       the next instrument (2026-12-15; not THE POOL)
+ *   PRESETS, ALGORITHM   what is loose in the world; ready-made layouts (0: your own)
  *   bottom row   strike a part by hand          top row   the instrument's own
  *   PLAY         start and stop it              REC       record what sounds onto the loop (held: wipe this one's)
  *   SEQ          its steady device (the plectrum, the beetle, the reset, the drip); held, KNOB 1-4 set it
- *   ARP          the layout tends itself; held, KNOB 1-4: how, how often, how much, whether it comes home
+ *   ARP          the layout tends itself; held, KNOB 1-4: how, how often, how much, whether it comes home; SELECT: the
+ *                instrument's fifth law (until 2026-12-15 SELECT alone)
  *   LFO          held, KNOB 1-4: that law swings by itself in time; SELECT: how slowly. A tap: all swings on or off
  *   ENV          held, KNOB 1-4: ATTACK, LENGTH, BEND, BRIGHT of every hit
  *   FX           held, KNOB 1-4: ECHO, REVERB, DRIVE, WATER (the send into THE WATER, 0-8; F1). A tap: mute
@@ -25,7 +27,7 @@
  *   EDIT         stops the world and opens it: hold bottom keys (they stay in hand), KNOB 1-4: WHAT, SIZE, NOTE,
  *                QUALITY; top row: a kind at one press, then turn, turn, mirror, clear, scatter;
  *                ARP: the scatter menu (random layouts under conditions); PLAY: hear it; EDIT: close
- *   SAVE         keeps the whole room             HOME   back to the room */
+ *   SAVE         keeps the whole room             HOME   ALL FOUR, then THE POOL, then the room */
 
 static const uint8_t R_LOW[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};
 static const uint8_t R_TOP[11] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};
@@ -158,7 +160,15 @@ static int mi_on(int inst);
 static void mi_voice(int inst, int voice, int32_t deg, int32_t vel, int32_t size, int32_t qual);
 static int ri_nsnd(int inst) { return mi_on(inst) ? 16 : SK_N; }   /* how many sounds the instrument in a place has */
 
-static col_t ri_col(int i) { return i == RI_ROOTS ? th->caps[2] : i == RI_GEODE ? th->caps[3] : i == RI_RACK ? th->caps[0] : i == RI_SEAM ? th->caps[4] : th->pad; }
+static int rm_silent(int i)                      /* place i is not heard: muted, or another has the solo (2026-12-15: it is black and white) */
+{
+    int k, any = 0;
+    if (i < 0 || i >= RI_N) return 0;
+    for (k = 0; k < RI_N; k++) any |= rmx[k].solo;
+    return rmx[i].solo ? 0 : rmx[i].mute || any;
+}
+static col_t ri_col1(int i) { return i == RI_ROOTS ? th->caps[2] : i == RI_GEODE ? th->caps[3] : i == RI_RACK ? th->caps[0] : i == RI_SEAM ? th->caps[4] : th->pad; }
+static col_t ri_col(int i) { col_t c = ri_col1(i); return rm_silent(i) ? grey565(c) : c; }
 static int32_t rm_note(int inst, int32_t deg)    /* a step of the room's scale -> a note, in the instrument's octave */
 {
     const uint8_t *s = RSC[rm.scale % RSC_N];
@@ -919,7 +929,7 @@ static void ri_strip(int inst)
     else if (BHELD(BTN_ARP)) {
         for (i = 0; i < 4; i++) { n[i] = AN[i]; v[i] = r->ar[i]; }
         mx[0] = 3; mx[1] = 3; mx[2] = 3; mx[3] = 1; w[0] = ARP_NAME[r->ar[0] & 3u]; w[1] = EV[r->ar[1] & 3u]; w[3] = r->ar[3] ? "YES" : "NO";
-        hint = "ARP: THE LAYOUT TENDS ITSELF";
+        hint = "ARP: IT TENDS ITSELF   SELECT:";
     } else {
         for (i = 0; i < 4; i++) { n[i] = d->kn[i]; v[i] = ri_k(inst, i); mx[i] = d->kmax[i] * 16; }
         mid = d->kmid;
@@ -933,8 +943,10 @@ static void ri_strip(int inst)
     TCH_AT(4 + gtextw("HOLD KEYS  ", 1) - 2, RSTRIP_Y, gtextw("ARP: SCATTER", 1) + 4, 10, TCH_IF(rm.edit && rm.note_t <= 0, TCH_BTN), BTN_ARP);
     TCH_AT(4 + gtextw("HOLD KEYS  ARP: SCATTER  ", 1) - 2, RSTRIP_Y, gtextw("EDIT: CLOSE", 1) + 4, 10, TCH_IF(rm.edit && rm.note_t <= 0, TCH_BTN), BTN_EDIT);
     if (rm.note_t > 0) { int32_t x = gtext(4, RSTRIP_Y + 2, rm.note_a, th->mute, 1); gtext(x + 5, RSTRIP_Y + 2, rm.note_b, th->text, 1); }
-    else if (hint) gtext(4, RSTRIP_Y + 2, hint, th->mute, 1);
-    else {                                       /* nothing held: what is switched on */
+    else if (hint) {
+        int32_t x = gtext(4, RSTRIP_Y + 2, hint, th->mute, 1);
+        if (BHELD(BTN_ARP) && !rm.edit) gtext(x + 5, RSTRIP_Y + 2, d->seln, th->text, 1);   /* (2026-12-15: its own law, SELECT with ARP held) */
+    } else {                                       /* nothing held: what is switched on */
         int32_t x = 4;
         /* (touch: each word its button, held as long as the finger is; the preset's and the layout's names tapped
            on to the next, or dragged) */
@@ -948,7 +960,7 @@ static void ri_strip(int inst)
         x = gtext(x, RSTRIP_Y + 2, d->presets[r->preset], th->text, 1) + 8;
         TCH_AT(x - 4, RSTRIP_Y, gtextw(d->algos[r->algo], 1) + 8, 10, TCH_ENC, TCHE(ENC_ALGORITHM, 20, TCHE_TAP | TCHE_ONE));
         x = gtext(x, RSTRIP_Y + 2, d->algos[r->algo], th->mute, 1);
-        const char *hm = TR(rm_in_fw ? T_FW_ROOM : T_FW_HOME);   /* (HOME: the four-way view; in it, the room) */
+        const char *hm = TR(rm_in_fw ? T_FW_POOL : T_FW_HOME);   /* (HOME: the four-way view; in it, the pool) */
         if (x + 8 <= 236 - gtextw(hm, 1)) gtextr(236, RSTRIP_Y + 2, hm, th->mute, 1);   /* (only where it fits: never over the layout's name) */
         TCH_AT(232 - gtextw(hm, 1), RSTRIP_Y, gtextw(hm, 1) + 8, 10, TCH_IF(x < 172, TCH_BTN), BTN_HOME);
     }
@@ -1026,10 +1038,11 @@ static void ri_playing(int inst, const int32_t *kn, int32_t any, uint32_t low, u
     else if (BHELD(BTN_ARP)) {
         static const uint8_t AM[4] = {3, 3, 3, 1};
         for (i = 0; i < 4; i++) if (kn[i]) { r->ar[i] = (uint8_t)iclamp(r->ar[i] + kn[i], 0, AM[i]); r->arp = 1; }
+        if (in.enc[ENC_SELECT]) { r->sel = (uint8_t)iclamp(r->sel + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, d->selmax); rm_say_n(d->seln, r->sel); any = 1; }   /* (2026-12-15,
+                                                    Ben: the instrument's own law, SELECT alone until then) */
         if (any) rm.held_used = 1;
     } else {
         for (i = 0; i < 4; i++) if (kn[i]) r->k[i] = (uint8_t)iclamp(r->k[i] + kn[i], 0, d->kmax[i]);
-        if (in.enc[ENC_SELECT]) { r->sel = (uint8_t)iclamp(r->sel + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, d->selmax); rm_say_n(d->seln, r->sel); }
         if (in.enc[ENC_PRESETS]) { r->preset = (uint8_t)((r->preset + d->npreset + (in.enc[ENC_PRESETS] > 0 ? 1 : -1)) % d->npreset); rm_say("PRESET", d->presets[r->preset]); d->init(); }
         if (in.enc[ENC_ALGORITHM]) { ri_load_algo(inst, (r->algo + d->nalgo + (in.enc[ENC_ALGORITHM] > 0 ? 1 : -1)) % d->nalgo); rm_say("LAYOUT", d->algos[r->algo]); }
     }
@@ -1044,6 +1057,7 @@ static void ri_playing(int inst, const int32_t *kn, int32_t any, uint32_t low, u
     }
     for (s = 0; s < 11; s++) if (top >> s & 1u) { d->top(s); rn_key_tx(inst, 1, s); }
 }
+static void ri_next(int d);                      /* (ac_hall.h) SELECT on an instrument's screen: the next one */
 static uint8_t rm_recslots;                      /* REC held on an instrument's screen: its number + 1 (its keys 1-4 light as its slots) */
 static int ri_tick(int inst, int32_t dt)
 {
@@ -1108,6 +1122,10 @@ static int ri_tick(int inst, int32_t dt)
         }
         if (in.enc[ENC_ALGORITHM]) { ri_load_algo(inst, (r->algo + d->nalgo + (in.enc[ENC_ALGORITHM] > 0 ? 1 : -1)) % d->nalgo); rm_say("LAYOUT", d->algos[r->algo]); }
         if (BDOWN(BTN_PLAY)) { r->run = !r->run; d->play(r->run); rm_set_going(); }   /* hear it turn, still open */
+        return 0;
+    }
+    if (in.enc[ENC_SELECT] && !rm_recslots && !(in.btn & (1u << BTN_LFO | 1u << BTN_ENV | 1u << BTN_FX | 1u << BTN_SEQ | 1u << BTN_ARP | 1u << BTN_SEL))) {
+        ri_next(in.enc[ENC_SELECT] > 0 ? 1 : -1);   /* (2026-12-15, Ben: SELECT goes round the instruments, not THE POOL) */
         return 0;
     }
     ri_playing(inst, kn, any, low, top);         /* playing */

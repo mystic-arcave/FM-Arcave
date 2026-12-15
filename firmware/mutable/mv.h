@@ -24,7 +24,7 @@ extern "C" {
    and HAT are Plaits' drums. The MUTABLE VOICE setting is one of the first eight (0: AUTO), kept in three bits */
 enum { MVM_NONE, MVM_HARMONIC, MVM_ANALOG, MVM_FORMANT, MVM_SWARM, MVM_SILK, MVM_AERO, MVM_BREATH,
        MVM_KICK, MVM_SNARE, MVM_HAT, MVM_N };
-#define MV_SLOTS_MAX 16
+#define MV_SLOTS_MAX 24                           /* (16 until 2026-12-15) */
 #define MVM_HELD 0x40u                           /* (with a model, to mv_begin) a held note: the engines that are struck are
                                                     bowed or blown instead, as long as it is held, never struck */
 
@@ -50,9 +50,9 @@ void mv_block(uint32_t s, uint32_t inc, uint32_t tone, int32_t *out);
 void mv_block_on(uint32_t s, uint32_t inc, uint32_t tone, int32_t *out, float *scr);
 
 const char *mv_name(uint32_t model);             /* "HARMONIC" ... */
-/* (2026-12-14, a test build for Ben: "Everything plus the half-rate test build") HARMONIC, ANALOG and FORMANT made at
-   half the rate, 16 samples a block widened to 32 between each two: about half the work a note, the top above 11 kHz
-   gone. SWARM (THE DRUM MILL), the soft voices and the drums as ever. 0: off (the default) */
+/* HARMONIC, ANALOG, FORMANT and (2026-12-15) SWARM made at half the rate, 16 samples a block widened to 32 between each
+   two: about half the work a note, the top above 11 kHz gone. The soft voices and the drums as ever. On in the game
+   since 2026-12-15 (Ben, of the test build: "I couldn't tell the difference in audio quality"); 0: off */
 void mv_half(uint32_t on);
 void mv_clock(uint32_t blocks);                  /* (before a block's slots) blocks since power-on: the swell's clock */
 

@@ -32,19 +32,23 @@ bool half_rate;                                  /* (mv_half) */
 typedef plaits::HiHat<plaits::SquareNoise, plaits::SwingVCA, false, true> Hat;
 
 struct Swarm { plaits::SwarmEngine eng; plaits::SwarmVoice grain[plaits::kNumSwarmVoices]; };   /* (its grains in the union, not in mem) */
+const unsigned MEM_FLOATS = 72;                  /* what an engine asks its allocator for: the analog's block (64), the
+                                                    additive's 24 harmonics */
+/* (2026-12-15, 24 slots where 16 were) each engine with the working memory it asks for, so SWARM, the largest, which
+   asks for none, does not carry the others' */
+struct Additive { plaits::AdditiveEngine eng; float mem[MEM_FLOATS]; };
+struct Analog { plaits::VirtualAnalogEngine eng; float mem[MEM_FLOATS]; };
+struct Grain { plaits::GrainEngine eng; float mem[MEM_FLOATS]; };
 union Engine {
-    plaits::AdditiveEngine additive; plaits::VirtualAnalogEngine va; plaits::GrainEngine grain; Swarm swarm;
+    Additive additive; Analog va; Grain grain; Swarm swarm;
     plaits::AnalogBassDrum kick;
     plaits::AnalogSnareDrum snare; Hat hat;   /* (the soft voices need none: their phases are the slot's) */
     Engine() { }
     ~Engine() { }
 };
 
-const unsigned MEM_FLOATS = 72;                  /* what an engine asks its allocator for: the analog's block (64), the
-                                                    additive's 24 harmonics */
 struct Slot {
     Engine e;
-    float mem[MEM_FLOATS];
     float f0, timbre, morph, harm, accent, gain, damping, strike, noise_lp, dc;
     float ph0, ph1, ph2, drift, slow;            /* (the soft voices') three sines' phases, the slow drift's, a second noise filter */
     float swoff;                                 /* (MVM_SWELL) where in the slow swell this note is, 0..1 of a turn */
@@ -189,7 +193,6 @@ extern "C" void mv_begin(uint32_t s, uint32_t model, uint32_t inc, uint32_t vel,
     model &= 15u;
     if (s >= nslots || model == MVM_NONE || model >= MVM_N) return;
     Slot &v = slots[s];
-    stmlib::BufferAllocator a(v.mem, sizeof v.mem);
     const float t = wave >= W_FM ? u8(tone) : -1.0f;   /* (-1: a wave with no TONE: the engine's own colour) */
     const float ring = ring_of(dur_ms);
     (void)ratio;                                 /* (FM's, which went 2026-12-14) */
@@ -202,12 +205,14 @@ extern "C" void mv_begin(uint32_t s, uint32_t model, uint32_t inc, uint32_t vel,
     memset(static_cast<void *>(&v.e), 0, sizeof v.e);
     switch (model) {
     case MVM_HARMONIC:                           /* an organ of 24 sines: the note's own the strongest, the rest falling away */
-        new (&v.e.additive) plaits::AdditiveEngine(); v.e.additive.Init(&a); v.e.additive.Reset();
+        { stmlib::BufferAllocator a(v.e.additive.mem, sizeof v.e.additive.mem);
+          new (&v.e.additive.eng) plaits::AdditiveEngine(); v.e.additive.eng.Init(&a); v.e.additive.eng.Reset(); }
         v.harm = 0.0f;
         organ_shape(v.timbre, v.morph, t >= 0.0f ? 0.46f - 0.16f * t : wave == W_SINE ? 0.8f : wave == W_TRI ? 0.46f : 0.32f);
         break;
     case MVM_ANALOG: {                           /* two oscillators a few cents apart: a triangle-to-saw and a square */
-        new (&v.e.va) plaits::VirtualAnalogEngine(); v.e.va.Init(&a);
+        stmlib::BufferAllocator a(v.e.va.mem, sizeof v.e.va.mem);
+        new (&v.e.va.eng) plaits::VirtualAnalogEngine(); v.e.va.eng.Init(&a);
         v.harm = 0.515f;
         switch (wave) {
         case W_SAW: case W_SUB: case W_SWARM: v.morph = 0.42f; v.timbre = 0.0f; break;
@@ -219,7 +224,8 @@ extern "C" void mv_begin(uint32_t s, uint32_t model, uint32_t inc, uint32_t vel,
         break;
     }
     case MVM_FORMANT:                            /* two grainlets: a voice's formants, TONE the vowel */
-        new (&v.e.grain) plaits::GrainEngine(); v.e.grain.Init(&a); v.e.grain.main_only = true;   /* (its aux unheard) */
+        { stmlib::BufferAllocator a(v.e.grain.mem, sizeof v.e.grain.mem);
+          new (&v.e.grain.eng) plaits::GrainEngine(); v.e.grain.eng.Init(&a); v.e.grain.eng.main_only = true; }   /* (its aux unheard) */
         v.timbre = t >= 0.0f ? 0.32f + 0.3f * t : 0.4f; v.harm = 0.62f; v.morph = 0.35f;
         break;
     case MVM_SWARM:                              /* eight drifting sawtooth grains */
@@ -286,19 +292,21 @@ extern "C" void mv_block_on(uint32_t s, uint32_t inc, uint32_t tone, int32_t *ou
         lift = 0.84f + 0.32f * up;
     }
     plaits::EngineParameters p;
-    const bool hr = half_rate && v.model >= MVM_HARMONIC && v.model <= MVM_FORMANT;   /* (mv_half: these at half the rate) */
+    const bool hr = half_rate && v.model >= MVM_HARMONIC && v.model <= MVM_SWARM;   /* (mv_half: these at half the rate) */
     const unsigned n = hr ? N / 2u : N;
     p.trigger = trig ? plaits::TRIGGER_RISING_EDGE : plaits::TRIGGER_LOW;
     p.note = f_to_note(hr ? 2.0f * f : f); p.timbre = v.timbre; p.morph = v.morph; p.harmonics = v.harm; p.accent = v.accent;
     if (hr && v.model == MVM_FORMANT) p.timbre = clampf(p.timbre + 12.0f / 84.0f, 0.0f, 1.0f);   /* (its formant is set in
                                                     the rate's own steps, not by the note: an octave up keeps it in place) */
+    if (hr && v.model == MVM_SWARM) p.timbre += 12.0f / 120.0f;   /* (2026-12-15: its grains' pace goes by the samples made,
+                                                    twice as fast in half as many) */
     switch (v.model) {
-    case MVM_HARMONIC: v.e.additive.plaits::AdditiveEngine::Render(p, o, 0, n, &env); break;
-    case MVM_ANALOG: v.e.va.plaits::VirtualAnalogEngine::Render(p, o, 0, n, &env); break;
-    case MVM_FORMANT: v.e.grain.plaits::GrainEngine::Render(p, o, x, n, &env); break;
+    case MVM_HARMONIC: v.e.additive.eng.plaits::AdditiveEngine::Render(p, o, 0, n, &env); break;
+    case MVM_ANALOG: v.e.va.eng.plaits::VirtualAnalogEngine::Render(p, o, 0, n, &env); break;
+    case MVM_FORMANT: v.e.grain.eng.plaits::GrainEngine::Render(p, o, x, n, &env); break;
     case MVM_SWARM:
         p.trigger = plaits::TRIGGER_UNPATCHED;   /* (a cloud that goes on, not a burst) */
-        v.e.swarm.eng.plaits::SwarmEngine::Render(p, o, x, N, &env); break;
+        v.e.swarm.eng.plaits::SwarmEngine::Render(p, o, x, n, &env); break;
     case MVM_KICK: v.e.kick.Render(false, trig, v.accent, v.f0, v.timbre, v.damping, 0.55f, 0.12f, o, N); break;
     case MVM_SNARE: v.e.snare.Render(false, trig, v.accent, v.f0, v.timbre, v.damping, 0.55f, o, N); break;
     case MVM_HAT: v.e.hat.Render(false, trig, v.accent, v.f0, v.timbre, v.damping, 0.6f, sa, sb, o, N); break;

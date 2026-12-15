@@ -182,7 +182,9 @@ and listen to. Each has a button of its own while Rock is loose in the room:
 | **EDIT** | **CRYSTAL SEAM** | sixteen crystals grow out of a slope; full-grown and stressed one breaks, rings, and throws shards that set off others |
 
 Inside an instrument the bottom row of keys is its sixteen parts, KNOB 1-4 its laws, PRESETS and the layouts ready-made
-lines, REC records onto the room's loop, SAVE keeps the whole room, HOME goes back to the room. Anywhere in the room:
+lines, REC records onto the room's loop, SAVE keeps the whole room, SELECT goes to the next instrument (with ARP held it
+sets the instrument's fifth law). An instrument that is not heard, muted or with another solo, is drawn in black and
+white. Anywhere in the room:
 
 - **GLO held: THE QUICK MIX**, gone when GLO is let go. Four bottom keys for each instrument (mute, solo, stop, wipe its
   loop), KNOB 1-4 the levels, PLAY stops or starts everything. **FX, SEL, ENV, LFO or EDIT goes straight to that
@@ -190,10 +192,10 @@ lines, REC records onto the room's loop, SAVE keeps the whole room, HOME goes ba
 - **A tap on GLO:** the settings, whose first line here is MUSIC ROOM: Rock's sounds, the count-in,
   the volume, whether the instruments play when Rock comes in, playing together, and I HEAR. The room
   plays on under the settings, wherever in it GLO was tapped.
-- **HOME: ALL FOUR**, from anywhere in the room: the screen in four boxes, each an instrument's own picture at half
+- **HOME: ALL FOUR**, from the floor or an instrument: the screen in four boxes, each an instrument's own picture at half
   size, moving as it plays, a bar up its outer edge for how loud it is with a mark across it where its volume is set, a thin bar for where it sits left to right; the pool's dish in the middle. SELECT chooses a
   box or the dish, and KNOB 1-4 then do what they do with that one open. A tap on PLAY starts or stops the chosen
-  one as PLAY is let go; PLAY held opens it full screen (the dish: THE POOL). HOME again: the room.
+  one as PLAY is let go; PLAY held opens it full screen (the dish: THE POOL). HOME again: THE POOL, and once more: the room.
 - **The Hat** drifts in the first time Rock comes into the room and asks whether to show him around (PLAY yes, REC
   no; he asks once). **HOME held**, anywhere in the room, brings him back: his list of topics, THE INSTRUMENTS, THE
   POOL, ALL FOUR AT ONCE, MORE QUESTIONS? and THAT'S ALL (SELECT or any knob moves, PLAY picks, REC is THAT'S ALL).

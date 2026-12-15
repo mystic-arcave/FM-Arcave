@@ -20,6 +20,7 @@
 3550 enc 3 6
 3650 enc 2 2
 3850 btnup 2
+3990 btndown 10
 4050 enc 0 -1
 4150 enc 0 -1
 4250 enc 0 -1
@@ -29,6 +30,7 @@
 #! still 44000
 #@ 5300 Four streams down a cliff, each a voice. Nine bowls in the pool at its foot, each a note. A bowl sings while water falls into it. KNOB 1 is the CHOIR stream.
 #@ 11000 A key pushes its stone into the water. Each drop goes left or right as it likes: two bowls now, half the water each.
+4410 btnup 10
 11000 keys 0x1
 11150 keys 0
 #@ 17000 More stones, further down. The water moves over, and the chord with it.
@@ -42,21 +44,39 @@
 26000 enc 5 2
 26400 enc 5 2
 #@ 33000 SELECT is SPARKLE. A drop that falls into a singing bowl may ring a small bell, high above the bowl's note. First a little ...
+32940 btndown 10
 33000 enc 0 1
+33060 btnup 10
+33440 btndown 10
 33500 enc 0 1
 #@ 40000 ... then all of it. It is the water that rings: more water, more bells.
+33560 btnup 10
+39940 btndown 10
 40000 enc 0 1
+40060 btnup 10
+40340 btndown 10
 40400 enc 0 1
+40460 btnup 10
+40740 btndown 10
 40800 enc 0 1
+40860 btnup 10
+41140 btndown 10
 41200 enc 0 1
+41260 btnup 10
+41540 btndown 10
 41600 enc 0 1
+41660 btnup 10
+41940 btndown 10
 42000 enc 0 1
 #@ 48000 SPARKLE back to a little. KNOB 2, GLASS, one click and split by a stone: too few drops for a bowl to sing, so it drips.
+42060 btnup 10
+47940 btndown 10
 48000 enc 0 -1
 48200 enc 0 -1
 48400 enc 0 -1
 48600 enc 0 -1
 48800 enc 0 -1
+48860 btnup 10
 49400 enc 3 1
 50000 keys 0x4
 50150 keys 0
@@ -116,5 +136,6 @@
 146000 btn 11
 148000 btn 8
 148500 btn 8
+149000 btn 8
 #! still 100500
 153000 end

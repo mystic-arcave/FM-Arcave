@@ -278,16 +278,24 @@ Felucca saw faults on the second core only in builds with Bluetooth (2026-10-15,
 FM-ARCAVE has Bluetooth (PLAY WITH MY FM-1), so that is worth trying on purpose: PLAY WITH MY FM-1 over Bluetooth with
 the room on MUTABLE, then a save.
 
+**Round 9 (2026-12-15, `0.32-notes-2`).** Ben on an FM-1: no difference heard between whole and half rate, and no peaks
+logged. So half rate is the norm (`SY_MV_HALF` 1; `MVHALF=0` in the tests is the whole rate), with SWARM too, which makes
+it all four of the costly engines. MUTABLE notes at once go from 16 to 24 with the second core running (`SY_MV_CAP2`) and
+from 12 to 16 without it; the synth's own voices from 22 to 30 while the room is on MUTABLE (`SY_NV`; on ARCAVE 22 as
+before, `SY_NV_OLD`). The memory: each engine's slot is only as big as that engine needs (`mv.cpp`, the engines' buffers
+inside the union), the picture's rows on their way to the screen 30, not 32, and THE LAUNCHER's echo list in the pool.
+Not run on an FM-1 yet: whether 24 at once keeps under 100 % is for LOG to say (MUT, S, C, WAIT).
+
 ## Memory
 
 | | Used | Of | Free |
 |---|---|---|---|
-| Program | 556,828 B | 581,564 B | 24,736 B |
-| RAM (.data + .bss) | 97,556 B | 98,304 B | 748 B |
-| Pool | 342,200 B | 344,064 B | 1,864 B |
+| Program | 564,992 B | 581,564 B | 16,572 B |
+| RAM (.data + .bss) | 97,780 B | 98,304 B | 524 B |
+| Pool | 343,468 B | 344,064 B | 596 B |
 
 The second core's stack is 2 KB of RAM, its idle loop a little RAM code. The lists and the made blocks (about 2.5 KB)
-sit at the end of the MUTABLE engine's working memory (`sy_mv_mem`, POTION CHOIR's lesson buffer), after its 16 slots.
+sit at the end of the MUTABLE engine's working memory (`sy_mv_mem`, POTION CHOIR's lesson buffer), after its 24 slots.
 
 ## Where it is
 

@@ -233,6 +233,9 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   g.hold(BTN.ENV).run(200); c = check(g.ctx(), "THE GEODE, ENV held");
   want(kn(c, ENC.K1, "ATTACK") && kn(c, ENC.K4, "BRIGHT"), "ENV held: the knobs are the shape's");
   g.let(BTN.ENV).run(200);
+  want(kn(g.ctx(), ENC.SELECT, "INSTRUMENTS"), "SELECT: the next instrument");
+  g.hold(BTN.ARP).run(200); want(kn(g.ctx(), ENC.SELECT, "TILT"), "ARP held: SELECT is TILT");
+  g.ex.web_enc(0, 1); g.run(100); g.let(BTN.ARP).run(200);
   g.press(BTN.OCT_UP); want(g.ctx().oct === 1, "the instrument's octave after OCT+");
   g.press(BTN.EDIT); c = check(g.ctx(), "THE GEODE, EDIT");
   want(kn(c, ENC.K1, "WHAT") && kn(c, ENC.SELECT, "PART IN HAND") && has(c, BTN.EDIT, "CLOSE EDIT"), "EDIT: the parts");
@@ -242,10 +245,13 @@ const check = (c, name) => {   // every context: the contract's shape, words at 
   if (c.modal) { g.press(BTN.HOME); g.run(600); c = check(g.ctx(), "THE POOL"); }
   want(c.scene === "pool" && kn(c, ENC.K1, "ROOTS") && kn(c, ENC.ALGORITHM, "TEMPO") && has(c, BTN.EDIT, "MENU") && c.keys === 2, "THE POOL: the levels, the tempo, EDIT the menu, typed keys");
   ok("THE POOL: KNOB 1-4 the four levels, ALGORITHM the tempo, EDIT its menu, the keys typed");
+  want(has(c, BTN.HOME, "THE ROOM"), "THE POOL: HOME is the room");
+  g.press(BTN.HOME); g.run(600); want(g.ctx().id.startsWith("room:floor"), "HOME at THE POOL: the room, " + g.ctx().id);
   g.press(BTN.HOME); g.run(600); c = check(g.ctx(), "ALL FOUR");
+  want(has(c, BTN.HOME, "THE POOL"), "ALL FOUR: HOME is THE POOL");
   want(c.id.startsWith("room:all-four") && kn(c, ENC.SELECT, "CHOOSE") && c.buttons[BTN.PLAY].hold === "OPEN", "ALL FOUR: SELECT chooses, PLAY held opens, " + c.id);
   ok("ALL FOUR: SELECT chooses, PLAY a tap starts or stops (held: OPEN)");
-  g.press(BTN.HOME); g.run(400);
+  g.press(BTN.HOME); g.run(400); g.press(BTN.HOME); g.run(400);   // (THE POOL, the room)
   g.hold(BTN.GLO).run(600); c = check(g.ctx(), "the quick mix");
   want(c.id === "room:quick-mix" && kn(c, ENC.K1) && has(c, BTN.PLAY, "STOP / START"), "GLO held in the room: the quick mix, " + c.id);
   g.let(BTN.GLO).run(300);

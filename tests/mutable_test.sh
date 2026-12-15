@@ -69,7 +69,7 @@ cmp -s $H/mt_c2.wav $H/mt_c2L.wav && echo "ok    mutable second core: the shared
 AS=mt_set tests/run_arcave.sh mutsettings 4 11 > $H/mt_set.out 2>&1 || say "the settings run"
 for v in "MUTABLE, voice AUTO" "MUTABLE, voice CHOOSE ANALOG FORMANT HARMONIC ANALOG" "MUTABLE, voice CHOOSE FORMANT FORMANT HARMONIC ANALOG" \
          "MUTABLE, voice CHOOSE FORMANT SWARM HARMONIC ANALOG"; do
-    grep -q "sound engine $v, 16 slots" $H/mt_set.out || say "the settings: no \"sound engine $v\" with 16 slots"
+    grep -q "sound engine $v, 24 slots" $H/mt_set.out || say "the settings: no \"sound engine $v\" with 24 slots"
 done
 
 [ $fail = 0 ] && echo "ok    mutable: the waves, the room's voices, the guard and the settings"

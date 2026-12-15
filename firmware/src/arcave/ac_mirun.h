@@ -92,7 +92,7 @@ static void mi_cols(int j)
     mi_colv[MMC_BG] = th->bg; mi_colv[MMC_TEXT] = th->text; mi_colv[MMC_MUTE] = th->mute; mi_colv[MMC_PAD] = th->pad;
     mi_colv[MMC_PANEL] = th->panel; mi_colv[MMC_RIM] = th->rim;
     for (i = 0; i < 5u; i++) mi_colv[MMC_CAP0 + i] = th->caps[i];
-    for (i = 0; i < 4u; i++) mi_colv[MMC_ZONE0 + i] = PF_KEYCOL[i];
+    for (i = 0; i < 4u; i++) mi_colv[MMC_ZONE0 + i] = bw_c(PF_KEYCOL[i]);
     mi_colv[MIC_OWN] = ri_col(j); mi_colv[MIC_STEM] = th->stem; mi_colv[MIC_ROCK] = th->rock;
 }
 /* into the instrument and out again: h its header, w its world, c this moment */

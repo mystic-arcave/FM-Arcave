@@ -35,7 +35,7 @@ static struct {
     int32_t pl_t[4];                             /* each one's twang, dying away */
     uint8_t inited;
 } ge;
-static col_t ge_col(int m) { return m == MT_CRYSTAL ? th->caps[3] : m == MT_MUSH ? th->caps[0] : m == MT_MOSS ? AC_RGB(110, 220, 90) : m == MT_OOZE ? th->caps[1] : th->mute; }
+static col_t ge_col(int m) { return m == MT_CRYSTAL ? th->caps[3] : m == MT_MUSH ? th->caps[0] : m == MT_MOSS ? bw_c(AC_RGB(110, 220, 90)) : m == MT_OOZE ? th->caps[1] : th->mute; }
 static int32_t ge_slot_a(int s) { return ge.theta + 16384 + s * 4096 + 2048; }   /* the middle of part s */
 static int32_t ge_h(int s)                       /* how far part s stands in from the shell (px) */
 {

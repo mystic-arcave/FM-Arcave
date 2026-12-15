@@ -83,7 +83,7 @@ static struct {
 } lch = {0, {0}, {LCH_NONE, LCH_NONE, LCH_NONE, LCH_NONE}, {0}, {TICKS_BAR, TICKS_BAR, TICKS_BAR, TICKS_BAR}, {TICKS_BAR, TICKS_BAR, TICKS_BAR, TICKS_BAR}, 0, 2};
 static lph_t lch_ring[LCH_RN] AC_POOL;
 static uint8_t lch_px[LCH_PX];                   /* the slots, as the save keeps them */
-static uint8_t lch_eo[LCH_PX - LX_DAT];          /* a slab opened: its hits as they were when it was opened */
+static uint8_t lch_eo[LCH_PX - LX_DAT] AC_POOL;          /* a slab opened: its hits as they were when it was opened */
 
 static int lch_on(void)
 {

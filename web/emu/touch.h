@@ -26,6 +26,7 @@ static void tch_add(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t kind, u
     p->x = (int16_t)x; p->y = (int16_t)y; p->w = (int16_t)w; p->h = (int16_t)h; p->kind = (uint8_t)kind; p->arg = arg;
 }
 static void tch_cover(void) { if (!gh_on) tch_bn = 0; }
+static void tch_up(int32_t dy) { int32_t i; for (i = 0; i < tch_bn; i++) tch_b[i].y = (int16_t)(tch_b[i].y - dy); }   /* (the picture so far moved up, its places with it) */
 static void tch_swap(void)                        /* a picture drawn: its places are the ones a finger finds */
 {
     int32_t i;

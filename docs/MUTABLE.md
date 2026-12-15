@@ -25,7 +25,7 @@ MUSIC ROOM settings (GLO tap, MUSIC ROOM), the last lines:
 
 | Line | Values | What it does |
 |---|---|---|
-| SOUND ENGINE | ARCAVE, MUTABLE | ARCAVE: the game's own sound, as before. MUTABLE: the instruments' notes go through the Mutable engines. |
+| SOUND ENGINE | ARCAVE, MUTABLE | ARCAVE: the game's own sound, as before. MUTABLE, where a room starts (2026-12-15, Ben): the instruments' notes go through the Mutable engines. |
 | MUTABLE VOICE | AUTO, CHOOSE | AUTO gives every instrument its own voice (below). CHOOSE shows a line for each of the room's four instruments under it. |
 | (each instrument, on CHOOSE) | Plaits' HARMONIC, ANALOG, FORMANT, SWARM, then Mutable Dreams' SILK, AERO, BREATH | The voice that instrument's notes go through. It starts on the instrument's own; drums stay drums, and CASCADE and MOTH LANTERN keep their slow swell. An instrument with no voice of its own shows BY WAVE until one is picked. |
 
@@ -38,7 +38,8 @@ ARCAVE, the next note is ARCAVE's, and the notes still sounding ring out through
 their own wave in the middle clicked: a jump of 10,000 where the music around it jumped 4,000 at most.)
 
 The two lines are saved with the room's other settings, in bits 4 to 7 of the byte that holds them (`m[10]`). 0.32 reads
-neither, so a save goes both ways between 0.32 and this branch. The room always starts on what was saved. A voice saved
+neither, so a save goes both ways between 0.32 and this branch. A room saved before
+2026-12-15 is switched to MUTABLE once, as it is first loaded; after that the room always starts on what was saved. A voice saved
 on this branch earlier comes back as the voice that now has its number. (For one day, while there were fifteen voices,
 a fourth bit sat in bit 7 of `m[3]`; it is no longer read or written.)
 
@@ -187,7 +188,7 @@ The MUTABLE notes are now made on the FM-1's second core, one block ahead ([SECO
 ABOUT shows its share of the time after S: C now/most%, or C OFF and why. If the second core is off, the first makes
 them as before. Either way three rules keep the sound from breaking up:
 
-- At most 16 notes go through Mutable at once while the second core runs (`SY_MV_CAP2`), 12 without it (`SY_MV_CAP`).
+- At most 24 notes go through Mutable at once while the second core runs (`SY_MV_CAP2`), 16 without it (`SY_MV_CAP`).
   One more takes the slot of the quietest one, which fades out in a few ms. Held notes are taken last.
 - When the first core's recent share is over 85 % (`SY_MV_BUSY`), a new note takes over the quietest Mutable note in
   the same way instead of adding one.
@@ -238,7 +239,7 @@ for those engines, the sound the same ([SECOND-CORE.md](SECOND-CORE.md), round 6
 - RAM: 97,556 B of 98,304 (748 B free). The second core's stack is 2 KB of it.
 - The engines' working memory (one slot per sounding note, about 1 KB each) is the buffer POTION CHOIR's lesson draws in
   (`pl_shot`, 18,804 B, `sy_mv_mem`). That lesson cannot run while the room is open, and it takes the buffer back
-  (`sy_mv_off`) before it draws. 16 slots are laid out (`MV_SLOTS_MAX`), and after them the second core's lists and
+  (`sy_mv_off`) before it draws. 24 slots are laid out (`MV_SLOTS_MAX`), and after them the second core's lists and
   blocks.
 
 ## Tests

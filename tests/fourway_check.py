@@ -9,9 +9,9 @@ bad = []
 def need(cond, what):
     if not cond: bad.append(what)
 def has(s): return any(s in l for l in L)
-# opened from the room, from inside an instrument, from the pool; HOME in it is the room
+# opened from the room, from inside an instrument, from the room by the pool; HOME in it is THE POOL
 for s in ("ALL FOUR: open from the room, ROOTS chosen", "ALL FOUR: open from THE GEODE, THE GEODE chosen",
-          "ALL FOUR: open from THE POOL, THE POOL chosen", "ALL FOUR: closed, the room"):
+          "ALL FOUR: open from the room, THE POOL chosen", "ALL FOUR: closed, THE POOL"):
     need(has(s), "no line: " + s)
 # SELECT round the five places, both ways
 sel = [l.split("SELECT, ")[1] for l in L if "ALL FOUR: SELECT, " in l]

@@ -1,0 +1,11 @@
+# a loaded instrument's version in its box on the room's floor (INS=2 INSID=n): Rock rolled from ROOTS to THE GEODE's
+# place and past it (2026-12-15: HOME out of an instrument goes by THE POOL, so the films no longer end beside it)
+1200 enc 6 1
+1350 enc 6 1
+1500 enc 6 1
+1650 enc 6 1
+1800 enc 6 1
+1950 enc 6 1
+2100 enc 6 1
+2250 enc 6 1
+2600 end

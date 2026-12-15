@@ -63,7 +63,9 @@ enum {
 static int tch_zone_key(int z);                 /* (the first key of colour zone z, for a place that is a colour's key) */
 static void tch_add(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t kind, uint32_t arg);
 static void tch_cover(void);
+static void tch_up(int32_t dy);
 #define TCH_AT(x, y, w, h, kind, arg) tch_add((x), (y), (w), (h), (kind), (arg))
 #define TCH_COVER() tch_cover()
+#define TCH_UP(dy) tch_up(dy)
 #define TCH_COVER_IF(cond) do { if (cond) tch_cover(); } while (0)
 #define TCH_IF(cond, kind) ((cond) ? (kind) : TCH_NONE)   /* a place that is there only sometimes (TCH_NONE: not added) */

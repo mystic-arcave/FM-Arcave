@@ -96,7 +96,8 @@ static int32_t ipulse(uint32_t ms, uint32_t period_ms)   /* 0..256, a slow sine 
 /* ---------------------------------------------------------------- the picture */
 static col_t fb_px[AC_FBW * AC_H] AC_POOL;       /* what the game draws (rows AC_FBW long: the stage and its sides) */
 static col_t fb_prev[AC_FBW * AC_H] AC_POOL;     /* what the screen shows */
-#define AC_TXROWS 32
+#define AC_TXROWS 30                             /* (32 until 2026-12-15: a whole picture is eight bands either way, and
+                                                    1,920 B of the pool are the room's) */
 static void (*ac_mid)(void);                     /* (2026-12-11) between the parts of a picture: what must not wait for it (ac_remote.h: a save coming in) */
 static col_t fb_tx[2][AC_FBW * AC_TXROWS] AC_POOL; /* a band on its way to the screen (two: one may still be going out) */
 static uint8_t fb_txi, fb_all = 1;
@@ -159,12 +160,15 @@ static void gamul(int32_t m) { gam = iclamp(m, 0, 256); galpha(256); }
  * see-through ink only its even rows' and columns' (as strong as at full size, not four times over). Text is left
  * out (too small to read), and so are touch places. Only the stage's own columns are drawn (a wide picture's sides,
  * and what reaches across from them, are not: rule 1). Out of line: gp is copied into every caller */
-static uint8_t gh_on;
+static uint8_t gh_on;                            /* 1: half size; 2: whole size, gh_sy rows down */
+static void ghl(int32_t x0, int32_t x1, int32_t y, col_t c);
 static int32_t gh_x0, gh_y0, gh_x1, gh_y1, gh_sx, gh_sy;
 __attribute__((noinline)) static void gh_span(int32_t x0, int32_t x1, int32_t y, col_t c)   /* the stage's x0 .. x1 - 1 in its row y, halved */
 {
     col_t *p;
     int32_t a, b, ry = y - gh_sy;
+    if (gh_on == 2u) { gh_on = 0; ghl(x0, x1, y + gh_sy, c); gh_on = 2; return; }   /* (2026-12-15: whole size, gh_sy rows further
+                                                    down: ALL FOUR's box of knobs on its way in and out) */
     if (!ga || (ga < 32u && (ry & 1)) || y < gclip_y0 || y >= gclip_y1) return;
 #if AC_MX
     x0 = imax(x0, imax(gclip_x0, 0)); x1 = imin(x1, imin(gclip_x1, AC_W));
@@ -424,7 +428,7 @@ static void play_draw(int32_t x, int32_t y, int32_t sc)   /* y: the capitals' to
 /* text with its capitals' top at y (accents reach 2 * sc above); returns the x after it */
 static int32_t gtext(int32_t x, int32_t y, const char *s, col_t c, int32_t sc)
 {
-    if (gh_on) return x + gtextw(s, sc);         /* (half size: no text) */
+    if (gh_on == 1u) return x + gtextw(s, sc);         /* (half size: no text) */
     while (*s) {
         uint32_t cp = utf8_next(&s), g, r, b;
         if (cp == CP_PLAY) { play_draw(x, y, sc); x += play_w(sc) + sc; continue; }
@@ -729,6 +733,7 @@ static void ac_input(void)
 #ifndef TCH_AT
 #define TCH_AT(x, y, w, h, kind, arg)
 #define TCH_COVER()
+#define TCH_UP(dy)
 #define TCH_COVER_IF(cond)
 #endif
 #define BHELD(b) (in.btn >> (b) & 1u)
