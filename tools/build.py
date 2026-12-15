@@ -65,7 +65,7 @@ DATA_FAMILY = "ARCAVE"              # the SMK store's owner tag (store.h): 1..7 
 SCREEN_NAME = "FM-ARCAVE"              # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
 SCREEN_COLOUR = 0x7F3A              # opal, #7FE6D2
 PRODUCT = "FM-1_960"                # FM-ARCAVE: 96N; Dinghy itself is 99N (OUR_LOADER in the installer wants FM-1_9NN). Your fork: pick your own
-VERSION = None                      # APP_VER for release builds
+VERSION = None                      # APP_VER: the settings' VERSION line (always set by main: never "0.0" since 2026-12-15)
 
 
 def toolchain():
@@ -325,6 +325,8 @@ def main():
     global PRODUCT, VERSION, BOARD, APP_SLOT
     ap = argparse.ArgumentParser()
     ap.add_argument("--release", metavar="X.Y", help="release build: identity FM-1_96Y (0.10: FM-1_970), version string X.Y")
+    ap.add_argument("--name", metavar="TEXT", help="a test build's version text (the settings' VERSION line and the package's "
+                    "name), the identity as without --release; without --release or --name: dev and the commit")
     ap.add_argument("--board", choices=sorted(BOARD_PREFIX), default=None,
                     help="target board: fm1 (default) or smk37 (default: $BOARD, else fm1)")
     ap.add_argument("--model", choices=sorted(MODELS), default=None,
@@ -355,8 +357,20 @@ def main():
         # from 0.30 on the identity stays ..._989 (Ben, 2026-11-27): ..._990 and up are Dinghy's own (99N), and
         # FM-ARCAVE is not in the firmware hub yet; only the version text rises
         PRODUCT = BOARD_PREFIX[BOARD][:-1] + str(int(BOARD_PREFIX[BOARD][-1]) * 10 + min(int(m[2]), 29))
-        VERSION = m[1] + "." + m[2] + (m[3] or "")
+        VERSION = a.release                      # (its suffix too, since 2026-12-15: Ben wants every build named)
         name = f"fm-arcave-{a.release}{suffix}.fwsc"
+    elif a.name:                    # (2026-12-15, Ben: "all version names even if they're dev versions" in the settings)
+        if not re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z.+-]{0,23}", a.name):
+            raise SystemExit(f"--name {a.name}: 1 to 24 of 0-9 A-Z a-z . + -")
+        VERSION = a.name
+        name = f"fm-arcave-{a.name}{suffix}.fwsc"
+    else:                           # unnamed: dev and the commit it was built from (+ with changes not committed)
+        try:
+            h = subprocess.run(["git", "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+            dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True).stdout.strip()
+            VERSION = f"dev-{h}" + ("+" if dirty else "")
+        except (OSError, subprocess.CalledProcessError):
+            VERSION = "dev"
     fm1pkg_make.SDK = a.sdk
     for rel, sha in SDK_SHA256.items():          # fail early without the SDK
         if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:
@@ -377,9 +391,10 @@ def main():
         raise SystemExit("build: checks failed")
     pkg = fm1pkg_make.ufw(fm1pkg_make.flash_image(img, fm1pkg_make.KEY), ota, PRODUCT)
     (OUT / name).write_bytes(pkg)
+    (OUT / (name + ".version")).write_text(VERSION + "\n")   # (what its VERSION line says: tools/make_site.py checks it)
     print(f"app      {OUT / 'fm-arcave.bin'}  {len(img)} B")
     print(f"loader   {LDR / 'ota.bin'}  {len(ota)} B")
-    print(f"package  {OUT / name}  {len(pkg)} B, identity {PRODUCT}" + (f", board {BOARD}" if BOARD != "fm1" else ""))
+    print(f"package  {OUT / name}  {len(pkg)} B, identity {PRODUCT}, version {VERSION}" + (f", board {BOARD}" if BOARD != "fm1" else ""))
     return 0
 
 

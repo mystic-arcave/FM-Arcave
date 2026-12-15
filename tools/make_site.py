@@ -72,6 +72,13 @@ def main():
             raise SystemExit(f"make_site: {pkg.name} says {product!r}, not one of FM-ARCAVE's identities (FM-1_96N to FM-1_989)")
         if LOADER_MARK not in data:
             raise SystemExit(f"make_site: {pkg.name} has no standard update loader ({LOADER_MARK.decode()})")
+        vf = pkg.with_name(pkg.name + ".version")   # (2026-12-15, Ben: an FM-1 said only VERSION 0.0) what the package's
+                                                    # settings say, written by tools/build.py; the site's version must be it
+        if not vf.exists():
+            raise SystemExit(f"make_site: no {vf.name}: build the package with tools/build.py (--release or --name {ver})")
+        said = vf.read_text().strip()
+        if said != ver:
+            raise SystemExit(f"make_site: {pkg.name} says VERSION {said} in its settings, not {ver}: build it with --name {ver}")
         name = f"fm-arcave-{ver}.fwsc"
         (out / "firmware" / name).write_bytes(data)
         versions["latest"] = {"version": ver, "package": name, "product": product, "bytes": len(data)}
