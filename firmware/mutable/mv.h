@@ -50,6 +50,10 @@ void mv_block(uint32_t s, uint32_t inc, uint32_t tone, int32_t *out);
 void mv_block_on(uint32_t s, uint32_t inc, uint32_t tone, int32_t *out, float *scr);
 
 const char *mv_name(uint32_t model);             /* "HARMONIC" ... */
+/* (2026-12-14, a test build for Ben: "Everything plus the half-rate test build") HARMONIC, ANALOG and FORMANT made at
+   half the rate, 16 samples a block widened to 32 between each two: about half the work a note, the top above 11 kHz
+   gone. SWARM (THE DRUM MILL), the soft voices and the drums as ever. 0: off (the default) */
+void mv_half(uint32_t on);
 void mv_clock(uint32_t blocks);                  /* (before a block's slots) blocks since power-on: the swell's clock */
 
 #ifdef __cplusplus

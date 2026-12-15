@@ -28,6 +28,7 @@ enum { W_SINE, W_TRI, W_SQUARE, W_SAW, W_NOISE, W_HAT, W_FM, W_PD, W_SYNC, W_RIN
        W_CRACK, W_STRING, W_PIPE, W_VOICE, W_SWARM };
 
 const unsigned N = 32;                           /* a block, as FM-ARCAVE's */
+bool half_rate;                                  /* (mv_half) */
 typedef plaits::HiHat<plaits::SquareNoise, plaits::SwingVCA, false, true> Hat;
 
 struct Swarm { plaits::SwarmEngine eng; plaits::SwarmVoice grain[plaits::kNumSwarmVoices]; };   /* (its grains in the union, not in mem) */
@@ -47,6 +48,7 @@ struct Slot {
     float f0, timbre, morph, harm, accent, gain, damping, strike, noise_lp, dc;
     float ph0, ph1, ph2, drift, slow;            /* (the soft voices') three sines' phases, the slow drift's, a second noise filter */
     float swoff;                                 /* (MVM_SWELL) where in the slow swell this note is, 0..1 of a turn */
+    float hl;                                    /* (mv_half) the last sample of the half-rate block before */
     uint32_t rng, model, wave, first, held, swell;
 };
 
@@ -284,12 +286,16 @@ extern "C" void mv_block_on(uint32_t s, uint32_t inc, uint32_t tone, int32_t *ou
         lift = 0.84f + 0.32f * up;
     }
     plaits::EngineParameters p;
+    const bool hr = half_rate && v.model >= MVM_HARMONIC && v.model <= MVM_FORMANT;   /* (mv_half: these at half the rate) */
+    const unsigned n = hr ? N / 2u : N;
     p.trigger = trig ? plaits::TRIGGER_RISING_EDGE : plaits::TRIGGER_LOW;
-    p.note = f_to_note(f); p.timbre = v.timbre; p.morph = v.morph; p.harmonics = v.harm; p.accent = v.accent;
+    p.note = f_to_note(hr ? 2.0f * f : f); p.timbre = v.timbre; p.morph = v.morph; p.harmonics = v.harm; p.accent = v.accent;
+    if (hr && v.model == MVM_FORMANT) p.timbre = clampf(p.timbre + 12.0f / 84.0f, 0.0f, 1.0f);   /* (its formant is set in
+                                                    the rate's own steps, not by the note: an octave up keeps it in place) */
     switch (v.model) {
-    case MVM_HARMONIC: v.e.additive.plaits::AdditiveEngine::Render(p, o, 0, N, &env); break;
-    case MVM_ANALOG: v.e.va.plaits::VirtualAnalogEngine::Render(p, o, 0, N, &env); break;
-    case MVM_FORMANT: v.e.grain.plaits::GrainEngine::Render(p, o, x, N, &env); break;
+    case MVM_HARMONIC: v.e.additive.plaits::AdditiveEngine::Render(p, o, 0, n, &env); break;
+    case MVM_ANALOG: v.e.va.plaits::VirtualAnalogEngine::Render(p, o, 0, n, &env); break;
+    case MVM_FORMANT: v.e.grain.plaits::GrainEngine::Render(p, o, x, n, &env); break;
     case MVM_SWARM:
         p.trigger = plaits::TRIGGER_UNPATCHED;   /* (a cloud that goes on, not a burst) */
         v.e.swarm.eng.plaits::SwarmEngine::Render(p, o, x, N, &env); break;
@@ -299,6 +305,15 @@ extern "C" void mv_block_on(uint32_t s, uint32_t inc, uint32_t tone, int32_t *ou
     default: soft_render(v, s % 6u, f, o); break;   /* (SILK, AERO, BREATH) */
     }
     v.timbre = keep;
+    if (hr) {                                    /* 16 to 32: each made sample, and halfway from the one before (from
+                                                    the end back, so nothing is read after it is written) */
+        const float last = o[n - 1u];
+        for (i = n; i-- > 0u; ) {
+            const float a = i ? o[i - 1u] : v.hl;
+            o[2u * i + 1u] = o[i]; o[2u * i] = 0.5f * (a + o[i]);
+        }
+        v.hl = last;
+    }
     {
         const float g = v.gain * lift * 32767.0f;
         for (i = 0; i < N; i++) {
@@ -316,6 +331,7 @@ extern "C" void mv_block_on(uint32_t s, uint32_t inc, uint32_t tone, int32_t *ou
     }
 }
 
+extern "C" void mv_half(uint32_t on) { half_rate = on != 0; }
 extern "C" void mv_block(uint32_t s, uint32_t inc, uint32_t tone, int32_t *out) { mv_block_on(s, inc, tone, out, 0); }
 
 extern "C" void mv_clock(uint32_t blocks) { clock_blocks = blocks; }

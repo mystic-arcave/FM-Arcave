@@ -109,6 +109,10 @@ static volatile uint8_t sy_mv_mine[4];           /* (2026-12-14, Ben: "selection
                                                     (0: the instrument's own, as AUTO) */
 static volatile uint8_t sy_mv_n;                 /* slots laid out (0: none, the memory is POTION CHOIR's) */
 static uint8_t sy_mv_own[MV_SLOTS_MAX];          /* (the interrupt's) the voice each slot is making, + 1 */
+#ifndef SY_MV_HALF
+#define SY_MV_HALF 0                             /* (2026-12-14) 1: the half-rate test build (mv.h mv_half; DINGHY_DEFS=-DSY_MV_HALF=1,
+                                                    tests MVHALF=1) */
+#endif
 #ifndef SY_MV_CAP
 #define SY_MV_CAP 12u                            /* at most this many sound at once (8 until 2026-12-14: with RINGS and
                                                     ELEMENTS gone a slot is half the size, and the soft voices cost little;
@@ -241,6 +245,18 @@ static uint8_t sy_c1_q = 12u;
 #else
 static uint8_t sy_c1_q;
 #endif
+/* (2026-12-14, Ben's LOG: WAIT up to 30 % with THE GEODE at 15 notes) the share is of the work, not of the entries: a
+   FORMANT note costs twice an ANALOG one (docs/SECOND-CORE.md, round 6, on this Mac: FORMANT 931 ns a block, SWARM 614,
+   HARMONIC 574, ANALOG 439). Each slot's engine kept as its note begins (sy_mv_take); SY_MVW its weight, in 32nds of
+   about a microsecond. The half-rate build's three halved */
+static uint8_t sy_mv_mod[MV_SLOTS_MAX];
+static uint32_t sy_mvw(uint32_t slot)
+{
+    static const uint8_t W[16] = {16, 18, 14, 29, 19, 16, 16, 16, 10, 10, 12, 16, 16, 16, 16, 16};
+    uint32_t m = sy_mv_mod[slot] & 15u, w = W[m];
+    if (SY_MV_HALF && m >= 1u && m <= 3u) w = (w + 1u) / 2u;
+    return w;
+}
 static uint8_t sy_c1_lo, sy_c1_hi, sy_c1_on2;    /* the first core's entries of the job handed over; the second has the rest */
 static uint32_t sy_c1_tpost;                     /* (FM-1) when it was handed over */
 /* (the interrupt) slot x->slot's next block onto the list (a note beginning there is never undone by its going on) */
@@ -288,7 +304,11 @@ static void sy_c1_take(void)
             } else if (j) {
                 uint32_t h = h0 - sy_c1_tpost, cost = k1 ? t1p / k1 : 0u;
                 sy_c1_blocktook += j->took; sy_c1_jobs++;
-                if (w > 174u) { if (sy_c1_q < 32u) sy_c1_q++; }   /* (waited over 1% of a block: the first makes more) */
+                if (w > 174u) {                  /* (waited over 1% of a block: the first makes more; 2026-12-14 a step more
+                                                    for each 5 % it waited, not one a block whatever the wait) */
+                    uint32_t st = 1u + w / 870u;
+                    sy_c1_q = (uint8_t)(sy_c1_q + st > 32u ? 32u : sy_c1_q + st);
+                }
                 else if (k1 && sy_c1_q && j->took + cost < h + t1p - cost) sy_c1_q--;   /* (the second could have made one more) */
             }
         } else if (k1 && sy_c1_q && !sy_c1_why) sy_c1_q--;   /* (the second core had none) */
@@ -327,7 +347,17 @@ static void sy_c1_post(void)
 #ifdef AC_TEST_C2
             two = 1;
 #endif
-            if (two) k1 = (uint32_t)imin((int32_t)((nt * sy_c1_q + 16u) / 32u), (int32_t)nt);
+            if (two) {                           /* (the first core's: the list's last entries, as much of the work as
+                                                    sy_c1_q in 32 of it, by each slot's engine, sy_mvw) */
+                uint32_t tot = 0, acc = 0, want;
+                for (i = 0; i < nt; i++) tot += sy_mvw(j->e[i].slot);
+                want = tot * sy_c1_q;
+                while (k1 < nt) {
+                    uint32_t w = sy_mvw(j->e[nt - 1u - k1].slot) * 32u;
+                    if (acc + w / 2u > want) break;
+                    acc += w; k1++;
+                }
+            }
             j->n = nt - k1; sy_c1_lo = (uint8_t)j->n; sy_c1_hi = (uint8_t)nt; sy_c1_on2 = 0;
             j->blk = ++sy_c1_blk; j->r = (uintptr_t)c->r; j->check = sy_c1_sum(j, j->n);
             sy_c1_mask = m;
@@ -396,6 +426,7 @@ static int sy_c1_check(void)
 #endif
 static uint32_t sy_mv_on(void)                   /* (the main loop) the engine's memory taken: how many slots */
 {
+    mv_half(SY_MV_HALF);
     if (!sy_mv_n) {
         sy_c1_t *c = (sy_c1_t *)(void *)((uint8_t *)sy_mv_mem + SY_C1_AT);
         uint32_t n = mv_attach(sy_mv_mem, SY_C1_AT);
@@ -533,7 +564,7 @@ static void sy_mv_take(const sy_ev_t *e, uint32_t vi)
         host_mv_steals++;
 #endif
     }
-    sy_mv_own[got] = (uint8_t)(vi + 1u); sy_v[vi].mvs = (uint8_t)(got + 1u); sy_v[vi].mvw = 1;
+    sy_mv_own[got] = (uint8_t)(vi + 1u); sy_v[vi].mvs = (uint8_t)(got + 1u); sy_v[vi].mvw = 1; sy_mv_mod[got] = (uint8_t)(m & 15u);
     x.slot = (uint8_t)got; x.start = 1; x.model = (uint16_t)(m | (e->hid ? MVM_HELD : 0u)); x.inc = sy_v[vi].inc;
     x.vel = (uint8_t)(e->vol >> 7); x.wave = e->wave; x.ratio = e->tm.ratio; x.tone = e->tm.t0;
     x.dur = (uint16_t)(e->hid ? 4000u : e->dur_ms);   /* (a held note: as long as one rings) */
@@ -694,12 +725,11 @@ static volatile uint8_t sy_nv_lim = SY_NV;
    THE DRUM MILL SY_MILL_LIM, the others 0, no limit), by who (the place + 1). One more: its quietest fades out over
    about 20 ms (SY_FAST_REL, as the note budget's) and the new one takes a voice as ever. (Round 3, Ben's LOG: the Mill
    at 10 to 12 notes, the fading ones not counted and each still a whole MUTABLE note to make.) Every one of the place's
-   notes counts, fading or not; the quietest one, if it is fading already, goes in about 4 ms (SY_CUT_REL) */
+   notes counts, ringing out or not, but for those the limit is fading already */
 #ifndef SY_MILL_LIM
 #define SY_MILL_LIM 6u
 #endif
 #define SY_FAST_REL (65536u - 328499u / 40u)
-#define SY_CUT_REL (65536u - 328499u / 8u)
 static uint8_t sy_who_lim[5];
 static void sy_who_trim(uint32_t who)
 {
@@ -710,16 +740,17 @@ static void sy_who_trim(uint32_t who)
         const sy_voice_t *o = &sy_v[i];
         int32_t a;
         if (!o->on || o->who != who) continue;
-        if (o->stage == 4u && o->rel <= SY_CUT_REL) continue;   /* (round 5: being cut, gone in 4 ms; a burst of starts
-                                                    had picked the same one again and again: 15 notes on the LOG) */
+        if (o->stage == 4u && o->rel <= SY_FAST_REL) continue;   /* (being faded by the limit already: neither counted nor
+                                                    picked again. Round 5 skipped only the 4 ms cut; 2026-12-14: starts in
+                                                    one block still picked the one the start before had faded, cutting it
+                                                    faster in place of fading another) */
         n++;
         a = o->stage == 0u ? o->vol : o->amp;
         if (o->hid && o->stage != 4u) a = (a >> 2) + 0x40000000;   /* (held: after the others) */
         if (a < low) { low = a; pick = i; }
     }
     if (n < lim || pick == SY_NV) return;
-    if (sy_v[pick].stage == 4u && sy_v[pick].rel <= SY_FAST_REL) { if (sy_v[pick].rel > SY_CUT_REL) sy_v[pick].rel = SY_CUT_REL; }
-    else { sy_v[pick].stage = 4u; sy_v[pick].hid = 0; sy_v[pick].rel = SY_FAST_REL; }
+    sy_v[pick].stage = 4u; sy_v[pick].hid = 0; sy_v[pick].rel = SY_FAST_REL;
     sy_dv_cut++;
 }
 static void sy_start(const sy_ev_t *e)           /* in the interrupt */
@@ -1362,6 +1393,14 @@ static void sy_mv_guard(void)
     printf("%6u ms  mutable: out of time, slot %u back to its own wave\n", fm1_ms, (unsigned)low_s);
 #endif
 }
+/* (2026-12-14, Ben: "more optimization should be done in order to have more notes playing together") a voice ends
+   when its envelope falls under SY_END: an own-wave note at -72 dB of full as ever, a MUTABLE note at -54 dB. Under the
+   others nothing that quiet is heard, and each MUTABLE tail costs a whole engine note to make: a long release frees
+   its slot about a quarter sooner */
+#ifndef SY_MV_END
+#define SY_MV_END 16384
+#endif
+#define SY_END(o) ((o)->mvs ? SY_MV_END : 2048)
 /* one voice's block (its envelope, its movement, its wave or its engine slot's, its filter, into the busses): the first
    core's, or (2026-12-14, round 2) the second core's for the voices it is given (sy_c2_job). Each core its own noise */
 static void sy_vrun(sy_voice_t *o, uint32_t v, int32_t *mix, int32_t *fxm, int32_t *snd, int32_t *rvb, uint32_t *nzp, int32_t *hzp, uint32_t c2)
@@ -1377,11 +1416,11 @@ static void sy_vrun(sy_voice_t *o, uint32_t v, int32_t *mix, int32_t *fxm, int32
                                                 back; no slots: on in its own wave, below) */
         }
         if (o->stage == 0u) { o->amp += o->att; if (o->amp >= o->vol) { o->amp = o->vol; o->stage = o->hid ? 3u : 1u; } }
-        else if (o->stage == 1u) { o->amp = (int32_t)(((int64_t)o->amp * o->dec) >> 16); if (o->amp < 2048) { o->on = 0; return; } }
+        else if (o->stage == 1u) { o->amp = (int32_t)(((int64_t)o->amp * o->dec) >> 16); if (o->amp < SY_END(o)) { o->on = 0; return; } }
         else if (o->stage == 3u) {           /* held: falling to sus, then staying */
             o->amp = o->sus + (int32_t)(((int64_t)(o->amp - o->sus) * o->dec) >> 16);
-            if (o->amp < 2048) { o->on = 0; return; }
-        } else { o->amp = (int32_t)(((int64_t)o->amp * o->rel) >> 16); if (o->amp < 2048) { o->on = 0; return; } }
+            if (o->amp < SY_END(o)) { o->on = 0; return; }
+        } else { o->amp = (int32_t)(((int64_t)o->amp * o->rel) >> 16); if (o->amp < SY_END(o)) { o->on = 0; return; } }
         if (o->sweep != 65536u) {
             o->inc = (uint32_t)(((uint64_t)o->inc * o->sweep) >> 16);
             if (o->swn && --o->swn == 0u) { o->inc = o->inc_to; o->sweep = 65536u; }

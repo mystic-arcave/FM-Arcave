@@ -199,6 +199,33 @@ Each engine timed on this Mac (ns for one note's block of 32, `MUTABLE` only, no
 No notes are cut and no limit is added. Expected on the FM-1: the MUTABLE part of each moment a third lighter, S and C
 toward 75-85 % in the moments logged. Program 563,744 B; RAM and pool unchanged.
 
+## 2026-12-15, round 7: more notes together (branch room/more-notes)
+
+Ben's LOGs with the music room's ADVANCED strips (branch room/advanced-dev): the strips took only 1-7 % of a core, and he
+heard no real change from them; a six-note limit on ROOTS faded its notes so fast (CUT up to 93 in a moment) that only
+"the staticky soft crunch" of the attacks was left. S 91-108 %, C 72-110 %, WAIT 5-30 %, THE GEODE at 13-15 notes, the
+engine's 16 slots full. Ben: drop ADVANCED, no ROOTS or RACK limits, optimise for more notes; and a half-rate test build.
+This branch is main with the DEV page and its LOG back, without ADVANCED and without those limits. What changed:
+
+1. **Quiet MUTABLE tails end sooner.** A MUTABLE note ends at -54 dB of full (`SY_MV_END`), an own-wave note at -72 dB
+   as ever. Under the others nothing that quiet is heard, and each tail cost a whole engine note: a long release frees
+   its slot about a quarter sooner.
+2. **The share is of the work.** The MUTABLE list was split between the cores by its number of entries, but a FORMANT
+   note costs about twice an ANALOG one. Each slot now keeps its engine (`sy_mv_mod`) and the first core takes the
+   list's last entries up to its share of their summed weight (`sy_mvw`: FORMANT 29, SWARM 19, HARMONIC 18, ANALOG 14,
+   the rest 10-16). When the first core waits, its share now grows a step for each 5 % of the block it waited, not one
+   step a block whatever the wait.
+3. **THE DRUM MILL's limit no longer leaks** in a burst: a note the limit is fading already is neither counted nor
+   picked again (before, every start in one block picked that same note).
+4. **The half-rate test build** (`--name ...-half`, `DINGHY_DEFS=-DSY_MV_HALF=1`; tests `MVHALF=1`): HARMONIC, ANALOG and
+   FORMANT make 16 samples a block at 22 kHz, widened to 32 between each two (mv.cpp `mv_half`). FORMANT's formant,
+   set in the rate's own steps, is raised an octave to stay in place. On this Mac a note's block: HARMONIC 959 -> 526
+   ns (-45 %), ANALOG 535 -> 353 (-34 %), FORMANT 939 -> 619 (-34 %). Pitch and level within the same tests' limits
+   (each engine's middle within 0.2 dB). The top above 11 kHz is gone, with some soft images of the highest partials.
+   SWARM (THE DRUM MILL), the soft voices and the drums are as ever.
+
+None of this is measured on an FM-1: the LOG will say.
+
 ## Reading it (DEV, and ABOUT before round 2)
 
 (2026-12-14, after round 6: Ben no longer needs it, and the DEV page, its LOG and the top bar's numbers are gone.
