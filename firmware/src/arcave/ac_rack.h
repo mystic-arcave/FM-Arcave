@@ -220,7 +220,7 @@ static void rak_step(void)                       /* 10 ms */
     if (!rak.inited) rak_init();
     for (s = 0; s < RP_N; s++) rak.sq[s] = (uint8_t)(rak.sq[s] > 10 ? rak.sq[s] - 10 : 0);
     for (i = 0; i < RAK_NP; i++) if (rak.pod[i].glow > 0) rak.pod[i].glow -= 10;
-    for (i = rak_count(); i < rak.n; i++) if (rak.pod[i].st == RAK_STICK) rak.pod[i].st = RAK_REST;   /* (2026-12-17, Ben's stuck note: PODS
+    for (i = rak_count(); i < rak.n; i++) if (rak.pod[i].st == RAK_STICK) rak.pod[i].st = RAK_REST;   /* (2026-12-16, Ben's stuck note: PODS
                                                     turned down with a pod on a STICKY cap: it was gone, its note went on) */
     rak_lets();
     if (edit && !r->run) return;                 /* open for planting: the world holds still */

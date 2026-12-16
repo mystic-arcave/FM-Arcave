@@ -27,7 +27,7 @@ for w in 14 16; do                               # strong wind alone, the beetle
     ROOTLAB="2 $w 3 5 4 0 1" HITLOG=1 AS=rootlab ENGDEF=1 tests/run_arcave.sh rootlab 4 11 > $H/rootlab.log 2>&1
     awk '/room hit: 0/ && $1 > 6000 {n++} END {exit !(n > 200 && n < 1000)}' $H/rootlab.log || say "wind $w: too sparse, or too thick"
 done
-ENGDEF=1 tests/run_arcave.sh stuckrack 4 11 > $H/stuckrack.log 2>&1   # (2026-12-17) PODS down with a pod on a STICKY cap: its note let go
+ENGDEF=1 tests/run_arcave.sh stuckrack 4 11 > $H/stuckrack.log 2>&1   # (2026-12-16) PODS down with a pod on a STICKY cap: its note let go
 awk '/rack: pod [0-9] held/ {h[$5] = 1} /rack: pod [0-9] off/ {h[$5] = 0} END {for (p in h) bad += h[p]; exit bad > 0}' $H/stuckrack.log || say "a note of MUSHROOM RACK's stays held"
 tests/run_arcave.sh stopquiet 4 11 > $H/stopquiet.log 2>&1
 grep -q "ui sound 50 kept quiet" $H/stopquiet.log || say "STOP sounds with UI SOUNDS at 0"

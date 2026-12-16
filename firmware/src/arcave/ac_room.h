@@ -363,7 +363,7 @@ static int rm_roots(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size,
         rtone(vel, vel / 4, 40 + size * 14, 0); rvo(n + 24, 0, 90 + size * 26, W_PD, 2900, 0, 0, 0);
         return 1;
     case SK_BELL:
-        rtone(40 + vel * 3 / 4, 8, 480 + size * 120, 56); rvo(n + 24, 0, 480 + size * 120, W_FM, 1900, 0, 0, 0);   /* (shorter by nearly half, 2026-12-17,
+        rtone(40 + vel * 3 / 4, 8, 480 + size * 120, 56); rvo(n + 24, 0, 480 + size * 120, W_FM, 1900, 0, 0, 0);   /* (shorter by nearly half, 2026-12-16,
                                                     Ben: CHIMES' bells cut one another off) */
         if (vel >= 150) rvo(n + 24 + PT[qual], 0, 260 + size * 70, W_SINE, 1000, 0, 9, 25);   /* (its second partial: struck hard) */
         return 1;
@@ -473,7 +473,7 @@ static void rsea_breath(int32_t n, int32_t vol)
 static int rm_seam(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
     int32_t d = n + 36 - 12 * (size / 3);
-    if (sy_eng) switch (kind) {                  /* (2026-12-17, Ben: "CRYSTAL SEAM then felt over powering") through MUTABLE: fewer of the engine's
+    if (sy_eng) switch (kind) {                  /* (2026-12-16, Ben: "CRYSTAL SEAM then felt over powering") through MUTABLE: fewer of the engine's
                                                     notes to a crystal, a little shorter, and softer, as ROOTS' (docs/MUTABLE.md) */
     case SK_CRYSTAL:
         rtone(20 + vel / 2, 14, 260 + size * 70, 32); rvo(rsea_cap(d), 0, 420 + size * 170, W_FM, 2500, 1, 0, 0);
@@ -632,7 +632,7 @@ static void rhold_let(rhold_t *s, uint32_t delay)
 {
     uint32_t k;
     if (!s->on) return;
-    if (sy_qw - sy_qr + s->n > SY_QN) { s->end = fm1_ms | 1u; return; }   /* (2026-12-17: the synth's queue full, where a let-go was dropped and its
+    if (sy_qw - sy_qr + s->n > SY_QN) { s->end = fm1_ms | 1u; return; }   /* (2026-12-16: the synth's queue full, where a let-go was dropped and its
                                                     note went on: asked again every frame, rhold_service) */
     s->on = 0;
     if (s->inst == RI_ROOTS && s->kind == SK_ROO_HUM && !s->end && !mi_on(RI_ROOTS)) rks_give(RI_ROOTS);   /* (O28 stage 3: a hum's string free again) */
@@ -700,7 +700,7 @@ static void rm_play_ev(int inst, int kind, int32_t deg, int32_t vel, int32_t siz
     } else rm_voice(inst, kind, deg, vel, size, qual, delay);
 }
 #include "ac_launch.h"                         /* THE LAUNCHER (docs/LAUNCHER.md) */
-/* (2026-12-17, Ben: "a single note stayed held for a very long time even if stop") what one of the firmware's own
+/* (2026-12-16, Ben: "a single note stayed held for a very long time even if stop") what one of the firmware's own
    instruments holds, let go: stopped, or its parts changed, when the part that held a note may no longer say which */
 static void ri_let_all(int inst) { if (!mi_on(inst)) lch_let_all(inst, 0); }
 /* HOME in the room: a tap acts as it is let go; held, the Hat comes with his topics (ac_rhat.h) */

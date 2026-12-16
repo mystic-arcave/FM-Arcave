@@ -779,7 +779,7 @@ static void sy_who_trim(uint32_t who)
     sy_v[pick].stage = 4u; sy_v[pick].hid = 0; sy_v[pick].rel = SY_FAST_REL;
     sy_dv_cut++;
 }
-/* (2026-12-17, Ben: "how many more simultaneous notes") the same thing struck again in the room through MUTABLE: the note
+/* (2026-12-16, Ben: "how many more simultaneous notes") the same thing struck again in the room through MUTABLE: the note
    it is still ringing from before fades out over 20 ms as the new one begins, as a bell struck twice is one bell. Not
    one a good deal louder than the new one, nor one still rising (a copy that began with it) */
 #ifdef DINGHY_HOST
