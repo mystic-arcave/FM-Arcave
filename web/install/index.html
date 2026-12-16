@@ -338,7 +338,7 @@ $("go").addEventListener("click", async () => {
     const r = await install({
       updater: up, img, product: META.product, ota: !!ota, bar, say, log,
       lang: lang ? async (f) => { langName = ourPacks(packs).find((x) => x.file === lang).name; return sendLang(lang, f).catch((e) => String(e.message || e)); } : null,
-      machines: { open: async () => bankOn(await access()), picks, cat, file: fileOf, fm1: true, bt: false, failed },
+      machines: { open: async () => bankOn(await access()), picks, fresh: !asked(), cat, file: fileOf, fm1: true, bt: false, failed },
     });
     finished(r, r.langWhy ? " IN ENGLISH (" + langName + " COULD NOT BE SENT: " + r.langWhy + "; THE LANGUAGES PAGE SENDS IT)" : langName ? " IN " + langName : "");
     $("unplug").hidden = true;

@@ -56,7 +56,14 @@ small synth you can hold in your hands.
 
 ## Status
 
-**Version 0.32.** Releases up to 0.30 have been installed and played on real FM-1s (the newer FM-1, the one with
+**Version 0.33.** The music room's instruments play through **MUTABLE**, Mutable Instruments' Plaits, with a voice for
+each instrument, up to 24 notes at once, on both of the FM-1's processor cores (the settings' MUSIC ROOM line has
+ARCAVE, the game's own sound). FX, SEL, ENV, LFO, ARP and SEQ stay held by themselves after a second, SELECT goes to the
+next instrument, the keys can play the chosen one in ALL FOUR, ROOTS' wind has a direction, and what is not heard is
+drawn in black and white. **SLING BELLS**, a sixth loadable machine, stands on the lowest ledge of a new install, in
+CRYSTAL ROAD's place. The FM-1's own screen shows waves while a page plays the game with it, and the language is chosen
+in the settings or at install. The new music room was played on an FM-1 before release; SLING BELLS has run in the
+browser build and in scripted runs only. Releases up to 0.30 have been installed and played on real FM-1s (the newer FM-1, the one with
 M-VAVE printed under the screen), UNDERSONG among them on two FM-1s at once. 0.32 keeps the music room's tempo locked
 to real time however long a picture takes (on an FM-1, ALL FOUR used to slow the music down); gives each box of ALL
 FOUR a loudness bar at its outer edge, with a mark across it where that instrument's volume is set, in place of the
@@ -274,7 +281,8 @@ As presets go into a synth, machines and instruments go into the FM-1's slots. T
 page](https://mystic-arcave.github.io/FM-Arcave/machines/) chooses which machine stands on each of the Arcave's three
 ledges and which instrument stands in each of the music room's four places, and loads them by USB or Bluetooth (or
 into the browser's game). The FM-1 has seven slots of 40 KiB in its flash, one for each ledge and each place. The
-three machines of a new install (CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM) are loaded machines since 0.31: the INSTALL
+three machines of a new install (SLING BELLS, JUICE WORKS, NIGHT BLOOM; until 0.33 CRYSTAL ROAD in SLING BELLS' place,
+now loaded from the MACHINES page) are loaded machines since 0.31: the INSTALL
 page sends them into the ledges' slots after the firmware, and a ledge with nothing in its slot shows an empty
 cabinet. The room's four instruments (ROOTS, THE GEODE, MUSHROOM RACK, CRYSTAL SEAM) stay in the firmware to go back
 to. Each keeps its own scores, layout and settings in the save, whichever stands there.
@@ -344,10 +352,10 @@ FM-1 build (JieLi's toolchain runs in a container; [docs/MAKE-IT-YOURS.md](docs/
 ```
 python3 tools/gen_tables.py && python3 tools/gen_course.py   # the tables (already in firmware/gen)
 tests/run_arcave.sh intro            # the game on this computer: build/host/intro.png (screens), intro.wav
-web/emu/build.sh 0.32                # the browser build
+web/emu/build.sh 0.33                # the browser build
 ./build.sh                           # the FM-1 package build/fm-arcave.fwsc
 python3 tools/mm_build.py            # the loadable machines and instruments (build/machines)
-python3 tools/make_site.py 0.32 build/fm-arcave.fwsc    # the whole site in build/site
+python3 tools/make_site.py 0.33 build/fm-arcave.fwsc    # the whole site in build/site
 sh tests/run_arcave_tests.sh         # every test; none needs an FM-1
 ```
 

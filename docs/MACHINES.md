@@ -34,7 +34,8 @@ the page says so. THE SPRING is the first.
 - **The INSTALL page** puts the machines in as its second step, on the same bar as the firmware: the firmware
   written, the restart, the language pack if one was chosen, then each machine sent and checked (`MACHINE 2 OF 3:
   JUICE WORKS`). It says `DO NOT UNPLUG UNTIL THIS PAGE SAYS DONE` throughout, and DONE comes only after the last
-  machine's check. A fresh FM-1 gets CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM on ledges 1-3 with no question. An FM-1
+  machine's check. A fresh FM-1 gets SLING BELLS (since 0.33; CRYSTAL ROAD before), JUICE WORKS and NIGHT BLOOM
+  on ledges 1-3 with no question. An FM-1
   that already runs FM-ARCAVE is asked first: `YOUR FM-1 HAS FM-ARCAVE. CHANGE ITS MYSTIC MACHINES OR INSTRUMENTS?`
   KEEP THEM leaves every ledge and place as it is, except that a ledge that showed one of the three gets that machine
   loaded into its slot (the new firmware no longer carries it); CHOOSE opens a picker for the three ledges and the

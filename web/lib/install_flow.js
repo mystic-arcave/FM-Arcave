@@ -8,9 +8,10 @@
 //   Bar(set, shares)           the one bar: phases with fixed shares, never backwards, 100 only by done()
 //   shares({ fw, lang, machines, bt })   the phases of an install (or of the machines alone, fw false)
 //   picksFrom(info)            what stands on each ledge and in each place now, as CHOOSE starts from it
-//   plan(info, picks, cat, file)   what is to be done on an FM-1 whose bank is info: picks null is KEEP (and a fresh
+//   plan(info, picks, cat, file, fresh)   what is to be done on an FM-1 whose bank is info: picks null is KEEP (and a fresh
 //                              FM-1): every ledge without a working machine gets the machine its save puts there (on a
-//                              new save CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM), places as they are. Else picks.ledges[i]
+//                              new save CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM), places as they are; fresh (a new install):
+//                              NEW_SET in place of those three. Else picks.ledges[i]
 //                              a machine's number, picks.places[j] "own" or an instrument's number (null: as it is)
 //   machinesIn(o)              the plan carried out on an FM-1, each one checked, a failed one sent again once by
 //                              itself and then as often as the player asks (o.failed answers "retry" or "skip")
@@ -52,16 +53,21 @@ export function picksFrom(info) {
     places: info.places.map((s) => (s.shows === "loaded" ? s.id : "own")),
   };
 }
+// what a new install brings onto ledges 1-3: SLING BELLS in CRYSTAL ROAD's place since 0.33 (Ben, 2026-12-16), then JUICE
+// WORKS and NIGHT BLOOM. Only where the save has the ledge as it came, and the site has the file; an FM-1 that had
+// FM-ARCAVE keeps the machines it had
+export const NEW_SET = [18, 1, 2];
 const nameOf = (cat, k) => (cat.find((m) => m.id === k) || {}).name || OWN[k] || "#" + k;
 // jobs: { kind: "ledge" | "place", i, name, act: "load" | "choose" | "loaded" | "own", entry, f (the parsed file), which,
 // bytes } in the order they are done: the ledges first (the lock ends as soon as one stands), then the places
-export async function plan(info, picks, cat, file) {
+export async function plan(info, picks, cat, file, fresh = false) {
   const jobs = [], mc = cat.machines || [], ic = cat.instruments || [];
   for (let i = 0; i < info.nslot; i++) {
     const s = info.slots[i];
     const working = s.shows === "loaded" || carried(info, s.own);
     let want = picks ? picks.ledges[i] : working ? null : s.own;
     if (want === null || want === undefined) continue;
+    if (!picks && fresh && s.own === i && mc.some((m) => m.id === NEW_SET[i] && m.fm1)) want = NEW_SET[i];
     const name = nameOf(mc, want);
     if (carried(info, want)) {                         // (an FM-ARCAVE that still carries it: shown, nothing sent)
       if (!(s.shows === "own" && s.own === want)) jobs.push({ kind: "ledge", i, name, act: "choose", which: want, bytes: 0 });
@@ -112,11 +118,11 @@ export function words(jobs, n, bt, again = false) {
 }
 
 // o: { open: async () => an opened bank (Fm1Bank), picks, cat, file: async (entry) => parsed file, fm1 (true: an FM-1,
-//      whose files must hold code), bt, bar (Bar), say(text), failed: async ({ job, why, n, of }) => "retry" | "skip" }
+//      whose files must hold code), fresh (a new install; not said: the FM-1 shows FINISHING THE INSTALL), bt, bar (Bar), say(text), failed: async ({ job, why, n, of }) => "retry" | "skip" }
 // -> { jobs, skipped: [names] }. The bank is let go at the end (the FM-1 starts again, its machines in)
 export async function machinesIn(o) {
   let bank = await o.open();
-  const jobs = await plan(bank.info, o.picks, o.cat, o.file);
+  const jobs = await plan(bank.info, o.picks, o.cat, o.file, o.fresh === undefined ? bank.info.locked : o.fresh);
   const total = jobs.reduce((a, j) => a + j.bytes + 512, 0);
   let done = 0;
   const skipped = [];

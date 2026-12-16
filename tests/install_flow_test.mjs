@@ -45,10 +45,11 @@ const caps = parseFile(file(twin(16, "GLOW CAPS", 8000)));
 const spring = parseFile(file(twin(16, "THE SPRING", 5000, MAGIC_INST)));
 // the stand-ins for the three: GLOW CAPS' own bytes (the real file when built) under the numbers 0-2 of the catalogue
 const standIn = real || caps;
-const FILES = { "road.mmach": standIn, "juice.mmach": standIn, "bloom.mmach": standIn, "glowcaps.mmach": caps, "spring.minst": spring };
+const FILES = { "road.mmach": standIn, "juice.mmach": standIn, "bloom.mmach": standIn, "glowcaps.mmach": caps, "slingbells.mmach": caps, "spring.minst": spring };
 const CAT = {
   machines: [{ id: 0, name: "CRYSTAL ROAD", ver: 1, file: "road.mmach", fm1: true }, { id: 1, name: "JUICE WORKS", ver: 1, file: "juice.mmach", fm1: true },
-    { id: 2, name: "NIGHT BLOOM", ver: 1, file: "bloom.mmach", fm1: true }, { id: 16, name: "GLOW CAPS", ver: 1, file: "glowcaps.mmach", fm1: true }],
+    { id: 2, name: "NIGHT BLOOM", ver: 1, file: "bloom.mmach", fm1: true }, { id: 16, name: "GLOW CAPS", ver: 1, file: "glowcaps.mmach", fm1: true },
+    { id: 18, name: "SLING BELLS", ver: 1, file: "slingbells.mmach", fm1: true }],
   instruments: [{ id: 16, name: "THE SPRING", ver: 1, file: "spring.minst", fm1: true }],
 };
 let fetched = 0;
@@ -176,16 +177,16 @@ if (!isArcave({ text: "FM-1_960" }) || !isArcave({ text: "FM-1_989" }) || isArca
   F = await fm(null, null); await run(1200);          // (the stock firmware's FM-1 in the meantime: never asked)
   const r = await settle(install({
     updater: updater(() => fm(null, null)), img: IMG, product: "FM-1_960", bar, say: (t) => { said.push(t); quiet(t); }, log: quiet,
-    machines: { open: opener(), picks: null, cat: CAT, file: fileOf, fm1: false, bt: false, failed: async (x) => fail("a fresh FM-1: a machine failed: " + x.job.name + ": " + x.why) },
+    machines: { open: opener(), picks: null, fresh: true, cat: CAT, file: fileOf, fm1: false, bt: false, failed: async (x) => fail("a fresh FM-1: a machine failed: " + x.job.name + ": " + x.why) },
   }), "a fresh FM-1's install");
-  if (r.jobs.length !== 3 || r.jobs.some((j, i) => j.kind !== "ledge" || j.i !== i || j.act !== "load" || j.name !== ["CRYSTAL ROAD", "JUICE WORKS", "NIGHT BLOOM"][i]))
+  if (r.jobs.length !== 3 || r.jobs.some((j, i) => j.kind !== "ledge" || j.i !== i || j.act !== "load" || j.name !== ["SLING BELLS", "JUICE WORKS", "NIGHT BLOOM"][i]))
     fail("a fresh FM-1's jobs: " + JSON.stringify(r.jobs.map((j) => [j.kind, j.i, j.act, j.name])));
   await run(1000);
   for (let i = 0; i < 3; i++) { const l = ledge(F, i); if (!l.loaded || l.st !== ST.OK || l.id !== standIn.id) fail("a fresh FM-1's ledge " + (i + 1) + ": " + JSON.stringify(l)); }
   barRight("a fresh FM-1", vals, 3);
   if (!said.includes("MACHINE 2 OF 3: JUICE WORKS. " + UNPLUG)) fail("the words under the bar: " + said.filter((s) => /MACHINE/.test(s)).join(" | "));
   if (!said.filter((s) => !/^DONE/.test(s)).every((s) => s.endsWith(UNPLUG))) fail("a line under the bar without the do-not-unplug words");
-  ok(`a fresh FM-1: no question; firmware, restart, then CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM sent and checked on ledges 1-3; the bar ${vals.length} steps up, never back, 100 only after the third check; "${UNPLUG}" under it throughout`);
+  ok(`a fresh FM-1: no question; firmware, restart, then SLING BELLS, JUICE WORKS, NIGHT BLOOM sent and checked on ledges 1-3; the bar ${vals.length} steps up, never back, 100 only after the third check; "${UNPLUG}" under it throughout`);
 }
 
 // ---------------------------------------------------------------- 2. an FM-1 with FM-ARCAVE 0.30, KEEP
@@ -209,7 +210,7 @@ let before = null, oldStore = null, oldBank = null;
   checked = 0;
   const r = await settle(install({
     updater: updater(() => fm(oldStore, oldBank)), img: IMG, product: "FM-1_960", bar, say: quiet, log: quiet,
-    machines: { open: opener(), picks: null, cat: CAT, file: fileOf, fm1: false, bt: false, failed: async () => fail("KEEP: a machine failed") },
+    machines: { open: opener(), picks: null, fresh: false, cat: CAT, file: fileOf, fm1: false, bt: false, failed: async () => fail("KEEP: a machine failed") },
   }), "the 0.30 FM-1's install, KEEP");
   await run(1000);
   if (r.jobs.map((j) => j.i + ":" + j.name).join() !== "1:NIGHT BLOOM,2:NIGHT BLOOM") fail("KEEP's jobs: " + JSON.stringify(r.jobs.map((j) => [j.i, j.name, j.act])));

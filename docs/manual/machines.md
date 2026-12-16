@@ -2,7 +2,7 @@
 
 ## Machines in general {#manual-machines-general}
 
-The Arcave has three ledges above the cave floor, and a machine stands on each. On a new install they are CRYSTAL ROAD (the lowest ledge, on the right), JUICE WORKS (the middle ledge, on the left) and NIGHT BLOOM (the highest ledge). A ledge can also hold a machine loaded from the FM-ARCAVE site's MACHINES page, such as GLOW CAPS, SERPENTINE or SLING BELLS.
+The Arcave has three ledges above the cave floor, and a machine stands on each. On a new install they are SLING BELLS (the lowest ledge, on the right), JUICE WORKS (the middle ledge, on the left) and NIGHT BLOOM (the highest ledge). In the browser game CRYSTAL ROAD stands on the lowest ledge. A ledge can also hold another machine from the FM-ARCAVE site's MACHINES page, such as CRYSTAL ROAD, GLOW CAPS or SERPENTINE.
 
 **Getting in.** Roll and jump Rock up to a ledge and stand by the machine. Its name shows above it with `PLAY: START`. Press PLAY. The machines only work once the jukebox is mended. Before that they are dark and say NO POWER. An empty cabinet says `LOAD A MACHINE: FM-ARCAVE SITE, MACHINES` and cannot be entered.
 
