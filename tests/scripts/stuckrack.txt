@@ -1,0 +1,16 @@
+# (2026-12-17, tests/latch_test.sh) MUSHROOM RACK, PODS up, then down while pods sit on STICKY caps, then stopped: no note
+# may go on (Ben: "a single note stayed held for a very long time even if stop")
+1500 btn 5
+2200 enc 1 1
+2300 enc 1 1
+2400 enc 1 1
+2600 enc 5 1
+2700 enc 5 1
+2800 enc 5 1
+9000 enc 5 -1
+9100 enc 5 -1
+9200 enc 5 -1
+9300 enc 5 -1
+10000 btn 12
+14000 shot
+14500 end

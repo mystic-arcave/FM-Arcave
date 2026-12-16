@@ -356,15 +356,16 @@ static int rm_roots(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size,
                                                     engine's 24 to one knock (a POD took three noises, and a string only when hit
                                                     hard and one of three was free; NUT, BELL, GOURD a click or a puff more) */
     case SK_POD:                                 /* its note, longer the harder and the LONGER; the seeds a breath over it */
-        rtone(40 + vel / 3, 20, 160 + size * 20, 0); rvo(n + 12, 0, 180 + vel + size * 24 + ri_k(RI_ROOTS, 2), W_PD, 3000, 1, 0, 0);
-        rflt(2, 98 + qual * 3, 90, 0, 40); rvo(60, 0, 24 + size * 8, W_HAT, 1700, 0, 0, 0);
+        rtone(40 + vel / 3, 20, 160 + size * 20, 0); rvo(n + 12, 0, 180 + vel + size * 24 + ri_k(RI_ROOTS, 2), W_PD, 1900, 1, 0, 0);
+        rflt(2, 98 + qual * 3, 90, 0, 40); rvo(60, 0, 24 + size * 8, W_HAT, 1300, 0, 0, 0);
         return 1;
     case SK_NUT:
-        rtone(vel, vel / 4, 40 + size * 14, 0); rvo(n + 24, 0, 90 + size * 26, W_PD, 3600, 0, 0, 0);
+        rtone(vel, vel / 4, 40 + size * 14, 0); rvo(n + 24, 0, 90 + size * 26, W_PD, 2900, 0, 0, 0);
         return 1;
     case SK_BELL:
-        rtone(40 + vel * 3 / 4, 8, 800 + size * 220, 56); rvo(n + 24, 0, 800 + size * 220, W_FM, 2200, 0, 0, 0);
-        if (vel >= 150) rvo(n + 24 + PT[qual], 0, 400 + size * 120, W_SINE, 1000, 0, 9, 25);   /* (its second partial: struck hard) */
+        rtone(40 + vel * 3 / 4, 8, 480 + size * 120, 56); rvo(n + 24, 0, 480 + size * 120, W_FM, 1900, 0, 0, 0);   /* (shorter by nearly half, 2026-12-17,
+                                                    Ben: CHIMES' bells cut one another off) */
+        if (vel >= 150) rvo(n + 24 + PT[qual], 0, 260 + size * 70, W_SINE, 1000, 0, 9, 25);   /* (its second partial: struck hard) */
         return 1;
     case SK_GOURD:
         sfx_glide(7 + qual, 30 + size * 6);
@@ -372,7 +373,7 @@ static int rm_roots(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size,
         return 1;
     case SK_HUSK:                                /* a snare still, its drum over its noise */
         rflt(2, 84 + qual * 2, 30, 0, 60); rvo(n + 36, 0, 60 + size * 18, W_NES, 1700, 0, 0, 0);
-        sfx_glide(5, 40); rvo(n + 12, 0, 130 + size * 14, W_TRI, 3200, 0, 0, 0);
+        sfx_glide(5, 40); rvo(n + 12, 0, 130 + size * 14, W_TRI, 2200, 0, 0, 0);
         return 1;
     default: break;
     }
@@ -472,6 +473,31 @@ static void rsea_breath(int32_t n, int32_t vol)
 static int rm_seam(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
     int32_t d = n + 36 - 12 * (size / 3);
+    if (sy_eng) switch (kind) {                  /* (2026-12-17, Ben: "CRYSTAL SEAM then felt over powering") through MUTABLE: fewer of the engine's
+                                                    notes to a crystal, a little shorter, and softer, as ROOTS' (docs/MUTABLE.md) */
+    case SK_CRYSTAL:
+        rtone(20 + vel / 2, 14, 260 + size * 70, 32); rvo(rsea_cap(d), 0, 420 + size * 170, W_FM, 2500, 1, 0, 0);
+        if (qual >= 5) rvo(rsea_cap(d + 19), 0, 200 + size * 60, qual >= 6 ? W_TRI : W_SINE, 250 + qual * 90, 1, 7, -20);
+        return 1;
+    case SK_BELL: {
+        static const uint8_t PT[8] = {12, 14, 16, 17, 19, 21, 23, 26};
+        rtone(32 + vel / 2, 8, 900 + size * 220, 56); rvo(n + 24, 0, 900 + size * 220, W_FM, 1750, 0, 0, 0);
+        if (vel >= 150) rvo(rsea_cap(n + 24 + PT[qual]), 0, 400 + size * 100, W_SINE, 800, 0, 9, 25);
+        return 1; }
+    case SK_SALT:
+        rvo(n + 36, 0, 40 + size * 12, W_NES, 1400, 0, 0, 0);
+        return 1;
+    case SK_OPAL:
+        rflt(1, n + 40, 30, 0, 100);
+        sfx_move(45, 150, 12, 0, 0, 0); rtone(30 + qual * 20, 30 + qual * 20, 0, 0); rvo(n + 24, 0, 600 + size * 170, W_SWARM, 5900, 12, 0, 0);
+        return 1;
+    case SK_CRACK:                               /* (two steps up in place of three, the breath under them) */
+        d -= d + 24 - rsea_cap(d + 24);
+        rvo(d + 12, 0, 300, W_SINE, 1500, 0, 0, -30); rvo(d + 24, 50, 420, W_SINE, 1300, 0, 0, 30);
+        rsea_breath(n, 400);
+        return 1;
+    default: break;
+    }
     switch (kind) {
     case SK_CRYSTAL:                             /* QUARTZ: FM glass, as bright as it was met hard (gentler: less bright at the top) */
         rtone(20 + vel / 2, 14, 260 + size * 70, 32); rvo(rsea_cap(d), 0, 500 + size * 220, W_FM, 3000, 1, 0, 0);
@@ -606,6 +632,8 @@ static void rhold_let(rhold_t *s, uint32_t delay)
 {
     uint32_t k;
     if (!s->on) return;
+    if (sy_qw - sy_qr + s->n > SY_QN) { s->end = fm1_ms | 1u; return; }   /* (2026-12-17: the synth's queue full, where a let-go was dropped and its
+                                                    note went on: asked again every frame, rhold_service) */
     s->on = 0;
     if (s->inst == RI_ROOTS && s->kind == SK_ROO_HUM && !s->end && !mi_on(RI_ROOTS)) rks_give(RI_ROOTS);   /* (O28 stage 3: a hum's string free again) */
     if (s->lpi) { lch_let(s->inst, s->lpi, s->lpt); s->lpi = 0; }   /* (THE LAUNCHER: how long it was held) */
@@ -672,6 +700,9 @@ static void rm_play_ev(int inst, int kind, int32_t deg, int32_t vel, int32_t siz
     } else rm_voice(inst, kind, deg, vel, size, qual, delay);
 }
 #include "ac_launch.h"                         /* THE LAUNCHER (docs/LAUNCHER.md) */
+/* (2026-12-17, Ben: "a single note stayed held for a very long time even if stop") what one of the firmware's own
+   instruments holds, let go: stopped, or its parts changed, when the part that held a note may no longer say which */
+static void ri_let_all(int inst) { if (!mi_on(inst)) lch_let_all(inst, 0); }
 /* HOME in the room: a tap acts as it is let go; held, the Hat comes with his topics (ac_rhat.h) */
 #define RHOME_MS 600
 static struct { int32_t t; uint8_t down; } rhome;
@@ -717,6 +748,7 @@ static void ri_touch(int inst)                   /* the layout was changed by ha
 {
     rinst_t *r = &ri[inst];
     int s;
+    ri_let_all(inst);
     for (s = 0; s < RP_N; s++) r->mine[s] = r->p[s];
     r->algo = 0; rm.dirty = 1;
     RD[inst]->init();
@@ -756,6 +788,7 @@ static void ri_tend(int inst)                    /* ARP: once every so many bars
 {
     rinst_t *r = &ri[inst];
     int s, k, amt = 1 + r->ar[2];
+    ri_let_all(inst);
     if (r->ar[3] && r->arp_n >= 8) {             /* home again */
         for (s = 0; s < RP_N; s++) r->p[s] = r->mine[s];
         r->arp_n = 0; RD[inst]->init(); return;
@@ -783,6 +816,7 @@ static void ri_load_algo(int inst, int n)
 {
     rinst_t *r = &ri[inst];
     int s;
+    ri_let_all(inst);
     if (n == 0) for (s = 0; s < RP_N; s++) r->p[s] = r->mine[s];
     else RD[inst]->layout(n);
     r->algo = (uint8_t)n; r->arp_n = 0;
@@ -1295,13 +1329,22 @@ static void rm_frame(int32_t dt)
             done = 1; sscanf(getenv("ROOTLAB"), "%d %d %d %d %d %d %d", a, a + 1, a + 2, a + 3, a + 4, a + 5, a + 6); ri[RI_ROOTS].seq = !(a[6] & 1);
             ri_load_algo(RI_ROOTS, a[0]); for (j = 0; j < 4; j++) { ri[RI_ROOTS].k[j] = (uint8_t)a[j + 1]; rmx[j].mute = a[5] >> j & 1; }
             host_loadsim = getenv("LOADSIM") != 0;
+            if (getenv("SEAMLAB")) {             /* (SEAMLAB="LAYOUT GROW STRESS SHARDS RESONANCE SELECT": CRYSTAL SEAM so too) */
+                sscanf(getenv("SEAMLAB"), "%d %d %d %d %d %d", a, a + 1, a + 2, a + 3, a + 4, a + 5);
+                ri_load_algo(RI_SEAM, a[0]); for (j = 0; j < 4; j++) ri[RI_SEAM].k[j] = (uint8_t)a[j + 1]; ri[RI_SEAM].sel = (uint8_t)a[5];
+            }
         }
     }
     if (getenv("MVSTAT")) { static uint32_t nx; if (fm1_ms > nx) { int a, b; nx = fm1_ms + 5000; printf("%6u ms  MVSTAT notes R%u G%u K%u S%u; taken", fm1_ms, host_mv_who[1], host_mv_who[2], host_mv_who[3], host_mv_who[4]);
-        for (a = 1; a < 5; a++) for (b = 1; b < 5; b++) if (host_mv_stole[a][b]) printf(" %c<%c %u", "?RGKS"[a], "?RGKS"[b], host_mv_stole[a][b]); printf("; faded R%u G%u K%u S%u; limiter down to %d%%\n", host_mv_faded[1], host_mv_faded[2], host_mv_faded[3], host_mv_faded[4], (int)(sy_lim_min * 100 / 32768)); sy_lim_min = 32768; memset(host_mv_faded, 0, sizeof host_mv_faded); memset(host_mv_who, 0, sizeof host_mv_who); memset(host_mv_stole, 0, sizeof host_mv_stole); } }
+        for (a = 1; a < 5; a++) for (b = 1; b < 5; b++) if (host_mv_stole[a][b]) printf(" %c<%c %u", "?RGKS"[a], "?RGKS"[b], host_mv_stole[a][b]); printf("; again %u; faded R%u G%u K%u S%u; limiter down to %d%%\n", host_mv_again, host_mv_faded[1], host_mv_faded[2], host_mv_faded[3], host_mv_faded[4], (int)(sy_lim_min * 100 / 32768)); sy_lim_min = 32768; host_mv_again = 0; memset(host_mv_faded, 0, sizeof host_mv_faded); memset(host_mv_who, 0, sizeof host_mv_who); memset(host_mv_stole, 0, sizeof host_mv_stole); } }
 #endif
     rm.acc += dt;
     for (i = 0; i < RI_N; i++) rm.pulse[i] = rm.pulse[i] * 3 / 4;
+    for (i = 0; i < RI_N; i++) {                 /* (just stopped) */
+        static uint8_t ran;
+        if (ri[i].run) ran |= (uint8_t)(1u << i);
+        else if (ran >> i & 1u) { ran &= (uint8_t)~(1u << i); ri_let_all(i); }
+    }
     if (rm.ptq8 && step && !rm_own) {            /* this picture came later than the last one reckoned (a picture longer than the
                                                     one before): the steps between, late but none left out */
         int32_t gap = (int32_t)(t0 - rm.ptq8);

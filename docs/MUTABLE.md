@@ -330,6 +330,17 @@ Ben's LOG had ROOTS on 18 to 20 of the notes at S 90 to 93 %, the other instrume
   2 (3), GOURD 1 (2), HUSK 2. ARCAVE's are as they were.
 - **A POD has a note at every knock** (two thirds of one hit at middling strength was noise, about 1 % now), and the ready-made
   layouts' pods each their own step of the scale (all the root before).
-- **Strong wind shakes the roots** (past 2 of 8), neighbours against each other, a beat long, so they part and meet.
+- **Strong wind shakes the roots** (past 4 of 8; from 2 in -4, where one slab of ROOTS filled THE LAUNCHER's memory), neighbours against each other, a beat long, so they part and meet.
+
+- **The same note struck again** (0.32-notes-5, `sy_again`): what it still rings from before fades over 20 ms as the new one
+  begins (same place, wave, note and pan; not when it is a good deal louder). In the CHIMES storm the slots taken from a
+  sounding note went from some 320 to some 60 in 5 s, with the bells' rings nearly half as long.
+- **CRYSTAL SEAM** (Ben: "over powering" once its notes were no longer cut): through MUTABLE a crystal takes 1 to 3 notes (2 to 5),
+  rings a little shorter and is 2.5 dB softer; some 30 % fewer notes.
+- **Held notes** (Ben's stuck one, MUSHROOM RACK): PODS turned down with a pod on a STICKY cap left its note held to the
+  20 s guard. Stopping an instrument, or changing its parts, lets go of all it holds (`ri_let_all`); a let-go that finds
+  the synth's queue full is asked again (it was dropped).
+- **More than 24?** Not now: S 91 to 93 % and the second core 79 to 93 % with all 24 sounding, some 2.3 % a note, so two or
+  three at the very most before the sound breaks; and a slot's memory is all in use.
 
 `tests/latch_test.sh` holds these; `ROOTLAB="LAYOUT WIND GUST LENGTH STIFF MUTES STILL"` with `MVSTAT=1` and `HITLOG=1` measures.

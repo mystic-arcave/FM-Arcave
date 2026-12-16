@@ -76,6 +76,7 @@ typedef struct {
     uint8_t mvw;                                 /* (the MUTABLE engine) its slot's first block not made yet, it waits: 1 its
                                                     beginning on a list, 2 in the job handed over (sounding next block) */
     uint16_t kw;                                 /* where it writes in it */
+    uint8_t nt;                                  /* the note asked for (sy_again) */
     int32_t kz;                                  /* the pipe's loop filter */
     int32_t fs[4];                               /* W_VOICE: its two resonances' state */
     uint32_t sph[4];                             /* W_SWARM: the four other saws' phases */
@@ -778,6 +779,26 @@ static void sy_who_trim(uint32_t who)
     sy_v[pick].stage = 4u; sy_v[pick].hid = 0; sy_v[pick].rel = SY_FAST_REL;
     sy_dv_cut++;
 }
+/* (2026-12-17, Ben: "how many more simultaneous notes") the same thing struck again in the room through MUTABLE: the note
+   it is still ringing from before fades out over 20 ms as the new one begins, as a bell struck twice is one bell. Not
+   one a good deal louder than the new one, nor one still rising (a copy that began with it) */
+#ifdef DINGHY_HOST
+static uint32_t host_mv_again;                   /* (tests) how many */
+#endif
+static void sy_again(const sy_ev_t *e)
+{
+    uint32_t i;
+    int32_t nv = (int32_t)e->vol << 8, gl = e->pan > 0 ? 256 - e->pan * 3 : 256, gr = e->pan < 0 ? 256 + e->pan * 3 : 256;
+    for (i = 0; i < SY_NV; i++) {
+        sy_voice_t *o = &sy_v[i];
+        if (!o->on || o->who != e->who || o->wave != e->wave || o->nt != (uint8_t)e->note || o->hid || o->stage != 1u || o->mvw
+            || o->gl != gl || o->gr != gr || o->amp > nv + nv / 4 || o->amp > o->vol - o->vol / 32) continue;
+        o->stage = 4u; o->rel = SY_FAST_REL;
+#ifdef DINGHY_HOST
+        host_mv_again++;
+#endif
+    }
+}
 static void sy_start(const sy_ev_t *e)           /* in the interrupt */
 {
     if (!e->kind) fmv_note(e->note, e->vol, e->wave);   /* (the page's game: for the screen of the FM-1 it is played with) */
@@ -785,6 +806,7 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
     int32_t low = 0x7FFFFFFF, blocks;
     sy_voice_t *v;
     sy_who_trim(e->who);
+    if (sy_eng && e->who && !e->hid) sy_again(e);
     for (i = 0; i < lim; i++) {
         if (!sy_v[i].on) { pick = i; break; }
         {                                        /* (the quietest gives way; one still swelling counts as what it swells to,
@@ -827,7 +849,7 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
     v->send = e->send;
     v->rs = e->rsend;
     v->dr = e->drv ? 256 + e->drv * 200 : 0;
-    v->wave = e->wave; v->who = e->who;
+    v->wave = e->wave; v->who = e->who; v->nt = (uint8_t)e->note;
     v->fmode = e->fmode; v->lp = v->bp = 0; v->swn = 0;
     if (e->fmode) {
         v->fcut = (int32_t)e->cut << 8; v->fenv = (int32_t)e->fenv << 8;

@@ -28,7 +28,7 @@
 #define ROO_NJ 5                                 /* joints under the roof; the last one carries the pod */
 #define ROO_TIP (ROO_NJ - 1)
 #ifndef ROO_FLUT
-#define ROO_FLUT 40
+#define ROO_FLUT 24
 #endif
 #define ROO_APART 384                            /* Q8 px: two pods are apart again (a gap to be seen) */
 #define ROO_Y0 19                                /* the roof */
@@ -185,7 +185,8 @@ static void roo_step(void)                       /* 10 ms */
         aw = sdp2(roo.ws * (roo.w >> 3) * STEADY[pre] * 6, 11)   /* (its lean grows with its strength: at 4 as the old WIND 4, LEAN 6) */
            + sdp2(sdp2((isin(ph1 - s * 9000) + sdp2(isin(ph2 + s * 5000), 1)) * roo.w, 14) * TURB[pre] * 12, 9)
            + roo.g[s];
-        if (roo.w > 32) aw += sdp2(isin(ph3 + (s & 1) * 32768 + s * 4096) * (roo.w - 32), 14) * ROO_FLUT >> 7;   /* (2026-12-16, Ben: "In strong wind it
+        if (roo.w > 64) aw += sdp2(isin(ph3 + (s & 1) * 32768 + s * 4096) * (roo.w - 64), 14) * ROO_FLUT >> 7;   /* (past 4 of 8: at the
+                                                    usual 4 it filled THE LAUNCHER's memory with one slab) */   /* (2026-12-16, Ben: "In strong wind it
                                                     sounds extremely sparse": leaned over all together they hardly met) it shakes
                                                     the roots, neighbours against each other, a beat long, the pairs one after the
                                                     other: they part and meet, more the stronger it blows */
