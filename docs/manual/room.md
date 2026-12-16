@@ -133,7 +133,7 @@ while holding the button, letting go does not count as a tap.
 | **HOME** | ALL FOUR, the four-way view ([ALL FOUR AT ONCE](#manual-room-all-four)). | — |
 | **GLO** | The settings. Their first line is MUSIC ROOM, the room's own settings ([THE QUICK MIX AND THE ROOM'S SETTINGS](#manual-room-settings)). | THE QUICK MIX ([THE QUICK MIX AND THE ROOM'S SETTINGS](#manual-room-settings)). |
 
-**Hands free:** hold FX, SEL, ENV, LFO, ARP or SEQ for two seconds without turning a knob and it stays held: you can let go, and the knobs keep its settings. Its light breathes. Tap it again to let it go; any other button lets it go too, and so does SELECT when it takes you to another instrument (with ARP, LFO or SEL held, SELECT keeps its own work there). It works in an instrument, at the pool and in ALL FOUR. Only a short tap switches LFO, ARP or SEQ on or off, or mutes with FX: a longer press changes nothing by itself.
+**Hands free:** hold FX, SEL, ENV, LFO, ARP or SEQ for a second without turning a knob and it stays held: you can let go, and the knobs keep its settings. Its light breathes. Tap it again to let it go; any other button lets it go too, and so does SELECT when it takes you to another instrument (with ARP, LFO or SEL held, SELECT keeps its own work there). It works in an instrument, at the pool and in ALL FOUR. Only a short tap switches LFO, ARP or SEQ on or off, or mutes with FX: a longer press changes nothing by itself.
 
 **Inside EDIT** (shared by all instruments): hold bottom keys to take those parts in hand (they stay in hand after you
 let go). KNOB 1-4 then set the parts' WHAT, SIZE, NOTE and QUALITY (a loaded instrument may use its own words). SELECT

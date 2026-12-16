@@ -10,7 +10,7 @@ st() { awk -v t="$1" '/room state/ && $1 <= t {l = $0} END {print l}' $L; }   # 
 st 8500 | grep -q "ROOTS k12,5,4,4 .* e6,4,4,4 s3" || say "ENV latched: KNOB 1 is not ATTACK"
 st 9900 | grep -q "ROOTS k13,5,4,4 " || say "ENV tapped: KNOB 1 is not WIND again"
 for m in "button 4 stays held" "let go, tapped" "button 11 stays held" "button 10 stays held" "let go, another button"; do grep -q "latch: $m" $L || say "no '$m'"; done
-grep -q "button [25] stays held" $L && say "a button latched that should not (a knob turned, or held a second only)"
+grep -q "button [25] stays held" $L && say "a button latched that should not (a knob turned, or held 0.8 s only)"
 grep -q "12601 ms  SELECT: THE GEODE" $L || say "SEQ latched: SELECT does not go on"
 st 13400 | grep -q "THE GEODE k[0-9,]* l0,0,0,0 e4,4,4,4 s[0-9]" || say "the geode"
 [ "$(grep -c "SEL held, the scales up" $L)" -ge 2 ] || say "SEL: the scales"
@@ -19,6 +19,14 @@ grep -q "LP key 2: ROOTS slot 2" $L || say "the keys are not the slots again"
 [ "$(grep -c "LP key" $L)" = 1 ] || say "a key played a slot while the keys were the chosen one's"
 MVSTAT=1 ENGDEF=1 tests/run_arcave.sh rootsbusy 4 11 > $H/rootsbusy.log 2>&1 || say "the busy roots' run"
 grep "MVSTAT" $H/rootsbusy.log | tail -5 | awk '{split($5, a, "R"); if (a[2] + 0 < 100 || a[2] + 0 > 400 || /R<[GKS]/) bad = 1} END {exit bad}' || { say "ROOTS: too many knocks, or it takes the others' notes"; grep MVSTAT $H/rootsbusy.log; }
+for l in 1 2 4; do                               # ROOTS at its busiest, the FM-1's time guards as on one: next to no note of another's faded (one that has the most itself may), none taken for it
+    LOADSIM=1 ROOTLAB="$l 12 5 5 0 0" MVSTAT=1 AS=rootlab ENGDEF=1 tests/run_arcave.sh rootlab 4 11 > $H/rootlab.log 2>&1
+    grep MVSTAT $H/rootlab.log | tail -4 | awk '/R<[GKS]/ {bad = 1} /faded/ {if ($0 !~ / G[0-2] K[0-2] S[0-2];/) bad = 1} END {exit bad}' || { say "layout $l: the others' notes cut for ROOTS"; grep MVSTAT $H/rootlab.log; }
+done
+for w in 12 16; do                               # strong wind alone, the beetle asleep: pods knock, 10 to 50 a second
+    ROOTLAB="2 $w 3 5 4 0 1" HITLOG=1 AS=rootlab ENGDEF=1 tests/run_arcave.sh rootlab 4 11 > $H/rootlab.log 2>&1
+    awk '/room hit: 0/ && $1 > 6000 {n++} END {exit !(n > 200 && n < 1000)}' $H/rootlab.log || say "wind $w: too sparse, or too thick"
+done
 tests/run_arcave.sh stopquiet 4 11 > $H/stopquiet.log 2>&1
 grep -q "ui sound 50 kept quiet" $H/stopquiet.log || say "STOP sounds with UI SOUNDS at 0"
 AT=840,96 AS=tunnelmut ENGDEF=1 tests/run_arcave.sh tunnel 4 9 > $H/tunnelmut.log 2>&1

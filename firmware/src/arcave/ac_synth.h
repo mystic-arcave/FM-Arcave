@@ -133,7 +133,8 @@ static uint8_t sy_mv_own[MV_SLOTS_MAX];          /* (the interrupt's) the voice 
                                                     more slots sounding than now; a new note takes the quietest's */
 #endif
 #ifdef DINGHY_HOST
-static uint32_t host_mv_notes[MVM_N], host_mv_steals, host_mv_stole[5][5], host_mv_who[5];   /* (tests) notes each engine began; slots taken from a sounding one */
+static uint32_t host_mv_notes[MVM_N], host_mv_steals, host_mv_stole[5][5], host_mv_who[5], host_mv_faded[5];
+static uint8_t host_loadsim;                     /* (tests, LOADSIM=1) the time guards as on an FM-1: S taken as 25 % and 2.3 % a voice sounding (Ben's LOG: 26 to 30 notes, 90 to 93 %) */   /* (tests) notes each engine began; slots taken from a sounding one */
 #endif
 static uint32_t sy_load_recent(void);
 /* ---- (2026-12-14) the MUTABLE notes on the FM-1's second core (docs/SECOND-CORE.md; Ben: "I've been testing all
@@ -1752,10 +1753,10 @@ static void sy_c2_take(int32_t *mix, int32_t *fxm, int32_t *snd, int32_t *rvb)
    one still rising) fades out over about 20 ms; past SY_BUD_AT2, two. A few each callback (5.8 ms) until there is time
    again: the busiest moments thinner, the sound never broken */
 #ifndef SY_BUD_AT
-#define SY_BUD_AT 800u
+#define SY_BUD_AT 880u                           /* (800 until 2026-12-16: 24 notes sit there, and it faded ten and more a second) */
 #endif
 #ifndef SY_BUD_AT2
-#define SY_BUD_AT2 950u
+#define SY_BUD_AT2 965u
 #endif
 #define SY_BUD_REL SY_FAST_REL
 static void sy_budget(uint32_t last)
@@ -1764,18 +1765,30 @@ static void sy_budget(uint32_t last)
 #ifdef AC_TEST_BUDGET
     last = (fm1_ms / 1000u) % 4u == 3u ? 1000u : 0u;   /* (tests: BUDGET=1, every fourth second as if out of time) */
 #endif
+#ifdef DINGHY_HOST
+    if (host_loadsim) { for (last = 250u, v = 0; v < SY_NV; v++) last += sy_v[v].on ? 23u : 0u; }
+#endif
     n = last > SY_BUD_AT2 ? 2u : last > SY_BUD_AT ? 1u : 0u;
     for (k = 0; k < n; k++) {
-        uint32_t pick = SY_NV;
+        uint32_t pick = SY_NV, most = 0;
         int32_t low = 0x7FFFFFFF;
+        uint8_t by[5] = {0};
+        /* (2026-12-16, Ben: "still sounds to my ears like the other instruments are being cut out") in the room through
+           MUTABLE: a tail of the place with the most, not the quietest of all, which was mostly another's */
+        for (v = 0; v < SY_NV; v++) if (sy_v[v].on && !(sy_v[v].stage == 4u && sy_v[v].rel <= SY_BUD_REL)) by[sy_v[v].who < 5u ? sy_v[v].who : 0u]++;
+        for (v = 1; v < 5u; v++) if (by[v] > by[most]) most = v;
         for (v = 0; v < SY_NV; v++) {
             sy_voice_t *o = &sy_v[v];
+            if (sy_eng && (o->who < 5u ? o->who : 0u) != most) continue;
             if (!o->on || (o->stage != 1u && o->stage != 4u) || (o->stage == 4u && o->rel <= SY_BUD_REL)) continue;
             if (o->amp < low) { low = o->amp; pick = v; }
         }
         if (pick == SY_NV) return;
         sy_v[pick].stage = 4u; sy_v[pick].hid = 0; sy_v[pick].rel = SY_BUD_REL;
         sy_dv_fade++;
+#ifdef DINGHY_HOST
+        host_mv_faded[sy_v[pick].who < 5u ? sy_v[pick].who : 0]++;
+#endif
 #ifdef AC_TEST_BUDGET
         printf("%6u ms  budget: voice %u faded (amp %d)\n", fm1_ms, (unsigned)pick, (int)low);
 #endif

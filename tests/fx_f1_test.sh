@@ -32,8 +32,8 @@ tests/run_arcave.sh f1four 4 11 > $H/four.log 2>&1 || say "the ALL FOUR run fail
 has four 'ALL FOUR: OCT, ROOTS octave 1' "OCT+ in ALL FOUR did not move ROOTS' octave"
 has four 'ALL FOUR: OCT, ROOTS octave 2' "a second OCT+ did not move it again"
 grep 'ALL FOUR: OCT,' $H/four.log | tail -1 | grep -q 'octave 1' || say "OCT- in ALL FOUR did not move it back"
-has four 'ALL FOUR: SEL held, the scales up' "SEL held did not bring up the scales"
-has four 'ALL FOUR: SEL let go, the scales gone (A# MINOR)' "SELECT and KNOB 1 with SEL held did not pick the scale two on and the root one up"
+has four 'SEL held, the scales up' "SEL held did not bring up the scales"
+has four 'SEL let go, the scales gone (A# MINOR)' "SELECT and KNOB 1 with SEL held did not pick the scale two on and the root one up"
 awk '/SEL held, the scales up/ {h=1} /SEL let go/ {h=0} h && /ALL FOUR: SELECT, / {bad=1} END {exit bad}' $H/four.log || say "SELECT moved the box while SEL was held"
 awk '/SEL let go/ {g=1} g && /ALL FOUR: SELECT, / {ok=1} END {exit !ok}' $H/four.log || say "SELECT did not move the box again after SEL was let go"
 # 3, 4. GLOW CAPS: OCT and EDIT

@@ -1,5 +1,5 @@
 # (2026-12-16, tests/latch_test.sh) the room's round of that day: SEL held brings the scales up anywhere, a tap nothing;
-# FX .. SEQ held two seconds latch; EDIT in ALL FOUR: the keys play the chosen one; the box of knobs from the top
+# FX .. SEQ held a second latch; EDIT in ALL FOUR: the keys play the chosen one; the box of knobs from the top
 1500 btndown 3
 2000 shot
 2100 enc 0 1
@@ -12,7 +12,7 @@
 4600 enc 0 1
 4900 shot
 5000 btnup 3
-# ENV held two seconds: it latches; KNOB 1 is ATTACK, ENV not down; tapped: let go
+# ENV held past a second: it latches; KNOB 1 is ATTACK, ENV not down; tapped: let go
 5500 btndown 4
 7700 btnup 4
 8000 enc 2 1
@@ -25,9 +25,9 @@
 12300 btnup 11
 12600 enc 0 1
 13000 enc 2 1
-# LFO held a second: no toggle; tapped: a toggle
+# LFO held 0.8 s: no latch, no toggle; tapped: a toggle
 13500 btndown 5
-14500 btnup 5
+14300 btnup 5
 15000 btn 5
 # ARP latched, another button (OCT+): let go
 15500 btndown 10

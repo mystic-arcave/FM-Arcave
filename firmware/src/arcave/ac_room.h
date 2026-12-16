@@ -351,6 +351,31 @@ static uint8_t rroo_tone;                        /* (O28 stage 3) the wind's str
 static int rm_roots(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
     static const uint8_t PT[8] = {12, 14, 16, 17, 19, 21, 23, 26};
+    if (sy_eng) switch (kind) {                  /* (2026-12-16, Ben: "Often times with the pods I feel like I'm hearing more of the noise than the
+                                                    note") through MUTABLE: first the note, at every knock, and fewer notes of the
+                                                    engine's 24 to one knock (a POD took three noises, and a string only when hit
+                                                    hard and one of three was free; NUT, BELL, GOURD a click or a puff more) */
+    case SK_POD:                                 /* its note, longer the harder and the LONGER; the seeds a breath over it */
+        rtone(40 + vel / 3, 20, 160 + size * 20, 0); rvo(n + 12, 0, 180 + vel + size * 24 + ri_k(RI_ROOTS, 2), W_PD, 3000, 1, 0, 0);
+        rflt(2, 98 + qual * 3, 90, 0, 40); rvo(60, 0, 24 + size * 8, W_HAT, 1700, 0, 0, 0);
+        return 1;
+    case SK_NUT:
+        rtone(vel, vel / 4, 40 + size * 14, 0); rvo(n + 24, 0, 90 + size * 26, W_PD, 3600, 0, 0, 0);
+        return 1;
+    case SK_BELL:
+        rtone(40 + vel * 3 / 4, 8, 800 + size * 220, 56); rvo(n + 24, 0, 800 + size * 220, W_FM, 2200, 0, 0, 0);
+        if (vel >= 150) rvo(n + 24 + PT[qual], 0, 400 + size * 120, W_SINE, 1000, 0, 9, 25);   /* (its second partial: struck hard) */
+        return 1;
+    case SK_GOURD:
+        sfx_glide(7 + qual, 30 + size * 6);
+        rtone(vel * 2 / 3, vel / 4, 170 + size * 60, 0); rvo(n, 0, 200 + size * 60, W_FOLD, 6400, 0, 0, 0);
+        return 1;
+    case SK_HUSK:                                /* a snare still, its drum over its noise */
+        rflt(2, 84 + qual * 2, 30, 0, 60); rvo(n + 36, 0, 60 + size * 18, W_NES, 1700, 0, 0, 0);
+        sfx_glide(5, 40); rvo(n + 12, 0, 130 + size * 14, W_TRI, 3200, 0, 0, 0);
+        return 1;
+    default: break;
+    }
     switch (kind) {
     case SK_POD: {                               /* a seed rattle: today's hiss, crackle under it (as many as it was met hard) */
         int32_t stiff = ri_k(RI_ROOTS, 3), len = ri_k(RI_ROOTS, 2), ms;
@@ -891,12 +916,12 @@ static uint8_t rm_turned;                        /* which of KNOB 1-4 moved late
 static uint8_t rm_in_fw;                         /* the strip is drawn in the four-way view (ac_hall.h): there HOME is the room */
 static int32_t rm_turned_t;
 #define RM_TURNED_MS 1000                        /* (500 until 2026-12-16, Ben: "0.5 seconds longer") */
-/* ---- (2026-12-16, Ben) FX, SEL, ENV, LFO, ARP and SEQ held two seconds with no knob turned: the button latches, held for
+/* ---- (2026-12-16, Ben) FX, SEL, ENV, LFO, ARP and SEQ held a second with no knob turned: the button latches, held for
    the player, whose hand is free for the knobs ("After holding ... for 2 seconds without turning a knob they latch").
    Tapped again, another button pressed, or another instrument come to: it is let go. So everything else in the room
    still asks only BHELD. A press longer than LTC_TAP_MS does nothing as it is let go ("only a short tap toggles").
    ltc_tick runs before the room's controls, on what they are about to read */
-#define LTC_MS 2000
+#define LTC_MS 1000                               /* (2000 at first; Ben 2026-12-16: "it can be half the time") */
 #define LTC_TAP_MS 400
 #define LTC_M (1u << BTN_FX | 1u << BTN_SEL | 1u << BTN_ENV | 1u << BTN_LFO | 1u << BTN_ARP | 1u << BTN_SEQ)
 static struct { uint8_t b, on, eat, used, ctx; int32_t t; } ltc;   /* b: the button + 1 (0 none); on: latched; eat: the tap that let
@@ -1264,8 +1289,16 @@ static void rm_frame(int32_t dt)
     int32_t late = 0;
     rm.t += (uint32_t)dt;
 #ifdef DINGHY_HOST
+    if (getenv("ROOTLAB") && rm.t > 1500u) {     /* (ROOTLAB="LAYOUT WIND GUST LENGTH STIFF MUTES STILL": ROOTS so from 1.5 s; MUTES a bit each place not heard; STILL 1: the beetle asleep) */
+        static int done; int a[7] = {0}, j;
+        if (!done) {
+            done = 1; sscanf(getenv("ROOTLAB"), "%d %d %d %d %d %d %d", a, a + 1, a + 2, a + 3, a + 4, a + 5, a + 6); ri[RI_ROOTS].seq = !(a[6] & 1);
+            ri_load_algo(RI_ROOTS, a[0]); for (j = 0; j < 4; j++) { ri[RI_ROOTS].k[j] = (uint8_t)a[j + 1]; rmx[j].mute = a[5] >> j & 1; }
+            host_loadsim = getenv("LOADSIM") != 0;
+        }
+    }
     if (getenv("MVSTAT")) { static uint32_t nx; if (fm1_ms > nx) { int a, b; nx = fm1_ms + 5000; printf("%6u ms  MVSTAT notes R%u G%u K%u S%u; taken", fm1_ms, host_mv_who[1], host_mv_who[2], host_mv_who[3], host_mv_who[4]);
-        for (a = 1; a < 5; a++) for (b = 1; b < 5; b++) if (host_mv_stole[a][b]) printf(" %c<%c %u", "?RGKS"[a], "?RGKS"[b], host_mv_stole[a][b]); printf("\n"); memset(host_mv_who, 0, sizeof host_mv_who); memset(host_mv_stole, 0, sizeof host_mv_stole); } }
+        for (a = 1; a < 5; a++) for (b = 1; b < 5; b++) if (host_mv_stole[a][b]) printf(" %c<%c %u", "?RGKS"[a], "?RGKS"[b], host_mv_stole[a][b]); printf("; faded R%u G%u K%u S%u; limiter down to %d%%\n", host_mv_faded[1], host_mv_faded[2], host_mv_faded[3], host_mv_faded[4], (int)(sy_lim_min * 100 / 32768)); sy_lim_min = 32768; memset(host_mv_faded, 0, sizeof host_mv_faded); memset(host_mv_who, 0, sizeof host_mv_who); memset(host_mv_stole, 0, sizeof host_mv_stole); } }
 #endif
     rm.acc += dt;
     for (i = 0; i < RI_N; i++) rm.pulse[i] = rm.pulse[i] * 3 / 4;

@@ -27,6 +27,9 @@
  *   bottom row      pluck that root                  top row        a puff of wind from that place along the roof */
 #define ROO_NJ 5                                 /* joints under the roof; the last one carries the pod */
 #define ROO_TIP (ROO_NJ - 1)
+#ifndef ROO_FLUT
+#define ROO_FLUT 40
+#endif
 #define ROO_APART 384                            /* Q8 px: two pods are apart again (a gap to be seen) */
 #define ROO_Y0 19                                /* the roof */
 #define ROO_X(s_) (15 + (s_) * 14)
@@ -79,6 +82,16 @@ static void roo_init(void)
     roo_rest();
     roo.inited = 1;
 }
+/* (2026-12-16) the pods of the ready-made layouts had no notes of their own (all the root: a rattle had none to hear):
+   given theirs, steps of the scale. A saved room's too, as it comes out of the save (ac_hall.h), if its pods are all still so */
+static void roo_pod_notes(void)
+{
+    static const uint8_t PN[RP_N] = {0, 2, 4, 1, 3, 5, 2, 4, 0, 3, 5, 2, 4, 1, 3, 6};
+    rpart_t *p = ri[RI_ROOTS].p;
+    int s;
+    for (s = 0; s < RP_N; s++) if (p[s].what == ROO_POD && p[s].note) return;
+    for (s = 0; s < RP_N; s++) if (p[s].what == ROO_POD) p[s].note = PN[s];
+}
 static void roo_layout(int n)
 {
     rinst_t *r = &ri[RI_ROOTS];
@@ -104,6 +117,7 @@ static void roo_layout(int n)
     default: for (s = 0; s < RP_N; s++) RP(s, 1 + s % 5, 1 + (s * 3) % 6, (s * 2) % 10, (s * 5) % 8); break;
     }
 #undef RP
+    roo_pod_notes();
 }
 static void roo_gust(int s, int32_t v) { roo.g[s] = (int16_t)iclamp(roo.g[s] + v, -180, 180); roo.gusted |= (uint16_t)(1u << s); }
 static void roo_shove(int s, int32_t vx, int32_t vy)   /* the pod of root s thrown: Q8 px a step, for a pod of middling weight */
@@ -137,7 +151,7 @@ static void roo_step(void)                       /* 10 ms */
     int32_t damp = still ? 170 : 3 + k3 * k3 * 90 / 16384 + (r->run ? 0 : 26), sum = 0;
     int16_t segs[RP_N], wbs[RP_N];               /* each root's link length (Q8 px) and how much its pod gives way: worked out once a step */
     uint32_t tick = rm.tq8 >> 8, idx = 0;
-    int32_t ph1 = (int32_t)((tick % 192u) * 65536u / 192u), ph2 = (int32_t)((tick % 128u) * 512u);
+    int32_t ph1 = (int32_t)((tick % 192u) * 65536u / 192u), ph2 = (int32_t)((tick % 128u) * 512u), ph3 = (int32_t)((tick % 96u) * 65536u / 96u);
     roo.ws += iclamp((blow ? ri_k(RI_ROOTS, 0) - 128 : 0) - roo.ws, -2, 2);   /* the wind comes up, drops and turns, it is not switched */
     if (still) roo.ws = 0;
     roo.w = iabs(roo.ws); lean = roo.ws > 0 ? 1 : roo.ws < 0 ? -1 : 0;
@@ -171,6 +185,10 @@ static void roo_step(void)                       /* 10 ms */
         aw = sdp2(roo.ws * (roo.w >> 3) * STEADY[pre] * 6, 11)   /* (its lean grows with its strength: at 4 as the old WIND 4, LEAN 6) */
            + sdp2(sdp2((isin(ph1 - s * 9000) + sdp2(isin(ph2 + s * 5000), 1)) * roo.w, 14) * TURB[pre] * 12, 9)
            + roo.g[s];
+        if (roo.w > 32) aw += sdp2(isin(ph3 + (s & 1) * 32768 + s * 4096) * (roo.w - 32), 14) * ROO_FLUT >> 7;   /* (2026-12-16, Ben: "In strong wind it
+                                                    sounds extremely sparse": leaned over all together they hardly met) it shakes
+                                                    the roots, neighbours against each other, a beat long, the pairs one after the
+                                                    other: they part and meet, more the stronger it blows */
         if (still) aw = 0;
         sum += aw;
         aw = aw * 8 / m;                         /* a light pod is blown further */

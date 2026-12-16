@@ -316,3 +316,20 @@ What I changed in the vendored files (each line marked `FM-ARCAVE:`):
 
 The Rings and Elements sources, and the Plaits engines no instrument uses, were taken out with their engines (in the
 history before 2026-12-14's second commit).
+
+## ROOTS and the others (2026-12-16, 0.32-notes-3 and -4)
+
+Ben's LOG had ROOTS on 18 to 20 of the notes at S 90 to 93 %, the other instruments cut short. What gives way for whom now:
+
+- **Every slot taken:** the new note takes one from the place with the most sounding, the new one counted (`sy_most`), so
+  a busy instrument takes from itself.
+- **Out of time (S over 88 %, two at a time over 96.5 %; 80 and 95 until then):** `sy_budget` fades the quietest tail of the
+  place with the most. It took the quietest of all until then. With `LOADSIM=1` (the host taking S as 25 % and 2.3 % a
+  voice) and ROOTS on CHIMES it faded about 90 of CRYSTAL SEAM's 175 notes in 5 s; since, none or one.
+- **A knock of ROOTS' costs fewer notes** through MUTABLE (`rm_roots`, `sy_eng`): POD 2 (3 or 4), NUT 1 (2), BELL 1, hit hard
+  2 (3), GOURD 1 (2), HUSK 2. ARCAVE's are as they were.
+- **A POD has a note at every knock** (two thirds of one hit at middling strength was noise, about 1 % now), and the ready-made
+  layouts' pods each their own step of the scale (all the root before).
+- **Strong wind shakes the roots** (past 2 of 8), neighbours against each other, a beat long, so they part and meet.
+
+`tests/latch_test.sh` holds these; `ROOTLAB="LAYOUT WIND GUST LENGTH STIFF MUTES STILL"` with `MVSTAT=1` and `HITLOG=1` measures.

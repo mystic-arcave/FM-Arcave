@@ -363,6 +363,7 @@ static void room_unpack(void)                    /* a saved room back into the r
         }
         r->lfo_rate %= 6u; r->lfo_on &= 1u; r->run = rm_going() == 1 ? r->run & 1u : 1; r->arp &= 1u; r->seq &= 1u; r->algo %= d->nalgo; r->preset %= d->npreset; r->sel = (uint8_t)imin(r->sel, d->selmax);
         r->oct = (int8_t)iclamp(r->oct, -2, 2); if (!r->hand) r->hand = 1; r->arp_n = 0;
+        if (i == RI_ROOTS && r->algo && !mi_on(i)) roo_pod_notes();
         d->init();
     }
     lch_unpack(s);                               /* (THE LAUNCHER: the slots; a room of ver 3: its loop cut into slabs) */
@@ -1703,12 +1704,17 @@ static int room_tick(int32_t dt)
     }
 #endif
     if (rsm.on || rq.on) ltc_off();
-    rsel_t = BHELD(BTN_SEL) ? rsel_t : 0;
+    if (rsel_t && !BHELD(BTN_SEL) && !(ltc.on && ltc.b == BTN_SEL + 1)) {
+#ifdef DINGHY_HOST
+        printf("%6u ms  SEL let go, the scales gone (%s %s)\n", fm1_ms, NOTE_NAME[rm.root], RSC_NAME[rm.scale]);
+#endif
+        rsel_t = 0;
+    }
     if (rsm.on) { rsm_tick(); return 0; }        /* its settings: the room plays on under them */
     if (rq.on) return 0;                         /* the quick mix has the keys and the knobs (rq_tick) */
     if (rn_tuning()) return 0;                   /* (a friend's room is on its way here) */
     ltc_tick(dt, fw.on ? !lch.ed.on && !lch.keep : rm.focus == RI_MIX ? !mx.menu && !mx.arr : rm.focus < RI_N ? !rm.edit && !rm.menu && !rn.vw : 1,
-            fw.on ? 16 + fw.sel : rm.focus);     /* (FX, SEL, ENV, LFO, ARP, SEQ held two seconds: they latch) */
+            fw.on ? 16 + fw.sel : rm.focus);     /* (FX, SEL, ENV, LFO, ARP, SEQ held a second: they latch) */
     if (fw.on) { fw_tick(dt); return 0; }        /* ALL FOUR, the four-way view */
     if (rm.focus != RI_WALK) {
         int back;
