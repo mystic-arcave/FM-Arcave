@@ -291,7 +291,7 @@ static void rak_key(int i, int vel)              /* a pod dropped on that cap no
     else { rak.pod[j].st = RAK_FLY; rak.pod[j].y = (rak_top(i) - 10) << 16; }   /* over a gap: down it goes */
 }
 static void rak_top_key(int i) { rak.tr = (int8_t)(iclamp(i, 0, 10) - 5); rm_say_n("LINE", rak.tr); }
-static void rak_play(int on) { if (!on) sfx_ex(45, 0, 260, W_SAW, 1200, 2, 60, 0, 0, 65200); else snd_ui(72); }
+static void rak_play(int on) { if (!on) snd_stop(45); else snd_ui(72); }
 
 /* one cap, its top at y (already squashed by q px) */
 static void rak_cap_draw(int32_t cx, int32_t y, int kind, int32_t hw, int32_t q, int32_t qual, col_t c, uint32_t seed)

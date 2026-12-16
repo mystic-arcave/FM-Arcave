@@ -733,7 +733,6 @@ static void ac_input(void)
 #ifndef TCH_AT
 #define TCH_AT(x, y, w, h, kind, arg)
 #define TCH_COVER()
-#define TCH_UP(dy)
 #define TCH_COVER_IF(cond)
 #endif
 #define BHELD(b) (in.btn >> (b) & 1u)

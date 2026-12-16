@@ -1,0 +1,12 @@
+# UI SOUNDS at 0 (as uisounds.txt), then an instrument stopped with PLAY: no sound of the button's (2026-12-16, Ben)
+1000 btn 7
+1300 enc 0 1
+1400 enc 0 1
+1500 enc 0 1
+1600 enc 0 1
+1800 btn 12
+2100 enc 3 -8
+2600 btn 7
+3000 btn 2
+4000 btn 12
+5000 end

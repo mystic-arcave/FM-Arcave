@@ -27,6 +27,7 @@
  *   bottom row      pluck that root                  top row        a puff of wind from that place along the roof */
 #define ROO_NJ 5                                 /* joints under the roof; the last one carries the pod */
 #define ROO_TIP (ROO_NJ - 1)
+#define ROO_APART 384                            /* Q8 px: two pods are apart again (a gap to be seen) */
 #define ROO_Y0 19                                /* the roof */
 #define ROO_X(s_) (15 + (s_) * 14)
 enum { ROO_BARE, ROO_POD, ROO_NUT, ROO_BELL, ROO_GOURD, ROO_HUSK, ROO_NK };
@@ -47,6 +48,7 @@ static struct {
     uint32_t rnd, bi;                            /* its own dice; the beetle's step of the clock */
     int32_t bt, puff_x, puff_t;                  /* ms since the beetle tapped; a puff from the top row */
     uint16_t side;                               /* which way each root was last plucked */
+    uint16_t tog;                                /* (2026-12-16) pods s and s + 1 have met and not come apart since, a bit each */
     uint8_t wpos, bat, bon, inited;              /* WAVE: the root the front is at; the beetle's root; it has landed once */
     uint16_t hum, gusted, lt[RP_N];              /* (O28 stage 3) the roots humming, a bit each; those a gust reached this step; ticks
                                                     each has leaned past a third of its reach (Q8) */
@@ -206,10 +208,12 @@ static void roo_step(void)                       /* 10 ms */
         int32_t *xa = &roo.x[s][ROO_TIP], *ya = &roo.y[s][ROO_TIP], *xb = &roo.x[s + 1][ROO_TIP], *yb = &roo.y[s + 1][ROO_TIP];
         int32_t *pxa = &roo.px[s][ROO_TIP], *pya = &roo.py[s][ROO_TIP], *pxb = &roo.px[s + 1][ROO_TIP], *pyb = &roo.py[s + 1][ROO_TIP];
         int32_t dx = *xb - *xa, dy = *yb - *ya, rs = roo_rad(s) + roo_rad(s + 1), ma = roo_mass(s), mb = roo_mass(s + 1), d, nx, ny, rv, e, ea, eb;
+        int was = roo.tog >> s & 1u;
         if (roo.cool[s] < 250) roo.cool[s] += 10;
-        if (!r->p[s].what || !r->p[s + 1].what || iabs(dx) >= rs || iabs(dy) >= rs) continue;
+        if (!r->p[s].what || !r->p[s + 1].what || iabs(dx) >= rs + ROO_APART || iabs(dy) >= rs + ROO_APART) { roo.tog &= (uint16_t)~(1u << s); continue; }
         d = (int32_t)isqrt((uint32_t)(dx * dx + dy * dy));
-        if (d >= rs) continue;
+        if (d >= rs) { if (d >= rs + ROO_APART) roo.tog &= (uint16_t)~(1u << s); continue; }
+        roo.tog |= (uint16_t)(1u << s);
         if (d < 16) { dx = 256; dy = 0; d = 256; }   /* one on top of the other: apart sideways */
         nx = dx * 256 / d; ny = dy * 256 / d;
         rv = (((*xb - *pxb) - (*xa - *pxa)) * nx + ((*yb - *pyb) - (*ya - *pya)) * ny) / 256;   /* how fast they close (under 0) */
@@ -219,7 +223,9 @@ static void roo_step(void)                       /* 10 ms */
         if (rv < 0) {
             int32_t jn = -rv * 371 / 256, ja = jn * mb / (ma + mb), jb = jn - ja;   /* they spring apart, the light one more */
             *pxa += nx * ja / 256; *pya += ny * ja / 256; *pxb -= nx * jb / 256; *pyb -= ny * jb / 256;
-            if (-rv > 44 && roo.cool[s] >= 70 && !still) {
+            if (-rv > 44 && roo.cool[s] >= 70 && !still && !was) {   /* (2026-12-16, Ben: "extra sounds from the collisions and not just
+                                                    when the materials collide": pods the wind held together knocked at every jolt,
+                                                    6 in 10 of all the knocks in his LOG's storm. Now only two that had come apart) */
                 int32_t vel = 26 + -rv * (ma + mb) / 36;
                 ri_strike(RI_ROOTS, s, iclamp(vel * 2 * mb / (ma + mb), 30, 255));       /* (struck by a heavy one: louder) */
                 ri_strike(RI_ROOTS, s + 1, iclamp(vel * 2 * ma / (ma + mb), 30, 255));
@@ -288,7 +294,7 @@ static void roo_top(int i)                       /* a puff from that place along
     roo.puff_x = x0; roo.puff_t = 0;
     sfx(96, 0, 50, W_NOISE, 500, 0, 40);
 }
-static void roo_play(int on) { if (!on) sfx_ex(50, 0, 300, W_SAW, 1200, 2, 60, 0, 0, 65200); else snd_ui(72); }
+static void roo_play(int on) { if (!on) snd_stop(50); else snd_ui(72); }
 
 /* what hangs on a root, at (x, y): r its girth in px; hot: its flash */
 static void roo_pod(int32_t x, int32_t y, int32_t r, int kind, int qual, int32_t hot)

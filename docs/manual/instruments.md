@@ -2,7 +2,7 @@
 
 The music room has four places. Each place has the firmware's own instrument (ROOTS, THE GEODE, MUSHROOM RACK, CRYSTAL SEAM). You can also load an instrument from the MACHINES page of the FM-ARCAVE site into a place. It then stands there instead of the firmware's own. Each one keeps its own layout and settings, so you lose nothing when you swap back and forth. Only that place's four slots are emptied, because their slabs were made of the other instrument's sounds.
 
-Every instrument is a small world with 16 parts, one for each key of the bottom row. A sound comes only when something in that world meets something else. The controls that every instrument shares (PLAY, REC, EDIT, LFO, ENV, FX, ARP, SEL, OCT) are in [THE INSTRUMENTS' SHARED BUTTONS](#manual-room-shared-buttons). This part covers only what each instrument does differently. SELECT by itself goes to the next instrument. To set the fifth law named below, hold ARP and turn SELECT. SELECT by itself goes to the next instrument. To set the fifth law named below, hold ARP and turn SELECT.
+Every instrument is a small world with 16 parts, one for each key of the bottom row. A sound comes only when something in that world meets something else. The controls that every instrument shares (PLAY, REC, EDIT, LFO, ENV, FX, ARP, SEL, OCT) are in [THE INSTRUMENTS' SHARED BUTTONS](#manual-room-shared-buttons). This part covers only what each instrument does differently. SELECT by itself goes to the next instrument. To set the fifth law named below, hold ARP and turn SELECT.
 
 In EDIT, hold a bottom key and use KNOB 1-4 to set that part's WHAT, SIZE, NOTE and QUALITY. Below, each entry says what those four mean for that instrument.
 

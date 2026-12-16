@@ -872,3 +872,12 @@ static void snd_ui(int32_t n)
 #endif
     if (!ui_quiet) { sy_cls = MXC_UI; sfx(n, 0, 120, W_TRI, 2600, 3, 40); }
 }
+/* an instrument of the music room stopped: a button's sound too (until 2026-12-16 it went by ROCK SOUNDS: Ben heard it
+   with UI SOUNDS at 0) */
+static void snd_stop(int32_t n)
+{
+#ifdef DINGHY_HOST
+    if (ui_quiet) printf("%6u ms  ui sound %d kept quiet\n", fm1_ms, (int)n);
+#endif
+    if (!ui_quiet) { sy_cls = MXC_UI; sfx_ex(n, 0, 300, W_SAW, 1200, 2, 60, 0, 0, 65200); }
+}

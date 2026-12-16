@@ -187,7 +187,7 @@ static void rm_say(const char *a, const char *b)  /* what was just changed, over
 {
     int n = 0;
     fmv_say(1, a, b);
-    rm.note_a = a; rm.note_t = 1500;
+    rm.note_a = a; rm.note_t = 2000;                 /* (1500 until 2026-12-16, Ben: "0.5 seconds longer") */
     while (b && b[n] && n < 26) { rm.note_b[n] = b[n]; n++; }
     rm.note_b[n] = 0;
 }
@@ -890,6 +890,93 @@ static void rm_head(const char *name, const char *tag, col_t c)
 static uint8_t rm_turned;                        /* which of KNOB 1-4 moved lately (bits), for the strip */
 static uint8_t rm_in_fw;                         /* the strip is drawn in the four-way view (ac_hall.h): there HOME is the room */
 static int32_t rm_turned_t;
+#define RM_TURNED_MS 1000                        /* (500 until 2026-12-16, Ben: "0.5 seconds longer") */
+/* ---- (2026-12-16, Ben) FX, SEL, ENV, LFO, ARP and SEQ held two seconds with no knob turned: the button latches, held for
+   the player, whose hand is free for the knobs ("After holding ... for 2 seconds without turning a knob they latch").
+   Tapped again, another button pressed, or another instrument come to: it is let go. So everything else in the room
+   still asks only BHELD. A press longer than LTC_TAP_MS does nothing as it is let go ("only a short tap toggles").
+   ltc_tick runs before the room's controls, on what they are about to read */
+#define LTC_MS 2000
+#define LTC_TAP_MS 400
+#define LTC_M (1u << BTN_FX | 1u << BTN_SEL | 1u << BTN_ENV | 1u << BTN_LFO | 1u << BTN_ARP | 1u << BTN_SEQ)
+static struct { uint8_t b, on, eat, used, ctx; int32_t t; } ltc;   /* b: the button + 1 (0 none); on: latched; eat: the tap that let
+                                                    it go, hidden until it is up (+ 1); ctx: where it was held */
+static void ltc_off(void) { ltc.b = 0; ltc.on = 0; }
+static void ltc_tick(int32_t dt, int ok, int ctx)
+{
+    static const char *const NM[6] = {"FX", "SEL", "ENV", "LFO", "ARP", "SEQ"};
+    static const uint8_t BT[6] = {BTN_FX, BTN_SEL, BTN_ENV, BTN_LFO, BTN_ARP, BTN_SEQ};
+    uint32_t m;
+    int i;
+    if (ltc.eat) {
+        m = 1u << (ltc.eat - 1);
+        if (!(in.btn & m)) ltc.eat = 0;
+        in.btn &= ~m; in.bdown &= ~m; in.bup &= ~m;
+    }
+    if (ltc.b && (!ok || ltc.ctx != ctx)) ltc_off();
+    if (ltc.on) {
+        m = 1u << (ltc.b - 1);
+        if (in.bdown & m) {                      /* tapped again */
+            ltc.eat = (uint8_t)(in.btn & m ? ltc.b : 0); ltc_off(); in.btn &= ~m; in.bdown &= ~m; in.bup &= ~m; snd_ui(67);
+#ifdef DINGHY_HOST
+            printf("%6u ms  latch: let go, tapped\n", fm1_ms);
+#endif
+            return;
+        }
+        if (!(in.bdown & ~m)) { in.btn |= m; in.bup &= ~m; return; }
+        ltc_off();                                /* another button: that one does what it does */
+#ifdef DINGHY_HOST
+        printf("%6u ms  latch: let go, another button\n", fm1_ms);
+#endif
+        in.btn &= ~m; in.bup &= ~m;
+    }
+    if (!ok) return;
+    for (i = 0; i < 6; i++) if (BDOWN(BT[i])) { ltc.b = (uint8_t)(BT[i] + 1); ltc.t = 0; ltc.used = 0; ltc.ctx = (uint8_t)ctx; }
+    if (!ltc.b) return;
+    if (!BHELD(ltc.b - 1)) { if (ltc.t >= LTC_TAP_MS) rm.held_used = 1; ltc.b = 0; return; }
+    ltc.t += dt;
+    for (i = 0; i < 7; i++) if (in.enc[i]) ltc.used = 1;
+    if (ltc.t >= LTC_TAP_MS && rm.held_used) ltc.used = 1;   /* (or a key with it, at the pool) */
+    if (ltc.used || ltc.t < LTC_MS) return;
+    ltc.on = 1; rm.held_used = 1; snd_ui(88);
+    for (i = 0; i < 6; i++) if (BT[i] == ltc.b - 1) rm_say(NM[i], "STAYS ON. TAP TO LET GO");
+#ifdef DINGHY_HOST
+    printf("%6u ms  latch: button %d stays held\n", fm1_ms, ltc.b - 1);
+#endif
+}
+static void ltc_leds(void) { if (ltc.on) { led_btn_want &= ~(1u << (ltc.b - 1)); led_breathe_want |= 1u << (ltc.b - 1); } }   /* (the one latched breathes) */
+/* ---- SEL held, anywhere in the room: the scales come up (2026-12-16, Ben: "no matter where you are in the music room ...
+   the scale menu used in FOUR-WAY"; a tap went to the next scale until then). SELECT (or ALGORITHM, up and down) picks one,
+   KNOB 1 the root; the other knobs rest. rsel_t: ms held */
+#define RSEL_SHOW_MS 120
+static int32_t rsel_t;
+static void rsel_tick(int32_t dt, int32_t *kn)
+{
+    int32_t mv, k0 = kn ? kn[0] : in.enc[ENC_KNOB1];
+    if (!BHELD(BTN_SEL)) { rsel_t = 0; return; }
+#ifdef DINGHY_HOST
+    if (!rsel_t) printf("%6u ms  SEL held, the scales up\n", fm1_ms);
+#endif
+    rsel_t += dt;
+    mv = in.enc[ENC_SELECT] + in.enc[ENC_ALGORITHM]; in.enc[ENC_SELECT] = 0; in.enc[ENC_ALGORITHM] = 0;
+    if (mv) { rm.scale = (uint8_t)((rm.scale + RSC_N + (mv > 0 ? 1 : -1)) % RSC_N); rm.held_used = 1; rm.dirty = 1; rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }
+    if (k0) { rm.root = (uint8_t)((rm.root + 12 + (k0 > 0 ? 1 : 11)) % 12); rm.held_used = 1; rm.dirty = 1; rm_say("ROOT", NOTE_NAME[rm.root]); }
+    if (kn) kn[0] = kn[1] = kn[2] = kn[3] = 0;
+    rm_turned_t = 0;
+}
+static void rsel_draw(col_t c)
+{
+    int32_t k, x = 30, y = 46, w = 180, h = 112;
+    if (rsel_t < RSEL_SHOW_MS || !BHELD(BTN_SEL)) return;
+    grect(x, y, w, h, th->panel); gbox(x, y, w, h, c);
+    gtext(x + 6, y + 5, "SCALE", th->text, 1); gtextr(x + w - 6, y + 5, NOTE_NAME[rm.root], th->pad, 1);
+    for (k = 0; k < RSC_N; k++) {
+        int32_t ry = y + 18 + k * 10, on = k == rm.scale;
+        if (on) { grect(x + 3, ry - 2, w - 6, 9, th->bg); gtext(x + 6, ry, "\xE2\x86\x92", th->pad, 1); }
+        gtext(x + 16, ry, RSC_NAME[k], on ? th->text : th->mute, 1);
+    }
+    gtextc(120, y + h - 11, "SELECT: SCALE  KNOB 1: ROOT", th->mute, 1);
+}
 
 /* an instrument's strip: what the knobs are just now depends on what is held */
 static void ri_strip(int inst)
@@ -1065,7 +1152,7 @@ static int ri_tick(int inst, int32_t dt)
     const rdesc_t *d = RD[inst];
     int32_t kn[4], i, s, any = 0;
     uint32_t low = 0, top = 0, lowh = 0;
-    for (i = 0; i < 4; i++) { kn[i] = in.enc[ENC_KNOB1 + i]; if (kn[i]) { any = 1; rm_turned = (uint8_t)(1u << i); rm_turned_t = 500; } }
+    for (i = 0; i < 4; i++) { kn[i] = in.enc[ENC_KNOB1 + i]; if (kn[i]) { any = 1; rm_turned = (uint8_t)(1u << i); rm_turned_t = RM_TURNED_MS; } }
     for (i = 0; i < 16; i++) { if (in.kdown >> R_LOW[i] & 1u) low |= 1u << i; if (in.keys >> R_LOW[i] & 1u) lowh |= 1u << i; }
     for (i = 0; i < 11; i++) if (in.kdown >> R_TOP[i] & 1u) top |= 1u << i;
     if (rm_turned_t > 0) rm_turned_t -= dt;
@@ -1076,9 +1163,7 @@ static int ri_tick(int inst, int32_t dt)
     if (i == 1) { rm.menu = 0; if (rm.edit) { rm.edit = 0; r->run = 1; } return 2; }   /* a tap: ALL FOUR (the four-way view, ac_hall.h) */
     if (BDOWN(BTN_SAVE)) { room_keep(); rm_say("SAVED", "THE WHOLE ROOM"); snd_chime(0); }
     if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP)) { r->oct = (int8_t)iclamp(r->oct + (BDOWN(BTN_OCT_UP) ? 1 : -1), -2, 2); rm_say_n("OCTAVE", r->oct); ri_strike(inst, 0, 160); }
-    /* SEL: the scale; held with KNOB 1, the root */
-    if (BHELD(BTN_SEL) && kn[0]) { rm.root = (uint8_t)((rm.root + 12 + (kn[0] > 0 ? 1 : 11)) % 12); rm.held_used = 1; rm_say("ROOT", NOTE_NAME[rm.root]); kn[0] = 0; }
-    if ((in.bup >> BTN_SEL & 1u) && !rm.held_used) { rm.scale = (uint8_t)((rm.scale + 1) % RSC_N); rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }
+    rsel_tick(dt, kn);                           /* SEL held: the scales */
     /* REC: a slab of this one, into its first empty slot; held, keys 1-4 pick the slot (ac_launch.h lch_ri_rec) */
     rm_recslots = (uint8_t)(lch_ri_rec(inst, low) ? inst + 1 : 0);
     if (rm_recslots) { low = 0; lowh = 0; top = 0; }
@@ -1124,7 +1209,8 @@ static int ri_tick(int inst, int32_t dt)
         if (BDOWN(BTN_PLAY)) { r->run = !r->run; d->play(r->run); rm_set_going(); }   /* hear it turn, still open */
         return 0;
     }
-    if (in.enc[ENC_SELECT] && !rm_recslots && !(in.btn & (1u << BTN_LFO | 1u << BTN_ENV | 1u << BTN_FX | 1u << BTN_SEQ | 1u << BTN_ARP | 1u << BTN_SEL))) {
+    if (in.enc[ENC_SELECT] && !rm_recslots && !(in.btn & (ltc.on ? 1u << BTN_LFO | 1u << BTN_ARP | 1u << BTN_SEL : LTC_M))) {   /* (ENV, FX or SEQ latched: on to
+                                                    the next one, the latch let go; LFO, ARP and SEL have SELECT for themselves) */
         ri_next(in.enc[ENC_SELECT] > 0 ? 1 : -1);   /* (2026-12-15, Ben: SELECT goes round the instruments, not THE POOL) */
         return 0;
     }
@@ -1177,6 +1263,10 @@ static void rm_frame(int32_t dt)
     int i, s;
     int32_t late = 0;
     rm.t += (uint32_t)dt;
+#ifdef DINGHY_HOST
+    if (getenv("MVSTAT")) { static uint32_t nx; if (fm1_ms > nx) { int a, b; nx = fm1_ms + 5000; printf("%6u ms  MVSTAT notes R%u G%u K%u S%u; taken", fm1_ms, host_mv_who[1], host_mv_who[2], host_mv_who[3], host_mv_who[4]);
+        for (a = 1; a < 5; a++) for (b = 1; b < 5; b++) if (host_mv_stole[a][b]) printf(" %c<%c %u", "?RGKS"[a], "?RGKS"[b], host_mv_stole[a][b]); printf("\n"); memset(host_mv_who, 0, sizeof host_mv_who); memset(host_mv_stole, 0, sizeof host_mv_stole); } }
+#endif
     rm.acc += dt;
     for (i = 0; i < RI_N; i++) rm.pulse[i] = rm.pulse[i] * 3 / 4;
     if (rm.ptq8 && step && !rm_own) {            /* this picture came later than the last one reckoned (a picture longer than the

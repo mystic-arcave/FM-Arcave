@@ -715,7 +715,7 @@ static void hud_fill(void)
     b[HUD_FOCUS] = rm.focus;
     b[HUD_RM] = (uint8_t)((rm.edit ? 1 : 0) | (rm.menu ? 2 : 0) | (rsm.on ? 4 : 0) | (rq.on ? 8 : 0) | (rhat.on ? 16 : 0) | (rhat.on && rhat.st == RHS_LIST ? 32 : 0)
                 | (mx.menu ? 64 : 0) | (mx.arr ? 128 : 0));
-    b[HUD_RM2] = (uint8_t)((fw.on ? 1 : 0) | (lch_on() ? 2 : 0) | (lch.ed.on ? 4 : 0) | (rn.vw ? 8 : 0) | (ar.lift ? 16 : 0) | (lch.keep ? 32 : 0));
+    b[HUD_RM2] = (uint8_t)((fw.on ? 1 : 0) | (lch_on() ? 2 : 0) | (lch.ed.on ? 4 : 0) | (rn.vw ? 8 : 0) | (ar.lift ? 16 : 0) | (lch.keep ? 32 : 0) | (fw.keys ? 64 : 0));   /* 64: ALL FOUR's keys play the chosen one */
     b[HUD_FWSEL] = fw.sel; b[HUD_RNEAR] = rh.near;
     if (scene == SC_ROOM) inst = rm.focus < RI_N ? rm.focus : (rm.focus == RI_WALK && fw.on && RH_WHO[fw.sel % 5u] < RI_N) ? RH_WHO[fw.sel % 5u] : -1;
     b[HUD_INST] = (uint8_t)(inst < 0 ? 255 : inst);
@@ -746,7 +746,8 @@ static void hud_fill(void)
     }
     bt &= 0x3FFFu;
     b[HUD_BTN_LO] = (uint8_t)bt; b[HUD_BTN_HI] = (uint8_t)(bt >> 8); b[HUD_DRAWN] = (uint8_t)dr;
-    b[HUD_HELD_LO] = (uint8_t)fm1_in.buttons; b[HUD_HELD_HI] = (uint8_t)(fm1_in.buttons >> 8 & 0x3Fu);
+    { uint32_t hb = fm1_in.buttons | (ltc.on && scene == SC_ROOM ? 1u << (ltc.b - 1) : 0u);   /* (and the one the music room holds for the player) */
+      b[HUD_HELD_LO] = (uint8_t)hb; b[HUD_HELD_HI] = (uint8_t)(hb >> 8 & 0x3Fu); }
     {
         uint32_t tb, tk;
         int tkeys;

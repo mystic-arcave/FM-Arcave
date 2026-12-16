@@ -133,7 +133,7 @@ static uint8_t sy_mv_own[MV_SLOTS_MAX];          /* (the interrupt's) the voice 
                                                     more slots sounding than now; a new note takes the quietest's */
 #endif
 #ifdef DINGHY_HOST
-static uint32_t host_mv_notes[MVM_N], host_mv_steals;   /* (tests) notes each engine began; slots taken from a sounding one */
+static uint32_t host_mv_notes[MVM_N], host_mv_steals, host_mv_stole[5][5], host_mv_who[5];   /* (tests) notes each engine began; slots taken from a sounding one */
 #endif
 static uint32_t sy_load_recent(void);
 /* ---- (2026-12-14) the MUTABLE notes on the FM-1's second core (docs/SECOND-CORE.md; Ben: "I've been testing all
@@ -538,12 +538,23 @@ static uint32_t sy_mv_pick(const sy_ev_t *e)
     default: return MVM_ANALOG;                  /* (triangle, square, saw, sync, phase distortion, fold, sub) */
     }
 }
-/* (the interrupt, sy_start) voice vi's note takes a slot: a free one, else the quietest's, which fades out at once in
-   its own wave */
+/* (2026-12-16, Ben: "when ROOTS would get busy you could hear how it's cutting off other instruments notes") everything
+   taken: whose note gives way for one of who's? The place's that has the most sounding, the new note counted with its
+   own; as many: its own. So a busy instrument takes from itself, never from one with fewer */
+static uint32_t sy_most(uint8_t *by, uint32_t who)
+{
+    uint32_t k, m = who < 5u ? who : 0u;
+    if (by[m]) by[m]++; else m = 0;              /* (it has none sounding: nothing of its own to give) */
+    for (k = 0; k < 5u; k++) if (by[k] > by[m]) m = k;
+    return m;
+}
+/* (the interrupt, sy_start) voice vi's note takes a slot: a free one, else the quietest's of the place with the most
+   (sy_most), which fades out at once in its own wave */
 static void sy_mv_take(const sy_ev_t *e, uint32_t vi)
 {
-    uint32_t m = sy_mv_pick(e), cap = SY_MV_CAP, n, s, got = 255u, low_s = 255u, used = 0;
+    uint32_t m = sy_mv_pick(e), cap = SY_MV_CAP, n, s, got = 255u, low_s = 255u, used = 0, most;
     int32_t low = 0x7FFFFFFF;
+    uint8_t by[5] = {0};
     sy_c1_e_t x;
 #if FM1_CPU1
     if (fm1_cpu1_on) cap = SY_MV_CAP2;           /* (the second core makes them: more at once) */
@@ -554,21 +565,27 @@ static void sy_mv_take(const sy_ev_t *e, uint32_t vi)
         uint32_t o = sy_mv_own[s];
         sy_voice_t *q = o ? &sy_v[o - 1u] : 0;
         if (!q || !q->on || q->mvs != s + 1u) { if (got == 255u) got = s; continue; }
-        used++;
-        {
-            int32_t a = q->stage == 0u ? q->vol : q->amp;
-            if (q->hid && q->stage != 4u) a = (a >> 2) + 0x40000000;   /* (held: after every other) */
-            if (a < low) { low = a; low_s = s; }
-        }
+        used++; by[q->who < 5u ? q->who : 0u]++;
     }
     if (got != 255u && used && sy_load_recent() > SY_MV_BUSY) got = 255u;   /* (the FM-1 busy: no more at once) */
     if (got == 255u) {
         sy_voice_t *q;
+        most = sy_most(by, e->who);
+        for (s = 0; s < n; s++) {                /* (the quietest of the place with the most) */
+            int32_t a;
+            if (!sy_mv_own[s]) continue;
+            q = &sy_v[sy_mv_own[s] - 1u];
+            if (!q->on || q->mvs != s + 1u || (q->who < 5u ? q->who : 0u) != most) continue;
+            a = q->stage == 0u ? q->vol : q->amp;
+            if (q->hid && q->stage != 4u) a = (a >> 2) + 0x40000000;   /* (held: after every other) */
+            if (a < low) { low = a; low_s = s; }
+        }
         if (low_s == 255u) return;
         got = low_s; q = &sy_v[sy_mv_own[got] - 1u];
         q->mvs = 0; q->mvw = 0; q->stage = 4u; q->hid = 0; q->rel = 65536u - 328499u / 20u;   /* (given way: gone in a few ms) */
 #ifdef DINGHY_HOST
         host_mv_steals++;
+        host_mv_stole[e->who < 5u ? e->who : 0][q->who < 5u ? q->who : 0]++;
 #endif
     }
     sy_mv_own[got] = (uint8_t)(vi + 1u); sy_v[vi].mvs = (uint8_t)(got + 1u); sy_v[vi].mvw = 1; sy_mv_mod[got] = (uint8_t)(m & 15u);
@@ -577,7 +594,7 @@ static void sy_mv_take(const sy_ev_t *e, uint32_t vi)
     x.dur = (uint16_t)(e->hid ? 4000u : e->dur_ms);   /* (a held note: as long as one rings) */
     sy_c1_add(&x);                               /* (made at this block's end, sounding from the next: sy_c1_job) */
 #ifdef DINGHY_HOST
-    host_mv_notes[m & 15u]++;
+    host_mv_notes[m & 15u]++; host_mv_who[e->who < 5u ? e->who : 0]++;
 #endif
 #ifdef AC_TEST_MUTABLE
     printf("%6u ms  mutable %s, slot %u, wave %u, note of %u ms, pitch %d%s\n", fm1_ms, mv_name(m & 15u), (unsigned)got, (unsigned)e->wave,
@@ -776,7 +793,20 @@ static void sy_start(const sy_ev_t *e)           /* in the interrupt */
             if (a < low) { low = a; pick = i; }
         }
     }
+    if (i == lim && sy_eng && e->who) {          /* (MUTABLE, every voice sounding: as with the slots, from the place with the most) */
+        uint8_t by[5] = {0};
+        uint32_t most;
+        for (i = 0; i < lim; i++) by[sy_v[i].who < 5u ? sy_v[i].who : 0u]++;
+        most = sy_most(by, e->who); low = 0x7FFFFFFF;
+        for (i = 0; i < lim; i++) {
+            int32_t a = sy_v[i].stage == 0u ? sy_v[i].vol : sy_v[i].amp;
+            if ((sy_v[i].who < 5u ? sy_v[i].who : 0u) != most) continue;
+            if (sy_v[i].hid && sy_v[i].stage != 4u) a = (a >> 2) + 0x40000000;
+            if (a < low) { low = a; pick = i; }
+        }
+    }
 #ifdef DINGHY_HOST
+    if (sy_v[pick].on && sy_eng) host_mv_stole[e->who < 5u ? e->who : 0][sy_v[pick].who < 5u ? sy_v[pick].who : 0]++;
     if (sy_v[pick].on) host_sy_steals++;         /* (tests: every voice busy, the quietest gave way) */
 #endif
     v = &sy_v[pick];

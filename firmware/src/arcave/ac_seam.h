@@ -368,7 +368,7 @@ static void sea_top(int i)                       /* a shake: the rock there jolt
     sea_throw(x, sea_gy(x) - 2, 2 + (int)(ri_k(RI_SEAM, 2) / 48), SEA_NONE, 255, 220);
     sfx(38, 0, 70, W_NOISE, 700, 0, 40);
 }
-static void sea_play(int on) { if (!on) sfx_ex(50, 0, 300, W_SAW, 1200, 2, 60, 0, 0, 65200); else snd_ui(72); }
+static void sea_play(int on) { if (!on) snd_stop(50); else snd_ui(72); }
 
 /* a pointed blade from (bx, by) along angle a: length h, half width hw, its shoulders at sh/8 of the way up */
 static void sea_blade(int32_t bx, int32_t by, int32_t a, int32_t h, int32_t hw, int32_t sh, int32_t fa, col_t c, col_t line)

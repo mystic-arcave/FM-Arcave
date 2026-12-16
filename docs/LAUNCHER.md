@@ -26,7 +26,7 @@ HOME on the room's floor or in an instrument opens ALL FOUR; HOME there goes on 
 
 | | |
 |---|---|
-| bottom row | the sixteen slots, four an instrument in the boxes' order: ROOTS 1-4, THE GEODE 5-8, MUSHROOM RACK 9-12, CRYSTAL SEAM 13-16; drawn as four marks on each box's inner edge. A key acts as it is **let go**; held with **EDIT** it opens THE SLAB EDITOR (Ben); held a second and let go, nothing **(mine)** |
+| bottom row | the sixteen slots, four an instrument in the boxes' order: ROOTS 1-4, THE GEODE 5-8, MUSHROOM RACK 9-12, CRYSTAL SEAM 13-16; drawn as four marks on each box's inner edge. A key acts as it is **let go**; held with **EDIT** it opens THE SLAB EDITOR (Ben); held a second and let go, nothing **(mine)**. **EDIT** alone (2026-12-16): the keys, both rows, are the chosen instrument's own instead, and the slots' again at the next EDIT; with REC held or while keeping they are always the slots **(EDIT mine, the wish Ben's)** |
 | REC | KEEP LAST n BARS, PICK A SLOT (red); **REC again**: KEEP AN AMBER, PICK A SLOT (amber); a third time, or HOME: not now **(brief)** |
 | PRESETS while keeping a slab | n: 1, 2 or 4 bars; 2 to begin with, and kept with the room **(brief: 1/2/4; mine: the default 2 and keeping it)** |
 | a slot's key while keeping | keeps into that slot of **its own** instrument (any of the sixteen, not only the chosen box's) **(mine)**. A full slot asks once, KEEP OVER IT?; the key again says yes **(brief)**. Keeping ends after one keep **(mine)** |

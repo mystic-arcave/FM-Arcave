@@ -104,7 +104,7 @@ static void rm_set_going(void)                   /* the player started or stoppe
    MUSHROOM RACK, CRYSTAL SEAM); lv: each one's loudness as heard, smoothed (0..256); pn: where it is heard, left -256
    .. right 256; hint: ms the foot's hint still shows; pd, pt: PLAY down and held how long (a tap acts as it is let go,
    held RHOME_MS the chosen one opens full screen: Ben 2026-12-01) */
-static struct { uint8_t on, sel, pd; int32_t lv[RI_N], pn[RI_N], raw[RI_N], hint, pt, selt, sl; uint8_t sw; } fw;   /* sl: the box of knobs, ms on its way in (FW_SLIDE_MS: in), sw: the place it is about */   /* selt: SEL held how long, on a box (F1) */
+static struct { uint8_t on, sel, pd; int32_t lv[RI_N], pn[RI_N], raw[RI_N], hint, pt, sl; uint8_t sw, keys; } fw;   /* sl: the box of knobs, ms on its way in (FW_SLIDE_MS: in), sw: the place it is about */   /* keys: the keys play the chosen one, not the launcher's slots (EDIT) */
 
 static int32_t rm_lvl_eff(int inst)
 {
@@ -599,8 +599,7 @@ static void mix_playing(const int32_t *kn, int32_t any)
         if (any) { rm.held_used = 1; room_echo_set(); }
     }
     else if (BHELD(BTN_ENV)) { for (i = 0; i < 4; i++) if (kn[i]) rmx[i].tone = (uint8_t)iclamp(rmx[i].tone + kn[i], 0, 8); if (any) rm.held_used = 1; }
-    else if (BHELD(BTN_SEL)) { if (kn[0]) { rm.root = (uint8_t)((rm.root + 12 + (kn[0] > 0 ? 1 : 11)) % 12); rm.held_used = 1; rm_say("ROOT", NOTE_NAME[rm.root]); } }
-    else {
+    else if (!BHELD(BTN_SEL)) {                  /* (SEL held: the scales, rsel_tick) */
         for (i = 0; i < 4; i++) if (kn[i]) { rmx[i].lvl = (uint8_t)iclamp(rmx[i].lvl + kn[i], 0, 16); mx.sel = (uint8_t)i; }
         if (in.enc[ENC_SELECT]) mx.sel = (uint8_t)((mx.sel + 4 + (in.enc[ENC_SELECT] > 0 ? 1 : -1)) % 4);
         if (in.enc[ENC_PRESETS]) rmx[mx.sel].pan = (uint8_t)iclamp(rmx[mx.sel].pan + (in.enc[ENC_PRESETS] > 0 ? 1 : -1), 0, 16);
@@ -608,7 +607,6 @@ static void mix_playing(const int32_t *kn, int32_t any)
     if ((in.bup >> BTN_LFO & 1u) && !rm.held_used) { mx.stir_on = !mx.stir_on; rm_say("THE CURRENT", mx.stir_on ? "ON" : "OFF"); snd_ui(mx.stir_on ? 84 : 72); }
     if ((in.bup >> BTN_ARP & 1u) && !rm.held_used) { mx.dive_on = !mx.dive_on; mx.dive_mask = 0; rm_say("DIVES", mx.dive_on ? "ON" : "OFF"); snd_ui(mx.dive_on ? 84 : 72); }
     if ((in.bup >> BTN_SEQ & 1u) && !rm.held_used && !mx.menu) arr_open();   /* (O25: the loop arranged; what plays is chosen in there) */
-    if ((in.bup >> BTN_SEL & 1u) && !rm.held_used) { rm.scale = (uint8_t)((rm.scale + 1) % RSC_N); rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }
     if (BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) { for (i = 0; i < RI_N; i++) ri[i].oct = (int8_t)iclamp(ri[i].oct + (BDOWN(BTN_OCT_UP) ? 1 : -1), -2, 2); rm_say("OCTAVE", BDOWN(BTN_OCT_UP) ? "ALL UP" : "ALL DOWN"); }
     if (BDOWN(BTN_PLAY)) mix_all();
     for (i = 0; i < 16; i++) if (in.kdown >> R_LOW[i] & 1u) mix_key(i);
@@ -645,7 +643,7 @@ static void mix_hold(int row, int32_t dt)
 static int mix_tick(int32_t dt)
 {
     int32_t kn[4], i, any = 0, d;
-    for (i = 0; i < 4; i++) { kn[i] = in.enc[ENC_KNOB1 + i]; if (kn[i]) { any = 1; rm_turned = (uint8_t)(1u << i); rm_turned_t = 500; } }
+    for (i = 0; i < 4; i++) { kn[i] = in.enc[ENC_KNOB1 + i]; if (kn[i]) { any = 1; rm_turned = (uint8_t)(1u << i); rm_turned_t = RM_TURNED_MS; } }
     if (rm_turned_t > 0) rm_turned_t -= dt;
     if (rm.note_t > 0) rm.note_t -= dt;
     if (ks_tick()) return 0;                     /* KEEP AS A SONG is up over the pool (ac_profrec.h): its buttons */
@@ -655,6 +653,7 @@ static int mix_tick(int32_t dt)
     if (i == 2) { if (mx.arr) { mx.arr = 0; ar.lift = 0; } mx.menu = 0; rhat_call(RI_MIX); return 0; }   /* held: the room, the Hat with THE POOL chosen */
     if (i == 1) { if (mx.arr) { mx.arr = 0; ar.lift = 0; ar_log("closed"); } mx.menu = 0; return 1; }   /* a tap: the room (2026-12-15, Ben: ALL FOUR, THE POOL, the room) */
     if (BDOWN(BTN_SAVE)) { room_keep(); rm_say("SAVED", "THE WHOLE ROOM"); snd_chime(0); }
+    rsel_tick(dt, kn);                           /* SEL held: the scales */
     if (mx.arr) { arr_tick(dt, kn); return 0; }   /* THE STEPPING STONES have the buttons and knobs (O25) */
     if (BDOWN(BTN_EDIT)) { mx.menu = !mx.menu; snd_ui(mx.menu ? 79 : 67); }
     if (BDOWN(BTN_REC)) { if (lch_on()) rm_say("RECORDING IS IN", "ALL FOUR"); else rm_say("PLAYING TOGETHER:", "THE LAUNCHER RESTS"); snd_ui(64); }
@@ -1098,6 +1097,7 @@ static int fw_st_of(int who) { int k; for (k = 0; k < 5; k++) if (RH_WHO[k] == w
 static void room_leave(void)                    /* (the MUTABLE engine's notes ring out; its memory stays taken until
                                                     POTION CHOIR asks for it back, pl_two) */
 {
+    ltc_off(); rsel_t = 0;
     rhat_close(); rm_keys_up(0); rm_let_keys(); rn_leave(); sy_eng = 0; sy_echo_len = SY_DLN; sy_echo_fb = 115; sy_x.fmode = 0; sy_x.gl = 0;
     sy_efx = EF_NONE; sy_efx_lvl = 8; sy_rv_fb = 214; sy_rv_hold = 4200;   /* (O28 stage 2: the water stays in the room) */
 }
@@ -1151,7 +1151,7 @@ static void room_jump(int st)
     rq.used = 2; fw.on = 0;
     if (rm.focus == RH_WHO[st - 1]) return;
     room_set(st);
-    if (!ui_quiet) { sfx(79, 0, 200, W_TRI, 2000, 4, 120); sfx(84, 60, 300, W_TRI, 2000, 4, 160); }
+    if (!ui_quiet) { sy_cls = MXC_UI; sfx(79, 0, 200, W_TRI, 2000, 4, 120); sy_cls = MXC_UI; sfx(84, 60, 300, W_TRI, 2000, 4, 160); }
 #ifdef DINGHY_HOST
     printf("%6u ms  GLO + %s: station %d%s\n", fm1_ms, RH_BTN_NAME[st - 1], st, rn.vw ? ", watching" : "");
 #endif
@@ -1159,7 +1159,8 @@ static void room_jump(int st)
 static void room_open(int st)                    /* a station opens (1..5): the picture goes in on it first */
 {
     rh.want = (uint8_t)st; rh.zoom = 1; rh.closing = 0;
-    if (!ui_quiet) { sfx(72, 0, 200, W_TRI, 2000, 4, 120); sfx(79, 70, 300, W_TRI, 2000, 4, 160); }
+    rm.held_used = 1;                            /* (the button that opened it, still down: no tap of it in there) */
+    if (!ui_quiet) { sy_cls = MXC_UI; sfx(72, 0, 200, W_TRI, 2000, 4, 120); sy_cls = MXC_UI; sfx(79, 70, 300, W_TRI, 2000, 4, 160); }
 #ifdef DINGHY_HOST
     printf("%6u ms  station %d opens%s\n", fm1_ms, st, ui_quiet ? ", quietly" : "");
 #endif
@@ -1311,7 +1312,7 @@ static void fw_tick(int32_t dt)
     int32_t kn[4], i, any = 0;
     uint32_t low = 0, top = 0;
     int st = fw.sel, who = RH_WHO[st];
-    for (i = 0; i < 4; i++) { kn[i] = in.enc[ENC_KNOB1 + i]; if (kn[i]) { any = 1; rm_turned = (uint8_t)(1u << i); rm_turned_t = 500; } }
+    for (i = 0; i < 4; i++) { kn[i] = in.enc[ENC_KNOB1 + i]; if (kn[i]) { any = 1; rm_turned = (uint8_t)(1u << i); rm_turned_t = RM_TURNED_MS; } }
     for (i = 0; i < 16; i++) if (in.kdown >> R_LOW[i] & 1u) low |= 1u << i;
     for (i = 0; i < 11; i++) if (in.kdown >> R_TOP[i] & 1u) top |= 1u << i;
     if (rm_turned_t > 0) rm_turned_t -= dt;
@@ -1326,11 +1327,22 @@ static void fw_tick(int32_t dt)
     if (i == 2) { fw.on = 0; rhat_call(RH_FOUR); return; }   /* held: the room, the Hat with ALL FOUR AT ONCE chosen */
     if (lch_on()) {                                /* THE LAUNCHER test: the bottom row is the sixteen slots, REC keeps */
         uint32_t m = 0;
-        int k;
-        if (lch_fw(low, top, i == 1, dt)) i = 0;
-        for (k = 0; k < 16; k++) m |= 1u << R_LOW[k];
-        for (k = 0; k < 11; k++) m |= 1u << R_TOP[k];   /* (the top row: the scenes) */
-        in.kdown &= ~m; low = 0; top = 0;
+        int k, mine;
+        if (BDOWN(BTN_EDIT) && !lch.kd && !lch.ed.on && !lch.keep) {   /* (2026-12-16, Ben: "Sometimes I want to play the instruments with
+                                                    their keys from FOUR-WAY instead of having access to the LAUNCHER") EDIT alone: the
+                                                    keys are the chosen one's, or the slots' again */
+            fw.keys = !fw.keys; rm_say("THE KEYS:", fw.keys ? "PLAY THE CHOSEN ONE" : "THE SLOTS"); snd_ui(fw.keys ? 79 : 67); in.bdown &= ~(1u << BTN_EDIT);
+#ifdef DINGHY_HOST
+            printf("%6u ms  ALL FOUR: the keys are %s\n", fm1_ms, fw.keys ? "the chosen one's" : "the slots");
+#endif
+        }
+        mine = fw.keys && !BHELD(BTN_REC) && !lch.keep && !lch.ed.on && !lch.kd && !lch.sd;   /* (REC held, keeping: the slots still) */
+        if (lch_fw(mine ? 0 : low, mine ? 0 : top, i == 1, dt)) i = 0;
+        if (!mine) {
+            for (k = 0; k < 16; k++) m |= 1u << R_LOW[k];
+            for (k = 0; k < 11; k++) m |= 1u << R_TOP[k];   /* (the top row: the scenes) */
+            in.kdown &= ~m; low = 0; top = 0;
+        }
         if (lch.ed.on) { led_breathe_want |= 1u << BTN_HOME; return; }   /* (a slab opened has every control) */
     }
     if (i == 1) {                                 /* a tap: THE POOL (2026-12-15, Ben), and from there the room; a friend on it: the room */
@@ -1349,23 +1361,8 @@ static void fw_tick(int32_t dt)
             printf("%6u ms  ALL FOUR: OCT, %s octave %d\n", fm1_ms, RD[who]->name, (int)ri[who].oct);
 #endif
         }
-        if (BHELD(BTN_SEL)) {                    /* held: the scales up (fw_scales); SELECT picks one, KNOB 1 the root */
-            if (!fw.selt) {
-#ifdef DINGHY_HOST
-                printf("%6u ms  ALL FOUR: SEL held, the scales up\n", fm1_ms);
-#endif
-            }
-            fw.selt += dt;
-            if (in.enc[ENC_SELECT]) { rm.scale = (uint8_t)((rm.scale + RSC_N + (in.enc[ENC_SELECT] > 0 ? 1 : -1)) % RSC_N); in.enc[ENC_SELECT] = 0; rm.held_used = 1; rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }
-            if (kn[0]) { rm.root = (uint8_t)((rm.root + 12 + (kn[0] > 0 ? 1 : 11)) % 12); kn[0] = 0; rm_turned_t = 0; rm.held_used = 1; rm_say("ROOT", NOTE_NAME[rm.root]); }
-        } else if (fw.selt) {
-#ifdef DINGHY_HOST
-            printf("%6u ms  ALL FOUR: SEL let go, the scales gone (%s %s)\n", fm1_ms, NOTE_NAME[rm.root], RSC_NAME[rm.scale]);
-#endif
-            fw.selt = 0;
-        }
-        if ((in.bup >> BTN_SEL & 1u) && !rm.held_used) { rm.scale = (uint8_t)((rm.scale + 1) % RSC_N); rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }   /* (a tap: the next, as inside) */
-    } else fw.selt = 0;
+    }
+    rsel_tick(dt, kn);                           /* SEL held: the scales */
     if (in.enc[ENC_SELECT] && !(who != RI_MIX && rn_free(st + 1) && (BHELD(BTN_ARP) || BHELD(BTN_LFO)))) {   /* SELECT: the next place, round (with ARP
                                                     or LFO held on a box: as inside it, ri_playing) */
         fw.sel = (uint8_t)((fw.sel + 5 + (in.enc[ENC_SELECT] > 0 ? 1 : -1)) % 5); in.enc[ENC_SELECT] = 0; snd_ui(64 + fw.sel * 3);
@@ -1407,7 +1404,8 @@ static void fw_tick(int32_t dt)
 #endif
     if (who == RI_MIX) { mix_tempo(); mix_playing(kn, any); mix_leds(); }   /* the dish: as at the pool */
     else if (rn_free(st + 1)) { ri_playing(who, kn, any, low, top); ri_leds(who); }   /* a box: as with it open */
-    lch_leds(who);
+    if (!fw.keys || BHELD(BTN_REC) || lch.keep) lch_leds(who);
+    if (fw.keys && lch_on()) led_btn_want |= 1u << BTN_EDIT;
     /* (a friend plays it: as when watching, its knobs do nothing here) */
     led_breathe_want |= 1u << BTN_HOME;
 }
@@ -1474,6 +1472,7 @@ static void fw_draw(void)
             int32_t w = imin(gtextw(nm, 1) + 8, 100), lx = (bx & 1) ? x + 115 - FW_VW - w : x + 3 + FW_VW, ly = (bx & 2) ? y + FW_BH - 14 : y + 3;
             grect(lx, ly, w, 11, th->panel); gbox(lx, ly, w, 11, sel ? th->text : c);
             gfit(lx + w / 2, ly + 2, w - 4, nm, sel ? th->text : th->mute, 1);
+            if (sel && fw.keys && lch_on()) gtext((bx & 1) ? lx - 20 : lx + w + 13, ly + 2, "\xE2\x99\xAA", th->text, 1);   /* (the keys play it) */
             if (!ri[who].run) { galpha(160); grect((bx & 1) ? lx - 10 : lx + w + 3, ly + 2, 7, 7, th->text); galpha(256); }   /* (as the pool shows) */
         }
         /* its pan: a thin bar over a top box, under a bottom one; the mark where it is heard */
@@ -1514,17 +1513,12 @@ static void fw_draw(void)
         TCH_AT(dx - r, dy - r, 2 * r, 2 * r, TCH_LINE, TCHL(2, sel, ENC_SELECT, TCH_NOENC, TCH_NOBTN, 0));   /* (touch: the dish chosen; on top of the boxes) */
     }
     /* the knobs' strip, as with the chosen one open, while a knob turns, something is held or a change is said */
-    if (fw.sl > 0) {                              /* (2026-12-15, Ben: it slides in and out, and for one of the bottom two the whole view
-                                                    goes up with it, so it never covers the instrument it is about) */
+    if (fw.sl > 0) {                              /* (2026-12-15, Ben: it slides in and out; 2026-12-16: for one of the bottom two from the
+                                                    top of the screen, so it never covers the instrument it is about) */
         int who = RH_WHO[fw.sw];
-        int32_t up = ease8(fw.sl * 256 / FW_SLIDE_MS) * FW_BOXH / 256;
+        int32_t up = ease8(fw.sl * 256 / FW_SLIDE_MS) * FW_BOXH / 256, roof = who == RI_RACK || who == RI_SEAM;
         look_t bw;
-        if (who == RI_RACK || who == RI_SEAM) {
-            col_t *p = fb_px;
-            for (i = 0; i < (AC_H - up) * AC_FBW; i++) p[i] = p[i + up * AC_FBW];   /* (up: each read before it is written) */
-            TCH_UP(up);
-        }
-        if (up < FW_BOXH) { gh_on = 2; gh_sy = FW_BOXH - up; }
+        if (roof || up < FW_BOXH) { gh_on = 2; gh_sy = roof ? up - 1 - AC_H : FW_BOXH - up; }   /* (the last row, then the line) */
         if (rm_silent(who)) bw_on(&bw);
         if (who == RI_MIX) {
             const char *hint = mix_knobs_draw();
@@ -1532,7 +1526,7 @@ static void fw_draw(void)
             if (rm.note_t > 0) { int32_t x = gtext(4, RSTRIP_Y + 2, rm.note_a, th->mute, 1); gtext(x + 5, RSTRIP_Y + 2, rm.note_b, th->text, 1); }
             else gtext(4, RSTRIP_Y + 2, hint ? hint : TR(T_FW_POOL), th->mute, 1);
         } else if (rn_free(fw.sw + 1)) { rm_in_fw = 1; ri_strip(who); rm_in_fw = 0; }
-        ghl(0, AC_W, RSTRIP_Y - 1, th->mute);
+        if (roof) { gh_on = 0; if (up) ghl(0, AC_W, up - 1, th->mute); } else ghl(0, AC_W, RSTRIP_Y - 1, th->mute);
         bw_off(); gh_on = 0;
     } else if (fw.hint > 0 && !lch.keep) {                   /* opened: what SELECT, PLAY held and HOME do, for a few seconds */
         int32_t w = imax(gtextw(TR(T_FW_FOOT), 1), gtextw(TR(T_FW_PLAY), 1)) + 12;
@@ -1544,17 +1538,6 @@ static void fw_draw(void)
         grect(x, 14, w, 16, th->panel); gbox(x, 14, w, 16, th->pad);
         gtextc(120, 17, TR(T_FW_PLAY), th->text, 1);
         grect(x + 3, 25, (w - 6) * imin(fw.pt, RHOME_MS) / RHOME_MS, 2, th->pad);
-    }
-    if (fw.selt > 0 && BHELD(BTN_SEL) && RH_WHO[fw.sel] != RI_MIX) {   /* (F1) SEL held on a box: the room's scales, the one on lit */
-        int32_t k, x = 30, y = 40, w = 180, h = 112;
-        grect(x, y, w, h, th->panel); gbox(x, y, w, h, ri_col(RH_WHO[fw.sel]));
-        gtext(x + 6, y + 5, "SCALE", th->text, 1); gtextr(x + w - 6, y + 5, NOTE_NAME[rm.root], th->pad, 1);
-        for (k = 0; k < RSC_N; k++) {
-            int32_t ry = y + 18 + k * 10, on = k == rm.scale;
-            if (on) { grect(x + 3, ry - 2, w - 6, 9, th->bg); gtext(x + 6, ry, "\xE2\x86\x92", th->pad, 1); }
-            gtext(x + 16, ry, RSC_NAME[k], on ? th->text : th->mute, 1);
-        }
-        gtextc(120, y + h - 11, "SELECT: SCALE  KNOB 1: ROOT", th->mute, 1);
     }
     lch_keep_draw();                               /* (THE LAUNCHER: keeping) */
     lch_ed_draw();                                 /* (THE LAUNCHER: a slab opened, over it all) */
@@ -1573,11 +1556,11 @@ static void room_under(int32_t dt)
 #include "ac_rhat.h"                             /* the Hat in the room */
 static int room_tick(int32_t dt)
 {
-    int32_t i, knob, hx;
+    int32_t i, knob, hx, seltap;
     if (!tr_follow) tr_bpm_q8 = (uint32_t)rm.bpm << 8;
     rn_frame(dt);
     rm_keys_up(rm_keys_held());                  /* (MI_API 3: keys let go, told to the instrument that had them) */
-    if (rhat.on) { rhat_tick(dt); rm_frame(dt); return 0; }
+    if (rhat.on) { ltc_off(); rsel_t = 0; rhat_tick(dt); rm_frame(dt); return 0; }
     rm_frame(dt);
 #ifdef AC_TEST_RVOICE
     rv_test();
@@ -1719,9 +1702,13 @@ static int room_tick(int32_t dt)
         if (strcmp(b, last)) { strcpy(last, b); printf("%6u ms  room state: %s\n", fm1_ms, b); }
     }
 #endif
+    if (rsm.on || rq.on) ltc_off();
+    rsel_t = BHELD(BTN_SEL) ? rsel_t : 0;
     if (rsm.on) { rsm_tick(); return 0; }        /* its settings: the room plays on under them */
     if (rq.on) return 0;                         /* the quick mix has the keys and the knobs (rq_tick) */
     if (rn_tuning()) return 0;                   /* (a friend's room is on its way here) */
+    ltc_tick(dt, fw.on ? !lch.ed.on && !lch.keep : rm.focus == RI_MIX ? !mx.menu && !mx.arr : rm.focus < RI_N ? !rm.edit && !rm.menu && !rn.vw : 1,
+            fw.on ? 16 + fw.sel : rm.focus);     /* (FX, SEL, ENV, LFO, ARP, SEQ held two seconds: they latch) */
     if (fw.on) { fw_tick(dt); return 0; }        /* ALL FOUR, the four-way view */
     if (rm.focus != RI_WALK) {
         int back;
@@ -1746,6 +1733,12 @@ static int room_tick(int32_t dt)
             rm.focus = (uint8_t)who; rm_turned_t = 0; rm.note_t = 0; rhome.down = 0;
         }
         return 0;
+    }
+    {                                            /* SEL here: a tap, THE GEODE's button; held, the scales, and the knobs theirs */
+        seltap = (in.bup >> BTN_SEL & 1u) && !rm.held_used;
+        if (BDOWN(BTN_SEL)) { rm.held_used = 0; if (!BHELD(BTN_SEL)) seltap = 1; }
+        rsel_tick(dt, 0);
+        if (rsel_t) { in.any_knob = 0; for (i = 0; i < 7; i++) in.enc[i] = 0; }
     }
     if (rh.leave) { rh.leave += dt; rh.x -= Q8(1) * dt / 12; rh.th -= dt * 60; if (rh.leave > 700) { rh.leave = 0; return -1; } return 0; }
     /* rolling and hopping, as in the cave */
@@ -1859,7 +1852,7 @@ static int room_tick(int32_t dt)
     }
     for (i = 0; i < 5; i++) {                    /* each has its button, wherever Rock is: he is taken there */
         led_btn_want |= 1u << RH_BTN[i];
-        if (BDOWN(RH_BTN[i]) && rn_free(i + 1)) { rh.x = Q8(RH_ST[i]); rh.vx = 0; rh.camx = iclamp(rh.x - Q8(120), 0, Q8(RH_W - 240)); rh.near = (uint8_t)(i + 1); room_open(i + 1); return 0; }
+        if ((RH_BTN[i] == BTN_SEL ? seltap : (int)(BDOWN(RH_BTN[i]) != 0)) && rn_free(i + 1)) {   /* (SEL: a tap, as it is let go; held, the scales) */ rh.x = Q8(RH_ST[i]); rh.vx = 0; rh.camx = iclamp(rh.x - Q8(120), 0, Q8(RH_W - 240)); rh.near = (uint8_t)(i + 1); room_open(i + 1); return 0; }
     }
     if (rh.near) led_play_breathe = 1;
     led_breathe_want |= 1u << BTN_HOME;          /* (HOME anywhere: ALL FOUR; held, the Hat) */
@@ -2125,7 +2118,9 @@ static void room_draw_in(void)
 }
 static void room_draw(void)
 {
+    int who = fw.on ? RH_WHO[fw.sel] : rm.focus;
     room_draw_in();
+    if (rsel_t && !rhat.on) rsel_draw(who < RI_N ? ri_col(who) : th->pad);
     if (rhat.on) { rn_draw(); rhat_draw(); return; }
     if (rhome.down && rhome.t > 150) {           /* HOME held: how long still, and what for (anywhere in the room) */
         int32_t w = gtextw(TR(T_MR_HOW), 1) + 12, x = 120 - w / 2;

@@ -720,6 +720,7 @@ static void live_start(void)
     rm.ptq8 = 0; rm.acc = 0; rm_gain = 256; rm_own = 0;
     if (!tr_follow) tr_bpm_q8 = (uint32_t)rm.bpm << 8;
     room_echo_set();
+    room_engine_set();                           /* (2026-12-16, Ben: out here too the room through its own SOUND ENGINE) */
     if (!rn.on) rn_enter();
     live_on = 1;
 #ifdef DINGHY_HOST
@@ -764,11 +765,13 @@ static void tunnel_frame(int32_t dt)
         if (!was) {                              /* (coming into it: the room from where its own clock starts) */
             if (!rm.on) room_unpack();
             rm.ptq8 = 0; rm.acc = 0; rm_own = 1; rm_own_q8 = tr_now_q8();
+            room_engine_set();                   /* (2026-12-16, Ben: "From the outside of the music room as you approach you don't
+                                                    hear the mutable instruments audio": as in there) */
         }
         rm_gain = f; rm_own = 1;
         sy_music_want = 256 - f;
         rm_frame(dt);
-    } else if (was) { sy_music_want = 256; rm_gain = 256; rm_own = 0; }
+    } else if (was) { sy_music_want = 256; rm_gain = 256; rm_own = 0; if (scene != SC_ROOM && !live_on) sy_eng = 0; }   /* (in the room, or LIVE: theirs) */
 #ifdef DINGHY_HOST
     if (f / 64 != was / 64) printf("%6u ms  tunnel: the room %d/256, the jukebox %d/256\n", fm1_ms, (int)f, (int)(256 - f));
 #endif
@@ -1408,7 +1411,7 @@ static void arcave_frame(void)
                 if (story < 4u) { to_cave(1); break; }   /* (the jukebox not mended: the Arcave's entrance, as after the roll) */
                 to_cave(0);
                 cv.camx = Q8(CV_TUN_X1 + 30 - 240); cv.camy = iclamp(cv.y - Q8(176), Q8(CV_CAM_Y0), Q8(CV_CAM_Y1)); cv.door = 256;
-            }
+            } else ltc_leds();
             break;
         }
     }

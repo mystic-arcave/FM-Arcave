@@ -419,12 +419,13 @@ function room(c, r, btn, knob, set, held, txt, s8, finish) {
     set("room", "room:all-four:" + (who === RI_MIX ? "pool" : short[who].toLowerCase()));
     if (who === RI_MIX) pool(c, r, btn, knob, held, NAME, short, false);   // (the chosen one, as with it open)
     else playing(c, r, btn, knob, held, txt, s8, false);
-    knob(E.SELECT, who === RI_MIX ? "CHOOSE" : held(B.SEL) ? "SCALE" : held(B.ARP) && txt(12) ? txt(12) : held(B.LFO) ? "HOW SLOW" : "CHOOSE", 2);   // (SELECT is the frame's here, never the chosen one's; F1: with SEL held on a box, the scale)
+    knob(E.SELECT, held(B.SEL) ? "SCALE" : who === RI_MIX ? "CHOOSE" : held(B.ARP) && txt(12) ? txt(12) : held(B.LFO) ? "HOW SLOW" : "CHOOSE", 2);   // (SELECT is the frame's here, never the chosen one's; F1: with SEL held on a box, the scale)
     btn(B.PLAY, "STOP / START", 2, "OPEN"); btn(B.HOME, "THE POOL", 1, "HOW IT WORKS"); save();
     if (rm2 & 2) {                                  // THE LAUNCHER: the bottom row its slots, REC keeps
       btn(B.REC, rm2 & 32 ? "KEEP: NEXT" : "KEEP", 1, "RECORD");
       if (rm2 & 32) knob(E.PRESETS, "BARS");
-      c.keys = 2;
+      btn(B.EDIT, rm2 & 64 ? "KEYS: SLOTS" : "KEYS: PLAY", 1);   // (EDIT: what the keys are)
+      if (!(rm2 & 64)) c.keys = 2;
     }
     return finish(c, r);
   }
@@ -432,7 +433,8 @@ function room(c, r, btn, knob, set, held, txt, s8, finish) {
     const near = r[HUD.RNEAR];
     set("room", "room:floor" + (near ? ":near:" + near : ""));
     knob(E.PRESETS, "ROLL", 2); c.keys = 1;
-    for (let i = 0; i < 5; i++) btn(RH_BTN[i], RH_WHO[i] === RI_MIX ? "THE POOL" : NAME[RH_WHO[i]], 1);
+    for (let i = 0; i < 5; i++) btn(RH_BTN[i], RH_WHO[i] === RI_MIX ? "THE POOL" : NAME[RH_WHO[i]], 1, RH_BTN[i] === B.SEL ? "SCALES" : "");
+    if (held(B.SEL)) { knob(E.SELECT, "SCALE", 2); knob(E.K1, "ROOT", 2); }
     if (near >= 1 && near <= 5) btn(B.PLAY, "OPEN", 2);
     else if (near === 6) btn(B.PLAY, "GO OUT", 2);
     home(); save();
@@ -486,7 +488,7 @@ function room(c, r, btn, knob, set, held, txt, s8, finish) {
 function playing(c, r, btn, knob, held, txt, s8, open) {
   const kn = [txt(4), txt(5), txt(6), txt(7)], sq = [txt(8), txt(9), txt(10), txt(11)], seln = txt(12), seqn = txt(13);
   btn(B.PLAY, "STOP / START", open ? 2 : 1);
-  btn(B.SEL, "SCALE", 1, "ROOT");
+  btn(B.SEL, "", 1, "SCALES");
   btn(B.LFO, "SWINGS", 1, "SWING KNOBS"); btn(B.ENV, "", 1, "SHAPE KNOBS"); btn(B.FX, "MUTE", 1, "FX KNOBS");
   btn(B.SEQ, seqn || "SEQ", 1, "SEQ KNOBS"); btn(B.ARP, "TENDS ITSELF", 1, "ARP KNOBS");
   c.keys = 1;
@@ -496,7 +498,7 @@ function playing(c, r, btn, knob, held, txt, s8, open) {
   else if (held(B.FX)) { names = ["ECHO", "REVERB", "DRIVE", "WATER"]; extra = false; }   // (F1: KNOB 4 the send into THE WATER)
   else if (held(B.SEQ)) { names = sq; extra = false; }
   else if (held(B.ARP)) { names = ["HOW", "EVERY", "AMOUNT", "HOME"]; if (seln) knob(E.SELECT, seln, 2); extra = false; }   // (SELECT with ARP held: its own law)
-  else if (held(B.SEL)) { names = ["ROOT", "", "", ""]; extra = false; }
+  else if (held(B.SEL)) { names = ["ROOT", "", "", ""]; knob(E.SELECT, "SCALE", 2); extra = false; }
   for (let i = 0; i < 4; i++) if (names[i]) knob(E.K1 + i, names[i], 2);
   if (extra) { if (open) knob(E.SELECT, "INSTRUMENTS", 1); knob(E.PRESETS, "PRESET", 1); knob(E.ALGO, "LAYOUT", 1); }
 }
@@ -504,7 +506,7 @@ function playing(c, r, btn, knob, held, txt, s8, open) {
 function pool(c, r, btn, knob, held, NAME, short, open) {
   btn(B.PLAY, "STOP / START", open ? 2 : 1);
   btn(B.LFO, "THE CURRENT", 1, "CURRENT KNOBS"); btn(B.ARP, "DIVES", 1, "DIVE KNOBS"); btn(B.FX, "", 1, "WATER KNOBS");
-  btn(B.ENV, "", 1, "TONE KNOBS"); btn(B.SEL, "SCALE", 1, "ROOT"); if (open) btn(B.SEQ, "ARRANGE", 1);
+  btn(B.ENV, "", 1, "TONE KNOBS"); btn(B.SEL, "", 1, "SCALES"); if (open) btn(B.SEQ, "ARRANGE", 1);
   btn(B.OCTD, "ALL DOWN"); btn(B.OCTU, "ALL UP");
   c.keys = 2;                                       // (four keys a stone: mute, solo, stop, live)
   knob(E.ALGO, "TEMPO", 1);
@@ -512,7 +514,7 @@ function pool(c, r, btn, knob, held, NAME, short, open) {
   else if (held(B.ARP)) { knob(E.K1, "HOW OFTEN", 2); knob(E.K2, "AT ONCE", 2); }
   else if (held(B.FX)) { knob(E.K1, "ECHO TIME", 2); knob(E.K2, "ECHO LASTS", 2); knob(E.K3, "THE WATER", 2); }
   else if (held(B.ENV)) { for (let i = 0; i < 4; i++) knob(E.K1 + i, short[i] + " TONE", 2); }
-  else if (held(B.SEL)) knob(E.K1, "ROOT", 2);
+  else if (held(B.SEL)) { knob(E.K1, "ROOT", 2); knob(E.SELECT, "SCALE", 2); }
   else {
     for (let i = 0; i < 4; i++) knob(E.K1 + i, short[i], 2);
     knob(E.SELECT, "STONE IN HAND", 1); knob(E.PRESETS, "LEFT / RIGHT", 1);

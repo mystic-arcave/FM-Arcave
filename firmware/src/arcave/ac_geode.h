@@ -219,7 +219,7 @@ static void ge_top(int i)                        /* a flick: every stone thrown 
     for (k = 0; k < GE_NS; k++) { ge.st[k].vx += (icos(a) * 520) >> 14; ge.st[k].vy += (isin(a) * 520) >> 14 ; ge.st[k].last = -1; }
     sfx(96, 0, 40, W_NOISE, 500, 0, 40);
 }
-static void ge_play(int on) { if (!on) sfx_ex(50, 0, 300, W_SAW, 1200, 2, 60, 0, 0, 65200); else snd_ui(72); }
+static void ge_play(int on) { if (!on) snd_stop(50); else snd_ui(72); }
 
 /* the shell at (cx, cy), radius R; edit: stopped, its parts numbered */
 static void ge_draw_at(int32_t cx, int32_t cy, int32_t R, int edit)
