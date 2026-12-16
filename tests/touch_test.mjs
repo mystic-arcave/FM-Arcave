@@ -335,12 +335,12 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   if (sel1 <= sel0) fail(`a drag up did not move down the list (${sel0} -> ${sel1})`);
   ok(`a drag up the settings goes down the list (line ${sel0} -> ${sel1})`);
   g.shot("settings");
-  const lang = () => g.places().find((p) => p.kind === K.LINE && (p.arg & 255) === 4);   // (MI_LANG: 4 since the DEV line came back first, 2026-12-14)
+  const lang = () => g.places().find((p) => p.kind === K.LINE && (p.arg & 255) === 3);   // (MI_LANG)
   let L = lang(); if (!L) { g.drag(1, 120, 100, 120, 160, 300); g.run(300); L = lang(); }
   if (!L) fail("no LANGUAGE line to tap");
   const lg0 = g.ex.web_scene() >> 16 & 255;
   g.tap(...g.mid(L)); g.run(800);
-  if ((g.ex.web_peek(0) >> 8 & 255) !== 4) fail("a tap on LANGUAGE did not go to it");
+  if ((g.ex.web_peek(0) >> 8 & 255) !== 3) fail("a tap on LANGUAGE did not go to it");
   const lg1 = g.ex.web_scene() >> 16 & 255;
   if (lg1 === lg0) fail("a tap on LANGUAGE did not step the language");
   L = lang(); g.drag(1, L.x + 40, L.y + L.h / 2, L.x + 160, L.y + L.h / 2, 200); g.run(500);
@@ -354,11 +354,11 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   // ERASE EVERYTHING: a tap only goes there; held still three seconds it would wipe (not done here: only that it fills)
   g.press(BTN.GLO); g.run(400);
   for (let i = 0; i < 6; i++) { g.drag(1, 120, 150, 120, 40, 250); g.run(400); }
-  const wipe = g.places().find((p) => p.kind === K.LINE && (p.arg & 255) === 16);   // (MI_WIPE: 15 since FX HELPERS, 0.30; 16 with the DEV line, 2026-12-14)
+  const wipe = g.places().find((p) => p.kind === K.LINE && (p.arg & 255) === 15);   // (MI_WIPE: 15 since FX HELPERS, 0.30)
   if (!wipe) fail("ERASE EVERYTHING not reached by dragging");
   g.tap(...g.mid(wipe)); g.run(400);
-  if ((g.ex.web_peek(0) >> 8 & 255) !== 16 || !(g.ex.web_peek(0) & 1)) fail("a tap on ERASE EVERYTHING did more than go to it");
-  g.down(4, ...g.mid(g.places().find((p) => p.kind === K.LINE && (p.arg & 255) === 16))); g.run(1500);
+  if ((g.ex.web_peek(0) >> 8 & 255) !== 15 || !(g.ex.web_peek(0) & 1)) fail("a tap on ERASE EVERYTHING did more than go to it");
+  g.down(4, ...g.mid(g.places().find((p) => p.kind === K.LINE && (p.arg & 255) === 15))); g.run(1500);
   if (!(g.held().btn & 1 << BTN.PLAY)) fail("a finger held on ERASE EVERYTHING does not hold PLAY");
   g.up(4, 0, 0); g.run(200);
   if (!(g.ex.web_peek(0) & 1)) fail("ERASE EVERYTHING: let go after 1.5 s, and something happened");
@@ -370,7 +370,7 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   const g = await game(true);
   g.run(3000); g.tap(120, 120); g.run(3500);
   g.press(BTN.GLO); g.run(400);
-  g.tap(...g.mid(g.places().find((p) => p.kind === K.LINE && (p.arg & 255) === 2))); g.run(900);   // (MI_PROFILE: 2 with the DEV line)
+  g.tap(...g.mid(g.places().find((p) => p.kind === K.LINE && (p.arg & 255) === 1))); g.run(900);   // (MI_PROFILE)
   if ((g.ex.web_peek(1) & 255) !== 1) fail("PLAYER PROFILE tapped: not NAME YOUR ROCK");
   const key = (k) => g.find(K.KEY, (p) => (p.arg & 31) === k);
   for (const k of [11, 0, 23]) { g.tap(...g.mid(key(k))); g.run(150); }   // (L A Z: the bottom row's first, the top row's first, ...)
@@ -704,7 +704,7 @@ const rockOf = (p) => [(p.arg & 4095) - 1024, (p.arg >>> 12 & 4095) - 1024];
   const g = await game(true);
   g.run(500); g.ex.web_to_room(); g.run(1500); g.ex.web_room_open(1); g.run(1500);   // (keys: the pool's strip would do; the name keys are nearer)
   g.press(BTN.GLO); g.run(400);
-  g.tap(...g.mid(g.places().find((p) => p.kind === K.LINE && (p.arg & 255) === 2))); g.run(900);   // (MI_PROFILE, with the DEV line)
+  g.tap(...g.mid(g.places().find((p) => p.kind === K.LINE && (p.arg & 255) === 1))); g.run(900);
   if ((g.ex.web_peek(1) & 255) !== 1) fail("(the cases) not at NAME YOUR ROCK");
   const keys = g.places().filter((p) => p.kind === K.KEY).sort((a, b) => a.y - b.y || a.x - b.x);
   const a = keys.find((p, i) => keys[i + 1] && keys[i + 1].y === p.y && keys[i + 1].x - (p.x + p.w) >= 2), b = keys[keys.indexOf(a) + 1];

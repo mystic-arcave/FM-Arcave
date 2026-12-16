@@ -168,29 +168,9 @@ static uint32_t sy_c1_mask, sy_c1_ready, sy_c1_blk;   /* the slots the job hande
 #endif
 /* (they wait in sy_c1->dfr) */
 static uint8_t sy_c1_ndfr;
-/* (2026-12-14, round 2) the DEV page's measures (ac_menu.h): each a share of the time, tenths of a percent, now (smoothed)
-   and the most since they were last set to 0 (sy_dev_reset). The parts of the sound's time on the first core:
-   0 the clock and notes starting, 1 the voices it makes, 2 waiting for the second core, 3 EFFECT, hum, echo, reverb,
-   4 the limiter and out. Counts: voices sounding (most), notes a job began late (SY_C1_STARTS), tails faded for time
-   (sy_budget), the voices the second core made last block */
-#define SY_PF_N 5u
-static volatile uint16_t sy_pf[SY_PF_N], sy_pf_pk[SY_PF_N];
-static volatile uint16_t sy_dv_on, sy_dv_on_pk, sy_dv_mv, sy_dv_c2v;
-static volatile uint32_t sy_dv_late, sy_dv_fade;
 static uint32_t sy_pf_wait;                      /* (the interrupt) ticks this callback spent waiting for the second core */
 static volatile uint32_t sy_c1_bad;              /* (the second core) a list it could not read right */
-static uint32_t sy_c1_blocktook;
-static volatile uint32_t sy_c1_rc[2], sy_c1_rcms;   /* (the second core's most of the last moments, as sy_rc: the top bar) */                 /* (the interrupt) the second core's ticks for this block, both its jobs */
-static volatile uint32_t sy_c1_load, sy_c1_pk, sy_c1_jobs;   /* the second core's share of a block, as sy_load (the ABOUT
-                                                    page's C); jobs it made */
-/* (2026-12-14, round 3, Ben: "a deeper dev measurement system ... takes a snapshot ... when the cores are pushed too
-   far") the LOG's busiest moment (ac_menu.h dev_log_tick): the interrupt keeps the callback with the most S since the
-   main loop last emptied it, and what was sounding then: S, C (its busiest block), the wait, notes sounding, MUTABLE, on
-   CORE 2, the second core's share of the voices (sy_c2_q), each place's notes */
-typedef struct { uint16_t s, c, w; uint8_t on, mv, c2, q, qm, nv[4]; } sy_lg_t;
-static volatile sy_lg_t sy_lg;
-static uint32_t sy_lg_c, sy_lg_w;                /* (the interrupt) this callback's busiest C block, its wait */
-static volatile uint32_t sy_dv_cut;              /* THE DRUM MILL's notes faded for a newer one (sy_who_lim) */
+static volatile uint32_t sy_c1_jobs;            /* (the second core) the jobs it made */
 static uint8_t sy_c2_q = 21u;                    /* (2026-12-14, round 3) of every 32 voices in their own waves, how many the
                                                     second core makes (21: two in three, as round 2); on the FM-1 it moves
                                                     a step a block toward whichever core finished first */
@@ -284,7 +264,7 @@ static void sy_c1_add(const sy_c1_e_t *x)
         if (st >= SY_C1_STARTS) {
             for (k = 0; k < sy_c1_ndfr && c->dfr[k].slot != x->slot; k++) { }
             if (k == sy_c1_ndfr) { if (k >= MV_SLOTS_MAX) return; sy_c1_ndfr = (uint8_t)(k + 1u); }
-            c->dfr[k] = *x; sy_dv_late++;
+            c->dfr[k] = *x;
             return;
         }
     }
@@ -312,7 +292,7 @@ static void sy_c1_take(void)
                 if (j) sy_c1_job((uintptr_t)j);
             } else if (j) {
                 uint32_t h = h0 - sy_c1_tpost, cost = k1 ? t1p / k1 : 0u;
-                sy_c1_blocktook += j->took; sy_c1_jobs++;
+                sy_c1_jobs++;
                 if (w > 174u) {                  /* (waited over 1% of a block: the first makes more; 2026-12-14 a step more
                                                     for each 5 % it waited, not one a block whatever the wait) */
                     uint32_t st = 1u + w / 870u;
@@ -391,7 +371,6 @@ static void sy_c1_post(void)
         for (k = 0; k < nd; k++) d[k] = c->dfr[k];
         sy_c1_ndfr = 0;
         for (k = 0; k < nd; k++) { sy_c1_add(&d[k]); }
-        sy_dv_late -= sy_c1_ndfr;                /* (counted once each, not each block they wait) */
     }
 }
 #if FM1_CPU1
@@ -777,7 +756,6 @@ static void sy_who_trim(uint32_t who)
     }
     if (n < lim || pick == SY_NV) return;
     sy_v[pick].stage = 4u; sy_v[pick].hid = 0; sy_v[pick].rel = SY_FAST_REL;
-    sy_dv_cut++;
 }
 /* (2026-12-16, Ben: "how many more simultaneous notes") the same thing struck again in the room through MUTABLE: the note
    it is still ringing from before fades out over 20 ms as the new one begins, as a bell struck twice is one bell. Not
@@ -1372,14 +1350,6 @@ static void sy_load_note(uint32_t pm, uint32_t ms)    /* (the interrupt: one blo
     sy_load = sy_load ? (sy_load * 7u + pm) / 8u : pm;
     if (ms <= 2000u) return;                     /* (not the start-up's first blocks) */
     if (pm > sy_load_pk) sy_load_pk = pm;
-    if (pm > sy_lg.s) {                          /* (the LOG: the busiest callback since the main loop last looked) */
-        uint32_t v, k;
-        uint8_t nv[4] = {0, 0, 0, 0};
-        for (v = 0; v < SY_NV; v++) { k = sy_v[v].who; if (sy_v[v].on && k >= 1u && k <= 4u) nv[k - 1u]++; }
-        sy_lg.s = (uint16_t)pm; sy_lg.c = (uint16_t)sy_lg_c; sy_lg.w = (uint16_t)sy_lg_w;
-        sy_lg.on = (uint8_t)sy_dv_on; sy_lg.mv = (uint8_t)sy_dv_mv; sy_lg.c2 = (uint8_t)sy_dv_c2v; sy_lg.q = sy_c2_q; sy_lg.qm = (uint8_t)(32u - sy_c1_q);
-        for (k = 0; k < 4u; k++) sy_lg.nv[k] = nv[k];
-    }
     if (ms - sy_rc_ms >= SY_RC_MS) {
         sy_rc[1] = ms - sy_rc_ms >= 2u * SY_RC_MS ? 0u : sy_rc[0];
         sy_rc[0] = 0; sy_rc_ms = ms;
@@ -1388,31 +1358,6 @@ static void sy_load_note(uint32_t pm, uint32_t ms)    /* (the interrupt: one blo
 }
 static uint32_t sy_load_recent(void) { uint32_t a = sy_rc[0], b = sy_rc[1]; return a > b ? a : b; }
 static void sy_load_reset(void) { sy_rc[0] = 0; sy_rc[1] = 0; }   /* (the main loop: a song starts) */
-static uint8_t dev_bar = 0;                      /* (the DEV page, ac_menu.h; off at start since 2026-12-14: Ben wants the names) S and C in the top bar in place of
-                                                    their names (ac_room.h rm_head) */
-/* (the DEV page and the top bar) numbers into text */
-static char *dev_n(char *b, uint32_t v)          /* a number, to 999 */
-{
-    if (v > 999u) v = 999u;
-    if (v >= 100u) *b++ = (char)('0' + v / 100u);
-    if (v >= 10u) *b++ = (char)('0' + v / 10u % 10u);
-    *b++ = (char)('0' + v % 10u);
-    return b;
-}
-static char *dev_s(char *b, const char *s) { while (*s) *b++ = *s++; return b; }
-static char *dev_pair(char *b, const char *lab, uint32_t now, uint32_t most, int pc)   /* LAB n/m(%) */
-{
-    b = dev_s(b, lab); b = dev_n(b, now); *b++ = '/'; b = dev_n(b, most);
-    if (pc) *b++ = '%';
-    return b;
-}
-#define DEV_PC(x) (((uint32_t)(x) + 5u) / 10u)
-static void sy_dev_reset(void)                   /* (the DEV page: the most of each measure back to 0) */
-{
-    uint32_t k;
-    sy_load_pk = 0; sy_c1_pk = 0; sy_dv_on_pk = 0; sy_dv_late = 0; sy_dv_fade = 0;
-    for (k = 0; k < SY_PF_N; k++) sy_pf_pk[k] = 0;
-}
 
 static uint32_t sy_noise = 0xACE1ACE1u;
 static uint32_t sy_dph[3], sy_lfo;
@@ -1708,7 +1653,7 @@ static void sy_c2_job(uintptr_t a)
 }
 static uint32_t sy_c2_post(void)                 /* (the interrupt) the second core's voices this block, handed over: which */
 {
-    uint32_t v, m = 0, acc = 16u, on = 0, mv = 0;
+    uint32_t v, m = 0, acc = 16u;
     int split = 0;
 #if FM1_CPU1
     split = fm1_cpu1_on;
@@ -1718,17 +1663,13 @@ static uint32_t sy_c2_post(void)                 /* (the interrupt) the second c
 #endif
     for (v = 0; v < SY_NV; v++) {
         if (!sy_v[v].on) continue;
-        on++;
         if (sy_v[v].mvs) {                       /* (round 5, Ben's LOG: S near 100% and C near 70% with every note
                                                     MUTABLE, CORE2 0) a MUTABLE voice shared too, once its slot's block
                                                     is made: the envelope, filter and mix of it, not the engine */
-            mv++;
             if (!sy_c1 || !(sy_c1_ready >> (sy_v[v].mvs - 1u) & 1u)) continue;
         }
         if (split && (acc += sy_c2_q) >= 32u) { acc -= 32u; m |= 1u << v; }   /* (sy_c2_q in 32, spread evenly) */
     }
-    sy_dv_on = (uint16_t)on; sy_dv_mv = (uint16_t)mv; sy_dv_c2v = (uint16_t)__builtin_popcount(m);
-    if (on > sy_dv_on_pk) sy_dv_on_pk = (uint16_t)on;
     if (!m) return 0;
     sy_c2.mask = m; sy_c2.check = SY_C2_CHK(m); sy_c2.madd = 0;
 #if FM1_CPU1
@@ -1753,7 +1694,7 @@ static void sy_c2_take(int32_t *mix, int32_t *fxm, int32_t *snd, int32_t *rvb)
         if (bad) {
             sy_c2_bad = 0; sy_c1_why = fm1_cpu1_gave_up ? fm1_cpu1_gave_up : 1u;
             sy_c2_job((uintptr_t)&sy_c2);        /* (the first core makes them: a voice the second had begun may click once) */
-        } else sy_c1_blocktook += sy_c2.took;
+        }
 #else
         sy_c2_job((uintptr_t)&sy_c2);            /* (AC_TEST_C1LATE: here, as late as it can be) */
 #endif
@@ -1807,7 +1748,6 @@ static void sy_budget(uint32_t last)
         }
         if (pick == SY_NV) return;
         sy_v[pick].stage = 4u; sy_v[pick].hid = 0; sy_v[pick].rel = SY_BUD_REL;
-        sy_dv_fade++;
 #ifdef DINGHY_HOST
         host_mv_faded[sy_v[pick].who < 5u ? sy_v[pick].who : 0]++;
 #endif
@@ -1825,8 +1765,7 @@ static void arcave_audio(int32_t *out, uint32_t n)
         sy_mv_guard();
         sy_budget(last);
     }
-    uint32_t pf[SY_PF_N] = {0}, tp = SY_C1_TICKS(), tq;   /* (the DEV page: each part's ticks in this callback) */
-    sy_pf_wait = 0; sy_lg_c = 0;
+    sy_pf_wait = 0;
     for (b = 0; b < n; b += 32u) {
         int32_t mix[64], snd[32], rvb[32], fxm[64];
         uint32_t t = sy_t, k, f0, f1;
@@ -1851,7 +1790,6 @@ static void arcave_audio(int32_t *out, uint32_t n)
             if (f1 < f0) { tr_tick++; tr_tick_at = t; mus_tick(tr_tick); }
         }
         /* notes that are due */
-#define SY_PF_MARK(k) (tq = SY_C1_TICKS(), pf[k] += tq - tp, tp = tq)
         for (k = 0; k < sy_npend; ) {
             if ((int32_t)(sy_pend[k].at - t) <= 0) {
                 if (sy_pend[k].kind) sy_let_go(sy_pend[k].hid); else sy_start(&sy_pend[k]);
@@ -1860,7 +1798,6 @@ static void arcave_audio(int32_t *out, uint32_t n)
             else k++;
         }
         sy_music += (sy_music_want - sy_music) > 0 ? imin(4, sy_music_want - sy_music) : imax(-4, sy_music_want - sy_music);
-        SY_PF_MARK(0);
         /* the voices (2026-12-14, round 2): the engine slots' blocks taken back from the second core (sy_c1_take); then
            with the second core on, two in three of the voices in their own waves made by it (sy_c2_post) while the first
            makes the rest and those an engine slot makes (MUTABLE); its busses added in after (sy_c2_take) */
@@ -1887,19 +1824,7 @@ static void arcave_audio(int32_t *out, uint32_t n)
 #endif
             (void)n1; (void)t1;
         }
-#if FM1_CPU1
-        if (fm1_cpu1_on) {                       /* (the second core's share of this block: 17414 ticks a block at 24 MHz) */
-            uint32_t pm = sy_c1_blocktook * 1000u / 17414u;
-            if (pm > sy_lg_c) sy_lg_c = pm;
-            sy_c1_load = sy_c1_load ? (sy_c1_load * 7u + pm) / 8u : pm;
-            if (pm > sy_c1_pk && fm1_ms > 2000u) sy_c1_pk = pm;
-            if (sy_c1_rcms != sy_rc_ms) { sy_c1_rc[1] = sy_c1_rc[0]; sy_c1_rc[0] = 0; sy_c1_rcms = sy_rc_ms; }   /* (with S's windows) */
-            if (pm > sy_c1_rc[0] && fm1_ms > 2000u) sy_c1_rc[0] = pm;
-        }
-#endif
-        sy_c1_blocktook = 0;
         sy_c1_post();                            /* (MUTABLE: the slots' next blocks, made from here) */
-        SY_PF_MARK(1);
         sy_efx_block(fxm, mix, rvb, snd);             /* the song's EFFECT on its notes */
         /* the cave's hum: two low sines a hair apart and a fifth that comes and goes */
         sy_drone += iclamp(sy_drone_want - sy_drone, -1, 1);
@@ -1978,7 +1903,6 @@ static void arcave_audio(int32_t *out, uint32_t n)
                 mix[2u * i + 2u] += wl; mix[2u * i + 3u] += wr;
             }
         }
-        SY_PF_MARK(3);
         {   /* a soft knee before the platform's clip, then the limiter: when a block would still go past SY_LIM_AT (many
                notes held at once), the whole block is turned down to fit, and the level comes back slowly after (about
                a second from half). Below it nothing is touched, so what never reached it sounds exactly as before */
@@ -2009,22 +1933,7 @@ static void arcave_audio(int32_t *out, uint32_t n)
             }
         }
         sy_t = t + 32u;
-        SY_PF_MARK(4);
     }
-#if FM1_CPU1
-    pf[1] -= sy_pf_wait; pf[2] = sy_pf_wait;     /* (the voices' part less its waits for the second core) */
-    sy_lg_w = sy_pf_wait * 1000u / (n * 544u);
-    {
-        uint32_t k, cb = n * 544u;               /* (the callback's ticks: n samples at 44.1 kHz, 24 MHz) */
-        for (k = 0; k < SY_PF_N; k++) {
-            uint32_t pm = pf[k] * 1000u / cb;
-            sy_pf[k] = (uint16_t)(sy_pf[k] ? (sy_pf[k] * 7u + pm) / 8u : pm);
-            if (pm > sy_pf_pk[k] && fm1_ms > 2000u) sy_pf_pk[k] = (uint16_t)pm;
-        }
-    }
-#else
-    (void)pf; (void)tq;
-#endif
 }
 
 /* where the clock is, in ticks Q8, read from the main loop */

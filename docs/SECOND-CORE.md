@@ -226,6 +226,12 @@ This branch is main with the DEV page and its LOG back, without ADVANCED and wit
 
 None of this is measured on an FM-1: the LOG will say.
 
+## 2026-12-16: the DEV page and its LOG out again
+
+Ben, after 0.32-notes-5: "Everything is sounding quite good. Push everything to Main except the DEV and LOG parts." Out: the
+DEV line and page, the LOG, the top bar's numbers, what only they measured. The time guards and the second core's share keep
+their own measures, and ABOUT's last page has its S F M D again. The DEV build stays on the branch `room/more-notes`.
+
 ## Reading it (DEV, and ABOUT before round 2)
 
 (2026-12-14, after round 6: Ben no longer needs it, and the DEV page, its LOG and the top bar's numbers are gone.
