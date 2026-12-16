@@ -650,7 +650,7 @@ static void hud_tips(uint32_t *b, uint32_t *k, int *keys)
         if (ds.stage == DS_WAIT || ds.stage == DS_REVIEW) {
             int32_t pair = ds.stage_t / JK_PAIR_MS % 3;   /* the helper lines, a pair at a time, every 7 s */
             if (ds.stage == DS_WAIT) {
-                if (ds.few) *keys = 1; else TB(BTN_REC);   /* PRESS REC, THEN PLAY THE KEYS (PLAY AT LEAST 3 NOTES) */
+                TB(BTN_REC);       /* PRESS REC, THEN PLAY THE KEYS (after too few notes too: the take has ended, only REC starts it) */
                 if (dish_can_dub()) TB(BTN_EDIT);   /* EDIT: ADD A PART */
             } else { TB(BTN_PLAY); TB(BTN_REC); }   /* PLAY: KEEP    REC: AGAIN */
             if (pair == 0) { TK(ENC_PRESETS); TK(ENC_ALGORITHM); }   /* PRESETS KNOB: SOUND VOLUME / ALGORITHM KNOB: CHOOSE SOUND */

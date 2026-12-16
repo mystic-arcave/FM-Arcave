@@ -159,8 +159,8 @@ msgid "RECORDING"
 msgstr "ENREGISTREMENT"
 
 msgctxt "T_TAKE_FEW"
-msgid "PLAY AT LEAST 3 NOTES"
-msgstr "JOUE AU MOINS 3 NOTES"
+msgid "AT LEAST 3 NOTES\nREC: TRY AGAIN"
+msgstr "AU MOINS 3 NOTES\nREC : RECOMMENCE"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_TAKE_KEEP"
