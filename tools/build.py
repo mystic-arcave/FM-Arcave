@@ -64,7 +64,9 @@ MODELS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite", "mke": "MKE-P37"}   # sm
 DATA_FAMILY = "ARCAVE"              # the SMK store's owner tag (store.h): 1..7 of A-Z 0-9. Your fork: your own
 SCREEN_NAME = "FM-ARCAVE"              # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
 SCREEN_COLOUR = 0x7F3A              # opal, #7FE6D2
-PRODUCT = "FM-1_960"                # FM-ARCAVE: 96N; Dinghy itself is 99N (OUR_LOADER in the installer wants FM-1_9NN). Your fork: pick your own
+PRODUCT = "FM-1_960"                # a dev build; Dinghy itself is 99N (OUR_LOADER in the installer wants FM-1_9NN). Your fork: pick your own
+RELEASE_ID = "FM-1_272283"          # every FM-1 release since 2026-12-17: ARCAVE on a phone's keys, free in the Firmware Hub
+                                    # (989, the number of 0.30 to 0.33, is SPLITMILK's there; every FM-1_9NN is taken)
 VERSION = None                      # APP_VER: the settings' VERSION line (always set by main: never "0.0" since 2026-12-15)
 
 
@@ -324,7 +326,7 @@ def mmio_check():
 def main():
     global PRODUCT, VERSION, BOARD, APP_SLOT
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", metavar="X.Y", help="release build: identity FM-1_96Y (0.10: FM-1_970), version string X.Y")
+    ap.add_argument("--release", metavar="X.Y", help="release build: identity RELEASE_ID (FM-1_272283), version string X.Y")
     ap.add_argument("--name", metavar="TEXT", help="a test build's version text (the settings' VERSION line and the package's "
                     "name), the identity as without --release; without --release or --name: dev and the commit")
     ap.add_argument("--board", choices=sorted(BOARD_PREFIX), default=None,
@@ -348,15 +350,15 @@ def main():
         suffix += "-" + model
     PRODUCT = BOARD_PREFIX[BOARD] + "0"
     name = f"fm-arcave{suffix}.fwsc"
-    if a.release:                   # the identity counts on from the prefix: X.Y is ..._96Y up to 0.9, then 0.10 is
-                                    # ..._970, 0.11 ..._971 (a number the updaters read whole, so it keeps rising), up to
-                                    # 0.29; a .Z only in the text
+    if a.release:                   # the FM-1's identity is RELEASE_ID whatever the version. The SMK-37's counts on from
+                                    # the prefix: X.Y is ..._96Y up to 0.9, then 0.10 is ..._970, up to 0.29; a .Z only in
+                                    # the text
         m = re.fullmatch(r"(\d)\.(\d{1,2})(\.\d)?(-[A-Za-z0-9]+)?", a.release)
         if not m or not 1 <= int(m[2]) <= 99:
             raise SystemExit(f"--release {a.release}: use X.Y, X.Y.Z or X.Y-suffix, Y from 1 to 99")
-        # from 0.30 on the identity stays ..._989 (Ben, 2026-11-27): ..._990 and up are Dinghy's own (99N), and
-        # FM-ARCAVE is not in the firmware hub yet; only the version text rises
-        PRODUCT = BOARD_PREFIX[BOARD][:-1] + str(int(BOARD_PREFIX[BOARD][-1]) * 10 + min(int(m[2]), 29))
+        # from 0.30 on the SMK-37's stays ..._989 (Ben, 2026-11-27): ..._990 and up are Dinghy's own (99N)
+        PRODUCT = RELEASE_ID if BOARD == "fm1" else \
+            BOARD_PREFIX[BOARD][:-1] + str(int(BOARD_PREFIX[BOARD][-1]) * 10 + min(int(m[2]), 29))
         VERSION = a.release                      # (its suffix too, since 2026-12-15: Ben wants every build named)
         name = f"fm-arcave-{a.release}{suffix}.fwsc"
     elif a.name:                    # (2026-12-15, Ben: "all version names even if they're dev versions" in the settings)

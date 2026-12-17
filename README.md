@@ -341,8 +341,9 @@ firmware itself compiled to WebAssembly, the FM-1 drawn around it; it keeps its 
 ## Installing it on an FM-1
 
 The [installer](https://mystic-arcave.github.io/FM-Arcave/install/) updates an FM-1 over USB from Chrome or Edge,
-with the newest release. The package's identity is `FM-1_960`. To go back, use any other firmware's installer, or
-hold OCT- at power-on for the USB rescue.
+with the newest release. The package's identity is `FM-1_272283` (`FM-1_989` up to 0.33). FM-ARCAVE does not read
+other firmwares' projects or samples: save what you want to keep first. To go back, use any other firmware's
+installer, or hold OCT- at power-on for the USB rescue.
 
 ## Building it
 

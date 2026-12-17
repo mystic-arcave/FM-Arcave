@@ -168,8 +168,8 @@ function barRight(what, vals, need) {
 const quiet = process.env.DBG ? (...a) => console.log("..", ...a) : () => {};
 
 // ---------------------------------------------------------------- 1. a fresh FM-1
-if (!isArcave({ text: "FM-1_960" }) || !isArcave({ text: "FM-1_989" }) || isArcave({ text: "FM-1_990" }) || isArcave({ text: "FM-1_102" }) || isArcave({ text: "ota-FM-1_960" }))
-  fail("isArcave: FM-ARCAVE's identities are FM-1_960 to FM-1_989");
+if (!isArcave({ text: "FM-1_272283" }) || isArcave({ text: "FM-1_272284" }) || !isArcave({ text: "FM-1_960" }) || !isArcave({ text: "FM-1_989" }) || isArcave({ text: "FM-1_990" }) || isArcave({ text: "FM-1_102" }) || isArcave({ text: "ota-FM-1_960" }))
+  fail("isArcave: FM-ARCAVE's identities are FM-1_272283 and FM-1_960 to FM-1_989");
 {
   const { vals, bar } = recorder(), said = [];
   checked = 0;

@@ -4,7 +4,7 @@
 // by the FM-1, before the page says DONE. The firmware no longer carries CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM
 // (machines.js: info.builtin), so a ledge whose machine is one of them gets that machine's file; an FM-1 still
 // carrying one is only told to show it.
-//   isArcave(id)               the identity an FM-1 answers the updater with is one of FM-ARCAVE's (FM-1_96N to FM-1_989)
+//   isArcave(id)               the identity an FM-1 answers the updater with is one of FM-ARCAVE's (FM-1_272283; up to 0.33 FM-1_96N to FM-1_989)
 //   Bar(set, shares)           the one bar: phases with fixed shares, never backwards, 100 only by done()
 //   shares({ fw, lang, machines, bt })   the phases of an install (or of the machines alone, fw false)
 //   picksFrom(info)            what stands on each ledge and in each place now, as CHOOSE starts from it
@@ -17,7 +17,7 @@
 //                              itself and then as often as the player asks (o.failed answers "retry" or "skip")
 import { parseFile, fits, ST, OWN, OWN_INST } from "../emu/machines.js";
 
-export const isArcave = (id) => !!id && /^FM-1_9[6-8]\d$/.test(id.text || "");
+export const isArcave = (id) => !!id && /^FM-1_(272283|9[6-8]\d)$/.test(id.text || "");
 export const carried = (info, k) => k >= 0 && k < 3 && !!(info.builtin & (1 << k));
 
 // ---------------------------------------------------------------- the bar
