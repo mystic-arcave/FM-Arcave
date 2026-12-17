@@ -11,5 +11,6 @@
   "devices": [
     "m-vave-fm-1"
   ],
-  "sounds": "own: no samples, every sound is made in code. The WAV files in docs are the game's own music, rendered by it."
+  "sounds": "own: no samples, every sound is made in code. The WAV files in docs are the game's own music, rendered by it.",
+  "verify": "hub-737f1f61"
 }
