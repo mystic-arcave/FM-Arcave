@@ -397,31 +397,6 @@ static void ledge_go(int i)
     else mach_enter(ledge_which(i));
     if (mach_no() == 0 || mach_claims(MMF_SONG)) { juke_track = 4; mus_set(MUS_JUKE, juke_track); }
 }
-/* the install lock (docs/MACHINES.md): no ledge holds a working machine and this firmware carries none of its own, so
- * the install page has more to send. No title: FINISHING THE INSTALL, KEEP THE CABLE IN and a slow bar, the link answered
- * as ever (arcave_poll); a machine in, the title by itself. HOME and REC held 5 s: PLAY WITHOUT MACHINES, the title with
- * empty cabinets, so a broken page never leaves an FM-1 unusable (until the next start, while the ledges are empty) */
-#define IL_ESC_MS 5000
-static int32_t il_held;
-static void il_frame(int32_t dt)
-{
-    uint32_t tm = fm1_ms;
-    int32_t a = ts(2, 3);
-    ac_leds_begin();
-    il_held = BHELD(BTN_HOME) && BHELD(BTN_REC) ? il_held + dt : 0;
-    if (!mach_none() || il_held >= IL_ESC_MS) {
-        il_on = 0; mus_set(MUS_INTRO, 0);
-#ifdef DINGHY_HOST
-        printf("%6u ms  install lock: %s\n", fm1_ms, il_held >= IL_ESC_MS ? "PLAY WITHOUT MACHINES" : "a machine is in, the title");
-#endif
-    }
-    grect(0, 0, AC_W, AC_H, th->bg); SIDE_RECT(0, AC_H, th->bg);
-    gblock(4, 44, 232, TR(T_IL_WAIT), th->text, a, 1);
-    gbox(40, 168, 160, 7, th->rim); grect(41, 169, (int32_t)(tm / 40u % 159u), 5, th->pad);   /* (a slow bar, round and round) */
-    if (il_held) { gfit(120, 196, 232, TR(T_IL_ESCAPE), th->caps[0], ts(1, 2)); grect(40, 212, il_held * 160 / IL_ESC_MS, 3, th->caps[0]); }
-    ac_present();
-    ac_leds_end();
-}
 static void arcave_init(void)
 {
     uint32_t i;
@@ -603,10 +578,11 @@ static void arcave_init(void)
 #endif
     scene = SC_INTRO;
     intro_reset();
-    il_on = (uint8_t)mach_none();                /* (no machine anywhere: the install lock, above, before the title) */
-    mus_set(il_on ? MUS_OFF : MUS_INTRO, 0);
+    mus_set(MUS_INTRO, 0);                       /* (0.33.2: no install lock. With no machine on any ledge, as after a Firmware
+                                                    Hub install, the game plays at once; each empty cabinet is a sign: PLAY there
+                                                    says where machines come from, ac_cave.h) */
 #ifdef DINGHY_HOST
-    if (il_on) printf("%6u ms  install lock: no ledge has a machine, FINISHING THE INSTALL\n", fm1_ms);
+    if (mach_none()) printf("%6u ms  no ledge has a machine: the title all the same\n", fm1_ms);
 #endif
     fb_all = 1;
     if (save_spared) { banner_show("", TR(T_SPARE), 0); save_soon(); }   /* (said, and written where the save belongs) */
@@ -1160,7 +1136,6 @@ static void arcave_frame(void)
 #ifdef AC_TEST_MODAT                             /* (tests, MODAT=ms: the machine comes in then, as the install page sends it) */
     if (now >= AC_TEST_MODAT && !(ms.slot[AC_TEST_MOD - 1] & MS_LOADED)) { mb_test_load(); mb_check_all(); ms.slot[AC_TEST_MOD - 1] |= MS_LOADED; }
 #endif
-    if (il_on) { il_frame(dt); return; }
     lang_card_input(dt);                         /* (the languages card up: it takes every press, ac_menu.h) */
     ac_leds_begin();
     mus_shared = link_id != 0;                   /* LINK on: every tune in the one shared key (ac_music.h) */

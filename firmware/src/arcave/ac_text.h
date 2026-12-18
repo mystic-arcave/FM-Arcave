@@ -109,7 +109,8 @@ enum {
     T_MIX, T_MIX_JUKE, T_MIX_UI, T_MIX_ROCK, T_MIX_MAIN, T_MIX_EAR,
     /* (2026-12-01) NIGHT BLOOM and the music: what touches the tune, at the foot of a game's first seconds */
     T_BLOOM_TUNE,
-    /* (2026-12-03, docs/MACHINES.md) a ledge with no machine (an empty cabinet); the install lock's screen and its way out */
+    /* (2026-12-03, docs/MACHINES.md) a ledge with no machine (an empty cabinet); the install lock's screen and its way out
+       (the lock is gone since 0.33.2: T_IL_* unused, kept for their numbers) */
     T_MM_EMPTY, T_IL_WAIT, T_IL_ESCAPE,
     /* (2026-12-03) the Hat in the music room (ac_rhat.h): his question and its answers, his opening, the topics' names,
        each topic ('|' a page: ac_rhat.h acts on the pages by their number, so a translation keeps every '|'), the list's keys */
@@ -117,6 +118,8 @@ enum {
     T_RH_INST, T_RH_POOL, T_RH_FOUR, T_RH_MORE, T_RH_BYE, T_RH_KEYS, T_RH_PICK,
     T_DJ_TITLE, T_DJ_HOW1, T_DJ_HOW2, T_DJ_CUE,
     T_FW_POOL,                                   /* (2026-12-15) ALL FOUR: where HOME goes from it */
+    T_MM_CAB, T_MM_HOW, T_MM_SIGN,               /* (0.33.2) an empty cabinet: the name over its card, the card ('|' a page),
+                                                    what PLAY does there (ac_cave.h) */
     T_N
 };
 
@@ -722,6 +725,9 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_MM_EMPTY] = "LOAD A MACHINE: FM-ARCAVE SITE, MACHINES",
     [T_IL_WAIT] = "FINISHING THE INSTALL\nKEEP THE CABLE IN",
     [T_IL_ESCAPE] = "PLAY WITHOUT MACHINES",
+    [T_MM_CAB] = "EMPTY CABINET",
+    [T_MM_HOW] = "MACHINES ARE LOADED FROM THE FM-ARCAVE SITE. ON A COMPUTER OR PHONE OPEN\nMYSTIC-ARCAVE\n.GITHUB.IO/FM-ARCAVE\nAND GO TO MACHINES.\n\nCONNECT THIS FM-1 BY USB CABLE OR BLUETOOTH, PICK A MACHINE FOR EACH LEDGE AND LOAD IT. IT APPEARS HERE ON ITS LEDGE.",
+    [T_MM_SIGN] = "" PB ": HOW TO GET A MACHINE",
     /* the Hat in the music room: Ben's words (2026-12-03), but for THE POOL, ALL FOUR AT ONCE and MORE QUESTIONS? (the lead's) */
     [T_RH_ASK] = "THERE YOU ARE, ROCK! THIS IS THE MUSIC ROOM. SHALL I SHOW YOU AROUND?",
     [T_RH_YESNO] = "" PB " YES   REC: NO",

@@ -35,6 +35,6 @@ grep -q 'mode CRYSTAL (open), its best 0' $O/m2modes.log || no "CRYSTAL, open in
 grep -q 'mode ROCK (open), its best 202' $O/m2modes.log || no "the 0.30 save's ROCK best (202) was not NIGHT BLOOM's"
 grep -q 'mode PEBBLE (open), its best 204' $O/m2modes.log || no "the 0.30 save's PEBBLE best (204) was not NIGHT BLOOM's"
 grep -q 'game over in ROCK with 0, bests 204 202 0' $O/m2save.log || no "a game over in the save's own mode (ROCK) did not keep its bests (204 202 0)"
-grep -q 'cave: ledge 3 is empty, nothing to enter' $O/m2empty.log || no "no copy and an empty slot: the third ledge was not an empty cabinet"
+grep -q 'cave: ledge 3 is empty, its card: how to get a machine' $O/m2empty.log || no "no copy and an empty slot: the third ledge was not an empty cabinet"
 [ $bad = 0 ] && echo "ms_m2_test: NIGHT BLOOM in its slot plays, sounds and teaches as the browser's copy; a 0.30 save keeps its bests; no copy and no slot, an empty cabinet"
 exit $bad

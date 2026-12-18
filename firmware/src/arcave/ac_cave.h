@@ -322,6 +322,21 @@ static int32_t cave_light(int32_t x, int32_t y)  /* 0..256: how much mushroom li
 }
 
 /* returns what PLAY asked for: CVA_... */
+/* (0.33.2) an empty cabinet's card: where machines come from, the whole screen in words, until PLAY (or a touch) */
+static uint8_t mm_card;
+static void mm_card_draw(void)
+{
+    const char *s = TR(T_MM_HOW);
+    int32_t a = ts(2, 3), y;
+    if (!mm_card) return;
+    grect(0, 0, AC_W, AC_H, th->bg); SIDE_RECT(0, AC_H, th->bg);
+    TCH_AT(0, 0, 240, 240, TCH_BTN, BTN_PLAY);   /* (touch: anywhere, OK) */
+    while (a > 1 && gblock_h(224, s, a) > 168) a--;   /* (the largest size that fits; the address has lines of its own) */
+    gfit(120, 8, 232, TR(T_MM_CAB), th->caps[3], ts(2, 3));
+    y = 30 + (168 - gblock_h(224, s, a)) / 2;
+    gblock(8, y, 224, s, th->text, a, 1);
+    gfit(120, 214, 232, TR(T_NAME_DONE), th->pad, ts(1, 2));
+}
 static int cave_tick(int32_t dt)
 {
     int32_t knob, jump = -1, first = 1, hx = cv.x >> 8, hy = cv.y >> 8, i;
@@ -334,6 +349,7 @@ static int cave_tick(int32_t dt)
     cv.fade = imax(0, cv.fade - dt * 256 / 1200);
     if (cv.power_t > 0) cv.power_t = imax(0, cv.power_t - dt);
     if (dlg_tick(dt)) { sy_rumble_want = 0; return CVA_NONE; }
+    if (mm_card) { if (BDOWN(BTN_PLAY) || BDOWN(BTN_HOME)) mm_card = 0; return CVA_NONE; }   /* (an empty cabinet's card up) */
     if (cv.wl) {                                 /* the well: into the bucket, lowered by the knobs, the rope snaps */
         int32_t fy = cave_floor_q8(Q8(CV_WELL_X)) - rock_rad(cv.th), tx, ty, ox = cv.x, k;
         cv.wt += dt;
@@ -629,12 +645,12 @@ static int cave_tick(int32_t dt)
             sfx(72, 0, 120, W_TRI, 2200, 2, 120); sfx(96, 0, 70, W_NOISE, 500, 1, 160);
         }
         else if (story >= 4 && cv.near <= 5 && !ledge_empty(cv.near - 3)) act = CVA_M1 + cv.near - 3;
-        else {                                   /* (before the power: NO POWER; an empty cabinet: nothing to enter, where one comes from) */
-            int e = story >= 4 && cv.near >= 3 && cv.near <= 5;
+        else if (story >= 4 && cv.near >= 3 && cv.near <= 5) {   /* (0.33.2) an empty cabinet: its card, where machines come from */
 #ifdef DINGHY_HOST
-            if (e) printf("%6u ms  cave: ledge %d is empty, nothing to enter\n", fm1_ms, cv.near - 2);
+            printf("%6u ms  cave: ledge %d is empty, its card: how to get a machine\n", fm1_ms, cv.near - 2);
 #endif
-            banner_show("", TR(e ? T_MM_EMPTY : T_NOPOWER), 0); sfx_ex(43, 0, 260, W_SAW, 2400, 2, 120, 0, 0, 65300); }
+            mm_card = 1; sfx(72, 0, 160, W_TRI, 2200, 4, 120); sfx(79, 90, 260, W_TRI, 2200, 4, 120); }
+        else { banner_show("", TR(T_NOPOWER), 0); sfx_ex(43, 0, 260, W_SAW, 2400, 2, 120, 0, 0, 65300); }   /* (before the power) */
     }
     led_key_want |= in.keys;
     return act;
@@ -1282,7 +1298,13 @@ static void cave_draw(void)
     for (i = 0; i < 3; i++) {                    /* on each ledge: the firmware's own machine its slot names, or the one loaded into it (ac_slots.h) */
         int32_t lx = SX(CV_MACH[i][0]), ly = SY(CV_MACH[i][1] + CV_MDIP_D), ll = cave_light(CV_MACH[i][0], CV_MACH[i][1] - 20);
         if (ledge_loaded(i) && mb.id[i] < 3u) cave_cabinet(lx, ly, mb.id[i], ll, tm);   /* (one of the firmware's three, loaded: its own cabinet) */
-        else if (ledge_loaded(i) || ledge_empty(i)) mm_cabinet(lx, ly, ledge_empty(i) ? 0 : mb.h[i], on && !ledge_empty(i), ll, tm);   /* (empty: dark, its sign off) */
+        else if (ledge_loaded(i) || ledge_empty(i)) {
+            mm_cabinet(lx, ly, ledge_empty(i) ? 0 : mb.h[i], on && !ledge_empty(i), ll, tm);   /* (empty: dark, its own sign off) */
+            if (on && ledge_empty(i)) {          /* (0.33.2) an empty cabinet's screen: a slow ? that says PLAY here tells how to fill it */
+                galpha(130 + ipulse(tm, 1600) * 126 / 256);
+                gfit(lx, ly - 44, 20, "?", th->caps[(i * 2 + 1) % 5], 3); galpha(256);
+            }
+        }
         else cave_cabinet(lx, ly, ledge_which(i), ll, tm);
     }
     /* the Hat, a little off the ground, watching */
@@ -1329,7 +1351,7 @@ static void cave_draw(void)
             int32_t ty = SY(CV_MACH[cv.near - 3][1]) - 76 - 5 * ts(1, 3);
             if (!ledge_empty(cv.near - 3)) gfit(SX(CV_MACH[cv.near - 3][0]), ty, 232, ledge_name(cv.near - 3), on ? th->caps[ledge_cap(cv.near - 3)] : th->mute, ts(1, 3));
             if (!on) s = TR(T_NOPOWER);
-            else if (ledge_empty(cv.near - 3)) s = TR(T_MM_EMPTY);   /* (an empty cabinet: where a machine comes from) */
+            else if (ledge_empty(cv.near - 3)) s = TR(T_MM_SIGN);    /* (an empty cabinet: PLAY, how to get a machine) */
             px = SX(CV_MACH[cv.near - 3][0]); py = ty - TLH(ts(1, 3)) - 4 - 6 + 6 * ts(1, 3);
         }
         if (cv.near == 7) { px = iclamp(SX(CV_DOOR_X), 60, 180); py = SY(CV_HL_Y) - 102 + ts(1, 3); }   /* the door outside: over the arch, clear of the gift shop beside it */
@@ -1366,6 +1388,7 @@ static void cave_draw(void)
     if (cv.power_t > 0) { galpha(cv.power_t * 256 / 1600); grect(vx0(), 0, -vx0(), AC_H, th->pad); grect(AC_W, 0, vx1() - AC_W, AC_H, th->pad); galpha(256); }   /* (the flash: the sides too) */
 #endif
     dlg_draw();
+    mm_card_draw();
     if (cv.wl >= CVW_LOWER) {                    /* the camera comes in on the well as the bucket goes down, a shake as the rope snaps */
         int32_t sh = cv.wl == CVW_SNAP && cv.wt < 300 ? (tsin(tm, 40, 0) * (300 - cv.wt) / 300) >> 13 : 0;
         gzoom(SX(CV_WELL_X) + sh, SY(CV_WELL_Y) - 50 + (36 * ease8(cv.low) >> 8), cv.zw);
