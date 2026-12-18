@@ -61,6 +61,9 @@ static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_ro
 #include "../../instruments/cascade.c"
 #include "../../instruments/moths.c"
 static const mi_head_t *const MI_TWINS[] = {&mi_instrument_spring, &mi_instrument_mill, &mi_instrument_cascade, &mi_instrument_moths};
+#else
+#include "../../machines/bloom.c"               /* (0.33.3: NIGHT BLOOM in the FM-1's own image again, so an install with no
+                                                    machines, as from the Firmware Hub, has one to play; a loaded one wins) */
 #endif
 
 static const char *const MACH_NAME[3] = {"CRYSTAL ROAD", "JUICE WORKS", "NIGHT BLOOM"};
@@ -69,10 +72,11 @@ static const char *const MACH_NAME[3] = {"CRYSTAL ROAD", "JUICE WORKS", "NIGHT B
  * A ledge whose slot holds no working machine and whose own one this build does not carry is an EMPTY CABINET: dark,
  * nothing to enter. All three so: the FM-1 is not finished installing (arcave.c, the install lock). (Tests: NOBUILT=1,
  * none carried). The FM-1 (MM_XIP): NIGHT BLOOM is in its slot since stage M2 (firmware/machines/bloom.c), JUICE WORKS
- * since stage M3 (firmware/machines/juice.c), CRYSTAL ROAD since stage M4 (firmware/machines/road.c): none built in */
+ * since stage M3 (firmware/machines/juice.c), CRYSTAL ROAD since stage M4 (firmware/machines/road.c): none built in
+ * until 0.33.3, which carries NIGHT BLOOM in the image again */
 #ifndef MACH_BUILTIN
 #ifdef MM_XIP
-#define MACH_BUILTIN 0u
+#define MACH_BUILTIN 4u                          /* (0.33.3: NIGHT BLOOM, Ben 2026-12-18; 0u from 0.31 to 0.33.2) */
 #else
 #define MACH_BUILTIN 7u
 #endif

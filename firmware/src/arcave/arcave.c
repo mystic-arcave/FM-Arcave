@@ -389,11 +389,11 @@ static void ledge_go(int i)
 {
     if (ledge_loaded(i)) { mm_enter(i); mach_enter(MACH_MM); }
 #ifndef MM_XIP                                   /* (CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM: the build's own copy, where it
-                                                    carries one; on an FM-1 those ledges are empty unless the slot holds them) */
+                                                    carries one; on an FM-1 CRYSTAL ROAD's and JUICE WORKS' are empty unless the slot holds them) */
     else if ((MACH_BUILTIN & 1u) != 0u && ledge_which(i) == 0) { mm_enter_twin(i, &mm_machine_road); mach_enter(MACH_MM); }
-    else if ((MACH_BUILTIN & 4u) != 0u && ledge_which(i) == 2) { mm_enter_twin(i, &mm_machine_bloom); mach_enter(MACH_MM); }
     else if ((MACH_BUILTIN & 2u) != 0u && ledge_which(i) == 1) { mm_enter_twin(i, &mm_machine_juice); mach_enter(MACH_MM); }   /* (JUICE WORKS too, since M3) */
 #endif
+    else if ((MACH_BUILTIN & 4u) != 0u && ledge_which(i) == 2) { mm_enter_twin(i, &mm_machine_bloom); mach_enter(MACH_MM); }   /* (the FM-1 too, since 0.33.3) */
     else mach_enter(ledge_which(i));
     if (mach_no() == 0 || mach_claims(MMF_SONG)) { juke_track = 4; mus_set(MUS_JUKE, juke_track); }
 }

@@ -1,0 +1,8 @@
+# (0.33.3) as an FM-1 fresh from the Firmware Hub (BUILT=4: only NIGHT BLOOM built in, nothing loaded), Rock at the
+# third ledge: NIGHT BLOOM's cabinet lit, PLAY goes into it and a game starts
+300 shot
+600 btn 12
+2000 shot
+2400 btn 12
+5000 shot
+5200 end

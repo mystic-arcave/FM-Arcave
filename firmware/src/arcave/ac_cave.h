@@ -322,20 +322,67 @@ static int32_t cave_light(int32_t x, int32_t y)  /* 0..256: how much mushroom li
 }
 
 /* returns what PLAY asked for: CVA_... */
-/* (0.33.2) an empty cabinet's card: where machines come from, the whole screen in words, until PLAY (or a touch) */
-static uint8_t mm_card;
+/* (0.33.2; 0.33.3 at the settings' text size) an empty cabinet's card: where machines come from, in the size the Hat
+ * speaks in (dlg_scale), as many pages as it takes. The site's address, its own two lines in every language
+ * (MYSTIC-ARCAVE, .GITHUB.IO/FM-ARCAVE), stands out in another colour, kept together on one page, and is drawn as
+ * large as the words around it or, where that would not fit, the largest size that keeps it to its two lines */
+static uint8_t mm_card, mm_card_pg;
+#define MMC_Y0 36                                /* (the words' top; the foot's line at 214) */
+#define MMC_H 162                                /* (to 198: the page dots at 206, the foot at 214) */
+static int32_t mm_card_walk(int32_t want, int draw)   /* the pages; page want drawn when draw */
+{
+    const char *s = TR(T_MM_HOW), *e, *r;
+    int32_t b = dlg_scale(), u = b, y = 0, pg = 0, n, h;
+    char line[224];
+    while (u > 1 && gtextw(".GITHUB.IO/FM-ARCAVE", u) > 228) u--;
+    while (*s) {
+        for (e = s; *e && *e != '\n'; e++) {}
+        n = imin((int32_t)(e - s), (int32_t)sizeof line - 1);
+        for (h = 0; h < n; h++) line[h] = s[h];
+        line[n] = 0;
+        s = *e ? e + 1 : e;
+        if (!n) { if (y) y += TLH(b) / 2; continue; }   /* (a gap between paragraphs, none at a page's top) */
+        for (r = "MYSTIC-ARCAVE", h = 0; r[h] && r[h] == line[h]; h++) {}
+        if (!r[h] && !line[h]) {                 /* the address: its two lines together */
+            for (e = s; *e && *e != '\n'; e++) {}
+            h = 2 * TLH(u) + 4;
+            if (y && y + h > MMC_H) { pg++; y = 0; }
+            if (draw && pg == want) {
+                char l2[32];
+                n = imin((int32_t)(e - s), 31);
+                for (h = 0; h < n; h++) l2[h] = s[h];
+                l2[n] = 0;
+                gtextc(120, MMC_Y0 + y + 2 + 2 * u, line, th->caps[1], u);
+                gtextc(120, MMC_Y0 + y + 2 + TLH(u) + 2 * u, l2, th->caps[1], u);
+            }
+            y += 2 * TLH(u) + 4;
+            s = *e ? e + 1 : e;
+            continue;
+        }
+        for (r = line; *r; ) {                   /* the words, a line at a time, onto the next page where they run over */
+            const char *nx = r;
+            if (y && y + TLH(b) > MMC_H) { pg++; y = 0; }
+            gtext_wrap(4, MMC_Y0 + y + 2 * b, 232, r, th->text, b, TLH(b), -1, 1, 0, draw && pg == want, 1, &nx);
+            y += TLH(b);
+            if (nx == r) break;
+            r = nx;
+        }
+    }
+    return pg + 1;
+}
 static void mm_card_draw(void)
 {
-    const char *s = TR(T_MM_HOW);
-    int32_t a = ts(2, 3), y;
+    int32_t np;
     if (!mm_card) return;
     grect(0, 0, AC_W, AC_H, th->bg); SIDE_RECT(0, AC_H, th->bg);
-    TCH_AT(0, 0, 240, 240, TCH_BTN, BTN_PLAY);   /* (touch: anywhere, OK) */
-    while (a > 1 && gblock_h(224, s, a) > 168) a--;   /* (the largest size that fits; the address has lines of its own) */
+    TCH_AT(0, 0, 240, 240, TCH_BTN, BTN_PLAY);   /* (touch: anywhere, the next page or OK) */
     gfit(120, 8, 232, TR(T_MM_CAB), th->caps[3], ts(2, 3));
-    y = 30 + (168 - gblock_h(224, s, a)) / 2;
-    gblock(8, y, 224, s, th->text, a, 1);
-    gfit(120, 214, 232, TR(T_NAME_DONE), th->pad, ts(1, 2));
+    np = mm_card_walk(mm_card_pg, 1);
+    if (np > 1) {                                /* (which page, as dots) */
+        int32_t k;
+        for (k = 0; k < np; k++) gdisc(120 + (k * 2 - (np - 1)) * 6, 206, 2, k == mm_card_pg ? th->caps[3] : th->rim);
+    }
+    gfit(120, 216, 232, TR(mm_card_pg + 1 < np ? T_MM_MORE : T_NAME_DONE), th->pad, ts(1, 2));
 }
 static int cave_tick(int32_t dt)
 {
@@ -349,7 +396,17 @@ static int cave_tick(int32_t dt)
     cv.fade = imax(0, cv.fade - dt * 256 / 1200);
     if (cv.power_t > 0) cv.power_t = imax(0, cv.power_t - dt);
     if (dlg_tick(dt)) { sy_rumble_want = 0; return CVA_NONE; }
-    if (mm_card) { if (BDOWN(BTN_PLAY) || BDOWN(BTN_HOME)) mm_card = 0; return CVA_NONE; }   /* (an empty cabinet's card up) */
+    if (mm_card) {                               /* (an empty cabinet's card up: PLAY the next page, then away; HOME away) */
+        if (BDOWN(BTN_HOME)) mm_card = 0;
+        else if (BDOWN(BTN_PLAY)) {
+            if (mm_card_pg + 1 < mm_card_walk(-1, 0)) mm_card_pg++;
+            else mm_card = 0;
+#ifdef DINGHY_HOST
+            printf("%6u ms  cave: the card, %s\n", fm1_ms, mm_card ? "the next page" : "closed");
+#endif
+        }
+        return CVA_NONE;
+    }
     if (cv.wl) {                                 /* the well: into the bucket, lowered by the knobs, the rope snaps */
         int32_t fy = cave_floor_q8(Q8(CV_WELL_X)) - rock_rad(cv.th), tx, ty, ox = cv.x, k;
         cv.wt += dt;
@@ -649,7 +706,7 @@ static int cave_tick(int32_t dt)
 #ifdef DINGHY_HOST
             printf("%6u ms  cave: ledge %d is empty, its card: how to get a machine\n", fm1_ms, cv.near - 2);
 #endif
-            mm_card = 1; sfx(72, 0, 160, W_TRI, 2200, 4, 120); sfx(79, 90, 260, W_TRI, 2200, 4, 120); }
+            mm_card = 1; mm_card_pg = 0; sfx(72, 0, 160, W_TRI, 2200, 4, 120); sfx(79, 90, 260, W_TRI, 2200, 4, 120); }
         else { banner_show("", TR(T_NOPOWER), 0); sfx_ex(43, 0, 260, W_SAW, 2400, 2, 120, 0, 0, 65300); }   /* (before the power) */
     }
     led_key_want |= in.keys;

@@ -118,8 +118,9 @@ enum {
     T_RH_INST, T_RH_POOL, T_RH_FOUR, T_RH_MORE, T_RH_BYE, T_RH_KEYS, T_RH_PICK,
     T_DJ_TITLE, T_DJ_HOW1, T_DJ_HOW2, T_DJ_CUE,
     T_FW_POOL,                                   /* (2026-12-15) ALL FOUR: where HOME goes from it */
-    T_MM_CAB, T_MM_HOW, T_MM_SIGN,               /* (0.33.2) an empty cabinet: the name over its card, the card ('|' a page),
-                                                    what PLAY does there (ac_cave.h) */
+    T_MM_CAB, T_MM_HOW, T_MM_SIGN,               /* (0.33.2) an empty cabinet: the name over its card, the card, what PLAY
+                                                    does there (ac_cave.h) */
+    T_MM_MORE,                                   /* (0.33.3) the card's foot while more pages follow */
     T_N
 };
 
@@ -728,6 +729,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_MM_CAB] = "EMPTY CABINET",
     [T_MM_HOW] = "MACHINES ARE LOADED FROM THE FM-ARCAVE SITE. ON A COMPUTER OR PHONE OPEN\nMYSTIC-ARCAVE\n.GITHUB.IO/FM-ARCAVE\nAND GO TO MACHINES.\n\nCONNECT THIS FM-1 BY USB CABLE OR BLUETOOTH, PICK A MACHINE FOR EACH LEDGE AND LOAD IT. IT APPEARS HERE ON ITS LEDGE.",
     [T_MM_SIGN] = "" PB ": HOW TO GET A MACHINE",
+    [T_MM_MORE] = "" PB ": MORE",
     /* the Hat in the music room: Ben's words (2026-12-03), but for THE POOL, ALL FOUR AT ONCE and MORE QUESTIONS? (the lead's) */
     [T_RH_ASK] = "THERE YOU ARE, ROCK! THIS IS THE MUSIC ROOM. SHALL I SHOW YOU AROUND?",
     [T_RH_YESNO] = "" PB " YES   REC: NO",

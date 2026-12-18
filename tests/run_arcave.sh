@@ -58,7 +58,7 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$SBPLAY" ] && D="$D -DAC_TEST_SBPLAY=$SBPLAY"   # SBPLAY=1|2|3: SLING BELLS plays itself (3: as 1, dragging Rock to its pull click by click and letting go on the beat, for the film; 1: each sling the one of some hundreds tried that wakes the most; 2: a weak sling every time, which wakes nobody)
 [ -n "$SBMODE" ] && D="$D -DAC_TEST_SBMODE=$SBMODE"   # SBMODE=0|1|2: SLING BELLS plays in that mode whatever the card says
 [ -n "$MJU" ] && D="$D -DAC_TEST_MJU=$MJU"   # MJU=1: with MOD, the loaded machine is JUICE WORKS itself (firmware/machines/juice.c, number 1), as the FM-1 gets it
-[ -n "$BUILT" ] && D="$D -DMACH_BUILTIN=$BUILT"   # BUILT=n: the machines this build carries itself, a bit each (1 CRYSTAL ROAD, 2 JUICE WORKS, 4 NIGHT BLOOM); the FM-1: 3 after M2, 1 after M3, 0 after M4
+[ -n "$BUILT" ] && D="$D -DMACH_BUILTIN=$BUILT"   # BUILT=n: the machines this build carries itself, a bit each (1 CRYSTAL ROAD, 2 JUICE WORKS, 4 NIGHT BLOOM); the FM-1: 3 after M2, 1 after M3, 0 after M4, 4 since 0.33.3
 [ -n "$NOBUILT" ] && D="$D -DMACH_BUILTIN=0"   # NOBUILT=1: none of the three machines built in, as the FM-1 will be: empty cabinets, the install lock
 [ -n "$MODAT" ] && D="$D -DAC_TEST_MODAT=$MODAT"   # MODAT=ms: with MOD, the machine is loaded at that moment, not before the start (as the install page does)
 [ -n "$TSCORE" ] && D="$D -DAC_TEST_SCORE=$TSCORE"   # TSCORE=n: a game of JUICE WORKS, NIGHT BLOOM or a loaded machine starts with n points

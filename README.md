@@ -56,7 +56,7 @@ small synth you can hold in your hands.
 
 ## Status
 
-**Version 0.33.2.** The music room's instruments play through **MUTABLE**, Mutable Instruments' Plaits, with a voice for
+**Version 0.33.3.** The music room's instruments play through **MUTABLE**, Mutable Instruments' Plaits, with a voice for
 each instrument, up to 24 notes at once, on both of the FM-1's processor cores (the settings' MUSIC ROOM line has
 ARCAVE, the game's own sound). FX, SEL, ENV, LFO, ARP and SEQ stay held by themselves after a second, SELECT goes to the
 next instrument, the keys can play the chosen one in ALL FOUR, ROOTS' wind has a direction, and what is not heard is
@@ -353,10 +353,10 @@ FM-1 build (JieLi's toolchain runs in a container; [docs/MAKE-IT-YOURS.md](docs/
 ```
 python3 tools/gen_tables.py && python3 tools/gen_course.py   # the tables (already in firmware/gen)
 tests/run_arcave.sh intro            # the game on this computer: build/host/intro.png (screens), intro.wav
-web/emu/build.sh 0.33.2              # the browser build
+web/emu/build.sh 0.33.3              # the browser build
 ./build.sh                           # the FM-1 package build/fm-arcave.fwsc
 python3 tools/mm_build.py            # the loadable machines and instruments (build/machines)
-python3 tools/make_site.py 0.33.2 build/fm-arcave.fwsc  # the whole site in build/site
+python3 tools/make_site.py 0.33.3 build/fm-arcave.fwsc  # the whole site in build/site
 sh tests/run_arcave_tests.sh         # every test; none needs an FM-1
 ```
 

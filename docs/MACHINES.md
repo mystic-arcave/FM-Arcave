@@ -26,7 +26,13 @@ the page says so. THE SPRING is the first.
   own machine again, if the firmware carries it. A firmware that carries none (the FM-1's, once CRYSTAL ROAD, JUICE
   WORKS and NIGHT BLOOM are loaded machines too) shows an **empty cabinet** there instead: dark, its sign off, a slow `?` on its screen, and up
   close `PLAY: HOW TO GET A MACHINE`. It cannot be entered: PLAY opens its card (`EMPTY CABINET`, the site's address and
-  how to load a machine, by USB or Bluetooth; PLAY or HOME closes it). Since 0.33.2 (before: a banner).
+  how to load a machine, by USB or Bluetooth; PLAY or HOME closes it). Since 0.33.2 (before: a banner). Since 0.33.3 the
+  card is in the settings' text size (the Hat's, `dlg_scale`), in pages (PLAY: MORE, dots for the pages), the site's
+  address in its own colour on its own two lines, size 2 at most so it never takes more than two.
+- **NIGHT BLOOM built in (since 0.33.3).** The FM-1's image carries NIGHT BLOOM again (`MACH_BUILTIN` 4 under
+  `MM_XIP`, `firmware/machines/bloom.c` compiled in, about 13 KB), so an install with no machines, as from the Firmware
+  Hub, has one to play on ledge 3. A NIGHT BLOOM loaded into the slot is played instead. CRYSTAL ROAD and JUICE WORKS
+  stay loaded machines only.
 - **No install lock (since 0.33.2).** An FM-1 that starts with no working machine on any of its three ledges (and none
   built in), as after an install from the Firmware Hub, which writes only the firmware, goes to the title as ever and
   plays: course, cave, jukebox, music room, UNDERSONG; its ledges are empty cabinets until machines are loaded. (0.31 to

@@ -2388,6 +2388,11 @@ msgctxt "T_MM_SIGN"
 msgid "[PLAY]: HOW TO GET A MACHINE"
 msgstr "[PLAY]: COMMENT AVOIR UNE MACHINE"
 
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_MM_MORE"
+msgid "[PLAY]: MORE"
+msgstr "[PLAY]: SUITE"
+
 msgctxt "item: PLAIN ROCK"
 msgid "PLAIN ROCK"
 msgstr "PIERRE SIMPLE"

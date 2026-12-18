@@ -60,7 +60,7 @@ touches() {
         tests/idle_touch_test.mjs) echo idle_touch_test ;;
         tests/serp_test.sh|tests/scripts/serp*.txt) echo serp_test ;;
         tests/sling_test.sh|tests/scripts/sling*.txt) echo sling_test ;;
-        tests/mm3_test.sh|tests/fixtures/save-0.30-bloom.bin|tests/scripts/mm3*.txt|tests/scripts/ilock*.txt|tests/scripts/mmempty.txt) echo mm3_test ;;
+        tests/mm3_test.sh|tests/fixtures/save-0.30-bloom.bin|tests/scripts/mm3*.txt|tests/scripts/ilock*.txt|tests/scripts/mmempty.txt|tests/scripts/mmcard.txt|tests/scripts/fm1bloom.txt) echo mm3_test ;;
         tests/ms_m2_test.sh) echo ms_m2_test ;;
         tests/ms_m3_test.sh|tests/juice_*.ref|tests/fixtures/save-0.30-juice.bin|tests/scripts/juiceold.txt|tests/scripts/juicesave.txt) echo ms_m3_test ;;
         tests/ms_m4_test.sh|tests/ms_m4_030.sha|tests/fixtures/save-0.30-road.bin|tests/scripts/roadold.txt) echo ms_m4_test ;;
