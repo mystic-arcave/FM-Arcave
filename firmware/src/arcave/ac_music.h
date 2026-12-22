@@ -361,8 +361,8 @@ static void mus_intro(uint32_t step)
     uint32_t bar = step / 32u, s = step % 32u, k;
     const uint8_t *ch = INTRO_CH[bar % 4u];
 #if AC_WINTER
-    if (wn_songs) { car_intro(step); return; }
-#endif
+    (void)bar; (void)s; (void)k; (void)ch; car_intro(step);
+#else
     if (s == 0u) {
         for (k = 0; k < 4u; k++) {
             sy_now(ch[k], 5600, W_SINE, 1640, 1600, 0, -5, (int32_t)k * 20 - 30, 0);
@@ -377,6 +377,7 @@ static void mus_intro(uint32_t step)
         if (ihash(seed) < 30147u)                /* 0.46 */
             sy_now(INTRO_PENT[ihash(seed + 50u) * 9u >> 16], 1100, W_SINE, 2460, 8, 150, 0, 0, 0);
     }
+#endif
 }
 
 /* The tune's two melodic parts, a step at a time: the arpeggio and the lead line. Each returns the note's scale step

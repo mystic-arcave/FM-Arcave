@@ -41,18 +41,17 @@ typedef uint16_t col_t;
 #define AC_RGB(r, g, b) ((col_t)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3)))
 #define HEXC(h) AC_RGB(((h) >> 16) & 255, ((h) >> 8) & 255, (h) & 255)
 
-/* the winter skin (docs/WINTER.md; a branch of its own, never pushed). AC_WINTER 1, this branch's default: the build
- * carries it. -DAC_WINTER=0 builds FM-ARCAVE as main has it, byte for byte (tests/winter_same.sh holds it to that).
- * WN: the winter look is the one on now (the settings' LOOK: FROST OPAL or SNOW GLASS). With BLACK OPAL or SLOW GLASS
- * chosen there the game is drawn and sounds as it always did, its songs too. The skin only ever draws and sounds: it
- * keeps no state of its own, takes no random number of the game's (ac_rnd) and changes nothing that is saved but the
- * look's number (arcave.c's v->look: bit 0 the style as ever, bit 1 "not the winter one") */
+/* the winter skin (docs/WINTER.md). AC_WINTER 1, this season's default: the build carries it, with its two looks FROST
+ * OPAL and SNOW GLASS in place of BLACK OPAL and SLOW GLASS. -DAC_WINTER=0 builds FM-ARCAVE as it was without it, byte
+ * for byte (tests/winter_same.sh holds it to that): the way back after the season. The skin only ever draws and sounds:
+ * it keeps no state of its own, takes no random number of the game's (ac_rnd) and changes nothing that is saved.
+ * WN: a winter look is the one on: always, since the classic looks are no longer in the build (2026-12-23: they made room
+ * for UNDERSONG's winter and for NIGHT BLOOM inside the image) */
 #ifndef AC_WINTER
 #define AC_WINTER 1
 #endif
 #if AC_WINTER
-static volatile uint8_t wn_classic;              /* (set_look, ac_menu.h) */
-#define WN (!wn_classic)
+#define WN 1
 #else
 #define WN 0
 #endif

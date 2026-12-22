@@ -75,10 +75,7 @@ static const char *const MACH_NAME[3] = {"CRYSTAL ROAD", "JUICE WORKS", "NIGHT B
  * since stage M3 (firmware/machines/juice.c), CRYSTAL ROAD since stage M4 (firmware/machines/road.c): none built in
  * until 0.33.3, which carries NIGHT BLOOM in the image again */
 #ifndef MACH_BUILTIN
-#if defined MM_XIP && AC_WINTER
-#define MACH_BUILTIN 0u                          /* (the winter skin: its image has no room for the copy of NIGHT BLOOM; its installer
-                                                    always brings the machines, and it is never on the Firmware Hub) */
-#elif defined MM_XIP
+#if defined MM_XIP
 #define MACH_BUILTIN 4u                          /* (0.33.3: NIGHT BLOOM, Ben 2026-12-18; 0u from 0.31 to 0.33.2) */
 #else
 #define MACH_BUILTIN 7u

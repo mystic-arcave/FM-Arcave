@@ -1032,6 +1032,7 @@ static int duo_tick(int32_t dt)
 }
 
 /* ---------------------------------------------------------------- the pictures */
+#include "wn_duo.h"                              /* (the winter skin; and WC) */
 static void du_bg(uint32_t tm)                   /* the well: rings of the five colours rising out of the dark */
 {
     int32_t k;
@@ -1042,6 +1043,9 @@ static void du_bg(uint32_t tm)                   /* the well: rings of the five 
         garc(120, 268, r, r * 3 / 4, 32768, 65536, th->caps[k % 5], 0);
     }
     galpha(256);
+#if AC_WINTER
+    wn_snow_far();
+#endif
 }
 /* (the wide picture) gfoot's strip at 238 (scale 1) on across the sides, as dim as it is drawn */
 #if AC_MX
@@ -1160,8 +1164,12 @@ static void du_shape(int32_t x, int32_t y, int32_t r, int seat, col_t c, int ful
  * stage shows the well behind the road there, so land starting full at its edge would be a hard edge). Drawing only */
 static int32_t rd_edge_a(int32_t x)              /* how much of the land shows at x: none at the stage's edge, all 56 px out */
 {
+#if AC_WINTER
+    (void)x; return 256;                         /* (its snow lies on the stage too: no edge to come in from) */
+#else
     int32_t e = x < 0 ? -x : x - AC_W + 1;
     return iclamp(e * 256 / 56, 0, 256);
+#endif
 }
 __attribute__((noinline)) static void rd_land_hl(int32_t x0, int32_t x1, int32_t y, col_t c, int32_t a)   /* x0 .. x1 - 1, in 4 px steps of fading */
 {
@@ -1181,7 +1189,11 @@ static void rd_land(int32_t now, int32_t l0, int32_t l1)
     for (y = RD_HOR + 1; y < AC_H; y++) {        /* the fields, darker far off */
         int32_t f = (y - RD_HOR) * 256 / (AC_H - RD_HOR);
         int32_t ra = 116 + (xl0 - 116) * (y - RD_HOR) / (240 - RD_HOR), rb = 124 + (xl1 - 124) * (y - RD_HOR) / (240 - RD_HOR);
+#if AC_WINTER
+        col_t c = wd_field(f);
+#else
         col_t c = mix565(th->bg, th->moss, (uint32_t)(2 + f * 5 / 256));
+#endif
         rd_land_hl(vx0(), imin(0, ra), y, c, 256);
         rd_land_hl(imax(AC_W, rb + 1), vx1(), y, c, 256);
         for (k = 1; k < 16; k++) {               /* the furrows: every 40 px out from the road at its foot, to the horizon */
@@ -1190,7 +1202,7 @@ static void rd_land(int32_t now, int32_t l0, int32_t l1)
             if (xb >= AC_W && xb < vx1()) { galpha((60 + f * 120 / 256) * rd_edge_a(xb) / 256); gp(xb, y, fur); }
         }
     }
-    rd_land_hl(vx0(), 0, RD_HOR, band, 200); rd_land_hl(AC_W, vx1(), RD_HOR, band, 200);   /* the horizon */
+    rd_land_hl(vx0(), 0, RD_HOR, WC(WNC_SHADE, band), WC(256, 200)); rd_land_hl(AC_W, vx1(), RD_HOR, WC(WNC_SHADE, band), WC(256, 200));   /* the horizon */
     for (b = (now - 200) / 96; b * 96 - now < RD_LOOK; b++) {
         int32_t dt = b * 96 - now, s, x, h, e, xy[6];
         if (dt < -200) continue;
@@ -1200,6 +1212,7 @@ static void rd_land(int32_t now, int32_t l0, int32_t l1)
             rd_land_hl(vx0(), imin(0, rd_x(l0, s)), y, band, imin(90, s));
             rd_land_hl(imax(AC_W, rd_x(l1, s) + 1), vx1(), y, band, imin(90, s));
         }
+#if !AC_WINTER                                   /* (the skin's trees are wd_road_trees') */
         for (k = 0; k < 2; k++) {                /* (crystals: one a side, nearer the road and farther out by turns) */
             x = rd_x(k ? l1 + ((b & 1) ? 64 : 150) : l0 - ((b & 1) ? 150 : 64), s); h = 4 + 26 * s / (DU_YL - RD_HOR);
             e = k ? x - AC_W : -x;               /* (how far into its side) */
@@ -1212,6 +1225,24 @@ static void rd_land(int32_t now, int32_t l0, int32_t l1)
             gpoly(xy, 3, mix565(th->caps[(uint32_t)(b * 3 + k) % 5u], th->text, 12u));
         }
         gclip_xall();
+#endif
+    }
+    galpha(256);
+}
+#endif
+#if AC_WINTER
+static void wd_road_trees(int32_t now, int32_t l0, int32_t l1, uint32_t tm)
+{
+    int32_t b, k;
+    for (b = (now + RD_LOOK) / 96; b * 96 - now > -200; b--) {   /* (the far ones first) */
+        int32_t dt = b * 96 - now, s = rd_s(dt), y = RD_HOR + s, h = 8 + 46 * s / (DU_YL - RD_HOR);
+        if (dt > RD_LOOK || y > 300) continue;
+        galpha(imin(256, s * 10));
+        for (k = 0; k < 2; k++) {
+            int32_t o = ((b ^ k) & 1) ? 34 : 92, x = rd_x(k ? l1 + o : l0 - o, s);
+            if (x < vx0() - 30 || x > vx1() + 30) continue;
+            wn_tree(x, y, h, tm, (uint32_t)(b * 2 + k) & 31u, 1);
+        }
     }
     galpha(256);
 }
@@ -1223,9 +1254,14 @@ static void rd_road(int32_t now)                 /* the road itself, its bands w
 #if AC_MX
     rd_land(now, l0, l1);
 #endif
+#if AC_WINTER
+    for (y = RD_HOR + 1; y < AC_H; y++) ghl(0, AC_W, y, wd_field((y - RD_HOR) * 256 / (AC_H - RD_HOR)));
+    ghl(0, AC_W, RD_HOR, WNC_SHADE);
+    wd_road_trees(now, l0, l1, fm1_ms);
+#endif
     xy[0] = 116; xy[1] = RD_HOR; xy[2] = 124; xy[3] = RD_HOR;   /* the road, to the foot */
     xy[4] = rd_x(l1, 240 - RD_HOR); xy[5] = 240; xy[6] = rd_x(l0, 240 - RD_HOR); xy[7] = 240;
-    galpha(150); gpoly(xy, 4, th->bg); galpha(256);
+    galpha(WC(236, 150)); gpoly(xy, 4, th->bg); galpha(256);
     for (i = 0; i < 4; i++) {                    /* the lanes, running together far off; one lit where a note was caught */
         int32_t xb = rd_x(du.lx[i], 240 - RD_HOR), wb = rd_x(du.lx[i] + 22, 240 - RD_HOR) - xb;
         xy[0] = 120; xy[1] = RD_HOR; xy[2] = xb + wb; xy[3] = 240; xy[4] = xb - wb; xy[5] = 240;
@@ -1241,7 +1277,7 @@ static void rd_road(int32_t now)                 /* the road itself, its bands w
         if (dt < -60) continue;
         s = rd_s(dt); y = RD_HOR + s;
         if (y > 212) continue;
-        galpha(imin(120, s)); ghl(rd_x(l0, s), rd_x(l1, s), y, th->rim);
+        galpha(imin(120, s)); ghl(rd_x(l0, s), rd_x(l1, s), y, WC(WNC_FROST, th->rim));
     }
     galpha(256);
     gline(116, RD_HOR, rd_x(l0, 240 - RD_HOR), 240, th->rim); gline(124, RD_HOR, rd_x(l1, 240 - RD_HOR), 240, th->rim);
@@ -1283,10 +1319,13 @@ static void du_field(int32_t now)
         if (du.lflash[i] > 0) { galpha(du.lflash[i] * 150 / 240); grect(du.lx[i] - 20, 34, 41, DU_YL - 24, DU_COL[du.lcol[i]]); }
     }
     galpha(256);
-    ghl(0, 240, DU_YL + 10, th->mute); SIDE_RECT(DU_YL + 10, 1, th->mute);   /* (the wide picture: the line on to the edges) */
+    ghl(0, 240, DU_YL + 10, WC(WNC_SNOW, th->mute)); SIDE_RECT(DU_YL + 10, 1, WC(WNC_SNOW, th->mute));   /* (the wide picture: the line on to the edges) */
     /* (touch: each lane, its colour's key: the note played where it comes down) */
     TCH_AT(du.lx[0] - 20, 34, 41, DU_YL - 24, TCH_KEY, tch_zone_key(0)); TCH_AT(du.lx[1] - 20, 34, 41, DU_YL - 24, TCH_KEY, tch_zone_key(1));
     TCH_AT(du.lx[2] - 20, 34, 41, DU_YL - 24, TCH_KEY, tch_zone_key(2)); TCH_AT(du.lx[3] - 20, 34, 41, DU_YL - 24, TCH_KEY, tch_zone_key(3));
+#if AC_WINTER
+    wn_drift(0, 240, DU_YL + 12, 2, 5u, WNC_SNOW); wn_icicles(0, 240, DU_YL + 13, 9u, 7, WNC_ICE);
+#endif
     for (i = 0; i < du.n; i++) {
         const du_note_t *n = &du_n[i];
         int32_t d = n->step * 24 - now, x = du.lx[n->lane], y = DU_YL - d * 146 / DU_LOOK;
@@ -1316,6 +1355,10 @@ static void du_field(int32_t now)
 static void du_char_m(int32_t x, int32_t y, const du_ch_t *c, int show)
 {
     col_t rim = show & DC_COL ? th->caps[c->col % 5u] : th->mute, body = th->rock;
+#if AC_WINTER
+    if ((show & DC_COL) && th->fill && c->col % 5u == 3u) rim = HEXC(0x3a7cf0);   /* (SNOW GLASS: its ice blue would not be told from the
+                                                    rocks' own, and a rim's colour is a clue: a plain blue) */
+#endif
     int32_t ty, ey, ew, i, n = show & DC_EYES ? c->eyes : 1, er = n == 1 ? 5 : 3, xy[6];
     if (!(show & DC_SHAPE)) galpha(90);           /* (the body not told: only faintly there) */
     switch (show & DC_SHAPE ? c->shape : 0) {
@@ -1360,8 +1403,13 @@ static const char *du_hint(void)
     static const char *const SHAPE[4] = {"ROUND", "TALL", "FLAT", "POINTED"}, *const EYES[3] = {"ONE EYE", "TWO EYES", "THREE EYES"};
     static const char *const MOUTH[3] = {"A SMILE", "AN O FOR A MOUTH", "TWO TEETH"};
     static const char *const TOP[5] = {"NOTHING ON ITS HEAD", "A MUSHROOM ON ITS HEAD", "TWO CRYSTALS ON ITS HEAD", "A SPROUT ON ITS HEAD", "MOSS ON ITS HEAD"};
+#if AC_WINTER
+    static const struct { uint32_t rgb; const char *nm; } CN[8] = {{0xff4654, "RED"}, {0xe8404c, "RED"}, {0x34c070, "GREEN"}, {0x6cc8ff, "BLUE"}, {0x8ad0ff, "BLUE"},
+        {0xffc848, "GOLD"}, {0xff7ac0, "PINK"}, {0xf08ab0, "PINK"}};
+#else
     static const struct { uint32_t rgb; const char *nm; } CN[8] = {{0xe248c8, "PINK"}, {0x963ede, "PURPLE"}, {0x18c0c8, "TEAL"}, {0x7fe6d2, "MINT GREEN"},
         {0x5668e6, "BLUE"}, {0x6a4cc8, "VIOLET"}, {0x241a6e, "DARK BLUE"}, {0x1a1650, "NAVY"}};
+#endif
     const du_ch_t *c;
     int n = 0, i, best = 0;
     int32_t bd = 1 << 30;
@@ -1446,6 +1494,9 @@ static void du_potion(int32_t now)
             galpha(50); gdisc(x, y, 26, th->caps[du_ch[c].col % 5u]); galpha(256);
             gtext(x + 14, y - 30 - up, "\xE2\x99\xAA", th->caps[du_ch[c].col % 5u], 1);
         }
+#if AC_WINTER
+        wn_drift(x - 24, x + 25, y + 18, 3, (uint32_t)c, WNC_SNOW);   /* (each on its own snow) */
+#endif
         du_char(x, y - up, &du_ch[c]);
         /* (touch: yours to pour, a rock tapped takes the potion over it; the one it is over, tapped, is poured on) */
         TCH_AT(x - 28, y - 35, 56, 54, TCH_IF(!over && now >= 0 && !du.pend && me == giver, TCH_LINE), TCHL(c, c == du.dial[me], ENC_KNOB1, TCH_NOENC, TCH_NOBTN, 0));
@@ -1573,7 +1624,11 @@ static void du_fall(uint32_t tm)
                 int32_t rr = (r + pass) * (236 + (int32_t)(ihash(id * 16u + (uint32_t)j) % 40u)) / 256, a = j * 5461 + tw;
                 xy[2 * j] = cx + ((icos(a) * rr) >> 14); xy[2 * j + 1] = cy + ((isin(a) * rr) >> 14);
             }
+#if AC_WINTER
+            wd_ring(xy, p, id);
+#else
             gpolyline(xy, 12, 1, th->caps[id % 5u]);
+#endif
         }
     }
 #if AC_MX
@@ -1588,8 +1643,13 @@ static void du_fall(uint32_t tm)
             int32_t rr = r * (236 + (int32_t)(ihash(id * 16u + (uint32_t)j) % 40u)) / 256, a = j * 5461 + tw;
             xy[2 * j] = cx + ((icos(a) * rr) >> 14); xy[2 * j + 1] = cy + ((isin(a) * rr) >> 14);
         }
+#if AC_WINTER
+        gclip_x(vx0(), 0); wd_ring(xy, 1023, id);
+        gclip_x(AC_W, vx1()); wd_ring(xy, 1023, id);
+#else
         gclip_x(vx0(), 0); gpolyline(xy, 12, 1, th->caps[id % 5u]);
         gclip_x(AC_W, vx1()); gpolyline(xy, 12, 1, th->caps[id % 5u]);
+#endif
     }
     gclip_xall(); galpha(256);
 #endif
@@ -1599,7 +1659,11 @@ static void du_fall(uint32_t tm)
         int32_t a = (int32_t)ihash((uint32_t)k * 7u + 1u), r0 = 6 + ((pp * 190) >> 10), r1 = r0 - 1 - ((pp * 12) >> 10);
         int32_t cx = vx + (((nx - vx) * pp) >> 10), cy = vy + (((ny - vy) * pp) >> 10);
         galpha(((pp * 200) >> 10) * in8 / 256);
+#if AC_WINTER
+        (void)r1; wn_flake(cx + ((icos(a) * r0) >> 14), cy + ((isin(a) * r0) >> 14), pp / 300, WNC_SNOW);   /* (snow) */
+#else
         gline(cx + ((icos(a) * r0) >> 14), cy + ((isin(a) * r0) >> 14), cx + ((icos(a) * r1) >> 14), cy + ((isin(a) * r1) >> 14), k % 3 ? th->mute : th->text);
+#endif
     }
     for (k = 0; k < 5; k++) {                    /* and notes, out of the song below */
         int32_t p = (int32_t)(((tm + (uint32_t)k * 900u) % 4500u) * 1024u / 4500u), pp = (p * p) >> 10;
@@ -1659,6 +1723,9 @@ static void duo_draw(void)
     AC_SIDES();                                  /* (the wide picture: the well's rings go on into the sides by themselves;
                                                     each place fills its own, docs/WIDE.md "UNDERSONG") */
     du_bg(tm);
+#if AC_WINTER
+    if (du.state != DUS_COUNT && du.state != DUS_PLAY) wd_trim(tm, du.state != DUS_CARD);
+#endif
     switch (du.state) {
     case DUS_LOBBY:
         du_fall(tm);

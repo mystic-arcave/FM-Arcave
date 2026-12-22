@@ -84,7 +84,7 @@ static const rm_place_t RM_PLACE_W[RM_NP] = {
     {RC_C9, 2, "c...G.E."},                      /* the cave's mouth: home */
     {RC_FLY, 0, "B...E..."},                     /* the hollow */
 };
-#define RM_PLACE (wn_songs ? RM_PLACE_W : RM_PLACE_C)
+#define RM_PLACE RM_PLACE_W                      /* (always: the course is never UNDERSONG) */
 #endif
 static int32_t rm_mel(char c)
 {

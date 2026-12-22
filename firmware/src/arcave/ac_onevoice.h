@@ -126,12 +126,19 @@ static void hm_tunnel(int32_t run, int32_t home, uint32_t tm)
         col_t c = dw_mix(AC_RGB(52, 80, 136), BG, fog), cc = dw_mix(th->caps[h % 5u], BG, iclamp(fog + 60, 0, 256));
         gbox(x0, y0, x1 - x0, y1 - y0, c);
         if (s > 150) gbox(x0 + 1, y0 + 1, x1 - x0 - 2, y1 - y0 - 2, c);
+#if AC_WINTER
+        grect(x0, y1 - s / 130, x1 - x0, 1 + s / 130, dw_mix(WNC_SNOW, BG, iclamp(fog + 40, 0, 256)));   /* (snow lying at its foot) */
+#else
         ghl(x0, x1, y1, dw_mix(AC_RGB(90, 130, 190), BG, fog));
+#endif
         xy[0] = x0; xy[1] = y1; xy[2] = x0 + 14 * s / 256; xy[3] = y1; xy[4] = x0 + 5 * s / 256; xy[5] = y1 - (18 + (int32_t)(h >> 4) % 16) * s / 256; gpoly(xy, 3, cc);
         xy[0] = x1; xy[2] = x1 - 14 * s / 256; xy[4] = x1 - 5 * s / 256; xy[5] = y1 - (16 + (int32_t)(h >> 8) % 18) * s / 256; gpoly(xy, 3, cc);
         xy[0] = HM_VX - (80 - (int32_t)(h >> 6) % 160) * s / 256; xy[1] = y0; xy[2] = xy[0] + 16 * s / 256; xy[3] = y0; xy[4] = xy[0] + 8 * s / 256; xy[5] = y0 + (14 + (int32_t)(h >> 10) % 16) * s / 256;
-        gpoly(xy, 3, dw_mix(AC_RGB(26, 42, 76), BG, fog));
+        gpoly(xy, 3, dw_mix(WC(WNC_FROST, AC_RGB(26, 42, 76)), BG, WC(iclamp(fog + 60, 0, 256), fog)));
     }
+#if AC_WINTER
+    galpha(170); wn_snow_far();
+#endif
     galpha(home * 60 / 256); gdisc(HM_VX, HM_VY, 30, HM_GLOW);            /* the far end: home, a warm light */
     galpha(home * 110 / 256); gdisc(HM_VX, HM_VY, 17, HM_GLOW);
     galpha(home); gdisc(HM_VX, HM_VY, 8, HM_BODY);
@@ -424,7 +431,7 @@ static void hm_pool_sides(uint32_t tm)
     for (k = -5; k < 13; k++) if (k < 0 || k >= 8) {
         int32_t x = 8 + k * 33 + ((k * 17) % 11 + 11) % 11, h = 18 + ((k * 29) % 34 + 34) % 34;
         gclip_side(x);
-        xy[0] = x - 9; xy[1] = 0; xy[2] = x + 9; xy[3] = 0; xy[4] = x + 1; xy[5] = h; gpoly(xy, 3, AC_RGB(10, 18, 32));
+        xy[0] = x - 9; xy[1] = 0; xy[2] = x + 9; xy[3] = 0; xy[4] = x + 1; xy[5] = h; gpoly(xy, 3, WC(WD_ROCK, AC_RGB(10, 18, 32)));
     }
     for (k = 0; k < 30; k++) {
         int32_t x = side_at((uint32_t)k, 6203u);
@@ -441,8 +448,12 @@ static void hm_pool_sides(uint32_t tm)
     }
     galpha(256);
     gclip_x(vx0(), 0);                           /* the shore, on the left */
+#if AC_WINTER
+    grect(vx0(), 172, -vx0(), 68, AC_RGB(16, 26, 36)); wn_drift(-AC_MX - 4, 4, 174, 4, 13u, WNC_SNOW);
+#else
     grect(vx0(), 172, -vx0(), 68, AC_RGB(16, 26, 36)); ghl(vx0(), 0, 172, th->moss); ghl(vx0(), 0, 173, AC_RGB(14, 80, 86));
     for (k = -4; k > vx0(); k -= 7) { int32_t h = 2 + (int32_t)(ihash((uint32_t)(k + 4000)) % 4u); gline(k, 172, k - 1, 172 - h, th->moss); }
+#endif
     mush_draw(-46, 172, 110, th->caps[4], th->stem, 120 + ipulse(tm + 1700u, 2600) * 100 / 256);
     mush_draw(-118, 172, 160, th->caps[1], th->stem, 120 + ipulse(tm + 400u, 2600) * 100 / 256);
     gclip_xall();
@@ -454,7 +465,7 @@ static void hm_pool(uint32_t tm)
     for (y = 0; y < 240; y += 8) grect(0, y, 240, 8, dw_mix(AC_RGB(3, 5, 14), AC_RGB(10, 22, 40), y * 256 / 240));
     for (k = 0; k < 8; k++) {                    /* stalactites far off */
         int32_t x = 8 + k * 33 + (k * 17) % 11, h = 18 + (k * 29) % 34;
-        xy[0] = x - 9; xy[1] = 0; xy[2] = x + 9; xy[3] = 0; xy[4] = x + 1; xy[5] = h; gpoly(xy, 3, AC_RGB(10, 18, 32));
+        xy[0] = x - 9; xy[1] = 0; xy[2] = x + 9; xy[3] = 0; xy[4] = x + 1; xy[5] = h; gpoly(xy, 3, WC(WD_ROCK, AC_RGB(10, 18, 32)));
     }
     for (k = 0; k < 22; k++) {                   /* glow-worms */
         galpha(60 + ipulse(tm + (uint32_t)k * 377u, 1900u + (uint32_t)k * 31u) * 190 / 256);
@@ -473,8 +484,12 @@ static void hm_pool(uint32_t tm)
     galpha(256);
     xy[0] = 0; xy[1] = 172; xy[2] = 104; xy[3] = 172; xy[4] = 122; xy[5] = 184; xy[6] = 128; xy[7] = 240; xy[8] = 0; xy[9] = 240;
     gpoly(xy, 5, AC_RGB(16, 26, 36));            /* the shore */
+#if AC_WINTER
+    wn_drift(-4, 108, 174, 4, 3u, WNC_SNOW);
+#else
     ghl(0, 105, 172, th->moss); ghl(0, 104, 173, AC_RGB(14, 80, 86));
     for (k = 4; k < 100; k += 7) { int32_t h = 2 + (int32_t)(ihash((uint32_t)k) % 4u); gline(k, 172, k - 1, 172 - h, th->moss); }
+#endif
     mush_draw(14, 172, 150, th->caps[0], th->stem, 120 + ipulse(tm, 2600) * 100 / 256);
     mush_draw(100, 173, 90, th->caps[2], th->stem, 120 + ipulse(tm + 900u, 2600) * 100 / 256);
 #if AC_MX

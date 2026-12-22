@@ -6,11 +6,7 @@ typedef struct {
           mount, mrim, pad, mute, hat, hat_eye, hat_pupil, hat_rim, panel;
     uint8_t fill, dark;
 } look_t;
-#if AC_WINTER
-#define AC_NLOOK 4
-#else
 #define AC_NLOOK 2
-#endif
 static const look_t LOOKS[AC_NLOOK] = {
 #if AC_WINTER
     {   /* Frost Opal (Black Opal in winter): lit lines on black, snow white and ice blue, the five colours a string of
@@ -32,7 +28,7 @@ static const look_t LOOKS[AC_NLOOK] = {
         HEXC(0xf4f8ff), HEXC(0x061024), HEXC(0xe8404c), HEXC(0xf6c048), HEXC(0x9ab0d0),
         HEXC(0xe8404c), HEXC(0x081428), HEXC(0xf6c048), 0, HEXC(0x10204a), 1, 0,
     },
-#endif
+#else
     {   /* Black Opal: dark, lit lines on black */
         HEXC(0x000000), HEXC(0x000000), HEXC(0x7fe6d2),
         {HEXC(0x18969f), HEXC(0x5668e6), HEXC(0x963ede), HEXC(0xe248c8), HEXC(0x7fe6d2)},
@@ -51,6 +47,7 @@ static const look_t LOOKS[AC_NLOOK] = {
         HEXC(0xe9e2d0), HEXC(0x06061a), HEXC(0xf2b45a), HEXC(0xf2b45a), HEXC(0x9a94c8),
         HEXC(0xe9e2d0), HEXC(0x0a0920), HEXC(0xf2b45a), 0, HEXC(0x14123c), 1, 0,
     },
+#endif
 };
 static const look_t *th = &LOOKS[0];
 /* (2026-12-15, Ben: an instrument of the music room that is not heard "should be shown in black and white") a colour's

@@ -20,8 +20,8 @@
  *   the melody  CAROLS[].mel: a bar is sixteen sixteenths, each a step of the ladder ('0'..'f', '.' a rest; 'A'..'F':
  *               steps 10 to 15 a semitone sharp). In the jukebox the tune plays it as its lead, round the whole form;
  *               on CRYSTAL ROAD its first four or eight bars are the chart, as MELODY's were
- * The carols are the tunes while wn_songs is set: a winter look is chosen, and it is not UNDERSONG (which plays between
- * FM-1s: there, and with BLACK OPAL or SLOW GLASS chosen, the tunes are the game's own). */
+ * The carols are the tunes while wn_songs is set: everywhere but in UNDERSONG (which plays between FM-1s: there the tunes
+ * are the game's own). */
 
 static volatile uint8_t wn_songs;                /* (arcave.c wn_scope, each frame; ac_menu.h set_look) */
 

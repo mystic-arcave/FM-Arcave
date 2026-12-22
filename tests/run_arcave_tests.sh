@@ -101,21 +101,26 @@ run() {
         a=wide; id=${id}_wide; sc=${sc}_wide; d="wide: $d"; wide=$WIDEV
     fi
     if [ "$PASS" = names ]; then echo "$a $id $sc"; return 0; fi
+    # the winter skin (docs/WINTER.md): these are written to a tune's exact notes or its key, and a carol sounds in the
+    # tune's place: they hold the game without the skin. Every other test plays the winter game
+    skin=; case " rollmusic keepsong keys road octbloom dishq_test mz_test ms_m4_test serp_test sling_test glow_test " in *" ${id%_wide} "*) skin=0 ;; esac
     if [ -n "$SEL" ]; then case " $SEL " in *" $a "*|*" $id "*|*" $sc "*) ;; *) return 0 ;; esac; fi
     if [ -n "$QUICK" ]; then case "$id" in online_test|duo_test|touch_page_test) [ "$PASS" = serial ] && echo "-- left out (--quick): $id"; return 0 ;; esac; fi
     case "$PASS" in
         list) printf '%-10s %-15s %.90s\n' "$a" "$id" "$d" ;;
         build) [ -n "$game" ] || return 0; slot; n=$((n + 1))
-               ( BUILD_ONLY=1 AS=$as; export BUILD_ONLY AS; [ -z "$wide" ] || export WIDE=$wide; "$@" >/dev/null 2>&1 || true; : > "$J/$n.done" ) & ;;
+               ( BUILD_ONLY=1 AS=$as; export BUILD_ONLY AS; [ -z "$skin" ] || export WINTER=$skin; [ -z "$wide" ] || export WIDE=$wide; "$@" >/dev/null 2>&1 || true; : > "$J/$n.done" ) & ;;
         game) [ -n "$game" ] || return 0; slot; n=$((n + 1))
-              ( AS=$as; export AS; [ -z "$wide" ] || export WIDE=$wide
+              ( AS=$as; export AS; [ -z "$wide" ] || export WIDE=$wide; [ -z "$skin" ] || export WINTER=$skin
                 if "$@" > "$J/$n.out" 2>&1; then echo "== $d"; : > "$J/$n.ok"
                 else printf '== %s\n   FAILED: %s (build/host/%s.log)\n' "$d" "$id" "$id"; echo "$a $id" > "$J/$n.failed"; fi
                 : > "$J/$n.done" ) & ;;
         serial) [ -z "$game" ] || return 0; n=$((n + 1))
+                [ -z "$skin" ] || export WINTER=$skin
                 if "$@"; then echo "== $d"; : > "$J/$n.ok"   # (a second try: some of these run in real time against a browser)
                 elif echo "   failed once, trying again: $id" && "$@"; then echo "== $d (passed at the second try)"; : > "$J/$n.ok"
-                else printf '== %s\n   FAILED: %s\n' "$d" "$id"; echo "$a $id" > "$J/$n.failed"; fi ;;
+                else printf '== %s\n   FAILED: %s\n' "$d" "$id"; echo "$a $id" > "$J/$n.failed"; fi
+                [ -z "$skin" ] || unset WINTER ;;
     esac
 }
 slot() { while [ $((n - $(find "$J" -name '*.done' | wc -l))) -ge "$JOBS" ]; do sleep 0.1; done; }
@@ -271,7 +276,7 @@ tests() {
     run room "MUSHROOM RACK: the line, the reset, EDIT" play rack 4 11
     run room "CRYSTAL SEAM: breaking and shards, the drip, EDIT" play seam 4 11
     run undersong "UNDERSONG, the story told: TWIN ROAD's card turned to another song, and that one is played and scored" env DUO=4 CATCH=1 sh -c 'tests/run_arcave.sh duosong 4 10 > build/host/duosong.log 2>&1 && grep -q "UNDERSONG TWIN ROAD on MYCELIUM NIGHTS: 11600 of 11600, 3 stars" build/host/duosong.log'
-    run undersong "POTION CHOIR by hand: the friend pours, a knob and a key pour yours (the wrong rock), one round runs out of time" env DUO=0 sh -c 'tests/run_arcave.sh duopot 4 10 > build/host/duopot.log 2>&1 && grep -q "UNDERSONG POTION CHOIR: 600 of 1200, 0 stars, chapters 0" build/host/duopot.log && grep -q "the CPU friend says: THE ONE THAT NEEDS IT IS POINTED, BLUE, WITH TWO EYES, AN O FOR A MOUTH AND TWO CRYSTALS ON ITS HEAD." build/host/duopot.log'
+    run undersong "POTION CHOIR by hand: the friend pours, a knob and a key pour yours (the wrong rock), one round runs out of time" env DUO=0 sh -c 'tests/run_arcave.sh duopot 4 10 > build/host/duopot.log 2>&1 && grep -q "UNDERSONG POTION CHOIR: 600 of 1200, 0 stars, chapters 0" build/host/duopot.log && grep -q "the CPU friend says: THE ONE THAT NEEDS IT IS POINTED, PINK, WITH TWO EYES, AN O FOR A MOUTH AND TWO CRYSTALS ON ITS HEAD." build/host/duopot.log'
     run undersong "NOTE RALLY by hand: a key serves, the note falls where Rock is not, it is served again" env DUO=3 sh -c 'tests/run_arcave.sh duorally 4 10 > build/host/duorally.log 2>&1 && grep -q "UNDERSONG NOTE RALLY: 400 of 3600, 0 stars, chapters 3" build/host/duorally.log'
     run undersong "the settings: START UNDERSONG OVER asks which; GLO: neither; OCT-: UNDERSONG's chapters back to none, its scores kept, the banner (and saved)" sh -c 'tests/run_arcave.sh duoreset 4 9 > build/host/duoreset.log 2>&1 && grep -q "UNDERSONG started over: chapters 0, scores kept" build/host/duoreset.log && grep -c "UNDERSONG started over" build/host/duoreset.log | grep -q "^1$" && grep -q "settings 0 saved" build/host/duoreset.log && ! grep -q "the keys. octave" build/host/duoreset.log'
     run undersong "the settings: START UNDERSONG OVER, OCT+: its chapters and its best scores both (and saved)" sh -c 'tests/run_arcave.sh duowipe 4 9 > build/host/duowipe.log 2>&1 && grep -q "UNDERSONG started over: chapters 0, scores cleared" build/host/duowipe.log && grep -q "settings 0 saved" build/host/duowipe.log && ! grep -q "the keys. octave" build/host/duowipe.log'

@@ -68,8 +68,12 @@ static void ew_mushroom(int32_t x, int32_t y, int32_t h, col_t c, uint32_t tm, i
     galpha(30 * g / 256); gdisc(x, y - h, h + 6, c); galpha(256);
     grect(x - 1 - h / 10, y - h, 3 + h / 5, h, AC_RGB(180, 200, 210));
     gellf(x, y - h, h * 2 / 3 + 3, h / 2 + 2, c, 1);
+#if AC_WINTER
+    gellf(x, y - h - h / 5, h * 2 / 5 + 2, h / 3 + 1, WNC_SNOW, 1);
+#endif
     galpha(g); gp(x - h / 4, y - h - h / 4, th->text); gp(x + h / 5, y - h - h / 3, th->text); galpha(256);
 }
+#if !AC_WINTER                                   /* (the skin: snow lies there instead) */
 static void ew_tufts(int32_t x0, int32_t x1, int32_t y, int k)
 {
     int32_t x;
@@ -78,11 +82,15 @@ static void ew_tufts(int32_t x0, int32_t x1, int32_t y, int k)
         gline(x, y, x - 1, y - h, th->moss); gline(x + 1, y, x + 2, y - h + 1, th->moss);
     }
 }
+#endif
 /* a ledge from x0 to x1 (screen), its cliffs going down into the dark */
 static void ew_ledge(int32_t x0, int32_t x1, int k)
 {
     int32_t xy[16], xx;
     if (x1 < -10 || x0 > 250) return;
+#if AC_WINTER
+    int32_t w0 = x0, w1 = x1;                    /* (its ends as they are: the snow on it stays put as it goes by) */
+#endif
     x0 = imax(x0, -60); x1 = imin(x1, 300);
     xy[0] = x0; xy[1] = EW_LY; xy[2] = x1; xy[3] = EW_LY; xy[4] = x1 + 3; xy[5] = EW_LY + 16; xy[6] = x1 - 5; xy[7] = EW_LY + 44;
     xy[8] = x1 + 1; xy[9] = 240; xy[10] = x0 - 1; xy[11] = 240; xy[12] = x0 + 5; xy[13] = EW_LY + 50; xy[14] = x0 - 3; xy[15] = EW_LY + 20;
@@ -95,8 +103,13 @@ static void ew_ledge(int32_t x0, int32_t x1, int k)
         gellf(xx + (int32_t)(h >> 8) % 8, py, 3 + (int32_t)(h >> 12) % 4, 2, AC_RGB(26, 40, 50), 0);
         if (h % 5u == 0u) { galpha(160); gp(xx + 4, py + 9, th->caps[(h >> 16) % 5u]); gp(xx + 5, py + 8, th->text); galpha(256); }
     }
+#if AC_WINTER
+    wn_icicles(w0 + 6, w1 - 5, EW_LY + 3, (uint32_t)k, 9, WNC_FROST);
+    wn_drift(w0, w1 + 1, EW_LY + 2, 4, (uint32_t)k + 40u, WNC_SNOW);
+#else
     ghl(x0, x1 + 1, EW_LY, th->moss); ghl(x0 + 1, x1, EW_LY + 1, AC_RGB(14, 80, 86));
     ew_tufts(x0, x1, EW_LY, k);
+#endif
 }
 /* the cave: the dark, stalactites far off, glow-worms on the roof, mist rising out of the deep */
 #if AC_MX
@@ -117,17 +130,17 @@ static void ew_back(uint32_t tm)
     for (k = 0; k < 9; k++) {                    /* stalactites, drifting by slower than the ledges */
         int32_t x = ((k * 67 - ew_cam / 3) % 300 + 300) % 300 - 30, h = 26 + (k * 37) % 44, xy[6];
         xy[0] = x - 12 - k % 3 * 3; xy[1] = 0; xy[2] = x + 12; xy[3] = 0; xy[4] = x + 2; xy[5] = h;
-        gpoly(xy, 3, AC_RGB(12, 22, 34));
+        gpoly(xy, 3, WC(WD_ROCK, AC_RGB(12, 22, 34)));
     }
     for (k = 0; k < 28; k++) {                   /* glow-worms */
         int32_t x = (((int32_t)(ihash((uint32_t)k * 13u) % 520u) - ew_cam / 2) % 260 + 260) % 260 - 10, y2 = 3 + (int32_t)(ihash((uint32_t)k * 7u) % 34u);
         galpha(60 + ipulse(tm + (uint32_t)k * 377u, 1900 + (uint32_t)k * 31u) * 196 / 256);
         gp(x, y2, k % 3 ? th->caps[3] : th->caps[2]); if (k % 4 == 0) gp(x + 1, y2, th->caps[3]);
     }
-    for (k = 0; k < 5; k++) { galpha(12 + k * 6); grect(0, 196 + k * 9, 240, 9, th->caps[2]); }   /* the mist */
+    for (k = 0; k < 5; k++) { galpha(12 + k * 6); grect(0, 196 + k * 9, 240, 9, WC(WNC_FROST, th->caps[2])); }   /* the mist */
     for (k = 0; k < 10; k++) {                   /* motes rising out of it */
         int32_t z = (int32_t)((tm / 7u + (uint32_t)k * 97u) % 160u), x = (((int32_t)(ihash((uint32_t)k * 31u) % 300u) - ew_cam) % 260 + 260) % 260 - 10;
-        galpha(140 - z * 140 / 160); gp(x, 236 - z, th->caps[3]);
+        galpha(140 - z * 140 / 160); gp(x, 236 - z, WC(WNC_SNOW, th->caps[3]));
     }
     galpha(256);
 }
@@ -144,7 +157,7 @@ static void ew_back_sides(uint32_t tm)
             int32_t x = ((k * 67 - ew_cam / 3) % 300 + 300) % 300 - 30, h = 26 + (k * 37) % 44, xy[6];
             for (n = -1; n <= 1; n++) {
                 xy[0] = x + n * 300 - 12 - k % 3 * 3; xy[1] = 0; xy[2] = x + n * 300 + 12; xy[3] = 0; xy[4] = x + n * 300 + 2; xy[5] = h;
-                gpoly(xy, 3, AC_RGB(12, 22, 34));
+                gpoly(xy, 3, WC(WD_ROCK, AC_RGB(12, 22, 34)));
             }
         }
         for (k = 0; k < 28; k++) {
@@ -154,13 +167,13 @@ static void ew_back_sides(uint32_t tm)
         }
     }
     gclip_xall();
-    for (k = 0; k < 5; k++) { galpha(12 + k * 6); SIDE_RECT(196 + k * 9, 9, th->caps[2]); }   /* the mist */
+    for (k = 0; k < 5; k++) { galpha(12 + k * 6); SIDE_RECT(196 + k * 9, 9, WC(WNC_FROST, th->caps[2])); }   /* the mist */
     for (s = 0; s < 2; s++) {
         if (s) gclip_x(AC_W, vx1()); else gclip_x(vx0(), 0);
         for (k = 0; k < 10; k++) {
             int32_t z = (int32_t)((tm / 7u + (uint32_t)k * 97u) % 160u), x = (((int32_t)(ihash((uint32_t)k * 31u) % 300u) - ew_cam) % 260 + 260) % 260 - 10;
             galpha(140 - z * 140 / 160);
-            for (n = -1; n <= 1; n++) gp(x + n * 260, 236 - z, th->caps[3]);
+            for (n = -1; n <= 1; n++) gp(x + n * 260, 236 - z, WC(WNC_SNOW, th->caps[3]));
         }
     }
     gclip_xall(); galpha(256);
@@ -204,6 +217,9 @@ static void ew_critter(int32_t x, int32_t y, int32_t sing, int32_t perk, int loo
     for (k = 0; k < 12; k++) { int32_t a = k * 5461; gdisc(x + (icos(a) * EZ(10) >> 14), cy + (isin(a) * EZ(9) >> 14), 2, fur); }   /* fluff */
     gellf(x, cy, EZ(10), EZ(9), fur, 0);
     gellf(x, cy + 3, EZ(6), EZ(4), AC_RGB(238, 230, 255), 0);
+#if AC_WINTER
+    grect(x - EZ(8), cy + EZ(6), EZ(16) + 1, 2, WNC_RED); grect(x + EZ(4), cy + EZ(6), 2, EZ(8), WNC_RED);   /* (a scarf) */
+#endif
     gellf(x - 4, y, 2, 1, fur2, 0); gellf(x + 4, y, 2, 1, fur2, 0);
     if (blink) { ghl(x - 5 + look, x - 1 + look, cy - 2, pu); ghl(x + 2 + look, x + 6 + look, cy - 2, pu); }
     else for (k = -1; k <= 1; k += 2) {
@@ -324,6 +340,9 @@ static void du_echo_world(int32_t now)
         ew_ledge(x0 - ew_cam, x1 - ew_cam, k);
         if (k) ew_mushroom(x0 + 40 - ew_cam, EW_LY, 6 + k % 3 * 2, th->caps[k % 5], tm, k);
     }
+#if AC_WINTER
+    wn_tree(ew_gl(DU_ECHO_R) + 108 - ew_cam, EW_LY, 56, tm, 5u, 1);   /* (the family's) */
+#endif
     ew_family(ew_gl(DU_ECHO_R) + 40, last && q >= 1300, q - 1300, tm);
     /* the stones: rising as the path is played, sinking to glimmers, back up under each note played right */
     for (i = 0; i < du.n; i++) {
@@ -423,6 +442,9 @@ static void ec_intro(int32_t t, uint32_t tm)
     }
     ew_ledge(-700 - ew_cam, 56 - ew_cam, 0);     /* the grotto's floor, on to the chasm's edge */
     ew_ledge(196 - ew_cam, 296 - ew_cam, 1);
+#if AC_WINTER
+    wn_tree(-306 - ew_cam, EW_LY, 62, tm, 9u, 1);
+#endif
     ew_mushroom(-400 - ew_cam, EW_LY, 22, th->caps[1], tm, 1); ew_mushroom(-382 - ew_cam, EW_LY, 12, th->caps[3], tm, 2);
     ew_mushroom(-130 - ew_cam, EW_LY, 14, th->caps[4], tm, 3); ew_mushroom(-80 - ew_cam, EW_LY, 8, th->caps[0], tm, 4);
     ew_mushroom(-200 - ew_cam, EW_LY, 10, th->caps[2], tm, 6);
@@ -553,7 +575,7 @@ static void rh_giant(int32_t smile, int32_t eye, int lit, int32_t light, int32_t
     garc(cx, cy + breathe, 114, 98, 32768, 65536, rim, 1);
     for (k = 0; k < 16; k++) {                   /* moss over its crown */
         int32_t a = 34000 + k * 1900, x = cx + (icos(a) * 108 >> 14), y = cy + breathe + (isin(a) * 92 >> 14);
-        galpha(light); gdisc(x, y, 5 + (int32_t)(ihash((uint32_t)k) % 4u), dw_mix(AC_RGB(4, 6, 12), th->moss, 200)); galpha(256);
+        galpha(light); gdisc(x, y, 5 + (int32_t)(ihash((uint32_t)k) % 4u), dw_mix(AC_RGB(4, 6, 12), WC(WNC_SNOW, th->moss), WC(235, 200))); galpha(256);
     }
     for (k = 0; k < 5; k++) {                    /* its crystals: one lit for each time the note is kept up */
         int32_t a = 40000 + k * 4200, x = cx + (icos(a) * 96 >> 14), y = cy + breathe + (isin(a) * 82 >> 14) - 4;
@@ -572,7 +594,16 @@ static void rh_giant(int32_t smile, int32_t eye, int lit, int32_t light, int32_t
         } else garc(ex, ey, 15, 6, 0, 32768, line, 1);   /* shut: asleep */
         if (smile < -60) gline2(ex - 14 * k, ey - 14 + (-smile) / 64, ex + 4 * k, ey - 18, line);   /* a frown's brows */
     }
-    gellf(cx, cy + 22 + breathe, 15, 11, dw_mix(head, AC_RGB(255, 255, 255), 30), 0);   /* its nose */
+#if AC_WINTER
+    for (k = 0; k < 17; k++) {                   /* a white beard along its jaw, white brows, a red nose */
+        int32_t a = 2600 + k * 1720;
+        gdisc(cx + (icos(a) * 100 >> 14), cy + breathe + (isin(a) * 84 >> 14), 11 + (int32_t)(ihash((uint32_t)k + 60u) % 4u), dw_mix(AC_RGB(4, 6, 12), k & 1 ? WNC_SHADE : WNC_SNOW, light * 200 / 256));
+    }
+    for (k = -1; k <= 1; k += 2) gellf(cx + k * 42, cy - 24 + breathe, 13, 4, dw_mix(AC_RGB(4, 6, 12), WNC_SNOW, light * 220 / 256), 0);
+    gellf(cx, cy + 22 + breathe, 15, 11, dw_mix(head, WNC_RED, light * 150 / 256), 0);
+#else
+    gellf(cx, cy + 22 + breathe, 15, 11, dw_mix(head, AC_RGB(255, 255, 255), 30), 0);
+#endif   /* its nose */
     gdisc(cx - 5, cy + 26 + breathe, 2, AC_RGB(4, 6, 12)); gdisc(cx + 5, cy + 26 + breathe, 2, AC_RGB(4, 6, 12));
     if (smile >= 0) garc(cx, cy + 44 + breathe, 28, 2 + smile * 12 / 256, 0, 32768, line, 1);
     else garc(cx, cy + 52 + breathe, 22, 2 - smile * 8 / 256, 32768, 65536, line, 1);
@@ -592,18 +623,18 @@ static void rh_snore(int32_t a, uint32_t tm)     /* asleep: a bubble at its nose
 static void rh_cushion(int32_t x, int32_t rx, col_t f, int32_t glow)   /* moss, two little flowers in its side's colour */
 {
     if (glow) { galpha(glow); gellf(x, RH_FL, rx + 4, rx / 2 + 1, f, 0); galpha(256); }
-    gellf(x, RH_FL + 2, rx, rx / 2, AC_RGB(18, 84, 80), 1); garc(x, RH_FL + 2, rx, rx / 2, 32768, 65536, th->moss, 0);
+    gellf(x, RH_FL + 2, rx, rx / 2, WC(AC_RGB(52, 86, 128), AC_RGB(18, 84, 80)), 1); garc(x, RH_FL + 2, rx, rx / 2, 32768, 65536, WC(WNC_SNOW, th->moss), WC(1, 0));
     gp(x - rx / 2, RH_FL - 3, f); gp(x + rx * 2 / 5, RH_FL - 2, f); gp(x - rx / 2, RH_FL - 4, th->text);
 }
 static void rh_floor(int32_t sh)
 {
     int k;
     grect(0, RH_FL, 240, 240 - RH_FL, AC_RGB(12, 16, 26));
-    ghl(0, 240, RH_FL, AC_RGB(50, 60, 84));
+    ghl(0, 240, RH_FL, WC(WNC_SHADE, AC_RGB(50, 60, 84)));
     for (k = 0; k < 6; k++) ghl(0, 240, RH_FL + 8 + k * 7, AC_RGB(16, 22, 34));
     for (k = 0; k < 12; k++) gline(k * 24 + sh - 20, RH_FL + 1, k * 30 - 60 + sh, 240, AC_RGB(18, 24, 36));
 #if AC_MX
-    SIDE_RECT(RH_FL, 240 - RH_FL, AC_RGB(12, 16, 26)); SIDE_RECT(RH_FL, 1, AC_RGB(50, 60, 84));   /* (the wide picture: the floor on) */
+    SIDE_RECT(RH_FL, 240 - RH_FL, AC_RGB(12, 16, 26)); SIDE_RECT(RH_FL, 1, WC(WNC_SHADE, AC_RGB(50, 60, 84)));   /* (the wide picture: the floor on) */
     for (k = 0; k < 6; k++) SIDE_RECT(RH_FL + 8 + k * 7, 1, AC_RGB(16, 22, 34));
     for (k = -6; k < 19; k++) if (k < 0 || k >= 12) gline(k * 24 + sh - 20, RH_FL + 1, k * 30 - 60 + sh, 240, AC_RGB(18, 24, 36));   /* (all in the sides) */
 #endif
@@ -611,6 +642,9 @@ static void rh_floor(int32_t sh)
 static void rh_note(int32_t x, int32_t y, uint32_t tm)   /* the note: a glowing ball with a note in it */
 {
     galpha(60 + ipulse(tm, 500) * 50 / 256); gdisc(x, y, 13, AC_RGB(255, 220, 120)); galpha(256);
+#if AC_WINTER
+    grect(x - 2, y - 10, 5, 4, WNC_SHADE); gcirc(x, y - 11, 2, WNC_SHADE);   /* (a bauble: its cap and ring) */
+#endif
     gdisc(x, y, 7, AC_RGB(255, 226, 140)); gcirc(x, y, 7, AC_RGB(255, 255, 230));
     gtextc(x, y - 4, "\xE2\x99\xAA", AC_RGB(120, 70, 10), 1);
 }
@@ -627,6 +661,9 @@ static void rh_hall(int32_t smile, int32_t eye, int lit, int32_t sh, uint32_t tm
         int32_t x = 10 + k * 73 + sh / 2;
         grect(x, 0, 12, RH_FL, AC_RGB(8, 10, 18)); ghl(x - 3, x + 15, 8, AC_RGB(14, 18, 30));
     }
+#endif
+#if AC_WINTER
+    for (k = AC_MX ? -3 : 0; k < (AC_MX ? 6 : 3); k++) wn_lights(22 + k * 73 + sh / 2, 12, 83 + k * 73 + sh / 2, 12, 9, 5, tm, (uint32_t)(k + 9));   /* (from pillar to pillar) */
 #endif
     rh_giant(smile, eye, lit, 256, sh, tm);
 }
@@ -717,7 +754,11 @@ static void ra_corridor(int32_t t, uint32_t tm)
         galpha(on ? 256 : 70); gcirc(xs, 110, 40 - k * 8, th->caps[k]); gcirc(xs, 110, 39 - k * 8, th->caps[k]); galpha(256);
         if (on && t < 2900 + k * 200) { galpha(120); gdisc(xs, 110, 40 - k * 8, th->caps[k]); galpha(256); }
     }
+#if AC_WINTER
+    wn_wreath(xs, 110, 47, tm);                  /* (the door: a wreath round its rings) */
+#else
     garc(xs, 110, 46, 46, 0, 65536, AC_RGB(80, 90, 116), 0);
+#endif
     grect(120, 30, 10, 140, AC_RGB(40, 46, 62)); grect(218, 30, 10, 140, AC_RGB(40, 46, 62)); grect(118, 26, 112, 10, AC_RGB(40, 46, 62));   /* its frame */
     {   /* the rocks: rolling up, Pink's bump, into the dark */
         int32_t p0 = -40 + 140 * dw_ramp(t, 0, 2000) / 256, p1 = -80 + 150 * dw_ramp(t, 200, 2200) / 256, in = dw_ramp(t, 4500, 5400);
@@ -817,6 +858,9 @@ static void po_bucket(int32_t x, int32_t y, int full, int32_t look, uint32_t tm)
     }
     xy[0] = x - 19; xy[1] = y - 18; xy[2] = x + 19; xy[3] = y - 18; xy[4] = x + 14; xy[5] = y + 6; xy[6] = x - 14; xy[7] = y + 6;
     gpoly(xy, 4, AC_RGB(92, 62, 40)); gpolyline(xy, 4, 1, AC_RGB(150, 110, 70));
+#if AC_WINTER
+    wn_drift(x - 20, x + 21, y - 18, 2, 4u, WNC_SNOW);
+#endif
     ghl(x - 18, x + 19, y - 11, AC_RGB(60, 40, 26)); ghl(x - 16, x + 17, y - 1, AC_RGB(60, 40, 26));
 }
 /* the well: its bricks going by, d px down, the glow of the deep coming up under it */
@@ -857,6 +901,9 @@ static void po_well(int32_t t, uint32_t tm)
         }
     }
 #endif
+#if AC_WINTER
+    wn_snow_far();
+#endif
     galpha(150); gline(52, 0, 52, 240, AC_RGB(10, 12, 20)); gline(188, 0, 188, 240, AC_RGB(10, 12, 20)); galpha(256);
     po_bucket(120 + (tsin(tm, 36, 0) >> 12), 132, 1, t > 900 && t < 1900 ? 1 : 0, tm);
 }
@@ -885,14 +932,14 @@ static void po_intro(int32_t t, uint32_t tm)
         for (k = 0; k < 9; k++) {
             int32_t x = 8 + k * 29, h = 12 + (k * 37) % 22;
             xy[0] = x - 10; xy[1] = 13; xy[2] = x + 10; xy[3] = 13; xy[4] = x + 1; xy[5] = 13 + h;
-            gpoly(xy, 3, AC_RGB(12, 16, 26));
+            gpoly(xy, 3, WC(WD_ROCK, AC_RGB(12, 16, 26)));
         }
 #if AC_MX
         SIDE_RECT(0, 14, AC_RGB(12, 16, 26));     /* (the wide picture: the roof and its stalactites on, all in the sides) */
         for (k = -6; k < 15; k++) if (k < 0 || k >= 9) {
             int32_t x = 8 + k * 29, h = 12 + ((k * 37) % 22 + 22) % 22;
             xy[0] = x - 10; xy[1] = 13; xy[2] = x + 10; xy[3] = 13; xy[4] = x + 1; xy[5] = 13 + h;
-            gpoly(xy, 3, AC_RGB(12, 16, 26));
+            gpoly(xy, 3, WC(WD_ROCK, AC_RGB(12, 16, 26)));
         }
 #endif
         xy[0] = 155; xy[1] = 12; xy[2] = 165; xy[3] = 12; xy[4] = 160; xy[5] = 34;
@@ -901,9 +948,17 @@ static void po_intro(int32_t t, uint32_t tm)
     {   /* the ledge the choir stands on, the floor in front */
         int32_t xy[8];
         xy[0] = 0; xy[1] = PO_LG; xy[2] = 240; xy[3] = PO_LG; xy[4] = 240; xy[5] = PO_LG + 12; xy[6] = 0; xy[7] = PO_LG + 14;
+#if AC_WINTER
+        gpoly(xy, 4, AC_RGB(20, 28, 40)); wn_icicles(0, 240, PO_LG + 13, 2u, 8, WNC_FROST); wn_drift(-4, 244, PO_LG + 2, 3, 2u, WNC_SNOW);
+#else
         gpoly(xy, 4, AC_RGB(20, 28, 40)); ghl(0, 240, PO_LG, th->moss);
+#endif
         grect(0, PO_FL, AC_W, AC_H - PO_FL, AC_RGB(16, 22, 32)); ghl(0, 240, PO_FL, th->moss);
+#if AC_WINTER
+        wn_drift(-4, 244, PO_FL + 2, 4, 7u, WNC_SNOW);
+#else
         for (k = 0; k < 30; k++) { int32_t x = (int32_t)(ihash((uint32_t)k * 5u) % 240u); gline(x, PO_FL, x - 1, PO_FL - 2 - k % 3, th->moss); }
+#endif
 #if AC_MX
         if (ac_mx) {                             /* (the wide picture: the ledge and the floor on, the moss on them) */
             grect(vx0(), PO_LG, -vx0(), 14, AC_RGB(20, 28, 40)); grect(AC_W, PO_LG, vx1() - AC_W, 12, AC_RGB(20, 28, 40));

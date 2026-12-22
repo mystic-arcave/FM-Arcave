@@ -1,17 +1,28 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# The winter skin (docs/WINTER.md) leaves the game alone, played:
-#   1. With BLACK OPAL chosen in the winter firmware (LOOK=2) every screen, the sound and every line the game prints are
-#      what the build without the skin (WINTER=0) gives: the original look and the original songs are all still there.
-#   2. With a winter look on (FROST OPAL, the default) the game's own lines are still the same wherever no song plays,
-#      and so is the sound: the skin only draws. (Where a jukebox tune plays, the notes are a carol's: those runs are
-#      compared in 1 only.)
+# The winter skin (docs/WINTER.md) leaves the game alone, played: the build without the skin (WINTER=0: main's game) and
+# the winter one, given the same presses. Wherever no jukebox tune plays, the sound, sample for sample, and every line the
+# game prints must be the same: the skin only draws. All of UNDERSONG is among these: it plays between FM-1s, and one with
+# this firmware must play with one that has main's. (Where a tune plays, the notes are a carol's: there the lines that are
+# not the tune's are compared, and what differs is shown to be looked at.) Until 2026-12-23 it also held BLACK OPAL inside
+# the winter firmware to main's pictures; the classic looks are no longer in it.
 #   tests/winter_classic.sh [quick]     exit 0 when all is the same; quick: the first four runs only
 # A run: "NAME STORY SCENE songs ENV...": songs 1 when a jukebox tune, the title's or the roll's plays in it (mend:
 # the mended jukebox plays; juke: a test scene keeps the title's tune under the rings).
 set -e
 cd "$(dirname "$0")/.."
-RUNS='intro - - 1
+RUNS='duosong 4 10 0 DUO=4 CATCH=1
+duoecho 4 10 0 DUO=2 CATCH=1
+duovoicehand 4 10 0 DUO=0
+duopot 4 10 0 DUO=0
+duolesson 4 10 0 DUO=0
+duorallyplace 4 10 0 DUO=3 CATCH=1
+duorally 4 10 0 DUO=3
+duovoice 4 10 0 DUO=0 CATCH=1
+duoemote 4 10 0 DUO=0
+trio 4 10 0 NP=3 DUO=0 CATCH=1
+duo 4 10 0 DUO=0 CATCH=1
+intro - - 1
 controls - - 1
 lit 4 - 1
 mend 3 - 1
@@ -52,21 +63,10 @@ one() {   # one TAG NAME STORY SCENE ENV...: a run kept as build/host/wc_TAG_NAM
     env "$@" AS="wc_${tag}_${n}" tests/run_arcave.sh "$n" $st $sc > "build/host/wc_${tag}_${n}.log" 2>&1 || { echo "  ??    $n ($tag) did not run"; bad=1; }
     strip "build/host/wc_${tag}_${n}.log"
 }
-check() {   # check N STORY SCENE SONGS ENV...: the three runs of one line of RUNS, compared
+check() {   # check N STORY SCENE SONGS ENV...: the two runs of one line of RUNS, compared
     n="$1"; st="$2"; sc="$3"; songs="$4"; shift 4; envs="$*"
     one base "$n" "$st" "$sc" WINTER=0 $envs
-    one classic "$n" "$st" "$sc" LOOK=2 $envs
     one frost "$n" "$st" "$sc" $envs
-    d=0; f=0
-    for p in build/host/wc_base_${n}-*.ppm; do
-        f=$((f + 1)); cmp -s "$p" "$(echo "$p" | sed 's/wc_base_/wc_classic_/')" || d=$((d + 1))
-    done
-    ok=1
-    [ "$d" = 0 ] && [ "$f" -gt 0 ] || ok=0
-    cmp -s "build/host/wc_base_${n}.wav" "build/host/wc_classic_${n}.wav" || ok=0
-    cmp -s "build/host/wc_base_${n}.log.s" "build/host/wc_classic_${n}.log.s" || ok=0
-    if [ "$ok" = 1 ]; then echo "  same  $n: BLACK OPAL in the winter firmware is main's ($f screens, the sound, the log)"
-    else echo "  DIFF  $n: BLACK OPAL in the winter firmware differs from main's ($d of $f screens)"; echo x >> build/host/wc_bad; fi
     if [ "$songs" = 0 ]; then
         if cmp -s "build/host/wc_base_${n}.wav" "build/host/wc_frost_${n}.wav" && cmp -s "build/host/wc_base_${n}.log.s" "build/host/wc_frost_${n}.log.s"; then
             echo "  same  $n: in FROST OPAL the sound and the game's lines are main's (only the pictures differ)"

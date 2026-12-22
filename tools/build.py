@@ -177,10 +177,10 @@ def build_app():
         if not re.fullmatch(r"[A-Z0-9]{1,7}", DATA_FAMILY):
             raise SystemExit("DATA_FAMILY: 1..7 of A-Z 0-9")
         flags.append(f'-DDATA_FAMILY="{DATA_FAMILY}"')
-    # the winter skin (docs/WINTER.md, Sizes): 27, or the image does not fit; with -DAC_WINTER=0 main's 35. At 27 the
-    # audio interrupt, the voices, MUTABLE and the pixel fills are the same instructions as at 35
+    # the winter skin (docs/WINTER.md, Sizes): 5, or the image does not fit; with -DAC_WINTER=0 main's 35. At 5 the voices'
+    # and the effects' loops, MUTABLE (a unit of its own) and the pixel fills are the same size as at 35
     winter = "-DAC_WINTER=0" not in os.environ.get("DINGHY_DEFS", "").split()
-    flags += ["-mllvm", f"-inline-threshold={27 if winter else 35}"]   # (2026-12-01, 0.30: main, THE LAUNCHER and the machines' music together were 3,088 B
+    flags += ["-mllvm", f"-inline-threshold={5 if winter else 35}"]   # (2026-12-01, 0.30: main, THE LAUNCHER and the machines' music together were 3,088 B
                                     # over the app slot at -Os's own 50. At 35 fewer helpers are copied into their callers:
                                     # 578,844 B. None of the synth's (sy_*) or the pixel blenders move out of line before 30;
                                     # .ram_text is unchanged. Unmeasured on an FM-1)

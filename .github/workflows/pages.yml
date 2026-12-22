@@ -53,7 +53,7 @@ jobs:
           done
           sh build.sh --release "${VER:-0.1}"
       - name: "The loadable machines (with the FM-1 toolchain: files for an FM-1; without: for the browser game only)"
-        run: python3 tools/mm_build.py
+        run: python3 tools/winter_mm.py   # (tools/mm_build.py with the winter versions, docs/WINTER.md)
       - name: The site
         run: |
           P="$(ls build/fm-arcave-[0-9]*.fwsc 2>/dev/null | head -1 || true)"

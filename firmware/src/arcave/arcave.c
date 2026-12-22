@@ -49,17 +49,15 @@ enum { SC_INTRO, SC_CAVE, SC_LAMP, SC_DISH, SC_MACH, SC_DUO, SC_ROOM, SC_CARDS, 
                                                     the advanced dish, ac_adv.h) */
 static uint8_t scene, replay, thanks_due;
 #if AC_WINTER
-/* (the winter skin) where it shows: the title and the course, the Arcave, the jukebox's own screens and the machines.
-   Not the music room and not UNDERSONG (friends on main's firmware must hear and see the same): there the look is the
-   one of the same style as the game always had, and WN is 0. Every frame, before anything ticks and before it draws */
+/* (the winter skin) every frame, before anything ticks and before it draws: the carols are the tunes everywhere but in
+   UNDERSONG, which plays between FM-1s: a friend on main's firmware must hear the same song under the same notes. Its
+   pictures are winter's (wn_duo.h) */
 static void wn_scope(void)
 {
-    int on = scene != SC_DUO;                    /* (the music room too since 2026-12-22, Ben: wn_room.h) */
 #ifdef AC_TEST_LOOK
-    look_i = AC_TEST_LOOK & 3;                   /* (tests: LOOK=n, whatever the save and the settings say) */
+    look_i = AC_TEST_LOOK & 1; th = &LOOKS[look_i];   /* (tests: LOOK=n, whatever the save and the settings say) */
 #endif
-    wn_classic = (uint8_t)((look_i >> 1) | !on); th = &LOOKS[on ? look_i : (look_i | 2u)];
-    wn_songs = (uint8_t)(!(look_i >> 1) && scene != SC_DUO);   /* (the carols: wn_carols.h) */
+    wn_songs = scene != SC_DUO;                  /* (wn_carols.h) */
 }
 #endif
 static uint32_t race_best_cs;                    /* (the save's race_cs: the race back went 2026-12-14, its best time is
