@@ -80,7 +80,7 @@ may stay as a second choice where it fits.
 | Not touched | The music room and its instruments, UNDERSONG (both draw and sound as main's whatever the look), SERPENTINE and GLOW CAPS (their own art; they play the carols as the jukebox does), the Attic, every word, every rule of play. |
 
 Sheets of every part, both winter looks beside the classic one: docs/reports/winter/ (a-course, b-cave, c-deco, d-road,
-e-juicebloom).
+e-juicebloom, f-sling).
 
 ## What a winter look changes beyond pictures
 
@@ -118,6 +118,11 @@ The skin on 0.33.3 was 29,364 B too large. Two things, in the winter build only,
                                       sound and lines; FROST OPAL gives main's sound and lines wherever no tune plays,
                                       and main's lines but the tune's where one does
     TRACK=n tests/run_arcave.sh wn_song 4 7     the jukebox on carol n in the cave; the log has every note of its melody
+
+The suite (tests/run_arcave_tests.sh), 2026-12-22: with the skin on, 16 of its tests fail because they are written to a
+tune's exact notes, its key or main's exact screens, and a carol sounds in the tune's place: rollmusic, keepsong, keys,
+road, octbloom (and each one's _wide), dishq_test, mz_test, ms_m4_test, serp_test, sling_test, glow_test. With WINTER=0
+in front all of them pass. Any other failure is a fault.
 
 Known and left: on CRYSTAL ROAD's result card with a carol playing, four of the quietest fading voices are taken over
 at one moment (main: none there); and in a test scene that keeps the title's tune under the rings (juke.txt: never so
