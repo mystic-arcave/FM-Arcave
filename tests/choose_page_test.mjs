@@ -22,7 +22,7 @@ const ok = (m) => console.log("ok  ", m);
 const TYPES = { ".css": "text/css", ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm" };
 const server = createServer((q, r) => {
   const f = q.url === "/" ? "/index.html" : q.url.split("?")[0];
-  try { const b = readFileSync(f === "/site.css" ? "web/site/site.css" : "build/emu" + f);   /* (the site's look too: the page asks for ../site.css) */ r.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream" }); r.end(b); }
+  try { const b = readFileSync(f === "/site.css" || f === "/winter.css" ? "web/site" + f : "build/emu" + f);   /* (the site's look too: the page asks for ../site.css) */ r.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream" }); r.end(b); }
   catch { r.writeHead(404); r.end(); }
 });
 await new Promise((go) => server.listen(0, "127.0.0.1", go));

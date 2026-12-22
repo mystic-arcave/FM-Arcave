@@ -43,6 +43,7 @@ const server = createServer((q, r) => {
   try {
     if (f === "/machines/" || f === "/machines/index.html") body = readFileSync("web/site/machines/index.html");
     else if (f === "/site.css") body = readFileSync("web/site/site.css");
+    else if (f === "/winter.css") body = readFileSync("web/site/winter.css");   // (the site in winter)
     else if (f === "/i18n.js") body = readFileSync("web/site/i18n.js");   // (the site's language menu, 2026-12-13)
     else if (f.startsWith("/i18n/")) body = readFileSync("web/site/i18n/" + f.slice(6));
     else if (f.startsWith("/machines/img/")) body = readFileSync("web/site/machines/img/" + f.slice(14));

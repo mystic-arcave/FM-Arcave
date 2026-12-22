@@ -140,6 +140,24 @@ Known and left: on CRYSTAL ROAD's result card with a carol playing, four of the 
 at one moment (main: none there); and in a test scene that keeps the title's tune under the rings (juke.txt: never so
 in the game) SILENT NIGHT's longer notes take over more voices than main's tune does.
 
+## The site
+
+Ben, 2026-12-22: "give the github page the winter treatment to match", and none of it pushed. The home page and its
+sister pages (web/site, web/emu, web/install, web/link) in winter. No visible word, link or script of theirs is changed:
+the six translations look a text up by its exact English, so a changed word would stay English in all of them.
+
+- **web/site/winter.css**, one file linked after each page's own style: the winter skin's colours in place of the opal
+  ones, a string of lights under the top bar, snow lying on the buttons and along the foot.
+- **web/site/winter.js**: the game's own flakes falling behind the page (over the text's column only faint dots). Only on
+  the home page, the questions and LANGUAGES: not on the game's page, nor where an FM-1 is timed or sent something.
+  With reduced motion asked for, the flakes and the lights stand still.
+- **The home page**: snow and lights on the drawn FM-1 (the group "winter" in its svg), snow on the name (the name
+  itself stays all white), and the pictures' descriptions for screen readers say what the winter pictures show.
+- **The pictures**: every one is taken again from the winter game by **tools/winter_page.py [NAME ...]** (about a minute
+  and a half for all; needs Pillow), in the place and size of main's. The art that is no screen (key art, trail, mark,
+  the shared link's picture, the lights) is drawn by **tools/winter_art.c** with the game's own functions. UNDERSONG has
+  no winter look, so its three screens are main's.
+
 ## Building it, and putting it on an FM-1
 
     ./build.sh                        the FM-1 image (build/fm-arcave.fwsc), winter in it

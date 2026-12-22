@@ -57,6 +57,7 @@ const server = createServer((q, r) => {
   try {
     if (f === "/install/" || f === "/install/index.html") body = readFileSync("web/install/index.html");
     else if (f === "/site.css") body = readFileSync("web/site/site.css");
+    else if (f === "/winter.css") body = readFileSync("web/site/winter.css");   // (the site in winter)
     else if (f === "/lib/fm1ota.js") body = FAKE_OTA;
     else if (f === "/lib/fm1pkg.js") body = FAKE_PKG;
     else if (f.startsWith("/lib/")) body = readFileSync("web/lib/" + f.slice(5));
