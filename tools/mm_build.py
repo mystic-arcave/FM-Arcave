@@ -80,13 +80,18 @@ MACHINES = [
      "in the song from then on. Never roll into your own line. Choose the song as on CRYSTAL ROAD: its tempo is the "
      "speed, and the song speeds up as it is gathered. Power-ups pulse in the buttons FX to LFO. Three difficulties, "
      "three verses a song. Needs MM_API 3.", 3),
+    ("slingbells", 18, "SLING BELLS", 1,         # 1 (2026-12-05): the first
+     "A big jellyfish holds Rock in its tentacles: pull him back with the knobs, let go with a key, and he flies. Wake "
+     "the little jellyfish asleep in the reef by touching them or knocking the stones from under them, bounce off the "
+     "big bells, which ring in the song's scale, hop and roll on while under way. Let go on the beat for double. "
+     "Three difficulties, up to eight reefs. Needs MM_API 3.", 3),
 ]
 # built like the catalogue's machines, for the tests, and in no catalogue (the MACHINES page never offers them)
 TEST_MACHINES = [
     ("test_api3", 32766, "LESSON TEST", 1, "MM_API 3's lesson and helpers, for tests/mm3_test.sh", 3),
 ]
 INSTRUMENTS = [
-    ("spring", 16, "THE SPRING", 1,              # for MI_API 1, as its source says (so its header is as short as before 4)
+    ("spring", 16, "THE SPRING", 2,              # for MI_API 1, as its source says (so its header is as short as before 4; 2: a softer pebble, 2026-12-14)
      "Warm water over sixteen vents. A vent lets a bubble go when its pressure is up; the bubble is silent until it "
      "meets the surface and pops. A current carries bubbles into each other, lily pads hold them for the beat, and a "
      "frog jumps in on time.", 1),
@@ -94,12 +99,12 @@ INSTRUMENTS = [
      "A drum machine. Each key is a drum track: a drum, and over it a cog whose teeth are its rhythm, turning once a "
      "bar. A great wheel in the middle lets each track play only in its part of the turn, the cogs ride a belt from "
      "drum to drum, and the miller walks round giving each drum a push. Needs FM-ARCAVE with MI_API 4.", 4),
-    ("cascade", 24, "THE CASCADE", 2,           # for MI_API 4: EDIT says THROW, NOTE, RING (version 2, F1 2026-12-03)
+    ("cascade", 24, "THE CASCADE", 3,           # for MI_API 4: EDIT says THROW, NOTE, RING (version 2, F1 2026-12-03; 3: softer drips, shorter tails, 2026-12-14)
      "Four streams fall down a cliff, each a voice, into nine bowls, each a note. A bowl sings while water falls into "
      "it. The knobs say how much flows in each stream; the keys push stones into the water to move it from bowl to "
      "bowl, and EDIT sets how far each stone throws it and the note the water knocks out of it. SPARKLE rings small "
      "bells, PLAY freezes the falls. Needs FM-ARCAVE with MI_API 4.", 4),
-    ("moths", 25, "MOTH LANTERN", 2,           # for MI_API 4: EDIT says KIND, LIGHT, NOTE, CHORD; the swell in step with the light
+    ("moths", 25, "MOTH LANTERN", 3,           # for MI_API 4: EDIT says KIND, LIGHT, NOTE, CHORD; the swell in step with the light (3: shorter tails, 2026-12-14)
      "Sixteen lanterns in a cave, each a note, a sound and a chord. A moth sings while it flies in a lit lantern's "
      "light: the first takes the chord's first note, the next the next. Big moths sing low, small ones high, a bat "
      "scatters them. Needs FM-ARCAVE with MI_API 4.", 4),

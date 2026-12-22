@@ -56,8 +56,22 @@ small synth you can hold in your hands.
 
 ## Status
 
-**Version 0.31.** Releases up to 0.30 have been installed and played on real FM-1s (the newer FM-1, the one with
-M-VAVE printed under the screen), UNDERSONG among them on two FM-1s at once. 0.31 adds the **double jump** (play three different machines and Rock
+**Version 0.33.3.** The music room's instruments play through **MUTABLE**, Mutable Instruments' Plaits, with a voice for
+each instrument, up to 24 notes at once, on both of the FM-1's processor cores (the settings' MUSIC ROOM line has
+ARCAVE, the game's own sound). FX, SEL, ENV, LFO, ARP and SEQ stay held by themselves after a second, SELECT goes to the
+next instrument, the keys can play the chosen one in ALL FOUR, ROOTS' wind has a direction, and what is not heard is
+drawn in black and white. **SLING BELLS**, a sixth loadable machine, stands on the lowest ledge of a new install, in
+CRYSTAL ROAD's place. The FM-1's own screen shows waves while a page plays the game with it, and the language is chosen
+in the settings or at install. The new music room was played on an FM-1 before release; SLING BELLS has run in the
+browser build and in scripted runs only. Releases up to 0.30 have been installed and played on real FM-1s (the newer FM-1, the one with
+M-VAVE printed under the screen), UNDERSONG among them on two FM-1s at once. 0.32 keeps the music room's tempo locked
+to real time however long a picture takes (on an FM-1, ALL FOUR used to slow the music down); gives each box of ALL
+FOUR a loudness bar at its outer edge, with a mark across it where that instrument's volume is set, in place of the
+whole box dimming; names a loaded instrument on the pool's knobs; eases THE GEODE's shell round instead of snapping
+it; puts the music room Hat's words back at the small size; adds HATS ON (nothing pressed for 20 seconds in the
+Arcave, and the Hat comes to sit on Rock) and SERPENTINE, a fifth loadable machine. The tempo, the loudness bars and
+the pool's names were played on an FM-1 before release; HATS ON and SERPENTINE have run in the browser build and in
+scripted runs only. 0.31 added the **double jump** (play three different machines and Rock
 powers up in the cave: a second jump in the air); the Hat showing Rock round the music room, in place of the room's
 lessons; three loadable instruments for the music room, played on an FM-1 before release: THE DRUM MILL (a drum
 machine), THE CASCADE (four streams down a cliff, nine singing bowls) and MOTH LANTERN (drones and pads); REC on an
@@ -86,7 +100,7 @@ rescue).
 | **Knobs in menus** | SELECT goes left and right through pages or shelves, ALGORITHM up and down, PRESETS through the options of the row chosen (KNOB 1 and KNOB 2 as before; [docs/KNOBS.md](docs/KNOBS.md) has every screen) |
 | **Keys** | jump: the bottom row a hop, the top row a big one. In the cave and NIGHT BLOOM every key plays its note in the tune's key |
 | **GLO** | the settings, over the paused game: the player's profile, a teleport, language (the line with the globe, its name turning through all seven languages), text size, child ear protection, look, LINK, Bluetooth, about, replay the intro, skip to the Mystic Arcave, UNDERSONG's story again, FX HELPERS, the version, and last, erasing everything (PLAY held three seconds on that line, and nowhere else). In there PLAY or OCT+ confirms. The FM-1's battery level is in their corner; a low battery flashes there on any screen |
-| **OCT- / OCT+** | on the title, the language: English and the language pack the FM-1 holds (the browser game: English, German, Danish, French, Spanish, Turkish and Dutch; after the title, the settings' LANGUAGE line). With no pack, the languages card: each language by its own name and a QR code of the LANGUAGES page. On the course, in the cave and in the machines, the keys' octave: what the keys play (Rock's key voice, the note a machine sounds from a key) moves down one or up two octaves; a quarter of the keys glows a moment to show which, and OCT+ or OCT- stays lit while the keys are moved that way; kept in the save. In UNDERSONG, a sung "yay!" (OCT+) or "hey!" (OCT-) in your key voice, your Rock bouncing on every player's screen. Elsewhere they belong to the screen they are on: the music room's octave, the jukebox's keys, the settings' steps, NAME YOUR ROCK, a loaded machine's own buttons |
+| **OCT- / OCT+** | On the course, in the cave and in the machines, the keys' octave: what the keys play (Rock's key voice, the note a machine sounds from a key) moves down one or up two octaves; a quarter of the keys glows a moment to show which, and OCT+ or OCT- stays lit while the keys are moved that way; kept in the save. In UNDERSONG, a sung "yay!" (OCT+) or "hey!" (OCT-) in your key voice, your Rock bouncing on every player's screen. Elsewhere they belong to the screen they are on: the music room's octave, the jukebox's keys, the settings' steps, NAME YOUR ROCK, a loaded machine's own buttons |
 | **HOME** | how it is played: the controls on the course, a lesson in each machine; in the music room, HOME held brings the Hat |
 | **EDIT** | the upgrades (outside the music room) |
 | **FX** | one of a dozen effects, picture and sound. Held half a second: latched, the chosen one on the beat until FX is tapped; held, the knobs set it: PRESETS which, SELECT how often (every 2 bars to every 16th), ALGORITHM a glitch, KNOB 4 its volume, KNOB 3 and 2 two qualities, KNOB 1 its strength ([docs/FX.md](docs/FX.md)) |
@@ -96,8 +110,7 @@ rescue).
 
 ### The opening roll
 
-The title; as "change language" comes up under it, OCT- and OCT+ breathe three times, carrying on into "press PLAY to
-wake up Rock" as PLAY breathes. Then Rock rolls down a long hill to the cave, and the hill is a piece of music: 28
+The title, then "press PLAY to wake up Rock" as PLAY breathes. Then Rock rolls down a long hill to the cave, and the hill is a piece of music: 28
 bars laid along the course, from FIRST LIGHT through THE VALLEY and THE POOLS to THE CLIMB. Where Rock is sets the
 chord; how well he rolls (his speed, the launch pads, spores, jelly caps and star rings he takes) brings the layers in,
 from slow notes to the full melody and its sixteenths. The keys play the chord's notes and a jumping key adds a run up
@@ -117,9 +130,8 @@ hat with no body. The jukebox that powered the three arcade machines has gone ou
 
 - **The gift shop.** The unmarked left booster throws Rock up to a ledge and a room with a stall under a striped
   awning, its keeper asleep behind the counter until Rock comes. PLAY there opens the upgrades. Past it is the door
-  back outside: the way out is through the gift shop, and through it the course becomes a **race back** to where the
-  game began, with a start line, a clock, the pads and boosters turned round and crowds of rock friends cheering. The
-  best time is kept with the scores.
+  back outside: the way out is through the gift shop, and through it Rock is back at the start of the course, to roll
+  it down to the Arcave again.
 - **The scores board** hangs on the small ledge high on the right wall: the best scores and the time played. Beside
   it, a tunnel leads down to the **music room**.
 - **The well** appears, a surprise, once the jukebox is mended: UNDERSONG.
@@ -157,6 +169,7 @@ REC goes back to the Arcave. Every round ends with a strip of tickets.
 | **NIGHT BLOOM** | KNOB 1, then SELECT, then ALGORITHM each turn a petal, and KNOB 2 joins once fifty spores are caught; catch each spore on its own colour. Each ring is a part of the tune and its knob leans on it; the keys add sparkle, SEQ hushes the drums for a bar, LFO held is a breeze. ROCK and CRYSTAL (KNOB 1 on the card): faster, a wind on the petals, and in CRYSTAL spores in disguise |
 | **GLOW CAPS** | a fourth machine: loaded from the MACHINES page onto a ledge ([slots](#mystic-machines-and-instruments-the-slots)) |
 | **SERPENTINE** | a fifth, loaded the same way: Rock rolls over a bar of the song and gathers its melody note by note. Each note joins the line behind him and plays in the song from then on; he must never roll into that line. The song is chosen as on CRYSTAL ROAD, its tempo is the speed, and it speeds up as it is gathered. The left three knobs roll up and down, the right four left and right, or the four lit keys at either end of the keyboard; power-ups pulse in the buttons FX to LFO |
+| **SLING BELLS** | a sixth, loaded the same way: a big jellyfish holds Rock in its tentacles. The knobs pull him back (KNOB 1-4 back and forth, SELECT and PRESETS up and down), any key lets go, and he flies into a reef of stones where little jellyfish sleep: touch them, knock the stones from under them, bounce off the big jellyfish's bells, which ring the tune's notes. A key under way is a hop, a knob rolls him on. Let go on the beat, or with a key of a sleeper's colour, and it counts double. PEBBLE, ROCK and CRYSTAL |
 
 ### The music room
 
@@ -176,7 +189,9 @@ and listen to. Each has a button of its own while Rock is loose in the room:
 | **EDIT** | **CRYSTAL SEAM** | sixteen crystals grow out of a slope; full-grown and stressed one breaks, rings, and throws shards that set off others |
 
 Inside an instrument the bottom row of keys is its sixteen parts, KNOB 1-4 its laws, PRESETS and the layouts ready-made
-lines, REC records onto the room's loop, SAVE keeps the whole room, HOME goes back to the room. Anywhere in the room:
+lines, REC records onto the room's loop, SAVE keeps the whole room, SELECT goes to the next instrument (with ARP held it
+sets the instrument's fifth law). An instrument that is not heard, muted or with another solo, is drawn in black and
+white. Anywhere in the room:
 
 - **GLO held: THE QUICK MIX**, gone when GLO is let go. Four bottom keys for each instrument (mute, solo, stop, wipe its
   loop), KNOB 1-4 the levels, PLAY stops or starts everything. **FX, SEL, ENV, LFO or EDIT goes straight to that
@@ -184,10 +199,10 @@ lines, REC records onto the room's loop, SAVE keeps the whole room, HOME goes ba
 - **A tap on GLO:** the settings, whose first line here is MUSIC ROOM: Rock's sounds, the count-in,
   the volume, whether the instruments play when Rock comes in, playing together, and I HEAR. The room
   plays on under the settings, wherever in it GLO was tapped.
-- **HOME: ALL FOUR**, from anywhere in the room: the screen in four boxes, each an instrument's own picture at half
-  size, moving as it plays, each as bright and coloured as it is loud, a thin bar for where it sits left to right; the pool's dish in the middle. SELECT chooses a
+- **HOME: ALL FOUR**, from the floor or an instrument: the screen in four boxes, each an instrument's own picture at half
+  size, moving as it plays, a bar up its outer edge for how loud it is with a mark across it where its volume is set, a thin bar for where it sits left to right; the pool's dish in the middle. SELECT chooses a
   box or the dish, and KNOB 1-4 then do what they do with that one open. A tap on PLAY starts or stops the chosen
-  one as PLAY is let go; PLAY held opens it full screen (the dish: THE POOL). HOME again: the room.
+  one as PLAY is let go; PLAY held opens it full screen (the dish: THE POOL). HOME again: THE POOL, and once more: the room.
 - **The Hat** drifts in the first time Rock comes into the room and asks whether to show him around (PLAY yes, REC
   no; he asks once). **HOME held**, anywhere in the room, brings him back: his list of topics, THE INSTRUMENTS, THE
   POOL, ALL FOUR AT ONCE, MORE QUESTIONS? and THAT'S ALL (SELECT or any knob moves, PLAY picks, REC is THAT'S ALL).
@@ -266,7 +281,8 @@ As presets go into a synth, machines and instruments go into the FM-1's slots. T
 page](https://mystic-arcave.github.io/FM-Arcave/machines/) chooses which machine stands on each of the Arcave's three
 ledges and which instrument stands in each of the music room's four places, and loads them by USB or Bluetooth (or
 into the browser's game). The FM-1 has seven slots of 40 KiB in its flash, one for each ledge and each place. The
-three machines of a new install (CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM) are loaded machines since 0.31: the INSTALL
+three machines of a new install (SLING BELLS, JUICE WORKS, NIGHT BLOOM; until 0.33 CRYSTAL ROAD in SLING BELLS' place,
+now loaded from the MACHINES page) are loaded machines since 0.31: the INSTALL
 page sends them into the ledges' slots after the firmware, and a ledge with nothing in its slot shows an empty
 cabinet. The room's four instruments (ROOTS, THE GEODE, MUSHROOM RACK, CRYSTAL SEAM) stay in the firmware to go back
 to. Each keeps its own scores, layout and settings in the save, whichever stands there.
@@ -325,8 +341,9 @@ firmware itself compiled to WebAssembly, the FM-1 drawn around it; it keeps its 
 ## Installing it on an FM-1
 
 The [installer](https://mystic-arcave.github.io/FM-Arcave/install/) updates an FM-1 over USB from Chrome or Edge,
-with the newest release. The package's identity is `FM-1_960`. To go back, use any other firmware's installer, or
-hold OCT- at power-on for the USB rescue.
+with the newest release. The package's identity is `FM-1_272283` (`FM-1_989` up to 0.33). FM-ARCAVE does not read
+other firmwares' projects or samples: save what you want to keep first. To go back, use any other firmware's
+installer, or hold OCT- at power-on for the USB rescue.
 
 ## Building it
 
@@ -336,10 +353,10 @@ FM-1 build (JieLi's toolchain runs in a container; [docs/MAKE-IT-YOURS.md](docs/
 ```
 python3 tools/gen_tables.py && python3 tools/gen_course.py   # the tables (already in firmware/gen)
 tests/run_arcave.sh intro            # the game on this computer: build/host/intro.png (screens), intro.wav
-web/emu/build.sh 0.31                # the browser build
+web/emu/build.sh 0.33.3              # the browser build
 ./build.sh                           # the FM-1 package build/fm-arcave.fwsc
 python3 tools/mm_build.py            # the loadable machines and instruments (build/machines)
-python3 tools/make_site.py 0.31 build/fm-arcave.fwsc    # the whole site in build/site
+python3 tools/make_site.py 0.33.3 build/fm-arcave.fwsc  # the whole site in build/site
 sh tests/run_arcave_tests.sh         # every test; none needs an FM-1
 ```
 
@@ -366,7 +383,7 @@ firmware/src/arcave/     the game, one unity build (arcave.c includes the rest),
   ac_sync.h              LINK                           ac_remote.h  PLAY WITH MY FM-1
   ac_slots.h, mm.h, mi.h, ac_mmrun.h, ac_mirun.h   the slots: the bank, the APIs, loaded ones running
   ac_menu.h              the settings
-firmware/machines/, instruments/   the loadable ones (GLOW CAPS, SERPENTINE, THE SPRING)
+firmware/machines/, instruments/   the loadable ones (GLOW CAPS, SERPENTINE, SLING BELLS, THE SPRING)
 firmware/lang/           the other six languages, a .po file each (tools/gen_lang.py makes the packs)
 firmware/gen/            tables made by tools/ (the course, the curves, the browser's copy of the language packs)
 firmware/src/fm_arcave.c the FM-1 app: Dinghy's platform under the game

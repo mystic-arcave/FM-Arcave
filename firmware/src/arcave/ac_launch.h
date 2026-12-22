@@ -83,7 +83,7 @@ static struct {
 } lch = {0, {0}, {LCH_NONE, LCH_NONE, LCH_NONE, LCH_NONE}, {0}, {TICKS_BAR, TICKS_BAR, TICKS_BAR, TICKS_BAR}, {TICKS_BAR, TICKS_BAR, TICKS_BAR, TICKS_BAR}, 0, 2};
 static lph_t lch_ring[LCH_RN] AC_POOL;
 static uint8_t lch_px[LCH_PX];                   /* the slots, as the save keeps them */
-static uint8_t lch_eo[LCH_PX - LX_DAT];          /* a slab opened: its hits as they were when it was opened */
+static uint8_t lch_eo[LCH_PX - LX_DAT] AC_POOL;          /* a slab opened: its hits as they were when it was opened */
 
 static int lch_on(void)
 {
@@ -944,11 +944,11 @@ static void lch_box_stone(int who, int32_t x, int32_t y, int32_t h)
     if (!lch_on() || lch.cur[who] < 1 || lx_type(s) != LT_SLAB) return;
     galpha(150); grect(x, y, 118, h, LCH_STONE_D); galpha(256);
     L = lx_ticks(s);
-    lch_strip(s, x + 6, y + h / 2 - 22, 106, 44, (int32_t)((lch_now() - lch.start[who]) % (L ? L : 1u)), ri_col(who));
+    lch_strip(s, x + 9, y + h / 2 - 22, 100, 44, (int32_t)((lch_now() - lch.start[who]) % (L ? L : 1u)), ri_col(who));   /* (clear of the loudness bar at either edge) */
     {
         char b[32], *e = lch_cat(b, "SLAB");
         e = lch_cat(e, " "); lch_num(e, lch.cur[who]);
-        gtext(x + 9, y + h / 2 - 19, b, 0xC618u, 1);
+        gtext(x + 12, y + h / 2 - 19, b, 0xC618u, 1);
     }
 }
 /* a box's four slots, small marks on its inner edge (toward the middle, clear of the dish): empty, a slab, playing,

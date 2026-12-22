@@ -89,8 +89,8 @@ msgstr "ŞAPKA"
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_HAT_HELLO"
-msgid "THERE YOU ARE, ROCK! I AM SO HAPPY YOU CAME.|I AM THE HAT. THE WIZARD IS OUT. I AM WHAT STAYED.|THE JUKEBOX HAS GONE OUT. IT POWERED ALL THREE ARCADE MACHINES.|FIX IT AND THE GAMES WAKE UP. ROLL TO THE JUKEBOX AND PRESS [PLAY]."
-msgstr "İŞTE BURADASIN, ROCK! GELDİĞİNE ÇOK SEVİNDİM.|BEN ŞAPKA'YIM. BÜYÜCÜ DIŞARIDA. GERİYE BEN KALDIM.|MÜZİK KUTUSU SÖNDÜ. ÜÇ OYUN MAKİNESİNE DE GÜCÜ O VERİYORDU.|ONU ONAR, OYUNLAR UYANSIN. MÜZİK KUTUSUNA YUVARLAN VE [PLAY]'E BAS."
+msgid "THERE YOU ARE, ROCK! I AM SO HAPPY YOU CAME.|I AM THE HAT. THE WIZARD IS OUT. I AM WHAT STAYED.|THE JUKEBOX HAS GONE OUT. IT POWERED ALL 3 ARCADE MACHINES.|FIX IT AND THE GAMES WAKE UP. ROLL TO THE JUKEBOX AND PRESS [PLAY]."
+msgstr "İŞTE BURADASIN, ROCK! GELDİĞİNE ÇOK SEVİNDİM.|BEN ŞAPKA'YIM. BÜYÜCÜ DIŞARIDA. GERİYE BEN KALDIM.|MÜZİK KUTUSU SÖNDÜ. 3 OYUN MAKİNESİNE DE GÜCÜ O VERİYORDU.|ONU ONAR, OYUNLAR UYANSIN. MÜZİK KUTUSUNA YUVARLAN VE [PLAY]'E BAS."
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_HAT_REMIND"
@@ -130,10 +130,6 @@ msgctxt "T_DISH2"
 msgid "YOUR HAND'S SPEED IS THE SONG'S SPEED"
 msgstr "SENİN HIZIN ONUN HIZI"
 
-msgctxt "T_DISH_HOLD"
-msgid "HOLD IT STEADY"
-msgstr "SABİT TUT"
-
 msgctxt "T_DISH_FAST"
 msgid "TOO FAST"
 msgstr "ÇOK HIZLI"
@@ -162,9 +158,10 @@ msgctxt "T_TAKE_RECING"
 msgid "RECORDING"
 msgstr "KAYIT"
 
+#. \n starts a new line. Keep as many.
 msgctxt "T_TAKE_FEW"
-msgid "PLAY AT LEAST 3 NOTES"
-msgstr "EN AZ 3 NOTA ÇAL"
+msgid "AT LEAST 3 NOTES\nREC: TRY AGAIN"
+msgstr "EN AZ 3 NOTA\nREC: TEKRAR DENE"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_TAKE_KEEP"
@@ -538,33 +535,9 @@ msgctxt "T_EXIT"
 msgid "[PLAY]: GO OUTSIDE"
 msgstr "[PLAY]: DIŞARI ÇIK"
 
-msgctxt "T_RACE_GO"
-msgid "← RACE BACK TO THE START"
-msgstr "← BAŞLANGICA GERİ YARIŞ"
-
-msgctxt "T_RACE_START"
-msgid "START"
-msgstr "BAŞLA"
-
-msgctxt "T_FINISH"
-msgid "FINISH"
-msgstr "BİTİŞ"
-
-msgctxt "T_RACE_TIME"
-msgid "RACE TIME"
-msgstr "YARIŞ SÜRESİ"
-
 msgctxt "T_NEWBEST"
 msgid "NEW BEST!"
 msgstr "YENİ REKOR!"
-
-msgctxt "T_RACE"
-msgid "RACE BACK"
-msgstr "GERİ YARIŞ"
-
-msgctxt "T_CONGRATS"
-msgid "CONGRATULATIONS!"
-msgstr "TEBRİKLER!"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_NEWSONG"
@@ -591,11 +564,9 @@ msgctxt "T_FX_NAME3"
 msgid "DISTORTION"
 msgstr "DİSTORSİYON"
 
-#, fuzzy
-#| msgid "CHORUS"
 msgctxt "T_FX_NAME4"
 msgid "SHIMMER"
-msgstr "CHORUS"
+msgstr "PARILTI"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_FX_1"
@@ -613,11 +584,9 @@ msgid "KNOB 3: DISTORTION\nTHE NOTES TURN ROUGH AND BUZZY"
 msgstr "KNOB 3: DİSTORSİYON\nNOTALAR SERT VE CIZIRTILI OLUR"
 
 #. \n starts a new line. Keep as many.
-#, fuzzy
-#| msgid "KNOB 4: CHORUS\nEVERY NOTE BECOMES THREE, A LITTLE APART: WIDE AND SHIMMERING"
 msgctxt "T_FX_4"
 msgid "KNOB 4: SHIMMER\nTHE NOTES RING ON IN A HALL, AN OCTAVE ABOVE THEM SHINING"
-msgstr "KNOB 4: CHORUS\nHER NOTA BİRAZ ARALIKLI ÜÇ NOTA OLUR: GENİŞ VE IŞILTILI"
+msgstr "KNOB 4: PARILTI\nNOTALAR BİR SALONDA ÇINLAR, BİR OKTAV ÜSTLERİ PARILDAR"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_FX_5"
@@ -943,11 +912,9 @@ msgctxt "T_MR_OPEN"
 msgid "[PLAY]: PLAY IT"
 msgstr "[PLAY]: ÇAL"
 
-#, fuzzy
-#| msgid "HOME: HOW TO PLAY"
 msgctxt "T_MR_HOW"
 msgid "HOLD HOME: HOW TO PLAY"
-msgstr "HOME: NASIL ÇALINIR"
+msgstr "HOME'U BASILI TUT: NASIL OYNANIR"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_MR_OUT"
@@ -1101,21 +1068,19 @@ msgctxt "T_SH_OWNED"
 msgid "YOURS"
 msgstr "SENİN"
 
-#, fuzzy
-#| msgid "SELECT ↑↓   PRESETS ←→   EDIT: CLOSE"
 msgctxt "T_SH_CLOSE"
 msgid "SELECT ←→   ALGORITHM ↑↓   EDIT: CLOSE"
-msgstr "SELECT ↑↓   PRESETS ←→   EDIT: KAPAT"
+msgstr "SELECT ←→   ALGORITHM ↑↓   EDIT: KAPAT"
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_HAT_TICKETS"
-msgid "ROCK! DID YOU SEE WHAT CAME OUT OF THAT MACHINE? TICKETS!|EVERY ROUND PAYS SOME. THE BETTER YOU PLAY, THE MORE COME OUT.|SPEND THEM AT THE GIFT SHOP, UP ON THE HIGH LEDGE ON THE LEFT, BY THE WAY OUT. OR PRESS EDIT, ANYWHERE.|STONE, HATS, FACES AND TRAILS FOR YOU. AND FOR EACH OF YOUR KEYBOARD'S FOUR COLOURS A LIGHT, A SPARK, A SOUND AND A JUMP."
-msgstr "ROCK! MAKİNEDEN ÇIKANI GÖRDÜN MÜ? BİLETLER!|HER TUR BİRAZ VERİR. NE KADAR İYİ OYNARSAN O KADAR ÇOK ÇIKAR.|ONLARI HEDİYELİK DÜKKANINDA HARCA: SOL ÜSTTEKİ YÜKSEK ÇIKINTIDA, ÇIKIŞIN YANINDA. YA DA HER YERDE EDIT'E BAS.|SANA TAŞ, ŞAPKA, YÜZ VE İZ. KLAVYENİN DÖRT RENGİNİN HER BİRİNE DE IŞIK, KIVILCIM, SES VE ZIPLAMA."
+msgid "ROCK! DID YOU SEE WHAT CAME OUT OF THAT MACHINE?|TICKETS!!!|SPEND THEM AT THE GIFT SHOP ON THE LEDGE TO THE LEFT.|OR PRESS EDIT."
+msgstr "ROCK! MAKİNEDEN ÇIKANI GÖRDÜN MÜ?|BİLETLER!!!|ONLARI SOLDAKİ ÇIKINTIDA, HEDİYELİK DÜKKANINDA HARCA.|YA DA EDIT'E BAS."
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_HAT_NAME"
-msgid "PSST, ROCK. TWO MACHINES PLAYED ALREADY! YOU ARE A REGULAR NOW.|A REGULAR NEEDS A NAME. ROCK IS A FINE ONE, BUT EVERY ROCK HAS IT.|PRESS GLO. THOSE ARE THE SETTINGS: LANGUAGE, TEXT SIZE, LINK AND MORE.|AT THE TOP IS PLAYER PROFILE. OPEN IT AND NAME YOUR ROCK. OR LET THE DICE DECIDE."
-msgstr "PİŞT, ROCK. ŞİMDİDEN İKİ MAKİNE OYNADIN! ARTIK MÜDAVİMSİN.|BİR MÜDAVİME İSİM GEREK. ROCK GÜZEL AMA HER TAŞIN ADI O.|GLO'YA BAS. ORASI AYARLAR: DİL, YAZI BOYUTU, BAĞLANTI VE DAHASI.|EN ÜSTTE OYUNCU PROFİLİ VAR. AÇ VE ROCK'INA AD VER. YA DA ZARLAR KARAR VERSİN."
+msgid "TWO MACHINES PLAYED? YOU ARE A REGULAR NOW!|A REGULAR NEEDS A NAME.|ROCK IS A FINE ONE, BUT EVERY ROCK HAS IT.|PRESS GLO, THEN CHOOSE PLAYER PROFILE."
+msgstr "İKİ MAKİNE Mİ OYNADIN? ARTIK MÜDAVİMSİN!|BİR MÜDAVİME İSİM GEREK.|ROCK GÜZEL AMA HER TAŞIN ADI O.|GLO'YA BAS, SONRA OYUNCU PROFİLİ'Nİ SEÇ."
 
 msgctxt "T_GIFT"
 msgid "GIFT SHOP"
@@ -1216,75 +1181,75 @@ msgstr "SAKLANAMADI"
 
 msgctxt "T_SONG_JUKE"
 msgid "YOUR SONG"
-msgstr ""
+msgstr "ŞARKIN"
 
 msgctxt "T_SONG_ROOM"
 msgid "MUSIC ROOM LOOP"
-msgstr ""
+msgstr "MÜZİK ODASI DÖNGÜSÜ"
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_TU_BACK"
 msgid "PRESS|@|TO RETURN"
-msgstr ""
+msgstr "DÖNMEK İÇİN|@|BAS"
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_SIGN_ROLLTO"
 msgid "ROLL TO|ARCAVE"
-msgstr ""
+msgstr "ARCAVE'E|YUVARLAN"
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_HAT_ARCAVE"
 msgid "YOU MIGHT BE WONDERING.|WHAT IS AN ARCAVE ANYWAYS?|WELL, IT'S AN ARCADE IN A CAVE. SIMPLE AS THAT."
-msgstr ""
+msgstr "MERAK EDİYOR OLABİLİRSİN.|ARCAVE DE NEYİN NESİ?|MAĞARADA BİR OYUN SALONU. BU KADAR BASİT."
 
 msgctxt "T_FXH"
 msgid "FX HELPERS"
-msgstr ""
+msgstr "FX YARDIMLARI"
 
 msgctxt "T_VER_NONE"
 msgid "NO VERSION"
-msgstr ""
+msgstr "SÜRÜM YOK"
 
 msgctxt "T_SONG_LIVE"
 msgid "MUSIC ROOM LIVE"
-msgstr ""
+msgstr "MÜZİK ODASI CANLI"
 
 msgctxt "T_GLO_TELE"
 msgid "KEEP HOLDING GLO: TO THE MUSIC ROOM"
-msgstr ""
+msgstr "GLO'YU TUTMAYA DEVAM ET: MÜZİK ODASINA"
 
 msgctxt "T_HAT_TIP1"
 msgid "HOLD FX A MOMENT AND IT KEEPS TIME FOR YOU. TAP IT AND IT STOPS."
-msgstr ""
+msgstr "FX'İ BİR AN BASILI TUT, SENİN YERİNE TEMPOYU TUTAR. BİR KEZ BAS, DURUR."
 
 msgctxt "T_HAT_TIP2"
 msgid "HOLD GLO OUT HERE AND I WILL WHISK YOU TO THE MUSIC ROOM."
-msgstr ""
+msgstr "BURADA GLO'YU BASILI TUT, SENİ MÜZİK ODASINA UÇURAYIM."
 
 msgctxt "T_HAT_TIP3"
 msgid "HOLD FX AND TURN A KNOB. EVERY EFFECT HAS SECRETS."
-msgstr ""
+msgstr "FX'İ BASILI TUT VE BİR DÜĞME ÇEVİR. HER EFEKTİN SIRLARI VAR."
 
 msgctxt "T_HAT_TIP4"
 msgid "OCT- AND OCT+ MOVE YOUR VOICE UP AND DOWN. TRY IT IN THE CAVE."
-msgstr ""
+msgstr "OCT- VE OCT+ SESİNİ YUKARI VE AŞAĞI TAŞIR. MAĞARADA DENE."
 
 msgctxt "T_HAT_FL1"
 msgid "THE WIZARD LEFT ME HIS EYE. I KEEP IT ON YOU."
-msgstr ""
+msgstr "BÜYÜCÜ BANA GÖZÜNÜ BIRAKTI. ONU SENDEN AYIRMIYORUM."
 
 msgctxt "T_HAT_FL2"
 msgid "THE MUSHROOMS HUM WHEN NOBODY IS LISTENING. I LISTEN ANYWAY."
-msgstr ""
+msgstr "MANTARLAR KİMSE DİNLEMEZKEN MIRILDANIR. BEN YİNE DE DİNLERİM."
 
 msgctxt "T_HAT_FL3"
 msgid "SOME ROCKS ROLL. YOU ROCK AND ROLL."
-msgstr ""
+msgstr "BAZI TAŞLAR YUVARLANIR. SEN İSE ROCK AND ROLL YAPARSIN."
 
 msgctxt "T_HAT_FL4"
 msgid "I USED TO SIT ON A HEAD. NOW I SIT ON A HUNCH."
-msgstr ""
+msgstr "ESKİDEN BİR KAFANIN ÜSTÜNDE OTURURDUM. ŞİMDİ BİR SEZGİNİN ÜSTÜNDE."
 
 msgctxt "T_LAMP_ARROW"
 msgid "TURN 4 KNOBS ON RIGHT"
@@ -1332,976 +1297,976 @@ msgstr "BU FM-1 BİLGİSAYARDAKİ BİR SAYFAYA BAĞLI."
 
 msgctxt "T_JK_NEWER"
 msgid "MADE WITH A NEWER FM-ARCAVE"
-msgstr ""
+msgstr "DAHA YENİ BİR FM-ARCAVE İLE YAPILDI"
 
 msgctxt "T_AV_TITLE"
 msgid "RE-RECORD SONG"
-msgstr ""
+msgstr "ŞARKIYI YENİDEN KAYDET"
 
 msgctxt "T_AV_HOW"
 msgid "HOW DO YOU WANT TO RECORD?"
-msgstr ""
+msgstr "NASIL KAYDETMEK İSTERSİN?"
 
 msgctxt "T_AV_NORMAL"
 msgid "NORMAL"
-msgstr ""
+msgstr "NORMAL"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_AV_NORMAL2"
 msgid "PLAY IT, KEEP IT\nTWO BARS"
-msgstr ""
+msgstr "ÇAL, SAKLA\nİKİ ÖLÇÜ"
 
 msgctxt "T_AV_ADV"
 msgid "ADVANCED"
-msgstr ""
+msgstr "GELİŞMİŞ"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_AV_ADV2"
 msgid "4 TRACKS AND A KIT\nUP TO 16 BARS"
-msgstr ""
+msgstr "4 KANAL VE BİR SET\n16 ÖLÇÜYE KADAR"
 
 msgctxt "T_AV_FIRST"
 msgid "FOR PLAYERS WHO KNOW THEIR WAY ROUND A SEQUENCER. YOUR SONG STAYS UNTIL YOU KEEP A NEW ONE."
-msgstr ""
+msgstr "SEQUENCER KULLANMAYI BİLENLER İÇİN. YENİSİNİ SAKLAYANA KADAR ŞARKIN KALIR."
 
 msgctxt "T_AV_STAYS"
 msgid "YOUR SONG STAYS UNTIL YOU KEEP A NEW ONE."
-msgstr ""
+msgstr "YENİSİNİ SAKLAYANA KADAR ŞARKIN KALIR."
 
 msgctxt "T_AV_EMPTY"
 msgid "PRESETS: START EMPTY"
-msgstr ""
+msgstr "PRESETS: BOŞ BAŞLA"
 
 msgctxt "T_AV_FROM"
 msgid "PRESETS: START FROM YOUR SONG"
-msgstr ""
+msgstr "PRESETS: ŞARKINDAN BAŞLA"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_CARDS_FOOT"
 msgid "SELECT: CHOOSE   [PLAY]: GO   HOME: BACK"
-msgstr ""
+msgstr "SELECT: SEÇ   [PLAY]: BAŞLA   HOME: GERİ"
 
 msgctxt "T_AV_REC"
 msgid "REC"
-msgstr ""
+msgstr "REC"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_FOOT"
 msgid "[PLAY]: PLAY   REC: RECORD   OCT: BARS"
-msgstr ""
+msgstr "[PLAY]: ÇAL   REC: KAYDET   OCT: ÖLÇÜLER"
 
 msgctxt "T_AV_FOOT_REC"
 msgid "REC: STOP   REC HELD: CLEAR THE BAR"
-msgstr ""
+msgstr "REC: DUR   REC BASILI: ÖLÇÜYÜ SİL"
 
 msgctxt "T_AV_FOOT2"
 msgid "SELECT: STEP  ALGO: TRACK  PRESETS: NOTE"
-msgstr ""
+msgstr "SELECT: ADIM  ALGO: KANAL  PRESETS: NOTA"
 
 msgctxt "T_AV_CLEARED"
 msgid "BAR CLEARED. REC HELD A MOMENT: UNDO"
-msgstr ""
+msgstr "ÖLÇÜ SİLİNDİ. REC'İ BİR AN TUT: GERİ AL"
 
 msgctxt "T_AV_UNDONE"
 msgid "UNDONE"
-msgstr ""
+msgstr "GERİ ALINDI"
 
 msgctxt "T_AV_NOUNDO"
 msgid "NOTHING TO UNDO"
-msgstr ""
+msgstr "GERİ ALINACAK BİR ŞEY YOK"
 
 msgctxt "T_AV_MUTED"
 msgid "MUTED"
-msgstr ""
+msgstr "SESSİZ"
 
 msgctxt "T_AV_PLAYS"
 msgid "PLAYS"
-msgstr ""
+msgstr "ÇALIYOR"
 
 msgctxt "T_AV_KEEPQ"
 msgid "KEEP YOUR SONG?"
-msgstr ""
+msgstr "ŞARKIN SAKLANSIN MI?"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_KEEPYN"
 msgid "[PLAY]: KEEP   REC: LEAVE IT   HOME: STAY"
-msgstr ""
+msgstr "[PLAY]: SAKLA   REC: BIRAK   HOME: KAL"
 
 msgctxt "T_AV_NONOTE"
 msgid "NO NOTE HERE"
-msgstr ""
+msgstr "BURADA NOTA YOK"
 
 msgctxt "T_AV_LENGTH"
 msgid "LENGTH"
-msgstr ""
+msgstr "UZUNLUK"
 
 msgctxt "T_AV_LEVEL"
 msgid "LEVEL"
-msgstr ""
+msgstr "SEVİYE"
 
 msgctxt "T_AV_TONE"
 msgid "TONE"
-msgstr ""
+msgstr "TINI"
 
 msgctxt "T_AV_CHANCE"
 msgid "CHANCE"
-msgstr ""
+msgstr "OLASILIK"
 
 msgctxt "T_AV_REPEATS"
 msgid "REPEATS"
-msgstr ""
+msgstr "TEKRARLAR"
 
 msgctxt "T_AV_TIMING"
 msgid "TIMING"
-msgstr ""
+msgstr "ZAMANLAMA"
 
 msgctxt "T_AV_SNAP"
 msgid "RECORDING SNAPS TO"
-msgstr ""
+msgstr "KAYIT ŞUNA OTURUR"
 
 msgctxt "T_AV_SNAP0"
 msgid "SIXTEENTHS"
-msgstr ""
+msgstr "ON ALTILIKLAR"
 
 msgctxt "T_AV_SNAP1"
 msgid "THIRTY-SECONDS"
-msgstr ""
+msgstr "OTUZ İKİLİKLER"
 
 msgctxt "T_AV_SNAP2"
 msgid "TRIPLETS"
-msgstr ""
+msgstr "TRİOLELER"
 
 msgctxt "T_AV_SNAP3"
 msgid "NOTHING"
-msgstr ""
+msgstr "HİÇBİR ŞEY"
 
 msgctxt "T_AV_RINGS"
 msgid "RINGS OUT"
-msgstr ""
+msgstr "ÇINLAR"
 
 msgctxt "T_AV_TRKTONE"
 msgid "THE TRACK'S"
-msgstr ""
+msgstr "KANALINKİ"
 
 msgctxt "T_AV_ALWAYS"
 msgid "ALWAYS"
-msgstr ""
+msgstr "HER ZAMAN"
 
 msgctxt "T_AV_ONCE"
 msgid "ONCE"
-msgstr ""
+msgstr "BİR KEZ"
 
 msgctxt "T_AV_HITLEN"
 msgid "A HIT HAS ITS OWN LENGTH"
-msgstr ""
+msgstr "VURUŞUN KENDİ UZUNLUĞU VAR"
 
 msgctxt "T_AV_VOICE"
 msgid "VOICE"
-msgstr ""
+msgstr "SES"
 
 msgctxt "T_AV_MIX"
 msgid "MIX"
-msgstr ""
+msgstr "MİKS"
 
 msgctxt "T_AV_THEKIT"
 msgid "THE KIT"
-msgstr ""
+msgstr "SET"
 
 msgctxt "T_AV_SOUND"
 msgid "SOUND"
-msgstr ""
+msgstr "SES"
 
 msgctxt "T_AV_OCTAVE"
 msgid "OCTAVE"
-msgstr ""
+msgstr "OKTAV"
 
 msgctxt "T_AV_MOVE"
 msgid "MOVE"
-msgstr ""
+msgstr "HAREKET"
 
 msgctxt "T_AV_HOWMUCH"
 msgid "HOW MUCH"
-msgstr ""
+msgstr "NE KADAR"
 
 msgctxt "T_AV_ATTACK"
 msgid "ATTACK"
-msgstr ""
+msgstr "ATAK"
 
 msgctxt "T_AV_RELEASE"
 msgid "RELEASE"
-msgstr ""
+msgstr "SÖNÜŞ"
 
 msgctxt "T_AV_DRIVE"
 msgid "DRIVE"
-msgstr ""
+msgstr "SÜRÜŞ"
 
 msgctxt "T_AV_CHAMB"
 msgid "TO THE CHAMBERS"
-msgstr ""
+msgstr "ODALARA"
 
 msgctxt "T_AV_MV0"
 msgid "NONE"
-msgstr ""
+msgstr "YOK"
 
 msgctxt "T_AV_MV1"
 msgid "VIBRATO"
-msgstr ""
+msgstr "VİBRATO"
 
 msgctxt "T_AV_MV2"
 msgid "TREMOLO"
-msgstr ""
+msgstr "TREMOLO"
 
 msgctxt "T_AV_MV3"
 msgid "FILTER"
-msgstr ""
+msgstr "FİLTRE"
 
 msgctxt "T_AV_MV4"
 msgid "PULSE"
-msgstr ""
+msgstr "NABIZ"
 
 msgctxt "T_AV_PAN"
 msgid "PAN"
-msgstr ""
+msgstr "PAN"
 
 msgctxt "T_AV_ECHO"
 msgid "ECHO"
-msgstr ""
+msgstr "EKO"
 
 msgctxt "T_AV_REVERB"
 msgid "REVERB"
-msgstr ""
+msgstr "REVERB"
 
 msgctxt "T_AV_ALONE"
 msgid "ALONE"
-msgstr ""
+msgstr "TEK BAŞINA"
 
 msgctxt "T_AV_LEFT"
 msgid "LEFT"
-msgstr ""
+msgstr "SOL"
 
 msgctxt "T_AV_RIGHT"
 msgid "RIGHT"
-msgstr ""
+msgstr "SAĞ"
 
 msgctxt "T_AV_MIDDLE"
 msgid "MIDDLE"
-msgstr ""
+msgstr "ORTA"
 
 msgctxt "T_AV_KITROW"
 msgid "KIT"
-msgstr ""
+msgstr "SET"
 
 msgctxt "T_AV_MADEOF"
 msgid "MADE OF"
-msgstr ""
+msgstr "YAPILDIĞI ŞEY"
 
 msgctxt "T_AV_TUNE"
 msgid "TUNE"
-msgstr ""
+msgstr "AKORT"
 
 msgctxt "T_AV_FALL"
 msgid "FALL"
-msgstr ""
+msgstr "DÜŞÜŞ"
 
 msgctxt "T_AV_FALLSP"
 msgid "HOW FAST IT FALLS"
-msgstr ""
+msgstr "NE KADAR HIZLI DÜŞER"
 
 msgctxt "T_AV_BREATH"
 msgid "BREATH"
-msgstr ""
+msgstr "NEFES"
 
 msgctxt "T_AV_STOPS"
 msgid "STOPS"
-msgstr ""
+msgstr "DURUR"
 
 msgctxt "T_AV_DRY"
 msgid "STAYS DRY"
-msgstr ""
+msgstr "KURU KALIR"
 
 msgctxt "T_AV_KDRIVE"
 msgid "THE KIT'S DRIVE"
-msgstr ""
+msgstr "SETİN SÜRÜŞÜ"
 
 msgctxt "T_AV_KCHAMB"
 msgid "THE KIT TO THE CHAMBERS"
-msgstr ""
+msgstr "SET ODALARA"
 
 msgctxt "T_AV_YES"
 msgid "YES"
-msgstr ""
+msgstr "EVET"
 
 msgctxt "T_AV_NO"
 msgid "NO"
-msgstr ""
+msgstr "HAYIR"
 
 msgctxt "T_AV_CHANGED"
 msgid "CHANGED"
-msgstr ""
+msgstr "DEĞİŞTİ"
 
 msgctxt "T_AV_LOADQ"
 msgid "THE KIT WAS CHANGED. LOAD ANOTHER?"
-msgstr ""
+msgstr "SET DEĞİŞTİ. BAŞKASI YÜKLENSİN Mİ?"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_LOADYN"
 msgid "[PLAY]: LOAD IT   HOME: KEEP THIS ONE"
-msgstr ""
+msgstr "[PLAY]: YÜKLE   HOME: BUNU TUT"
 
 msgctxt "T_AV_VFOOT"
 msgid "SELECT: TABS  ALGO: ROWS  PRESETS: VALUE"
-msgstr ""
+msgstr "SELECT: SEKMELER  ALGO: SATIRLAR  PRESETS: DEĞER"
 
 msgctxt "T_AV_VFOOT2"
 msgid "OCT: TRACK   HOME: BACK"
-msgstr ""
+msgstr "OCT: KANAL   HOME: GERİ"
 
 msgctxt "T_AV_MFOOT"
 msgid "ALGO: TRACK   KNOB 1-4: THE FOUR"
-msgstr ""
+msgstr "ALGO: KANAL   KNOB 1-4: DÖRDÜ"
 
 msgctxt "T_AV_MFOOT2"
 msgid "PRESETS: PLAYS, MUTED, ALONE"
-msgstr ""
+msgstr "PRESETS: ÇALIYOR, SESSİZ, TEK BAŞINA"
 
 msgctxt "T_AV_KFOOT"
 msgid "A KEY PICKS THE HIT   PRESETS: VALUE"
-msgstr ""
+msgstr "BİR TUŞ VURUŞU SEÇER   PRESETS: DEĞER"
 
 msgctxt "T_AV_KFOOT2"
 msgid "KNOB 1 TUNE  2 FALL  3 LENGTH  4 TONE"
-msgstr ""
+msgstr "KNOB 1 AKORT  2 DÜŞÜŞ  3 UZUNLUK  4 TINI"
 
 msgctxt "T_AV_TN0"
 msgid "GLASS HAS NO TONE TO TURN"
-msgstr ""
+msgstr "CAMIN ÇEVRİLECEK TINISI YOK"
 
 msgctxt "T_AV_TN1"
 msgid "TONE: HOW BRIGHT THE BELL RINGS ON"
-msgstr ""
+msgstr "TINI: ÇANIN NE KADAR PARLAK ÇINLADIĞI"
 
 msgctxt "T_AV_TN2"
 msgid "TONE: HOW HARD THE KEYS ARE STRUCK"
-msgstr ""
+msgstr "TINI: TUŞLARA NE KADAR SERT BASILDIĞI"
 
 msgctxt "T_AV_TN3"
 msgid "TONE: HOW SHARP THE PLUCK STAYS"
-msgstr ""
+msgstr "TINI: TELİN NE KADAR KESKİN KALDIĞI"
 
 msgctxt "T_AV_TN4"
 msgid "TONE: HOW FAR THE TEAR PULLS"
-msgstr ""
+msgstr "TINI: YIRTIĞIN NE KADAR ÇEKTİĞİ"
 
 msgctxt "T_AV_TN5"
 msgid "TONE: HOW MUCH THE HOLLOW BUZZES"
-msgstr ""
+msgstr "TINI: OYUĞUN NE KADAR VIZILDADIĞI"
 
 msgctxt "T_AV_TN6"
 msgid "TONE: HOW HARSH THE CLANG IS"
-msgstr ""
+msgstr "TINI: ÇINGIRTININ NE KADAR SERT OLDUĞU"
 
 msgctxt "T_AV_TN7"
 msgid "TONE: HOW DEEP THE BUZZ GOES"
-msgstr ""
+msgstr "TINI: VIZILTININ NE KADAR DERİNE İNDİĞİ"
 
 msgctxt "T_AV_TN8"
 msgid "TONE: HOW HARD THE STRING IS PLUCKED"
-msgstr ""
+msgstr "TINI: TELİN NE KADAR SERT ÇEKİLDİĞİ"
 
 msgctxt "T_AV_TN9"
 msgid "TONE: HOW BREATHY THE PIPE IS"
-msgstr ""
+msgstr "TINI: KAVALIN NE KADAR NEFESLİ OLDUĞU"
 
 msgctxt "T_AV_TN10"
 msgid "TONE: THE VOWEL THE CHOIR SINGS"
-msgstr ""
+msgstr "TINI: KORONUN SÖYLEDİĞİ ÜNLÜ"
 
 msgctxt "T_AV_TN11"
 msgid "TONE: HOW WIDE THE SWARM SPREADS"
-msgstr ""
+msgstr "TINI: SÜRÜNÜN NE KADAR GENİŞ YAYILDIĞI"
 
 msgctxt "T_AV_EUCLID"
 msgid "EUCLID"
-msgstr ""
+msgstr "EUCLID"
 
 msgctxt "T_AV_MORE"
 msgid "MORE"
-msgstr ""
+msgstr "DAHA FAZLA"
 
 msgctxt "T_AV_HITS"
 msgid "HITS"
-msgstr ""
+msgstr "VURUŞ"
 
 msgctxt "T_AV_STEPS"
 msgid "STEPS"
-msgstr ""
+msgstr "ADIM"
 
 msgctxt "T_AV_TURN"
 msgid "TURN"
-msgstr ""
+msgstr "DÖNÜŞ"
 
 msgctxt "T_AV_LOOSE"
 msgid "LOOSE"
-msgstr ""
+msgstr "GEVŞEK"
 
 msgctxt "T_AV_FULL"
 msgid "HOW FULL"
-msgstr ""
+msgstr "NE KADAR DOLU"
 
 msgctxt "T_AV_ALLHITS"
 msgid "ALL HITS"
-msgstr ""
+msgstr "TÜM VURUŞLAR"
 
 msgctxt "T_AV_ACCENT"
 msgid "ACCENT"
-msgstr ""
+msgstr "VURGU"
 
 msgctxt "T_AV_GHOST"
 msgid "GHOST"
-msgstr ""
+msgstr "HAYALET"
 
 msgctxt "T_AV_MOTION"
 msgid "MOTION"
-msgstr ""
+msgstr "HAREKET"
 
 msgctxt "T_AV_CHORDS"
 msgid "CHORDS"
-msgstr ""
+msgstr "AKORLAR"
 
 msgctxt "T_AV_CYCLE"
 msgid "WHEN THE CYCLE IS NOT A BAR"
-msgstr ""
+msgstr "DÖNGÜ BİR ÖLÇÜ DEĞİLSE"
 
 msgctxt "T_AV_CY0"
 msgid "STRETCH IT TO THE BAR"
-msgstr ""
+msgstr "ÖLÇÜYE YAY"
 
 msgctxt "T_AV_CY1"
 msgid "START AGAIN EACH BAR"
-msgstr ""
+msgstr "HER ÖLÇÜDE BAŞTAN BAŞLA"
 
 msgctxt "T_AV_CY2"
 msgid "LET IT RUN ON"
-msgstr ""
+msgstr "AKIP GİTSİN"
 
 msgctxt "T_AV_BACK"
 msgid "YOUR PATTERN IS BACK"
-msgstr ""
+msgstr "DESENİN GERİ GELDİ"
 
 msgctxt "T_AV_STOPREC"
 msgid "STOP RECORDING TO USE EUCLID"
-msgstr ""
+msgstr "EUCLID İÇİN KAYDI DURDUR"
 
 msgctxt "T_AV_EUFULL"
 msgid "TOO MANY NOTES HERE TO SET THEM ASIDE"
-msgstr ""
+msgstr "KENARA KOYMAK İÇİN BURADA ÇOK FAZLA NOTA VAR"
 
 msgctxt "T_AV_EFOOT"
 msgid "KNOB 1-4: HITS  STEPS  TURN  LOOSE"
-msgstr ""
+msgstr "KNOB 1-4: VURUŞ  ADIM  DÖNÜŞ  GEVŞEK"
 
 msgctxt "T_AV_EFOOT2"
 msgid "PRESETS: HIT  OCT: ANOTHER  SEQ: STEPS"
-msgstr ""
+msgstr "PRESETS: VURUŞ  OCT: BAŞKASI  SEQ: ADIMLAR"
 
 msgctxt "T_AV_MFOOT3"
 msgid "KNOB 1-4: THE FOUR  PRESETS: THE CYCLE"
-msgstr ""
+msgstr "KNOB 1-4: DÖRDÜ  PRESETS: DÖNGÜ"
 
 msgctxt "T_AV_MFOOT4"
 msgid "SELECT: EUCLID  SEQ: STEPS"
-msgstr ""
+msgstr "SELECT: EUCLID  SEQ: ADIMLAR"
 
 msgctxt "T_AV_RHYTHMS"
 msgid "RHYTHMS"
-msgstr ""
+msgstr "RİTİMLER"
 
 msgctxt "T_AV_FROM0"
 msgid "WEST AFRICA"
-msgstr ""
+msgstr "BATI AFRİKA"
 
 msgctxt "T_AV_FROM1"
 msgid "CUBA"
-msgstr ""
+msgstr "KÜBA"
 
 msgctxt "T_AV_FROM2"
 msgid "BRAZIL"
-msgstr ""
+msgstr "BREZİLYA"
 
 msgctxt "T_AV_FROM3"
 msgid "THE BALKANS"
-msgstr ""
+msgstr "BALKANLAR"
 
 msgctxt "T_AV_FROM4"
 msgid "ARAB RHYTHMS"
-msgstr ""
+msgstr "ARAP RİTİMLERİ"
 
 msgctxt "T_AV_FROM5"
 msgid "NORTH INDIA"
-msgstr ""
+msgstr "KUZEY HİNDİSTAN"
 
 msgctxt "T_AV_RD0"
 msgid "A BELL LINE OF SEVEN STROKES IN TWELVE"
-msgstr ""
+msgstr "ON İKİDE YEDİ VURUŞLUK BİR ÇAN DİZİSİ"
 
 msgctxt "T_AV_RD1"
 msgid "THE BELL OF A GA DANCE FROM GHANA: THE SAME STROKES AS SON CLAVE"
-msgstr ""
+msgstr "GANA'DAN BİR GA DANSININ ÇANI: SON CLAVE İLE AYNI VURUŞLAR"
 
 msgctxt "T_AV_RD2"
 msgid "TWO STICKS: THREE STROKES, THEN TWO"
-msgstr ""
+msgstr "İKİ ÇUBUK: ÜÇ VURUŞ, SONRA İKİ"
 
 msgctxt "T_AV_RD3"
 msgid "THE SAME CLAVE FROM ITS OTHER HALF: TWO, THEN THREE"
-msgstr ""
+msgstr "AYNI CLAVE ÖBÜR YARISINDAN: İKİ, SONRA ÜÇ"
 
 msgctxt "T_AV_RD4"
 msgid "LIKE SON CLAVE, ITS THIRD STROKE A STEP LATER"
-msgstr ""
+msgstr "SON CLAVE GİBİ, ÜÇÜNCÜ VURUŞ BİR ADIM SONRA"
 
 msgctxt "T_AV_RD5"
 msgid "THREE STROKES IN EIGHT: 3 + 3 + 2"
-msgstr ""
+msgstr "SEKİZDE ÜÇ VURUŞ: 3 + 3 + 2"
 
 msgctxt "T_AV_RD6"
 msgid "FIVE STROKES IN EIGHT"
-msgstr ""
+msgstr "SEKİZDE BEŞ VURUŞ"
 
 msgctxt "T_AV_RD7"
 msgid "THE STANDARD BELL UNDER ITS CUBAN NAME"
-msgstr ""
+msgstr "STANDART ÇAN, KÜBA'DAKİ ADIYLA"
 
 msgctxt "T_AV_RD8"
 msgid "THE RIM'S FIVE STROKES IN SIXTEEN"
-msgstr ""
+msgstr "KASNAĞIN ON ALTIDA BEŞ VURUŞU"
 
 msgctxt "T_AV_RD9"
 msgid "A LIMPING DANCE IN FIVE: 2 + 3"
-msgstr ""
+msgstr "BEŞTE AKSAK BİR DANS: 2 + 3"
 
 msgctxt "T_AV_RD10"
 msgid "A QUICK DANCE IN SEVEN: 2 + 2 + 3"
-msgstr ""
+msgstr "YEDİDE HIZLI BİR DANS: 2 + 2 + 3"
 
 msgctxt "T_AV_RD11"
 msgid "AN EASY DANCE IN SEVEN: 3 + 2 + 2"
-msgstr ""
+msgstr "YEDİDE RAHAT BİR DANS: 3 + 2 + 2"
 
 msgctxt "T_AV_RD12"
 msgid "A DANCE IN NINE: 2 + 2 + 2 + 3"
-msgstr ""
+msgstr "DOKUZDA BİR DANS: 2 + 2 + 2 + 3"
 
 msgctxt "T_AV_RD13"
 msgid "A DANCE IN ELEVEN: 2 + 2 + 3 + 2 + 2"
-msgstr ""
+msgstr "ON BİRDE BİR DANS: 2 + 2 + 3 + 2 + 2"
 
 msgctxt "T_AV_RD14"
 msgid "FOUR STROKES IN NINE, THE LAST ONE LONG"
-msgstr ""
+msgstr "DOKUZDA DÖRT VURUŞ, SONUNCUSU UZUN"
 
 msgctxt "T_AV_RD15"
 msgid "THE EVERYDAY ONE: DUM, TEK, TEK, DUM, TEK"
-msgstr ""
+msgstr "GÜNDELİK OLAN: DUM, TEK, TEK, DUM, TEK"
 
 msgctxt "T_AV_RD16"
 msgid "LIKE MAQSUM, OPENING WITH TWO DUMS"
-msgstr ""
+msgstr "MAKSUM GİBİ, İKİ DUM İLE AÇILIR"
 
 msgctxt "T_AV_RD17"
 msgid "FROM UPPER EGYPT: TWO DUMS IN THE MIDDLE"
-msgstr ""
+msgstr "YUKARI MISIR'DAN: ORTADA İKİ DUM"
 
 msgctxt "T_AV_RD18"
 msgid "QUICK AND LIGHT: ONE DUM, TWO TEKS"
-msgstr ""
+msgstr "HIZLI VE HAFİF: BİR DUM, İKİ TEK"
 
 msgctxt "T_AV_RD19"
 msgid "A SLOW CYCLE OF TEN (SAMAI THAQIL)"
-msgstr ""
+msgstr "ONLUK AĞIR BİR DÖNGÜ (SAMAİ SAKİL)"
 
 msgctxt "T_AV_RD20"
 msgid "SIXTEEN BEATS: CLAP, CLAP, WAVE, CLAP"
-msgstr ""
+msgstr "ON ALTI VURUŞ: ALKIŞ, ALKIŞ, EL SALLA, ALKIŞ"
 
 msgctxt "T_AV_RD21"
 msgid "EIGHT BEATS: CLAP, WAVE"
-msgstr ""
+msgstr "SEKİZ VURUŞ: ALKIŞ, EL SALLA"
 
 msgctxt "T_AV_RD22"
 msgid "SIX BEATS: CLAP, WAVE"
-msgstr ""
+msgstr "ALTI VURUŞ: ALKIŞ, EL SALLA"
 
 msgctxt "T_AV_RD23"
 msgid "SEVEN BEATS THAT BEGIN ON THE WAVE"
-msgstr ""
+msgstr "EL SALLAMAYLA BAŞLAYAN YEDİ VURUŞ"
 
 msgctxt "T_AV_RD24"
 msgid "TEN BEATS: 2 + 3 + 2 + 3"
-msgstr ""
+msgstr "ON VURUŞ: 2 + 3 + 2 + 3"
 
 msgctxt "T_AV_RD25"
 msgid "TWELVE BEATS IN SIX PAIRS"
-msgstr ""
+msgstr "ALTI ÇİFTTE ON İKİ VURUŞ"
 
 msgctxt "T_AV_UNIT0"
 msgid "SIXTEENTHS"
-msgstr ""
+msgstr "ON ALTILIKLAR"
 
 msgctxt "T_AV_UNIT1"
 msgid "TRIPLETS"
-msgstr ""
+msgstr "TRİOLELER"
 
 msgctxt "T_AV_UNIT2"
 msgid "EIGHTHS"
-msgstr ""
+msgstr "SEKİZLİKLER"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_RIN"
 msgid "IN # @"
-msgstr ""
+msgstr "# @"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_BARQ"
 msgid "THIS RHYTHM IS IN #. SET THE SONG'S BAR TO # @?"
-msgstr ""
+msgstr "BU RİTİM # İÇİNDE. ŞARKININ ÖLÇÜSÜ # @ OLSUN MU?"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_BARYN"
 msgid "[PLAY]: SET IT  REC: STRETCH IT  HOME: LEAVE IT"
-msgstr ""
+msgstr "[PLAY]: AYARLA  REC: YAY  HOME: BIRAK"
 
 msgctxt "T_AV_SUITQ"
 msgid "THIS RHYTHM SUITS ANOTHER KIT. LOAD IT?"
-msgstr ""
+msgstr "BU RİTME BAŞKA BİR SET UYAR. YÜKLENSİN Mİ?"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_SUITS"
 msgid "IT SUITS THE @"
-msgstr ""
+msgstr "@ İLE UYUMLU"
 
 msgctxt "T_AV_LAID"
 msgid "LAID INTO THE BAR"
-msgstr ""
+msgstr "ÖLÇÜYE YERLEŞTİ"
 
 msgctxt "T_AV_RFOOT"
 msgid "ALGO: WHERE FROM  PRESETS: WHICH"
-msgstr ""
+msgstr "ALGO: NEREDEN  PRESETS: HANGİSİ"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_RFOOT2"
 msgid "[PLAY]: HEAR  REC: LAY IT  SELECT: EUCLID"
-msgstr ""
+msgstr "[PLAY]: DİNLE  REC: YERLEŞTİR  SELECT: EUCLID"
 
 msgctxt "T_AV_SONG"
 msgid "SONG"
-msgstr ""
+msgstr "ŞARKI"
 
 msgctxt "T_AV_BARSTEPS"
 msgid "STEPS IN A BAR"
-msgstr ""
+msgstr "BİR ÖLÇÜDEKİ ADIMLAR"
 
 msgctxt "T_AV_STEPIS"
 msgid "A STEP IS"
-msgstr ""
+msgstr "BİR ADIM"
 
 msgctxt "T_AV_BARNOTE"
 msgid "NOTES PAST THE BAR'S END ARE KEPT, SILENT"
-msgstr ""
+msgstr "ÖLÇÜ SONUNU AŞAN NOTALAR SESSİZ OLARAK SAKLANIR"
 
 msgctxt "T_AV_SFOOT2"
 msgid "SEL OR HOME: BACK"
-msgstr ""
+msgstr "SEL YA DA HOME: GERİ"
 
 msgctxt "T_AV_BARS"
 msgid "THE BARS"
-msgstr ""
+msgstr "ÖLÇÜLER"
 
 msgctxt "T_AV_OFBARS"
 msgid "# OF 16 BARS"
-msgstr ""
+msgstr "16 ÖLÇÜNÜN #"
 
 msgctxt "T_AV_WHICHPAT"
 msgid "PRESETS: WHICH PATTERN"
-msgstr ""
+msgstr "PRESETS: HANGİ DESEN"
 
 msgctxt "T_AV_BTRACK"
 msgid "TRACK #"
-msgstr ""
+msgstr "KANAL #"
 
 msgctxt "T_AV_BBAR"
 msgid "BAR #"
-msgstr ""
+msgstr "ÖLÇÜ #"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_BPAT"
 msgid "PATTERN @"
-msgstr ""
+msgstr "DESEN @"
 
 msgctxt "T_AV_BAS"
 msgid "AS BARS"
-msgstr ""
+msgstr "ÖLÇÜ OLARAK"
 
 msgctxt "T_AV_BREST"
 msgid "A REST"
-msgstr ""
+msgstr "BİR ES"
 
 msgctxt "T_AV_NOPAT"
 msgid "ALL 16 PATTERNS OF THIS TRACK ARE IN USE"
-msgstr ""
+msgstr "BU KANALIN 16 DESENİNİN HEPSİ KULLANIMDA"
 
 msgctxt "T_AV_OWNCOPY"
 msgid "A COPY OF ITS OWN"
-msgstr ""
+msgstr "KENDİ KOPYASI"
 
 msgctxt "T_AV_COPIED"
 msgid "COPIED ONTO THE NEXT BAR"
-msgstr ""
+msgstr "SONRAKİ ÖLÇÜYE KOPYALANDI"
 
 msgctxt "T_AV_BFOOT"
 msgid "SELECT: BAR  ALGO: TRACK  OCT: LENGTH"
-msgstr ""
+msgstr "SELECT: ÖLÇÜ  ALGO: KANAL  OCT: UZUNLUK"
 
 msgctxt "T_AV_BFOOT2"
 msgid "EDIT: OWN COPY  HELD: ONTO THE NEXT"
-msgstr ""
+msgstr "EDIT: KENDİ KOPYASI  BASILI: SONRAKİNE"
 
 msgctxt "T_AV_CHAMBERS"
 msgid "CHAMBERS"
-msgstr ""
+msgstr "ODALAR"
 
 msgctxt "T_AV_TOCH"
 msgid "TO THE CHAMBERS"
-msgstr ""
+msgstr "ODALARA"
 
 msgctxt "T_AV_CH1"
 msgid "CHAMBER 1"
-msgstr ""
+msgstr "ODA 1"
 
 msgctxt "T_AV_CH2"
 msgid "CHAMBER 2"
-msgstr ""
+msgstr "ODA 2"
 
 msgctxt "T_AV_CHLV"
 msgid "ITS LEVEL"
-msgstr ""
+msgstr "SEVİYESİ"
 
 msgctxt "T_AV_ECHOT"
 msgid "ECHO TIME"
-msgstr ""
+msgstr "EKO SÜRESİ"
 
 msgctxt "T_AV_ECHOB"
 msgid "ECHO COMES BACK"
-msgstr ""
+msgstr "EKO GERİ GELİR"
 
 msgctxt "T_AV_RVSIZE"
 msgid "REVERB SIZE"
-msgstr ""
+msgstr "REVERB BOYUTU"
 
 msgctxt "T_AV_SDRIVE"
 msgid "THE WHOLE SONG'S DRIVE"
-msgstr ""
+msgstr "TÜM ŞARKININ SÜRÜŞÜ"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_OUT0"
 msgid "@ IS OUT: IT NEEDS THE SHORT DELAY'S ROOM"
-msgstr ""
+msgstr "@ DEVRE DIŞI: KISA GECİKMENİN YERİ GEREKİYOR"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_OUT1"
 msgid "@ IS OUT: IT NEEDS THE ECHO'S ROOM"
-msgstr ""
+msgstr "@ DEVRE DIŞI: EKONUN YERİ GEREKİYOR"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_OUT2"
 msgid "@ IS OUT: IT NEEDS THE REVERB'S ROOM"
-msgstr ""
+msgstr "@ DEVRE DIŞI: REVERB'İN YERİ GEREKİYOR"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_NEEDECHO"
 msgid "@ NEEDS A TRACK'S ECHO SEND"
-msgstr ""
+msgstr "@ BİR KANALIN EKO GÖNDERİMİNE İHTİYAÇ DUYAR"
 
 msgctxt "T_AV_CFOOT"
 msgid "ALGO: ROWS  PRESETS: VALUE  KNOB 1: LEVEL"
-msgstr ""
+msgstr "ALGO: SATIRLAR  PRESETS: DEĞER  KNOB 1: SEVİYE"
 
 msgctxt "T_AV_CFOOT2"
 msgid "SELECT: TABS  OCT: TRACK  FX: BACK"
-msgstr ""
+msgstr "SELECT: SEKMELER  OCT: KANAL  FX: GERİ"
 
 msgctxt "T_AV_TEMPO"
 msgid "TEMPO"
-msgstr ""
+msgstr "TEMPO"
 
 msgctxt "T_AV_SWING"
 msgid "SWING"
-msgstr ""
+msgstr "SVİNG"
 
 msgctxt "T_AV_KEYSPLAY"
 msgid "KEYS PLAY"
-msgstr ""
+msgstr "TUŞLAR ÇALAR"
 
 msgctxt "T_AV_ALLKEYS"
 msgid "ALL KEYS"
-msgstr ""
+msgstr "TÜM TUŞLAR"
 
 msgctxt "T_AV_LENGTHB"
 msgid "LENGTH"
-msgstr ""
+msgstr "UZUNLUK"
 
 msgctxt "T_AV_BARSN"
 msgid "# BARS"
-msgstr ""
+msgstr "# ÖLÇÜ"
 
 msgctxt "T_AV_SONGIS"
 msgid "SONG IS"
-msgstr ""
+msgstr "ŞARKI"
 
 msgctxt "T_AV_FULLP"
 msgid "# % FULL"
-msgstr ""
+msgstr "# % DOLU"
 
 msgctxt "T_AV_SHAREIT"
 msgid "SHARE IT"
-msgstr ""
+msgstr "PAYLAŞ"
 
 msgctxt "T_AV_ONSAVES"
 msgid "ON THE SAVES PAGE"
-msgstr ""
+msgstr "SAVES SAYFASINDA"
 
 msgctxt "T_AV_HELPROW"
 msgid "THE FOUR CARDS"
-msgstr ""
+msgstr "DÖRT KART"
 
 msgctxt "T_AV_AGAIN"
 msgid "PRESETS: AGAIN"
-msgstr ""
+msgstr "PRESETS: TEKRAR"
 
 msgctxt "T_AV_HC1T"
 msgid "THE RINGS"
-msgstr ""
+msgstr "HALKALAR"
 
 msgctxt "T_AV_HC1"
 msgid "ONE TURN IS A BAR, EACH RING A TRACK. SELECT: THE STEP. ALGO: THE TRACK. A KEY PUTS A NOTE."
-msgstr ""
+msgstr "BİR TUR BİR ÖLÇÜDÜR, HER HALKA BİR KANAL. SELECT: ADIM. ALGO: KANAL. BİR TUŞ NOTA KOYAR."
 
 msgctxt "T_AV_HC2T"
 msgid "THE STRIP"
-msgstr ""
+msgstr "ŞERİT"
 
 msgctxt "T_AV_HC2"
 msgid "UNDER THE DISH: THE TRACK'S BAR. KNOB 1-4: LENGTH, LEVEL, TONE, CHANCE."
-msgstr ""
+msgstr "ÇANAĞIN ALTINDA: KANALIN ÖLÇÜSÜ. KNOB 1-4: UZUNLUK, SEVİYE, TINI, OLASILIK."
 
 msgctxt "T_AV_HC3T"
 msgid "BARS AND RHYTHMS"
-msgstr ""
+msgstr "ÖLÇÜLER VE RİTİMLER"
 
 msgctxt "T_AV_HC3"
 msgid "SEQ: THE BARS, RHYTHMS, EUCLID, MORE. REC RECORDS WHAT YOU PLAY."
-msgstr ""
+msgstr "SEQ: ÖLÇÜLER, RİTİMLER, EUCLID, DAHA FAZLA. REC ÇALDIĞINI KAYDEDER."
 
 msgctxt "T_AV_HC4T"
 msgid "THE TABS"
-msgstr ""
+msgstr "SEKMELER"
 
 msgctxt "T_AV_HC4"
 msgid "EDIT: THE VOICE. FX: THE CHAMBERS. SEL: THE SONG. HOME: BACK."
-msgstr ""
+msgstr "EDIT: SES. FX: ODALAR. SEL: ŞARKI. HOME: GERİ."
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_HCFOOT"
 msgid "[PLAY]: NEXT  HOME: CLOSE"
-msgstr ""
+msgstr "[PLAY]: SONRAKİ  HOME: KAPAT"
 
 msgctxt "T_FW_HOME"
 msgid "HOME: ALL FOUR"
-msgstr ""
+msgstr "HOME: DÖRDÜ"
 
 msgctxt "T_FW_ROOM"
 msgid "HOME: ROOM"
-msgstr ""
+msgstr "HOME: ODA"
 
 msgctxt "T_FW_FOOT"
-msgid "SELECT: CHOOSE  HOME: ROOM"
-msgstr ""
+msgid "SELECT: CHOOSE  HOME: THE POOL"
+msgstr "SELECT: SEÇ  HOME: HAVUZ"
 
 msgctxt "T_FW_PLAY"
 msgid "HOLD PLAY: FULL SCREEN"
-msgstr ""
+msgstr "PLAY'İ TUT: TAM EKRAN"
 
 msgctxt "T_JK_HELP1"
 msgid "PRESETS KNOB: SOUND VOLUME"
-msgstr ""
+msgstr "PRESETS DÜĞMESİ: SES DÜZEYİ"
 
 msgctxt "T_JK_SELW"
 msgid "SELECT KNOB:"
-msgstr ""
+msgstr "SELECT DÜĞMESİ:"
 
 msgctxt "T_JK_QUAL"
 msgid "ALGORITHM KNOB: CHOOSE SOUND"
-msgstr ""
+msgstr "ALGORITHM DÜĞMESİ: SES SEÇ"
 
 msgctxt "T_JK_FXW"
 msgid "KNOBS 1-4 : CHANGE VALUE"
-msgstr ""
+msgstr "DÜĞME 1-4 : DEĞERİ DEĞİŞTİR"
 
 msgctxt "T_JK_PGQ"
 msgid "SOUND QUALITIES"
-msgstr ""
+msgstr "SES ÖZELLİKLERİ"
 
 msgctxt "T_JK_PGF"
 msgid "SONG FX"
-msgstr ""
+msgstr "ŞARKI FX"
 
 msgctxt "T_JK_VOL"
 msgid "VOLUME"
-msgstr ""
+msgstr "SES DÜZEYİ"
 
 msgctxt "T_JK_OCT1"
 msgid "TAP OCT - / OCT +: CHANGE OCTAVE"
-msgstr ""
+msgstr "OCT - / OCT +'YA BAS: OKTAV DEĞİŞTİR"
 
 msgctxt "T_JK_OCT2"
 msgid "LONGPRESS OCT - / OCT +: UNDO / REDO"
-msgstr ""
+msgstr "OCT - / OCT +'YI TUT: GERİ AL / YİNELE"
 
 msgctxt "T_JK_UNDO"
 msgid "UNDO"
-msgstr ""
+msgstr "GERİ AL"
 
 msgctxt "T_JK_REDO"
 msgid "REDO"
-msgstr ""
+msgstr "YİNELE"
 
 msgctxt "T_MIX"
 msgid "SOUND MIXER"
-msgstr ""
+msgstr "SES MİKSERİ"
 
 msgctxt "T_MIX_JUKE"
 msgid "JUKEBOX"
-msgstr ""
+msgstr "MÜZİK KUTUSU"
 
 msgctxt "T_MIX_UI"
 msgid "UI SOUNDS"
-msgstr ""
+msgstr "ARAYÜZ SESLERİ"
 
 msgctxt "T_MIX_ROCK"
 msgid "ROCK SOUNDS"
-msgstr ""
+msgstr "ROCK'IN SESLERİ"
 
 msgctxt "T_MIX_MAIN"
 msgid "MASTER LEVEL"
-msgstr ""
+msgstr "ANA SEVİYE"
 
 msgctxt "T_MIX_EAR"
 msgid "HOLD REC TWO SECONDS TO TURN IT ON OR OFF"
-msgstr ""
+msgstr "AÇMAK YA DA KAPATMAK İÇİN REC'İ İKİ SANİYE TUT"
 
 msgctxt "T_BLOOM_TUNE"
 msgid "KEYS: SPARKLE  SEQ: HUSH  LFO: BREEZE"
-msgstr ""
+msgstr "TUŞLAR: KIVILCIM  SEQ: SUS  LFO: ESİNTİ"
 
 msgctxt "T_MM_EMPTY"
 msgid "LOAD A MACHINE: FM-ARCAVE SITE, MACHINES"
@@ -2357,8 +2322,8 @@ msgstr "HEPSİ BU"
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 #. \n starts a new line. Keep as many.
 msgctxt "T_RH_INST"
-msgid "FOUR INSTRUMENTS, EACH IN ITS OWN LITTLE WORLD.|YOU CAN ROLL UP TO ONE AND PRESS PLAY.|WHAT THE KEYS AND KNOBS DO IS FOR YOU TO DISCOVER.|BUT THE BUTTONS ARE THE SAME IN EACH:|FX BUTTON\nTAP TO MUTE/UNMUTE\nHOLD + KNOB 1-4 ADJUST SENDS|LFO, ENV, ARP\nTAP TO TURN ON/OFF\nHOLD + KNOB 1-4 ADJUST VALUES|HOME TWICE BRINGS YOU BACK HERE."
-msgstr "DÖRT ÇALGI, HER BİRİ KENDİ KÜÇÜK DÜNYASINDA.|BİRİNE YUVARLANIP PLAY'E BASABİLİRSİN.|TUŞLARIN VE DÜĞMELERİN NE YAPTIĞINI SEN KEŞFET.|AMA DÜĞMELER HEPSİNDE AYNI:|FX DÜĞMESİ\nDOKUN: SESİ KAPAT/AÇ\nTUT + KNOB 1-4: GÖNDERİMLERİ AYARLA|LFO, ENV, ARP\nDOKUN: AÇ/KAPAT\nTUT + KNOB 1-4: DEĞERLERİ AYARLA|İKİ KEZ HOME SENİ BURAYA GETİRİR."
+msgid "FOUR INSTRUMENTS, EACH IN ITS OWN LITTLE WORLD.|YOU CAN ROLL UP TO ONE AND PRESS PLAY.|WHAT THE KEYS AND KNOBS DO IS FOR YOU TO DISCOVER.|BUT THE BUTTONS ARE THE SAME IN EACH:|FX BUTTON\nTAP TO MUTE/UNMUTE\nHOLD + KNOB 1-4 ADJUST SENDS|LFO, ENV, ARP\nTAP TO TURN ON/OFF\nHOLD + KNOB 1-4 ADJUST VALUES|HOME THREE TIMES BRINGS YOU BACK HERE."
+msgstr "DÖRT ÇALGI, HER BİRİ KENDİ KÜÇÜK DÜNYASINDA.|BİRİNE YUVARLANIP PLAY'E BASABİLİRSİN.|TUŞLARIN VE DÜĞMELERİN NE YAPTIĞINI SEN KEŞFET.|AMA DÜĞMELER HEPSİNDE AYNI:|FX DÜĞMESİ\nDOKUN: SESİ KAPAT/AÇ\nTUT + KNOB 1-4: GÖNDERİMLERİ AYARLA|LFO, ENV, ARP\nDOKUN: AÇ/KAPAT\nTUT + KNOB 1-4: DEĞERLERİ AYARLA|ÜÇ KEZ HOME SENİ BURAYA GETİRİR."
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_RH_POOL"
@@ -2367,8 +2332,8 @@ msgstr "HAVUZ MİKSERDİR.|HER ÇALGI YÜZEN BİR TAŞTIR: ÖNDE OLAN YÜKSEK, U
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_RH_FOUR"
-msgid "PRESS HOME: ALL FOUR INSTRUMENTS AT ONCE, EACH IN ITS OWN BOX.|HOLD PLAY ON ONE TO OPEN IT BIG. HOME AGAIN BRINGS YOU BACK HERE."
-msgstr "HOME'A BAS: DÖRT ÇALGI BİRDEN, HER BİRİ KENDİ KUTUSUNDA.|BÜYÜK AÇMAK İÇİN BİRİNDE PLAY'İ TUT. YİNE HOME SENİ BURAYA GETİRİR."
+msgid "PRESS HOME: ALL FOUR INSTRUMENTS AT ONCE, EACH IN ITS OWN BOX.|HOLD PLAY ON ONE TO OPEN IT BIG. HOME AGAIN IS THE POOL, AND ONCE MORE BRINGS YOU BACK HERE."
+msgstr "HOME'A BAS: DÖRT ÇALGI BİRDEN, HER BİRİ KENDİ KUTUSUNDA.|BÜYÜK AÇMAK İÇİN BİRİNDE PLAY'İ TUT. YİNE HOME HAVUZDUR, BİR KEZ DAHA SENİ BURAYA GETİRİR."
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_RH_MORE"
@@ -2404,6 +2369,29 @@ msgstr "YÖN İÇİN BİR DÜĞME ÇEVİR"
 msgctxt "T_DJ_CUE"
 msgid "TURN A KNOB\nTO POWER UP"
 msgstr "GÜÇ İÇİN\nBİR DÜĞME ÇEVİR"
+
+msgctxt "T_FW_POOL"
+msgid "HOME: THE POOL"
+msgstr "HOME: HAVUZ"
+
+msgctxt "T_MM_CAB"
+msgid "EMPTY CABINET"
+msgstr "BOŞ DOLAP"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_MM_HOW"
+msgid "MACHINES ARE LOADED FROM THE FM-ARCAVE SITE. ON A COMPUTER OR PHONE OPEN\nMYSTIC-ARCAVE\n.GITHUB.IO/FM-ARCAVE\nAND GO TO MACHINES.\n\nCONNECT THIS FM-1 BY USB CABLE OR BLUETOOTH, PICK A MACHINE FOR EACH LEDGE AND LOAD IT. IT APPEARS HERE ON ITS LEDGE."
+msgstr "MAKİNELER FM-ARCAVE SİTESİNDEN YÜKLENİR. BİR BİLGİSAYAR YA DA TELEFONDA\nMYSTIC-ARCAVE\n.GITHUB.IO/FM-ARCAVE\nADRESİNİ AÇ VE MAKİNELER SAYFASINA GİT.\n\nBU FM-1'İ USB KABLOSU YA DA BLUETOOTH İLE BAĞLA, HER ÇIKINTI İÇİN BİR MAKİNE SEÇ VE YÜKLE. BURADA, KENDİ YERİNDE BELİRİR."
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_MM_SIGN"
+msgid "[PLAY]: HOW TO GET A MACHINE"
+msgstr "[PLAY]: MAKİNE NASIL EDİNİLİR"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_MM_MORE"
+msgid "[PLAY]: MORE"
+msgstr "[PLAY]: DEVAM"
 
 msgctxt "item: PLAIN ROCK"
 msgid "PLAIN ROCK"
@@ -2664,6 +2652,34 @@ msgstr "HAYALET"
 msgctxt "item: STAR JUMP"
 msgid "STAR JUMP"
 msgstr "YILDIZ ZIPLAYIŞI"
+
+#~ msgctxt "T_DISH_HOLD"
+#~ msgid "HOLD IT STEADY"
+#~ msgstr "SABİT TUT"
+
+#~ msgctxt "T_RACE_GO"
+#~ msgid "← RACE BACK TO THE START"
+#~ msgstr "← BAŞLANGICA GERİ YARIŞ"
+
+#~ msgctxt "T_RACE_START"
+#~ msgid "START"
+#~ msgstr "BAŞLA"
+
+#~ msgctxt "T_FINISH"
+#~ msgid "FINISH"
+#~ msgstr "BİTİŞ"
+
+#~ msgctxt "T_RACE_TIME"
+#~ msgid "RACE TIME"
+#~ msgstr "YARIŞ SÜRESİ"
+
+#~ msgctxt "T_RACE"
+#~ msgid "RACE BACK"
+#~ msgstr "GERİ YARIŞ"
+
+#~ msgctxt "T_CONGRATS"
+#~ msgid "CONGRATULATIONS!"
+#~ msgstr "TEBRİKLER!"
 
 #~ msgctxt "lesson: THE GEODE 1"
 #~ msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."

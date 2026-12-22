@@ -15,15 +15,18 @@ An instrument is **LIVE** (its world generating, its box in colour) or **plays a
 box grey with the slab's strip and a line going along). Never both, and nothing is heard twice. **(brief)**
 
 Gone: the shared loop, REC onto it in an instrument, its sieve and its length, KEEP AS A SONG from the loop, THE STEPPING
-STONES. REC at the pool says RECORDING IS IN ALL FOUR (HOME); in an instrument it keeps a slab (below, *REC on an
+STONES. REC at the pool says RECORDING IS IN ALL FOUR; in an instrument it keeps a slab (below, *REC on an
 instrument's own screen*). The pool's fourth key of each stone
 (it wiped that instrument's part of the loop) is **LIVE**: its slab stops on the bar line **(mine)**.
 
 ## Everything happens in ALL FOUR (HOME)
 
+HOME on the room's floor or in an instrument opens ALL FOUR; HOME there goes on to THE POOL, and from the pool to the room
+(2026-12-15, Ben). A box whose instrument is not heard (muted, or another is solo) is in black and white.
+
 | | |
 |---|---|
-| bottom row | the sixteen slots, four an instrument in the boxes' order: ROOTS 1-4, THE GEODE 5-8, MUSHROOM RACK 9-12, CRYSTAL SEAM 13-16; drawn as four marks on each box's inner edge. A key acts as it is **let go**; held with **EDIT** it opens THE SLAB EDITOR (Ben); held a second and let go, nothing **(mine)** |
+| bottom row | the sixteen slots, four an instrument in the boxes' order: ROOTS 1-4, THE GEODE 5-8, MUSHROOM RACK 9-12, CRYSTAL SEAM 13-16; drawn as four marks on each box's inner edge. A key acts as it is **let go**; held with **EDIT** it opens THE SLAB EDITOR (Ben); held a second and let go, nothing **(mine)**. **EDIT** alone (2026-12-16): the keys, both rows, are the chosen instrument's own instead, and the slots' again at the next EDIT; with REC held or while keeping they are always the slots **(EDIT mine, the wish Ben's)** |
 | REC | KEEP LAST n BARS, PICK A SLOT (red); **REC again**: KEEP AN AMBER, PICK A SLOT (amber); a third time, or HOME: not now **(brief)** |
 | PRESETS while keeping a slab | n: 1, 2 or 4 bars; 2 to begin with, and kept with the room **(brief: 1/2/4; mine: the default 2 and keeping it)** |
 | a slot's key while keeping | keeps into that slot of **its own** instrument (any of the sixteen, not only the chosen box's) **(mine)**. A full slot asks once, KEEP OVER IT?; the key again says yes **(brief)**. Keeping ends after one keep **(mine)** |
@@ -34,7 +37,7 @@ instrument's own screen*). The pool's fourth key of each stone
 | REC held a second (no key) | THE PATH is written from the next bar line (below) **(brief)** |
 | a slot's key held + EDIT | THE SLAB EDITOR (below) **(Ben, 2026-12-02)** |
 | top row (eleven keys) | scenes: held a second keeps one, a tap brings it **(brief: "16 keys"; the FM-1's top row has 11, so 11 scenes)** |
-| knobs | as before, on the chosen box. On a stone instrument they change its world underneath, heard when it comes back; they never wake it **(brief)** |
+| knobs | as before, on the chosen box (SELECT chooses it; with ARP held it sets that instrument's fifth law). On a stone instrument they change its world underneath, heard when it comes back; they never wake it **(brief)** |
 
 WHEN TO SWITCH, in the room's settings (GLO, MUSIC ROOM): **BAR LINE** (as it starts), BEAT or AT ONCE **(brief)**. It is used
 by every launch by hand and by scenes **(mine: scenes too)**; going live by the same key, the pool's LIVE key and THE PATH

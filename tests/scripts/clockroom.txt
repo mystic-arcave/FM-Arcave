@@ -1,0 +1,3 @@
+# the room playing, seen from the room
+300 shot
+32000 end

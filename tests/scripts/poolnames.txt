@@ -1,0 +1,9 @@
+# the pool's knobs carry the names of what is in the four places (2026-12-08, Ben: THE CASCADE loaded in the first
+# place, "in the mixer it does say ROOTS"): HOME opens ALL FOUR, SELECT twice is the dish, a knob turned shows the
+# pool's strip (tests/poolnames_test.sh)
+1500 btn 8
+2000 enc 0 1
+2300 enc 0 1
+2800 enc 3 1
+3000 shot
+3600 end

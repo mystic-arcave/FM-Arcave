@@ -112,9 +112,35 @@ static int32_t ipulse(uint32_t ms, uint32_t period_ms)   /* 0..256, a slow sine 
 /* ---------------------------------------------------------------- the picture */
 static col_t fb_px[AC_FBW * AC_H] AC_POOL;       /* what the game draws (rows AC_FBW long: the stage and its sides) */
 static col_t fb_prev[AC_FBW * AC_H] AC_POOL;     /* what the screen shows */
-#define AC_TXROWS 32
+#define AC_TXROWS 30                             /* (32 until 2026-12-15: a whole picture is eight bands either way, and
+                                                    1,920 B of the pool are the room's) */
+static void (*ac_mid)(void);                     /* (2026-12-11) between the parts of a picture: what must not wait for it (ac_remote.h: a save coming in) */
 static col_t fb_tx[2][AC_FBW * AC_TXROWS] AC_POOL; /* a band on its way to the screen (two: one may still be going out) */
 static uint8_t fb_txi, fb_all = 1;
+/* (2026-12-08) the time since the last frame as it really was, to 250 ms. The game's own frames count at most 60 ms
+ * of it (arcave_frame: a long picture slows the game, it never jumps); music played from the main loop may not slow,
+ * so the music room's clock (rm_frame) and the MUSIC ROOM LOOP outside it (pz_frame) go by this */
+static int32_t ac_real_dt;
+static uint16_t ac_ft[2];                        /* its recent average, in eighths of a ms: [0] any screen, [1] the music room's
+                                                    ALL FOUR; not while the settings, the profile or a sheet is up (ABOUT's last page) */
+/* (2026-12-08, Ben's FM-1 with all four playing: "S 70/85% F 97/193") and where a picture's time goes, in eighths of a
+ * thousandth of it, the same two screens: [.][0] the music room's steps (rm_frame: its instruments moved), [.][1] the
+ * picture drawn and sent. ABOUT's last page: M and D, in percent. ac_acc_us: this picture's microseconds of each so
+ * far (the FM-1's timer; nothing measures it on the host or in the browser) */
+static uint16_t ac_fs[2][2];
+static uint32_t ac_acc_us[2];
+#if defined DINGHY_HOST || defined __EMSCRIPTEN__
+#define AC_TK() 0u
+#define AC_TK_US(d_) 0u
+#else
+#define AC_TK() fm1_ticks()
+#define AC_TK_US(d_) ((uint32_t)(d_) / FM1_TICKS_PER_US)
+#endif
+/* x / 2^k exactly as C divides it (towards 0), by shifts. The FM-1 is built for size, and its compiler then keeps the
+ * divide instruction even for a division by 256; in a loop gone round thousands of times every 10 ms that is most of
+ * the time (ROOTS' step, ac_roots.h) */
+_Static_assert((-1 >> 1) == -1, "sdp2: a negative number shifted right must keep its sign");
+static inline int32_t sdp2(int32_t x, int k) { return (x + (int32_t)((uint32_t)(x >> 31) >> (32 - k))) >> k; }
 static uint32_t ga = 32;                         /* the ink's strength for everything drawn: 0..32 */
 static int32_t gclip_y0 = 0, gclip_y1 = AC_H;
 #if AC_MX
@@ -150,12 +176,15 @@ static void gamul(int32_t m) { gam = iclamp(m, 0, 256); galpha(256); }
  * see-through ink only its even rows' and columns' (as strong as at full size, not four times over). Text is left
  * out (too small to read), and so are touch places. Only the stage's own columns are drawn (a wide picture's sides,
  * and what reaches across from them, are not: rule 1). Out of line: gp is copied into every caller */
-static uint8_t gh_on;
+static uint8_t gh_on;                            /* 1: half size; 2: whole size, gh_sy rows down */
+static void ghl(int32_t x0, int32_t x1, int32_t y, col_t c);
 static int32_t gh_x0, gh_y0, gh_x1, gh_y1, gh_sx, gh_sy;
 __attribute__((noinline)) static void gh_span(int32_t x0, int32_t x1, int32_t y, col_t c)   /* the stage's x0 .. x1 - 1 in its row y, halved */
 {
     col_t *p;
     int32_t a, b, ry = y - gh_sy;
+    if (gh_on == 2u) { gh_on = 0; ghl(x0, x1, y + gh_sy, c); gh_on = 2; return; }   /* (2026-12-15: whole size, gh_sy rows further
+                                                    down: ALL FOUR's box of knobs on its way in and out) */
     if (!ga || (ga < 32u && (ry & 1)) || y < gclip_y0 || y >= gclip_y1) return;
 #if AC_MX
     x0 = imax(x0, imax(gclip_x0, 0)); x1 = imin(x1, imin(gclip_x1, AC_W));
@@ -415,7 +444,7 @@ static void play_draw(int32_t x, int32_t y, int32_t sc)   /* y: the capitals' to
 /* text with its capitals' top at y (accents reach 2 * sc above); returns the x after it */
 static int32_t gtext(int32_t x, int32_t y, const char *s, col_t c, int32_t sc)
 {
-    if (gh_on) return x + gtextw(s, sc);         /* (half size: no text) */
+    if (gh_on == 1u) return x + gtextw(s, sc);         /* (half size: no text) */
     while (*s) {
         uint32_t cp = utf8_next(&s), g, r, b;
         if (cp == CP_PLAY) { play_draw(x, y, sc); x += play_w(sc) + sc; continue; }
@@ -538,6 +567,13 @@ static int32_t gfoot(int32_t bottom, const char *s, col_t c, col_t bg, int32_t a
 }
 
 /* ---------------------------------------------------------------- to the screen: only the rows and columns that changed */
+#ifdef DINGHY_HOST
+#include <time.h>
+#include <stdlib.h>
+static uint32_t ac_sent;                         /* (ROOMCOST: the pixels sent to the screen so far) */
+static uint64_t room_cost_draw, room_cost_tone, room_cost_tick, room_cost_send;   /* (ROOMCOST, arcave.c: this computer's time drawing the room) */
+static uint64_t room_cost_ns(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (uint64_t)t.tv_sec * 1000000000ull + (uint64_t)t.tv_nsec; }
+#endif
 #if AC_MX
 /* (the wide build) the whole row, sides and all, in the picture's own columns (0..AC_FBW-1; the stage at AC_MX): the
  * page shows the middle 240 + 2 * ac_mx of them. A screen that did not draw its sides this frame gets them black */
@@ -582,17 +618,40 @@ static void ac_present(void)
             int32_t i;
             for (i = 0; i <= x1 - x0; i++) { col_t v = a[i]; b[i] = v; o[i] = (col_t)(v >> 8 | v << 8); }
         }
+#ifdef DINGHY_HOST
+        ac_sent += (uint32_t)((x1 - x0 + 1) * rows);   /* (ROOMCOST: the pixels a picture sends to the screen) */
+#endif
         lcd_blit((uint32_t)x0, (uint32_t)y0, (uint32_t)(x1 - x0 + 1), (uint32_t)rows, tx);
+        if (ac_mid) ac_mid();
     }
     fb_all = 0;
 }
 #else
+/* a part of the picture on its way to the screen */
+static void ac_send(int32_t x0, int32_t x1, int32_t y0, int32_t rows)
+{
+    col_t *tx;
+    int32_t r;
+    fb_txi ^= 1u;
+    tx = fb_tx[fb_txi];                          /* the other buffer may still be going out */
+    for (r = 0; r < rows; r++) {
+        const col_t *a = &fb_px[(y0 + r) * AC_W + x0];
+        col_t *b = &fb_prev[(y0 + r) * AC_W + x0], *o = &tx[r * (x1 - x0 + 1)];
+        int32_t i;
+        for (i = 0; i <= x1 - x0; i++) { col_t v = a[i]; b[i] = v; o[i] = (col_t)(v >> 8 | v << 8); }
+    }
+#ifdef DINGHY_HOST
+    ac_sent += (uint32_t)((x1 - x0 + 1) * rows);   /* (ROOMCOST: the pixels a picture sends to the screen) */
+#endif
+    lcd_blit((uint32_t)x0, (uint32_t)y0, (uint32_t)(x1 - x0 + 1), (uint32_t)rows, tx);
+    if (ac_mid) ac_mid();
+}
+#define AC_SPLIT 64                              /* a band goes out as two parts when that leaves out more pixels than this (a part more costs the FM-1 about as much) */
 static void ac_present(void)
 {
     int32_t y = 0;
     while (y < AC_H) {
-        int32_t x0 = AC_W, x1 = -1, y0, rows = 0, r;
-        col_t *tx;
+        int32_t x0 = AC_W, x1 = -1, y0, rows = 0, r, la = -1, rb = AC_W;
         /* find the next changed row */
         for (; y < AC_H; y++) {
             const col_t *a = &fb_px[y * AC_W], *b = &fb_prev[y * AC_W];
@@ -614,17 +673,33 @@ static void ac_present(void)
             if (i < x0) x0 = i;
             if (j > x1) x1 = j;
         }
-        fb_txi ^= 1u;
-        tx = fb_tx[fb_txi];                      /* the other buffer may still be going out */
-        for (r = 0; r < rows; r++) {
-            const col_t *a = &fb_px[(y0 + r) * AC_W + x0];
-            col_t *b = &fb_prev[(y0 + r) * AC_W + x0], *o = &tx[r * (x1 - x0 + 1)];
-            int32_t i;
-            for (i = 0; i <= x1 - x0; i++) { col_t v = a[i]; b[i] = v; o[i] = (col_t)(v >> 8 | v << 8); }
+        /* (2026-12-08, the picture's cost) changes at both sides and nothing between (ALL FOUR's boxes side by side,
+           two players' halves): the still middle is not sent. la: the left side's last changed column; rb: the right
+           side's first. Looked for from the middle outwards, given up as soon as too little would be left out. */
+        if (!fb_all && x0 < AC_W / 2 && x1 >= AC_W / 2) {
+            la = x0; rb = x1;
+            for (r = 0; r < rows && (rb - la - 1) * rows > AC_SPLIT; r++) {
+                const col_t *a = &fb_px[(y0 + r) * AC_W], *b = &fb_prev[(y0 + r) * AC_W];
+                int32_t i;
+                for (i = AC_W / 2 - 1; i > la && a[i] == b[i]; i--) ;
+                la = i;
+                for (i = AC_W / 2; i < rb && a[i] == b[i]; i++) ;
+                rb = i;
+            }
         }
-        lcd_blit((uint32_t)x0, (uint32_t)y0, (uint32_t)(x1 - x0 + 1), (uint32_t)rows, tx);
+        if (la >= 0 && (rb - la - 1) * rows > AC_SPLIT) { ac_send(x0, la, y0, rows); ac_send(rb, x1, y0, rows); }
+        else ac_send(x0, x1, y0, rows);
     }
     fb_all = 0;
+#ifdef DINGHY_HOST
+    {   /* (every test, every picture: nothing that changed was left out of what went to the screen) */
+        int32_t i;
+        for (i = 0; i < AC_W * AC_H; i++) if (fb_px[i] != fb_prev[i]) {
+            printf("FAIL the picture: a changed pixel at %d,%d was not sent to the screen\n", (int)(i % AC_W), (int)(i / AC_W));
+            fflush(stdout); abort();
+        }
+    }
+#endif
 }
 #endif
 
@@ -679,18 +754,20 @@ static void ac_input(void)
 #define BHELD(b) (in.btn >> (b) & 1u)
 
 /* the battery. The platform gives the raw reading of the FM-1's battery divider (batt_raw, 0..1023, -1: none, as in a
- * browser). Taken as half the cell's voltage into a 3.3 V ADC: 4.15 V full, 3.40 V empty. Not yet checked against a
- * real FM-1 (the ABOUT page's last line shows the raw number, for that); a reading far outside a cell's range counts
- * as no battery, so a wrong guess shows nothing rather than a false alarm. Low: 15 % and under, until it is over 20. */
-#define BATT_MV(raw) ((raw) * 6600 / 1023)
+ * browser). The scale is in those raw counts, set on Ben's FM-1 (2026-12-11): freshly charged (charge light green),
+ * unplugged and running, it read 622 (about 4.01 V taken as half the cell into 3.3 V); 615 and up is 100 %, so a full
+ * battery shows full for a while. Empty stays where it was (527, about 3.40 V by that sum), not yet measured on a nearly
+ * flat FM-1 (the ABOUT page's last line shows the raw number, for that). A reading far outside a cell's range (under 434
+ * or over 728, about 2.8 / 4.7 V) counts as no battery, so a wrong guess shows nothing rather than a false alarm.
+ * Low: 15 % and under, until it is over 20. */
+#define BATT_FULL 615
+#define BATT_EMPTY 527
 static uint8_t batt_low;
 static int32_t batt_pct(void)
 {
-    int32_t mv, p;
-    if (batt_raw < 0) return -1;
-    mv = BATT_MV(batt_raw);
-    if (mv < 2800 || mv > 4700) return -1;
-    p = iclamp((mv - 3400) * 100 / (4150 - 3400), 0, 100);
+    int32_t p;
+    if (batt_raw < 434 || batt_raw > 728) return -1;
+    p = iclamp((batt_raw - BATT_EMPTY) * 100 / (BATT_FULL - BATT_EMPTY), 0, 100);
     if (p <= 15) batt_low = 1; else if (p > 20) batt_low = 0;
     return p;
 }

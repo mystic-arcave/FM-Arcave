@@ -1,4 +1,4 @@
-# OCT+ pressed over the title: the language is found, so no OCT breaths after it; PLAY comes as before
+# OCT+ pressed over the title: nothing changes (the language is in the settings only); PLAY comes as before
 3000 btn 1
 7000 shot
 8600 shot

@@ -1,0 +1,19 @@
+# (0.33.3) an empty cabinet's card at the settings' text size (TSIZE=0|1|2, TLANG=n): PLAY at the second ledge's empty
+# cabinet opens it; PLAY turns its pages, the last PLAY closes it (NOBUILT=1 MOD=1 AT=440,242)
+600 btn 12
+1500 shot
+1600 btn 12
+2500 shot
+2600 btn 12
+3500 shot
+3600 btn 12
+4500 shot
+4600 btn 12
+5500 shot
+5600 btn 12
+6500 shot
+6600 btn 12
+7500 shot
+7600 btn 12
+8500 shot
+8800 end

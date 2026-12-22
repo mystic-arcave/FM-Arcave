@@ -20,12 +20,13 @@ dishrec 3 2 0
 giftshop 4 - 1 TICKETS=500
 idlefilm 4 - 1
 djfilm 4 - 1 DJ=2
-race 4 6 1
 road 4 3 1 CATCH=1
 roaddemo 4 3 1
 juicerock 4 4 1
 bloom 4 5 1 CATCH=1
-helpbloom 4 5 1'
+helpbloom 4 5 1
+slingbells 4 3 1 MOD=1 MSB=1
+mmcard 4 9 1 NOBUILT=1 MOD=1 AT=440,242'
 [ "$1" = quick ] && RUNS=$(printf '%s\n' "$RUNS" | head -4)
 bad=0
 rm -f build/host/wc_bad                       # (a mark a stopped run left behind)

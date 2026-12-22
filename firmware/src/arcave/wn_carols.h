@@ -123,7 +123,7 @@ static void car_chord(const carol_t *cr, uint32_t fs, int32_t *ch)
     ch[0] = r; ch[1] = r + 2; ch[2] = r + 4;
 }
 
-/* the title's tune (and the race's): SILENT NIGHT as a music box. Three beats to its bar and four sixteenths to a beat,
+/* the title's tune: SILENT NIGHT as a music box. Three beats to its bar and four sixteenths to a beat,
  * so its bar is twelve of the clock's sixteenths, whatever the clock's own bars are (nothing reads this tune's bars);
  * twenty-four bars round and round, its three chords swelling under it as the title's own four did. A bar here is six
  * eighths: C D E F G A B from C5, c d e f from C6 */

@@ -53,6 +53,25 @@ static const look_t LOOKS[AC_NLOOK] = {
     },
 };
 static const look_t *th = &LOOKS[0];
+/* (2026-12-15, Ben: an instrument of the music room that is not heard "should be shown in black and white") a colour's
+   grey, as bright; and the look all in greys (bw_on, into g, while something is drawn; bw_off after it) */
+static col_t grey565(col_t c)
+{
+    uint32_t r = c >> 11 & 31u, g = c >> 5 & 63u, b = c & 31u, l = (r * 2u * 77u + g * 150u + b * 2u * 29u) >> 8;
+    return (col_t)(l >> 1 << 11 | l << 5 | l >> 1);
+}
+static const look_t *bw_was;                     /* (the look in colour, while it is off) */
+static void bw_on(look_t *g)
+{
+    col_t *c = (col_t *)(void *)g;
+    uint32_t i;
+    if (bw_was) return;
+    *g = *th;
+    for (i = 0; i < (uint32_t)(__builtin_offsetof(look_t, fill) / sizeof(col_t)); i++) c[i] = grey565(c[i]);
+    bw_was = th; th = g;
+}
+static void bw_off(void) { if (bw_was) { th = bw_was; bw_was = 0; } }
+static col_t bw_c(col_t c) { return bw_was ? grey565(c) : c; }   /* (a colour that is not the look's) */
 static uint8_t look_i;
 
 /* sin(time * rate + phase): rate in tenths of a radian a second, phase in angle units -> Q14 */

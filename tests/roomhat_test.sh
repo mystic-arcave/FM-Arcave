@@ -37,9 +37,9 @@ qr=0; for f in $H/roomhat-*.ppm; do python3 tests/roomhat_qr.py "$f" | grep -q "
 [ $qr = 1 ] || say "no shot of the walk has the manual's QR code at 3 px modules"
 awk '/the Hat floats off/ {gone = 1} gone && /the Hat: called \(HOME held\)/ {c = 1} c && /the Hat: the list, THE INSTRUMENTS chosen/ {ok = 1} END {exit !ok}' $L || say "HOME held after he left did not bring him back to his list"
 # R3 (Ben, 2026-12-03): the box see-through, the list alone, THE INSTRUMENTS' box on top and its new pages, the picture
-# out before HOME TWICE, OCT+ and OCT-, the room's PLAY IT boxes, MOTH LANTERN's keys, the ARCAVE line
+# out before HOME THREE TIMES, OCT+ and OCT-, the room's PLAY IT boxes, MOTH LANTERN's keys, the ARCAVE line
 grep -q 'the Hat: FOUR INSTRUMENTS, EACH IN ITS OWN LITTLE WORLD.|YOU CAN ROLL UP TO ONE AND PRESS PLAY.|WHAT THE KEYS AND KNOBS DO IS FOR YOU TO DISCOVER.|BUT THE BUTTONS ARE THE SAME IN EACH:|FX BUTTON$' $L || say "THE INSTRUMENTS' pages are not Ben's R3 words"
-grep -q '^TAP TO MUTE/UNMUTE$' $L && grep -q '^HOLD + KNOB 1-4 ADJUST SENDS|LFO, ENV, ARP$' $L && grep -q '^HOLD + KNOB 1-4 ADJUST VALUES|HOME TWICE BRINGS YOU BACK HERE.$' $L || say "THE INSTRUMENTS' button pages are not three lines each"
+grep -q '^TAP TO MUTE/UNMUTE$' $L && grep -q '^HOLD + KNOB 1-4 ADJUST SENDS|LFO, ENV, ARP$' $L && grep -q '^HOLD + KNOB 1-4 ADJUST VALUES|HOME THREE TIMES BRINGS YOU BACK HERE.$' $L || say "THE INSTRUMENTS' button pages are not three lines each"
 L=$H/roomhatoct.log
 ROOMHAT=1 RHFIT=1 tests/run_arcave.sh roomhatoct 4 11 > $L 2>&1 || say "the OCT run failed"
 ev() { grep -E 'the Hat: (page|box|in on|back out|the list|topic|blinking)|top keys' $L | sed 's/^ *[0-9]* ms  //'; }
@@ -81,7 +81,7 @@ grep -q 'the Hat drifts in' $L && say "after NO he came again by himself"
 grep -q 'the Hat: called (HOME held)' $L || say "after NO, HOME held did not bring him"
 L=$H/roomsettings.log
 tests/run_arcave.sh roomsettings 4 11 > $L 2>&1 || say "the settings run failed"
-[ "$(grep 'room setting ' $L | sed 's/.*room setting \(.*\) -> .*/\1/' | uniq | tr '\n' ',')" = "COUNT-IN,WHEN TO SWITCH,VOLUME,COMING IN,TOGETHER,I HEAR," ] || say "the settings are not the six lines without LESSONS and METRONOME"
+[ "$(grep 'room setting ' $L | sed 's/.*room setting \(.*\) -> .*/\1/' | uniq | tr '\n' ',')" = "COUNT-IN,WHEN TO SWITCH,VOLUME,COMING IN,TOGETHER,I HEAR,SOUND ENGINE,MUTABLE VOICE,ROOTS," ] || say "the settings are not the eight lines without LESSONS and METRONOME (the last two: the MUTABLE engine), then on CHOOSE ROOTS's"
 grep -qi 'lesson' $L && say "something of a lesson in the settings run"
 L=$H/roomhatold.log
 rm -f $H/rh-old.bin

@@ -2,7 +2,7 @@
 
 ## Machines in general {#manual-machines-general}
 
-The Arcave has three ledges above the cave floor, and a machine stands on each. On a new install they are CRYSTAL ROAD (the lowest ledge, on the right), JUICE WORKS (the middle ledge, on the left) and NIGHT BLOOM (the highest ledge). A ledge can also hold a machine loaded from the FM-ARCAVE site's MACHINES page, such as GLOW CAPS or SERPENTINE.
+The Arcave has three ledges above the cave floor, and a machine stands on each. On a new install they are SLING BELLS (the lowest ledge, on the right), JUICE WORKS (the middle ledge, on the left) and NIGHT BLOOM (the highest ledge). In the browser game CRYSTAL ROAD stands on the lowest ledge. A ledge can also hold another machine from the FM-ARCAVE site's MACHINES page, such as CRYSTAL ROAD, GLOW CAPS or SERPENTINE.
 
 **Getting in.** Roll and jump Rock up to a ledge and stand by the machine. Its name shows above it with `PLAY: START`. Press PLAY. The machines only work once the jukebox is mended. Before that they are dark and say NO POWER. An empty cabinet says `LOAD A MACHINE: FM-ARCAVE SITE, MACHINES` and cannot be entered.
 
@@ -18,10 +18,10 @@ PLAY starts a game. REC takes you back to the cave.
 
 **HOME (how to play).** On a built-in machine HOME opens a short lesson, on the card or during a game. Each step plays as a demo (WATCH), then waits for you to do it (YOUR TURN), then ticks off (DONE). Some steps are only shown. PLAY skips a step. If you leave YOUR TURN alone for 9 seconds, the demo plays again. HOME closes the lesson and takes you back to the machine. REC goes straight back to the Arcave. A game is held while the lesson is up.
 
-**Difficulties (PEBBLE, ROCK, CRYSTAL).** CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM, GLOW CAPS and SERPENTINE each have three modes. Turn any of KNOB 1-4 to choose one on the start card, or on the card after a game. You can also tap a mode on a touch screen. At first only PEBBLE is open, and ROCK and CRYSTAL show padlocks. One rule opens ROCK and CRYSTAL on every machine at once. Do either of these:
+**Difficulties (PEBBLE, ROCK, CRYSTAL).** CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM, GLOW CAPS, SERPENTINE and SLING BELLS each have three modes. Turn any of KNOB 1-4 to choose one on the start card, or on the card after a game. You can also tap a mode on a touch screen. At first only PEBBLE is open, and ROCK and CRYSTAL show padlocks. One rule opens ROCK and CRYSTAL on every machine at once. Do either of these:
 - play any song on CRYSTAL ROAD to its end, or
 - gather one whole verse of a song on SERPENTINE in PEBBLE, or
-- play a PEBBLE game on another machine whose score pays at least 4 tickets for points: 100 points on JUICE WORKS, 32 on NIGHT BLOOM, 160 on GLOW CAPS.
+- play a PEBBLE game on another machine whose score pays at least 4 tickets for points: 100 points on JUICE WORKS, 32 on NIGHT BLOOM, 160 on GLOW CAPS, 320 on SLING BELLS.
 
 The card then shows NEW MODES / ROCK CRYSTAL. Each machine remembers the mode you last chose and keeps a best score for each mode. In ROCK or CRYSTAL the mode's name shows near the hearts during a game.
 
@@ -38,7 +38,7 @@ The card then shows NEW MODES / ROCK CRYSTAL. Each machine remembers the mode yo
 - **EDIT**: opens UPGRADES (the game holds).
 - **GLO**: a tap opens the settings (the game holds). Hold it for 1 second, then through a 3-2-1 count, to beam to the music room.
 
-**On a loaded machine** (GLOW CAPS, SERPENTINE) the same frame applies (card, PLAY, hearts, score, tickets, REC to leave), with these differences:
+**On a loaded machine** (GLOW CAPS, SERPENTINE, SLING BELLS) the same frame applies (card, PLAY, hearts, score, tickets, REC to leave), with these differences:
 - HOME shows the machine's own help text over the screen. HOME or PLAY closes it, and REC leaves.
 - OCT- / OCT+ are the keys' octave, as in the cave (unless the machine uses them itself). EDIT opens UPGRADES unless the machine uses it itself (GLOW CAPS does). Holding GLO does not beam you to the music room.
 
@@ -331,3 +331,65 @@ Rock rolls one cell on every quarter beat (a sixteenth note) of the song. Two tu
 - On FM-ARCAVE 0.31 and before, turning ALGORITHM during a game shows the jukebox's NOW PLAYING banner for a moment. The game keeps its song and Rock still turns. There the song does not speed up, and the machine stands in the plain cabinet with its sign.
 
 ---
+
+## SLING BELLS {#manual-sling-bells}
+
+A loaded machine, under water. A big jellyfish hangs at the left and holds Rock in two of its tentacles. You pull him back with the knobs, let go with a key, and he flies into a reef of stones where little jellyfish sleep. (A jellyfish's body is called its bell. Here the bells ring.)
+
+**ITS CABINET.** In the cave SLING BELLS stands in a cabinet of its own: a big jellyfish standing on its tentacles in a little tide pool, its glass bell breathing at the song's tempo. Every four seconds it slings a pebble at one of the two little bells floating beside it, which lights up in one of the keyboard's colours and rings. Before the jukebox is mended it is dark, only its outline. (On FM-ARCAVE 0.31 and before it stands in the plain cabinet with its sign.)
+
+**AIM.** Wake every sleeping jellyfish in the reef. Touch one with Rock, knock the stones from under it, or send a stone rolling into it. When the whole reef is awake the next one comes. After the last reef every bell rings and the game is won.
+
+**CONTROLS**
+- **KNOB 1-4**: pull Rock back and forth against the tentacles. Any of the four does it, and each click is a dot and a half.
+- **SELECT, PRESETS**: pull him up (clockwise) and down.
+  - The further you pull, the harder the throw. The tentacles play a run of notes up the tune's scale as they tighten.
+  - The dotted arc shows where the throw begins to go.
+- **Any key**: let go. The jellyfish gives its swimming stroke and Rock flies the other way.
+  - Rock sings the key's note for as long as he flies.
+  - The key also gives Rock its colour (the keyboard's four colours). A sleeper woken by a Rock of its own colour counts double. On the FM-1, the keys of the colours that still sleep are lit.
+  - Let go on the beat and everything in that sling counts double (ON THE BEAT). The big jellyfish beats time: it pulses on every beat.
+- **While Rock is under way** he can still be played:
+  - **Any key**: a hop, a swimming stroke of his own, straight up. The arrows at the bottom left count the hops left in this sling.
+  - **KNOB 1-4**: spin him. A spin rolls him on along the sea floor or a shelf, either way. The bar at the bottom left is the spin left in this sling.
+- **ALGORITHM**: another song of the jukebox, as in every machine. Every bell follows the new song's scale.
+- **HOME**: the machine's own help text. HOME or PLAY closes it, and REC leaves.
+- **REC**: as on every machine.
+- **On a touch screen**: drag in the water to pull back and forth, drag in the strip at the far left to pull up and down, and touch one of the four colours on the sea floor to let go.
+
+**THE REEF**
+- **Stones** lie still until something hits them hard enough, or until what they lay on moves. Then they fall, roll and knock the others.
+- **Sleepers** (small jellyfish with a Z) lie on stones, on cairns and on shelves of the rock. A sleeper wakes when Rock touches it, when a rolling stone meets it, or when its perch is gone. It swims up and away, singing.
+- **Big jellyfish** float in between. Rock bounces off their bells harder than he came, and each one rings its note of the tune. A bell gives its hard bounce three times in a sling.
+- **Shelves** of rock do not move.
+
+**MODES**
+
+| | Reefs | Hearts | The arc | Hops in a sling | Slings that wake nobody, free | The jellyfish | Points |
+|---|---|---|---|---|---|---|---|
+| PEBBLE | 6 | 5 | long | 2 | 2 | holds Rock still | x1 |
+| ROCK | 8 | 4 | half | 1 | 1 | sways Rock to and fro in time | x2 |
+| CRYSTAL | 8 | 3 | only its first dots | 1 | 0 | sways wider, and the bells drift | x3 |
+
+In ROCK and CRYSTAL the sway is still for a moment on each beat. Let go on the beat and the throw goes where the arc says, and it counts double as well.
+
+**SCORING, LIVES, THE END**
+- Everything in one sling counts one higher than the last: the first sleeper woken scores 10, the second 20, the third 30. Each bounce off a bell counts in that row too, and scores 2.
+- A sleeper of Rock's own colour counts double. A sling let go on the beat counts double. Both together count four times.
+- A stone that Rock knocks over scores 1.
+- A reef woken in no more slings than it has sleepers scores 20. A reef woken with a single sling scores 50 and gives a heart back.
+- All points are multiplied by 2 in ROCK and 3 in CRYSTAL.
+- A sling that wakes nobody costs a heart, once the free ones are used. The game ends when the hearts run out.
+- After the last reef, every heart left scores 30.
+- Tickets: 1 for playing, plus 1 for every 80 points. A PEBBLE game of 320 points opens ROCK and CRYSTAL.
+
+**TIPS**
+- Do not aim at the sleeper. Aim at the stone under it: a cairn that falls wakes everyone on it.
+- A bell sends Rock on harder than he came. Use one to reach a shelf that the throw alone cannot.
+- Keep a hop for the end of the flight. A hop over a stone, or onto a shelf, is often the whole sling.
+- A little spin after landing rolls Rock into the last stone.
+- In ROCK and CRYSTAL, wait for the beat. The pull is where you set it only then.
+
+
+---
+

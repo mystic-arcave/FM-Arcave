@@ -1,0 +1,10 @@
+# NAME START_S LENGTH_S WHAT (film.py: each played with the old sine, then the new)
+roll     20 6 The opening roll's music
+jukebox   2 6 The jukebox in the cave: YOUR SONG
+geode    10 6 The music room: THE GEODE
+roots    63 6 The music room: ROOTS (folded waves)
+rack     33 6 The music room: MUSHROOM RACK
+seam     35 6 The music room: CRYSTAL SEAM
+allfour   9 6 The music room: ALL FOUR
+bloom     5 6 A mystic machine: NIGHT BLOOM
+waves     4 6 The waves FM, RING, PD ... held on the title

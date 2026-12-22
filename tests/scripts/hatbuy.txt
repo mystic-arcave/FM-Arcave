@@ -7,15 +7,12 @@
 3800 enc 2 -6
 4000 enc 2 -6
 7000 shot
+# (the tickets' talk: four pages of one box each since Ben's shorter words, 2026-12-12: the first press shows page 1 whole, four more close it)
 7500 btn 12
-8500 btn 12
-9500 btn 12
-10500 btn 12
-11500 btn 12
-12000 btn 12
-12500 btn 12
-13000 btn 12
-13200 btn 12
+8200 btn 12
+8900 btn 12
+9600 btn 12
+10300 btn 12
 13300 shot
 14000 btn 6
 14600 enc 2 1

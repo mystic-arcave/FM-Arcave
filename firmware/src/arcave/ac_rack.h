@@ -220,6 +220,8 @@ static void rak_step(void)                       /* 10 ms */
     if (!rak.inited) rak_init();
     for (s = 0; s < RP_N; s++) rak.sq[s] = (uint8_t)(rak.sq[s] > 10 ? rak.sq[s] - 10 : 0);
     for (i = 0; i < RAK_NP; i++) if (rak.pod[i].glow > 0) rak.pod[i].glow -= 10;
+    for (i = rak_count(); i < rak.n; i++) if (rak.pod[i].st == RAK_STICK) rak.pod[i].st = RAK_REST;   /* (2026-12-16, Ben's stuck note: PODS
+                                                    turned down with a pod on a STICKY cap: it was gone, its note went on) */
     rak_lets();
     if (edit && !r->run) return;                 /* open for planting: the world holds still */
     n = rak_count();
@@ -291,7 +293,7 @@ static void rak_key(int i, int vel)              /* a pod dropped on that cap no
     else { rak.pod[j].st = RAK_FLY; rak.pod[j].y = (rak_top(i) - 10) << 16; }   /* over a gap: down it goes */
 }
 static void rak_top_key(int i) { rak.tr = (int8_t)(iclamp(i, 0, 10) - 5); rm_say_n("LINE", rak.tr); }
-static void rak_play(int on) { if (!on) sfx_ex(45, 0, 260, W_SAW, 1200, 2, 60, 0, 0, 65200); else snd_ui(72); }
+static void rak_play(int on) { if (!on) snd_stop(45); else snd_ui(72); }
 
 /* one cap, its top at y (already squashed by q px) */
 static void rak_cap_draw(int32_t cx, int32_t y, int kind, int32_t hw, int32_t q, int32_t qual, col_t c, uint32_t seed)

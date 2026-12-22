@@ -35,7 +35,7 @@ static struct {
     int32_t pl_t[4];                             /* each one's twang, dying away */
     uint8_t inited;
 } ge;
-static col_t ge_col(int m) { return m == MT_CRYSTAL ? th->caps[3] : m == MT_MUSH ? th->caps[0] : m == MT_MOSS ? AC_RGB(110, 220, 90) : m == MT_OOZE ? th->caps[1] : th->mute; }
+static col_t ge_col(int m) { return m == MT_CRYSTAL ? th->caps[3] : m == MT_MUSH ? th->caps[0] : m == MT_MOSS ? bw_c(AC_RGB(110, 220, 90)) : m == MT_OOZE ? th->caps[1] : th->mute; }
 static int32_t ge_slot_a(int s) { return ge.theta + 16384 + s * 4096 + 2048; }   /* the middle of part s */
 static int32_t ge_h(int s)                       /* how far part s stands in from the shell (px) */
 {
@@ -113,8 +113,12 @@ static void ge_step(void)                        /* 10 ms */
         ge.omega += (want - ge.omega) / 20 + (want > ge.omega ? 1 : want < ge.omega ? -1 : 0);
         if (iabs(want - ge.omega) <= 2) ge.omega = want;
         if (ge.omega == want && want && !(ak % 16) && !(r->lfo_on && r->lfo[0])) {   /* at speed: held to the clock, so a part goes by on every step of the bar */
+            /* Only the part grid is held to the clock, not the whole turn: the shell is never more than half a part out,
+             * and it slips into step a little faster or slower than its speed (at most a sixth of it, never backwards),
+             * so a new SPIN or PLAY after a stop eases in where the shell is instead of jumping round to the clock's turn */
             uint32_t cyc = (rm.tq8 % (384u * 256u * 4u)) * (uint32_t)mult / 384u;
-            ge.theta += (int16_t)((kv < 0 ? 0u - cyc : cyc) - (uint32_t)ge.theta) / 6;
+            int32_t e = (int32_t)(((kv < 0 ? 0u - cyc : cyc) - (uint32_t)ge.theta + 2048u) & 4095u) - 2048, cap = iabs(ge.omega) / 6 + 1;
+            ge.theta += iclamp(e / 32 + (e > 0) - (e < 0), -cap, cap);
         }
     }
     ge.theta += ge.omega;
@@ -215,7 +219,7 @@ static void ge_top(int i)                        /* a flick: every stone thrown 
     for (k = 0; k < GE_NS; k++) { ge.st[k].vx += (icos(a) * 520) >> 14; ge.st[k].vy += (isin(a) * 520) >> 14 ; ge.st[k].last = -1; }
     sfx(96, 0, 40, W_NOISE, 500, 0, 40);
 }
-static void ge_play(int on) { if (!on) sfx_ex(50, 0, 300, W_SAW, 1200, 2, 60, 0, 0, 65200); else snd_ui(72); }
+static void ge_play(int on) { if (!on) snd_stop(50); else snd_ui(72); }
 
 /* the shell at (cx, cy), radius R; edit: stopped, its parts numbered */
 static void ge_draw_at(int32_t cx, int32_t cy, int32_t R, int edit)

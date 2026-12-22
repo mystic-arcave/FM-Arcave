@@ -3,7 +3,7 @@
 # FM-ARCAVE on this computer (tests/host.c): a script presses keys and turns knobs, out come the screens and the sound.
 #   tests/run_arcave.sh NAME [STORY]     runs tests/scripts/NAME.txt -> build/host/NAME-<ms>.ppm, NAME.wav, NAME.png
 #   tests/run_arcave.sh NAME STORY SCENE  STORY 0-4: start that far into the story (4: the jukebox mended);
-#                                        SCENE 1 the rings, 2 the dish, 3-5 a machine, 6 the race back, 7 the room by the door, 8 the ledge behind the start, 9 the cave at AT=X,Y, 10 UNDERSONG: straight there
+#                                        SCENE 1 the rings, 2 the dish, 3-5 a machine, 6 out of the upper door, 7 the room by the door, 8 the ledge behind the start, 9 the cave at AT=X,Y, 10 UNDERSONG: straight there
 #   PYTHON=/path/to/python3              a Python with Pillow, for the contact sheet (build/host/NAME.png)
 #   AS=OTHER                             the screens, sound and sheet as build/host/OTHER* (two runs of one script side by side)
 #   BUILD_ONLY=1                         only make the build for these settings (nothing if another run is making it)
@@ -54,8 +54,11 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$SNMODE" ] && D="$D -DAC_TEST_SNMODE=$SNMODE"   # SNMODE=0|1|2: SERPENTINE plays in that mode whatever is open
 [ -n "$NOSONG" ] && D="$D -DAC_TEST_NOSONG=1"   # NOSONG=1: the firmware does not read MMF_SONG or MMF_CAB and does not know MMW_TEMPO, as 0.31 and before (SERPENTINE must still play)
 [ -n "$SNFLAT" ] && D="$D -DSN_SPEEDUP=0"        # SNFLAT=1: SERPENTINE built without its speed-up (SN_SPEEDUP 0): the song keeps its tempo
+[ -n "$MSB" ] && D="$D -DAC_TEST_MSB=$MSB"   # MSB=1: with MOD, the loaded machine is SLING BELLS (firmware/machines/slingbells.c, number 18)
+[ -n "$SBPLAY" ] && D="$D -DAC_TEST_SBPLAY=$SBPLAY"   # SBPLAY=1|2|3: SLING BELLS plays itself (3: as 1, dragging Rock to its pull click by click and letting go on the beat, for the film; 1: each sling the one of some hundreds tried that wakes the most; 2: a weak sling every time, which wakes nobody)
+[ -n "$SBMODE" ] && D="$D -DAC_TEST_SBMODE=$SBMODE"   # SBMODE=0|1|2: SLING BELLS plays in that mode whatever the card says
 [ -n "$MJU" ] && D="$D -DAC_TEST_MJU=$MJU"   # MJU=1: with MOD, the loaded machine is JUICE WORKS itself (firmware/machines/juice.c, number 1), as the FM-1 gets it
-[ -n "$BUILT" ] && D="$D -DMACH_BUILTIN=$BUILT"   # BUILT=n: the machines this build carries itself, a bit each (1 CRYSTAL ROAD, 2 JUICE WORKS, 4 NIGHT BLOOM); the FM-1: 3 after M2, 1 after M3, 0 after M4
+[ -n "$BUILT" ] && D="$D -DMACH_BUILTIN=$BUILT"   # BUILT=n: the machines this build carries itself, a bit each (1 CRYSTAL ROAD, 2 JUICE WORKS, 4 NIGHT BLOOM); the FM-1: 3 after M2, 1 after M3, 0 after M4, 4 since 0.33.3
 [ -n "$NOBUILT" ] && D="$D -DMACH_BUILTIN=0"   # NOBUILT=1: none of the three machines built in, as the FM-1 will be: empty cabinets, the install lock
 [ -n "$MODAT" ] && D="$D -DAC_TEST_MODAT=$MODAT"   # MODAT=ms: with MOD, the machine is loaded at that moment, not before the start (as the install page does)
 [ -n "$TSCORE" ] && D="$D -DAC_TEST_SCORE=$TSCORE"   # TSCORE=n: a game of JUICE WORKS, NIGHT BLOOM or a loaded machine starts with n points
@@ -84,15 +87,34 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$WINTER" ] && D="$D -DAC_WINTER=$WINTER"   # WINTER=0: the game as main has it (the winter skin compiled out); the default here is 1
 [ -n "$LOOK" ] && D="$D -DAC_TEST_LOOK=$LOOK"   # LOOK=0..3: (the winter skin) the look whatever the save says: FROST OPAL, SNOW GLASS, BLACK OPAL, SLOW GLASS
 [ -n "$TRACK" ] && D="$D -DAC_TEST_TRACK=$TRACK"   # TRACK=1..5: (the winter skin) the jukebox on that tune from the start
+[ -n "$MUT" ] && D="$D -DAC_TEST_MUTABLE=$MUT"   # MUT=1: the music room's SOUND ENGINE on MUTABLE, voice AUTO; MUT=n: MUTABLE VOICE n-1 (firmware/mutable/mv.h MVM_); each note's engine in the log (docs/MUTABLE.md)
+[ -z "$MUT$ENGDEF" ] && D="$D -DAC_TEST_ARCAVE=1"   # the room on ARCAVE unless MUT says otherwise (the tests' records are of it); ENGDEF=1: as the game starts, MUTABLE
+[ -n "$MVWAVES" ] && D="$D -DAC_TEST_MVWAVES=$MVWAVES"   # MVWAVES=0|1|m+1: each pitched wave held as a room's note through ARCAVE, MUTABLE (AUTO) or MUTABLE VOICE m (tests/mutable_waves.py)
+[ -n "$C1STARTS" ] && D="$D -DSY_C1_STARTS=$C1STARTS"   # C1STARTS=n: at most n MUTABLE notes begin in one block (ac_synth.h; 16: none wait)
+[ -n "$BUDGET" ] && D="$D -DAC_TEST_BUDGET=1"   # BUDGET=1: every fourth second as if the FM-1 were out of time: the quietest tails fade (ac_synth.h sy_budget)
+[ -n "$MVHALF" ] && D="$D -DSY_MV_HALF=$MVHALF"   # MVHALF=0: MUTABLE at the whole rate (the game: HARMONIC, ANALOG, FORMANT, SWARM at 22 kHz, mv.h mv_half)
+[ -n "$C2" ] && D="$D -DAC_TEST_C2=1"   # C2=1: the voices in their own waves shared as with the FM-1's second core (ac_synth.h sy_c2_post)
+[ -n "$C1LATE" ] && D="$D -DAC_TEST_C1LATE=1"   # C1LATE=1: the MUTABLE notes' job made only when taken back, as the FM-1's second core's (ac_synth.h sy_c1_post): the sound must be the same
+[ -n "$MVTIMED" ] && D="$D -DAC_TEST_MVTIMED=1"   # MVTIMED=1: with MVWAVES, notes of 1 s, not held (tests/mutable_waves.py --timed)
+[ -n "$MVSHED" ] && D="$D -DAC_TEST_MVSHED=1"   # MVSHED=1: with MUT, every fourth second the FM-1 as if out of time: the MUTABLE engine's guard gives its notes back to their own waves
 [ -n "$LPMUT" ] && D="$D -DLCH_MUT=$LPMUT"   # LPMUT=1..10: THE LAUNCHER test with one thing broken on purpose (tests/launcher*_test.sh, tests/rtall_test.sh --mutants)
+MVF="-O2 -std=c++11 -fno-exceptions -fno-rtti -fno-threadsafe-statics -ffp-contract=off -DTEST -w -Ifirmware/mutable/compat -Ifirmware/mutable/third_party -Ifirmware/mutable"
+mkmv() {   # mkmv OBJ: the MUTABLE engine's unit (C++, docs/MUTABLE.md), once for these sources, whatever the settings
+until [ -f "$1" ]; do
+    if mkdir "$1.lock" 2>/dev/null; then
+        c++ $MVF -c firmware/mutable/mv_unity.cpp -o "$1.tmp$$" && mv "$1.tmp$$" "$1"; rmdir "$1.lock"; [ -f "$1" ] || return 1
+    else sleep 0.2; fi
+done
+}
 mk() {   # mk BIN DEFINES: the build for those settings, made once (runs side by side with the same settings wait for it)
 B="$1"; D="$2"
 L="$B.lock"; w=0
 until [ -x "$B" ]; do
     if mkdir "$L" 2>/dev/null; then                 # this run makes the build; any other with these settings waits
         trap 'rm -f "$B.tmp$$"; rmdir "$L" 2>/dev/null' EXIT
+        mkmv "$K-mv.o" || exit 1
         cc -O2 -Wall -Wno-unused-function -Wno-unused-variable -Wno-unused-const-variable -Wno-empty-body -DDINGHY_HOST \
-           '-Dsection(x)=' -DAPP_VER='"dev"' $D -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$B.tmp$$" firmware/src/fm_arcave.c
+           '-Dsection(x)=' -DAPP_VER='"dev"' $D -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o "$B.tmp$$" firmware/src/fm_arcave.c "$K-mv.o"
         mv "$B.tmp$$" "$B"; rmdir "$L"; trap - EXIT
     elif [ -n "$BUILD_ONLY" ]; then exit 0           # another run is making it
     else sleep 0.2; w=$((w + 1)); [ "$w" -lt 1500 ] || { rmdir "$L" 2>/dev/null || true; w=0; }   # a build left half-done (5 min): take over
@@ -106,12 +128,16 @@ if [ -n "$WIDE" ]; then BW="$K-$(printf '%s' "$D -DAC_MX=160" | hsh)"; mk "$BW" 
 [ -n "$BUILD_ONLY" ] && exit 0
 rm -f build/host/"$O"-[0-9]*.ppm
 if [ -z "$WIDE" ]; then
-"$B0" "build/host/$O" "tests/scripts/$N.txt" | grep -v 'screen ->' || true
+"$B0" "build/host/$O" "tests/scripts/$N.txt" > "build/host/$O.run.out" || true
+grep -v 'screen ->' "build/host/$O.run.out" || true
+grep -q '^FAIL the picture' "build/host/$O.run.out" && exit 1   # (ac_present's check: a changed pixel not sent to the screen)
+rm -f "build/host/$O.run.out"
 else
 rm -f build/host/"$O"-wide-[0-9]*.ppm
 "$B0" "build/host/$O" "tests/scripts/$N.txt" > "build/host/$O.m0.out" || true
 WIDE="$WIDE" "$BW" "build/host/$O-wide" "tests/scripts/$N.txt" > "build/host/$O-wide.out" || true
 grep -v 'screen ->' "build/host/$O.m0.out" || true
+grep -q '^FAIL the picture' "build/host/$O.m0.out" && exit 1
 python3 tests/wide_check.py "build/host/$O" "$WIDE" || exit 1
 fi
 "${PYTHON:-python3}" tools/sheet.py "build/host/$O.png" $(ls build/host/"$O"-[0-9]*.ppm) 2>/dev/null || echo "(no contact sheet: Pillow missing)"

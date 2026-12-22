@@ -64,24 +64,23 @@ const quarter = (o) => { const q = o + 1, lo = Math.floor(q * 27 / 4), hi = Math
   ok("the keys' octave is kept in the save: a game started from it has the keys an octave up");
 }
 
-// ---- where OCT keeps its old meaning: the title's language, the settings, the music room
+// ---- the title (OCT no longer the language), where OCT keeps its old meaning: the settings, the music room
 {
   const g = await game(true);
   g.run(1500);
   const lang = () => g.ex.web_scene() >> 16 & 255;
   const l0 = lang();
   g.press(BTN.OCT_UP); g.run(300);
-  if (lang() === l0) fail("OCT+ on the title: the language unchanged");
-  if (g.oct() !== 0) fail("OCT+ on the title moved the keys' octave");
+  if (lang() !== l0) fail("OCT+ on the title changed the language (Ben, 2026-12-13: not in play any more)");
   g.press(BTN.OCT_DOWN); g.run(300);
-  if (lang() !== l0) fail("OCT- on the title: not back to the language before");
+  if (lang() !== l0) fail("OCT- on the title changed the language");
   g.press(BTN.PLAY); g.run(3500); g.ex.web_touch_goto(12); g.run(1500);
   g.press(BTN.GLO); g.run(500);
   if (!(g.ex.web_peek(0) & 255)) fail("GLO in the cave: no settings");
   g.press(BTN.OCT_UP); g.run(500);   // (on the first line, PLAYER PROFILE: OK, its page)
   if (!(g.ex.web_peek(1) & 255)) fail("OCT+ on the settings' first line: the profile's page not opened");
   if (g.oct() !== 0) fail("OCT+ in the settings moved the keys' octave");
-  ok("on the title OCT+ and OCT- are the language, in the settings OCT+ is OK (the profile's page); the keys' octave left alone");
+  ok("on the title OCT+ and OCT- leave the language alone, in the settings OCT+ is OK (the profile's page); the keys' octave left alone");
   for (let i = 0; i < 4 && ((g.ex.web_peek(0) & 255) || (g.ex.web_peek(1) & 255)); i++) { g.press(BTN.GLO); g.run(500); }
   if ((g.ex.web_peek(0) & 255) || (g.ex.web_peek(1) & 255)) fail("GLO: the settings or the profile still open");
   g.ex.web_to_room(); g.run(1500); g.ex.web_room_open(1); g.run(1500);

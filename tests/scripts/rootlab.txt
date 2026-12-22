@@ -1,0 +1,2 @@
+# (tests/latch_test.sh, ROOTLAB) the room left to itself
+26000 end

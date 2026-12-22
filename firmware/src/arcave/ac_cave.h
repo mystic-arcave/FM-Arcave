@@ -11,6 +11,10 @@ static void wn_banner_holly(int32_t y, int32_t w, int32_t ha, int32_t hb, int32_
 #endif
 static void banner_show(const char *small, const char *big, int note)
 {
+#ifdef FMV_WAVES
+    if (!note)                                   /* (THE WAVES: not the songs' names) */
+#endif
+    fmv_say(0, small, big);                      /* (a page's game: on the screen of the FM-1 it is played with too) */
     banner.a = small; banner.b = big; banner.c = ""; banner.t = 0; banner.on = 1; banner.note = (uint8_t)note;
 }
 static void banner_draw(int32_t dt)
@@ -324,6 +328,71 @@ static int32_t cave_light(int32_t x, int32_t y)  /* 0..256: how much mushroom li
 }
 
 /* returns what PLAY asked for: CVA_... */
+/* (0.33.2; 0.33.3 at the settings' text size) an empty cabinet's card: where machines come from, in the size the Hat
+ * speaks in (dlg_scale), as many pages as it takes. The site's address, its own two lines in every language
+ * (MYSTIC-ARCAVE, .GITHUB.IO/FM-ARCAVE), stands out in another colour, kept together on one page, and is drawn as
+ * large as the words around it or, where that would not fit, the largest size that keeps it to its two lines */
+static uint8_t mm_card, mm_card_pg;
+#define MMC_Y0 36                                /* (the words' top; the foot's line at 214) */
+#define MMC_H 162                                /* (to 198: the page dots at 206, the foot at 214) */
+static int32_t mm_card_walk(int32_t want, int draw)   /* the pages; page want drawn when draw */
+{
+    const char *s = TR(T_MM_HOW), *e, *r;
+    int32_t b = dlg_scale(), u = b, y = 0, pg = 0, n, h;
+    char line[224];
+    while (u > 1 && gtextw(".GITHUB.IO/FM-ARCAVE", u) > 228) u--;
+    while (*s) {
+        for (e = s; *e && *e != '\n'; e++) {}
+        n = imin((int32_t)(e - s), (int32_t)sizeof line - 1);
+        for (h = 0; h < n; h++) line[h] = s[h];
+        line[n] = 0;
+        s = *e ? e + 1 : e;
+        if (!n) { if (y) y += TLH(b) / 2; continue; }   /* (a gap between paragraphs, none at a page's top) */
+        for (r = "MYSTIC-ARCAVE", h = 0; r[h] && r[h] == line[h]; h++) {}
+        if (!r[h] && !line[h]) {                 /* the address: its two lines together */
+            for (e = s; *e && *e != '\n'; e++) {}
+            h = 2 * TLH(u) + 4;
+            if (y && y + h > MMC_H) { pg++; y = 0; }
+            if (draw && pg == want) {
+                char l2[32];
+                n = imin((int32_t)(e - s), 31);
+                for (h = 0; h < n; h++) l2[h] = s[h];
+                l2[n] = 0;
+                gtextc(120, MMC_Y0 + y + 2 + 2 * u, line, th->caps[1], u);
+                gtextc(120, MMC_Y0 + y + 2 + TLH(u) + 2 * u, l2, th->caps[1], u);
+            }
+            y += 2 * TLH(u) + 4;
+            s = *e ? e + 1 : e;
+            continue;
+        }
+        for (r = line; *r; ) {                   /* the words, a line at a time, onto the next page where they run over */
+            const char *nx = r;
+            if (y && y + TLH(b) > MMC_H) { pg++; y = 0; }
+            gtext_wrap(4, MMC_Y0 + y + 2 * b, 232, r, th->text, b, TLH(b), -1, 1, 0, draw && pg == want, 1, &nx);
+            y += TLH(b);
+            if (nx == r) break;
+            r = nx;
+        }
+    }
+    return pg + 1;
+}
+static void mm_card_draw(void)
+{
+    int32_t np;
+    if (!mm_card) return;
+    grect(0, 0, AC_W, AC_H, th->bg); SIDE_RECT(0, AC_H, th->bg);
+    TCH_AT(0, 0, 240, 240, TCH_BTN, BTN_PLAY);   /* (touch: anywhere, the next page or OK) */
+    gfit(120, 8, 232, TR(T_MM_CAB), th->caps[3], ts(2, 3));
+#if AC_WINTER
+    if (WN) wn_lights(0, 0, 240, 0, 3, 15, fm1_ms, 6u);   /* (a string of lights over the card) */
+#endif
+    np = mm_card_walk(mm_card_pg, 1);
+    if (np > 1) {                                /* (which page, as dots) */
+        int32_t k;
+        for (k = 0; k < np; k++) gdisc(120 + (k * 2 - (np - 1)) * 6, 206, 2, k == mm_card_pg ? th->caps[3] : th->rim);
+    }
+    gfit(120, 216, 232, TR(mm_card_pg + 1 < np ? T_MM_MORE : T_NAME_DONE), th->pad, ts(1, 2));
+}
 static int cave_tick(int32_t dt)
 {
     int32_t knob, jump = -1, first = 1, hx = cv.x >> 8, hy = cv.y >> 8, i;
@@ -336,6 +405,17 @@ static int cave_tick(int32_t dt)
     cv.fade = imax(0, cv.fade - dt * 256 / 1200);
     if (cv.power_t > 0) cv.power_t = imax(0, cv.power_t - dt);
     if (dlg_tick(dt)) { sy_rumble_want = 0; return CVA_NONE; }
+    if (mm_card) {                               /* (an empty cabinet's card up: PLAY the next page, then away; HOME away) */
+        if (BDOWN(BTN_HOME)) mm_card = 0;
+        else if (BDOWN(BTN_PLAY)) {
+            if (mm_card_pg + 1 < mm_card_walk(-1, 0)) mm_card_pg++;
+            else mm_card = 0;
+#ifdef DINGHY_HOST
+            printf("%6u ms  cave: the card, %s\n", fm1_ms, mm_card ? "the next page" : "closed");
+#endif
+        }
+        return CVA_NONE;
+    }
     if (cv.wl) {                                 /* the well: into the bucket, lowered by the knobs, the rope snaps */
         int32_t fy = cave_floor_q8(Q8(CV_WELL_X)) - rock_rad(cv.th), tx, ty, ox = cv.x, k;
         cv.wt += dt;
@@ -631,12 +711,12 @@ static int cave_tick(int32_t dt)
             sfx(72, 0, 120, W_TRI, 2200, 2, 120); sfx(96, 0, 70, W_NOISE, 500, 1, 160);
         }
         else if (story >= 4 && cv.near <= 5 && !ledge_empty(cv.near - 3)) act = CVA_M1 + cv.near - 3;
-        else {                                   /* (before the power: NO POWER; an empty cabinet: nothing to enter, where one comes from) */
-            int e = story >= 4 && cv.near >= 3 && cv.near <= 5;
+        else if (story >= 4 && cv.near >= 3 && cv.near <= 5) {   /* (0.33.2) an empty cabinet: its card, where machines come from */
 #ifdef DINGHY_HOST
-            if (e) printf("%6u ms  cave: ledge %d is empty, nothing to enter\n", fm1_ms, cv.near - 2);
+            printf("%6u ms  cave: ledge %d is empty, its card: how to get a machine\n", fm1_ms, cv.near - 2);
 #endif
-            banner_show("", TR(e ? T_MM_EMPTY : T_NOPOWER), 0); sfx_ex(43, 0, 260, W_SAW, 2400, 2, 120, 0, 0, 65300); }
+            mm_card = 1; mm_card_pg = 0; sfx(72, 0, 160, W_TRI, 2200, 4, 120); sfx(79, 90, 260, W_TRI, 2200, 4, 120); }
+        else { banner_show("", TR(T_NOPOWER), 0); sfx_ex(43, 0, 260, W_SAW, 2400, 2, 120, 0, 0, 65300); }   /* (before the power) */
     }
     led_key_want |= in.keys;
     return act;
@@ -1320,7 +1400,13 @@ static void cave_draw(void)
     for (i = 0; i < 3; i++) {                    /* on each ledge: the firmware's own machine its slot names, or the one loaded into it (ac_slots.h) */
         int32_t lx = SX(CV_MACH[i][0]), ly = SY(CV_MACH[i][1] + CV_MDIP_D), ll = cave_light(CV_MACH[i][0], CV_MACH[i][1] - 20);
         if (ledge_loaded(i) && mb.id[i] < 3u) cave_cabinet(lx, ly, mb.id[i], ll, tm);   /* (one of the firmware's three, loaded: its own cabinet) */
-        else if (ledge_loaded(i) || ledge_empty(i)) mm_cabinet(lx, ly, ledge_empty(i) ? 0 : mb.h[i], on && !ledge_empty(i), ll, tm);   /* (empty: dark, its sign off) */
+        else if (ledge_loaded(i) || ledge_empty(i)) {
+            mm_cabinet(lx, ly, ledge_empty(i) ? 0 : mb.h[i], on && !ledge_empty(i), ll, tm);   /* (empty: dark, its own sign off) */
+            if (on && ledge_empty(i)) {          /* (0.33.2) an empty cabinet's screen: a slow ? that says PLAY here tells how to fill it */
+                galpha(130 + ipulse(tm, 1600) * 126 / 256);
+                gfit(lx, ly - 44, 20, "?", th->caps[(i * 2 + 1) % 5], 3); galpha(256);
+            }
+        }
         else cave_cabinet(lx, ly, ledge_which(i), ll, tm);
 #if AC_WINTER
         if (WN) wn_cave_ledge(lx, ly - CV_MDIP_D, ll);
@@ -1373,7 +1459,7 @@ static void cave_draw(void)
             int32_t ty = SY(CV_MACH[cv.near - 3][1]) - 76 - 5 * ts(1, 3);
             if (!ledge_empty(cv.near - 3)) gfit(SX(CV_MACH[cv.near - 3][0]), ty, 232, ledge_name(cv.near - 3), on ? th->caps[ledge_cap(cv.near - 3)] : th->mute, ts(1, 3));
             if (!on) s = TR(T_NOPOWER);
-            else if (ledge_empty(cv.near - 3)) s = TR(T_MM_EMPTY);   /* (an empty cabinet: where a machine comes from) */
+            else if (ledge_empty(cv.near - 3)) s = TR(T_MM_SIGN);    /* (an empty cabinet: PLAY, how to get a machine) */
             px = SX(CV_MACH[cv.near - 3][0]); py = ty - TLH(ts(1, 3)) - 4 - 6 + 6 * ts(1, 3);
         }
         if (cv.near == 7) { px = iclamp(SX(CV_DOOR_X), 60, 180); py = SY(CV_HL_Y) - 102 + ts(1, 3); }   /* the door outside: over the arch, clear of the gift shop beside it */
@@ -1410,6 +1496,7 @@ static void cave_draw(void)
     if (cv.power_t > 0) { galpha(cv.power_t * 256 / 1600); grect(vx0(), 0, -vx0(), AC_H, th->pad); grect(AC_W, 0, vx1() - AC_W, AC_H, th->pad); galpha(256); }   /* (the flash: the sides too) */
 #endif
     dlg_draw();
+    mm_card_draw();
     if (cv.wl >= CVW_LOWER) {                    /* the camera comes in on the well as the bucket goes down, a shake as the rope snaps */
         int32_t sh = cv.wl == CVW_SNAP && cv.wt < 300 ? (tsin(tm, 40, 0) * (300 - cv.wt) / 300) >> 13 : 0;
         gzoom(SX(CV_WELL_X) + sh, SY(CV_WELL_Y) - 50 + (36 * ease8(cv.low) >> 8), cv.zw);

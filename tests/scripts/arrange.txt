@@ -50,7 +50,6 @@
 25200 shot
 33000 shot
 33400 btn 8
-33600 btn 8
 33800 btn 4
 34200 shot
 34400 btn 6

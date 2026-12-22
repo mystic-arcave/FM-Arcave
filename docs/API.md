@@ -235,6 +235,10 @@ calibration, the pairing data, the stock resources and key_mac on its own as wel
 
 `./build.sh` takes `--release X.Y`, `--board fm1|smk37` and, with smk37, `--model pro|elite|mke` (or `BOARD=`,
 `MODEL=`); see [The SMK-37](#the-smk-37). `DINGHY_DEFS="-DFELUCCA_UAC=0" ./build.sh` adds defines for a test build.
+Every build is named in the settings' VERSION line, just before ERASE EVERYTHING (2026-12-15, Ben): `--release X.Y`
+gives X.Y (a `-suffix` too); `--name TEXT` names a test build (identity as without `--release`); with neither it is
+`dev-` and the commit (`+` with changes not committed), never `0.0`. Beside each package, `NAME.fwsc.version` holds
+that text, and `tools/make_site.py` refuses a package whose text is not the site's version.
 In platform.c (or before `#include "platform.c"` where it says `#ifndef`):
 
 | | | |

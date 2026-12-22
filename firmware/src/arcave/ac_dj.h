@@ -4,7 +4,7 @@
  * jump in the air. The second jump has a short boost: while it lasts, the knob that rolls Rock bends his path.
  *
  * Where: everywhere Rock jumps with his own physics, the cave (ac_cave.h), the course (rock_phys, ac_intro.h; not in the
- * race back, not in the controls lesson) and the music room's floor (ac_hall.h). Not in the machines or UNDERSONG.
+ * controls lesson) and the music room's floor (ac_hall.h). Not in the machines or UNDERSONG.
  * What counts as playing a machine: a game started past its title card (mach_start), by the machine's number, so one
  * machine on two ledges is one. The save keeps the first two numbers and two bits in spare bytes (arcave.c dj_pack): the
  * third different number is the unlock itself, kept as its bit. */

@@ -24,18 +24,20 @@
 #include "mi.h"
 #define MB_NSLOT (MM_NSLOT + MI_NSLOT)           /* the bank's slots: the ledges', then the room's places' */
 
-/* (tests) the version a loaded file says: TVER=n (AC_TEST_VER) for both kinds, else GLOW CAPS' (4) and THE SPRING's (1) */
+/* (tests) the version a loaded file says: TVER=n (AC_TEST_VER) for both kinds, else GLOW CAPS' (4) and THE SPRING's (2) */
 #ifdef AC_TEST_VER
 #define AC_TEST_MVER AC_TEST_VER
 #define AC_TEST_IVER AC_TEST_VER
 #else
 #define AC_TEST_MVER 4                           /* (GLOW CAPS version 4 since F1: EDIT its own) */
 #if defined AC_TEST_INSID && AC_TEST_INSID == 24
-#define AC_TEST_IVER 2                           /* (THE CASCADE version 2 since F1: THROW, NOTE, RING) */
+#define AC_TEST_IVER 3                           /* (THE CASCADE version 2 since F1: THROW, NOTE, RING; 3 since 2026-12-14) */
 #elif defined AC_TEST_INSID && AC_TEST_INSID == 25
-#define AC_TEST_IVER 2                           /* (MOTH LANTERN version 2 since R3: its moths' keys lit) */
+#define AC_TEST_IVER 3                           /* (MOTH LANTERN version 2 since R3: its moths' keys lit; 3 since 2026-12-14) */
+#elif defined AC_TEST_INSID && AC_TEST_INSID == 23
+#define AC_TEST_IVER 1                           /* (THE DRUM MILL) */
 #else
-#define AC_TEST_IVER 1
+#define AC_TEST_IVER 2                           /* (THE SPRING version 2 since 2026-12-14: a softer pebble) */
 #endif
 #endif
 #ifndef MM_XIP
@@ -44,20 +46,24 @@
 #include "../../machines/bloom.c"               /* (NIGHT BLOOM, number 2: the browser's game and the tests carry it as ever) */
 #include "../../machines/juice.c"               /* (JUICE WORKS, number 1: the same, since stage M3) */
 #include "../../machines/serpentine.c"          /* (SERPENTINE, number 17, MM_API 3) */
+#include "../../machines/slingbells.c"          /* (SLING BELLS, number 18, MM_API 3) */
 #ifdef AC_TEST_MM2                               /* (tests, MM2=1: a small machine built for MM_API 2, not in the catalogue) */
 #include "../../machines/test_api2.c"
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_serpentine, &mm_machine_test_api2};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_serpentine, &mm_machine_slingbells, &mm_machine_test_api2};
 #elif defined AC_TEST_MM3                        /* (tests, MM3=1: LESSON TEST, a machine with a lesson of its own, MM_API 3) */
 #include "../../machines/test_api3.c"
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_serpentine, &mm_machine_test_api3};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_serpentine, &mm_machine_slingbells, &mm_machine_test_api3};
 #else
-static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_serpentine};
+static const mm_head_t *const MM_TWINS[] = {&mm_machine_glowcaps, &mm_machine_road, &mm_machine_bloom, &mm_machine_juice, &mm_machine_serpentine, &mm_machine_slingbells};
 #endif
 #include "../../instruments/spring.c"
 #include "../../instruments/mill.c"
 #include "../../instruments/cascade.c"
 #include "../../instruments/moths.c"
 static const mi_head_t *const MI_TWINS[] = {&mi_instrument_spring, &mi_instrument_mill, &mi_instrument_cascade, &mi_instrument_moths};
+#else
+#include "../../machines/bloom.c"               /* (0.33.3: NIGHT BLOOM in the FM-1's own image again, so an install with no
+                                                    machines, as from the Firmware Hub, has one to play; a loaded one wins) */
 #endif
 
 static const char *const MACH_NAME[3] = {"CRYSTAL ROAD", "JUICE WORKS", "NIGHT BLOOM"};
@@ -66,10 +72,14 @@ static const char *const MACH_NAME[3] = {"CRYSTAL ROAD", "JUICE WORKS", "NIGHT B
  * A ledge whose slot holds no working machine and whose own one this build does not carry is an EMPTY CABINET: dark,
  * nothing to enter. All three so: the FM-1 is not finished installing (arcave.c, the install lock). (Tests: NOBUILT=1,
  * none carried). The FM-1 (MM_XIP): NIGHT BLOOM is in its slot since stage M2 (firmware/machines/bloom.c), JUICE WORKS
- * since stage M3 (firmware/machines/juice.c), CRYSTAL ROAD since stage M4 (firmware/machines/road.c): none built in */
+ * since stage M3 (firmware/machines/juice.c), CRYSTAL ROAD since stage M4 (firmware/machines/road.c): none built in
+ * until 0.33.3, which carries NIGHT BLOOM in the image again */
 #ifndef MACH_BUILTIN
-#ifdef MM_XIP
-#define MACH_BUILTIN 0u
+#if defined MM_XIP && AC_WINTER
+#define MACH_BUILTIN 0u                          /* (the winter skin: its image has no room for the copy of NIGHT BLOOM; its installer
+                                                    always brings the machines, and it is never on the Firmware Hub) */
+#elif defined MM_XIP
+#define MACH_BUILTIN 4u                          /* (0.33.3: NIGHT BLOOM, Ben 2026-12-18; 0u from 0.31 to 0.33.2) */
 #else
 #define MACH_BUILTIN 7u
 #endif
@@ -415,7 +425,6 @@ static void mb_poll(void)
  * ask for / 256, (MM_API 3) the machines carried and the lock (o[10]: 8 + the three's bits, + 16 none loaded, + 32 locked now), five zeros; then 32 bytes a bank slot (the ledges', then the places'): its ms.slot or is_.slot, its
  * MBS_..., the number and version of what it holds (two bytes each, low first), its length (three), 0, its name (up
  * to 20 letters, then zeros) */
-static uint8_t il_on;                            /* (arcave.c: the install lock is on the screen) */
 static uint32_t mb_info(void)
 {
     uint8_t *o = mb_infob;
@@ -423,10 +432,10 @@ static uint32_t mb_info(void)
     for (i = 0; i < sizeof mb_infob; i++) o[i] = 0;
     o[0] = 2; o[1] = (uint8_t)MM_API; o[2] = (uint8_t)MM_NSLOT; o[3] = (uint8_t)(MM_SLOT / 1024u); o[4] = (uint8_t)(MM_STATE_MAX / 256u);
     o[5] = (uint8_t)bank_runs(); o[6] = bank_at(0) != 0; o[7] = (uint8_t)MI_NSLOT; o[8] = (uint8_t)MI_API; o[9] = (uint8_t)(MI_STATE_MAX / 256u);
-    o[10] = (uint8_t)(MACH_BUILTIN | 8u | mach_none() << 4 | il_on << 5);   /* (MM_API 3) the three this firmware carries
+    o[10] = (uint8_t)(MACH_BUILTIN | 8u | mach_none() << 4);   /* (MM_API 3) the three this firmware carries
                                                     itself (bits 0-2), bit 3: it says so (0 from an older firmware: all
-                                                    three), bit 4: no ledge holds a working machine (locked at the next
-                                                    start), bit 5: FINISHING THE INSTALL is on the screen now */
+                                                    three), bit 4: no ledge holds a working machine, bit 5: FINISHING THE
+                                                    INSTALL on the screen (0.31-0.33.1; never since 0.33.2: no lock) */
     for (i = 0; i < MB_NSLOT; i++) {
         uint8_t *q = o + 16u + 32u * i;
         const char *nm = i < MM_NSLOT ? (mb.h[i] ? mb.h[i]->name : 0) : mb.ih[i - MM_NSLOT] ? mb.ih[i - MM_NSLOT]->name : 0;
@@ -478,6 +487,8 @@ static void mb_test_load(void)
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, 1, 0, 1, 0};
 #elif defined AC_TEST_MSN                        /* (MSN=1: SERPENTINE, number 17, MM_API 3, as the MACHINES page sends it) */
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, 17, 0, 1, 0};
+#elif defined AC_TEST_MSB                        /* (MSB=1: SLING BELLS, number 18, MM_API 3, as the MACHINES page sends it) */
+    static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 3, 0, 0, 0, 18, 0, 1, 0};
 #else
     static const uint8_t HEAD[12] = {0x4D, 0x4D, 0x43, 0x48, 2, 0, 0, 0, 16, 0, AC_TEST_MVER, 0};   /* (GLOW CAPS: MM_API 2) */
 #endif

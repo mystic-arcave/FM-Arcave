@@ -78,7 +78,7 @@ tap(A, 8, 500);                                             // HOME: ALL FOUR. A
 run(4500); tap(A, 13, 200); key(A, R_LOW[0], 300);          // first slot key keep its last 2 bars as a slab (not launched)
 const slabA = A.ex.web_room_loop(0), usedA = byte(A, 9000);
 if (!slabA) fail("A, alone, kept no slab of ROOTS in ALL FOUR");
-tap(A, 8, 500);                                             // (HOME again: the room)
+tap(A, 8, 500); tap(A, 8, 500);                             // (HOME again: the pool, and the room)
 A.ex.web_buttons(1 << 7); run(200); key(A, R_LOW[4]); A.ex.web_buttons(0); run(300);
 if (!byte(A, MIX + 8 + 6)) fail("the quick mix did not mute the geode on A");
 const wind = byte(A, 128);
@@ -189,7 +189,7 @@ A.ex.web_enc(3, -2); run(200);
 agree("A's knob, playing");
 if (byte(B, REP + 129) === w1) fail("A's knob did not reach B after the swap");
 shot(A, "swapped"); shot(B, "swapped");
-tap(A, 8, 400); tap(A, 8, 400);                            // A goes back into the room (by ALL FOUR): the geode is B's again
+tap(A, 8, 400); tap(A, 8, 400);                            // A goes back into the room (by ALL FOUR; D has the pool, so past it): the geode is B's again
 until("B did not get the geode back when A left it", () => st(A).focus === 255 && st(B).vw === 0 && st(B).st === 2, 4000);
 console.log("A watched B's geode (its knob did nothing), they swapped with OCT- and OCT+, and A leaving gave it back to B");
 
@@ -199,7 +199,7 @@ if (st(B).seat !== 0 || live().some((f) => st(f).tuning)) fail("after the host l
 B.ex.web_enc(2, -2); run(100);
 agree("B's knob, the host gone");
 
-tap(D, 8, 500); tap(D, 8, 500);                            // D: out of the pool (by ALL FOUR), the settings, MUSIC ROOM, TOGETHER off
+tap(D, 8, 500);                                            // D: out of the pool (into the room), the settings, MUSIC ROOM, TOGETHER off
 tap(D, 7, 400); tap(D, 12, 400);
 for (let i = 0; i < 4; i++) { D.ex.web_enc(0, 1); run(120); }   // (TOGETHER the fifth line: ROCK'S SOUNDS and UI SOUNDS went to the SOUND MIXER, 2026-12-01; LESSONS with the lessons, R1 2026-12-03; METRONOME, F1)
 const before = sum(B);

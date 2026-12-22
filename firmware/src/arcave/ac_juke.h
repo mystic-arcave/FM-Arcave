@@ -918,7 +918,8 @@ static int dish_tick(int32_t dt)
                 ds.steady++;
                 sfx(72 + SC_PEN[ds.steady % 5], 0, 400, W_TRI, 2600, 4, 150);
             } else {
-                if (ds.steady > 1 || ds.msg_t <= 0) dish_msg(ds.bpm >= 165 ? T_DISH_FAST : ds.bpm <= 55 ? T_DISH_SLOW : T_DISH_HOLD);
+                if ((ds.steady > 1 || ds.msg_t <= 0) && (ds.bpm >= 165 || ds.bpm <= 55)) dish_msg(ds.bpm >= 165 ? T_DISH_FAST : T_DISH_SLOW);   /* (at a
+                                                    good pace but uneven: nothing said; HOLD IT STEADY went, Ben 2026-12-15) */
                 ds.steady = 0;
             }
             ds.ema = (ds.ema + ds.bpm) / 2;

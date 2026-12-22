@@ -246,7 +246,7 @@ if (!(s.called.b12 && s.called.b8)) fail("the lesson: its foot (PLAY: SKIP THIS 
 await shot("opening-lesson-knob", 0);
 const knobUntil = async (what, fn, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const q = await rules(what); if (await fn()) return; const k = q.called.e6; if (k) await drag(5, k.r[0] + k.r[2] / 2, k.r[1] + k.r[3] * 0.75, k.r[0] + k.r[2] / 2, k.r[1] + k.r[3] * 0.2, 400, 12); await wait(300); } fail(what + ": waited " + ms + " ms"); };
 await knobUntil("the lesson's ROLL, the knob turned", async () => (await lesson()).step >= 1, 25000);
-ok("the opening: OCT- / OCT+ with the language tip (left, right, level), PLAY with PRESS PLAY, HOME with the controls box, the lesson's knob at the left: each came with its tip and stayed, nothing else came, nothing moved or overlapped; turning the HUD's knob did the lesson's ROLL");
+ok("the opening: PLAY with PRESS PLAY, HOME with the controls box, the lesson's knob at the left: each came with its tip and stayed, nothing else came, nothing moved or overlapped; turning the HUD's knob did the lesson's ROLL");
 // HOP = BOTTOM KEYS: the keys half at the right (inside its side), the hand points at it (not at HOME: CLOSE)
 s = await watchFor("the lesson's HOP", (s) => s.tips.includes("keys") && s.keys.length > 0, 10000);
 if (!s.keys.every((r) => r[0] >= W0 / 2)) fail("the lesson's HOP: the keys are not at the right");

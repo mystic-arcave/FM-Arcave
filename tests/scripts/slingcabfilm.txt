@@ -1,0 +1,3 @@
+# SLING BELLS' cabinet film (docs/reports/slingbells/cabinet/film.sh; MOD=1 MSB=1, SCENE 9 AT=722,316: Rock by the
+# first ledge, the jukebox mended): fifteen seconds of the cabinet, close and then the whole screen.
+15000 end

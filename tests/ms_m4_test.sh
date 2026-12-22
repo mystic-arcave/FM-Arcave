@@ -47,6 +47,6 @@ grep -q 'lesson step 1 (demo)' $O/m4les.log || no "the slot's lesson never reach
 while read -r sum f; do
     [ "$(shasum "$O/m4save-$f" 2>/dev/null | cut -d' ' -f1)" = "$sum" ] || no "a 0.30 save: screen $f is not as 0.30 drew it"
 done < tests/ms_m4_030.sha
-grep -q 'cave: ledge 1 is empty, nothing to enter' $O/m4empty.log || no "no copy and an empty slot: the first ledge was not an empty cabinet"
+grep -q 'cave: ledge 1 is empty, its card: how to get a machine' $O/m4empty.log || no "no copy and an empty slot: the first ledge was not an empty cabinet"
 [ $bad = 0 ] && echo "ms_m4_test: CRYSTAL ROAD in its slot plays, sounds and teaches as the browser's copy; a 0.30 save keeps its bests and crystals; no copy and no slot, an empty cabinet"
 exit $bad

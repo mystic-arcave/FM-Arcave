@@ -1,0 +1,16 @@
+{
+  "what": "Open beta indie game for the FM-1. Lots of love and many hours of human play testing have gone into it. The intro is about 5 min, then it's open play. Load your FM-1's save to the browser over Bluetooth and play wirelessly in Big Screen mode. Swap games and instruments on the GitHub Machines page.",
+  "author": "Mystic Arcave",
+  "kinds": [
+    "other"
+  ],
+  "play": "https://mystic-arcave.github.io/FM-Arcave/emu/",
+  "video": "https://www.youtube.com/watch?v=P5j9K5HTwGA",
+  "image": "docs/hub-card.png",
+  "color": "#FFFFFF",
+  "devices": [
+    "m-vave-fm-1"
+  ],
+  "sounds": "own: no samples, every sound is made in code. The WAV files in docs are the game's own music, rendered by it.",
+  "verify": "hub-737f1f61"
+}

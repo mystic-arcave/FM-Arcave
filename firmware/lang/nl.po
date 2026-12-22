@@ -89,8 +89,8 @@ msgstr "DE HOED"
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_HAT_HELLO"
-msgid "THERE YOU ARE, ROCK! I AM SO HAPPY YOU CAME.|I AM THE HAT. THE WIZARD IS OUT. I AM WHAT STAYED.|THE JUKEBOX HAS GONE OUT. IT POWERED ALL THREE ARCADE MACHINES.|FIX IT AND THE GAMES WAKE UP. ROLL TO THE JUKEBOX AND PRESS [PLAY]."
-msgstr "DAAR BEN JE, ROCK! WAT FIJN DAT JE ER BENT.|IK BEN DE HOED. DE TOVENAAR IS WEG. IK BEN GEBLEVEN.|DE JUKEBOX IS UITGEVALLEN. HIJ GAF STROOM AAN ALLE DRIE DE SPEELKASTEN.|MAAK HEM, DAN WORDEN DE SPELLEN WAKKER. ROL NAAR DE JUKEBOX EN DRUK OP [PLAY]."
+msgid "THERE YOU ARE, ROCK! I AM SO HAPPY YOU CAME.|I AM THE HAT. THE WIZARD IS OUT. I AM WHAT STAYED.|THE JUKEBOX HAS GONE OUT. IT POWERED ALL 3 ARCADE MACHINES.|FIX IT AND THE GAMES WAKE UP. ROLL TO THE JUKEBOX AND PRESS [PLAY]."
+msgstr "DAAR BEN JE, ROCK! WAT FIJN DAT JE ER BENT.|IK BEN DE HOED. DE TOVENAAR IS WEG. IK BEN GEBLEVEN.|DE JUKEBOX IS UITGEVALLEN. HIJ GAF STROOM AAN ALLE 3 DE SPEELKASTEN.|MAAK HEM, DAN WORDEN DE SPELLEN WAKKER. ROL NAAR DE JUKEBOX EN DRUK OP [PLAY]."
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_HAT_REMIND"
@@ -130,10 +130,6 @@ msgctxt "T_DISH2"
 msgid "YOUR HAND'S SPEED IS THE SONG'S SPEED"
 msgstr "JOUW SNELHEID IS ZIJN SNELHEID"
 
-msgctxt "T_DISH_HOLD"
-msgid "HOLD IT STEADY"
-msgstr "HOUD HET GELIJK"
-
 msgctxt "T_DISH_FAST"
 msgid "TOO FAST"
 msgstr "TE SNEL"
@@ -162,9 +158,10 @@ msgctxt "T_TAKE_RECING"
 msgid "RECORDING"
 msgstr "OPNAME"
 
+#. \n starts a new line. Keep as many.
 msgctxt "T_TAKE_FEW"
-msgid "PLAY AT LEAST 3 NOTES"
-msgstr "SPEEL MINSTENS 3 NOTEN"
+msgid "AT LEAST 3 NOTES\nREC: TRY AGAIN"
+msgstr "MINSTENS 3 NOTEN\nREC: PROBEER OPNIEUW"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_TAKE_KEEP"
@@ -538,33 +535,9 @@ msgctxt "T_EXIT"
 msgid "[PLAY]: GO OUTSIDE"
 msgstr "[PLAY]: NAAR BUITEN"
 
-msgctxt "T_RACE_GO"
-msgid "← RACE BACK TO THE START"
-msgstr "← RACE TERUG NAAR DE START"
-
-msgctxt "T_RACE_START"
-msgid "START"
-msgstr "START"
-
-msgctxt "T_FINISH"
-msgid "FINISH"
-msgstr "FINISH"
-
-msgctxt "T_RACE_TIME"
-msgid "RACE TIME"
-msgstr "RACETIJD"
-
 msgctxt "T_NEWBEST"
 msgid "NEW BEST!"
 msgstr "NIEUW RECORD!"
-
-msgctxt "T_RACE"
-msgid "RACE BACK"
-msgstr "RACE TERUG"
-
-msgctxt "T_CONGRATS"
-msgid "CONGRATULATIONS!"
-msgstr "GEFELICITEERD!"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_NEWSONG"
@@ -591,11 +564,9 @@ msgctxt "T_FX_NAME3"
 msgid "DISTORTION"
 msgstr "VERVORMING"
 
-#, fuzzy
-#| msgid "CHORUS"
 msgctxt "T_FX_NAME4"
 msgid "SHIMMER"
-msgstr "CHORUS"
+msgstr "GLANS"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_FX_1"
@@ -613,11 +584,9 @@ msgid "KNOB 3: DISTORTION\nTHE NOTES TURN ROUGH AND BUZZY"
 msgstr "KNOB 3: VERVORMING\nDE NOTEN WORDEN RUW EN ZOEMEND"
 
 #. \n starts a new line. Keep as many.
-#, fuzzy
-#| msgid "KNOB 4: CHORUS\nEVERY NOTE BECOMES THREE, A LITTLE APART: WIDE AND SHIMMERING"
 msgctxt "T_FX_4"
 msgid "KNOB 4: SHIMMER\nTHE NOTES RING ON IN A HALL, AN OCTAVE ABOVE THEM SHINING"
-msgstr "KNOB 4: CHORUS\nELKE NOOT WORDT DRIE, IETS UIT ELKAAR: BREED EN GLINSTEREND"
+msgstr "KNOB 4: GLANS\nDE NOTEN KLINKEN NA IN EEN ZAAL, EEN OCTAAF HOGER GLANZEND"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_FX_5"
@@ -943,11 +912,9 @@ msgctxt "T_MR_OPEN"
 msgid "[PLAY]: PLAY IT"
 msgstr "[PLAY]: SPELEN"
 
-#, fuzzy
-#| msgid "HOME: HOW TO PLAY"
 msgctxt "T_MR_HOW"
 msgid "HOLD HOME: HOW TO PLAY"
-msgstr "HOME: ZO SPEEL JE"
+msgstr "HOUD HOME VAST: ZO SPEEL JE"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_MR_OUT"
@@ -1101,21 +1068,19 @@ msgctxt "T_SH_OWNED"
 msgid "YOURS"
 msgstr "VAN JOU"
 
-#, fuzzy
-#| msgid "SELECT ↑↓   PRESETS ←→   EDIT: CLOSE"
 msgctxt "T_SH_CLOSE"
 msgid "SELECT ←→   ALGORITHM ↑↓   EDIT: CLOSE"
-msgstr "SELECT ↑↓   PRESETS ←→   EDIT: SLUITEN"
+msgstr "SELECT ←→   ALGORITHM ↑↓   EDIT: SLUITEN"
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_HAT_TICKETS"
-msgid "ROCK! DID YOU SEE WHAT CAME OUT OF THAT MACHINE? TICKETS!|EVERY ROUND PAYS SOME. THE BETTER YOU PLAY, THE MORE COME OUT.|SPEND THEM AT THE GIFT SHOP, UP ON THE HIGH LEDGE ON THE LEFT, BY THE WAY OUT. OR PRESS EDIT, ANYWHERE.|STONE, HATS, FACES AND TRAILS FOR YOU. AND FOR EACH OF YOUR KEYBOARD'S FOUR COLOURS A LIGHT, A SPARK, A SOUND AND A JUMP."
-msgstr "ROCK! ZAG JE WAT ER UIT DIE KAST KWAM? TICKETS!|ELKE RONDE GEEFT ER EEN PAAR. HOE BETER JE SPEELT, HOE MEER ER UIT KOMEN.|GEEF ZE UIT IN DE CADEAUWINKEL, BOVEN OP DE HOGE RICHEL LINKS, BIJ DE UITGANG. OF DRUK OP EDIT, WAAR DAN OOK.|STEEN, HOEDEN, GEZICHTEN EN SPOREN VOOR JOU. EN VOOR ELK VAN DE VIER KLEUREN VAN JE KLAVIER EEN LICHT, EEN VONK, EEN GELUID EN EEN SPRONG."
+msgid "ROCK! DID YOU SEE WHAT CAME OUT OF THAT MACHINE?|TICKETS!!!|SPEND THEM AT THE GIFT SHOP ON THE LEDGE TO THE LEFT.|OR PRESS EDIT."
+msgstr "ROCK! ZAG JE WAT ER UIT DIE KAST KWAM?|TICKETS!!!|GEEF ZE UIT IN DE CADEAUWINKEL OP DE RICHEL LINKS.|OF DRUK OP EDIT."
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_HAT_NAME"
-msgid "PSST, ROCK. TWO MACHINES PLAYED ALREADY! YOU ARE A REGULAR NOW.|A REGULAR NEEDS A NAME. ROCK IS A FINE ONE, BUT EVERY ROCK HAS IT.|PRESS GLO. THOSE ARE THE SETTINGS: LANGUAGE, TEXT SIZE, LINK AND MORE.|AT THE TOP IS PLAYER PROFILE. OPEN IT AND NAME YOUR ROCK. OR LET THE DICE DECIDE."
-msgstr "PSST, ROCK. AL TWEE KASTEN GESPEELD! JE BENT NU EEN VASTE GAST.|EEN VASTE GAST HEEFT EEN NAAM NODIG. ROCK IS MOOI, MAAR ZO HEET ELKE STEEN.|DRUK OP GLO. DAT ZIJN DE INSTELLINGEN: TAAL, TEKSTGROOTTE, LINK EN MEER.|BOVENAAN STAAT SPELERSPROFIEL. OPEN HET EN NOEM JE ROCK. OF LAAT DE DOBBELSTENEN BESLISSEN."
+msgid "TWO MACHINES PLAYED? YOU ARE A REGULAR NOW!|A REGULAR NEEDS A NAME.|ROCK IS A FINE ONE, BUT EVERY ROCK HAS IT.|PRESS GLO, THEN CHOOSE PLAYER PROFILE."
+msgstr "TWEE KASTEN GESPEELD? JE BENT NU EEN VASTE GAST!|EEN VASTE GAST HEEFT EEN NAAM NODIG.|ROCK IS MOOI, MAAR ZO HEET ELKE STEEN.|DRUK OP GLO EN KIES DAN SPELERSPROFIEL."
 
 msgctxt "T_GIFT"
 msgid "GIFT SHOP"
@@ -1216,75 +1181,75 @@ msgstr "KON HET NIET BEWAREN"
 
 msgctxt "T_SONG_JUKE"
 msgid "YOUR SONG"
-msgstr ""
+msgstr "JOUW LIEDJE"
 
 msgctxt "T_SONG_ROOM"
 msgid "MUSIC ROOM LOOP"
-msgstr ""
+msgstr "LUS VAN DE MUZIEKKAMER"
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_TU_BACK"
 msgid "PRESS|@|TO RETURN"
-msgstr ""
+msgstr "DRUK OP|@|OM TERUG TE GAAN"
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_SIGN_ROLLTO"
 msgid "ROLL TO|ARCAVE"
-msgstr ""
+msgstr "ROL NAAR|DE ARCAVE"
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_HAT_ARCAVE"
 msgid "YOU MIGHT BE WONDERING.|WHAT IS AN ARCAVE ANYWAYS?|WELL, IT'S AN ARCADE IN A CAVE. SIMPLE AS THAT."
-msgstr ""
+msgstr "JE VRAAGT JE MISSCHIEN AF.|WAT IS EEN ARCAVE EIGENLIJK?|NOU, EEN ARCADE IN EEN GROT. ZO SIMPEL IS HET."
 
 msgctxt "T_FXH"
 msgid "FX HELPERS"
-msgstr ""
+msgstr "FX-HULP"
 
 msgctxt "T_VER_NONE"
 msgid "NO VERSION"
-msgstr ""
+msgstr "GEEN VERSIE"
 
 msgctxt "T_SONG_LIVE"
 msgid "MUSIC ROOM LIVE"
-msgstr ""
+msgstr "MUZIEKKAMER LIVE"
 
 msgctxt "T_GLO_TELE"
 msgid "KEEP HOLDING GLO: TO THE MUSIC ROOM"
-msgstr ""
+msgstr "BLIJF GLO VASTHOUDEN: NAAR DE MUZIEKKAMER"
 
 msgctxt "T_HAT_TIP1"
 msgid "HOLD FX A MOMENT AND IT KEEPS TIME FOR YOU. TAP IT AND IT STOPS."
-msgstr ""
+msgstr "HOUD FX EVEN VAST EN HIJ HOUDT DE MAAT VOOR JE. TIK EROP EN HIJ STOPT."
 
 msgctxt "T_HAT_TIP2"
 msgid "HOLD GLO OUT HERE AND I WILL WHISK YOU TO THE MUSIC ROOM."
-msgstr ""
+msgstr "HOUD GLO HIER BUITEN VAST EN IK TOVER JE NAAR DE MUZIEKKAMER."
 
 msgctxt "T_HAT_TIP3"
 msgid "HOLD FX AND TURN A KNOB. EVERY EFFECT HAS SECRETS."
-msgstr ""
+msgstr "HOUD FX VAST EN DRAAI AAN EEN KNOP. ELK EFFECT HEEFT GEHEIMEN."
 
 msgctxt "T_HAT_TIP4"
 msgid "OCT- AND OCT+ MOVE YOUR VOICE UP AND DOWN. TRY IT IN THE CAVE."
-msgstr ""
+msgstr "OCT- EN OCT+ ZETTEN JE STEM HOGER EN LAGER. PROBEER HET IN DE GROT."
 
 msgctxt "T_HAT_FL1"
 msgid "THE WIZARD LEFT ME HIS EYE. I KEEP IT ON YOU."
-msgstr ""
+msgstr "DE TOVENAAR LIET ME ZIJN OOG NA. IK HOUD HET OP JOU."
 
 msgctxt "T_HAT_FL2"
 msgid "THE MUSHROOMS HUM WHEN NOBODY IS LISTENING. I LISTEN ANYWAY."
-msgstr ""
+msgstr "DE PADDENSTOELEN NEURIËN ALS NIEMAND LUISTERT. IK LUISTER TOCH."
 
 msgctxt "T_HAT_FL3"
 msgid "SOME ROCKS ROLL. YOU ROCK AND ROLL."
-msgstr ""
+msgstr "SOMMIGE STENEN ROLLEN. JIJ ROCKT EN ROLT."
 
 msgctxt "T_HAT_FL4"
 msgid "I USED TO SIT ON A HEAD. NOW I SIT ON A HUNCH."
-msgstr ""
+msgstr "VROEGER ZAT IK OP EEN HOOFD. NU ZIT IK OP EEN VERMOEDEN."
 
 msgctxt "T_LAMP_ARROW"
 msgid "TURN 4 KNOBS ON RIGHT"
@@ -1332,976 +1297,976 @@ msgstr "DEZE FM-1 IS VERBONDEN MET EEN PAGINA OP DE COMPUTER."
 
 msgctxt "T_JK_NEWER"
 msgid "MADE WITH A NEWER FM-ARCAVE"
-msgstr ""
+msgstr "GEMAAKT MET EEN NIEUWERE FM-ARCAVE"
 
 msgctxt "T_AV_TITLE"
 msgid "RE-RECORD SONG"
-msgstr ""
+msgstr "LIEDJE OPNIEUW OPNEMEN"
 
 msgctxt "T_AV_HOW"
 msgid "HOW DO YOU WANT TO RECORD?"
-msgstr ""
+msgstr "HOE WIL JE OPNEMEN?"
 
 msgctxt "T_AV_NORMAL"
 msgid "NORMAL"
-msgstr ""
+msgstr "NORMAAL"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_AV_NORMAL2"
 msgid "PLAY IT, KEEP IT\nTWO BARS"
-msgstr ""
+msgstr "SPEEL HET, HOUD HET\nTWEE MATEN"
 
 msgctxt "T_AV_ADV"
 msgid "ADVANCED"
-msgstr ""
+msgstr "GEAVANCEERD"
 
 #. \n starts a new line. Keep as many.
 msgctxt "T_AV_ADV2"
 msgid "4 TRACKS AND A KIT\nUP TO 16 BARS"
-msgstr ""
+msgstr "4 SPOREN EN EEN KIT\nTOT 16 MATEN"
 
 msgctxt "T_AV_FIRST"
 msgid "FOR PLAYERS WHO KNOW THEIR WAY ROUND A SEQUENCER. YOUR SONG STAYS UNTIL YOU KEEP A NEW ONE."
-msgstr ""
+msgstr "VOOR SPELERS DIE HUN WEG KENNEN IN EEN SEQUENCER. JE LIEDJE BLIJFT TOT JE EEN NIEUW BEWAART."
 
 msgctxt "T_AV_STAYS"
 msgid "YOUR SONG STAYS UNTIL YOU KEEP A NEW ONE."
-msgstr ""
+msgstr "JE LIEDJE BLIJFT TOT JE EEN NIEUW BEWAART."
 
 msgctxt "T_AV_EMPTY"
 msgid "PRESETS: START EMPTY"
-msgstr ""
+msgstr "PRESETS: LEEG BEGINNEN"
 
 msgctxt "T_AV_FROM"
 msgid "PRESETS: START FROM YOUR SONG"
-msgstr ""
+msgstr "PRESETS: BEGIN VANAF JE LIEDJE"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_CARDS_FOOT"
 msgid "SELECT: CHOOSE   [PLAY]: GO   HOME: BACK"
-msgstr ""
+msgstr "SELECT: KIES   [PLAY]: START   HOME: TERUG"
 
 msgctxt "T_AV_REC"
 msgid "REC"
-msgstr ""
+msgstr "REC"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_FOOT"
 msgid "[PLAY]: PLAY   REC: RECORD   OCT: BARS"
-msgstr ""
+msgstr "[PLAY]: SPELEN   REC: OPNEMEN   OCT: MATEN"
 
 msgctxt "T_AV_FOOT_REC"
 msgid "REC: STOP   REC HELD: CLEAR THE BAR"
-msgstr ""
+msgstr "REC: STOP   REC VAST: MAAT WISSEN"
 
 msgctxt "T_AV_FOOT2"
 msgid "SELECT: STEP  ALGO: TRACK  PRESETS: NOTE"
-msgstr ""
+msgstr "SELECT: STAP  ALGO: SPOOR  PRESETS: NOOT"
 
 msgctxt "T_AV_CLEARED"
 msgid "BAR CLEARED. REC HELD A MOMENT: UNDO"
-msgstr ""
+msgstr "MAAT GEWIST. REC EVEN VASTHOUDEN: ONGEDAAN MAKEN"
 
 msgctxt "T_AV_UNDONE"
 msgid "UNDONE"
-msgstr ""
+msgstr "ONGEDAAN"
 
 msgctxt "T_AV_NOUNDO"
 msgid "NOTHING TO UNDO"
-msgstr ""
+msgstr "NIETS OM ONGEDAAN TE MAKEN"
 
 msgctxt "T_AV_MUTED"
 msgid "MUTED"
-msgstr ""
+msgstr "GEDEMPT"
 
 msgctxt "T_AV_PLAYS"
 msgid "PLAYS"
-msgstr ""
+msgstr "SPEELT"
 
 msgctxt "T_AV_KEEPQ"
 msgid "KEEP YOUR SONG?"
-msgstr ""
+msgstr "JE LIEDJE BEWAREN?"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_KEEPYN"
 msgid "[PLAY]: KEEP   REC: LEAVE IT   HOME: STAY"
-msgstr ""
+msgstr "[PLAY]: BEWAREN   REC: LAAT MAAR   HOME: BLIJVEN"
 
 msgctxt "T_AV_NONOTE"
 msgid "NO NOTE HERE"
-msgstr ""
+msgstr "GEEN NOOT HIER"
 
 msgctxt "T_AV_LENGTH"
 msgid "LENGTH"
-msgstr ""
+msgstr "LENGTE"
 
 msgctxt "T_AV_LEVEL"
 msgid "LEVEL"
-msgstr ""
+msgstr "NIVEAU"
 
 msgctxt "T_AV_TONE"
 msgid "TONE"
-msgstr ""
+msgstr "KLANK"
 
 msgctxt "T_AV_CHANCE"
 msgid "CHANCE"
-msgstr ""
+msgstr "KANS"
 
 msgctxt "T_AV_REPEATS"
 msgid "REPEATS"
-msgstr ""
+msgstr "HERHALINGEN"
 
 msgctxt "T_AV_TIMING"
 msgid "TIMING"
-msgstr ""
+msgstr "TIMING"
 
 msgctxt "T_AV_SNAP"
 msgid "RECORDING SNAPS TO"
-msgstr ""
+msgstr "OPNAME KLIKT OP"
 
 msgctxt "T_AV_SNAP0"
 msgid "SIXTEENTHS"
-msgstr ""
+msgstr "ZESTIENDEN"
 
 msgctxt "T_AV_SNAP1"
 msgid "THIRTY-SECONDS"
-msgstr ""
+msgstr "TWEEËNDERTIGSTEN"
 
 msgctxt "T_AV_SNAP2"
 msgid "TRIPLETS"
-msgstr ""
+msgstr "TRIOLEN"
 
 msgctxt "T_AV_SNAP3"
 msgid "NOTHING"
-msgstr ""
+msgstr "NIETS"
 
 msgctxt "T_AV_RINGS"
 msgid "RINGS OUT"
-msgstr ""
+msgstr "KLINKT UIT"
 
 msgctxt "T_AV_TRKTONE"
 msgid "THE TRACK'S"
-msgstr ""
+msgstr "VAN HET SPOOR"
 
 msgctxt "T_AV_ALWAYS"
 msgid "ALWAYS"
-msgstr ""
+msgstr "ALTIJD"
 
 msgctxt "T_AV_ONCE"
 msgid "ONCE"
-msgstr ""
+msgstr "EEN KEER"
 
 msgctxt "T_AV_HITLEN"
 msgid "A HIT HAS ITS OWN LENGTH"
-msgstr ""
+msgstr "EEN SLAG HEEFT ZIJN EIGEN LENGTE"
 
 msgctxt "T_AV_VOICE"
 msgid "VOICE"
-msgstr ""
+msgstr "STEM"
 
 msgctxt "T_AV_MIX"
 msgid "MIX"
-msgstr ""
+msgstr "MIX"
 
 msgctxt "T_AV_THEKIT"
 msgid "THE KIT"
-msgstr ""
+msgstr "DE KIT"
 
 msgctxt "T_AV_SOUND"
 msgid "SOUND"
-msgstr ""
+msgstr "GELUID"
 
 msgctxt "T_AV_OCTAVE"
 msgid "OCTAVE"
-msgstr ""
+msgstr "OCTAAF"
 
 msgctxt "T_AV_MOVE"
 msgid "MOVE"
-msgstr ""
+msgstr "BEWEGING"
 
 msgctxt "T_AV_HOWMUCH"
 msgid "HOW MUCH"
-msgstr ""
+msgstr "HOEVEEL"
 
 msgctxt "T_AV_ATTACK"
 msgid "ATTACK"
-msgstr ""
+msgstr "AANZET"
 
 msgctxt "T_AV_RELEASE"
 msgid "RELEASE"
-msgstr ""
+msgstr "UITKLANK"
 
 msgctxt "T_AV_DRIVE"
 msgid "DRIVE"
-msgstr ""
+msgstr "DRIVE"
 
 msgctxt "T_AV_CHAMB"
 msgid "TO THE CHAMBERS"
-msgstr ""
+msgstr "NAAR DE KAMERS"
 
 msgctxt "T_AV_MV0"
 msgid "NONE"
-msgstr ""
+msgstr "GEEN"
 
 msgctxt "T_AV_MV1"
 msgid "VIBRATO"
-msgstr ""
+msgstr "VIBRATO"
 
 msgctxt "T_AV_MV2"
 msgid "TREMOLO"
-msgstr ""
+msgstr "TREMOLO"
 
 msgctxt "T_AV_MV3"
 msgid "FILTER"
-msgstr ""
+msgstr "FILTER"
 
 msgctxt "T_AV_MV4"
 msgid "PULSE"
-msgstr ""
+msgstr "PULS"
 
 msgctxt "T_AV_PAN"
 msgid "PAN"
-msgstr ""
+msgstr "PAN"
 
 msgctxt "T_AV_ECHO"
 msgid "ECHO"
-msgstr ""
+msgstr "ECHO"
 
 msgctxt "T_AV_REVERB"
 msgid "REVERB"
-msgstr ""
+msgstr "GALM"
 
 msgctxt "T_AV_ALONE"
 msgid "ALONE"
-msgstr ""
+msgstr "ALLEEN"
 
 msgctxt "T_AV_LEFT"
 msgid "LEFT"
-msgstr ""
+msgstr "LINKS"
 
 msgctxt "T_AV_RIGHT"
 msgid "RIGHT"
-msgstr ""
+msgstr "RECHTS"
 
 msgctxt "T_AV_MIDDLE"
 msgid "MIDDLE"
-msgstr ""
+msgstr "MIDDEN"
 
 msgctxt "T_AV_KITROW"
 msgid "KIT"
-msgstr ""
+msgstr "KIT"
 
 msgctxt "T_AV_MADEOF"
 msgid "MADE OF"
-msgstr ""
+msgstr "GEMAAKT VAN"
 
 msgctxt "T_AV_TUNE"
 msgid "TUNE"
-msgstr ""
+msgstr "STEMMING"
 
 msgctxt "T_AV_FALL"
 msgid "FALL"
-msgstr ""
+msgstr "VAL"
 
 msgctxt "T_AV_FALLSP"
 msgid "HOW FAST IT FALLS"
-msgstr ""
+msgstr "HOE SNEL HET VALT"
 
 msgctxt "T_AV_BREATH"
 msgid "BREATH"
-msgstr ""
+msgstr "ADEM"
 
 msgctxt "T_AV_STOPS"
 msgid "STOPS"
-msgstr ""
+msgstr "STOPT"
 
 msgctxt "T_AV_DRY"
 msgid "STAYS DRY"
-msgstr ""
+msgstr "BLIJFT DROOG"
 
 msgctxt "T_AV_KDRIVE"
 msgid "THE KIT'S DRIVE"
-msgstr ""
+msgstr "DRIVE VAN DE KIT"
 
 msgctxt "T_AV_KCHAMB"
 msgid "THE KIT TO THE CHAMBERS"
-msgstr ""
+msgstr "DE KIT NAAR DE KAMERS"
 
 msgctxt "T_AV_YES"
 msgid "YES"
-msgstr ""
+msgstr "JA"
 
 msgctxt "T_AV_NO"
 msgid "NO"
-msgstr ""
+msgstr "NEE"
 
 msgctxt "T_AV_CHANGED"
 msgid "CHANGED"
-msgstr ""
+msgstr "GEWIJZIGD"
 
 msgctxt "T_AV_LOADQ"
 msgid "THE KIT WAS CHANGED. LOAD ANOTHER?"
-msgstr ""
+msgstr "DE KIT IS GEWIJZIGD. EEN ANDERE LADEN?"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_LOADYN"
 msgid "[PLAY]: LOAD IT   HOME: KEEP THIS ONE"
-msgstr ""
+msgstr "[PLAY]: LADEN   HOME: DEZE HOUDEN"
 
 msgctxt "T_AV_VFOOT"
 msgid "SELECT: TABS  ALGO: ROWS  PRESETS: VALUE"
-msgstr ""
+msgstr "SELECT: TABS  ALGO: RIJEN  PRESETS: WAARDE"
 
 msgctxt "T_AV_VFOOT2"
 msgid "OCT: TRACK   HOME: BACK"
-msgstr ""
+msgstr "OCT: SPOOR   HOME: TERUG"
 
 msgctxt "T_AV_MFOOT"
 msgid "ALGO: TRACK   KNOB 1-4: THE FOUR"
-msgstr ""
+msgstr "ALGO: SPOOR   KNOB 1-4: DE VIER"
 
 msgctxt "T_AV_MFOOT2"
 msgid "PRESETS: PLAYS, MUTED, ALONE"
-msgstr ""
+msgstr "PRESETS: SPEELT, GEDEMPT, ALLEEN"
 
 msgctxt "T_AV_KFOOT"
 msgid "A KEY PICKS THE HIT   PRESETS: VALUE"
-msgstr ""
+msgstr "EEN TOETS KIEST DE SLAG   PRESETS: WAARDE"
 
 msgctxt "T_AV_KFOOT2"
 msgid "KNOB 1 TUNE  2 FALL  3 LENGTH  4 TONE"
-msgstr ""
+msgstr "KNOB 1 STEMMING  2 VAL  3 LENGTE  4 KLANK"
 
 msgctxt "T_AV_TN0"
 msgid "GLASS HAS NO TONE TO TURN"
-msgstr ""
+msgstr "GLAS HEEFT GEEN KLANK OM AAN TE DRAAIEN"
 
 msgctxt "T_AV_TN1"
 msgid "TONE: HOW BRIGHT THE BELL RINGS ON"
-msgstr ""
+msgstr "KLANK: HOE HELDER DE BEL NAKLINKT"
 
 msgctxt "T_AV_TN2"
 msgid "TONE: HOW HARD THE KEYS ARE STRUCK"
-msgstr ""
+msgstr "KLANK: HOE HARD DE TOETSEN WORDEN AANGESLAGEN"
 
 msgctxt "T_AV_TN3"
 msgid "TONE: HOW SHARP THE PLUCK STAYS"
-msgstr ""
+msgstr "KLANK: HOE SCHERP DE TOKKEL BLIJFT"
 
 msgctxt "T_AV_TN4"
 msgid "TONE: HOW FAR THE TEAR PULLS"
-msgstr ""
+msgstr "KLANK: HOE VER DE SCHEUR TREKT"
 
 msgctxt "T_AV_TN5"
 msgid "TONE: HOW MUCH THE HOLLOW BUZZES"
-msgstr ""
+msgstr "KLANK: HOEVEEL DE HOLTE ZOEMT"
 
 msgctxt "T_AV_TN6"
 msgid "TONE: HOW HARSH THE CLANG IS"
-msgstr ""
+msgstr "KLANK: HOE RAUW DE KLANG IS"
 
 msgctxt "T_AV_TN7"
 msgid "TONE: HOW DEEP THE BUZZ GOES"
-msgstr ""
+msgstr "KLANK: HOE DIEP HET ZOEMEN GAAT"
 
 msgctxt "T_AV_TN8"
 msgid "TONE: HOW HARD THE STRING IS PLUCKED"
-msgstr ""
+msgstr "KLANK: HOE HARD DE SNAAR WORDT GETOKKELD"
 
 msgctxt "T_AV_TN9"
 msgid "TONE: HOW BREATHY THE PIPE IS"
-msgstr ""
+msgstr "KLANK: HOE ADEMEND DE FLUIT IS"
 
 msgctxt "T_AV_TN10"
 msgid "TONE: THE VOWEL THE CHOIR SINGS"
-msgstr ""
+msgstr "KLANK: DE KLINKER DIE HET KOOR ZINGT"
 
 msgctxt "T_AV_TN11"
 msgid "TONE: HOW WIDE THE SWARM SPREADS"
-msgstr ""
+msgstr "KLANK: HOE BREED DE ZWERM ZICH SPREIDT"
 
 msgctxt "T_AV_EUCLID"
 msgid "EUCLID"
-msgstr ""
+msgstr "EUCLID"
 
 msgctxt "T_AV_MORE"
 msgid "MORE"
-msgstr ""
+msgstr "MEER"
 
 msgctxt "T_AV_HITS"
 msgid "HITS"
-msgstr ""
+msgstr "SLAGEN"
 
 msgctxt "T_AV_STEPS"
 msgid "STEPS"
-msgstr ""
+msgstr "STAPPEN"
 
 msgctxt "T_AV_TURN"
 msgid "TURN"
-msgstr ""
+msgstr "DRAAI"
 
 msgctxt "T_AV_LOOSE"
 msgid "LOOSE"
-msgstr ""
+msgstr "LOS"
 
 msgctxt "T_AV_FULL"
 msgid "HOW FULL"
-msgstr ""
+msgstr "HOE VOL"
 
 msgctxt "T_AV_ALLHITS"
 msgid "ALL HITS"
-msgstr ""
+msgstr "ALLE SLAGEN"
 
 msgctxt "T_AV_ACCENT"
 msgid "ACCENT"
-msgstr ""
+msgstr "ACCENT"
 
 msgctxt "T_AV_GHOST"
 msgid "GHOST"
-msgstr ""
+msgstr "GHOST"
 
 msgctxt "T_AV_MOTION"
 msgid "MOTION"
-msgstr ""
+msgstr "BEWEGING"
 
 msgctxt "T_AV_CHORDS"
 msgid "CHORDS"
-msgstr ""
+msgstr "AKKOORDEN"
 
 msgctxt "T_AV_CYCLE"
 msgid "WHEN THE CYCLE IS NOT A BAR"
-msgstr ""
+msgstr "ALS DE CYCLUS GEEN MAAT IS"
 
 msgctxt "T_AV_CY0"
 msgid "STRETCH IT TO THE BAR"
-msgstr ""
+msgstr "REK HEM UIT TOT DE MAAT"
 
 msgctxt "T_AV_CY1"
 msgid "START AGAIN EACH BAR"
-msgstr ""
+msgstr "ELKE MAAT OPNIEUW BEGINNEN"
 
 msgctxt "T_AV_CY2"
 msgid "LET IT RUN ON"
-msgstr ""
+msgstr "LAAT HEM DOORLOPEN"
 
 msgctxt "T_AV_BACK"
 msgid "YOUR PATTERN IS BACK"
-msgstr ""
+msgstr "JE PATROON IS TERUG"
 
 msgctxt "T_AV_STOPREC"
 msgid "STOP RECORDING TO USE EUCLID"
-msgstr ""
+msgstr "STOP DE OPNAME OM EUCLID TE GEBRUIKEN"
 
 msgctxt "T_AV_EUFULL"
 msgid "TOO MANY NOTES HERE TO SET THEM ASIDE"
-msgstr ""
+msgstr "TE VEEL NOTEN HIER OM ZE OPZIJ TE ZETTEN"
 
 msgctxt "T_AV_EFOOT"
 msgid "KNOB 1-4: HITS  STEPS  TURN  LOOSE"
-msgstr ""
+msgstr "KNOB 1-4: SLAGEN  STAPPEN  DRAAI  LOS"
 
 msgctxt "T_AV_EFOOT2"
 msgid "PRESETS: HIT  OCT: ANOTHER  SEQ: STEPS"
-msgstr ""
+msgstr "PRESETS: SLAG  OCT: ANDERE  SEQ: STAPPEN"
 
 msgctxt "T_AV_MFOOT3"
 msgid "KNOB 1-4: THE FOUR  PRESETS: THE CYCLE"
-msgstr ""
+msgstr "KNOB 1-4: DE VIER  PRESETS: DE CYCLUS"
 
 msgctxt "T_AV_MFOOT4"
 msgid "SELECT: EUCLID  SEQ: STEPS"
-msgstr ""
+msgstr "SELECT: EUCLID  SEQ: STAPPEN"
 
 msgctxt "T_AV_RHYTHMS"
 msgid "RHYTHMS"
-msgstr ""
+msgstr "RITMES"
 
 msgctxt "T_AV_FROM0"
 msgid "WEST AFRICA"
-msgstr ""
+msgstr "WEST-AFRIKA"
 
 msgctxt "T_AV_FROM1"
 msgid "CUBA"
-msgstr ""
+msgstr "CUBA"
 
 msgctxt "T_AV_FROM2"
 msgid "BRAZIL"
-msgstr ""
+msgstr "BRAZILIË"
 
 msgctxt "T_AV_FROM3"
 msgid "THE BALKANS"
-msgstr ""
+msgstr "DE BALKAN"
 
 msgctxt "T_AV_FROM4"
 msgid "ARAB RHYTHMS"
-msgstr ""
+msgstr "ARABISCHE RITMES"
 
 msgctxt "T_AV_FROM5"
 msgid "NORTH INDIA"
-msgstr ""
+msgstr "NOORD-INDIA"
 
 msgctxt "T_AV_RD0"
 msgid "A BELL LINE OF SEVEN STROKES IN TWELVE"
-msgstr ""
+msgstr "EEN BELLIJN VAN ZEVEN SLAGEN IN TWAALF"
 
 msgctxt "T_AV_RD1"
 msgid "THE BELL OF A GA DANCE FROM GHANA: THE SAME STROKES AS SON CLAVE"
-msgstr ""
+msgstr "DE BEL VAN EEN GA-DANS UIT GHANA: DEZELFDE SLAGEN ALS SON CLAVE"
 
 msgctxt "T_AV_RD2"
 msgid "TWO STICKS: THREE STROKES, THEN TWO"
-msgstr ""
+msgstr "TWEE STOKJES: DRIE SLAGEN, DAN TWEE"
 
 msgctxt "T_AV_RD3"
 msgid "THE SAME CLAVE FROM ITS OTHER HALF: TWO, THEN THREE"
-msgstr ""
+msgstr "DEZELFDE CLAVE VANAF DE ANDERE HELFT: TWEE, DAN DRIE"
 
 msgctxt "T_AV_RD4"
 msgid "LIKE SON CLAVE, ITS THIRD STROKE A STEP LATER"
-msgstr ""
+msgstr "ZOALS SON CLAVE, DE DERDE SLAG EEN STAP LATER"
 
 msgctxt "T_AV_RD5"
 msgid "THREE STROKES IN EIGHT: 3 + 3 + 2"
-msgstr ""
+msgstr "DRIE SLAGEN IN ACHT: 3 + 3 + 2"
 
 msgctxt "T_AV_RD6"
 msgid "FIVE STROKES IN EIGHT"
-msgstr ""
+msgstr "VIJF SLAGEN IN ACHT"
 
 msgctxt "T_AV_RD7"
 msgid "THE STANDARD BELL UNDER ITS CUBAN NAME"
-msgstr ""
+msgstr "DE STANDAARDBEL ONDER ZIJN CUBAANSE NAAM"
 
 msgctxt "T_AV_RD8"
 msgid "THE RIM'S FIVE STROKES IN SIXTEEN"
-msgstr ""
+msgstr "DE VIJF RANDSLAGEN IN ZESTIEN"
 
 msgctxt "T_AV_RD9"
 msgid "A LIMPING DANCE IN FIVE: 2 + 3"
-msgstr ""
+msgstr "EEN HINKENDE DANS IN VIJF: 2 + 3"
 
 msgctxt "T_AV_RD10"
 msgid "A QUICK DANCE IN SEVEN: 2 + 2 + 3"
-msgstr ""
+msgstr "EEN SNELLE DANS IN ZEVEN: 2 + 2 + 3"
 
 msgctxt "T_AV_RD11"
 msgid "AN EASY DANCE IN SEVEN: 3 + 2 + 2"
-msgstr ""
+msgstr "EEN RUSTIGE DANS IN ZEVEN: 3 + 2 + 2"
 
 msgctxt "T_AV_RD12"
 msgid "A DANCE IN NINE: 2 + 2 + 2 + 3"
-msgstr ""
+msgstr "EEN DANS IN NEGEN: 2 + 2 + 2 + 3"
 
 msgctxt "T_AV_RD13"
 msgid "A DANCE IN ELEVEN: 2 + 2 + 3 + 2 + 2"
-msgstr ""
+msgstr "EEN DANS IN ELF: 2 + 2 + 3 + 2 + 2"
 
 msgctxt "T_AV_RD14"
 msgid "FOUR STROKES IN NINE, THE LAST ONE LONG"
-msgstr ""
+msgstr "VIER SLAGEN IN NEGEN, DE LAATSTE LANG"
 
 msgctxt "T_AV_RD15"
 msgid "THE EVERYDAY ONE: DUM, TEK, TEK, DUM, TEK"
-msgstr ""
+msgstr "DE ALLEDAAGSE: DUM, TEK, TEK, DUM, TEK"
 
 msgctxt "T_AV_RD16"
 msgid "LIKE MAQSUM, OPENING WITH TWO DUMS"
-msgstr ""
+msgstr "ZOALS MAQSUM, MAAR BEGINT MET TWEE DUMS"
 
 msgctxt "T_AV_RD17"
 msgid "FROM UPPER EGYPT: TWO DUMS IN THE MIDDLE"
-msgstr ""
+msgstr "UIT OPPER-EGYPTE: TWEE DUMS IN HET MIDDEN"
 
 msgctxt "T_AV_RD18"
 msgid "QUICK AND LIGHT: ONE DUM, TWO TEKS"
-msgstr ""
+msgstr "SNEL EN LICHT: EEN DUM, TWEE TEKS"
 
 msgctxt "T_AV_RD19"
 msgid "A SLOW CYCLE OF TEN (SAMAI THAQIL)"
-msgstr ""
+msgstr "EEN LANGZAME CYCLUS VAN TIEN (SAMAI THAQIL)"
 
 msgctxt "T_AV_RD20"
 msgid "SIXTEEN BEATS: CLAP, CLAP, WAVE, CLAP"
-msgstr ""
+msgstr "ZESTIEN TELLEN: KLAP, KLAP, ZWAAI, KLAP"
 
 msgctxt "T_AV_RD21"
 msgid "EIGHT BEATS: CLAP, WAVE"
-msgstr ""
+msgstr "ACHT TELLEN: KLAP, ZWAAI"
 
 msgctxt "T_AV_RD22"
 msgid "SIX BEATS: CLAP, WAVE"
-msgstr ""
+msgstr "ZES TELLEN: KLAP, ZWAAI"
 
 msgctxt "T_AV_RD23"
 msgid "SEVEN BEATS THAT BEGIN ON THE WAVE"
-msgstr ""
+msgstr "ZEVEN TELLEN DIE BEGINNEN MET DE ZWAAI"
 
 msgctxt "T_AV_RD24"
 msgid "TEN BEATS: 2 + 3 + 2 + 3"
-msgstr ""
+msgstr "TIEN TELLEN: 2 + 3 + 2 + 3"
 
 msgctxt "T_AV_RD25"
 msgid "TWELVE BEATS IN SIX PAIRS"
-msgstr ""
+msgstr "TWAALF TELLEN IN ZES PAREN"
 
 msgctxt "T_AV_UNIT0"
 msgid "SIXTEENTHS"
-msgstr ""
+msgstr "ZESTIENDEN"
 
 msgctxt "T_AV_UNIT1"
 msgid "TRIPLETS"
-msgstr ""
+msgstr "TRIOLEN"
 
 msgctxt "T_AV_UNIT2"
 msgid "EIGHTHS"
-msgstr ""
+msgstr "ACHTSTEN"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_RIN"
 msgid "IN # @"
-msgstr ""
+msgstr "IN # @"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_BARQ"
 msgid "THIS RHYTHM IS IN #. SET THE SONG'S BAR TO # @?"
-msgstr ""
+msgstr "DIT RITME IS IN #. DE MAAT VAN HET LIEDJE OP # @ ZETTEN?"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_BARYN"
 msgid "[PLAY]: SET IT  REC: STRETCH IT  HOME: LEAVE IT"
-msgstr ""
+msgstr "[PLAY]: INSTELLEN  REC: UITREKKEN  HOME: LATEN"
 
 msgctxt "T_AV_SUITQ"
 msgid "THIS RHYTHM SUITS ANOTHER KIT. LOAD IT?"
-msgstr ""
+msgstr "DIT RITME PAST BIJ EEN ANDERE KIT. LADEN?"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_SUITS"
 msgid "IT SUITS THE @"
-msgstr ""
+msgstr "HET PAST BIJ @"
 
 msgctxt "T_AV_LAID"
 msgid "LAID INTO THE BAR"
-msgstr ""
+msgstr "IN DE MAAT GELEGD"
 
 msgctxt "T_AV_RFOOT"
 msgid "ALGO: WHERE FROM  PRESETS: WHICH"
-msgstr ""
+msgstr "ALGO: WAARVANDAAN  PRESETS: WELKE"
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_RFOOT2"
 msgid "[PLAY]: HEAR  REC: LAY IT  SELECT: EUCLID"
-msgstr ""
+msgstr "[PLAY]: HOREN  REC: INLEGGEN  SELECT: EUCLID"
 
 msgctxt "T_AV_SONG"
 msgid "SONG"
-msgstr ""
+msgstr "LIEDJE"
 
 msgctxt "T_AV_BARSTEPS"
 msgid "STEPS IN A BAR"
-msgstr ""
+msgstr "STAPPEN IN EEN MAAT"
 
 msgctxt "T_AV_STEPIS"
 msgid "A STEP IS"
-msgstr ""
+msgstr "EEN STAP IS"
 
 msgctxt "T_AV_BARNOTE"
 msgid "NOTES PAST THE BAR'S END ARE KEPT, SILENT"
-msgstr ""
+msgstr "NOTEN NA HET EINDE VAN DE MAAT BLIJVEN BEWAARD, STIL"
 
 msgctxt "T_AV_SFOOT2"
 msgid "SEL OR HOME: BACK"
-msgstr ""
+msgstr "SEL OF HOME: TERUG"
 
 msgctxt "T_AV_BARS"
 msgid "THE BARS"
-msgstr ""
+msgstr "DE MATEN"
 
 msgctxt "T_AV_OFBARS"
 msgid "# OF 16 BARS"
-msgstr ""
+msgstr "# VAN 16 MATEN"
 
 msgctxt "T_AV_WHICHPAT"
 msgid "PRESETS: WHICH PATTERN"
-msgstr ""
+msgstr "PRESETS: WELK PATROON"
 
 msgctxt "T_AV_BTRACK"
 msgid "TRACK #"
-msgstr ""
+msgstr "SPOOR #"
 
 msgctxt "T_AV_BBAR"
 msgid "BAR #"
-msgstr ""
+msgstr "MAAT #"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_BPAT"
 msgid "PATTERN @"
-msgstr ""
+msgstr "PATROON @"
 
 msgctxt "T_AV_BAS"
 msgid "AS BARS"
-msgstr ""
+msgstr "ALS MATEN"
 
 msgctxt "T_AV_BREST"
 msgid "A REST"
-msgstr ""
+msgstr "EEN RUST"
 
 msgctxt "T_AV_NOPAT"
 msgid "ALL 16 PATTERNS OF THIS TRACK ARE IN USE"
-msgstr ""
+msgstr "ALLE 16 PATRONEN VAN DIT SPOOR ZIJN IN GEBRUIK"
 
 msgctxt "T_AV_OWNCOPY"
 msgid "A COPY OF ITS OWN"
-msgstr ""
+msgstr "EEN EIGEN KOPIE"
 
 msgctxt "T_AV_COPIED"
 msgid "COPIED ONTO THE NEXT BAR"
-msgstr ""
+msgstr "GEKOPIEERD NAAR DE VOLGENDE MAAT"
 
 msgctxt "T_AV_BFOOT"
 msgid "SELECT: BAR  ALGO: TRACK  OCT: LENGTH"
-msgstr ""
+msgstr "SELECT: MAAT  ALGO: SPOOR  OCT: LENGTE"
 
 msgctxt "T_AV_BFOOT2"
 msgid "EDIT: OWN COPY  HELD: ONTO THE NEXT"
-msgstr ""
+msgstr "EDIT: EIGEN KOPIE  VAST: NAAR DE VOLGENDE"
 
 msgctxt "T_AV_CHAMBERS"
 msgid "CHAMBERS"
-msgstr ""
+msgstr "KAMERS"
 
 msgctxt "T_AV_TOCH"
 msgid "TO THE CHAMBERS"
-msgstr ""
+msgstr "NAAR DE KAMERS"
 
 msgctxt "T_AV_CH1"
 msgid "CHAMBER 1"
-msgstr ""
+msgstr "KAMER 1"
 
 msgctxt "T_AV_CH2"
 msgid "CHAMBER 2"
-msgstr ""
+msgstr "KAMER 2"
 
 msgctxt "T_AV_CHLV"
 msgid "ITS LEVEL"
-msgstr ""
+msgstr "ZIJN NIVEAU"
 
 msgctxt "T_AV_ECHOT"
 msgid "ECHO TIME"
-msgstr ""
+msgstr "ECHOTIJD"
 
 msgctxt "T_AV_ECHOB"
 msgid "ECHO COMES BACK"
-msgstr ""
+msgstr "ECHO KOMT TERUG"
 
 msgctxt "T_AV_RVSIZE"
 msgid "REVERB SIZE"
-msgstr ""
+msgstr "GROOTTE VAN DE GALM"
 
 msgctxt "T_AV_SDRIVE"
 msgid "THE WHOLE SONG'S DRIVE"
-msgstr ""
+msgstr "DRIVE VAN HET HELE LIEDJE"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_OUT0"
 msgid "@ IS OUT: IT NEEDS THE SHORT DELAY'S ROOM"
-msgstr ""
+msgstr "@ VALT WEG: HET HEEFT DE PLEK VAN DE KORTE DELAY NODIG"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_OUT1"
 msgid "@ IS OUT: IT NEEDS THE ECHO'S ROOM"
-msgstr ""
+msgstr "@ VALT WEG: HET HEEFT DE PLEK VAN DE ECHO NODIG"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_OUT2"
 msgid "@ IS OUT: IT NEEDS THE REVERB'S ROOM"
-msgstr ""
+msgstr "@ VALT WEG: HET HEEFT DE PLEK VAN DE GALM NODIG"
 
 #. @ is the HOME button, drawn as a button. Keep it.
 msgctxt "T_AV_NEEDECHO"
 msgid "@ NEEDS A TRACK'S ECHO SEND"
-msgstr ""
+msgstr "@ HEEFT DE ECHO-SEND VAN EEN SPOOR NODIG"
 
 msgctxt "T_AV_CFOOT"
 msgid "ALGO: ROWS  PRESETS: VALUE  KNOB 1: LEVEL"
-msgstr ""
+msgstr "ALGO: RIJEN  PRESETS: WAARDE  KNOB 1: NIVEAU"
 
 msgctxt "T_AV_CFOOT2"
 msgid "SELECT: TABS  OCT: TRACK  FX: BACK"
-msgstr ""
+msgstr "SELECT: TABS  OCT: SPOOR  FX: TERUG"
 
 msgctxt "T_AV_TEMPO"
 msgid "TEMPO"
-msgstr ""
+msgstr "TEMPO"
 
 msgctxt "T_AV_SWING"
 msgid "SWING"
-msgstr ""
+msgstr "SWING"
 
 msgctxt "T_AV_KEYSPLAY"
 msgid "KEYS PLAY"
-msgstr ""
+msgstr "TOETSEN SPELEN"
 
 msgctxt "T_AV_ALLKEYS"
 msgid "ALL KEYS"
-msgstr ""
+msgstr "ALLE TOETSEN"
 
 msgctxt "T_AV_LENGTHB"
 msgid "LENGTH"
-msgstr ""
+msgstr "LENGTE"
 
 msgctxt "T_AV_BARSN"
 msgid "# BARS"
-msgstr ""
+msgstr "# MATEN"
 
 msgctxt "T_AV_SONGIS"
 msgid "SONG IS"
-msgstr ""
+msgstr "LIEDJE IS"
 
 msgctxt "T_AV_FULLP"
 msgid "# % FULL"
-msgstr ""
+msgstr "# % VOL"
 
 msgctxt "T_AV_SHAREIT"
 msgid "SHARE IT"
-msgstr ""
+msgstr "DEEL HET"
 
 msgctxt "T_AV_ONSAVES"
 msgid "ON THE SAVES PAGE"
-msgstr ""
+msgstr "OP DE PAGINA SAVES"
 
 msgctxt "T_AV_HELPROW"
 msgid "THE FOUR CARDS"
-msgstr ""
+msgstr "DE VIER KAARTEN"
 
 msgctxt "T_AV_AGAIN"
 msgid "PRESETS: AGAIN"
-msgstr ""
+msgstr "PRESETS: NOG EENS"
 
 msgctxt "T_AV_HC1T"
 msgid "THE RINGS"
-msgstr ""
+msgstr "DE RINGEN"
 
 msgctxt "T_AV_HC1"
 msgid "ONE TURN IS A BAR, EACH RING A TRACK. SELECT: THE STEP. ALGO: THE TRACK. A KEY PUTS A NOTE."
-msgstr ""
+msgstr "EEN RONDE IS EEN MAAT, ELKE RING EEN SPOOR. SELECT: DE STAP. ALGO: HET SPOOR. EEN TOETS ZET EEN NOOT."
 
 msgctxt "T_AV_HC2T"
 msgid "THE STRIP"
-msgstr ""
+msgstr "DE STROOK"
 
 msgctxt "T_AV_HC2"
 msgid "UNDER THE DISH: THE TRACK'S BAR. KNOB 1-4: LENGTH, LEVEL, TONE, CHANCE."
-msgstr ""
+msgstr "ONDER DE SCHAAL: DE MAAT VAN HET SPOOR. KNOB 1-4: LENGTE, NIVEAU, KLANK, KANS."
 
 msgctxt "T_AV_HC3T"
 msgid "BARS AND RHYTHMS"
-msgstr ""
+msgstr "MATEN EN RITMES"
 
 msgctxt "T_AV_HC3"
 msgid "SEQ: THE BARS, RHYTHMS, EUCLID, MORE. REC RECORDS WHAT YOU PLAY."
-msgstr ""
+msgstr "SEQ: DE MATEN, RITMES, EUCLID, MEER. REC NEEMT OP WAT JE SPEELT."
 
 msgctxt "T_AV_HC4T"
 msgid "THE TABS"
-msgstr ""
+msgstr "DE TABS"
 
 msgctxt "T_AV_HC4"
 msgid "EDIT: THE VOICE. FX: THE CHAMBERS. SEL: THE SONG. HOME: BACK."
-msgstr ""
+msgstr "EDIT: DE STEM. FX: DE KAMERS. SEL: HET LIEDJE. HOME: TERUG."
 
 #. [PLAY] is the PLAY button, drawn in the line. Keep it.
 msgctxt "T_AV_HCFOOT"
 msgid "[PLAY]: NEXT  HOME: CLOSE"
-msgstr ""
+msgstr "[PLAY]: VOLGENDE  HOME: SLUITEN"
 
 msgctxt "T_FW_HOME"
 msgid "HOME: ALL FOUR"
-msgstr ""
+msgstr "HOME: ALLE VIER"
 
 msgctxt "T_FW_ROOM"
 msgid "HOME: ROOM"
-msgstr ""
+msgstr "HOME: KAMER"
 
 msgctxt "T_FW_FOOT"
-msgid "SELECT: CHOOSE  HOME: ROOM"
-msgstr ""
+msgid "SELECT: CHOOSE  HOME: THE POOL"
+msgstr "SELECT: KIES  HOME: VIJVER"
 
 msgctxt "T_FW_PLAY"
 msgid "HOLD PLAY: FULL SCREEN"
-msgstr ""
+msgstr "HOUD PLAY VAST: VOLLEDIG SCHERM"
 
 msgctxt "T_JK_HELP1"
 msgid "PRESETS KNOB: SOUND VOLUME"
-msgstr ""
+msgstr "PRESETS-KNOP: VOLUME"
 
 msgctxt "T_JK_SELW"
 msgid "SELECT KNOB:"
-msgstr ""
+msgstr "SELECT-KNOP:"
 
 msgctxt "T_JK_QUAL"
 msgid "ALGORITHM KNOB: CHOOSE SOUND"
-msgstr ""
+msgstr "ALGORITHM-KNOP: KIES GELUID"
 
 msgctxt "T_JK_FXW"
 msgid "KNOBS 1-4 : CHANGE VALUE"
-msgstr ""
+msgstr "KNOPPEN 1-4 : WAARDE WIJZIGEN"
 
 msgctxt "T_JK_PGQ"
 msgid "SOUND QUALITIES"
-msgstr ""
+msgstr "EIGENSCHAPPEN VAN HET GELUID"
 
 msgctxt "T_JK_PGF"
 msgid "SONG FX"
-msgstr ""
+msgstr "FX VAN HET LIEDJE"
 
 msgctxt "T_JK_VOL"
 msgid "VOLUME"
-msgstr ""
+msgstr "VOLUME"
 
 msgctxt "T_JK_OCT1"
 msgid "TAP OCT - / OCT +: CHANGE OCTAVE"
-msgstr ""
+msgstr "TIK OCT - / OCT +: ANDER OCTAAF"
 
 msgctxt "T_JK_OCT2"
 msgid "LONGPRESS OCT - / OCT +: UNDO / REDO"
-msgstr ""
+msgstr "HOUD OCT - / OCT + VAST: ONGEDAAN / OPNIEUW"
 
 msgctxt "T_JK_UNDO"
 msgid "UNDO"
-msgstr ""
+msgstr "ONGEDAAN"
 
 msgctxt "T_JK_REDO"
 msgid "REDO"
-msgstr ""
+msgstr "OPNIEUW"
 
 msgctxt "T_MIX"
 msgid "SOUND MIXER"
-msgstr ""
+msgstr "GELUIDSMIXER"
 
 msgctxt "T_MIX_JUKE"
 msgid "JUKEBOX"
-msgstr ""
+msgstr "JUKEBOX"
 
 msgctxt "T_MIX_UI"
 msgid "UI SOUNDS"
-msgstr ""
+msgstr "MENUGELUIDEN"
 
 msgctxt "T_MIX_ROCK"
 msgid "ROCK SOUNDS"
-msgstr ""
+msgstr "GELUIDEN VAN ROCK"
 
 msgctxt "T_MIX_MAIN"
 msgid "MASTER LEVEL"
-msgstr ""
+msgstr "HOOFDNIVEAU"
 
 msgctxt "T_MIX_EAR"
 msgid "HOLD REC TWO SECONDS TO TURN IT ON OR OFF"
-msgstr ""
+msgstr "HOUD REC TWEE SECONDEN VAST OM HET AAN OF UIT TE ZETTEN"
 
 msgctxt "T_BLOOM_TUNE"
 msgid "KEYS: SPARKLE  SEQ: HUSH  LFO: BREEZE"
-msgstr ""
+msgstr "TOETSEN: SPRANKELS  SEQ: STILTE  LFO: BRIES"
 
 msgctxt "T_MM_EMPTY"
 msgid "LOAD A MACHINE: FM-ARCAVE SITE, MACHINES"
@@ -2357,8 +2322,8 @@ msgstr "DAT IS ALLES"
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 #. \n starts a new line. Keep as many.
 msgctxt "T_RH_INST"
-msgid "FOUR INSTRUMENTS, EACH IN ITS OWN LITTLE WORLD.|YOU CAN ROLL UP TO ONE AND PRESS PLAY.|WHAT THE KEYS AND KNOBS DO IS FOR YOU TO DISCOVER.|BUT THE BUTTONS ARE THE SAME IN EACH:|FX BUTTON\nTAP TO MUTE/UNMUTE\nHOLD + KNOB 1-4 ADJUST SENDS|LFO, ENV, ARP\nTAP TO TURN ON/OFF\nHOLD + KNOB 1-4 ADJUST VALUES|HOME TWICE BRINGS YOU BACK HERE."
-msgstr "VIER INSTRUMENTEN, ELK IN ZIJN EIGEN KLEINE WERELD.|JE KUNT NAAR ER EEN TOE ROLLEN EN OP PLAY DRUKKEN.|WAT DE TOETSEN EN KNOPPEN DOEN, MAG JE ZELF ONTDEKKEN.|MAAR DE KNOPPEN ZIJN OVERAL HETZELFDE:|FX-KNOP\nTIK: GELUID UIT/AAN\nHOUD + KNOB 1-4: SENDS INSTELLEN|LFO, ENV, ARP\nTIK: AAN/UIT\nHOUD + KNOB 1-4: WAARDEN INSTELLEN|TWEE KEER HOME BRENGT JE HIER TERUG."
+msgid "FOUR INSTRUMENTS, EACH IN ITS OWN LITTLE WORLD.|YOU CAN ROLL UP TO ONE AND PRESS PLAY.|WHAT THE KEYS AND KNOBS DO IS FOR YOU TO DISCOVER.|BUT THE BUTTONS ARE THE SAME IN EACH:|FX BUTTON\nTAP TO MUTE/UNMUTE\nHOLD + KNOB 1-4 ADJUST SENDS|LFO, ENV, ARP\nTAP TO TURN ON/OFF\nHOLD + KNOB 1-4 ADJUST VALUES|HOME THREE TIMES BRINGS YOU BACK HERE."
+msgstr "VIER INSTRUMENTEN, ELK IN ZIJN EIGEN KLEINE WERELD.|JE KUNT NAAR ER EEN TOE ROLLEN EN OP PLAY DRUKKEN.|WAT DE TOETSEN EN KNOPPEN DOEN, MAG JE ZELF ONTDEKKEN.|MAAR DE KNOPPEN ZIJN OVERAL HETZELFDE:|FX-KNOP\nTIK: GELUID UIT/AAN\nHOUD + KNOB 1-4: SENDS INSTELLEN|LFO, ENV, ARP\nTIK: AAN/UIT\nHOUD + KNOB 1-4: WAARDEN INSTELLEN|DRIE KEER HOME BRENGT JE HIER TERUG."
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_RH_POOL"
@@ -2367,8 +2332,8 @@ msgstr "DE VIJVER IS DE MIXER.|ELK INSTRUMENT IS EEN DRIJVENDE STEEN: VOORAAN IS
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_RH_FOUR"
-msgid "PRESS HOME: ALL FOUR INSTRUMENTS AT ONCE, EACH IN ITS OWN BOX.|HOLD PLAY ON ONE TO OPEN IT BIG. HOME AGAIN BRINGS YOU BACK HERE."
-msgstr "DRUK OP HOME: ALLE VIER INSTRUMENTEN TEGELIJK, ELK IN ZIJN EIGEN VAKJE.|HOUD PLAY OP EEN ERVAN OM HEM GROOT TE OPENEN. NOG EEN KEER HOME BRENGT JE HIER TERUG."
+msgid "PRESS HOME: ALL FOUR INSTRUMENTS AT ONCE, EACH IN ITS OWN BOX.|HOLD PLAY ON ONE TO OPEN IT BIG. HOME AGAIN IS THE POOL, AND ONCE MORE BRINGS YOU BACK HERE."
+msgstr "DRUK OP HOME: ALLE VIER INSTRUMENTEN TEGELIJK, ELK IN ZIJN EIGEN VAKJE.|HOUD PLAY OP EEN ERVAN OM HEM GROOT TE OPENEN. NOG EEN KEER HOME IS DE VIJVER, EN DAARNA BRENGT HOME JE HIER TERUG."
 
 #. | starts a new page of what is said (in a box: a new line). Keep as many.
 msgctxt "T_RH_MORE"
@@ -2404,6 +2369,29 @@ msgstr "DRAAI AAN EEN KNOP OM TE STUREN"
 msgctxt "T_DJ_CUE"
 msgid "TURN A KNOB\nTO POWER UP"
 msgstr "DRAAI AAN EEN KNOP\nOM OP TE LADEN"
+
+msgctxt "T_FW_POOL"
+msgid "HOME: THE POOL"
+msgstr "HOME: DE VIJVER"
+
+msgctxt "T_MM_CAB"
+msgid "EMPTY CABINET"
+msgstr "LEGE KAST"
+
+#. \n starts a new line. Keep as many.
+msgctxt "T_MM_HOW"
+msgid "MACHINES ARE LOADED FROM THE FM-ARCAVE SITE. ON A COMPUTER OR PHONE OPEN\nMYSTIC-ARCAVE\n.GITHUB.IO/FM-ARCAVE\nAND GO TO MACHINES.\n\nCONNECT THIS FM-1 BY USB CABLE OR BLUETOOTH, PICK A MACHINE FOR EACH LEDGE AND LOAD IT. IT APPEARS HERE ON ITS LEDGE."
+msgstr "MACHINES LAAD JE VIA DE SITE FM-ARCAVE. OPEN OP EEN COMPUTER OF TELEFOON\nMYSTIC-ARCAVE\n.GITHUB.IO/FM-ARCAVE\nEN GA NAAR MACHINES.\n\nVERBIND DEZE FM-1 MET EEN USB-KABEL OF BLUETOOTH, KIES EEN MACHINE VOOR ELKE RICHEL EN LAAD HEM. HIJ VERSCHIJNT HIER OP ZIJN RICHEL."
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_MM_SIGN"
+msgid "[PLAY]: HOW TO GET A MACHINE"
+msgstr "[PLAY]: HOE KRIJG IK EEN MACHINE"
+
+#. [PLAY] is the PLAY button, drawn in the line. Keep it.
+msgctxt "T_MM_MORE"
+msgid "[PLAY]: MORE"
+msgstr "[PLAY]: VERDER"
 
 msgctxt "item: PLAIN ROCK"
 msgid "PLAIN ROCK"
@@ -2664,6 +2652,34 @@ msgstr "SPOOK"
 msgctxt "item: STAR JUMP"
 msgid "STAR JUMP"
 msgstr "STERRENSPRONG"
+
+#~ msgctxt "T_DISH_HOLD"
+#~ msgid "HOLD IT STEADY"
+#~ msgstr "HOUD HET GELIJK"
+
+#~ msgctxt "T_RACE_GO"
+#~ msgid "← RACE BACK TO THE START"
+#~ msgstr "← RACE TERUG NAAR DE START"
+
+#~ msgctxt "T_RACE_START"
+#~ msgid "START"
+#~ msgstr "START"
+
+#~ msgctxt "T_FINISH"
+#~ msgid "FINISH"
+#~ msgstr "FINISH"
+
+#~ msgctxt "T_RACE_TIME"
+#~ msgid "RACE TIME"
+#~ msgstr "RACETIJD"
+
+#~ msgctxt "T_RACE"
+#~ msgid "RACE BACK"
+#~ msgstr "RACE TERUG"
+
+#~ msgctxt "T_CONGRATS"
+#~ msgid "CONGRATULATIONS!"
+#~ msgstr "GEFELICITEERD!"
 
 #~ msgctxt "lesson: THE GEODE 1"
 #~ msgid "KNOB 1 SETS THE SHELL TURNING, AND IT KEEPS TURNING. THE STONE INSIDE IS LOOSE."

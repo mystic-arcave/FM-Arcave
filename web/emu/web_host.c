@@ -490,6 +490,44 @@ EXPORT uint32_t web_prof_about(uint32_t i)
          : i == 8u ? pz_hits : i == 9u ? pz_stand : i == 10u ? pz_on : i == 11u ? (uint32_t)pr_claimed() : i == 12u ? take_n : i == 13u ? take_bpm : i == 14u ? (uint32_t)mus_mode | (uint32_t)juke_track << 8
          : i == 15u ? (uint32_t)(banner.on && banner.c[0]) : i == 16u ? av_heard : i == 17u ? (uint32_t)ps_adv | (uint32_t)av_on << 1 : 0u;   /* (15, F8 stage 0: NOW PLAYING says MADE WITH A NEWER FM-ARCAVE) */
 }
+/* THE RING (ac_fmv.h): the game here tells the FM-1 it is played with what to show. web_fmv(1): one that reads it is
+ * linked (0: no longer); web_fmv_out: the next message for it, CC << 8 | value, or -1; web_fmv_shows (tests, the FM-1's
+ * part): marks alive | its words' length << 8 | their kind << 16 | the place << 20 | the clock heard << 24;
+ * web_fmv_words: the words up; web_fmv_mark(i): mark i, kind | v << 4 | loud << 12 | held << 14 | its angle << 16 */
+EXPORT void web_fmv(uint32_t on) { fmv_tell(on); }
+EXPORT int32_t web_fmv_out(void) { return fmv_out(); }
+EXPORT uint32_t web_fmv_shows(void)
+{
+    uint32_t i, n = 0;
+#ifdef FMV_WAVES
+    for (i = 0; i < FMW_NL; i++) n += fv.ln[i].n;  /* (THE WAVES: the lifts of every line) */
+#else
+    for (i = 0; i < FMV_NMARK; i++) n += fv.m[i].kind != FMK_NONE;
+#endif
+    if (n > 255u) n = 255u;
+    return n | (uint32_t)fv.wn << 8 | (uint32_t)fv.w_kind << 16 | (uint32_t)(fv.place & 15u) << 20 | (uint32_t)fv.clock << 24;
+}
+EXPORT const char *web_fmv_words(void) { return fv.w; }
+#ifdef FMV_WAVES
+/* THE WAVES (FMV_WAVES): web_fmv_look 1; web_fmv_line(a, k): the line a eighths old (0: the newest), its lift k:
+ * x / 4 | h << 8 | white << 16, or 0; k 255: how many lifts | drum << 8 | beat << 16; 0xFFFFFFFF: no such line */
+EXPORT uint32_t web_fmv_look(void) { return 1; }
+EXPORT uint32_t web_fmv_line(uint32_t a, uint32_t k)
+{
+    const fmw_line_t *l = &fv.ln[(uint16_t)(fv.e8 - a) % FMW_NL];
+    if (a >= FMW_NL || l->e != (uint16_t)(fv.e8 - a)) return 0xFFFFFFFFu;
+    if (k == 255u) return l->n | (uint32_t)l->drum << 8 | (uint32_t)l->beat << 16;
+    return k < l->n ? l->b[k].x | (uint32_t)l->b[k].h << 8 | (uint32_t)l->b[k].white << 16 : 0u;
+}
+#else
+EXPORT uint32_t web_fmv_look(void) { return 0; }
+EXPORT uint32_t web_fmv_mark(uint32_t i) { const fmv_mark_t *m = &fv.m[i % FMV_NMARK]; return m->kind | (uint32_t)m->v << 4 | (uint32_t)m->loud << 12 | (uint32_t)m->held << 14 | (uint32_t)m->ang << 16; }
+#endif
+EXPORT uint32_t web_fmv_clock(void) { return fv.ph >> 8 | (uint32_t)fv.bpm << 16; }
+/* (tests) a save coming in: how many of its CC 76 are read | 1 << 16 while it comes | 1 << 17 a message held by fmr_mid;
+ * web_fmr_mid: fmr_mid now, as between the pieces of a picture on the FM-1 (where messages arrive while it is drawn) */
+EXPORT uint32_t web_fmr_rx(void) { return fmr.rx_m | (uint32_t)fmr.rx_on << 16 | (uint32_t)fmr_hold[0] << 17; }
+EXPORT void web_fmr_mid(void) { fmr_mid(); }
 EXPORT uint32_t web_remote(void) { return fmr.on | (uint32_t)fmr.msg << 1 | (uint32_t)fmr.tx_st << 4; }
 EXPORT uint32_t web_scene(void) { return scene | (uint32_t)story << 8 | (uint32_t)lang << 16 | (uint32_t)lk.state << 24; }
 
@@ -506,7 +544,8 @@ enum {
     HUD_PU, HUD_SH,                                /* the profile's screen PU_*; the sheet SH_* */
     HUD_NEAR, HUD_CAVE,                            /* cv.near; the well's state (0-3) | 8 going into the room | 16 DOUBLE JUMP's
                                                       cutscene, its cue and charge (ac_dj.h) | 32 its burst */
-    HUD_INTRO,                                     /* 1 PLAY goes into the cave, 2 the race back, 4 PLAY wakes Rock, 8 the language tip */
+    HUD_INTRO,                                     /* 1 PLAY goes into the cave, 4 PLAY wakes Rock, 8 the language tip (2 was the race
+                                                      back, gone 2026-12-14) */
     HUD_LAMP,                                      /* 1 the hint page, 2 done, 4 skipping, 8 HOME offers the hint, 16 HOME held skips */
     HUD_DISH, HUD_DSOCT, HUD_SND,                  /* stage | 8 welcome | 16 KNOB 1-4 on SONG FX | 32 EDIT adds a part; its octave;
                                                       the SOUND (take_snd) */
@@ -576,14 +615,10 @@ static void hud_tips(uint32_t *b, uint32_t *k, int *keys)
     if (ks.on) { TB(BTN_PLAY); TB(BTN_HOME); return; }   /* ks_draw: PLAY: YES   HOME: NO */
     switch (scene) {
     case SC_INTRO:
-        if (G.phase == IP_TITLE) {                 /* arcave.c: lang_tip_draw(smooth8(LANG_TIP_AT, ...)): CHANGE LANGUAGE, <- OCT- OCT+ -> */
-            if (smooth8(LANG_TIP_AT, LANG_TIP_AT + 700, G.t) > 0) { TB(BTN_OCT_DOWN); TB(BTN_OCT_UP); }
-            break;
-        }
-        if (lang_tip_up() && 256 - iclamp((G.t - 1000) * 256 / 800, 0, 256) > 0) { TB(BTN_OCT_DOWN); TB(BTN_OCT_UP); }   /* (and its fade) */
+        if (G.phase == IP_TITLE) break;            /* (the title tips nothing: the language is no longer on it) */
         if (G.phase == IP_WIDE && G.t > 1000) TB(BTN_PLAY);   /* intro_draw: PRESS [PLAY] TO / WAKE UP ROCK */
         if (G.phase == IP_WIDE && story >= 1u && !replay) break;   /* (further on in the story: straight in, nothing asked) */
-        if ((G.phase == IP_PLAY || G.phase == IP_OUT) && !G.race && G.race_show <= 0 && G.camz == 256 && !G.tutored) {
+        if ((G.phase == IP_PLAY || G.phase == IP_OUT) && G.camz == 256 && !G.tutored) {
             /* intro_draw: FOR CONTROLS PRESS THE [HOME] BUTTON, the box by the start, while any of it is on the picture */
             int32_t z = G.camz, tlx = G.camx >> 8, x0 = tlx - 30, x1 = tlx + (240 << 8) / z + 30;
             x0 -= (ac_mx << 8) / z; x1 += (ac_mx << 8) / z;
@@ -615,7 +650,7 @@ static void hud_tips(uint32_t *b, uint32_t *k, int *keys)
         if (ds.stage == DS_WAIT || ds.stage == DS_REVIEW) {
             int32_t pair = ds.stage_t / JK_PAIR_MS % 3;   /* the helper lines, a pair at a time, every 7 s */
             if (ds.stage == DS_WAIT) {
-                if (ds.few) *keys = 1; else TB(BTN_REC);   /* PRESS REC, THEN PLAY THE KEYS (PLAY AT LEAST 3 NOTES) */
+                TB(BTN_REC);       /* PRESS REC, THEN PLAY THE KEYS (after too few notes too: the take has ended, only REC starts it) */
                 if (dish_can_dub()) TB(BTN_EDIT);   /* EDIT: ADD A PART */
             } else { TB(BTN_PLAY); TB(BTN_REC); }   /* PLAY: KEEP    REC: AGAIN */
             if (pair == 0) { TK(ENC_PRESETS); TK(ENC_ALGORITHM); }   /* PRESETS KNOB: SOUND VOLUME / ALGORITHM KNOB: CHOOSE SOUND */
@@ -665,7 +700,7 @@ static void hud_fill(void)
     b[HUD_MNSEL] = mn.sel; b[HUD_MNFL] = (uint8_t)((mn.about ? 1 : 0) | (mn.sure ? 2 : 0) | (mn.mix ? 4 : 0));
     b[HUD_PU] = pu.on; b[HUD_SH] = sh.on;
     b[HUD_NEAR] = cv.near; b[HUD_CAVE] = (uint8_t)((cv.wl & 7u) | (cv.enter ? 8 : 0) | (dj.t && !dj.b ? 16 : 0) | (dj.t && dj.b ? 32 : 0));
-    b[HUD_INTRO] = (uint8_t)((G.phase == IP_PLAY && G.cave_a > 128 ? 1 : 0) | (G.race ? 2 : 0) | (G.phase == IP_WIDE ? 4 : 0) | (lang_tip_up() ? 8 : 0));
+    b[HUD_INTRO] = (uint8_t)((G.phase == IP_PLAY && G.cave_a > 128 ? 1 : 0) | (G.phase == IP_WIDE ? 4 : 0));   /* (2: the race back, gone 2026-12-14; 8: the title's language tip, gone 2026-12-13: always 0) */
     b[HUD_LAMP] = (uint8_t)((lp.hint ? 1 : 0) | (lp.done ? 2 : 0) | (lp.skip ? 4 : 0) | (lp_stuck >= LP_HINT_MS ? 8 : 0) | (lp_stuck >= LP_SKIP_MS ? 16 : 0));
     b[HUD_DISH] = (uint8_t)((ds.stage & 7u) | (ds.intro ? 8 : 0) | (jk_page ? 16 : 0)
                   | (ds.stage == DS_REVIEW || (ds.stage == DS_WAIT && dish_can_dub()) ? 32 : 0));
@@ -680,7 +715,7 @@ static void hud_fill(void)
     b[HUD_FOCUS] = rm.focus;
     b[HUD_RM] = (uint8_t)((rm.edit ? 1 : 0) | (rm.menu ? 2 : 0) | (rsm.on ? 4 : 0) | (rq.on ? 8 : 0) | (rhat.on ? 16 : 0) | (rhat.on && rhat.st == RHS_LIST ? 32 : 0)
                 | (mx.menu ? 64 : 0) | (mx.arr ? 128 : 0));
-    b[HUD_RM2] = (uint8_t)((fw.on ? 1 : 0) | (lch_on() ? 2 : 0) | (lch.ed.on ? 4 : 0) | (rn.vw ? 8 : 0) | (ar.lift ? 16 : 0) | (lch.keep ? 32 : 0));
+    b[HUD_RM2] = (uint8_t)((fw.on ? 1 : 0) | (lch_on() ? 2 : 0) | (lch.ed.on ? 4 : 0) | (rn.vw ? 8 : 0) | (ar.lift ? 16 : 0) | (lch.keep ? 32 : 0) | (fw.keys ? 64 : 0));   /* 64: ALL FOUR's keys play the chosen one */
     b[HUD_FWSEL] = fw.sel; b[HUD_RNEAR] = rh.near;
     if (scene == SC_ROOM) inst = rm.focus < RI_N ? rm.focus : (rm.focus == RI_WALK && fw.on && RH_WHO[fw.sel % 5u] < RI_N) ? RH_WHO[fw.sel % 5u] : -1;
     b[HUD_INST] = (uint8_t)(inst < 0 ? 255 : inst);
@@ -711,7 +746,8 @@ static void hud_fill(void)
     }
     bt &= 0x3FFFu;
     b[HUD_BTN_LO] = (uint8_t)bt; b[HUD_BTN_HI] = (uint8_t)(bt >> 8); b[HUD_DRAWN] = (uint8_t)dr;
-    b[HUD_HELD_LO] = (uint8_t)fm1_in.buttons; b[HUD_HELD_HI] = (uint8_t)(fm1_in.buttons >> 8 & 0x3Fu);
+    { uint32_t hb = fm1_in.buttons | (ltc.on && scene == SC_ROOM ? 1u << (ltc.b - 1) : 0u);   /* (and the one the music room holds for the player) */
+      b[HUD_HELD_LO] = (uint8_t)hb; b[HUD_HELD_HI] = (uint8_t)(hb >> 8 & 0x3Fu); }
     {
         uint32_t tb, tk;
         int tkeys;

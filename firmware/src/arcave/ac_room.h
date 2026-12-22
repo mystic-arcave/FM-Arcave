@@ -13,11 +13,13 @@
  * going while Rock rolls about the room. One set of controls serves all four:
  *
  *   KNOB 1-4     the world's four laws (each instrument names its own)
- *   SELECT, PRESETS, ALGORITHM   a fifth law; what is loose in the world; ready-made layouts (0: your own)
+ *   SELECT       the next instrument (2026-12-15; not THE POOL)
+ *   PRESETS, ALGORITHM   what is loose in the world; ready-made layouts (0: your own)
  *   bottom row   strike a part by hand          top row   the instrument's own
  *   PLAY         start and stop it              REC       record what sounds onto the loop (held: wipe this one's)
  *   SEQ          its steady device (the plectrum, the beetle, the reset, the drip); held, KNOB 1-4 set it
- *   ARP          the layout tends itself; held, KNOB 1-4: how, how often, how much, whether it comes home
+ *   ARP          the layout tends itself; held, KNOB 1-4: how, how often, how much, whether it comes home; SELECT: the
+ *                instrument's fifth law (until 2026-12-15 SELECT alone)
  *   LFO          held, KNOB 1-4: that law swings by itself in time; SELECT: how slowly. A tap: all swings on or off
  *   ENV          held, KNOB 1-4: ATTACK, LENGTH, BEND, BRIGHT of every hit
  *   FX           held, KNOB 1-4: ECHO, REVERB, DRIVE, WATER (the send into THE WATER, 0-8; F1). A tap: mute
@@ -25,7 +27,7 @@
  *   EDIT         stops the world and opens it: hold bottom keys (they stay in hand), KNOB 1-4: WHAT, SIZE, NOTE,
  *                QUALITY; top row: a kind at one press, then turn, turn, mirror, clear, scatter;
  *                ARP: the scatter menu (random layouts under conditions); PLAY: hear it; EDIT: close
- *   SAVE         keeps the whole room             HOME   back to the room */
+ *   SAVE         keeps the whole room             HOME   ALL FOUR, then THE POOL, then the room */
 
 static const uint8_t R_LOW[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};
 static const uint8_t R_TOP[11] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};
@@ -55,7 +57,9 @@ static struct { uint8_t lvl, pan, echo, rev, drv, tone, mute, solo; } rmx[RI_N];
  *   vol       the room's own volume, 0..8
  *   alone     playing together is off: this FM-1 does not say it is here (ac_roomnet.h)
  *   mine      playing together, only the instrument this player is on is heard here (one FM-1, one instrument) */
-static struct { uint8_t rock, countin, silent, vol, alone, mine, uioff, when; } rset;   /* when: THE LAUNCHER's WHEN TO SWITCH (0 BAR LINE, 1 BEAT, 2 AT ONCE) */
+static struct { uint8_t rock, countin, silent, vol, alone, mine, uioff, when, engine, mvoice, eng[RI_N]; } rset;   /* when: THE LAUNCHER's WHEN TO SWITCH (0 BAR LINE, 1 BEAT, 2 AT ONCE);
+                                                    engine: the SOUND ENGINE (1 MUTABLE), mvoice its MUTABLE VOICE (0 AUTO,
+                                                    1 CHOOSE), eng each place's engine on CHOOSE (0 its own, else an MVM_) */
 static int32_t rkv(int32_t v) { return rset.rock == 1 ? v / 3 : v; }   /* one of Rock's sounds, as loud as the setting has it */
 /* playing together (ac_roomnet.h) */
 static int rn_auth(int inst);                    /* this FM-1 is the one that tends instrument inst, and records it (RI_MIX: the pool's dives) */
@@ -156,7 +160,15 @@ static int mi_on(int inst);
 static void mi_voice(int inst, int voice, int32_t deg, int32_t vel, int32_t size, int32_t qual);
 static int ri_nsnd(int inst) { return mi_on(inst) ? 16 : SK_N; }   /* how many sounds the instrument in a place has */
 
-static col_t ri_col(int i) { return i == RI_ROOTS ? th->caps[2] : i == RI_GEODE ? th->caps[3] : i == RI_RACK ? th->caps[0] : i == RI_SEAM ? th->caps[4] : th->pad; }
+static int rm_silent(int i)                      /* place i is not heard: muted, or another has the solo (2026-12-15: it is black and white) */
+{
+    int k, any = 0;
+    if (i < 0 || i >= RI_N) return 0;
+    for (k = 0; k < RI_N; k++) any |= rmx[k].solo;
+    return rmx[i].solo ? 0 : rmx[i].mute || any;
+}
+static col_t ri_col1(int i) { return i == RI_ROOTS ? th->caps[2] : i == RI_GEODE ? th->caps[3] : i == RI_RACK ? th->caps[0] : i == RI_SEAM ? th->caps[4] : th->pad; }
+static col_t ri_col(int i) { col_t c = ri_col1(i); return rm_silent(i) ? grey565(c) : c; }
 static int32_t rm_note(int inst, int32_t deg)    /* a step of the room's scale -> a note, in the instrument's octave */
 {
     const uint8_t *s = RSC[rm.scale % RSC_N];
@@ -174,7 +186,8 @@ static void rm_note_name(char *b, int32_t note)
 static void rm_say(const char *a, const char *b)  /* what was just changed, over the strip for a moment */
 {
     int n = 0;
-    rm.note_a = a; rm.note_t = 1500;
+    fmv_say(1, a, b);
+    rm.note_a = a; rm.note_t = 2000;                 /* (1500 until 2026-12-16, Ben: "0.5 seconds longer") */
     while (b && b[n] && n < 26) { rm.note_b[n] = b[n]; n++; }
     rm.note_b[n] = 0;
 }
@@ -293,7 +306,8 @@ static void rm_wl_set(int i, int32_t v)
 }
 static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size, int32_t qual, uint32_t delay)
 {
-    static const uint16_t ATT[9] = {0, 3, 8, 16, 30, 60, 110, 190, 320}, LEN[9] = {70, 110, 160, 210, 256, 360, 512, 760, 1100};
+    static const uint16_t ATT[9] = {0, 3, 8, 16, 30, 60, 110, 190, 320}, LEN[13] = {70, 110, 160, 210, 256, 360, 512, 760, 1100,
+                                                                                1500, 2000, 2700, 3600};   /* (9.. THE DRUM MILL's only) */
     const rinst_t *r = &ri[inst];
     int32_t k, any = 0;
     for (k = 0; k < RI_N; k++) any |= rmx[k].solo;
@@ -302,7 +316,14 @@ static void rm_voice(int inst, int kind, int32_t deg, int32_t vel, int32_t size,
     vel = iclamp(vel, 1, 255); size = iclamp(size, 0, 7); qual = iclamp(qual, 0, 7);
     rc.vol = (96 + vel * 160 / 255) * rm_lvl_eff(inst) / 12 * rset.vol / 8 * rm_gain / 256;
     rc.pan = rm_pan_eff(inst); rc.send = imin(255, rmx[inst].echo * 30); rc.rs = imin(255, rmx[inst].rev * 30); rc.drv = rmx[inst].drv;
-    rc.att = ATT[r->env[0]]; rc.len = LEN[r->env[1]]; rc.bend = r->env[2]; rc.bright = (r->env[3] - 4) * 6 + (rmx[inst].tone - 8) * 5;
+    rc.att = ATT[r->env[0]];
+    if (sy_eng && (mi_up >> inst & 1u) && (sy_mv_place[inst] & 15u) == MVM_SWARM)
+        rc.len = LEN[imin(r->env[1] + 4, 12)];   /* (MUTABLE: THE DRUM MILL's middle LENGTH is the longest ENV had, Ben
+                                                    2026-12-14: "the default envelope length should be what is currently the
+                                                    max length"; above it, longer still) */
+    else rc.len = LEN[imin(r->env[1] + (inst == RI_ROOTS && sy_eng && !(mi_up & 1u)), 8)];   /* (MUTABLE: ROOTS one LENGTH
+                                                    longer than its ENV says, Ben 2026-12-13) */
+    rc.bend = r->env[2]; rc.bright = (r->env[3] - 4) * 6 + (rmx[inst].tone - 8) * 5;
     rc.delay = delay; rc.flt = 0; rc.sus = 160; rc.rel = 300; rc.wet = rm.water && !rm_own ? rm.wl[inst] : 0;   /* (not from the tunnel: the song has the EFFECT there) */
     if (rc.wet && rm.water == EF_PINGPONG) rc.send = imax(rc.send, 120);   /* (DRIPS is the echo side to side: a wet note always sends to it) */
     rm.pulse[inst] = imax(rm.pulse[inst], vel);
@@ -330,6 +351,32 @@ static uint8_t rroo_tone;                        /* (O28 stage 3) the wind's str
 static int rm_roots(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
     static const uint8_t PT[8] = {12, 14, 16, 17, 19, 21, 23, 26};
+    if (sy_eng) switch (kind) {                  /* (2026-12-16, Ben: "Often times with the pods I feel like I'm hearing more of the noise than the
+                                                    note") through MUTABLE: first the note, at every knock, and fewer notes of the
+                                                    engine's 24 to one knock (a POD took three noises, and a string only when hit
+                                                    hard and one of three was free; NUT, BELL, GOURD a click or a puff more) */
+    case SK_POD:                                 /* its note, longer the harder and the LONGER; the seeds a breath over it */
+        rtone(40 + vel / 3, 20, 160 + size * 20, 0); rvo(n + 12, 0, 180 + vel + size * 24 + ri_k(RI_ROOTS, 2), W_PD, 1900, 1, 0, 0);
+        rflt(2, 98 + qual * 3, 90, 0, 40); rvo(60, 0, 24 + size * 8, W_HAT, 1300, 0, 0, 0);
+        return 1;
+    case SK_NUT:
+        rtone(vel, vel / 4, 40 + size * 14, 0); rvo(n + 24, 0, 90 + size * 26, W_PD, 2900, 0, 0, 0);
+        return 1;
+    case SK_BELL:
+        rtone(40 + vel * 3 / 4, 8, 480 + size * 120, 56); rvo(n + 24, 0, 480 + size * 120, W_FM, 1900, 0, 0, 0);   /* (shorter by nearly half, 2026-12-16,
+                                                    Ben: CHIMES' bells cut one another off) */
+        if (vel >= 150) rvo(n + 24 + PT[qual], 0, 260 + size * 70, W_SINE, 1000, 0, 9, 25);   /* (its second partial: struck hard) */
+        return 1;
+    case SK_GOURD:
+        sfx_glide(7 + qual, 30 + size * 6);
+        rtone(vel * 2 / 3, vel / 4, 170 + size * 60, 0); rvo(n, 0, 200 + size * 60, W_FOLD, 6400, 0, 0, 0);
+        return 1;
+    case SK_HUSK:                                /* a snare still, its drum over its noise */
+        rflt(2, 84 + qual * 2, 30, 0, 60); rvo(n + 36, 0, 60 + size * 18, W_NES, 1700, 0, 0, 0);
+        sfx_glide(5, 40); rvo(n + 12, 0, 130 + size * 14, W_TRI, 2200, 0, 0, 0);
+        return 1;
+    default: break;
+    }
     switch (kind) {
     case SK_POD: {                               /* a seed rattle: today's hiss, crackle under it (as many as it was met hard) */
         int32_t stiff = ri_k(RI_ROOTS, 3), len = ri_k(RI_ROOTS, 2), ms;
@@ -426,6 +473,31 @@ static void rsea_breath(int32_t n, int32_t vol)
 static int rm_seam(int kind, int32_t n, int32_t deg, int32_t vel, int32_t size, int32_t qual)
 {
     int32_t d = n + 36 - 12 * (size / 3);
+    if (sy_eng) switch (kind) {                  /* (2026-12-16, Ben: "CRYSTAL SEAM then felt over powering") through MUTABLE: fewer of the engine's
+                                                    notes to a crystal, a little shorter, and softer, as ROOTS' (docs/MUTABLE.md) */
+    case SK_CRYSTAL:
+        rtone(20 + vel / 2, 14, 260 + size * 70, 32); rvo(rsea_cap(d), 0, 420 + size * 170, W_FM, 2500, 1, 0, 0);
+        if (qual >= 5) rvo(rsea_cap(d + 19), 0, 200 + size * 60, qual >= 6 ? W_TRI : W_SINE, 250 + qual * 90, 1, 7, -20);
+        return 1;
+    case SK_BELL: {
+        static const uint8_t PT[8] = {12, 14, 16, 17, 19, 21, 23, 26};
+        rtone(32 + vel / 2, 8, 900 + size * 220, 56); rvo(n + 24, 0, 900 + size * 220, W_FM, 1750, 0, 0, 0);
+        if (vel >= 150) rvo(rsea_cap(n + 24 + PT[qual]), 0, 400 + size * 100, W_SINE, 800, 0, 9, 25);
+        return 1; }
+    case SK_SALT:
+        rvo(n + 36, 0, 40 + size * 12, W_NES, 1400, 0, 0, 0);
+        return 1;
+    case SK_OPAL:
+        rflt(1, n + 40, 30, 0, 100);
+        sfx_move(45, 150, 12, 0, 0, 0); rtone(30 + qual * 20, 30 + qual * 20, 0, 0); rvo(n + 24, 0, 600 + size * 170, W_SWARM, 5900, 12, 0, 0);
+        return 1;
+    case SK_CRACK:                               /* (two steps up in place of three, the breath under them) */
+        d -= d + 24 - rsea_cap(d + 24);
+        rvo(d + 12, 0, 300, W_SINE, 1500, 0, 0, -30); rvo(d + 24, 50, 420, W_SINE, 1300, 0, 0, 30);
+        rsea_breath(n, 400);
+        return 1;
+    default: break;
+    }
     switch (kind) {
     case SK_CRYSTAL:                             /* QUARTZ: FM glass, as bright as it was met hard (gentler: less bright at the top) */
         rtone(20 + vel / 2, 14, 260 + size * 70, 32); rvo(rsea_cap(d), 0, 500 + size * 220, W_FM, 3000, 1, 0, 0);
@@ -560,6 +632,8 @@ static void rhold_let(rhold_t *s, uint32_t delay)
 {
     uint32_t k;
     if (!s->on) return;
+    if (sy_qw - sy_qr + s->n > SY_QN) { s->end = fm1_ms | 1u; return; }   /* (2026-12-16: the synth's queue full, where a let-go was dropped and its
+                                                    note went on: asked again every frame, rhold_service) */
     s->on = 0;
     if (s->inst == RI_ROOTS && s->kind == SK_ROO_HUM && !s->end && !mi_on(RI_ROOTS)) rks_give(RI_ROOTS);   /* (O28 stage 3: a hum's string free again) */
     if (s->lpi) { lch_let(s->inst, s->lpi, s->lpt); s->lpi = 0; }   /* (THE LAUNCHER: how long it was held) */
@@ -626,6 +700,9 @@ static void rm_play_ev(int inst, int kind, int32_t deg, int32_t vel, int32_t siz
     } else rm_voice(inst, kind, deg, vel, size, qual, delay);
 }
 #include "ac_launch.h"                         /* THE LAUNCHER (docs/LAUNCHER.md) */
+/* (2026-12-16, Ben: "a single note stayed held for a very long time even if stop") what one of the firmware's own
+   instruments holds, let go: stopped, or its parts changed, when the part that held a note may no longer say which */
+static void ri_let_all(int inst) { if (!mi_on(inst)) lch_let_all(inst, 0); }
 /* HOME in the room: a tap acts as it is let go; held, the Hat comes with his topics (ac_rhat.h) */
 #define RHOME_MS 600
 static struct { int32_t t; uint8_t down; } rhome;
@@ -671,6 +748,7 @@ static void ri_touch(int inst)                   /* the layout was changed by ha
 {
     rinst_t *r = &ri[inst];
     int s;
+    ri_let_all(inst);
     for (s = 0; s < RP_N; s++) r->mine[s] = r->p[s];
     r->algo = 0; rm.dirty = 1;
     RD[inst]->init();
@@ -710,6 +788,7 @@ static void ri_tend(int inst)                    /* ARP: once every so many bars
 {
     rinst_t *r = &ri[inst];
     int s, k, amt = 1 + r->ar[2];
+    ri_let_all(inst);
     if (r->ar[3] && r->arp_n >= 8) {             /* home again */
         for (s = 0; s < RP_N; s++) r->p[s] = r->mine[s];
         r->arp_n = 0; RD[inst]->init(); return;
@@ -737,6 +816,7 @@ static void ri_load_algo(int inst, int n)
 {
     rinst_t *r = &ri[inst];
     int s;
+    ri_let_all(inst);
     if (n == 0) for (s = 0; s < RP_N; s++) r->p[s] = r->mine[s];
     else RD[inst]->layout(n);
     r->algo = (uint8_t)n; r->arp_n = 0;
@@ -857,6 +937,93 @@ static void rm_head(const char *name, const char *tag, col_t c)
 static uint8_t rm_turned;                        /* which of KNOB 1-4 moved lately (bits), for the strip */
 static uint8_t rm_in_fw;                         /* the strip is drawn in the four-way view (ac_hall.h): there HOME is the room */
 static int32_t rm_turned_t;
+#define RM_TURNED_MS 1000                        /* (500 until 2026-12-16, Ben: "0.5 seconds longer") */
+/* ---- (2026-12-16, Ben) FX, SEL, ENV, LFO, ARP and SEQ held a second with no knob turned: the button latches, held for
+   the player, whose hand is free for the knobs ("After holding ... for 2 seconds without turning a knob they latch").
+   Tapped again, another button pressed, or another instrument come to: it is let go. So everything else in the room
+   still asks only BHELD. A press longer than LTC_TAP_MS does nothing as it is let go ("only a short tap toggles").
+   ltc_tick runs before the room's controls, on what they are about to read */
+#define LTC_MS 1000                               /* (2000 at first; Ben 2026-12-16: "it can be half the time") */
+#define LTC_TAP_MS 400
+#define LTC_M (1u << BTN_FX | 1u << BTN_SEL | 1u << BTN_ENV | 1u << BTN_LFO | 1u << BTN_ARP | 1u << BTN_SEQ)
+static struct { uint8_t b, on, eat, used, ctx; int32_t t; } ltc;   /* b: the button + 1 (0 none); on: latched; eat: the tap that let
+                                                    it go, hidden until it is up (+ 1); ctx: where it was held */
+static void ltc_off(void) { ltc.b = 0; ltc.on = 0; }
+static void ltc_tick(int32_t dt, int ok, int ctx)
+{
+    static const char *const NM[6] = {"FX", "SEL", "ENV", "LFO", "ARP", "SEQ"};
+    static const uint8_t BT[6] = {BTN_FX, BTN_SEL, BTN_ENV, BTN_LFO, BTN_ARP, BTN_SEQ};
+    uint32_t m;
+    int i;
+    if (ltc.eat) {
+        m = 1u << (ltc.eat - 1);
+        if (!(in.btn & m)) ltc.eat = 0;
+        in.btn &= ~m; in.bdown &= ~m; in.bup &= ~m;
+    }
+    if (ltc.b && (!ok || ltc.ctx != ctx)) ltc_off();
+    if (ltc.on) {
+        m = 1u << (ltc.b - 1);
+        if (in.bdown & m) {                      /* tapped again */
+            ltc.eat = (uint8_t)(in.btn & m ? ltc.b : 0); ltc_off(); in.btn &= ~m; in.bdown &= ~m; in.bup &= ~m; snd_ui(67);
+#ifdef DINGHY_HOST
+            printf("%6u ms  latch: let go, tapped\n", fm1_ms);
+#endif
+            return;
+        }
+        if (!(in.bdown & ~m)) { in.btn |= m; in.bup &= ~m; return; }
+        ltc_off();                                /* another button: that one does what it does */
+#ifdef DINGHY_HOST
+        printf("%6u ms  latch: let go, another button\n", fm1_ms);
+#endif
+        in.btn &= ~m; in.bup &= ~m;
+    }
+    if (!ok) return;
+    for (i = 0; i < 6; i++) if (BDOWN(BT[i])) { ltc.b = (uint8_t)(BT[i] + 1); ltc.t = 0; ltc.used = 0; ltc.ctx = (uint8_t)ctx; }
+    if (!ltc.b) return;
+    if (!BHELD(ltc.b - 1)) { if (ltc.t >= LTC_TAP_MS) rm.held_used = 1; ltc.b = 0; return; }
+    ltc.t += dt;
+    for (i = 0; i < 7; i++) if (in.enc[i]) ltc.used = 1;
+    if (ltc.t >= LTC_TAP_MS && rm.held_used) ltc.used = 1;   /* (or a key with it, at the pool) */
+    if (ltc.used || ltc.t < LTC_MS) return;
+    ltc.on = 1; rm.held_used = 1; snd_ui(88);
+    for (i = 0; i < 6; i++) if (BT[i] == ltc.b - 1) rm_say(NM[i], "STAYS ON. TAP TO LET GO");
+#ifdef DINGHY_HOST
+    printf("%6u ms  latch: button %d stays held\n", fm1_ms, ltc.b - 1);
+#endif
+}
+static void ltc_leds(void) { if (ltc.on) { led_btn_want &= ~(1u << (ltc.b - 1)); led_breathe_want |= 1u << (ltc.b - 1); } }   /* (the one latched breathes) */
+/* ---- SEL held, anywhere in the room: the scales come up (2026-12-16, Ben: "no matter where you are in the music room ...
+   the scale menu used in FOUR-WAY"; a tap went to the next scale until then). SELECT (or ALGORITHM, up and down) picks one,
+   KNOB 1 the root; the other knobs rest. rsel_t: ms held */
+#define RSEL_SHOW_MS 120
+static int32_t rsel_t;
+static void rsel_tick(int32_t dt, int32_t *kn)
+{
+    int32_t mv, k0 = kn ? kn[0] : in.enc[ENC_KNOB1];
+    if (!BHELD(BTN_SEL)) { rsel_t = 0; return; }
+#ifdef DINGHY_HOST
+    if (!rsel_t) printf("%6u ms  SEL held, the scales up\n", fm1_ms);
+#endif
+    rsel_t += dt;
+    mv = in.enc[ENC_SELECT] + in.enc[ENC_ALGORITHM]; in.enc[ENC_SELECT] = 0; in.enc[ENC_ALGORITHM] = 0;
+    if (mv) { rm.scale = (uint8_t)((rm.scale + RSC_N + (mv > 0 ? 1 : -1)) % RSC_N); rm.held_used = 1; rm.dirty = 1; rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }
+    if (k0) { rm.root = (uint8_t)((rm.root + 12 + (k0 > 0 ? 1 : 11)) % 12); rm.held_used = 1; rm.dirty = 1; rm_say("ROOT", NOTE_NAME[rm.root]); }
+    if (kn) kn[0] = kn[1] = kn[2] = kn[3] = 0;
+    rm_turned_t = 0;
+}
+static void rsel_draw(col_t c)
+{
+    int32_t k, x = 30, y = 46, w = 180, h = 112;
+    if (rsel_t < RSEL_SHOW_MS || !BHELD(BTN_SEL)) return;
+    grect(x, y, w, h, th->panel); gbox(x, y, w, h, c);
+    gtext(x + 6, y + 5, "SCALE", th->text, 1); gtextr(x + w - 6, y + 5, NOTE_NAME[rm.root], th->pad, 1);
+    for (k = 0; k < RSC_N; k++) {
+        int32_t ry = y + 18 + k * 10, on = k == rm.scale;
+        if (on) { grect(x + 3, ry - 2, w - 6, 9, th->bg); gtext(x + 6, ry, "\xE2\x86\x92", th->pad, 1); }
+        gtext(x + 16, ry, RSC_NAME[k], on ? th->text : th->mute, 1);
+    }
+    gtextc(120, y + h - 11, "SELECT: SCALE  KNOB 1: ROOT", th->mute, 1);
+}
 
 /* an instrument's strip: what the knobs are just now depends on what is held */
 static void ri_strip(int inst)
@@ -896,7 +1063,7 @@ static void ri_strip(int inst)
     else if (BHELD(BTN_ARP)) {
         for (i = 0; i < 4; i++) { n[i] = AN[i]; v[i] = r->ar[i]; }
         mx[0] = 3; mx[1] = 3; mx[2] = 3; mx[3] = 1; w[0] = ARP_NAME[r->ar[0] & 3u]; w[1] = EV[r->ar[1] & 3u]; w[3] = r->ar[3] ? "YES" : "NO";
-        hint = "ARP: THE LAYOUT TENDS ITSELF";
+        hint = "ARP: IT TENDS ITSELF   SELECT:";
     } else {
         for (i = 0; i < 4; i++) { n[i] = d->kn[i]; v[i] = ri_k(inst, i); mx[i] = d->kmax[i] * 16; }
         mid = d->kmid;
@@ -910,8 +1077,10 @@ static void ri_strip(int inst)
     TCH_AT(4 + gtextw("HOLD KEYS  ", 1) - 2, RSTRIP_Y, gtextw("ARP: SCATTER", 1) + 4, 10, TCH_IF(rm.edit && rm.note_t <= 0, TCH_BTN), BTN_ARP);
     TCH_AT(4 + gtextw("HOLD KEYS  ARP: SCATTER  ", 1) - 2, RSTRIP_Y, gtextw("EDIT: CLOSE", 1) + 4, 10, TCH_IF(rm.edit && rm.note_t <= 0, TCH_BTN), BTN_EDIT);
     if (rm.note_t > 0) { int32_t x = gtext(4, RSTRIP_Y + 2, rm.note_a, th->mute, 1); gtext(x + 5, RSTRIP_Y + 2, rm.note_b, th->text, 1); }
-    else if (hint) gtext(4, RSTRIP_Y + 2, hint, th->mute, 1);
-    else {                                       /* nothing held: what is switched on */
+    else if (hint) {
+        int32_t x = gtext(4, RSTRIP_Y + 2, hint, th->mute, 1);
+        if (BHELD(BTN_ARP) && !rm.edit) gtext(x + 5, RSTRIP_Y + 2, d->seln, th->text, 1);   /* (2026-12-15: its own law, SELECT with ARP held) */
+    } else {                                       /* nothing held: what is switched on */
         int32_t x = 4;
         /* (touch: each word its button, held as long as the finger is; the preset's and the layout's names tapped
            on to the next, or dragged) */
@@ -925,7 +1094,7 @@ static void ri_strip(int inst)
         x = gtext(x, RSTRIP_Y + 2, d->presets[r->preset], th->text, 1) + 8;
         TCH_AT(x - 4, RSTRIP_Y, gtextw(d->algos[r->algo], 1) + 8, 10, TCH_ENC, TCHE(ENC_ALGORITHM, 20, TCHE_TAP | TCHE_ONE));
         x = gtext(x, RSTRIP_Y + 2, d->algos[r->algo], th->mute, 1);
-        const char *hm = TR(rm_in_fw ? T_FW_ROOM : T_FW_HOME);   /* (HOME: the four-way view; in it, the room) */
+        const char *hm = TR(rm_in_fw ? T_FW_POOL : T_FW_HOME);   /* (HOME: the four-way view; in it, the pool) */
         if (x + 8 <= 236 - gtextw(hm, 1)) gtextr(236, RSTRIP_Y + 2, hm, th->mute, 1);   /* (only where it fits: never over the layout's name) */
         TCH_AT(232 - gtextw(hm, 1), RSTRIP_Y, gtextw(hm, 1) + 8, 10, TCH_IF(x < 172, TCH_BTN), BTN_HOME);
     }
@@ -991,7 +1160,8 @@ static void ri_playing(int inst, const int32_t *kn, int32_t any, uint32_t low, u
         for (i = 0; i < 4; i++) if (kn[i]) { r->lfo[i] = (uint8_t)iclamp(r->lfo[i] + kn[i], 0, 8); r->lfo_on = 1; }
         if (in.enc[ENC_SELECT]) { r->lfo_rate = (uint8_t)iclamp(r->lfo_rate + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, 5); any = 1; }
         if (any) rm.held_used = 1;
-    } else if (BHELD(BTN_ENV)) { for (i = 0; i < 4; i++) if (kn[i]) r->env[i] = (uint8_t)iclamp(r->env[i] + kn[i], 0, 8); if (any) { rm.held_used = 1; ri_strike(inst, r->hand ? 0 : 0, 150); } }
+    } else if (BHELD(BTN_ENV)) { for (i = 0; i < 4; i++) if (kn[i]) r->env[i] = (uint8_t)iclamp(r->env[i] + kn[i], 0, 8); if (any) { rm.held_used = 1; if (!r->run) ri_strike(inst, 0, 150); } }   /* (a note to hear the new shape;
+                                                    none while it plays, Ben 2026-12-14: it is heard in what plays) */
     else if (BHELD(BTN_FX)) {
         if (kn[0]) rmx[inst].echo = (uint8_t)iclamp(rmx[inst].echo + kn[0], 0, 8);
         if (kn[1]) rmx[inst].rev = (uint8_t)iclamp(rmx[inst].rev + kn[1], 0, 8);
@@ -1002,10 +1172,11 @@ static void ri_playing(int inst, const int32_t *kn, int32_t any, uint32_t low, u
     else if (BHELD(BTN_ARP)) {
         static const uint8_t AM[4] = {3, 3, 3, 1};
         for (i = 0; i < 4; i++) if (kn[i]) { r->ar[i] = (uint8_t)iclamp(r->ar[i] + kn[i], 0, AM[i]); r->arp = 1; }
+        if (in.enc[ENC_SELECT]) { r->sel = (uint8_t)iclamp(r->sel + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, d->selmax); rm_say_n(d->seln, r->sel); any = 1; }   /* (2026-12-15,
+                                                    Ben: the instrument's own law, SELECT alone until then) */
         if (any) rm.held_used = 1;
     } else {
         for (i = 0; i < 4; i++) if (kn[i]) r->k[i] = (uint8_t)iclamp(r->k[i] + kn[i], 0, d->kmax[i]);
-        if (in.enc[ENC_SELECT]) { r->sel = (uint8_t)iclamp(r->sel + (in.enc[ENC_SELECT] > 0 ? 1 : -1), 0, d->selmax); rm_say_n(d->seln, r->sel); }
         if (in.enc[ENC_PRESETS]) { r->preset = (uint8_t)((r->preset + d->npreset + (in.enc[ENC_PRESETS] > 0 ? 1 : -1)) % d->npreset); rm_say("PRESET", d->presets[r->preset]); d->init(); }
         if (in.enc[ENC_ALGORITHM]) { ri_load_algo(inst, (r->algo + d->nalgo + (in.enc[ENC_ALGORITHM] > 0 ? 1 : -1)) % d->nalgo); rm_say("LAYOUT", d->algos[r->algo]); }
     }
@@ -1020,6 +1191,7 @@ static void ri_playing(int inst, const int32_t *kn, int32_t any, uint32_t low, u
     }
     for (s = 0; s < 11; s++) if (top >> s & 1u) { d->top(s); rn_key_tx(inst, 1, s); }
 }
+static void ri_next(int d);                      /* (ac_hall.h) SELECT on an instrument's screen: the next one */
 static uint8_t rm_recslots;                      /* REC held on an instrument's screen: its number + 1 (its keys 1-4 light as its slots) */
 static int ri_tick(int inst, int32_t dt)
 {
@@ -1027,7 +1199,7 @@ static int ri_tick(int inst, int32_t dt)
     const rdesc_t *d = RD[inst];
     int32_t kn[4], i, s, any = 0;
     uint32_t low = 0, top = 0, lowh = 0;
-    for (i = 0; i < 4; i++) { kn[i] = in.enc[ENC_KNOB1 + i]; if (kn[i]) { any = 1; rm_turned = (uint8_t)(1u << i); rm_turned_t = 500; } }
+    for (i = 0; i < 4; i++) { kn[i] = in.enc[ENC_KNOB1 + i]; if (kn[i]) { any = 1; rm_turned = (uint8_t)(1u << i); rm_turned_t = RM_TURNED_MS; } }
     for (i = 0; i < 16; i++) { if (in.kdown >> R_LOW[i] & 1u) low |= 1u << i; if (in.keys >> R_LOW[i] & 1u) lowh |= 1u << i; }
     for (i = 0; i < 11; i++) if (in.kdown >> R_TOP[i] & 1u) top |= 1u << i;
     if (rm_turned_t > 0) rm_turned_t -= dt;
@@ -1038,9 +1210,7 @@ static int ri_tick(int inst, int32_t dt)
     if (i == 1) { rm.menu = 0; if (rm.edit) { rm.edit = 0; r->run = 1; } return 2; }   /* a tap: ALL FOUR (the four-way view, ac_hall.h) */
     if (BDOWN(BTN_SAVE)) { room_keep(); rm_say("SAVED", "THE WHOLE ROOM"); snd_chime(0); }
     if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP)) { r->oct = (int8_t)iclamp(r->oct + (BDOWN(BTN_OCT_UP) ? 1 : -1), -2, 2); rm_say_n("OCTAVE", r->oct); ri_strike(inst, 0, 160); }
-    /* SEL: the scale; held with KNOB 1, the root */
-    if (BHELD(BTN_SEL) && kn[0]) { rm.root = (uint8_t)((rm.root + 12 + (kn[0] > 0 ? 1 : 11)) % 12); rm.held_used = 1; rm_say("ROOT", NOTE_NAME[rm.root]); kn[0] = 0; }
-    if ((in.bup >> BTN_SEL & 1u) && !rm.held_used) { rm.scale = (uint8_t)((rm.scale + 1) % RSC_N); rm_say("SCALE", RSC_NAME[rm.scale]); snd_ui(79); }
+    rsel_tick(dt, kn);                           /* SEL held: the scales */
     /* REC: a slab of this one, into its first empty slot; held, keys 1-4 pick the slot (ac_launch.h lch_ri_rec) */
     rm_recslots = (uint8_t)(lch_ri_rec(inst, low) ? inst + 1 : 0);
     if (rm_recslots) { low = 0; lowh = 0; top = 0; }
@@ -1079,10 +1249,16 @@ static int ri_tick(int inst, int32_t dt)
         if (top >> 10 & 1u) { if (!rm.sc_mask) rm.sc_mask = 0xFE; ri_scatter(inst); }
         if (ch) {
             ri_touch(inst);
-            for (s = 0; s < RP_N; s++) if (r->hand >> s & 1u) { if (kn[0] || kn[1] || kn[2] || kn[3] || (top & 63u)) ri_strike(inst, s, 150); break; }
+            if (!r->run)                         /* (none while it plays: Ben 2026-12-14) */
+                for (s = 0; s < RP_N; s++) if (r->hand >> s & 1u) { if (kn[0] || kn[1] || kn[2] || kn[3] || (top & 63u)) ri_strike(inst, s, 150); break; }
         }
         if (in.enc[ENC_ALGORITHM]) { ri_load_algo(inst, (r->algo + d->nalgo + (in.enc[ENC_ALGORITHM] > 0 ? 1 : -1)) % d->nalgo); rm_say("LAYOUT", d->algos[r->algo]); }
         if (BDOWN(BTN_PLAY)) { r->run = !r->run; d->play(r->run); rm_set_going(); }   /* hear it turn, still open */
+        return 0;
+    }
+    if (in.enc[ENC_SELECT] && !rm_recslots && !(in.btn & (ltc.on ? 1u << BTN_LFO | 1u << BTN_ARP | 1u << BTN_SEL : LTC_M))) {   /* (ENV, FX or SEQ latched: on to
+                                                    the next one, the latch let go; LFO, ARP and SEL have SELECT for themselves) */
+        ri_next(in.enc[ENC_SELECT] > 0 ? 1 : -1);   /* (2026-12-15, Ben: SELECT goes round the instruments, not THE POOL) */
         return 0;
     }
     ri_playing(inst, kn, any, low, top);         /* playing */
@@ -1117,19 +1293,54 @@ static void ri_leds(int inst)
 }
 
 /* ---------------------------------------------------------------- the room's time: every instrument stepped, the loop played */
+/* (2026-12-08, Ben: in ALL FOUR "it just begins playing back at a lower tempo") Every 10 ms of the room is a step of its
+ * instruments, worked out a frame ahead and sounded on time (rm.sub). The steps were counted from the game's dt, which
+ * stops at 60 ms: a picture that took the FM-1 longer (ALL FOUR: four instruments drawn) got 6 steps for its 70 or
+ * 100 ms, so everything the instruments do by themselves ran at 60/70 or 60/100 of its speed, the clock (the sound's
+ * own) running on. Now the steps are counted from the time that really went by (ac_real_dt, to 250 ms: 25 steps): as
+ * many a second however long a picture takes. And a picture longer than the one before it left a gap the frame ahead
+ * had not reckoned with, taken in one step: the steps of that gap are now made too (late, at once), so the
+ * instruments' time never falls behind the clock's. With every picture 40 ms (the browser, the tests) nothing changes */
 static void rm_frame(int32_t dt)
 {
     static const uint16_t EVERY[4] = {384, 768, 1536, 3072};
-    uint32_t t0, step = (rm_own ? (uint32_t)rm.bpm << 8 : tr_bpm_q8) * 96u / 6000u, n = 0;
+    uint32_t t0, step = (rm_own ? (uint32_t)rm.bpm << 8 : tr_bpm_q8) * 96u / 6000u, n = 0, tk0 = AC_TK();
+    dt = imax(dt, ac_real_dt);
     if (rm_own) { rm_own_q8 += step * (uint32_t)dt / 10u; t0 = rm_own_q8; } else t0 = tr_now_q8();   /* (heard from the tunnel: its own clock) */
     int i, s;
+    int32_t late = 0;
     rm.t += (uint32_t)dt;
+#ifdef DINGHY_HOST
+    if (getenv("ROOTLAB") && rm.t > 1500u) {     /* (ROOTLAB="LAYOUT WIND GUST LENGTH STIFF MUTES STILL": ROOTS so from 1.5 s; MUTES a bit each place not heard; STILL 1: the beetle asleep) */
+        static int done; int a[7] = {0}, j;
+        if (!done) {
+            done = 1; sscanf(getenv("ROOTLAB"), "%d %d %d %d %d %d %d", a, a + 1, a + 2, a + 3, a + 4, a + 5, a + 6); ri[RI_ROOTS].seq = !(a[6] & 1);
+            ri_load_algo(RI_ROOTS, a[0]); for (j = 0; j < 4; j++) { ri[RI_ROOTS].k[j] = (uint8_t)a[j + 1]; rmx[j].mute = a[5] >> j & 1; }
+            host_loadsim = getenv("LOADSIM") != 0;
+            if (getenv("SEAMLAB")) {             /* (SEAMLAB="LAYOUT GROW STRESS SHARDS RESONANCE SELECT": CRYSTAL SEAM so too) */
+                sscanf(getenv("SEAMLAB"), "%d %d %d %d %d %d", a, a + 1, a + 2, a + 3, a + 4, a + 5);
+                ri_load_algo(RI_SEAM, a[0]); for (j = 0; j < 4; j++) ri[RI_SEAM].k[j] = (uint8_t)a[j + 1]; ri[RI_SEAM].sel = (uint8_t)a[5];
+            }
+        }
+    }
+    if (getenv("MVSTAT")) { static uint32_t nx; if (fm1_ms > nx) { int a, b; nx = fm1_ms + 5000; printf("%6u ms  MVSTAT notes R%u G%u K%u S%u; taken", fm1_ms, host_mv_who[1], host_mv_who[2], host_mv_who[3], host_mv_who[4]);
+        for (a = 1; a < 5; a++) for (b = 1; b < 5; b++) if (host_mv_stole[a][b]) printf(" %c<%c %u", "?RGKS"[a], "?RGKS"[b], host_mv_stole[a][b]); printf("; again %u; faded R%u G%u K%u S%u; limiter down to %d%%\n", host_mv_again, host_mv_faded[1], host_mv_faded[2], host_mv_faded[3], host_mv_faded[4], (int)(sy_lim_min * 100 / 32768)); sy_lim_min = 32768; host_mv_again = 0; memset(host_mv_faded, 0, sizeof host_mv_faded); memset(host_mv_who, 0, sizeof host_mv_who); memset(host_mv_stole, 0, sizeof host_mv_stole); } }
+#endif
     rm.acc += dt;
     for (i = 0; i < RI_N; i++) rm.pulse[i] = rm.pulse[i] * 3 / 4;
-    while (rm.acc >= 10 && n < 8u) {
-        rm.acc -= 10;
-        rm.sub = (int32_t)n * 10;
-        rm.tq8 = t0 + n * step;
+    for (i = 0; i < RI_N; i++) {                 /* (just stopped) */
+        static uint8_t ran;
+        if (ri[i].run) ran |= (uint8_t)(1u << i);
+        else if (ran >> i & 1u) { ran &= (uint8_t)~(1u << i); ri_let_all(i); }
+    }
+    if (rm.ptq8 && step && !rm_own) {            /* this picture came later than the last one reckoned (a picture longer than the
+                                                    one before): the steps between, late but none left out */
+        int32_t gap = (int32_t)(t0 - rm.ptq8);
+        if (gap > 0 && gap <= (int32_t)(TICKS_BAR << 8)) late = imin(gap / (int32_t)step - 1, 12);   /* (to 12: a long stall, a save to flash, is not made up in a burst of notes) */
+    }
+    while ((late > 0 || rm.acc >= 10) && n < 25u) {
+        if (late > 0) { late--; rm.sub = 0; rm.tq8 = rm.ptq8 + step; }
+        else { rm.acc -= 10; rm.sub = (int32_t)n * 10; rm.tq8 = t0 + n * step; n++; }
         if (rm.ptq8 == 0 || rm.tq8 - rm.ptq8 > (TICKS_BAR << 8)) rm.ptq8 = rm.tq8 - step;
         if ((int32_t)(rm.tq8 - rm.ptq8) > 0) {
             lch_step(rm.ptq8 >> 8, rm.tq8 >> 8, step);   /* THE LAUNCHER: the slabs, and what waits for a bar line */
@@ -1158,10 +1369,10 @@ static void rm_frame(int32_t dt)
             mix_step();
             rm.ptq8 = rm.tq8;
         }
-        n++;
     }
     if (rm.acc > 30) rm.acc = 0;
     rm.sub = 0;
+    ac_acc_us[0] += AC_TK_US(AC_TK() - tk0);     /* (the steps' share of a picture's time: ABOUT's last page, M) */
 }
 
 #include "ac_mirun.h"                         /* (a loaded instrument in a place of the room) */

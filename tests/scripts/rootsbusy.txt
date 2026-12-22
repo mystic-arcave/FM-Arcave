@@ -1,0 +1,16 @@
+# ROOTS as Ben's LOG had it (2026-12-16): SHAKERS, WIND hard right, a gust every quarter beat, the roots long, STIFF 5
+1500 btn 2
+2100 enc 2 1
+2150 enc 2 1
+2200 enc 2 1
+2250 enc 2 1
+2300 enc 3 1
+2350 enc 3 1
+2400 enc 4 1
+2450 enc 4 1
+2500 enc 4 1
+2550 enc 4 1
+2600 enc 5 1
+2700 enc 1 1
+9000 shot
+34000 end

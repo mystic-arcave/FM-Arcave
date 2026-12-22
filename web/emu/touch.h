@@ -21,7 +21,8 @@ static uint32_t tch_gen;                          /* pictures drawn since the st
 static void tch_add(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t kind, uint32_t arg)
 {
     tch_place_t *p;
-    if (tch_bn >= TCH_MAX || w <= 0 || h <= 0 || kind == TCH_NONE || gh_on) return;   /* (gh_on: drawn half size, ALL FOUR's boxes) */
+    if (tch_bn >= TCH_MAX || w <= 0 || h <= 0 || kind == TCH_NONE || gh_on == 1u) return;   /* (gh_on: drawn half size, ALL FOUR's boxes) */
+    if (gh_on) y += gh_sy;                       /* (the box of knobs on its way, or at the top) */
     p = &tch_b[tch_bn++];
     p->x = (int16_t)x; p->y = (int16_t)y; p->w = (int16_t)w; p->h = (int16_t)h; p->kind = (uint8_t)kind; p->arg = arg;
 }

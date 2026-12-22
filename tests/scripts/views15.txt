@@ -1,0 +1,50 @@
+# (2026-12-15) the music room's controls and views of that day (tests/views15_test.sh reads the log): the box of knobs
+# slides in ALL FOUR, and the bottom two go up with it; SELECT inside an instrument goes round the four, not THE POOL;
+# ARP held and SELECT: its own law; ROOTS' WIND both ways; FX tapped: muted, black and white in every view; HOME: ALL
+# FOUR, THE POOL, the room
+1500 btn 8
+2000 enc 2 1
+2080 shot
+3200 enc 0 1
+3400 enc 0 1
+3600 enc 0 1
+3800 enc 3 1
+3880 shot
+4120 shot
+5000 enc 0 1
+5200 enc 0 1
+5500 btndown 12
+6300 btnup 12
+7200 enc 2 -12
+9000 shot
+9100 enc 2 1
+9300 enc 2 11
+9500 btndown 10
+9700 enc 0 7
+9750 enc 0 1
+9800 enc 0 1
+9850 enc 0 1
+9900 enc 0 1
+9950 enc 0 1
+10000 enc 0 1
+10050 enc 0 1
+10100 shot
+10200 btnup 10
+13000 shot
+13200 btn 2
+13600 shot
+14000 enc 0 1
+14400 btn 2
+14800 shot
+15000 enc 0 1
+15400 shot
+15600 enc 0 1
+16000 enc 0 1
+16200 enc 0 -1
+17000 btn 8
+17600 shot
+18000 btn 8
+18800 shot
+19200 btn 8
+20600 shot
+21000 end

@@ -45,6 +45,9 @@ LOADER_NAME = b"usb_hid_ota.bin"    # the file name the SPL looks for
 DOCKER_IMAGE = os.environ.get("JIELI_DOCKER_IMAGE", "debian:bookworm-slim")
 CFLAGS = ["-Os", "-ffunction-sections", "-fno-builtin", "-Wall", "-Wno-unused-function"]   # keep -Os: with -O2 (unity
                                     # build, usb.c inside) the FM-1's USB-MIDI IN babbled on the device (OberVave, 2026-10-13)
+MV_FLAGS = ["-mcpu=r3", "-mfprev1", "-ffp-contract=off", "-O2", "-ffunction-sections", "-fdata-sections", "-std=c++11",
+            "-fno-exceptions", "-fno-rtti", "-fno-threadsafe-statics", "-DTEST", "-Ifirmware/mutable/compat",
+            "-Ifirmware/mutable/third_party", "-Ifirmware/mutable", "-w"]   # (the MUTABLE engine's unit: tools/build.py build_app)
 LINE = re.compile(r"^\s*([0-9a-f]+):\s+((?:[0-9a-f]{2} )+)\s*\t(.*)$")
 
 # SDK files of AC79NN_SDK_V1.2.1_2023-12-13 (the tested version)
@@ -61,8 +64,10 @@ MODELS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite", "mke": "MKE-P37"}   # sm
 DATA_FAMILY = "ARCAVE"              # the SMK store's owner tag (store.h): 1..7 of A-Z 0-9. Your fork: your own
 SCREEN_NAME = "FM-ARCAVE"              # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
 SCREEN_COLOUR = 0x7F3A              # opal, #7FE6D2
-PRODUCT = "FM-1_960"                # FM-ARCAVE: 96N; Dinghy itself is 99N (OUR_LOADER in the installer wants FM-1_9NN). Your fork: pick your own
-VERSION = None                      # APP_VER for release builds
+PRODUCT = "FM-1_960"                # a dev build; Dinghy itself is 99N (OUR_LOADER in the installer wants FM-1_9NN). Your fork: pick your own
+RELEASE_ID = "FM-1_272283"          # every FM-1 release since 2026-12-17: ARCAVE on a phone's keys, free in the Firmware Hub
+                                    # (989, the number of 0.30 to 0.33, is SPLITMILK's there; every FM-1_9NN is taken)
+VERSION = None                      # APP_VER: the settings' VERSION line (always set by main: never "0.0" since 2026-12-15)
 
 
 def toolchain():
@@ -172,7 +177,10 @@ def build_app():
         if not re.fullmatch(r"[A-Z0-9]{1,7}", DATA_FAMILY):
             raise SystemExit("DATA_FAMILY: 1..7 of A-Z 0-9")
         flags.append(f'-DDATA_FAMILY="{DATA_FAMILY}"')
-    flags += ["-mllvm", "-inline-threshold=35"]   # (2026-12-01, 0.30: main, THE LAUNCHER and the machines' music together were 3,088 B
+    # the winter skin (docs/WINTER.md, Sizes): 27, or the image does not fit; with -DAC_WINTER=0 main's 35. At 27 the
+    # audio interrupt, the voices, MUTABLE and the pixel fills are the same instructions as at 35
+    winter = "-DAC_WINTER=0" not in os.environ.get("DINGHY_DEFS", "").split()
+    flags += ["-mllvm", f"-inline-threshold={27 if winter else 35}"]   # (2026-12-01, 0.30: main, THE LAUNCHER and the machines' music together were 3,088 B
                                     # over the app slot at -Os's own 50. At 35 fewer helpers are copied into their callers:
                                     # 578,844 B. None of the synth's (sy_*) or the pixel blenders move out of line before 30;
                                     # .ram_text is unchanged. Unmeasured on an FM-1)
@@ -182,6 +190,13 @@ def build_app():
             ("cc", "-c", FW / "hal" / "fm1_isr.S", "-o", OUT / "fm1_isr.o"),
             ("cc", *flags, "-c", FW / "src" / "fm_arcave.c", "-o", OUT / "fm-arcave.o")]
     objs = [OUT / "crt0.o", OUT / "fm1_vec.o", OUT / "fm1_isr.o", OUT / "fm-arcave.o"]
+    if BOARD == "fm1":              # the second core (hal/fm1_cpu1.h, docs/SECOND-CORE.md): its entry and its stacks
+        cmds.insert(3, ("cc", "-c", FW / "hal" / "fm1_cpu1.S", "-o", OUT / "fm1_cpu1.o"))
+        objs.append(OUT / "fm1_cpu1.o")
+    # the MUTABLE engine (docs/MUTABLE.md): Mutable Instruments' DSP in C++ on the FM-1's single-precision FPU, a unit of
+    # its own (the game stays C with no float); -O2 as Mutable Dreams builds it, sections so only what is used is kept
+    cmds.append(("cc", *BOARD_DEFS[BOARD], *MV_FLAGS, "-c", FW / "mutable" / "mv_unity.cpp", "-o", OUT / "mv.o"))
+    objs.append(OUT / "mv.o")
     if BOARD == "fm1":              # Bluetooth LE MIDI (firmware/bt/bt_radio.c: the stack and the radio's driver, a unit
                                     # of its own so that its names meet none of the game's; src/bt.c calls it)
         cmds.append(("cc", *CFLAGS, "-fdata-sections", "-Ifirmware/hal", "-Ifirmware/bt/ble", "-c",   # (JIANT's flags for it)
@@ -233,7 +248,13 @@ def check(img, syms, dis, rt):
         errors.append(f"_start is not at {APP_XIP:#x}")
     if img[:4] != bytes.fromhex("04818000"):
         errors.append(f"image starts with {img[:4].hex()}, not the entry stub")
-    rt_calls = [ln for ln in rt.splitlines() if re.search(r"\bcall\b", ln)]
+    def symq(name):
+        mm = re.search(r"^([0-9a-f]+) .*\s" + name + r"$", syms, re.M)
+        return int(mm.group(1), 16) if mm else 0
+    c1a, c1b = symq("_c1_start"), symq("_c1_end")   # (the second core's loop calls its job, which runs from the flash:
+                                    # CPU0 turns the flash off only with no job outstanding, hal/fm1_cpu1.h)
+    rt_calls = [ln for ln in rt.splitlines() if re.search(r"\bcall\b", ln)
+                and not (LINE.match(ln) and c1a <= int(LINE.match(ln).group(1), 16) < c1b)]
     if rt_calls:                    # RAM code runs with the flash off: no calls into XIP
         errors.append(f".ram_text contains calls: {rt_calls[:3]}")
     else:
@@ -308,7 +329,9 @@ def mmio_check():
 def main():
     global PRODUCT, VERSION, BOARD, APP_SLOT
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", metavar="X.Y", help="release build: identity FM-1_96Y (0.10: FM-1_970), version string X.Y")
+    ap.add_argument("--release", metavar="X.Y", help="release build: identity RELEASE_ID (FM-1_272283), version string X.Y")
+    ap.add_argument("--name", metavar="TEXT", help="a test build's version text (the settings' VERSION line and the package's "
+                    "name), the identity as without --release; without --release or --name: dev and the commit")
     ap.add_argument("--board", choices=sorted(BOARD_PREFIX), default=None,
                     help="target board: fm1 (default) or smk37 (default: $BOARD, else fm1)")
     ap.add_argument("--model", choices=sorted(MODELS), default=None,
@@ -330,17 +353,29 @@ def main():
         suffix += "-" + model
     PRODUCT = BOARD_PREFIX[BOARD] + "0"
     name = f"fm-arcave{suffix}.fwsc"
-    if a.release:                   # the identity counts on from the prefix: X.Y is ..._96Y up to 0.9, then 0.10 is
-                                    # ..._970, 0.11 ..._971 (a number the updaters read whole, so it keeps rising), up to
-                                    # 0.29; a .Z only in the text
+    if a.release:                   # the FM-1's identity is RELEASE_ID whatever the version. The SMK-37's counts on from
+                                    # the prefix: X.Y is ..._96Y up to 0.9, then 0.10 is ..._970, up to 0.29; a .Z only in
+                                    # the text
         m = re.fullmatch(r"(\d)\.(\d{1,2})(\.\d)?(-[A-Za-z0-9]+)?", a.release)
         if not m or not 1 <= int(m[2]) <= 99:
             raise SystemExit(f"--release {a.release}: use X.Y, X.Y.Z or X.Y-suffix, Y from 1 to 99")
-        # from 0.30 on the identity stays ..._989 (Ben, 2026-11-27): ..._990 and up are Dinghy's own (99N), and
-        # FM-ARCAVE is not in the firmware hub yet; only the version text rises
-        PRODUCT = BOARD_PREFIX[BOARD][:-1] + str(int(BOARD_PREFIX[BOARD][-1]) * 10 + min(int(m[2]), 29))
-        VERSION = m[1] + "." + m[2] + (m[3] or "")
+        # from 0.30 on the SMK-37's stays ..._989 (Ben, 2026-11-27): ..._990 and up are Dinghy's own (99N)
+        PRODUCT = RELEASE_ID if BOARD == "fm1" else \
+            BOARD_PREFIX[BOARD][:-1] + str(int(BOARD_PREFIX[BOARD][-1]) * 10 + min(int(m[2]), 29))
+        VERSION = a.release                      # (its suffix too, since 2026-12-15: Ben wants every build named)
         name = f"fm-arcave-{a.release}{suffix}.fwsc"
+    elif a.name:                    # (2026-12-15, Ben: "all version names even if they're dev versions" in the settings)
+        if not re.fullmatch(r"[0-9A-Za-z][0-9A-Za-z.+-]{0,23}", a.name):
+            raise SystemExit(f"--name {a.name}: 1 to 24 of 0-9 A-Z a-z . + -")
+        VERSION = a.name
+        name = f"fm-arcave-{a.name}{suffix}.fwsc"
+    else:                           # unnamed: dev and the commit it was built from (+ with changes not committed)
+        try:
+            h = subprocess.run(["git", "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+            dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], capture_output=True, text=True).stdout.strip()
+            VERSION = f"dev-{h}" + ("+" if dirty else "")
+        except (OSError, subprocess.CalledProcessError):
+            VERSION = "dev"
     fm1pkg_make.SDK = a.sdk
     for rel, sha in SDK_SHA256.items():          # fail early without the SDK
         if hashlib.sha256(fm1pkg_make.sdk_file(rel)).hexdigest() != sha:
@@ -361,9 +396,10 @@ def main():
         raise SystemExit("build: checks failed")
     pkg = fm1pkg_make.ufw(fm1pkg_make.flash_image(img, fm1pkg_make.KEY), ota, PRODUCT)
     (OUT / name).write_bytes(pkg)
+    (OUT / (name + ".version")).write_text(VERSION + "\n")   # (what its VERSION line says: tools/make_site.py checks it)
     print(f"app      {OUT / 'fm-arcave.bin'}  {len(img)} B")
     print(f"loader   {LDR / 'ota.bin'}  {len(ota)} B")
-    print(f"package  {OUT / name}  {len(pkg)} B, identity {PRODUCT}" + (f", board {BOARD}" if BOARD != "fm1" else ""))
+    print(f"package  {OUT / name}  {len(pkg)} B, identity {PRODUCT}, version {VERSION}" + (f", board {BOARD}" if BOARD != "fm1" else ""))
     return 0
 
 

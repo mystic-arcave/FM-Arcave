@@ -74,7 +74,7 @@ static int rn_live(int i) { return rn.p[i].nonce && fm1_ms - rn.p[i].last < 2500
 /* which instruments stand in this FM-1's four places, as ten bits (0: the firmware's own four as 0.29 had them). The
    room's revision goes in too (2026-11-29, O28): the firmware's own four with other voices are other instruments, so
    two FM-1s whose rooms differ step apart as for a loaded one */
-#define RN_REV 4u                                /* the room's revision: 1 was 0.29's (its kit numbers are as they were) */
+#define RN_REV 5u                                /* the room's revision: 1 was 0.29's (its kit numbers are as they were) */
 static uint8_t rn_rev = RN_REV;                  /* (the browser's tests may set another: web_room_rev) */
 static uint32_t rn_kit(void)
 {

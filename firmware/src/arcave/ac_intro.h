@@ -4,10 +4,9 @@
  * the land comes from a table (tools/gen_course.py), the physics steps 128 times a second. */
 #include "arcave_course.h"
 
-/* two courses: the opening roll is the short one; out of the Arcave's upper door it is the race, twice as long and
- * downhill all the way to the left, ending in the opening area (CO_RACE_D px lower). Over the finish the short one comes
- * back in its place, behind the congratulations. Everything below reads the one in use through these names */
-static const course_t *co = &CO_SHORT;
+/* the course: the opening roll's (the race back, a second course out of the Arcave's upper door, went 2026-12-14:
+ * Ben, "very few people play that"). Everything below reads it through these names */
+static const course_t *const co = &CO_SHORT;
 #define CO_L (co->l)
 #define CO_XE (co->xe)
 #define CO_XSTOP (co->xstop)
@@ -25,9 +24,7 @@ static const course_t *co = &CO_SHORT;
 #define CO_NPOOL (co->npool)
 
 enum { IP_TITLE, IP_WIDE, IP_WAKE, IP_PLAY, IP_OUT, IP_DONE };
-static uint8_t lang_touched;                     /* OCT- or OCT+ pressed since power-on (the title's tip, OCT's breaths) */
 #define KEEP_AT 90000
-#define LANG_TIP_AT 3200                         /* the title's "change language" comes up (arcave.c fades it in from here) */                            /* on the course this long and not at its end: "keep going" */
 
 typedef struct {
     int32_t x, y, vx, vy;                        /* Q8 px, px/s */
@@ -49,31 +46,13 @@ static struct {
     uint8_t pad_used[CO_MAXPAD], sky_used[CO_MAXSKY];
     int16_t sky_sq[CO_MAXSKY];
     int32_t veil;                                /* the rock face that hides the hollow behind the start: 256 solid .. 0 gone */
-    uint8_t race;                                /* the race back: 0 not, 1 out of the door (before the line), 2 on the clock,
-                                                    3 over the finish: the congratulations, the opening course back behind them */
-    int32_t race_ms, race_show, cheer_t;
-    uint8_t oct;                                 /* OCT- and OCT+ breathing three times from "change language": 1 on, 2 done */
+    uint8_t oct;                                 /* (unused since 2026-12-13: was OCT breathing under the title's language tip) */
     uint8_t tutored;                             /* back from the controls' lesson: the box by the start is a ROLL sign now */
 } G;
-/* the race back: out of the Arcave's upper door, over the start line, downhill to where the game began (the race
- * course, CO_RACE: its pads face left). Over the finish: the congratulations close in on Rock and cover the screen;
- * under them the course becomes the opening one (Rock, the camera moved up CO_RACE_D with it: the same place on it), so
- * rolling back to the Arcave is the short way down it was. The best time is kept with the scores. */
-#define RACE_X0 (CO_L - 96)                      /* where Rock comes out */
-#define RACE_START (CO_L - 196)
-#define RACE_END 74
-static uint32_t race_best_cs, race_last_cs;      /* hundredths of a second; 0: never run */
-static uint8_t race_new, race_save_due;
-#define CH_IN 420                                /* the congratulations: closing in on Rock; covered (the course swapped at
-                                                    CH_IN); opening again on him at CH_OUT, gone at CH_END */
-#define CH_OUT 3200
-#define CH_END 3700
 #define I_PAD CO_PAD
 #define I_NPAD CO_NPAD
 #define I_SKY CO_SKY
 #define I_NSKY CO_NSKY
-#define I_DIR (G.race ? -1 : 1)
-#define RACING (G.race == 1 || G.race == 2)     /* on the race course, rolling (not yet over the finish) */
 static uint32_t in_time;                         /* ms since the intro began: what its little animations run on */
 
 /* the land's height at pixel i of the course's list, in 1/16 px: every sixteenth is kept whole, the fifteen after it
@@ -113,8 +92,8 @@ static int32_t land_sl(int32_t x) { return iclamp(land_y(x + 128) - land_y(x - 1
 #define GR Q8(520)
 #define TQ 480
 #define VK Q8(215)
-#define VROLL 430                                /* over this (px/s) the opening roll eases him back: on the course, not the race */
-#define ROLL_EASE(s) (!G.race && (s)->x > Q8(CO_XS))   /* (nor the loop behind the start, which throws him out fast) */
+#define VROLL 430                                /* over this (px/s) the opening roll eases him back: on the course */
+#define ROLL_EASE(s) ((s)->x > Q8(CO_XS))   /* (nor the loop behind the start, which throws him out fast) */
 #define JMIN 60
 #define JMAX 300
 #define CAMMAX Q8(CO_L + 50 - 240)
@@ -271,7 +250,7 @@ static void intro_reset(void)
 {
     uint32_t i;
     for (i = 0; i < sizeof G; i++) ((uint8_t *)&G)[i] = 0;
-    co = &CO_SHORT; G.veil = 256;
+    G.veil = 256;
     G.r.x = Q8(60); G.r.y = land_y(Q8(60)) - rock_rad(0); G.r.g = 1;
     G.phase = IP_TITLE; G.c_off = Q8(84);
     in_time = 0;
@@ -284,17 +263,13 @@ static void intro_skip_to_end(void)              /* (tests) the last stretch bef
     G.r.x = Q8(CO_L - 700); G.r.y = land_y(G.r.x) - rock_rad(0); G.cam_y = G.r.y - Q8(130);
 }
 
-static void intro_race_start(void)               /* out of the Arcave's upper door: at the cave mouth, facing back */
+static void intro_outside(void)                  /* out of the Arcave's upper door: awake at the start of the opening
+                                                    course, in from black (the race back's way out before 2026-12-14) */
 {
-    uint32_t i;
-    for (i = 0; i < sizeof G; i++) ((uint8_t *)&G)[i] = 0;
-    co = &CO_RACE; G.veil = 256;
-    G.phase = IP_PLAY; G.eyes = 256; G.turned = 1; G.race = 1; G.fade = 256; G.c_off = Q8(156);
-    G.r.x = Q8(RACE_X0); G.r.y = land_y(G.r.x) - rock_rad(0); G.r.g = 1; G.cam_y = G.r.y - Q8(130);
+    intro_reset();
+    G.phase = IP_PLAY; G.eyes = 256; G.turned = 1; G.fade = 256; G.cam_y = G.r.y - Q8(130);
     G.camz = 256; G.camx = iclamp(G.r.x - G.c_off, Q8(CO_CAMMIN), CAMMAX); G.camy = G.cam_y;
-    race_new = 0;
 }
-
 static void intro_burst(int32_t x, int32_t y, int32_t c, int big, int label)
 {
     G.burst.x = x; G.burst.y = y; G.burst.t = 0; G.burst.c = (uint8_t)c; G.burst.big = (uint8_t)big; G.burst.label = (uint8_t)label; G.burst.on = 1;
@@ -304,7 +279,7 @@ static void intro_sky_hits(int32_t dt)
 {
     rock_t *r = &G.r;
     uint32_t i;
-    int32_t d = I_DIR;
+    const int32_t d = 1;
     for (i = 0; i < (uint32_t)I_NSKY; i++) {
         const co_sky_t *o = &I_SKY[i];
         int32_t dx = (r->x >> 8) - o->x, dy;
@@ -331,12 +306,10 @@ static void intro_sky_hits(int32_t dt)
 }
 
 /* the place of the roll's piece (ac_rollmus.h) Rock is in: twenty-eight along the course, start to cave; before the
- * start, the cave's mouth and the hollow have their own. The race back plays it through again, the other way home */
+ * start, the cave's mouth and the hollow have their own */
 static int intro_place(void)
 {
     int32_t px = G.r.x >> 8;
-    if (G.race == 3) return RM_END;
-    if (G.race) return px > RACE_START ? RM_START : px < RACE_END ? RM_END : iclamp((RACE_START - px) * RM_NPLACE / (RACE_START - RACE_END), 0, RM_NPLACE - 1);
     if (px < CO_WALLX - 16) return RM_HOLLOW;
     if (px < CO_XS) return RM_START;
     if (px > CO_L - 64) return RM_END;
@@ -352,7 +325,6 @@ typedef char co_placex_ok[sizeof CO_PLACEX / sizeof CO_PLACEX[0] == RM_NPLACE + 
 static int32_t intro_away(void)
 {
     int32_t px = G.r.x >> 8;
-    if (G.race) return G.race == 3 ? 0 : 256;
     return imax(smooth8(CO_XS - 20, CO_XS + 260, px), smooth8(-(CO_WALLX - 20), -(CO_WALLX - 200), -px));
 }
 /* an arpeggio note: the mushroom nearest its place pops (low notes behind Rock, high ones ahead: a row of them is a
@@ -383,11 +355,6 @@ static int intro_tick(int32_t dt)
     rock_t *r = &G.r;
     G.t += dt; in_time += (uint32_t)dt;
     if (BDOWN(BTN_PLAY)) intro_press_play();
-    /* OCT- and OCT+ breathe three times from when "change language" comes up under the title (a breath from dark,
-     * then), on into the wide shot beside PLAY's own; a language chosen stops them, and they never hold anything up */
-    if (G.phase == IP_TITLE && G.t >= LANG_TIP_AT && !G.oct && !lang_touched) { fm1_breath_sync(); G.oct = 1; }
-    if (G.oct == 1 && (fm1_breaths() >= 3u || lang_touched || G.phase > IP_WIDE)) G.oct = 2;
-    if (G.oct == 1) led_breathe_want |= 1u << BTN_OCT_DOWN | 1u << BTN_OCT_UP;
     if (in.kdown && G.phase != IP_TITLE) { if (G.phase == IP_PLAY && rv.on) roll_keys(in.kdown); else snd_keys(in.kdown, 0); }   /* (on the course: the chord's notes) */
     if (in.hikey >= 0 && G.phase == IP_PLAY) deco_key_fx(KEY_ZONE[in.hikey], r->x, r->y);
     pfx_tick(dt);
@@ -407,22 +374,18 @@ static int intro_tick(int32_t dt)
         if (t >= 3500) { G.phase = IP_PLAY; G.t = 0; G.eyes = 256; G.cam_y = r->y - Q8(130); }
     } else if (G.phase == IP_PLAY || G.phase == IP_OUT) {
         int live = G.phase == IP_PLAY, lock = 0, first = 1;
-        int32_t knob, jump = -1, pad = -1, ahead = Q8(999), win, i, bt, d = I_DIR, climb;
+        int32_t knob, jump = -1, pad = -1, ahead = Q8(999), win, i, bt, d = 1, climb;
         const co_pad_t *pads = I_PAD;
         if (live && G.fade > 0) G.fade = imax(0, G.fade - dt * 256 / 900);   /* (out of the door: in from black) */
         if (live) drag_turn(&G.drag, in.any_knob);
-        knob = live && G.race != 3 ? drag_push(G.drag) : 0;   /* (not while the congratulations are up) */
+        knob = live ? drag_push(G.drag) : 0;
         if (iabs(knob) > 13) G.turned = 1;
         drag_ease(&G.drag, dt);
-        if (live && G.race != 3) jump = in.hop;
+        if (live) jump = in.hop;
         r->jumped = 0; r->touch = 0; r->thud = 0;
-        if (live && d > 0) {
+        if (live)
             for (i = 0; i < CO_NPAD; i++)
                 if (Q8(pads[i].x) > r->x - Q8(28) - iabs(r->vx) * 12 / 100) { pad = i; break; }
-        } else if (live) {                       /* the race back: the next pad is to the left */
-            for (i = CO_NPAD - 1; i >= 0; i--)
-                if (Q8(pads[i].x) < r->x + Q8(28) + iabs(r->vx) * 12 / 100) { pad = i; break; }
-        }
         if (pad >= 0) ahead = d * (Q8(pads[pad].x) - r->x);
         win = Q8(20) + iabs(r->vx) * 12 / 100;
         G.on_pad = pad >= 0 && !G.pad_used[pad] && iabs(ahead) < win && d * r->vx > Q8(30) && (r->g || r->coy > 0);
@@ -431,7 +394,7 @@ static int intro_tick(int32_t dt)
             int32_t k = pad_plan(r->x, Q8(pads[pad].far), (int32_t)isqrt((uint32_t)((r->vx >> 4) * (r->vx >> 4) + (r->vy >> 4) * (r->vy >> 4))) << 4, d);
             G.exact = (jump == HOP_BIG) == (k >= 13);   /* the row that suits this pad: a bonus on landing */
             jump = k * 256 / 18; lock = 1; G.pad_used[pad] = 1;
-        } else if (live && !G.race && !G.loop_on && r->coy > 0 && r->x > Q8(CO_XS)
+        } else if (live && !G.loop_on && r->coy > 0 && r->x > Q8(CO_XS)
                    && (climb = climb_crest(r, knob, d)) != 0) {   /* in a hollow he will not roll out of: every key calls */
             for (i = 0; i < CO_NPAD; i++)        /* (a pad on that crest: the key is its jump) */
                 if (!G.pad_used[i] && iabs(Q8(pads[i].x + 24 * d) - climb) < Q8(40)) break;
@@ -457,8 +420,8 @@ static int intro_tick(int32_t dt)
             }
         } else {
             G.acc += dt * 128;
-            /* DOUBLE JUMP (ac_dj.h): on the course's own ground, out of the race back (its best times stay fair) */
-            int djok = live && !G.race && !land_alt;
+            /* DOUBLE JUMP (ac_dj.h): on the course's own ground */
+            int djok = live && !land_alt;
             while (G.acc >= 1000) {
                 G.acc -= 1000;
                 if (first && jump >= 0 && djok && dj_can(r->g, r->coy)) {
@@ -474,46 +437,6 @@ static int intro_tick(int32_t dt)
             if (r->g) deco_trail(r->x, r->y + rock_rad(r->th), r->vx, dt);
         }
         if (live) intro_sky_hits(dt);
-        if (live && G.race == 1 && r->x < Q8(RACE_START)) {   /* over the line: the clock runs */
-            G.race = 2; G.race_ms = 0;
-            sfx(72, 0, 200, W_SQUARE, 1800, 2, 100); sfx(79, 120, 200, W_SQUARE, 1800, 2, 100); sfx(84, 240, 500, W_SQUARE, 1800, 2, 100);
-        }
-        if (live && G.race == 2) {
-            G.race_ms += dt;
-            if (r->x < Q8(RACE_END)) {           /* home: the time, and the best one kept; the congratulations */
-                int32_t j;
-                race_last_cs = (uint32_t)G.race_ms / 10u; if (!race_last_cs) race_last_cs = 1;
-                race_new = !race_best_cs || race_last_cs < race_best_cs;
-                if (race_new) { race_best_cs = race_last_cs; race_save_due = 1; }
-                G.race = 3; G.cheer_t = 0; G.drag = 0;
-#ifdef DINGHY_HOST
-                printf("%6u ms  race back: over the finish in %u.%02u s\n", fm1_ms, race_last_cs / 100u, race_last_cs % 100u);
-#endif
-                snd_jingle();
-                for (j = 0; j < 4; j++) sfx(72 + j * 4 - (j == 3), 200u + (uint32_t)j * 70u, 260, W_SQUARE, 1500, 2, 110);
-                sfx(96, 200, 700, W_NOISE, 2400, 40, 90);
-            }
-        } else if (live && G.race == 3) {        /* over the finish: Rock slows to a stop under the congratulations */
-            int32_t was = G.cheer_t;
-            G.cheer_t += dt;
-            r->vx -= r->vx * imin(dt, 60) / 60;
-            if (was < CH_IN && G.cheer_t >= CH_IN) {   /* covered: the opening course back in the race's place */
-                uint32_t k2;
-                int32_t dy = Q8(CO_RACE_D);
-                co = &CO_SHORT;
-#ifdef DINGHY_HOST
-                printf("%6u ms  race back: the opening course back (Rock at x %d)\n", fm1_ms, (int)(r->x >> 8));
-#endif
-                r->y -= dy; G.cam_y -= dy; G.camy -= dy; G.burst.on = 0; G.ntrail = 0; G.rocket = 0; pfx_clear();
-                if (r->x > Q8(RACE_END)) r->x = Q8(RACE_END);
-                for (k2 = 0; k2 < sizeof G.pad_used; k2++) G.pad_used[k2] = 0;
-                for (k2 = 0; k2 < sizeof G.sky_used; k2++) { G.sky_used[k2] = 0; G.sky_sq[k2] = 0; }
-            }
-            if (G.cheer_t >= CH_IN && G.cheer_t < CH_OUT && (G.cheer_t / 450) != ((G.cheer_t - dt) / 450))   /* fireworks */
-                sfx(84 + (int32_t)(ihash((uint32_t)G.cheer_t) % 12u), 0, 300, W_TRI, 2200, 3, 90);
-            if (G.cheer_t >= CH_END) { G.race = 0; G.race_show = 5000; }   /* the course is the game's own again */
-        }
-        if (G.race_show > 0) G.race_show -= dt;
         /* the hollow behind the start is hidden by a rock face until Rock is up on the ledge and rolls into it */
         G.veil = iclamp(G.veil + (r->x < Q8(CO_WALLX - 16) ? -dt : dt) * 256 / 450, 0, 256);
         if (live && r->x < Q8(CO_WALLX - 40) && G.veil < 64) G.hollow = 1;   /* well inside it, the rock face gone: found */
@@ -526,7 +449,7 @@ static int intro_tick(int32_t dt)
         while (G.ntrail && G.trail[0].t > 500) { for (i = 1; i < (int32_t)G.ntrail; i++) G.trail[i - 1] = G.trail[i]; G.ntrail--; }
         if (r->jumped) {
 #ifdef DINGHY_HOST
-            printf("%6u ms  course: a jump at x %d (race %u)\n", fm1_ms, (int)(r->x >> 8), (unsigned)G.race);
+            printf("%6u ms  course: a jump at x %d\n", fm1_ms, (int)(r->x >> 8));
 #endif
             G.pad_jump = (uint8_t)lock;
             if (lock) { G.clean++; intro_burst(r->x, r->y, G.clean, 0, 0); roll_strum(0); }   /* a pad: the chord, strummed */
@@ -546,14 +469,14 @@ static int intro_tick(int32_t dt)
         if (G.burst.on) { G.burst.t += dt; if (G.burst.t > 600) G.burst.on = 0; }
         bt = (G.t + (int32_t)(ihash((uint32_t)(G.t / 3700)) * 2000u >> 16)) % 3700;
         G.eyes = bt < 160 ? iabs(bt - 80) * 256 / 80 : 256;
-        G.c_off += (((RACING ? r->vx < Q8(25) : r->vx < -Q8(25)) ? (RACING ? Q8(156) : Q8(150)) : Q8(84)) - G.c_off) * imin(400, dt * 5 / 2) / 400;
+        G.c_off += ((r->vx < -Q8(25) ? Q8(150) : Q8(84)) - G.c_off) * imin(400, dt * 5 / 2) / 400;
         G.cam_y += (r->y - Q8(130) - G.cam_y) * imin(200, dt) / 200;
         G.camz = 256; G.camx = iclamp(r->x - G.c_off, Q8(CO_CAMMIN), CAMMAX); G.camy = G.cam_y;
         roll_tick(dt, r->x, r->y, r->vx, r->g, intro_place(), G.camy, intro_away());   /* the piece follows him (ac_rollmus.h) */
         if (rv.arp_note) intro_sing(rv.arp_note);
         if (live) {
             if (!G.turned && G.t > 5000) G.hint = imin(256, G.hint + dt * 384 / 1000); else G.hint = imax(0, G.hint - dt * 512 / 1000);
-            if (r->x > Q8(CO_XS) && !G.done && !G.race) G.on_course = 1;
+            if (r->x > Q8(CO_XS) && !G.done) G.on_course = 1;
             if (r->x > Q8(CO_L - 64)) { G.done = 1; G.on_course = 0; G.cave_t += dt; G.cave_a = imin(256, G.cave_a + dt * 384 / 1000); }
             else { G.cave_a = imax(0, G.cave_a - dt * 512 / 1000); if (!G.cave_a) G.cave_t = 0; }
             if (G.on_course) G.course_t += dt;
@@ -563,24 +486,10 @@ static int intro_tick(int32_t dt)
             if (G.t > 1600) { G.phase = IP_DONE; sy_rumble_want = 0; return 1; }
         }
     }
-    if (RACING && G.phase == IP_PLAY) {          /* the race back: a cheer from each crowd as Rock rolls by */
-        static int32_t cheered = -1;
-        uint32_t ci;
-        for (ci = 0; ci < CO_NPROP; ci++) {
-            const co_prop_t *o = &CO_PROP[ci];
-            if (o->t == 4 && iabs((r->x >> 8) - o->x) < 40 && cheered != (int32_t)ci) {
-                static const uint8_t YAY[4] = {72, 76, 79, 84};
-                int32_t j;
-                cheered = (int32_t)ci;
-                for (j = 0; j < 4; j++) sfx(YAY[j], (uint32_t)j * 70u, 260, W_SQUARE, 1500, 2, 110);
-                sfx(96, 0, 400, W_NOISE, 2400, 40, 90);
-            }
-        }
-    }
     /* the lights: PLAY breathes when it is wanted; near a pad every key calls */
     if (intro_want_play()) led_play_breathe = 1;
     /* the controls box stands by the start: while it is on the screen HOME breathes (arcave.c opens the sheet) */
-    if (G.phase == IP_PLAY && !G.race && !G.tutored && G.race_show <= 0 && (G.camx >> 8) < CTRL_X + 118 && (G.camx >> 8) + AC_W > CTRL_X - 118) led_breathe_want |= 1u << BTN_HOME;
+    if (G.phase == IP_PLAY && !G.tutored && (G.camx >> 8) < CTRL_X + 118 && (G.camx >> 8) + AC_W > CTRL_X - 118) led_breathe_want |= 1u << BTN_HOME;
     if (G.phase == IP_PLAY && G.near > 0) {
         if (G.on_pad || tsin(in_time, 120, 0) > 0) led_key_want = (1u << AC_NKEY) - 1u;
         else led_key_dim_want = (1u << AC_NKEY) - 1u;
@@ -590,34 +499,9 @@ static int intro_tick(int32_t dt)
 }
 
 /* ---------------------------------------------------------------- drawing */
-static void race_str(char *b, uint32_t cs)       /* hundredths of a second -> M:SS.CC */
-{
-    uint32_t m = cs / 6000u, n = 0;
-    if (m >= 10u) b[n++] = (char)('0' + m / 10u % 10u);
-    b[n++] = (char)('0' + m % 10u); b[n++] = ':';
-    b[n++] = (char)('0' + cs / 1000u % 6u); b[n++] = (char)('0' + cs / 100u % 10u); b[n++] = '.';
-    b[n++] = (char)('0' + cs / 10u % 10u); b[n++] = (char)('0' + cs % 10u); b[n] = 0;
-}
 #if AC_WINTER
 #include "wn_course.h"
 #endif
-/* a line across the course: a post of squares, its word on a flag */
-static void race_post(int32_t px, int32_t py, const char *s, col_t c)
-{
-    int32_t k, a = ts(1, 2), w = gtextw(s, a) + 8, h = 5 * a + 8;
-#if AC_WINTER
-    for (k = 0; k < 9; k++) grect(px - 2 + (k & 1) * 2, py - 4 - k * 4, 2, 4, WN ? WNC_SNOW : th->text);   /* (winter: a candy cane) */
-    for (k = 0; k < 9; k++) grect(px - (k & 1) * 2, py - 4 - k * 4, 2, 4, WN ? WNC_RED : th->ground);
-#else
-    for (k = 0; k < 9; k++) grect(px - 2 + (k & 1) * 2, py - 4 - k * 4, 2, 4, th->text);
-    for (k = 0; k < 9; k++) grect(px - (k & 1) * 2, py - 4 - k * 4, 2, 4, th->ground);
-#endif
-    grect(px - 1, py - 42 - h, w, h, th->ground); gbox(px - 1, py - 42 - h, w, h, c);   /* the flag flies to the right of its post */
-    gtext(px + 3, py - 38 - h, s, c, a);
-#if AC_WINTER
-    if (WN) wnc_box_snow(px - 1, py - 42 - h, w, h, (uint32_t)c);
-#endif
-}
 static void T8(const char *s, int32_t x, int32_t y, col_t c, int32_t a) { galpha(a); gtextc(x, y - 2, s, c, 1); galpha(256); }
 /* small print as a centred block with its top at y, in the size the settings ask for (two lines at most twice the
  * first build's: the intro's pictures need the room); its height */
@@ -659,33 +543,6 @@ static void far_layer(int32_t tlx, int32_t tly, int32_t par256, int32_t base, in
         }
     }
 #endif
-}
-
-/* the tip at the foot of the title: "change language" between OCT- and OCT+ until one of them is pressed, the
- * language's name after. arcave.c draws it over the title and for three seconds past it. a: 0..256 */
-static void lang_tip_draw(int32_t a)
-{
-    const char *s = TR(lang_touched ? T_LANG : T_CHANGE_LANG);
-    int32_t wd = gtextw(s, 1), sc = ts(1, 2);
-    if (a <= 0) return;
-    /* (touch: each button where it is written; the words measured inside TCH_AT, which on the FM-1 is nothing) */
-#define TIP_WL gtextw("\xE2\x86\x90 OCT-", sc)
-#define TIP_WR gtextw("OCT+ \xE2\x86\x92", sc)
-    TCH_AT(sc == 1 ? 121 - wd / 2 - 26 - TIP_WL / 2 - 6 : 2, sc == 1 ? 212 : 221 - 2 * sc, TIP_WL + 12, sc == 1 ? 18 : 9 * sc, TCH_IF(a > 128, TCH_BTN), BTN_OCT_DOWN);
-    TCH_AT(sc == 1 ? 121 + wd / 2 + 26 - TIP_WR / 2 - 6 : 226 - TIP_WR, sc == 1 ? 212 : 221 - 2 * sc, TIP_WR + 12, sc == 1 ? 18 : 9 * sc, TCH_IF(a > 128, TCH_BTN), BTN_OCT_UP);
-#undef TIP_WL
-#undef TIP_WR
-    if (sc == 1) {                               /* small: all on one line, the words between the two buttons */
-        T8(s, 121, 222, th->text, a);
-        T8("\xE2\x86\x90 OCT-", 121 - wd / 2 - 26, 222, th->mute, a);
-        T8("OCT+ \xE2\x86\x92", 121 + wd / 2 + 26, 222, th->mute, a);
-        return;
-    }
-    galpha(a);                                   /* larger: the words, and under them the two buttons left and right */
-    gfit(120, 206, 232, s, th->text, sc);
-    gtext(8, 225, "\xE2\x86\x90 OCT-", th->mute, sc);
-    gtextr(232, 225, "OCT+ \xE2\x86\x92", th->mute, sc);
-    galpha(256);
 }
 
 static void intro_draw_title(void)
@@ -736,76 +593,6 @@ static void intro_draw_title(void)
     gfade(G.fade);
 }
 
-/* over the finish: the congratulations. A curtain closes in on Rock (a hole round him, ringed in the five colours,
- * growing smaller); then the screen is theirs: rays turning, confetti falling, Rock in the middle hopping for joy in what
- * he wears, CONGRATULATIONS! and the time; then the curtain opens on him again, on the opening course now (intro_tick
- * swaps it while nothing of the land can be seen) */
-static void race_cheer_draw(int32_t rx, int32_t ry, uint32_t tm)
-{
-    int32_t t = G.cheer_t, R = 0, y, k;
-    if (t < CH_IN) R = 340 - 340 * ease8(t * 256 / CH_IN) / 256;
-    else if (t >= CH_OUT) R = 340 * ease8(imin(256, (t - CH_OUT) * 256 / (CH_END - CH_OUT))) / 256;
-    if (R > 0) {
-        for (y = 0; y < AC_H; y++) {
-            int32_t d = y - ry, w, a, b;
-            if (iabs(d) >= R) { grect(vx0(), y, vx1() - vx0(), 1, th->bg); continue; }   /* (the curtain: the whole picture, sides and all) */
-            w = (int32_t)isqrt((uint32_t)(R * R - d * d)); a = iclamp(rx - w, vx0(), vx1()); b = iclamp(rx + w, vx0(), vx1());
-            if (a > vx0()) grect(vx0(), y, a - vx0(), 1, th->bg);
-            if (b < vx1()) grect(b, y, vx1() - b, 1, th->bg);
-        }
-        for (k = 0; k < 5; k++) garc(rx, ry, R + 2 + k * 3, R + 2 + k * 3, 0, 65536, th->caps[k], 1);
-        return;
-    }
-    {
-        int32_t al = imin(256, imin((t - CH_IN) * 256 / 200, (CH_OUT - t) * 256 / 250)), hop, cx = 120, cy = 116, i, sc;
-        char b[12];
-        uint8_t eq[4];
-        grect(vx0(), 0, vx1() - vx0(), AC_H, th->bg);
-        galpha(al * 60 / 256);
-        for (k = 0; k < 12; k++) {               /* the rays, turning */
-            int32_t a = (int32_t)(tm * 9u) + k * 5461, xy[6];
-            xy[0] = cx; xy[1] = cy;
-            xy[2] = cx + ((400 * icos(a)) >> 14); xy[3] = cy + ((400 * isin(a)) >> 14);
-            xy[4] = cx + ((400 * icos(a + 2600)) >> 14); xy[5] = cy + ((400 * isin(a + 2600)) >> 14);
-            gpoly(xy, 3, th->caps[k % 5]);
-        }
-        galpha(al);
-        for (i = 0; i < 40; i++) {               /* confetti, each piece its own speed and sway */
-            uint32_t h = ihash((uint32_t)i * 13u + 5u);
-            int32_t fall = 40 + (int32_t)(h % 70u), x = (int32_t)((h >> 8) % 240u) + ((tsin(tm, 30 + h % 20u, (int32_t)h) * 6) >> 14);
-            int32_t yy = (int32_t)(((uint32_t)(t - CH_IN) * (uint32_t)fall / 1000u + (h >> 16) % 240u) % 260u) - 10;
-#if AC_WINTER
-            if (WN && i % 3 == 0) wn_flake(x, yy, 2, WNC_SNOW); else
-#endif
-            grect(x, yy, (h & 1u) ? 3 : 2, (h & 1u) ? 2 : 3, th->caps[i % 5]);
-        }
-#if AC_MX
-        for (i = 0; i < 54; i++) {               /* (the wide picture) as thick in the sides, kept to them */
-            uint32_t h = ihash((uint32_t)i * 13u + 9005u);
-            int32_t fall = 40 + (int32_t)(h % 70u), x = (int32_t)((h >> 8) % (uint32_t)AC_MX) + ((tsin(tm, 30 + h % 20u, (int32_t)h) * 6) >> 14);
-            int32_t yy = (int32_t)(((uint32_t)(t - CH_IN) * (uint32_t)fall / 1000u + (h >> 16) % 240u) % 260u) - 10;
-            x = (i & 1) ? AC_W + x : -1 - x;
-            gclip_side((i & 1) ? AC_W : -1);
-#if AC_WINTER
-            if (WN && i % 3 == 0) wn_flake(x, yy, 2, WNC_SNOW); else
-#endif
-            grect(x, yy, (h & 1u) ? 3 : 2, (h & 1u) ? 2 : 3, th->caps[i % 5]);
-        }
-        gclip_xall();
-#endif
-        for (k = 0; k < 4; k++) eq[k] = pf.eq[k];
-        hop = (iabs(tsin(tm, 100, 0)) * 18) >> 14;
-        galpha(al);
-        deco_rock(cx, cy + 14 - hop, 900, tsin(tm, 100, 0) >> 3, (tm % 2200u) < 120u ? 40 : 256, eq, tm);
-        sc = 3;
-        while (sc > 1 && gtextw(TR(T_CONGRATS), sc) > 232) sc--;
-        gtextc(cx, 26 + ((tsin(tm, 60, 0) * 2) >> 14), TR(T_CONGRATS), th->caps[3], sc);
-        race_str(b, race_last_cs);
-        gtextc(cx, 176, b, th->text, 3);
-        if (race_new) gfit(cx, 204, 232, TR(T_NEWBEST), th->pad, ts(2, 3));
-        galpha(256);
-    }
-}
 static void intro_draw(void)
 {
     int32_t z = G.camz, tlx = G.camx >> 8, tly = G.camy >> 8, sx, i, k, x0, x1, ca = 0, prog;
@@ -827,8 +614,8 @@ static void intro_draw(void)
 #define wx1 x1
 #define WSIDE(w) ((void)0)
 #endif
-    if (G.phase == IP_TITLE) {                   /* (touch: a tap is PLAY, a swipe the language, as OCT- and OCT+ are here) */
-        TCH_AT(0, 0, AC_W, AC_H, TCH_SWIPE, TCHS(TCHB1(BTN_PLAY), TCHB1(BTN_OCT_UP), TCHB1(BTN_OCT_DOWN)));
+    if (G.phase == IP_TITLE) {                   /* (touch: a tap is PLAY; a swipe nothing, the language no longer on the title, Ben 2026-12-13) */
+        TCH_AT(0, 0, AC_W, AC_H, TCH_SWIPE, TCHS(TCHB1(BTN_PLAY), 0, 0));
         intro_draw_title(); return;
     }
     sky_draw();
@@ -1042,44 +829,10 @@ static void intro_draw(void)
         WSIDE(o->x);
         px = WX(o->x << 8); py = WY(land_y(o->x << 8));
         near = iabs((r->x >> 8) - o->x) < 70 && G.phase == IP_PLAY;
-        if (o->t == 0 && RACING) {               /* the race back: every rock friend is up, hopping, cheering you on */
-            int32_t s = (int32_t)o->n, hop = (iabs(tsin(tm, 140, o->x * 2900)) * ZS(7)) >> 14;
-            rock_draw(px, py - ((66 * s / 10) * z >> 16) - hop, (z * s) >> 8, tsin(tm, 140, o->x * 2900) >> 4, (tm + (uint32_t)o->x * 37u) % 2600u < 120u ? 40 : 256,
-                      th->rock, th->rock_rim, th->dark, th->caps[o->c], th->eye, th->pupil);
-        } else if (o->t == 0) {                  /* a sleeping rock friend: it looks up as you pass */
+        if (o->t == 0) {                  /* a sleeping rock friend: it looks up as you pass */
             int32_t s = (int32_t)o->n, e = near ? (tsin(tm, 30, o->x * 10430) > 15700 ? 26 : 256) : 0;
             rock_draw(px, py - ((66 * s / 10) * z >> 16), (z * s) >> 8, (land_sl(o->x << 8) * 6 / 10 * 10430) >> 8, e,
                       th->rock, th->rock_rim, th->dark, th->caps[o->c], th->eye, th->pupil);
-#if AC_WINTER
-            if (WN) { int32_t rr = (66 * s / 10) * z >> 16; gellf(px, py - 2 * rr + imax(1, rr / 4), rr * 11 / 20, imax(1, rr / 3), WNC_SNOW, 1); }
-#endif
-        } else if (o->t == 4 && RACING) {        /* the race back: where a sign stood going out, a crowd of rock friends
-                                                    cheering (the signs' words were for the way in), confetti over them */
-            for (k = 0; k < 3; k++) {             /* three friends, hopping out of step, arms waving over their heads */
-                static const int16_t SZ[3] = {300, 360, 280};
-                int32_t s = SZ[k], ph = (int32_t)o->n * 9000 + k * 21000, hop = (iabs(tsin(tm, 170, ph)) * ZS(10 + 4 * near)) >> 14;
-                int32_t fx = px + ZS(k * 28 - 28), fy = WY(land_y((o->x + k * 28 - 28) << 8)), rr = (66 * s / 10) * z >> 16, cy3 = fy - rr - hop, j;
-                col_t mc = th->caps[(o->n + (uint32_t)k * 2u) % 5u];
-                for (j = -1; j <= 1; j += 2) {
-                    int32_t wv = (tsin(tm, 260, ph + j * 8000) * rr) >> 15;
-                    int32_t hx = fx + j * (rr * 2 + wv / 2), hy = cy3 - rr * 2 + wv;
-                    gline(fx + j * rr * 4 / 5, cy3, hx, hy, th->text);
-                    gline(fx + j * rr * 4 / 5 + j, cy3, hx + j, hy, th->text);
-                    gdisc(hx, hy, imax(1, ZS(2)), mc);      /* (a hand) */
-                }
-                rock_draw(fx, cy3, (z * s) >> 8, tsin(tm, 170, ph) >> 4, 256, th->rock, th->rock_rim, th->dark, mc, th->eye, th->pupil);
-            }
-            for (k = 0; k < 14; k++) {            /* confetti: thrown up, drifting down, again and again */
-                int32_t q = (int32_t)((tm + (uint32_t)k * 173u) % 1500u), cx2 = px + ZS(((int32_t)(ihash((uint32_t)(k * 7) + o->n) % 70u) - 35) + q * ((k & 1) ? 1 : -1) / 80);
-                int32_t cy2 = py - ZS(36) - ZS(40) * q / 1500 * (1500 - q) / 375;
-                galpha(256 - q * 120 / 1500);
-#if AC_WINTER
-                grect(cx2, cy2, imax(1, ZS(3)), imax(1, ZS(2)), WN && (k & 1) ? WNC_SNOW : th->caps[k % 5]);
-#else
-                grect(cx2, cy2, imax(1, ZS(3)), imax(1, ZS(2)), th->caps[k % 5]);
-#endif
-            }
-            galpha(256);
         } else if (o->t == 1) {
             for (k = 0; k < (int32_t)o->n; k++) {
                 int32_t h = ZS(8 + (int32_t)(ihash((uint32_t)(o->x * 7 + k)) * 16u >> 16)), w = ZS(3), bx = px + ZS(k * 7 - 7), xy[6];
@@ -1144,17 +897,7 @@ static void intro_draw(void)
         galpha(256);
         gclip_xall();
     }
-    if (z == 256 && (G.race || G.race_show > 0)) {   /* the two lines of the race back */
-#if AC_WINTER
-        if (wx0 < RACE_START + 40 && wx1 > RACE_START - 40) { WSIDE(x0 < RACE_START + 40 && x1 > RACE_START - 40 ? x0 : RACE_START); if (WN) wnc_post_lights(RACE_START, z, tm); race_post(WX(Q8(RACE_START)), WY(land_y(Q8(RACE_START))), TR(T_RACE_START), th->pad); }
-        if (wx0 < RACE_END + 40 && wx1 > RACE_END - 40) { WSIDE(x0 < RACE_END + 40 && x1 > RACE_END - 40 ? x0 : RACE_END); if (WN) wnc_post_lights(RACE_END, z, tm); race_post(WX(Q8(RACE_END)), WY(land_y(Q8(RACE_END))), TR(T_FINISH), th->caps[3]); }
-#else
-        if (wx0 < RACE_START + 40 && wx1 > RACE_START - 40) { WSIDE(x0 < RACE_START + 40 && x1 > RACE_START - 40 ? x0 : RACE_START); race_post(WX(Q8(RACE_START)), WY(land_y(Q8(RACE_START))), TR(T_RACE_START), th->pad); }
-        if (wx0 < RACE_END + 40 && wx1 > RACE_END - 40) { WSIDE(x0 < RACE_END + 40 && x1 > RACE_END - 40 ? x0 : RACE_END); race_post(WX(Q8(RACE_END)), WY(land_y(Q8(RACE_END))), TR(T_FINISH), th->caps[3]); }
-#endif
-        gclip_xall();
-    }
-    if ((G.phase == IP_PLAY || G.phase == IP_OUT) && !G.race && G.race_show <= 0 && z == 256 && wx0 < CTRL_X + 118 && wx1 > CTRL_X - 118) {
+    if ((G.phase == IP_PLAY || G.phase == IP_OUT) && z == 256 && wx0 < CTRL_X + 118 && wx1 > CTRL_X - 118) {
       WSIDE(x0 < CTRL_X + 118 && x1 > CTRL_X - 118 ? x0 : CTRL_X);
       if (G.tutored) {                           /* the lesson seen: a signpost, an arrow pointing on: ROLL TO / ARCAVE, two lines
                                                     (Ben, 2026-11-27) */
@@ -1230,7 +973,7 @@ static void intro_draw(void)
                                                     over them (a floating key read as something to collect); the key under
                                                     Rock goes down, and the next pad's keys go down one after another */
         const co_pad_t *p = &I_PAD[i];
-        int32_t d, dir = I_DIR, rx = r->x >> 8;
+        int32_t d, dir = 1, rx = r->x >> 8;
         int next;
         if (p->x < wx0 || p->x > wx1) continue;
         WSIDE(p->x);
@@ -1325,7 +1068,7 @@ static void intro_draw(void)
     roll_draw_fx(G.camx, G.camy, z);              /* the sparks of the keys' notes */
     prock_live(WX(r->x), WY(r->y), z, r->th, G.eyes);
     /* touch: rolling, the ground pushed and the air over Rock tapped; before that, waking him (PLAY) */
-    TCH_AT(vx0(), 0, vx1() - vx0(), AC_H, TCH_IF(G.phase == IP_PLAY && G.race != 3, TCH_ROLL), TCHXY(WX(r->x), WY(r->y)));   /* (the whole picture, sides and all) */
+    TCH_AT(vx0(), 0, vx1() - vx0(), AC_H, TCH_IF(G.phase == IP_PLAY, TCH_ROLL), TCHXY(WX(r->x), WY(r->y)));   /* (the whole picture, sides and all) */
     TCH_AT(vx0(), 0, vx1() - vx0(), AC_H, TCH_IF(G.phase == IP_WIDE && G.t > 1000, TCH_SWIPE), TCHS(TCHB1(BTN_PLAY), 0, 0));
     {   /* words in the sky */
         int32_t pulse = 97 + 159 * ipulse(tm, 2600) / 256;
@@ -1341,27 +1084,7 @@ static void intro_draw(void)
                 play_big = 0;
             }
         }
-        if (G.phase == IP_PLAY && G.race == 1 && G.cave_a <= 0)
-            TB(TR(T_RACE_GO), 3, 20, th->text, pulse);
-        if (G.phase == IP_PLAY && G.race == 2) {  /* the clock, top middle */
-            char b[12];
-            int32_t a = ts(2, 3), w;
-            race_str(b, (uint32_t)G.race_ms / 10u); b[6] = 0;   /* (tenths while it runs) */
-            w = gtextw("0:00.0", a) + 12;
-            grect(120 - w / 2, 4, w, 5 * a + 8, th->panel); gbox(120 - w / 2, 4, w, 5 * a + 8, th->pad);
-            gtext(120 - w / 2 + 6, 8, b, th->text, a);
-        }
-        if (G.phase == IP_PLAY && G.race_show > 0) {   /* home: the time */
-            char b[12];
-            int32_t a = ts(2, 4), al = imin(256, G.race_show * 256 / 600), h;
-            race_str(b, race_last_cs);
-            galpha(al);
-            h = TB(TR(T_RACE_TIME), 3, 18, th->mute, al);
-            galpha(al); gtextc(120, 22 + h, b, th->text, a);
-            if (race_new) gfit(120, 22 + h + 5 * a + 8 + 2 * ts(1, 3), 232, TR(T_NEWBEST), th->caps[3], ts(1, 3));
-            galpha(256);
-        }
-        if (G.phase == IP_PLAY && !G.race && G.cave_a <= 0 && G.t >= KEEP_AT && G.t < KEEP_AT + 5000) {
+        if (G.phase == IP_PLAY && G.cave_a <= 0 && G.t >= KEEP_AT && G.t < KEEP_AT + 5000) {
             /* a minute and a half on the course and not at its end: a box at the right edge says to keep going that way,
              * and goes again by itself after five seconds */
             int32_t u = G.t - KEEP_AT, a = imin(256, imin(u * 256 / 250, (5000 - u) * 256 / 300)), sc = ts(1, 3), w, h, x, bob;
@@ -1381,7 +1104,6 @@ static void intro_draw(void)
             }
         }
     }
-    if (G.race == 3) race_cheer_draw(WX(r->x), WY(r->y), tm);
     gfade(G.fade);
 #undef WX
 #undef WY

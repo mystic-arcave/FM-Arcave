@@ -92,7 +92,7 @@ static void mi_cols(int j)
     mi_colv[MMC_BG] = th->bg; mi_colv[MMC_TEXT] = th->text; mi_colv[MMC_MUTE] = th->mute; mi_colv[MMC_PAD] = th->pad;
     mi_colv[MMC_PANEL] = th->panel; mi_colv[MMC_RIM] = th->rim;
     for (i = 0; i < 5u; i++) mi_colv[MMC_CAP0 + i] = th->caps[i];
-    for (i = 0; i < 4u; i++) mi_colv[MMC_ZONE0 + i] = PF_KEYCOL[i];
+    for (i = 0; i < 4u; i++) mi_colv[MMC_ZONE0 + i] = bw_c(PF_KEYCOL[i]);
     mi_colv[MIC_OWN] = ri_col(j); mi_colv[MIC_STEM] = th->stem; mi_colv[MIC_ROCK] = th->rock;
 }
 /* into the instrument and out again: h its header, w its world, c this moment */
@@ -168,8 +168,11 @@ static const rdesc_t *mi_set(int j, int on)
     rdesc_t *d = &mi_desc[j];
     uint32_t i;
     mi_lit[j] = 0;
+    sy_who_lim[j + 1] = 0;
     if (!on || !h) { mi_up &= (uint8_t)~(1u << j); return 0; }
+    if (h->id == 23u) sy_who_lim[j + 1] = SY_MILL_LIM;   /* (THE DRUM MILL: at most six notes at once, ac_synth.h sy_who_trim) */
     if (mi_was[j] != (uint16_t)(h->id + 1u)) { for (i = 0; i < MI_STATE_MAX; i++) mi_state[j][i] = 0; mi_was[j] = (uint16_t)(h->id + 1u); }
+    sy_mv_place[j] = (uint8_t)sy_mv_for(h->id);  /* (MUTABLE, AUTO: its own engine, ac_synth.h) */
     d->name = h->name;
     for (i = 0; i < 4u; i++) {
         d->kn[i] = h->kn[i]; d->kmax[i] = h->kmax[i] ? h->kmax[i] : 1u; d->kdef[i] = (uint8_t)imin(h->kdef[i], d->kmax[i]); d->kmid[i] = h->kmid[i];

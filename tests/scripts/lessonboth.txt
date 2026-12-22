@@ -1,0 +1,38 @@
+# (2026-12-15, Ben) the controls lesson: one right key is enough for a hop (shown, then its tick), and in the
+# roll-and-jump both rows of keys breathe together and a key of either throws Rock: here a white one, at the crest
+600 btn 12
+2600 btn 12
+7000 btn 8
+10000 enc 6 4
+10200 enc 6 4
+10400 enc 6 4
+13600 keys 1
+13700 keys 0
+13750 shot
+13950 shot
+14400 shot
+14800 shot
+17100 keys 2
+17200 keys 0
+17400 shot
+17800 shot
+19600 shot
+20200 shot
+21800 shot
+22000 shot
+22200 shot
+22400 enc 6 4
+22600 enc 6 4
+22800 enc 6 4
+23000 enc 6 4
+23100 shot
+23200 shot
+23300 shot
+23400 shot
+23500 shot
+23750 keys 1
+23800 shot
+23850 keys 0
+24300 shot
+24900 shot
+26000 end

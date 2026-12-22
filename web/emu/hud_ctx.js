@@ -138,21 +138,21 @@ export function describe(raw) {
   }
 
   switch (scene) {
-  case SC.INTRO: {                                  // ac_intro.h intro_tick; arcave.c (HOME: the lesson, OCT: the language)
+  case SC.INTRO: {                                  // ac_intro.h intro_tick; arcave.c (HOME: the lesson)
     const fl = r[HUD.INTRO];
     if (phase === IP.TITLE) {
       set("title", "title");
-      btn(B.PLAY, "SKIP", 2); btn(B.OCTD, "LANGUAGE"); btn(B.OCTU, "LANGUAGE"); glo(1, false); fxbtn();
+      btn(B.PLAY, "SKIP", 2); glo(1, false); fxbtn();
       return finish(c, r);
     }
     if (phase === IP.WIDE) {
       set("title", "title:wake");
       btn(B.PLAY, "WAKE ROCK", 2);
-      if (fl & 8) { btn(B.OCTD, "LANGUAGE"); btn(B.OCTU, "LANGUAGE"); } else octave();
+      octave();
       glo(1); upgrades(); fxbtn(); c.keys = 1; c.keysBy = "";
       return finish(c, r);
     }
-    set("course", fl & 2 ? "course:race" : phase === IP.PLAY ? "course:play" : "course:" + (phase === IP.WAKE ? "wake" : "out"));
+    set("course", phase === IP.PLAY ? "course:play" : "course:" + (phase === IP.WAKE ? "wake" : "out"));
     if (phase === IP.PLAY) {
       knob(E.PRESETS, "ROLL", 2);                    // (every knob rolls: PRESETS, the one the lesson's left hand turns)
       if (fl & 1 || tipB(r, B.PLAY)) btn(B.PLAY, "GO IN", 2);   // (and while ENTER ARCAVE / PRESS PLAY fades)
@@ -406,7 +406,7 @@ function room(c, r, btn, knob, set, held, txt, s8, finish) {
   }
   glo();
   if (over & 32) { set("pool", "room:pool:keep-ask", true); btn(B.PLAY, "YES, KEEP", 2); btn(B.SAVE, "YES, KEEP"); btn(B.HOME, "NO", 2); btn(B.REC, "NO"); return finish(c, r); }
-  if (rm2 & 8 && focus !== RI_WALK) { set("instrument", "room:watching"); btn(B.HOME, "ALL FOUR", 2); return finish(c, r); }
+  if (rm2 & 8 && focus !== RI_WALK) { set("instrument", "room:watching"); btn(B.HOME, focus === RI_MIX ? "THE ROOM" : "ALL FOUR", 2); return finish(c, r); }
   if (rm2 & 1) {                                    // ALL FOUR, the four-way view
     const sel = r[HUD.FWSEL] % 5, who = RH_WHO[sel];
     if (rm2 & 4) {                                  // THE SLAB EDITOR (lch_ed_tick)
@@ -419,12 +419,13 @@ function room(c, r, btn, knob, set, held, txt, s8, finish) {
     set("room", "room:all-four:" + (who === RI_MIX ? "pool" : short[who].toLowerCase()));
     if (who === RI_MIX) pool(c, r, btn, knob, held, NAME, short, false);   // (the chosen one, as with it open)
     else playing(c, r, btn, knob, held, txt, s8, false);
-    knob(E.SELECT, who !== RI_MIX && held(B.SEL) ? "SCALE" : "CHOOSE", 2);   // (SELECT is the frame's here, never the chosen one's; F1: with SEL held on a box, the scale)
-    btn(B.PLAY, "STOP / START", 2, "OPEN"); btn(B.HOME, "ROOM", 1, "HOW IT WORKS"); save();
+    knob(E.SELECT, held(B.SEL) ? "SCALE" : who === RI_MIX ? "CHOOSE" : held(B.ARP) && txt(12) ? txt(12) : held(B.LFO) ? "HOW SLOW" : "CHOOSE", 2);   // (SELECT is the frame's here, never the chosen one's; F1: with SEL held on a box, the scale)
+    btn(B.PLAY, "STOP / START", 2, "OPEN"); btn(B.HOME, "THE POOL", 1, "HOW IT WORKS"); save();
     if (rm2 & 2) {                                  // THE LAUNCHER: the bottom row its slots, REC keeps
       btn(B.REC, rm2 & 32 ? "KEEP: NEXT" : "KEEP", 1, "RECORD");
       if (rm2 & 32) knob(E.PRESETS, "BARS");
-      c.keys = 2;
+      btn(B.EDIT, rm2 & 64 ? "KEYS: SLOTS" : "KEYS: PLAY", 1);   // (EDIT: what the keys are)
+      if (!(rm2 & 64)) c.keys = 2;
     }
     return finish(c, r);
   }
@@ -432,7 +433,8 @@ function room(c, r, btn, knob, set, held, txt, s8, finish) {
     const near = r[HUD.RNEAR];
     set("room", "room:floor" + (near ? ":near:" + near : ""));
     knob(E.PRESETS, "ROLL", 2); c.keys = 1;
-    for (let i = 0; i < 5; i++) btn(RH_BTN[i], RH_WHO[i] === RI_MIX ? "THE POOL" : NAME[RH_WHO[i]], 1);
+    for (let i = 0; i < 5; i++) btn(RH_BTN[i], RH_WHO[i] === RI_MIX ? "THE POOL" : NAME[RH_WHO[i]], 1, RH_BTN[i] === B.SEL ? "SCALES" : "");
+    if (held(B.SEL)) { knob(E.SELECT, "SCALE", 2); knob(E.K1, "ROOT", 2); }
     if (near >= 1 && near <= 5) btn(B.PLAY, "OPEN", 2);
     else if (near === 6) btn(B.PLAY, "GO OUT", 2);
     home(); save();
@@ -443,7 +445,7 @@ function room(c, r, btn, knob, set, held, txt, s8, finish) {
       set("pool", "room:pool:stepping-stones");
       const lift = rm2 & 16;
       knob(E.SELECT, "ALONG THE PATH", 2); knob(E.ALGO, "CHANNEL", 2); if (!lift) knob(E.PRESETS, "STONE'S BAR", 2);
-      btn(B.PLAY, lift ? "SET DOWN" : "LIFT", 2); btn(B.SEQ, "PLAY / REST", 2); btn(B.HOME, "ALL FOUR", 1);
+      btn(B.PLAY, lift ? "SET DOWN" : "LIFT", 2); btn(B.SEQ, "PLAY / REST", 2); btn(B.HOME, "THE ROOM", 1);
       if (!lift) { btn(B.EDIT, "COPY ON"); btn(B.OCTD, "SHORTER"); btn(B.OCTU, "LONGER"); btn(B.ARP, "JUMP / GLIDE"); }
       btn(B.REC, "", 1, "CLEAR PATH"); save(); c.keys = 2;
       return finish(c, r);
@@ -451,11 +453,11 @@ function room(c, r, btn, knob, set, held, txt, s8, finish) {
     if (rm & 64) {                                  // the pool's menu
       set("pool", "room:pool:menu", true);
       knob(E.SELECT, "ROW", 2); for (let i = 0; i < 4; i++) knob(E.K1 + i, "VALUE", i ? 1 : 2);
-      knob(E.ALGO, "TEMPO"); btn(B.PLAY, "OK", 1); btn(B.EDIT, "CLOSE MENU", 2); home(); save();
+      knob(E.ALGO, "TEMPO"); btn(B.PLAY, "OK", 1); btn(B.EDIT, "CLOSE MENU", 2); home("THE ROOM"); save();
       return finish(c, r);
     }
     set("pool", "room:pool");
-    btn(B.EDIT, "MENU", 1); home(); save();
+    btn(B.EDIT, "MENU", 1); home("THE ROOM"); save();   // (2026-12-15: ALL FOUR, THE POOL, the room)
     pool(c, r, btn, knob, held, NAME, short, true);
     return finish(c, r);
   }
@@ -486,7 +488,7 @@ function room(c, r, btn, knob, set, held, txt, s8, finish) {
 function playing(c, r, btn, knob, held, txt, s8, open) {
   const kn = [txt(4), txt(5), txt(6), txt(7)], sq = [txt(8), txt(9), txt(10), txt(11)], seln = txt(12), seqn = txt(13);
   btn(B.PLAY, "STOP / START", open ? 2 : 1);
-  btn(B.SEL, "SCALE", 1, "ROOT");
+  btn(B.SEL, "", 1, "SCALES");
   btn(B.LFO, "SWINGS", 1, "SWING KNOBS"); btn(B.ENV, "", 1, "SHAPE KNOBS"); btn(B.FX, "MUTE", 1, "FX KNOBS");
   btn(B.SEQ, seqn || "SEQ", 1, "SEQ KNOBS"); btn(B.ARP, "TENDS ITSELF", 1, "ARP KNOBS");
   c.keys = 1;
@@ -495,16 +497,16 @@ function playing(c, r, btn, knob, held, txt, s8, open) {
   else if (held(B.ENV)) { names = ["ATTACK", "LENGTH", "BEND", "BRIGHT"]; extra = false; }
   else if (held(B.FX)) { names = ["ECHO", "REVERB", "DRIVE", "WATER"]; extra = false; }   // (F1: KNOB 4 the send into THE WATER)
   else if (held(B.SEQ)) { names = sq; extra = false; }
-  else if (held(B.ARP)) { names = ["HOW", "EVERY", "AMOUNT", "HOME"]; extra = false; }
-  else if (held(B.SEL)) { names = ["ROOT", "", "", ""]; extra = false; }
+  else if (held(B.ARP)) { names = ["HOW", "EVERY", "AMOUNT", "HOME"]; if (seln) knob(E.SELECT, seln, 2); extra = false; }   // (SELECT with ARP held: its own law)
+  else if (held(B.SEL)) { names = ["ROOT", "", "", ""]; knob(E.SELECT, "SCALE", 2); extra = false; }
   for (let i = 0; i < 4; i++) if (names[i]) knob(E.K1 + i, names[i], 2);
-  if (extra) { if (seln) knob(E.SELECT, seln, 1); knob(E.PRESETS, "PRESET", 1); knob(E.ALGO, "LAYOUT", 1); }
+  if (extra) { if (open) knob(E.SELECT, "INSTRUMENTS", 1); knob(E.PRESETS, "PRESET", 1); knob(E.ALGO, "LAYOUT", 1); }
 }
 // the pool played (mix_playing): KNOB 1-4 the four levels; held buttons give them other work (mix_knobs_draw)
 function pool(c, r, btn, knob, held, NAME, short, open) {
   btn(B.PLAY, "STOP / START", open ? 2 : 1);
   btn(B.LFO, "THE CURRENT", 1, "CURRENT KNOBS"); btn(B.ARP, "DIVES", 1, "DIVE KNOBS"); btn(B.FX, "", 1, "WATER KNOBS");
-  btn(B.ENV, "", 1, "TONE KNOBS"); btn(B.SEL, "SCALE", 1, "ROOT"); if (open) btn(B.SEQ, "ARRANGE", 1);
+  btn(B.ENV, "", 1, "TONE KNOBS"); btn(B.SEL, "", 1, "SCALES"); if (open) btn(B.SEQ, "ARRANGE", 1);
   btn(B.OCTD, "ALL DOWN"); btn(B.OCTU, "ALL UP");
   c.keys = 2;                                       // (four keys a stone: mute, solo, stop, live)
   knob(E.ALGO, "TEMPO", 1);
@@ -512,7 +514,7 @@ function pool(c, r, btn, knob, held, NAME, short, open) {
   else if (held(B.ARP)) { knob(E.K1, "HOW OFTEN", 2); knob(E.K2, "AT ONCE", 2); }
   else if (held(B.FX)) { knob(E.K1, "ECHO TIME", 2); knob(E.K2, "ECHO LASTS", 2); knob(E.K3, "THE WATER", 2); }
   else if (held(B.ENV)) { for (let i = 0; i < 4; i++) knob(E.K1 + i, short[i] + " TONE", 2); }
-  else if (held(B.SEL)) knob(E.K1, "ROOT", 2);
+  else if (held(B.SEL)) { knob(E.K1, "ROOT", 2); knob(E.SELECT, "SCALE", 2); }
   else {
     for (let i = 0; i < 4; i++) knob(E.K1 + i, short[i], 2);
     knob(E.SELECT, "STONE IN HAND", 1); knob(E.PRESETS, "LEFT / RIGHT", 1);
@@ -568,10 +570,10 @@ function finish(c, r) {
 // top to bottom; only those the context says do something here are kept, so one layout serves several screens. A
 // tipped control the layout does not name is given a home: a knob on the side with knobs (else the left), a button on
 // the side with buttons (else the right). Every other control stays reachable from ALL KNOBS and MORE.
-// Where the picture shows where a control is (the lesson's drawn FM-1, the lamp's arrow, the language tip's arrows), that
+// Where the picture shows where a control is (the lesson's drawn FM-1, the lamp's arrow), that
 // side wins; otherwise the FM-1's own: SELECT, PRESETS, ALGORITHM and OCT at its left, KNOB 1-4 and the buttons at its right.
 export const LAYOUTS = {
-  // the title and the wide shot: CHANGE LANGUAGE is drawn "<- OCT-" at the left and "OCT+ ->" at the right; PLAY is
+  // the title and the wide shot (the title has no language tip since 2026-12-13): OCT- at the left, OCT+ at the right; PLAY is
   // the FM-1's right hand
   // (H10) OCT- and OCT+ side by side at the foot, level with the drawn line; PLAY above OCT+ (null: a cell left empty)
   title: { L: { knobs: [], under: "buttons", buttons: [B.OCTD] }, R: { knobs: [], under: "buttons", buttons: [B.OCTU, null, B.PLAY] } },

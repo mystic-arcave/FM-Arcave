@@ -2,7 +2,7 @@
 
 The music room has four places. Each place has the firmware's own instrument (ROOTS, THE GEODE, MUSHROOM RACK, CRYSTAL SEAM). You can also load an instrument from the MACHINES page of the FM-ARCAVE site into a place. It then stands there instead of the firmware's own. Each one keeps its own layout and settings, so you lose nothing when you swap back and forth. Only that place's four slots are emptied, because their slabs were made of the other instrument's sounds.
 
-Every instrument is a small world with 16 parts, one for each key of the bottom row. A sound comes only when something in that world meets something else. The controls that every instrument shares (PLAY, REC, EDIT, LFO, ENV, FX, ARP, SEL, OCT) are in [THE INSTRUMENTS' SHARED BUTTONS](#manual-room-shared-buttons). This part covers only what each instrument does differently.
+Every instrument is a small world with 16 parts, one for each key of the bottom row. A sound comes only when something in that world meets something else. The controls that every instrument shares (PLAY, REC, EDIT, LFO, ENV, FX, ARP, SEL, OCT) are in [THE INSTRUMENTS' SHARED BUTTONS](#manual-room-shared-buttons). This part covers only what each instrument does differently. SELECT by itself goes to the next instrument. To set the fifth law named below, hold ARP and turn SELECT.
 
 In EDIT, hold a bottom key and use KNOB 1-4 to set that part's WHAT, SIZE, NOTE and QUALITY. Below, each entry says what those four mean for that instrument.
 
@@ -25,7 +25,7 @@ What can hang on a root (EDIT, KNOB 1):
 - Top row: a puff of wind from that place along the roof. It blows the nearby roots apart.
 
 **THE KNOBS.**
-- KNOB 1 WIND: how strong the wind is. The wind rises and falls slowly. It does not switch on and off.
+- KNOB 1 WIND: which way the wind blows and how hard. The middle is still. Turn it left and the wind blows left, turn it right and it blows right, harder the further you turn (8 steps each way). The wind rises, falls and turns round slowly. It does not switch on and off. Let LFO swing it and it blows to and fro.
 - KNOB 2 GUST: a steady wind, or a gust every 4 bars, 2 bars, bar, half bar, beat, half beat or quarter beat. The gusts follow the clock.
 - KNOB 3 LENGTH: long roots swing more slowly and reach their neighbours.
 - KNOB 4 STIFF: how soon a root comes to rest.
@@ -33,7 +33,7 @@ What can hang on a root (EDIT, KNOB 1):
 - EDIT, with a root's key held: KNOB 1 what hangs there. KNOB 2 its SIZE, which is its weight. KNOB 3 its NOTE. KNOB 4 its QUALITY, which colours the sound.
 
 **Its own buttons.**
-- SELECT, LEAN: which way the wind blows. 0 is hard left, 4 blows to and fro, and 8 is hard right.
+- ARP held + SELECT, HEIGHTS: how far apart the shortest and longest roots are, from 0 to 8. At 0 they are all alike. 1 is a little uneven, as in a new room. At 8 some hang near the roof and some near the floor.
 - PRESETS, the weather. BREEZE is an uneven wind with soft swells. PULSE blows every fourth root into its neighbour on each gust, a different four each time, so the pattern lasts four gusts. WAVE sends a gust along the row. STORM brings gusts at random.
 - SEQ wakes THE BEETLE. It flies from root to root in time and taps every pod it lands on. In a new room the beetle is already awake, so ROOTS plays a pattern from the start.
 - ALGORITHM, ready-made roots: YOUR OWN, FIRST KIT, SHAKERS, WOOD, CHIMES, DRUM CIRCLE, TWO HALVES, ALL OF IT.
@@ -42,7 +42,7 @@ What can hang on a root (EDIT, KNOB 1):
 - A heavy pod (a big SIZE) swings slowly, the wind moves it less, and it knocks harder.
 - If a steady wind keeps a long root leaning far over for half a beat, the root starts to hum a held note. The hum stops when a gust reaches it or the wind drops.
 - A POD knocked very hard also makes its root ring.
-- For a beat that repeats, lower the WIND and let THE BEETLE play. For something looser, turn the WIND up and pick STORM.
+- For a beat that repeats, turn the WIND near its middle and let THE BEETLE play. For something looser, turn the WIND far to one side and pick STORM.
 
 
 ---
@@ -71,7 +71,7 @@ What can grow in the shell (EDIT, KNOB 1):
 - EDIT, with a part's key held: KNOB 1 what grows there. KNOB 2 its SIZE. KNOB 3 its NOTE. KNOB 4 its QUALITY.
 
 **Its own buttons.**
-- SELECT, TILT: which way is down, from 0 to 15.
+- ARP held + SELECT, TILT: which way is down, from 0 to 15.
 - PRESETS, the stones: PEBBLE, BOULDER, SEEDS or DROP. SEEDS gives twice as many small stones.
 - SEQ swings in THE PLECTRUM. It stays in one place and plucks every part that passes, so it keeps time.
 - PLAY: stopping the shell is a brake, so it slows down rather than halting at once.
@@ -112,7 +112,7 @@ The kinds of cap (EDIT, KNOB 1):
 - EDIT, with a cap's key held: KNOB 1 its kind. KNOB 2 its SIZE (a wider, springier cap throws higher, so its bounce takes longer). KNOB 3 its NOTE (its height). KNOB 4 its QUALITY, the SQUELCH.
 
 **Its own buttons.**
-- SELECT, ENDS: what happens at the ends of the rack. WRAP sends a pod round to the other end, BOUNCE sends it back, and FALL drops it off so it falls in again.
+- ARP held + SELECT, ENDS: what happens at the ends of the rack. WRAP sends a pod round to the other end, BOUNCE sends it back, and FALL drops it off so it falls in again.
 - PRESETS, the pods: SPORE (soft), ACORN (heavy: low bounces, hard accents), DROP (wet: every note slides), TWINS (each landing echoes an octave up).
 - SEQ is THE RESET. Every so many sixteenths, all the pods go back to their starting caps, so the line repeats exactly as a riff.
 - ALGORITHM, ready-made lines: YOUR OWN, FIRST LINE, RUNNER, PING PONG, SLIDER, HOLES, HEAVY SPRINGS, STAIRS.
@@ -151,7 +151,7 @@ What can grow there (EDIT, KNOB 1):
 - EDIT, with a crystal's key held: KNOB 1 what grows there. KNOB 2 its SIZE, which is how long it takes to grow, so every crystal keeps its own time. KNOB 3 its NOTE. KNOB 4 its QUALITY, which is how brittle it is (and its sound).
 
 **Its own buttons.**
-- SELECT, FALL: the lean of the seam, and so which way the shards fall. 7 is level.
+- ARP held + SELECT, FALL: the lean of the seam, and so which way the shards fall. 7 is level.
 - PRESETS, how the shards behave: CLEAR, FROST (they ring an octave up and float), HEAVY (few and big. They bounce and ring the crystal itself), DUST (many and tiny).
 - SEQ starts THE DRIP. A drop falls in time and taps the crystal under it. The drip does not break the crystal, it only adds stress.
 - ALGORITHM, ready-made seams: YOUR OWN, FIRST, STAIR, BELL VEIN, SALT PAN, OPAL BED, TEETH, ALL OF IT.
@@ -192,7 +192,7 @@ What can grow in a vent (EDIT, KNOB 1):
 - EDIT, with a vent's key held: KNOB 1 what grows there. KNOB 2 SIZE (how quickly it lets bubbles go: small is quick). KNOB 3 NOTE. KNOB 4 QUALITY, which colours the sound.
 
 **Its own buttons.**
-- SELECT, LILY PADS: from 0 to 4 pads float on the water. A bubble under a pad waits, and on the beat the pad lets them all go together.
+- ARP held + SELECT, LILY PADS: from 0 to 4 pads float on the water. A bubble under a pad waits, and on the beat the pad lets them all go together.
 - PRESETS, the water: WATER, HONEY (slow and soft), SODA (quick), MUD (bubbles never meet).
 - SEQ wakes THE FROG. On the beat it jumps in, and everything near it pops.
 - ALGORITHM, ready-made pools: YOUR OWN, FIRST POOL, SLOW CLAY, REED CHOIR, PEBBLE RAIN, EMBERS, ALL OF IT.
@@ -236,7 +236,7 @@ The drums (EDIT, KNOB 1 SOUND): KICK, SNARE, HAT, OPEN HAT, CLAP, TOM, BELL, or 
   - KNOB 4 PLAYS: its part of the great wheel's turn. ALWAYS, FIRST HALF, SECOND HALF, 1ST AND 3RD, 2ND AND 4TH, NOT THE END, THE END or THE START.
 
 **Its own buttons.**
-- SELECT, SPEED: the cogs turn once in two bars, once a bar, or twice a bar.
+- ARP held + SELECT, SPEED: the cogs turn once in two bars, once a bar, or twice a bar.
 - PRESETS, how the teeth strike: MILL (as designed), SOFT, HEAVY (strong beats harder, weak ones softer), SHUFFLE (every second sixteenth at least a triplet's swing late), LOOSE (each hit a little harder or softer, by chance).
 - SEQ wakes THE MILLER. Every so often he gives the track he comes to a push: one hard hit, then a short roll.
 - ALGORITHM, ready-made mills: YOUR OWN, FIRST BEAT, BARE, CLATTER, TAKING TURNS, BROKEN BEAT.
@@ -286,7 +286,7 @@ Each knob sets how much water flows in one stream.
 
 **Its own buttons.**
 - PLAY: FREEZE. Every drop hangs where it is and the chord stays. Press PLAY again and the water falls on.
-- SELECT, SPARKLE: from 0 to 8. A drop that falls into a singing bowl may ring a small bell high above the bowl's note, and the water glitters. The more water, the more bells. 0 means none.
+- ARP held + SELECT, SPARKLE: from 0 to 8. A drop that falls into a singing bowl may ring a small bell high above the bowl's note, and the water glitters. The more water, the more bells. 0 means none.
 - PRESETS, the bowls' notes: OPEN, FIFTHS, CLOSE. The same water in the same bowls gives another chord.
 - SEQ starts THE TURNING STONE: one stone goes in and out by itself.
 - ALGORITHM, ready-made stones: YOUR OWN, SPLITTERS, RAMPS AND SPLITTERS.
@@ -337,7 +337,7 @@ The kinds of lantern, each with its own sound (EDIT, KNOB 1 KIND):
 
 **Its own buttons.**
 - PLAY: night or day. By day the moths sleep under the roof.
-- SELECT, SLEEP: how long a moth stays in a light before it has had enough.
+- ARP held + SELECT, SLEEP: how long a moth stays in a light before it has had enough.
 - PRESETS, the lanterns: WHILE HELD or STAY LIT.
 - SEQ: THE MOON. A beam crosses the cave by itself and lights the lanterns it falls on.
 - ALGORITHM, ready-made caves: YOUR OWN, THE CAVE, ALL CHORDS.

@@ -101,6 +101,7 @@ main>*{min-width:0}   /* (2026-12-02: without it the drawn FM-1 held the page 94
 .xfer-num span:last-child{color:var(--mute)}
 .xfer-note{margin:0;font:400 15px/1.6 var(--pix);letter-spacing:.06em;color:var(--mute);text-wrap:balance}
 </style>
+<script type="module" src="../i18n.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -184,7 +185,7 @@ main>*{min-width:0}   /* (2026-12-02: without it the drawn FM-1 held the page 94
     <div><b>Jump, play notes</b><span><kbd>Z</kbd> to <kbd>/</kbd>, <kbd>Q</kbd> to <kbd>O</kbd></span></div>
     <div><b>The jukebox (ALGORITHM)</b><span><kbd>Shift</kbd> <kbd>←</kbd> <kbd>→</kbd></span></div>
     <div><b>Settings (GLO)</b><span><kbd>G</kbd> or <kbd>Esc</kbd></span></div>
-    <div><b>OCT- OCT+</b><span><kbd>[</kbd> <kbd>]</kbd>: on the title the language; in the cave and the machines the keys' octave; in UNDERSONG "hey!" and "yay!"</span></div>
+    <div><b>OCT- OCT+</b><span><kbd>[</kbd> <kbd>]</kbd>: in the cave and the machines the keys' octave; in UNDERSONG "hey!" and "yay!"</span></div>
     <div><b>HOME, REC</b><span><kbd>A</kbd>, <kbd>P</kbd></span></div>
     <div><b>FX SEL ENV LFO EDIT</b><span><kbd>5</kbd> <kbd>6</kbd> <kbd>7</kbd> <kbd>8</kbd> <kbd>9</kbd></span></div>
     <div><b>SAVE ARP SEQ</b><span><kbd>0</kbd> <kbd>-</kbd> <kbd>=</kbd></span></div>
@@ -298,7 +299,9 @@ function onWorklet(n, m) {
   if (m.type === "ready") { if (xfer.end === "start") xferHide(); $("choose").hidden = true; $("status").textContent = n.status; window.__fm = { n, last: null }; sendHeld(); }
   else if (m.type === "error") $("status").textContent = "Could not start: " + m.text;
   else if (m.type === "touch") fm.touchHit(m.id, m.kind);
-  else if (m.type === "frame") {
+  else if (m.type === "ring") {                   // (THE RING: the game's music and news, to the FM-1's own screen)
+    if (remote && (fm1.game || ctrlOnly)) remote.ring(m.cc);
+  } else if (m.type === "frame") {
     if (m.places) fm.places(m.places);
     if (m.hud) fm.hud(m.hud);                     // (the game's context for the touch HUD: web/emu/hud.js, hud_ctx.js)
     if (m.roll) fm.roll?.(m.roll);                // (where Rock is, for the touch HUD's hints: hud_hint.js)
@@ -308,6 +311,8 @@ function onWorklet(n, m) {
     if (window.__fm) window.__fm.last = { state: m.state, clock: m.clock, bpm: m.bpm };
     const linked = remote && remote.state === "connected";
     if (linked) remote.lights(m.leds);
+    const shows = !!(linked && (fm1.game || ctrlOnly) && remote.shows());   // (an FM-1 that shows THE RING: the game tells it what)
+    if (shows !== fm1.shows) { fm1.shows = shows; node.port.postMessage({ type: "ring", on: shows }); }
     if (linked && !ctrlOnly && fm1.game) {        // (not while the FM-1's machines are still being asked about: this browser's own game is still the one running)
       if (m.store && saveWaiter) { saveWaiter(m.store); saveWaiter = null; }   // (the last save, asked for on leaving)
       else if (m.store && !fm1.leaving) { if (m.store.length === fm1.len) remote.sendSave(m.store); }

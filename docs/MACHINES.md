@@ -24,23 +24,32 @@ the page says so. THE SPRING is the first.
 - **THE BROWSER'S GAME** has ledges of its own, kept in the browser.
 - If a loaded machine is damaged, made for a newer FM-ARCAVE, or its slot is emptied, the ledge shows the firmware's
   own machine again, if the firmware carries it. A firmware that carries none (the FM-1's, once CRYSTAL ROAD, JUICE
-  WORKS and NIGHT BLOOM are loaded machines too) shows an **empty cabinet** there instead: dark, its sign off, and up
-  close `LOAD A MACHINE: FM-ARCAVE SITE, MACHINES`. It cannot be entered.
-- **FINISHING THE INSTALL.** An FM-1 that starts with no working machine on any of its three ledges (and none built
-  in) shows `FINISHING THE INSTALL` / `KEEP THE CABLE IN` and a slow bar instead of the title, while the install page
-  sends the machines; once one is in, the title follows by itself. HOME and REC held together for five seconds: `PLAY
-  WITHOUT MACHINES`, the title with empty cabinets. The lock comes back at the next start while all three are empty. If the FM-1 ever restarts while inside a loaded machine, loaded
+  WORKS and NIGHT BLOOM are loaded machines too) shows an **empty cabinet** there instead: dark, its sign off, a slow `?` on its screen, and up
+  close `PLAY: HOW TO GET A MACHINE`. It cannot be entered: PLAY opens its card (`EMPTY CABINET`, the site's address and
+  how to load a machine, by USB or Bluetooth; PLAY or HOME closes it). Since 0.33.2 (before: a banner). Since 0.33.3 the
+  card is in the settings' text size (the Hat's, `dlg_scale`), in pages (PLAY: MORE, dots for the pages), the site's
+  address in its own colour on its own two lines, size 2 at most so it never takes more than two.
+- **NIGHT BLOOM built in (since 0.33.3).** The FM-1's image carries NIGHT BLOOM again (`MACH_BUILTIN` 4 under
+  `MM_XIP`, `firmware/machines/bloom.c` compiled in, about 13 KB), so an install with no machines, as from the Firmware
+  Hub, has one to play on ledge 3. A NIGHT BLOOM loaded into the slot is played instead. CRYSTAL ROAD and JUICE WORKS
+  stay loaded machines only.
+- **No install lock (since 0.33.2).** An FM-1 that starts with no working machine on any of its three ledges (and none
+  built in), as after an install from the Firmware Hub, which writes only the firmware, goes to the title as ever and
+  plays: course, cave, jukebox, music room, UNDERSONG; its ledges are empty cabinets until machines are loaded. (0.31 to
+  0.33.1 showed `FINISHING THE INSTALL` instead, until a machine came or HOME and REC were held five seconds; Ben,
+  2026-12-18: too much friction for a player who installs from the Hub.) If the FM-1 ever restarts while inside a loaded machine, loaded
   machines rest until it has been switched off and on, so a machine that hangs cannot keep the FM-1 from starting.
 - **The INSTALL page** puts the machines in as its second step, on the same bar as the firmware: the firmware
   written, the restart, the language pack if one was chosen, then each machine sent and checked (`MACHINE 2 OF 3:
   JUICE WORKS`). It says `DO NOT UNPLUG UNTIL THIS PAGE SAYS DONE` throughout, and DONE comes only after the last
-  machine's check. A fresh FM-1 gets CRYSTAL ROAD, JUICE WORKS and NIGHT BLOOM on ledges 1-3 with no question. An FM-1
+  machine's check. A fresh FM-1 gets SLING BELLS (since 0.33; CRYSTAL ROAD before), JUICE WORKS and NIGHT BLOOM
+  on ledges 1-3 with no question. An FM-1
   that already runs FM-ARCAVE is asked first: `YOUR FM-1 HAS FM-ARCAVE. CHANGE ITS MYSTIC MACHINES OR INSTRUMENTS?`
   KEEP THEM leaves every ledge and place as it is, except that a ledge that showed one of the three gets that machine
   loaded into its slot (the new firmware no longer carries it); CHOOSE opens a picker for the three ledges and the
   four places, starting from what the FM-1 holds. A machine that does not go in is sent again once by itself, then
   the page offers TRY AGAIN or LEAVE IT OUT. THE MACHINES ALONE (on the same page) sends the machines without the
-  firmware, by USB or by Bluetooth, to an FM-1 that shows FINISHING THE INSTALL. The rule the page follows is
+  firmware, by USB or by Bluetooth, to an FM-1 whose ledges are empty. The rule the page follows is
   `web/lib/install_flow.js` (`plan`): a ledge without a working machine gets the machine its save puts there.
 - A loaded machine has the same frame as the others: a start card, PLAY, the score and hearts, tickets after a game,
   REC to leave. HOME shows the machine's own words on how it is played. Its best score is kept in your save; which
@@ -69,7 +78,7 @@ the page says so. THE SPRING is the first.
 | The instruments | `firmware/instruments/*.c` (THE SPRING: `spring.c`; THE DRUM MILL: `mill.c`; THE CASCADE: `cascade.c`; MOTH LANTERN: `moths.c`) |
 | Their files and the catalogue | `tools/mm_build.py` -> `build/machines/` |
 | The page's side | `web/emu/machines.js`, `web/site/machines/index.html` |
-| Tests | `tests/install_flow_test.mjs` and `tests/install_page_test.mjs` (the INSTALL page's machine step and the MACHINES page), `tests/mm3_test.sh` (`MM_API` 3: LESSON TEST's lesson, a 0.30 save's bests, the install lock, an empty cabinet; `MM3=1`, `TID=n`, `NOBUILT=1`, `MODAT=ms`, `SAVEIN=file` in `tests/run_arcave.sh`), `tests/machines_test.mjs`, `tests/room_test.mjs` (its last part), `tests/scripts/glowcaps.txt` (`MOD=1 tests/run_arcave.sh glowcaps 4 3`), `tests/glow_test.sh` (GLOW CAPS' game: `GCPLAY=1` lets it hold its own caps, `GCMODE=n` sets its mode), `tests/scripts/spring.txt` (`INS=2 tests/run_arcave.sh spring 4 11`), `tests/scripts/mill.txt` (`INS=2 INSID=23 tests/run_arcave.sh mill 4 11`: `INSID` stands another instrument of `MI_TWINS` in the place by its number; the mill's host build then writes `RH MILL` lines to the log, which `tests/mill_check.py` checks), `tests/scripts/cascade.txt` and `cascadelesson.txt` (`INS=2 INSID=24 tests/run_arcave.sh cascade 4 11`: THE CASCADE's host build writes `DR` lines, which `tests/cascade_check.py` holds to the approved preview's trace, `tests/cascade_film.ref`), `tests/scripts/moths.txt` (`INS=2 INSID=25 tests/run_arcave.sh moths 4 11`, `RH MOTH` lines, `tests/moths_check.py`; also `mothlesson`, `mothswell` with `tests/moths_swell.py`, `mothlevel` with `tests/moths_level.py`) |
+| Tests | `tests/install_flow_test.mjs` and `tests/install_page_test.mjs` (the INSTALL page's machine step and the MACHINES page), `tests/mm3_test.sh` (`MM_API` 3: LESSON TEST's lesson, a 0.30 save's bests, no install lock, an empty cabinet's card; `MM3=1`, `TID=n`, `NOBUILT=1`, `MODAT=ms`, `SAVEIN=file` in `tests/run_arcave.sh`), `tests/machines_test.mjs`, `tests/room_test.mjs` (its last part), `tests/scripts/glowcaps.txt` (`MOD=1 tests/run_arcave.sh glowcaps 4 3`), `tests/glow_test.sh` (GLOW CAPS' game: `GCPLAY=1` lets it hold its own caps, `GCMODE=n` sets its mode), `tests/scripts/spring.txt` (`INS=2 tests/run_arcave.sh spring 4 11`), `tests/scripts/mill.txt` (`INS=2 INSID=23 tests/run_arcave.sh mill 4 11`: `INSID` stands another instrument of `MI_TWINS` in the place by its number; the mill's host build then writes `RH MILL` lines to the log, which `tests/mill_check.py` checks), `tests/scripts/cascade.txt` and `cascadelesson.txt` (`INS=2 INSID=24 tests/run_arcave.sh cascade 4 11`: THE CASCADE's host build writes `DR` lines, which `tests/cascade_check.py` holds to the approved preview's trace, `tests/cascade_film.ref`), `tests/scripts/moths.txt` (`INS=2 INSID=25 tests/run_arcave.sh moths 4 11`, `RH MOTH` lines, `tests/moths_check.py`; also `mothlesson`, `mothswell` with `tests/moths_swell.py`, `mothlevel` with `tests/moths_level.py`) |
 
 **The bank** is 280 KiB of the FM-1's data area from flash `0x97000`: seven slots of `0xA000`, the ledges' three and
 then the room's four places', ending at `0xDD000` (the first 128 KiB are the platform's slot area, the rest lies
@@ -98,7 +107,7 @@ machine that was not moved to that slot).
 
 The bank's state's byte 10 (`MM_API` 3; always 0 before, so an older page reads nothing new and an older firmware
 says 0): 8 + the three machines the firmware carries itself (bit 0 CRYSTAL ROAD, bit 1 JUICE WORKS, bit 2 NIGHT
-BLOOM), + 16 when no ledge holds a working machine, + 32 while FINISHING THE INSTALL is on the screen. `web/emu/machines.js`
+BLOOM), + 16 when no ledge holds a working machine, + 32 while FINISHING THE INSTALL was on the screen (0.31-0.33.1; never since 0.33.2). `web/emu/machines.js`
 reads it as `builtin`, `noMachine`, `locked` (0 read as all three carried, nothing locked).
 
 A machine goes over in pieces of 1 KiB, each answered (CC 79) before the next.
@@ -108,7 +117,7 @@ A machine goes over in pieces of 1 KiB, each answered (CC 79) before the next.
 Ben, 2026-11-27: "Machines and instruments going forward should have version numbers." Every machine and instrument
 has one, in its header (`ver`, beside its number). The rule, for both (also in `mm.h` and `mi.h`):
 
-- A whole number that only goes up. 1 is the first: THE SPRING is version 1; GLOW CAPS is version 3 (2 on 2026-11-27:
+- A whole number that only goes up. 1 is the first: THE SPRING is version 2 (2026-12-14: a softer pebble); GLOW CAPS is version 3 (2 on 2026-11-27:
   it draws its sides in the browser's wide BIG SCREEN; 3 on 2026-12-01: another game, the holding one, for `MM_API` 2,
   so it needs an FM-ARCAVE with held notes: [MACHINE-MUSIC.md](MACHINE-MUSIC.md), "GLOW CAPS").
 - A new number for any change a player could see, hear or keep: its game, its picture, its sound, its words, what it
@@ -290,8 +299,8 @@ ROCK's and CRYSTAL's in `mo.hi[n - 1]`; CRYSTAL ROAD's songs in `gh_best`, `gh_g
 CRYSTAL ROAD's `gh_mode`), ROCK and CRYSTAL open (`gh_flags`), its first visit's HOME box (`pf.once`) and a round done
 (`pf.mach_done`). So a save from before (0.30) keeps all of it when the three become loaded machines, and moving one
 to another ledge loses nothing (`tests/mm3_test.sh`: a 0.30 save's NIGHT BLOOM bests, read by a machine loaded as
-number 2). Any other number keeps its best with its slot (`ms.rec`), as before. 16 is GLOW CAPS, 17 SERPENTINE; take the next
-free one for yours. 32767 is HUM TEST (`firmware/machines/test_api2.c`, `MM_API` 2), 32766 LESSON TEST: the tests' own.
+number 2). Any other number keeps its best with its slot (`ms.rec`), as before. 16 is GLOW CAPS, 17 SERPENTINE,
+18 SLING BELLS; take the next free one for yours. 32767 is HUM TEST (`firmware/machines/test_api2.c`, `MM_API` 2), 32766 LESSON TEST: the tests' own.
 
 ## Writing an instrument
 
@@ -300,7 +309,8 @@ room is a small physical world of 16 parts, one to each key of the bottom row, s
 whole numbers, and a sound comes only when something in that world meets something else. The firmware gives every
 instrument the same controls and keeps, saves and shares its layout and its laws; the instrument brings
 
-- **names**: its own, a short one and two letters; KNOB 1-4's laws, SELECT's, SEQ's device and its four, the kinds of
+- **names**: its own, a short one and two letters; KNOB 1-4's laws, a fifth (`seln`: SELECT with ARP held, since
+  2026-12-15; SELECT alone goes to the next instrument), SEQ's device and its four, the kinds of
   thing a part can be (eight at most, the first is "nothing"), PRESETS, the ready-made layouts (`algos[0]` is YOUR OWN)
   - **MI_API 4** (2026-12-02) lets EDIT speak the instrument's own words. Three lists at the end of the header: `edn`,
     four names for KNOB 1-4 in EDIT (instead of WHAT, SIZE, NOTE, QUALITY), and `sizen` and `qualn`, eight names each
@@ -316,7 +326,7 @@ instrument the same controls and keeps, saves and shares its layout and its laws
     key i (0..10) lit, the others dark, kept until it is called again (never called: dark, as before; EDIT and SELECT's
     menu still light the row their own way). It adds nothing to the header, so an instrument built for an older API may
     call it once it has seen `a->api >= 5`: it then runs unchanged on an older firmware, without the lights. MOTH
-    LANTERN (version 2, still MI_API 4) lights each moth's key while that moth sings
+    LANTERN (version 2 on, still MI_API 4) lights each moth's key while that moth sings
 - **its world**: `init` (set up from the layout, also after every change of it) and `step` (10 ms of it). The world is
   `st`, as many bytes as the header says (up to 2048), zero before `init` is first called. `c->r` is the instrument as
   the room keeps it (the parts `p[16]`, the knobs, `run`, `seq`, `sel`, `preset`); `c->k[4]` are the four laws as the
@@ -368,3 +378,9 @@ Change an instrument's kinds, knobs' ranges or layouts and it is another instrum
 version is part of what an FM-1 says it has), so give it a new version.
 
 Instrument numbers: 0 to 3 are the firmware's own, by place; 16 THE SPRING; 23 THE DRUM MILL; 24 THE CASCADE; 25 MOTH LANTERN; take the next free one for yours.
+
+On the `mutable/engine` branch the room's MUTABLE engine knows the loaded instruments by these numbers: with MUTABLE
+VOICE on AUTO, 23 plays through SWARM, 24 through AERO with a slow swell, 16 through SILK and 25 through BREATH with a
+slow swell ([MUTABLE.md](MUTABLE.md)). A new instrument is given a voice for each note by its wave until it is added
+there (`sy_mv_for` in `firmware/src/arcave/ac_synth.h`). The versions of 2026-12-14 (THE SPRING 2, THE CASCADE 3,
+MOTH LANTERN 3) are softer and shorter in both engines.

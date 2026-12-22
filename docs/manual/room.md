@@ -33,6 +33,10 @@ the four instruments in their colours, left to right as they stand: filled is pl
 outline is stopped, dim with a line through is muted, a white ring is solo, and dim without a line is not heard because
 another is solo. Inside an instrument, its own dot is lit behind.
 
+**Black and white.** An instrument you cannot hear, because it is muted or another is solo, is drawn in black and white
+everywhere: as it stands in the room, on its own screen and in ALL FOUR. It still plays, and its keys and knobs still
+work. One that is only stopped keeps its colours.
+
 **The Hat.** The first time you come in, the Hat drifts in and asks whether he should show you around. **PLAY**
 (breathing green) is yes, **REC** (red) is no. Say yes and he tells you about the room, then gives you a list of
 topics: THE INSTRUMENTS, THE POOL, ALL FOUR AT ONCE, MORE QUESTIONS? and THAT'S ALL. SELECT or any knob moves in the
@@ -75,8 +79,11 @@ Rock's sounds in the room (floor, caps, chimes, bubbles) follow ROCK in the game
 button (see the table) from anywhere in the room: Rock is carried to it and it opens. While Rock is loose in the room
 those five buttons are lit.
 
-**Coming out.** Tap **HOME** inside an instrument or the pool. That opens ALL FOUR ([ALL FOUR AT ONCE](#manual-room-all-four)). Tap **HOME** again
-there to be back in the room with Rock loose.
+**Coming out.** Tap **HOME** inside an instrument: ALL FOUR opens ([ALL FOUR AT ONCE](#manual-room-all-four)). Tap **HOME** again: THE POOL.
+Once more, and you are back in the room with Rock loose.
+
+**From one instrument to the next.** Turn **SELECT** inside an instrument: ROOTS, THE GEODE, MUSHROOM RACK, CRYSTAL SEAM
+and round again. THE POOL is left out, and so is an instrument a friend is playing.
 
 **Starting and stopping.** Inside an instrument, **PLAY** starts or stops it. At the pool, **PLAY** stops everything,
 or starts everything again. A stopped instrument shows STOPPED in its title. Its world stands still and makes no sound.
@@ -97,7 +104,7 @@ while holding the button, letting go does not count as a tap.
 | Control | What it does |
 |---|---|
 | KNOB 1-4 | The world's four laws. Each instrument names its own. |
-| SELECT | A fifth law, named by the instrument. |
+| SELECT | The next instrument, round the four (not THE POOL). With **ARP** held: a fifth law, named by the instrument. |
 | PRESETS | What is loose in the world (each instrument has its own list). |
 | ALGORITHM | Ready-made layouts. The first one is your own: whatever you change by hand goes there. |
 
@@ -116,15 +123,17 @@ while holding the button, letting go does not count as a tap.
 | **FX** | Mute or unmute this instrument. FX breathes while it is muted. | KNOB 1 ECHO, KNOB 2 REVERB, KNOB 3 DRIVE, KNOB 4 WATER: how much of it goes through THE WATER, the room's effect (0 is DRY). This is the instrument's strip of the mixer; its level is at the pool. |
 | **LFO** | All swings on or off. | KNOB 1-4: how far that law swings by itself, in time. SELECT: how slowly (1 BEAT, 2 BEATS, 1 BAR, 2 BARS, 4 BARS, 8 BARS). LFO is lit while swings are on. |
 | **ENV** | — | KNOB 1 ATTACK, KNOB 2 LENGTH, KNOB 3 BEND, KNOB 4 BRIGHT: the shape of every hit. A part sounds as you turn, so you can hear it. |
-| **ARP** | The layout tends itself: on or off. ARP is lit while it is on. | KNOB 1 HOW (TURN, CREEP, SWAP, BLOOM), KNOB 2 EVERY (1, 2, 4 or 8 bars), KNOB 3 AMOUNT, KNOB 4 HOME (YES: after eight changes it goes back to your layout). |
+| **ARP** | The layout tends itself: on or off. ARP is lit while it is on. | KNOB 1 HOW (TURN, CREEP, SWAP, BLOOM), KNOB 2 EVERY (1, 2, 4 or 8 bars), KNOB 3 AMOUNT, KNOB 4 HOME (YES: after eight changes it goes back to your layout). SELECT: the instrument's fifth law, named at the foot of the screen. |
 | **SEQ** | The instrument's steady device on or off (each instrument has its own: a plectrum, a beetle and so on). SEQ is lit while it is on. | KNOB 1-4 set the device. Turning them also switches it on. |
-| **SEL** | The next scale, for the whole room: MAJOR PENTA, MINOR PENTA, MAJOR, MINOR, DORIAN, PHRYGIAN, HARMONIC, WHOLE TONE. | KNOB 1: the root note, for the whole room. |
+| **SEL** | — | The room's scales come up: MAJOR PENTA, MINOR PENTA, MAJOR, MINOR, DORIAN, PHRYGIAN, HARMONIC, WHOLE TONE. SELECT picks one, KNOB 1 the root note, both for the whole room. This works anywhere in the music room. |
 | **OCT-** / **OCT+** | This instrument's octave, from -2 to +2. A part sounds so you hear the change. | — |
 | **EDIT** | Opens the world for changing by hand. The world stops while it is open. **EDIT** again closes it and the world goes on. (Each instrument's own words for its parts are covered with that instrument.) | — |
 | **REC** | Keeps the last bars of this instrument (see [RECORDING AND SAVING](#manual-room-saving)). | Hold REC: keys 1-4 of the bottom row are this instrument's four slots. They light up, and play no notes while REC is held. |
 | **SAVE** | Keeps the whole room in the save. | — |
 | **HOME** | ALL FOUR, the four-way view ([ALL FOUR AT ONCE](#manual-room-all-four)). | — |
 | **GLO** | The settings. Their first line is MUSIC ROOM, the room's own settings ([THE QUICK MIX AND THE ROOM'S SETTINGS](#manual-room-settings)). | THE QUICK MIX ([THE QUICK MIX AND THE ROOM'S SETTINGS](#manual-room-settings)). |
+
+**Hands free:** hold FX, SEL, ENV, LFO, ARP or SEQ for a second without turning a knob and it stays held: you can let go, and the knobs keep its settings. Its light breathes. Tap it again to let it go; any other button lets it go too, and so does SELECT when it takes you to another instrument (with ARP, LFO or SEL held, SELECT keeps its own work there). It works in an instrument, at the pool and in ALL FOUR. Only a short tap switches LFO, ARP or SEQ on or off, or mutes with FX: a longer press changes nothing by itself.
 
 **Inside EDIT** (shared by all instruments): hold bottom keys to take those parts in hand (they stay in hand after you
 let go). KNOB 1-4 then set the parts' WHAT, SIZE, NOTE and QUALITY (a loaded instrument may use its own words). SELECT
@@ -147,13 +156,13 @@ right is where you hear it.
 | PRESETS | Moves the stone in hand left or right. |
 | ALGORITHM | The tempo, 50 to 200, two at a click. |
 | **PLAY** | Everything stops, or everything starts. |
-| **SEL** | Tap: the next scale. Hold and turn KNOB 1: the root. |
+| **SEL** | Held: the room's scales come up. SELECT picks one, KNOB 1 the root. |
 | **OCT-** / **OCT+** | All four instruments an octave down or up. |
 | **SAVE** | Keeps the whole room. |
 | **EDIT** | The pool's menu (below). |
 | **SEQ** | THE PATH ([THE LAUNCHER AND THE PATH](#manual-room-launcher)). |
-| **REC** | Says that recording happens in ALL FOUR (HOME). |
-| **HOME** | ALL FOUR. |
+| **REC** | Says that recording happens in ALL FOUR. |
+| **HOME** | Back to the room, Rock loose. |
 
 **The bottom row: four keys a stone.** Keys 1-4 are ROOTS, 5-8 THE GEODE, 9-12 MUSHROOM RACK, 13-16 CRYSTAL SEAM.
 For each stone the four keys are:
@@ -206,13 +215,17 @@ instruments are not on it: their volume is VOLUME in the room's own settings ([T
 
 ## All four at once {#manual-room-all-four}
 
-Tap **HOME** anywhere in the room (loose, in an instrument, or at the pool) to open ALL FOUR. The screen splits into
+Tap **HOME** with Rock loose in the room, or inside an instrument, to open ALL FOUR. The screen splits into
 four boxes, one instrument each, with the pool's dish in the middle:
 
 - ROOTS top left, THE GEODE top right, MUSHROOM RACK bottom left, CRYSTAL SEAM bottom right.
-- Each box shows its instrument at half size. The louder it plays, the brighter its colours.
+- Each box shows its instrument at half size. The bar up its outer edge shows how loud it is playing.
+- The white mark across that bar shows where the instrument's volume is set at the pool, even when it is silent. The
+  top of the bar is full volume. The mark is grey while the instrument is muted. Several notes at once can lift the bar
+  past the mark.
 - A thin bar over each top box (under each bottom box) shows where it is heard, left or right.
 - A small square by a name means that instrument is stopped.
+- A box in black and white is not heard: it is muted, or another is solo.
 - The dish is the pool seen from above. Its water turns once a bar while the room plays; its stones sit where the mix
   puts them.
 
@@ -220,16 +233,17 @@ The one chosen at first is the instrument you came from, or the place nearest Ro
 
 | Control | What it does |
 |---|---|
-| SELECT | Moves the frame round: ROOTS, THE GEODE, THE POOL, MUSHROOM RACK, CRYSTAL SEAM. |
-| KNOB 1-4, PRESETS, ALGORITHM | What they do with the chosen one open. With FX, LFO, ENV, SEQ or ARP held, too. The chosen one's strip shows while you turn. |
+| SELECT | Moves the frame round: ROOTS, THE GEODE, THE POOL, MUSHROOM RACK, CRYSTAL SEAM. With **ARP** held on a box: that instrument's fifth law. With **LFO** held on a box: how slowly it swings. |
+| KNOB 1-4, PRESETS, ALGORITHM | What they do with the chosen one open. With FX, LFO, ENV, SEQ or ARP held, too. The chosen one's box of knobs slides in while you turn, and out again after: at the foot of the screen, or from the top for the bottom two instruments, so it never covers the one you are turning. |
 | Button taps (FX, LFO, ARP, SEQ) | As with the chosen one open. With the dish chosen, also SEL and OCT, as at the pool. |
 | **OCT-** / **OCT+** on a box | That instrument's octave, as inside it (-2 to +2). |
-| **SEL** on a box | A tap: the next scale. Held: the room's scales come up, the one on lit; SELECT picks one, KNOB 1 the root. Let go and they are gone. |
+| **SEL** on a box | Held: the room's scales come up, the one on lit; SELECT picks one, KNOB 1 the root. Let go and they are gone. |
 | **PLAY** tap | Starts or stops the chosen one (when you let go). The dish: everything stops or starts. |
 | **PLAY** held | After about half a second (a bar fills under HOLD PLAY: FULL SCREEN), the chosen one opens full screen. It does not start or stop it. |
 | Bottom row, top row, **REC** | THE LAUNCHER ([THE LAUNCHER AND THE PATH](#manual-room-launcher)). |
+| **EDIT** | What the keys do: THE LAUNCHER's slots and scenes, or the chosen instrument's own keys, as with it open. EDIT is lit, and a ♪ stands by its name, while the keys play it. With REC held, or while you keep a slab, they are the slots either way. |
 | **SAVE** | Keeps the whole room. |
-| **HOME** | Back to the room, Rock loose. |
+| **HOME** | THE POOL (the room, if a friend is at the pool). **HOME** again there: the room. |
 
 A short help box shows what SELECT, PLAY held and HOME do for a few seconds after ALL FOUR opens.
 
@@ -340,7 +354,7 @@ you like. Tap **REC** to finish (at 16 bars it finishes by itself). The path the
 | **OCT-** / **OCT+** | the path shorter or longer (1 to 16 bars) |
 | **SEQ** | THE PATH plays (from the next bar line) or rests |
 | **REC** held a second | the whole path cleared to water |
-| **HOME** | ALL FOUR |
+| **HOME** | back to the room |
 
 Changing a cell makes the path play. Rock hops along the top over the bar that is playing. A hollow cell means its
 slot is empty now. A launch by hand while the path plays overrules the path for that instrument until the path's next
@@ -382,6 +396,8 @@ back). **GLO** or **HOME** closes it, and the settings are kept.
 | COMING IN | PLAYING, STOPPED | PLAYING: the instruments come back as you left them (a room never started or stopped: ROOTS alone). STOPPED: all wait for PLAY at the pool. |
 | TOGETHER | ON, OFF | With a Link page open, friends in their music rooms share one room ([PLAYING WITH FRIENDS](#manual-room-friends)). |
 | I HEAR | ALL, MY OWN | Playing together: the whole room on every FM-1, or on each only the instrument its player is on. |
+| SOUND ENGINE | MUTABLE, ARCAVE | Which sound the instruments' notes go through: MUTABLE (to begin with), or ARCAVE, the game's own. A room saved before MUTABLE was the first choice is switched to it once. |
+| MUTABLE VOICE | AUTO, CHOOSE | AUTO: every instrument has its own voice. CHOOSE: a line for each instrument comes up below, to pick its voice. |
 
 
 ## Recording and saving {#manual-room-saving}

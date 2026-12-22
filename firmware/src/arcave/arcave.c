@@ -40,6 +40,7 @@
 #include "ac_shop.h"
 #include "ac_sheet.h"
 #include "ac_potlesson.h"                       /* (after ac_sheet.h: it uses the lessons' parts) */
+#include "ac_fmv.h"                              /* THE RING: the FM-1's screen while a page plays with it */
 #include "ac_remote.h"
 #include "ac_sync.h"
 #include "ac_menu.h"
@@ -61,6 +62,8 @@ static void wn_scope(void)
     wn_songs = (uint8_t)(!(look_i >> 1) && scene != SC_DUO);   /* (the carols: wn_carols.h) */
 }
 #endif
+static uint32_t race_best_cs;                    /* (the save's race_cs: the race back went 2026-12-14, its best time is
+                                                    carried on as it was) */
 static int dish_rec_screen(void) { return scene == SC_DISH && ds.stage != DS_STIR && !ds.intro; }   /* (OCT and EDIT are the dish's there) */
 static uint32_t ac_last_ms, save_at;
 static uint8_t ac_started, juke_track;
@@ -92,7 +95,8 @@ typedef struct {                                 /* (the same as save3_t as far 
     uint32_t play_s;                             /* the time played, seconds */
     uint8_t ear, secrets, rsv[2];                /* rsv[0]: (0.30) the keys' octave, -1..2 (0 in every save before); rsv[1]:
                                                     (2026-11-28) the song's SOUND + 1 (0: GLASS, as every song before) */
-    uint32_t race_cs;                            /* the best race back, hundredths of a second (0: never run) */
+    uint32_t race_cs;                            /* the best race back, hundredths of a second (0: never run); the race
+                                                    went 2026-12-14: carried on as it was read, never shown */
     uint8_t fx1[4];                              /* the song's effects, each + 1 (0: a save from before them) */
     uint16_t gh_best[JUKE_N][3];                 /* CRYSTAL ROAD: the best of each song in each mode */
     uint8_t gh_gem[JUKE_N];                      /* its crystals, two bits a mode */
@@ -399,38 +403,13 @@ static void ledge_go(int i)
 {
     if (ledge_loaded(i)) { mm_enter(i); mach_enter(MACH_MM); }
 #ifndef MM_XIP                                   /* (CRYSTAL ROAD, JUICE WORKS, NIGHT BLOOM: the build's own copy, where it
-                                                    carries one; on an FM-1 those ledges are empty unless the slot holds them) */
+                                                    carries one; on an FM-1 CRYSTAL ROAD's and JUICE WORKS' are empty unless the slot holds them) */
     else if ((MACH_BUILTIN & 1u) != 0u && ledge_which(i) == 0) { mm_enter_twin(i, &mm_machine_road); mach_enter(MACH_MM); }
-    else if ((MACH_BUILTIN & 4u) != 0u && ledge_which(i) == 2) { mm_enter_twin(i, &mm_machine_bloom); mach_enter(MACH_MM); }
     else if ((MACH_BUILTIN & 2u) != 0u && ledge_which(i) == 1) { mm_enter_twin(i, &mm_machine_juice); mach_enter(MACH_MM); }   /* (JUICE WORKS too, since M3) */
 #endif
+    else if ((MACH_BUILTIN & 4u) != 0u && ledge_which(i) == 2) { mm_enter_twin(i, &mm_machine_bloom); mach_enter(MACH_MM); }   /* (the FM-1 too, since 0.33.3) */
     else mach_enter(ledge_which(i));
     if (mach_no() == 0 || mach_claims(MMF_SONG)) { juke_track = 4; mus_set(MUS_JUKE, juke_track); }
-}
-/* the install lock (docs/MACHINES.md): no ledge holds a working machine and this firmware carries none of its own, so
- * the install page has more to send. No title: FINISHING THE INSTALL, KEEP THE CABLE IN and a slow bar, the link answered
- * as ever (arcave_poll); a machine in, the title by itself. HOME and REC held 5 s: PLAY WITHOUT MACHINES, the title with
- * empty cabinets, so a broken page never leaves an FM-1 unusable (until the next start, while the ledges are empty) */
-#define IL_ESC_MS 5000
-static int32_t il_held;
-static void il_frame(int32_t dt)
-{
-    uint32_t tm = fm1_ms;
-    int32_t a = ts(2, 3);
-    ac_leds_begin();
-    il_held = BHELD(BTN_HOME) && BHELD(BTN_REC) ? il_held + dt : 0;
-    if (!mach_none() || il_held >= IL_ESC_MS) {
-        il_on = 0; mus_set(MUS_INTRO, 0);
-#ifdef DINGHY_HOST
-        printf("%6u ms  install lock: %s\n", fm1_ms, il_held >= IL_ESC_MS ? "PLAY WITHOUT MACHINES" : "a machine is in, the title");
-#endif
-    }
-    grect(0, 0, AC_W, AC_H, th->bg); SIDE_RECT(0, AC_H, th->bg);
-    gblock(4, 44, 232, TR(T_IL_WAIT), th->text, a, 1);
-    gbox(40, 168, 160, 7, th->rim); grect(41, 169, (int32_t)(tm / 40u % 159u), 5, th->pad);   /* (a slow bar, round and round) */
-    if (il_held) { gfit(120, 196, 232, TR(T_IL_ESCAPE), th->caps[0], ts(1, 2)); grect(40, 212, il_held * 160 / IL_ESC_MS, 3, th->caps[0]); }
-    ac_present();
-    ac_leds_end();
 }
 static void arcave_init(void)
 {
@@ -613,10 +592,11 @@ static void arcave_init(void)
 #endif
     scene = SC_INTRO;
     intro_reset();
-    il_on = (uint8_t)mach_none();                /* (no machine anywhere: the install lock, above, before the title) */
-    mus_set(il_on ? MUS_OFF : MUS_INTRO, 0);
+    mus_set(MUS_INTRO, 0);                       /* (0.33.2: no install lock. With no machine on any ledge, as after a Firmware
+                                                    Hub install, the game plays at once; each empty cabinet is a sign: PLAY there
+                                                    says where machines come from, ac_cave.h) */
 #ifdef DINGHY_HOST
-    if (il_on) printf("%6u ms  install lock: no ledge has a machine, FINISHING THE INSTALL\n", fm1_ms);
+    if (mach_none()) printf("%6u ms  no ledge has a machine: the title all the same\n", fm1_ms);
 #endif
     fb_all = 1;
     if (save_spared) { banner_show("", TR(T_SPARE), 0); save_soon(); }   /* (said, and written where the save belongs) */
@@ -631,7 +611,7 @@ static void arcave_init(void)
     else if (AC_TEST_SCENE == 12) { scene = SC_CARDS; cards_open(); }   /* (12: NORMAL or ADVANCED; 13: the advanced dish, empty;
                                                     14: the advanced dish from YOUR SONG) */
     else if (AC_TEST_SCENE == 13 || AC_TEST_SCENE == 14) { scene = SC_ADV; adv_open(AC_TEST_SCENE == 14); }
-    else if (AC_TEST_SCENE == 6) intro_race_start();                 /* (6: out of the upper door, the race back) */
+    else if (AC_TEST_SCENE == 6) intro_outside();                    /* (6: out of the upper door: the opening course) */
     else if (AC_TEST_SCENE == 8) {               /* (8: on the course, up on the ledge behind the start) */
         G.phase = IP_PLAY; G.t = 0; G.eyes = 256; G.turned = 1;
         G.r.x = Q8(CO_WALLX - 4); G.r.y = Q8(CO_LEDGE) - rock_rad(0); G.cam_y = G.r.y - Q8(130);
@@ -699,7 +679,30 @@ static int fmr_game_keep(const uint8_t *p, uint32_t n)
     return settings_save(p, n) == 0 ? 1 : 3;
 }
 
-static int lang_tip_up(void) { return scene == SC_INTRO && G.phase == IP_WIDE && G.t < 1800; }
+#ifdef FMV_TELLS
+/* (a page's game) for the screen of the FM-1 it is played with (ac_fmv.h): the name of the place come to, where it has
+ * one; tickets paid out; and once a frame the clock and what waits to be said */
+static void fmv_tell_place(void)
+{
+    if (scene == SC_ROOM) fmv_say(FMW_PLACE, "", TR(T_MR_NAME));
+    else if (scene == SC_DISH) fmv_say(FMW_PLACE, "", TR(T_MIX_JUKE));
+    else if (scene == SC_DUO) fmv_say(FMW_PLACE, "", "UNDERSONG");
+    else if (scene == SC_MACH && mc.which == MACH_MM && mm_cur()) fmv_say(FMW_PLACE, "", mm_cur()->name);
+}
+static void fmv_frame(void)
+{
+    static uint8_t tix_was;
+    if (tix.on && !tix_was) {
+        char b[6]; int n = 0, v = tix.n;
+        b[n++] = '+';
+        if (v >= 10) b[n++] = (char)('0' + v / 10 % 10);
+        b[n++] = (char)('0' + v % 10); b[n] = 0;
+        fmv_say(FMW_GOOD, TR(T_TICKETS), b);
+    }
+    tix_was = tix.on;
+    fmv_tick(scene);
+}
+#endif
 /* ---- MUSIC ROOM LIVE (O22, Ben: "the live audio as it's being played in the music room"): the last of the jukebox's
  * list, in the cave only. The room plays on out here as it does in there: its loop, its instruments tending
  * themselves, and the friends linked to it (it joins them as it does on coming in); the jukebox's tune is off. It ends
@@ -710,6 +713,7 @@ static void live_start(void)
     rm.ptq8 = 0; rm.acc = 0; rm_gain = 256; rm_own = 0;
     if (!tr_follow) tr_bpm_q8 = (uint32_t)rm.bpm << 8;
     room_echo_set();
+    room_engine_set();                           /* (2026-12-16, Ben: out here too the room through its own SOUND ENGINE) */
     if (!rn.on) rn_enter();
     live_on = 1;
 #ifdef DINGHY_HOST
@@ -754,11 +758,13 @@ static void tunnel_frame(int32_t dt)
         if (!was) {                              /* (coming into it: the room from where its own clock starts) */
             if (!rm.on) room_unpack();
             rm.ptq8 = 0; rm.acc = 0; rm_own = 1; rm_own_q8 = tr_now_q8();
+            room_engine_set();                   /* (2026-12-16, Ben: "From the outside of the music room as you approach you don't
+                                                    hear the mutable instruments audio": as in there) */
         }
         rm_gain = f; rm_own = 1;
         sy_music_want = 256 - f;
         rm_frame(dt);
-    } else if (was) { sy_music_want = 256; rm_gain = 256; rm_own = 0; }
+    } else if (was) { sy_music_want = 256; rm_gain = 256; rm_own = 0; if (scene != SC_ROOM && !live_on) sy_eng = 0; }   /* (in the room, or LIVE: theirs) */
 #ifdef DINGHY_HOST
     if (f / 64 != was / 64) printf("%6u ms  tunnel: the room %d/256, the jukebox %d/256\n", fm1_ms, (int)f, (int)(256 - f));
 #endif
@@ -874,6 +880,40 @@ static void ac_test_mz(uint32_t now)
     }
     if (!MZ_LIVE(p) && bar != 99u) { bar = 99; printf("%6u ms  tap: no tune (kick env %d, age %d)\n", now, (int)mz_env(MZ_KICK, 48), (int)mz_age(MZ_KICK)); }
     if (now < 6000u) printf("%6u ms  tap read: kick env %d age %d, beat %d, lead height %d\n", now, (int)mz_env(MZ_KICK, 48), (int)mz_age(MZ_KICK), (int)mz_beat(48), (int)mz_height(MZ_LEAD));
+}
+#endif
+
+#ifdef AC_TEST_MVWAVES
+/* (tests/mutable_waves.py, docs/MUTABLE.md) each pitched wave held 1 s, A3, 1.5 s apart from 1 s, as a note of the
+   music room's (sy_who), over the title left alone: AC_TEST_MVWAVES 0 through FM-ARCAVE's own sound, 1 through MUTABLE
+   (AUTO), m + 1 through MUTABLE VOICE m. Then the same at A5 and at A1. The same run with no notes (MVWAVES unset) is
+   the difference */
+static void ac_test_mvwaves(uint32_t now)
+{
+    static const uint8_t W[] = {W_SINE, W_TRI, W_SQUARE, W_SAW, W_FM, W_PD, W_SYNC, W_RING, W_FOLD, W_SUB, W_STRING, W_PIPE,
+                                W_VOICE, W_SWARM};
+    static const int8_t NOTE[3] = {57, 81, 33};
+    static uint32_t step, h;
+    const uint32_t nw = sizeof W, n = (now - 1000u) / 750u;
+    if (now < 1000u || step >= 2u * nw * 3u || n < step) return;
+    if (!step) {
+        if (AC_TEST_MVWAVES && sy_mv_on()) { sy_eng = 1; sy_eng_voice = (uint8_t)(AC_TEST_MVWAVES - 1); }
+        printf("%6u ms  mvwaves: engine %s, voice %s\n", fm1_ms, sy_eng ? "MUTABLE" : "ARCAVE", sy_eng_voice ? mv_name(sy_eng_voice) : "AUTO");
+    }
+    if (step & 1u) { sfx_release(h); h = 0; }
+    else {
+        uint32_t k = step / 2u % nw, oc = step / 2u / nw;
+        sfx_tone(110, 110, 0, 0);
+        sy_who = 5;                              /* (a note of the room's, but none of its own four's: AUTO by its wave) */
+#ifdef AC_TEST_MVTIMED
+        sfx_fx(NOTE[oc], 0, 1000, W[k], 9000, 3, 0, 0, 0, 0, 0, 0); h = 0;   /* (a note of 1 s, not held) */
+#else
+        h = sfx_hold(NOTE[oc], W[k], 9000, 3, 50, 255, 60, 0, 0, 0, 0, 0);
+#endif
+        sy_who = 0;
+        printf("%6u ms  mvwaves: wave %u note %d\n", fm1_ms, (unsigned)W[k], NOTE[oc]);
+    }
+    step++;
 }
 #endif
 
@@ -1043,19 +1083,56 @@ static void ac_test_hold(uint32_t now)
     if (step < 3u && now >= (AC_TEST_HOLD == 1 ? 4000u : 3000u)) { step = 3; for (i = 0; i < SY_NV; i++) sfx_release(h[i]); }
 }
 #endif
+#ifdef DINGHY_HOST
+/* (ROOMCOST=1, host only: what the music room's picture costs) every 2 s of one view of the room: how long this
+   computer took to draw a picture of it (and ALL FOUR's colouring by loudness alone), and the pixels it sent to the
+   screen: on the FM-1 a pixel sent takes 0.8 us (16 bits at 20 MHz), so all 57,600 are 46 ms */
+static void room_cost_frame(void)
+{
+    static int8_t on = -1;
+    static uint32_t n, sent0, view = 99;
+    uint32_t v = scene != SC_ROOM ? 98u : fw.on ? 97u : (uint32_t)rm.focus;
+    if (on < 0) on = getenv("ROOMCOST") ? 1 : 0;
+    if (!on) return;
+    if (v != view || n >= 50u) {
+        if (n >= 10u && view != 98u)
+            printf("%6u ms  room cost: %s: %u pictures, its steps %u us each, drawn in %u us each (the colouring %u us), sent in %u us, %u pixels sent each\n", fm1_ms,
+                   view == 97u ? "ALL FOUR" : view == (uint32_t)RI_WALK ? "the room" : view == (uint32_t)RI_MIX ? "THE POOL" : RD[view % RI_N]->name,
+                   (unsigned)n, (unsigned)(room_cost_tick / n / 1000u), (unsigned)(room_cost_draw / n / 1000u), (unsigned)(room_cost_tone / n / 1000u), (unsigned)(room_cost_send / n / 1000u), (unsigned)((ac_sent - sent0) / n));
+        view = v; n = 0; sent0 = ac_sent; room_cost_draw = room_cost_tone = room_cost_tick = room_cost_send = 0;
+    }
+    n++;
+}
+#endif
 static void arcave_frame(void)
 {
-    uint32_t now = fm1_ms;
+    uint32_t now = fm1_ms, tkd;
     int32_t dt, r;
     if (!ac_started) { ac_started = 1; ac_last_ms = now; arcave_init(); }
     if (now - ac_last_ms < 40u) return;
-    dt = imin((int32_t)(now - ac_last_ms), 60);
+    ac_real_dt = imin((int32_t)(now - ac_last_ms), 250);   /* (what really went by: the music room's clock, ac_base.h) */
+    dt = imin(ac_real_dt, 60);
+    if (!mn.on && !pu.on && !sh.on) {            /* (how long a picture takes: ABOUT's last page) */
+        int w = scene == SC_ROOM && fw.on, k;
+        uint16_t *f = &ac_ft[w];
+        *f = (uint16_t)(*f ? (*f * 7u + (uint32_t)ac_real_dt * 8u + 4u) / 8u : (uint32_t)ac_real_dt * 8u);
+        for (k = 0; k < 2; k++) {                /* (and its parts: microseconds of it / its ms = thousandths) */
+            uint32_t pm = ac_real_dt > 0 ? ac_acc_us[k] / (uint32_t)ac_real_dt : 0u;
+            if (pm > 999u) pm = 999u;
+            f = &ac_fs[w][k];
+            *f = (uint16_t)(*f ? (*f * 7u + pm * 8u + 4u) / 8u : pm * 8u);
+        }
+    }
+    ac_acc_us[0] = ac_acc_us[1] = 0;
     ac_last_ms = now;
     if (!jk_hk_live) jk_keys_held(0);            /* (the dish's held keys let go when its record screen did not run) */
     jk_hk_live = 0;
     rhold_service();                             /* (the music room's held sounds: the loop's let go on time) */
 #ifdef AC_TEST_HOLD
     ac_test_hold(now);
+#endif
+#ifdef AC_TEST_MVWAVES
+    ac_test_mvwaves(now);
 #endif
 #ifdef AC_TEST_MZ
     ac_test_mz(now);
@@ -1069,11 +1146,13 @@ static void arcave_frame(void)
     }
 #endif
     if (fmr.on) { fmr_frame(); return; }           /* a page plays with this FM-1: its own screen, the page's lights */
+#ifdef FMV_TELLS
+    fmv_frame();                                 /* (a page's game: what the FM-1 it is played with shows) */
+#endif
     ac_input();
 #ifdef AC_TEST_MODAT                             /* (tests, MODAT=ms: the machine comes in then, as the install page sends it) */
     if (now >= AC_TEST_MODAT && !(ms.slot[AC_TEST_MOD - 1] & MS_LOADED)) { mb_test_load(); mb_check_all(); ms.slot[AC_TEST_MOD - 1] |= MS_LOADED; }
 #endif
-    if (il_on) { il_frame(dt); return; }
     lang_card_input(dt);                         /* (the languages card up: it takes every press, ac_menu.h) */
     ac_leds_begin();
 #if AC_WINTER
@@ -1094,18 +1173,13 @@ static void arcave_frame(void)
         if (scene == SC_ADV || (ps_adv && av_on && mus_mode == MUS_SONG)) { take_bus(0); av_bus(1); }   /* (an ADVANCED song's own, ac_adv.h) */
         else { av_bus(0); take_bus((scene == SC_DISH && ds.stage != DS_STIR) || (mus_mode == MUS_JUKE && mus_track % JUKE_N == 0u)); }
     }
-    /* OCT- and OCT+ step through the languages on the title, where its tip shows them (and while the tip fades out past
-       it); everywhere else the language is the settings' LANGUAGE line, and the two buttons are the keys' octave (below) */
-    if ((BDOWN(BTN_OCT_DOWN) || BDOWN(BTN_OCT_UP)) && !mn.on && !lp_card_on && ((scene == SC_INTRO && G.phase == IP_TITLE) || lang_tip_up())) {
-        int k = lang_step(BDOWN(BTN_OCT_UP) ? 1 : -1);   /* (English all there is here: the languages card instead, ac_menu.h) */
-        if (k >= 0) { lang_touched = 1; snd_ui(72 + k * 2); save_soon(); }
-        else snd_ui(76);
-    }
-    /* elsewhere they are the keys' octave, where they are free: the course past its title, the cave, the machines (not a
+    /* (Ben, 2026-12-13: the language is no longer changed in play, nor shown on the title: it is the settings' LANGUAGE
+       line, the install page and the app's menu; OCT- and OCT+ are the keys' octave wherever they are free) */
+    /* they are the keys' octave, where they are free: the course past its title, the cave, the machines (not a
        loaded one: its buttons are its own). Not over the settings, a sheet, the profile's pages or the languages card */
     kb_live = (scene == SC_INTRO && G.phase != IP_TITLE) || scene == SC_CAVE || (scene == SC_MACH && !mach_claims(MMF_OCT));   /* (F1: every machine, loaded or
                                                     not, unless it claims OCT for itself) */
-    if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP) && kb_live && !mn.on && !lp_card_on && !pu.on && !sh.on && !tele_t && !lang_tip_up())
+    if (BDOWN(BTN_OCT_DOWN) != BDOWN(BTN_OCT_UP) && kb_live && !mn.on && !lp_card_on && !pu.on && !sh.on && !tele_t)
         kb_step(BDOWN(BTN_OCT_UP) ? 1 : -1);
     /* GLO: a tap opens the settings (as it is let go). Wiping the save is in there, on its last line, and nowhere else */
     mn_room_ok = scene == SC_ROOM;
@@ -1255,7 +1329,6 @@ static void arcave_frame(void)
                 break;
             }
             if (intro_tick(dt)) { if (story < 1u) story = 1; replay = 0; to_cave(1); save_soon(); }
-            if (race_save_due) { race_save_due = 0; save_soon(); }
             if (G.hollow) { G.hollow = 0; if (!(cv.secrets & 8u)) { cave_secret(3); save_soon(); } }   /* the third secret: the hollow behind the start */
             break;
         case SC_CAVE:
@@ -1264,8 +1337,9 @@ static void arcave_frame(void)
             if (r == CVA_LAMP) { scene = SC_LAMP; lamp_reset(); sy_rumble_want = 0; }
             else if (r == CVA_SCORES) sheet_open(SH_SCORES);
             else if (r == CVA_DISH) { scene = SC_CARDS; cards_open(); sy_rumble_want = 0; snd_ui(79); }   /* (NORMAL or ADVANCED first) */
-            else if (r == CVA_EXIT) {            /* out of the upper door: the course again, to be raced back */
-                scene = SC_INTRO; replay = 1; intro_race_start(); mus_set(MUS_INTRO, 0); sy_drone_want = 0; sy_music_want = 256; sy_rumble_want = 0;
+            else if (r == CVA_EXIT) {            /* out of the upper door: the opening course again, from its start (the
+                                                    race back it was went 2026-12-14) */
+                scene = SC_INTRO; replay = 1; intro_outside(); mus_set(MUS_INTRO, 0); sy_drone_want = 0; sy_music_want = 256; sy_rumble_want = 0;
                 snd_ui(79);
             }
             else if (r == CVA_DUO) { scene = SC_DUO; duo_enter(); sy_rumble_want = 0; }
@@ -1318,14 +1392,20 @@ static void arcave_frame(void)
             if (duo_tick(dt) < 0) to_cave(0);
             break;
         case SC_ROOM:
+#ifdef DINGHY_HOST
+            r = (int)(room_cost_ns() / 1000u);   /* (ROOMCOST: this computer's time in the room's steps, to the us) */
+            { int q = room_tick(dt); room_cost_tick += ((uint64_t)(uint32_t)((int)(room_cost_ns() / 1000u) - r)) * 1000u; r = q; }
+            if (r < 0) {
+#else
             if (room_tick(dt) < 0) {             /* back out of the door, into the tunnel's end */
+#endif
 #ifdef DINGHY_HOST
                 printf("%6u ms  out of the music room's door: %s\n", fm1_ms, story < 4u ? "the Arcave's entrance" : "the tunnel's end");
 #endif
                 if (story < 4u) { to_cave(1); break; }   /* (the jukebox not mended: the Arcave's entrance, as after the roll) */
                 to_cave(0);
                 cv.camx = Q8(CV_TUN_X1 + 30 - 240); cv.camy = iclamp(cv.y - Q8(176), Q8(CV_CAM_Y0), Q8(CV_CAM_Y1)); cv.door = 256;
-            }
+            } else ltc_leds();
             break;
         }
     }
@@ -1334,6 +1414,7 @@ static void arcave_frame(void)
 #if AC_WINTER
     wn_scope();
 #endif
+    tkd = AC_TK();                               /* (the picture drawn and sent: its time, for ABOUT's last page) */
     switch (scene) {
     case SC_INTRO: intro_draw(); break;
     case SC_CAVE: cave_draw(); break;
@@ -1343,11 +1424,15 @@ static void arcave_frame(void)
     case SC_ADV: adv_draw(); break;
     case SC_MACH: mach_draw(); break;
     case SC_DUO: duo_draw(); break;
-    case SC_ROOM: room_draw(); break;
+    case SC_ROOM:
+#ifdef DINGHY_HOST
+        { uint64_t t0 = room_cost_ns(); room_draw(); room_cost_draw += room_cost_ns() - t0; }
+#else
+        room_draw();
+#endif
+        break;
     }
     /* the language tip: in with the title's last second, and out exactly as "press PLAY to wake up Rock" comes in */
-    if (scene == SC_INTRO && G.phase == IP_TITLE) lang_tip_draw(smooth8(LANG_TIP_AT, LANG_TIP_AT + 700, G.t));
-    else if (lang_tip_up() && !mn.on) lang_tip_draw(256 - iclamp((G.t - 1000) * 256 / 800, 0, 256));
     fx_apply(dt);
     if (sh.on && !mn.on) sheet_draw();
     if (pu.on && !mn.on) pu_draw();
@@ -1360,7 +1445,13 @@ static void arcave_frame(void)
         grect(216, 1, 23, 11, th->bg);
         batt_draw(237, 2, batt_pct(), 0, th->caps[0], th->caps[0]);
     }
+#ifdef DINGHY_HOST
+    { uint64_t t0 = room_cost_ns(); ac_present(); room_cost_send += room_cost_ns() - t0; }
+    room_cost_frame();
+#else
     ac_present();
+#endif
+    ac_acc_us[1] += AC_TK_US(AC_TK() - tkd);
     if (kb_live && !mn.on && !pu.on && !sh.on) {   /* the keys' octave: OCT+ or OCT- lit while the keys are moved that way;
                                                     just stepped, the keys' quarter for it lit alone */
         if (kb_oct) led_btn_want |= 1u << (kb_oct > 0 ? BTN_OCT_UP : BTN_OCT_DOWN);

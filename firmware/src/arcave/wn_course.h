@@ -86,21 +86,11 @@ static void wnc_far(int32_t tlx, int32_t tly, int32_t par256, int32_t base, int 
     }
     ga = a0;
 }
-/* a cap of snow on top of a box (signs, the controls box, a flag): from x0 to x1 on row y, and icicles under its foot */
+/* a cap of snow on top of a box (signs, the controls box): from x0 to x1 on row y, and icicles under its foot */
 static void wnc_box_snow(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t sd)
 {
     wn_drift(x - 1, x + w + 1, y - 1, 2, sd, WNC_SNOW);
     wn_icicles(x + 2, x + w - 2, y + h, sd + 5u, 4, WNC_ICE);
-}
-
-/* a line of the race back (its post at world x, race_post's): a candy cane 46 px before it on the land, lights from
- * the cane's top to the post's, over the way Rock rolls */
-static void wnc_post_lights(int32_t x, int32_t z, uint32_t tm)
-{
-    int32_t px = ((Q8(x) - G.camx) * z) >> 16, py = ((land_y(Q8(x)) - G.camy) * z) >> 16;
-    int32_t cx = ((Q8(x - 46) - G.camx) * z) >> 16, cy = ((land_y(Q8(x - 46)) - G.camy) * z) >> 16;
-    wn_cane(cx - 1, cy + 1, 42, 1);
-    wn_lights(cx + 3, cy - 38, px - 2, py - 38, 7, 6, tm, (uint32_t)x);
 }
 
 /* ---------------------------------------------------------------- along the course */
@@ -109,8 +99,7 @@ static void wnc_post_lights(int32_t x, int32_t z, uint32_t tm)
 static int wnc_clear(int32_t x, int32_t r)
 {
     int32_t i;
-    if (x < (G.race ? RACE_END + 90 : CO_XS + 230) || x > CO_L - 170) return 0;
-    if (G.race && iabs(x - RACE_START) < r + 70) return 0;
+    if (x < CO_XS + 230 || x > CO_L - 170) return 0;
     for (i = 0; i < CO_NPAD; i++) if (iabs(CO_PAD[i].x - x) < r + 30) return 0;
     for (i = 0; i < CO_NPROP; i++) if (iabs(CO_PROP[i].x - x) < r + 34) return 0;
     for (i = 0; i < CO_NPOOL; i++) if (x + r > CO_POOL[i].a - 12 && x - r < CO_POOL[i].b + 12) return 0;
@@ -119,7 +108,7 @@ static int wnc_clear(int32_t x, int32_t r)
 }
 /* the things that stand in the snow: each 170 px of the land may have one, of a kind its number picks (a tree, a
  * snowman, lights between two poles, presents, two candy canes, a post with a wreath), if it falls where nothing is
- * played. The same for the course and the race (each its own land). Behind all that is played: drawn before it */
+ * played. Behind all that is played: drawn before it */
 #define WNC_CELL 170
 static void wnc_things(int32_t z, int32_t x0, int32_t x1, int32_t wx0, int32_t wx1, uint32_t tm)
 {
@@ -130,7 +119,7 @@ static void wnc_things(int32_t z, int32_t x0, int32_t x1, int32_t wx0, int32_t w
 #define WNY(y) ((((y) - G.camy) * z) >> 16)
 #define WNS(v) (((v) * z) >> 8)
     for (k = (wx0 - 40) / WNC_CELL - 1; k <= (wx1 + 40) / WNC_CELL; k++) {
-        uint32_t h = ihash((uint32_t)k * 7u + (G.race ? 911u : 0u) + 4400u);
+        uint32_t h = ihash((uint32_t)k * 7u + 4400u);
         int32_t kind = (int32_t)(h % 9u), x = k * WNC_CELL + 24 + (int32_t)((h >> 8) % (WNC_CELL - 48)), px, py;
         if (kind > 5) kind = kind == 6 ? 0 : kind == 7 ? 2 : 1;
         if (x + REACH[kind] < wx0 || x - REACH[kind] > wx1 || !wnc_clear(x, REACH[kind])) continue;

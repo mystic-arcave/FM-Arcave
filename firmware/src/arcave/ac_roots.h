@@ -9,10 +9,14 @@
  *   GOURD    a low drum                              HUSK    it snaps like a snare
  *   (SIZE: the pod's weight and girth; a heavy one swings slower, is moved less by the wind and knocks harder)
  *
- *   KNOB 1 WIND     how strong                       KNOB 2 GUST    steady, or a gust every 4 bars, 2 bars, bar,
+ *   KNOB 1 WIND     which way and how strong: still in the middle, to the left of it the wind blows left, to the right
+ *                   of it right, harder the further (2026-12-15, Ben; SELECT's LEAN was the way before). Swung by LFO it
+ *                   blows to and fro
+ *                                                    KNOB 2 GUST    steady, or a gust every 4 bars, 2 bars, bar,
  *   KNOB 3 LENGTH   long roots swing slower and                     half bar, beat, half beat, quarter beat
  *                   reach their neighbours           KNOB 4 STIFF   how soon a root comes to rest
- *   SELECT LEAN     which way the wind blows: 0 hard left .. 4 to and fro .. 8 hard right
+ *   ARP + SELECT HEIGHTS  how far apart the shortest and the longest root are: 0 all alike .. 8 some near the roof, some
+ *                   near the floor (1: as they always hung)
  *   PRESETS         the weather: BREEZE (an uneven wind, soft swells on the clock), PULSE (on each gust every fourth
  *                   root is blown into the one beside it, another four each time: a pattern four gusts long),
  *                   WAVE (a gust that travels along the roots, four of them to a gust), STORM (gusts at random)
@@ -23,6 +27,10 @@
  *   bottom row      pluck that root                  top row        a puff of wind from that place along the roof */
 #define ROO_NJ 5                                 /* joints under the roof; the last one carries the pod */
 #define ROO_TIP (ROO_NJ - 1)
+#ifndef ROO_FLUT
+#define ROO_FLUT 24
+#endif
+#define ROO_APART 384                            /* Q8 px: two pods are apart again (a gap to be seen) */
 #define ROO_Y0 19                                /* the roof */
 #define ROO_X(s_) (15 + (s_) * 14)
 enum { ROO_BARE, ROO_POD, ROO_NUT, ROO_BELL, ROO_GOURD, ROO_HUSK, ROO_NK };
@@ -30,17 +38,20 @@ static const char *const ROO_KINDS[ROO_NK] = {"NOTHING", "POD", "NUT", "BELL", "
 static const uint8_t ROO_SND[ROO_NK] = {SK_NONE, SK_POD, SK_NUT, SK_BELL, SK_GOURD, SK_HUSK};
 static const char *const ROO_WEATHER[4] = {"BREEZE", "PULSE", "WAVE", "STORM"};
 static const char *const ROO_ALGOS[8] = {"YOUR OWN", "FIRST KIT", "SHAKERS", "WOOD", "CHIMES", "DRUM CIRCLE", "TWO HALVES", "ALL OF IT"};
-static const uint8_t ROO_KDEF[4] = {4, 5, 4, 4}, ROO_SQDEF[4] = {3, 0, 5, 0};
+static const uint8_t ROO_KDEF[4] = {12, 5, 4, 4}, ROO_SQDEF[4] = {3, 0, 5, 0};
 static const uint16_t ROO_PER[8] = {0, 1536, 768, 384, 192, 96, 48, 24};   /* GUST: ticks between gusts (0: steady) */
 static const uint16_t ROO_PACE[5] = {192, 96, 48, 24, 12};                 /* the beetle's step, in ticks */
 static struct {
     int32_t x[RP_N][ROO_NJ], y[RP_N][ROO_NJ], px[RP_N][ROO_NJ], py[RP_N][ROO_NJ];   /* Q8 px; and where each was a step ago */
     int16_t g[RP_N];                             /* the gust on each root just now (sideways, Q8 px a step a step), dying away */
     uint8_t cool[RP_N];                          /* ms since pods s and s + 1 last knocked */
-    int32_t w, wd, drift, lk;                    /* the wind, coming up and dropping; what the streaks show; how far they have gone; LENGTH as the roots have got to it (x8) */
+    int32_t ws, hk;                              /* the wind with its way (under 0: left), coming up and dropping; HEIGHTS as the
+                                                    roots have got to it (x64) */
+    int32_t w, wd, drift, lk;                    /* the wind's strength; what the streaks show; how far they have gone; LENGTH as the roots have got to it (x8) */
     uint32_t rnd, bi;                            /* its own dice; the beetle's step of the clock */
     int32_t bt, puff_x, puff_t;                  /* ms since the beetle tapped; a puff from the top row */
     uint16_t side;                               /* which way each root was last plucked */
+    uint16_t tog;                                /* (2026-12-16) pods s and s + 1 have met and not come apart since, a bit each */
     uint8_t wpos, bat, bon, inited;              /* WAVE: the root the front is at; the beetle's root; it has landed once */
     uint16_t hum, gusted, lt[RP_N];              /* (O28 stage 3) the roots humming, a bit each; those a gust reached this step; ticks
                                                     each has leaned past a third of its reach (Q8) */
@@ -50,7 +61,7 @@ static col_t roo_col(int k) { return k == ROO_POD ? th->caps[2] : k == ROO_NUT ?
 static int32_t roo_len(int s)                    /* a root's length, px */
 {
     static const int8_t PROF[RP_N] = {0, 2, 4, 3, 1, -2, -4, -3, 0, 3, 4, 2, -1, -3, -4, -2};
-    return 40 + roo.lk * 85 / 1024 + PROF[s];
+    return iclamp(40 + sdp2(roo.lk * 85, 10) + sdp2(PROF[s] * roo.hk, 6), 24, 156);
 }
 static int32_t roo_mass(int s) { const rpart_t *p = &ri[RI_ROOTS].p[s]; return p->what ? 4 + (p->size & 7) : 3; }
 static int32_t roo_rad(int s) { const rpart_t *p = &ri[RI_ROOTS].p[s]; return p->what ? (6 + (p->size & 7)) * 128 : 0; }   /* Q8 px */
@@ -62,14 +73,24 @@ static void roo_rest(void)                       /* every root hanging straight 
         for (j = 0; j < ROO_NJ; j++) { roo.x[s][j] = roo.px[s][j] = Q8(ROO_X(s)); roo.y[s][j] = roo.py[s][j] = Q8(ROO_Y0) + seg * (j + 1); }
         roo.g[s] = 0; roo.cool[s] = 250;
     }
-    roo.w = 0; roo.wd = 0;
+    roo.ws = 0; roo.w = 0; roo.wd = 0;
 }
 static void roo_init(void)
 {
     if (roo.inited) return;                      /* (a new layout: the roots hang on as they were) */
-    roo.rnd = 0x9E3779B9u; roo.lk = ri_k(RI_ROOTS, 2) * 8; roo.bon = 0; roo.bt = 9999; roo.puff_t = 9999;
+    roo.rnd = 0x9E3779B9u; roo.lk = ri_k(RI_ROOTS, 2) * 8; roo.hk = ri[RI_ROOTS].sel * 64; roo.bon = 0; roo.bt = 9999; roo.puff_t = 9999;
     roo_rest();
     roo.inited = 1;
+}
+/* (2026-12-16) the pods of the ready-made layouts had no notes of their own (all the root: a rattle had none to hear):
+   given theirs, steps of the scale. A saved room's too, as it comes out of the save (ac_hall.h), if its pods are all still so */
+static void roo_pod_notes(void)
+{
+    static const uint8_t PN[RP_N] = {0, 2, 4, 1, 3, 5, 2, 4, 0, 3, 5, 2, 4, 1, 3, 6};
+    rpart_t *p = ri[RI_ROOTS].p;
+    int s;
+    for (s = 0; s < RP_N; s++) if (p[s].what == ROO_POD && p[s].note) return;
+    for (s = 0; s < RP_N; s++) if (p[s].what == ROO_POD) p[s].note = PN[s];
 }
 static void roo_layout(int n)
 {
@@ -96,6 +117,7 @@ static void roo_layout(int n)
     default: for (s = 0; s < RP_N; s++) RP(s, 1 + s % 5, 1 + (s * 3) % 6, (s * 2) % 10, (s * 5) % 8); break;
     }
 #undef RP
+    roo_pod_notes();
 }
 static void roo_gust(int s, int32_t v) { roo.g[s] = (int16_t)iclamp(roo.g[s] + v, -180, 180); roo.gusted |= (uint16_t)(1u << s); }
 static void roo_shove(int s, int32_t vx, int32_t vy)   /* the pod of root s thrown: Q8 px a step, for a pod of middling weight */
@@ -114,18 +136,27 @@ static int roo_bpos(uint32_t idx)                /* the root the beetle is on at
     default: return (int)(ihash(idx * 2654435761u + 17u) & 15u);
     }
 }
+/* (2026-12-08: what it costs) A step is 16 roots of 5 joints, their links pulled to length three times over: 240
+ * links, each a square root and eight divisions, and about 500 more divisions for the joints: 2,500 a step, a
+ * hundred steps a second, and on the host nine tenths of the time all four instruments take to move. Most of those
+ * divisions are by 256, 1024 or 16384, which the FM-1's compiler (built for size) leaves as divide instructions:
+ * sdp2 (ac_base.h) makes them shifts with the very same result, and a root's link length and its pod's give are
+ * worked out once a step, not three times. About 600 divisions left; not a sound or a pixel differs. */
 static void roo_step(void)                       /* 10 ms */
 {
     static const uint8_t STEADY[4] = {4, 2, 2, 4}, TURB[4] = {3, 1, 1, 4};
     rinst_t *r = &ri[RI_ROOTS];
     int s, j, it, still = rm.edit && rm.focus == RI_ROOTS && !r->run, blow = r->run && !still, pre = r->preset & 3;
-    int32_t lean = iclamp((int32_t)r->sel - 4, -4, 4), per = ROO_PER[iclamp((ri_k(RI_ROOTS, 1) + 8) / 16, 0, 7)], k3 = ri_k(RI_ROOTS, 3);
+    int32_t lean, per = ROO_PER[iclamp((ri_k(RI_ROOTS, 1) + 8) / 16, 0, 7)], k3 = ri_k(RI_ROOTS, 3);
     int32_t damp = still ? 170 : 3 + k3 * k3 * 90 / 16384 + (r->run ? 0 : 26), sum = 0;
+    int16_t segs[RP_N], wbs[RP_N];               /* each root's link length (Q8 px) and how much its pod gives way: worked out once a step */
     uint32_t tick = rm.tq8 >> 8, idx = 0;
-    int32_t ph1 = (int32_t)((tick % 192u) * 65536u / 192u), ph2 = (int32_t)((tick % 128u) * 512u);
-    roo.w += iclamp((blow ? ri_k(RI_ROOTS, 0) : 0) - roo.w, -2, 2);   /* the wind comes up and drops, it is not switched */
-    if (still) roo.w = 0;
+    int32_t ph1 = (int32_t)((tick % 192u) * 65536u / 192u), ph2 = (int32_t)((tick % 128u) * 512u), ph3 = (int32_t)((tick % 96u) * 65536u / 96u);
+    roo.ws += iclamp((blow ? ri_k(RI_ROOTS, 0) - 128 : 0) - roo.ws, -2, 2);   /* the wind comes up, drops and turns, it is not switched */
+    if (still) roo.ws = 0;
+    roo.w = iabs(roo.ws); lean = roo.ws > 0 ? 1 : roo.ws < 0 ? -1 : 0;
     roo.lk += iclamp(ri_k(RI_ROOTS, 2) * 8 - roo.lk, -12, 12);   /* the roots grow and shrink, they do not jump */
+    roo.hk += iclamp(r->sel * 64 - roo.hk, -6, 6);
     if (roo.bt < 9000) roo.bt += 10;
     if (roo.puff_t < 9000) roo.puff_t += 10;
     /* the gusts, tied to the clock */
@@ -151,36 +182,42 @@ static void roo_step(void)                       /* 10 ms */
     for (s = 0; s < RP_N; s++) {
         const rpart_t *p = &r->p[s];
         int32_t m = roo_mass(s), x0 = Q8(ROO_X(s)), aw;
-        aw = roo.w * lean * STEADY[pre] * 6 / 512
-           + (((isin(ph1 - s * 9000) + isin(ph2 + s * 5000) / 2) * roo.w) / 16384) * TURB[pre] * 12 / 512
+        aw = sdp2(roo.ws * (roo.w >> 3) * STEADY[pre] * 6, 11)   /* (its lean grows with its strength: at 4 as the old WIND 4, LEAN 6) */
+           + sdp2(sdp2((isin(ph1 - s * 9000) + sdp2(isin(ph2 + s * 5000), 1)) * roo.w, 14) * TURB[pre] * 12, 9)
            + roo.g[s];
+        if (roo.w > 64) aw += sdp2(isin(ph3 + (s & 1) * 32768 + s * 4096) * (roo.w - 64), 14) * ROO_FLUT >> 7;   /* (past 4 of 8: at the
+                                                    usual 4 it filled THE LAUNCHER's memory with one slab) */   /* (2026-12-16, Ben: "In strong wind it
+                                                    sounds extremely sparse": leaned over all together they hardly met) it shakes
+                                                    the roots, neighbours against each other, a beat long, the pairs one after the
+                                                    other: they part and meet, more the stronger it blows */
         if (still) aw = 0;
         sum += aw;
         aw = aw * 8 / m;                         /* a light pod is blown further */
-        roo.g[s] = (int16_t)(roo.g[s] * 7 / 8);
+        roo.g[s] = (int16_t)sdp2(roo.g[s] * 7, 3);
         for (j = 0; j < ROO_NJ; j++) {
             int tip = j == ROO_TIP;
             int32_t vx = roo.x[s][j] - roo.px[s][j], vy = roo.y[s][j] - roo.py[s][j], fx;
-            vx = iclamp(vx - vx * damp / 1024, -1536, 1536); vy = iclamp(vy - vy * damp / 1024, -1536, 1536);
-            fx = (tip ? aw : aw * (j + 1) / (2 * ROO_NJ)) - (roo.x[s][j] - x0) * k3 / 16384;   /* a stiff root springs back to where it hangs */
+            vx = iclamp(vx - sdp2(vx * damp, 10), -1536, 1536); vy = iclamp(vy - sdp2(vy * damp, 10), -1536, 1536);
+            fx = (tip ? aw : aw * (j + 1) / (2 * ROO_NJ)) - sdp2((roo.x[s][j] - x0) * k3, 14);   /* a stiff root springs back to where it hangs */
             roo.px[s][j] = roo.x[s][j]; roo.py[s][j] = roo.y[s][j];
             roo.x[s][j] += vx + fx; roo.y[s][j] += vy + (tip && p->what ? 72 - (p->size & 7) * 4 : 56);   /* (a heavy pod swings slower) */
         }
     }
     roo.wd = sum / RP_N; roo.drift = (roo.drift + roo.wd) % (280 * 64);
     /* the roots keep their length: each link pulled back to it, the pod giving way least */
+    for (s = 0; s < RP_N; s++) { segs[s] = (int16_t)(roo_len(s) * 256 / ROO_NJ); wbs[s] = (int16_t)(512 / (2 + roo_mass(s))); }
     for (it = 0; it < 3; it++)
         for (s = 0; s < RP_N; s++) {
-            int32_t seg = roo_len(s) * 256 / ROO_NJ, wb_pod = 512 / (2 + roo_mass(s));
+            int32_t seg = segs[s], wb_pod = wbs[s];
             for (j = 0; j < ROO_NJ; j++) {
                 int32_t ax = j ? roo.x[s][j - 1] : Q8(ROO_X(s)), ay = j ? roo.y[s][j - 1] : Q8(ROO_Y0);
                 int32_t dx = roo.x[s][j] - ax, dy = roo.y[s][j] - ay, d, e, cx, cy, wb;
                 d = (int32_t)isqrt((uint32_t)((dx >> 2) * (dx >> 2) + (dy >> 2) * (dy >> 2))) << 2;
                 if (d < 16) continue;
-                e = d - seg; cx = dx * 256 / d * e / 256; cy = dy * 256 / d * e / 256;
+                e = d - seg; cx = sdp2(dx * 256 / d * e, 8); cy = sdp2(dy * 256 / d * e, 8);
                 wb = !j ? 256 : j == ROO_TIP && r->p[s].what ? wb_pod : 128;
-                roo.x[s][j] -= cx * wb / 256; roo.y[s][j] -= cy * wb / 256;
-                if (j) { roo.x[s][j - 1] += cx * (256 - wb) / 256; roo.y[s][j - 1] += cy * (256 - wb) / 256; }
+                roo.x[s][j] -= sdp2(cx * wb, 8); roo.y[s][j] -= sdp2(cy * wb, 8);
+                if (j) { roo.x[s][j - 1] += sdp2(cx * (256 - wb), 8); roo.y[s][j - 1] += sdp2(cy * (256 - wb), 8); }
             }
         }
     for (s = 0; s < RP_N; s++)
@@ -190,10 +227,12 @@ static void roo_step(void)                       /* 10 ms */
         int32_t *xa = &roo.x[s][ROO_TIP], *ya = &roo.y[s][ROO_TIP], *xb = &roo.x[s + 1][ROO_TIP], *yb = &roo.y[s + 1][ROO_TIP];
         int32_t *pxa = &roo.px[s][ROO_TIP], *pya = &roo.py[s][ROO_TIP], *pxb = &roo.px[s + 1][ROO_TIP], *pyb = &roo.py[s + 1][ROO_TIP];
         int32_t dx = *xb - *xa, dy = *yb - *ya, rs = roo_rad(s) + roo_rad(s + 1), ma = roo_mass(s), mb = roo_mass(s + 1), d, nx, ny, rv, e, ea, eb;
+        int was = roo.tog >> s & 1u;
         if (roo.cool[s] < 250) roo.cool[s] += 10;
-        if (!r->p[s].what || !r->p[s + 1].what || iabs(dx) >= rs || iabs(dy) >= rs) continue;
+        if (!r->p[s].what || !r->p[s + 1].what || iabs(dx) >= rs + ROO_APART || iabs(dy) >= rs + ROO_APART) { roo.tog &= (uint16_t)~(1u << s); continue; }
         d = (int32_t)isqrt((uint32_t)(dx * dx + dy * dy));
-        if (d >= rs) continue;
+        if (d >= rs) { if (d >= rs + ROO_APART) roo.tog &= (uint16_t)~(1u << s); continue; }
+        roo.tog |= (uint16_t)(1u << s);
         if (d < 16) { dx = 256; dy = 0; d = 256; }   /* one on top of the other: apart sideways */
         nx = dx * 256 / d; ny = dy * 256 / d;
         rv = (((*xb - *pxb) - (*xa - *pxa)) * nx + ((*yb - *pyb) - (*ya - *pya)) * ny) / 256;   /* how fast they close (under 0) */
@@ -203,7 +242,9 @@ static void roo_step(void)                       /* 10 ms */
         if (rv < 0) {
             int32_t jn = -rv * 371 / 256, ja = jn * mb / (ma + mb), jb = jn - ja;   /* they spring apart, the light one more */
             *pxa += nx * ja / 256; *pya += ny * ja / 256; *pxb -= nx * jb / 256; *pyb -= ny * jb / 256;
-            if (-rv > 44 && roo.cool[s] >= 70 && !still) {
+            if (-rv > 44 && roo.cool[s] >= 70 && !still && !was) {   /* (2026-12-16, Ben: "extra sounds from the collisions and not just
+                                                    when the materials collide": pods the wind held together knocked at every jolt,
+                                                    6 in 10 of all the knocks in his LOG's storm. Now only two that had come apart) */
                 int32_t vel = 26 + -rv * (ma + mb) / 36;
                 ri_strike(RI_ROOTS, s, iclamp(vel * 2 * mb / (ma + mb), 30, 255));       /* (struck by a heavy one: louder) */
                 ri_strike(RI_ROOTS, s + 1, iclamp(vel * 2 * ma / (ma + mb), 30, 255));
@@ -272,7 +313,7 @@ static void roo_top(int i)                       /* a puff from that place along
     roo.puff_x = x0; roo.puff_t = 0;
     sfx(96, 0, 50, W_NOISE, 500, 0, 40);
 }
-static void roo_play(int on) { if (!on) sfx_ex(50, 0, 300, W_SAW, 1200, 2, 60, 0, 0, 65200); else snd_ui(72); }
+static void roo_play(int on) { if (!on) snd_stop(50); else snd_ui(72); }
 
 /* what hangs on a root, at (x, y): r its girth in px; hot: its flash */
 static void roo_pod(int32_t x, int32_t y, int32_t r, int kind, int qual, int32_t hot)
@@ -431,16 +472,16 @@ static void roo_draw(int edit)
             gtextc(120, 177, nb, th->text, 1);
         }
     } else {
-        int32_t lean = iclamp((int32_t)r->sel - 4, -4, 4), ax = 214, l = 4 + iabs(lean) * 4;
-        gtext(4, 190, !r->run || !r->k[0] ? "NO WIND" : RATE[iclamp((ri_k(RI_ROOTS, 1) + 8) / 16, 0, 7)], th->mute, 1);
+        int32_t lean = r->k[0] - 8, ax = 214, l = 4 + iabs(lean) * 2;
+        gtext(4, 190, !r->run || !lean ? "NO WIND" : RATE[iclamp((ri_k(RI_ROOTS, 1) + 8) / 16, 0, 7)], th->mute, 1);
         if (lean >= 0) { gline(ax, 193, ax + l, 193, th->mute); gline(ax + l, 193, ax + l - 3, 190, th->mute); gline(ax + l, 193, ax + l - 3, 196, th->mute); }   /* which way it blows, and how much to one side */
         if (lean <= 0) { gline(ax, 193, ax - l, 193, th->mute); gline(ax - l, 193, ax - l + 3, 190, th->mute); gline(ax - l, 193, ax - l + 3, 196, th->mute); }
     }
 }
 
 static const rdesc_t ROOTS_DESC = {
-    "ROOTS", {"WIND", "GUST", "LENGTH", "STIFF"}, {8, 7, 8, 8}, {4, 5, 4, 4}, {0, 0, 0, 0},
-    "LEAN", 8, 6,
+    "ROOTS", {"WIND", "GUST", "LENGTH", "STIFF"}, {16, 7, 8, 8}, {12, 5, 4, 4}, {1, 0, 0, 0},
+    "HEIGHTS", 8, 1,
     "SEQ: THE BEETLE", {"PACE", "PATH", "FORCE", "STRIDE"}, {4, 3, 8, 3}, {3, 0, 5, 0},
     ROO_KINDS, ROO_NK, ROO_SND, ROO_WEATHER, 4, ROO_ALGOS, 8,
     roo_init, roo_step, roo_draw, roo_key, roo_top, roo_layout, roo_play,

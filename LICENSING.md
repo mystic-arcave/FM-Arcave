@@ -17,7 +17,6 @@ complete source under the same licence too.
 | The game: `firmware/src/arcave/`, `firmware/src/fm_arcave.c`, `firmware/gen/arcave_*.h`, `tools/gen_tables.py`, `gen_course.py`, `make_site.py`, `sheet.py`, `site_shots.sh`, `web/emu/`, `web/site/`, `web/install/`, `web/link/`, `tests/run_arcave*.sh`, `tests/emu_test.mjs`, `tests/scripts/` (all but `midi.txt`, `smk37.txt`), `docs/LINK.md` | Copyright (C) 2026 benjamuels (FM-ARCAVE, from the Mystic Arcave) |
 | The rings and the dish (`ac_juke.h`): the rules are those of the lamp and the ring in UMBRA OBSCURA | benjamuels |
 | The update protocol in the browser: `web/lib/fm1ota.js`, `fm1pkg.js` | Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments, as JIANT / UMBRA LIVE carry them |
-| The voices' sine (`ac_synth.h` `sy_sine`) | after `dinghy.c` |
 
 ## Third-party material
 
@@ -30,6 +29,7 @@ complete source under the same licence too.
 | JIANT FM by Juan Ignacio Antonucci (Juan Jiant, <https://github.com/juanjiant-bit/JIANT>): the Bluetooth unit and its glue (the start with the interrupts off, the boot guard, the address, MIDI in and out), from which FM-ARCAVE's are taken; its host test of the rings | GPL-3.0-only | `firmware/bt/bt_radio.c` (JIANT's `bt_seg.c`), `firmware/bt/bt_midi.h`, `firmware/src/bt.c` (after JIANT's `bt.c`, `bt_hw.c`), `tests/bt_midi_test.c` |
 | The radio's own calibration, JieLi's (the AC79 SDK's `wl_rf_common.a`) rewritten in C by Charles Vestal for felucca-bsp (<https://github.com/jmarianski/felucca-bsp>, `chip/`) | Apache-2.0 | `firmware/hal/fm1_rf_cal.h`, `LICENSES/Apache-2.0.txt` |
 | The radio's start-up values captured from M-VAVE's V15 (published under Apache-2.0 in fm1_open) and JieLi's SDK, as Optimist and felucca-bsp carry them | Apache-2.0 | `firmware/hal/ble_rf_tables_v15.h`, `LICENSES/Apache-2.0.txt` |
+| Mutable Instruments' Plaits and stmlib by Émilie Gillet, as Mutable Dreams by Kid Bunka keeps them for the FM-1 (with its own soft voices), the MUTABLE engine of the music room ([docs/MUTABLE.md](docs/MUTABLE.md)) | MIT; Mutable Dreams' `compat/fastmath.h` and second-core code MPL-2.0 | `firmware/mutable/` (`LICENSE-MIT-MutableDreams.txt`, the MIT text in each file), `firmware/hal/fm1_cpu1*`, `LICENSES/MPL-2.0.txt` |
 
 ## Radio
 

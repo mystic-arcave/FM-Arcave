@@ -99,7 +99,6 @@ COMPUTER KEYS: the arrows turn the knobs, as at the well (Left and Right the kno
 | --- | --- |
 | the cave | yes |
 | the course (free play, after the opening) | yes |
-| the race back (out of the upper door) | **no**: best times from before it stay fair |
 | the controls lesson | no (it teaches the first jump) |
 | the music room's floor | yes (its note off with ROCK SOUNDS off) |
 | the machines, UNDERSONG | no: their own games |

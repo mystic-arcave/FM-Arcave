@@ -14,7 +14,7 @@ enum {
     T_PSST, T_JUKE_BROKEN, T_NOPOWER, T_TALK, T_FIX, T_START, T_HAT,
     T_HAT_HELLO, T_HAT_REMIND, T_HAT_THANKS, T_RETIRED_HAT_FREE,
     T_LAMP1, T_LAMP2, T_LAMP_HINT, T_LAMP_TWO, T_LAMP_DONE, T_RETIRED_KNOBS123,
-    T_DISH1, T_DISH2, T_DISH_HOLD, T_DISH_FAST, T_DISH_SLOW, T_DISH_LOCK, T_TAKE1, T_TAKE_REC, T_TAKE_READY,
+    T_DISH1, T_DISH2, T_RETIRED_DISH_HOLD, T_DISH_FAST, T_DISH_SLOW, T_DISH_LOCK, T_TAKE1, T_TAKE_REC, T_TAKE_READY,
     T_TAKE_RECING, T_TAKE_FEW, T_TAKE_KEEP, T_RETIRED_POWER, T_NOWPLAYING, T_RETIRED_YOURSONG,
     T_RETIRED_SCORE, T_BEST, T_GAMEOVER, T_RETIRED_HOME_BACK, T_PLAY_START, T_PLAY_AGAIN,
     T_ROAD_1, T_ROAD_2, T_ROAD_3, T_ROAD_4, T_GH_SONG, T_GH_MODE, T_GH_NEWMODES, T_GH_RECFIRST, T_TABLE_1, T_TABLE_2, T_TABLE_3, T_BLOOM_1, T_BLOOM_2, T_BLOOM_3,
@@ -26,7 +26,7 @@ enum {
     T_CTRL_TIP, T_HELP_ROLL, T_HELP_LOW, T_HELP_HIGH, T_HELP_PADS, T_HELP_RETURN, T_RETIRED_HELP_KNOB, T_HELP_SWAP, T_HELP_TURN, T_HINT, T_LAMP_TIP1, T_LAMP_TIP2, T_LAMP_TIP3, T_LAMP_TIP_BACK, T_LAMP_HINT_POP, T_LAMP_SKIP_POP, T_KEEP_GOING, T_HOME_CONTROLS, T_REC_BACK,
     T_TU_WATCH, T_TU_TURN, T_TU_ALL, T_TU_SKIP, T_TU_TIP_LOW, T_TU_TIP_TOP, T_TU_TIP_KNOB, T_TU_TIP_HILL, T_RETIRED_SIGN_ROLL, T_DISH_LET,
     T_EAR, T_ON, T_SCORES, T_PLAYTIME, T_SECRETS, T_SCORES_PROMPT, T_SCORES_CLOSE,
-    T_EXIT, T_RACE_GO, T_RACE_START, T_FINISH, T_RACE_TIME, T_NEWBEST, T_RACE, T_CONGRATS,
+    T_EXIT, T_RETIRED_RACE_GO, T_RETIRED_RACE_START, T_RETIRED_FINISH, T_RETIRED_RACE_TIME, T_NEWBEST, T_RETIRED_RACE, T_RETIRED_CONGRATS,
     T_NEWSONG, T_SCROLL, T_RETIRED_FX_HINT, T_FX_TITLE, T_FX_NAME1, T_FX_NAME2, T_FX_NAME3, T_FX_NAME4, T_FX_1, T_FX_2, T_FX_3, T_FX_4, T_FX_5, T_FX_6,
     T_TAKE_DONE, T_TAKE_ADDED, T_TAKE_DUB, T_TAKE_DUBBING, T_TAKE_FULL,
     /* UNDERSONG, the game for two (ac_duo.h); S1-S4 and H1-H5 stay in this order */
@@ -109,13 +109,18 @@ enum {
     T_MIX, T_MIX_JUKE, T_MIX_UI, T_MIX_ROCK, T_MIX_MAIN, T_MIX_EAR,
     /* (2026-12-01) NIGHT BLOOM and the music: what touches the tune, at the foot of a game's first seconds */
     T_BLOOM_TUNE,
-    /* (2026-12-03, docs/MACHINES.md) a ledge with no machine (an empty cabinet); the install lock's screen and its way out */
+    /* (2026-12-03, docs/MACHINES.md) a ledge with no machine (an empty cabinet); the install lock's screen and its way out
+       (the lock is gone since 0.33.2: T_IL_* unused, kept for their numbers) */
     T_MM_EMPTY, T_IL_WAIT, T_IL_ESCAPE,
     /* (2026-12-03) the Hat in the music room (ac_rhat.h): his question and its answers, his opening, the topics' names,
        each topic ('|' a page: ac_rhat.h acts on the pages by their number, so a translation keeps every '|'), the list's keys */
     T_RH_ASK, T_RH_YESNO, T_RH_NO, T_RH_OPEN, T_RH_TINST, T_RH_TPOOL, T_RH_TFOUR, T_RH_TMORE, T_RH_TALL,
     T_RH_INST, T_RH_POOL, T_RH_FOUR, T_RH_MORE, T_RH_BYE, T_RH_KEYS, T_RH_PICK,
     T_DJ_TITLE, T_DJ_HOW1, T_DJ_HOW2, T_DJ_CUE,
+    T_FW_POOL,                                   /* (2026-12-15) ALL FOUR: where HOME goes from it */
+    T_MM_CAB, T_MM_HOW, T_MM_SIGN,               /* (0.33.2) an empty cabinet: the name over its card, the card, what PLAY
+                                                    does there (ac_cave.h) */
+    T_MM_MORE,                                   /* (0.33.3) the card's foot while more pages follow */
     T_N
 };
 
@@ -143,7 +148,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_START] = "" PB ": START",
     [T_HAT] = "THE HAT",
     [T_HAT_HELLO] = "THERE YOU ARE, ROCK! I AM SO HAPPY YOU CAME.|I AM THE HAT. THE WIZARD IS OUT. I AM WHAT STAYED.|"
-        "THE JUKEBOX HAS GONE OUT. IT POWERED ALL THREE ARCADE MACHINES.|FIX IT AND THE GAMES WAKE UP. ROLL TO THE JUKEBOX AND PRESS " PB ".",
+        "THE JUKEBOX HAS GONE OUT. IT POWERED ALL 3 ARCADE MACHINES.|FIX IT AND THE GAMES WAKE UP. ROLL TO THE JUKEBOX AND PRESS " PB ".",
     [T_HAT_REMIND] = "THE JUKEBOX, ROCK. IT IS JUST OVER THERE. PRESS " PB " WHEN YOU REACH IT.",
     [T_HAT_THANKS] = "YOU DID IT! LISTEN TO THAT. YOUR VERY OWN SONG!|THANK YOU, ROCK. THE ARCAVE IS AWAKE AGAIN.|"
         "ALL THREE MACHINES ARE YOURS. FREE PLAY, AS LONG AS YOU LIKE.|AND TURN ALGORITHM TO CHANGE THE MUSIC.",
@@ -158,7 +163,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
 
     [T_DISH1] = "STIR THE DISH",
     [T_DISH2] = "YOUR HAND'S SPEED IS THE SONG'S SPEED",
-    [T_DISH_HOLD] = "HOLD IT STEADY",
+    [T_RETIRED_DISH_HOLD] = "",                   /* (2026-12-15, Ben: HOLD IT STEADY) */
     [T_DISH_FAST] = "TOO FAST",
     [T_DISH_SLOW] = "A LITTLE FASTER",
     [T_DISH_LOCK] = "THAT IS YOUR TEMPO",
@@ -166,7 +171,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_TAKE_REC] = "PRESS REC, THEN PLAY THE KEYS",
     [T_TAKE_READY] = "GET READY",
     [T_TAKE_RECING] = "RECORDING",
-    [T_TAKE_FEW] = "PLAY AT LEAST 3 NOTES",
+    [T_TAKE_FEW] = "AT LEAST 3 NOTES\nREC: TRY AGAIN",
     [T_TAKE_KEEP] = "" PB ": KEEP    REC: AGAIN",
     [T_RETIRED_POWER] = "",
     [T_NOWPLAYING] = "NOW PLAYING",
@@ -294,13 +299,13 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_TAKE_DUBBING] = "ADDING A PART",
     [T_TAKE_FULL] = "THE SONG IS FULL",
     [T_EXIT] = "" PB ": GO OUTSIDE",
-    [T_RACE_GO] = "\xE2\x86\x90 RACE BACK TO THE START",
-    [T_RACE_START] = "START",
-    [T_FINISH] = "FINISH",
-    [T_CONGRATS] = "CONGRATULATIONS!",
-    [T_RACE_TIME] = "RACE TIME",
+    [T_RETIRED_RACE_GO] = "",                   /* (the race back's six went with it, 2026-12-14) */
+    [T_RETIRED_RACE_START] = "",
+    [T_RETIRED_FINISH] = "",
+    [T_RETIRED_CONGRATS] = "",
+    [T_RETIRED_RACE_TIME] = "",
     [T_NEWBEST] = "NEW BEST!",
-    [T_RACE] = "RACE BACK",
+    [T_RETIRED_RACE] = "",
     [T_SCORES_CLOSE] = "EDIT: CLOSE",
     [T_RETIRED_PAGE] = "",
     [T_DU_WAIT] = "WAITING FOR A FRIEND",
@@ -416,8 +421,8 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_SH_NEW] = "NEW!",
     [T_SH_OWNED] = "YOURS",
     [T_SH_CLOSE] = "SELECT \xE2\x86\x90\xE2\x86\x92   ALGORITHM \xE2\x86\x91\xE2\x86\x93   EDIT: CLOSE",
-    [T_HAT_TICKETS] = "ROCK! DID YOU SEE WHAT CAME OUT OF THAT MACHINE? TICKETS!|EVERY ROUND PAYS SOME. THE BETTER YOU PLAY, THE MORE COME OUT.|SPEND THEM AT THE GIFT SHOP, UP ON THE HIGH LEDGE ON THE LEFT, BY THE WAY OUT. OR PRESS EDIT, ANYWHERE.|STONE, HATS, FACES AND TRAILS FOR YOU. AND FOR EACH OF YOUR KEYBOARD'S FOUR COLOURS A LIGHT, A SPARK, A SOUND AND A JUMP.",
-    [T_HAT_NAME] = "PSST, ROCK. TWO MACHINES PLAYED ALREADY! YOU ARE A REGULAR NOW.|A REGULAR NEEDS A NAME. ROCK IS A FINE ONE, BUT EVERY ROCK HAS IT.|PRESS GLO. THOSE ARE THE SETTINGS: LANGUAGE, TEXT SIZE, LINK AND MORE.|AT THE TOP IS PLAYER PROFILE. OPEN IT AND NAME YOUR ROCK. OR LET THE DICE DECIDE.",
+    [T_HAT_TICKETS] = "ROCK! DID YOU SEE WHAT CAME OUT OF THAT MACHINE?|TICKETS!!!|SPEND THEM AT THE GIFT SHOP ON THE LEDGE TO THE LEFT.|OR PRESS EDIT.",   /* (Ben's words, 2026-12-12) */
+    [T_HAT_NAME] = "TWO MACHINES PLAYED? YOU ARE A REGULAR NOW!|A REGULAR NEEDS A NAME.|ROCK IS A FINE ONE, BUT EVERY ROCK HAS IT.|PRESS GLO, THEN CHOOSE PLAYER PROFILE.",   /* (Ben's words, 2026-12-12) */
     /* the Hat on the first thing bought (ac_cave.h): one line a shelf, '~' the thing's name (as the pack translates it: TRE).
        The English as Ben approved it on 2026-11-25 */
     [T_HAT_BUY] = "~! LOOK AT YOU, ROCK. SOLID STYLE.",
@@ -698,7 +703,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_HAT_ARCAVE] = "YOU MIGHT BE WONDERING.|WHAT IS AN ARCAVE ANYWAYS?|WELL, IT'S AN ARCADE IN A CAVE. SIMPLE AS THAT.",
     [T_FW_HOME] = "HOME: ALL FOUR",
     [T_FW_ROOM] = "HOME: ROOM",
-    [T_FW_FOOT] = "SELECT: CHOOSE  HOME: ROOM",
+    [T_FW_FOOT] = "SELECT: CHOOSE  HOME: THE POOL",
     [T_FW_PLAY] = "HOLD PLAY: FULL SCREEN",
     [T_JK_HELP1] = "PRESETS KNOB: SOUND VOLUME",
     [T_JK_SELW] = "SELECT KNOB:",
@@ -721,6 +726,10 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_MM_EMPTY] = "LOAD A MACHINE: FM-ARCAVE SITE, MACHINES",
     [T_IL_WAIT] = "FINISHING THE INSTALL\nKEEP THE CABLE IN",
     [T_IL_ESCAPE] = "PLAY WITHOUT MACHINES",
+    [T_MM_CAB] = "EMPTY CABINET",
+    [T_MM_HOW] = "MACHINES ARE LOADED FROM THE FM-ARCAVE SITE. ON A COMPUTER OR PHONE OPEN\nMYSTIC-ARCAVE\n.GITHUB.IO/FM-ARCAVE\nAND GO TO MACHINES.\n\nCONNECT THIS FM-1 BY USB CABLE OR BLUETOOTH, PICK A MACHINE FOR EACH LEDGE AND LOAD IT. IT APPEARS HERE ON ITS LEDGE.",
+    [T_MM_SIGN] = "" PB ": HOW TO GET A MACHINE",
+    [T_MM_MORE] = "" PB ": MORE",
     /* the Hat in the music room: Ben's words (2026-12-03), but for THE POOL, ALL FOUR AT ONCE and MORE QUESTIONS? (the lead's) */
     [T_RH_ASK] = "THERE YOU ARE, ROCK! THIS IS THE MUSIC ROOM. SHALL I SHOW YOU AROUND?",
     [T_RH_YESNO] = "" PB " YES   REC: NO",
@@ -733,11 +742,11 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_RH_TALL] = "THAT'S ALL",
     [T_RH_INST] = "FOUR INSTRUMENTS, EACH IN ITS OWN LITTLE WORLD.|YOU CAN ROLL UP TO ONE AND PRESS PLAY.|WHAT THE KEYS AND KNOBS DO IS FOR YOU TO DISCOVER.|"
                   "BUT THE BUTTONS ARE THE SAME IN EACH:|FX BUTTON\nTAP TO MUTE/UNMUTE\nHOLD + KNOB 1-4 ADJUST SENDS|"
-                  "LFO, ENV, ARP\nTAP TO TURN ON/OFF\nHOLD + KNOB 1-4 ADJUST VALUES|HOME TWICE BRINGS YOU BACK HERE.",   /* (Ben, 2026-12-03: R3) */
+                  "LFO, ENV, ARP\nTAP TO TURN ON/OFF\nHOLD + KNOB 1-4 ADJUST VALUES|HOME THREE TIMES BRINGS YOU BACK HERE.",   /* (Ben, 2026-12-03: R3) */
     [T_RH_POOL] = "THE POOL IS THE MIXER.|EACH INSTRUMENT IS A STONE AFLOAT: NEAR THE FRONT IS LOUD, FAR AWAY IS QUIET.|"
                   "KNOB 1 TO 4 MOVE THE FOUR STONES.|THE BOTTOM KEYS MUTE OR SOLO THEM. ALGORITHM IS THE TEMPO.|"
                   "TAP LFO AND THE STONES SWIRL ROUND, SO THE MIX MOVES BY ITSELF.|HOLD LFO: KNOB 1 HOW FAR, KNOB 2 HOW SLOWLY.",
-    [T_RH_FOUR] = "PRESS HOME: ALL FOUR INSTRUMENTS AT ONCE, EACH IN ITS OWN BOX.|HOLD PLAY ON ONE TO OPEN IT BIG. HOME AGAIN BRINGS YOU BACK HERE.",
+    [T_RH_FOUR] = "PRESS HOME: ALL FOUR INSTRUMENTS AT ONCE, EACH IN ITS OWN BOX.|HOLD PLAY ON ONE TO OPEN IT BIG. HOME AGAIN IS THE POOL, AND ONCE MORE BRINGS YOU BACK HERE.",
     [T_RH_MORE] = "I KEEP IT SHORT IN HERE: THE FM-1 HAS ONLY SO MUCH ROOM.|"
                   "EVERY MACHINE, EVERY INSTRUMENT AND ALL THE ROOM'S RULES ARE IN THE MANUAL ONLINE. SCAN ME!",
     [T_RH_BYE] = "HAVE FUN! HOLD HOME IF YOU WANT ME AGAIN.",
@@ -746,6 +755,7 @@ static const char *const TX_EN[T_N] = {   /* the English; the other languages: f
     [T_DJ_TITLE] = "DOUBLE JUMP!",                /* (the cutscene's banner, ac_dj.h) */
     [T_DJ_HOW1] = "JUMP AGAIN IN THE AIR",
     [T_DJ_HOW2] = "TURN A KNOB TO STEER",
+    [T_FW_POOL] = "HOME: THE POOL",
     [T_DJ_CUE] = "TURN A KNOB\nTO POWER UP",      /* (the cutscene's cue, by Rock, as the well's TURN A KNOB / TO GO DOWN) */
 };
 #include "ac_lang.h"                             /* TR(id): a text in the language shown (a pack, else the English) */

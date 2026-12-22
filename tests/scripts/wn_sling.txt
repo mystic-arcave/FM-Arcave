@@ -1,0 +1,10 @@
+# (winter look) SLING BELLS: card, a pull, a flight, more reefs (SBPLAY=1)
+900 shot
+1800 btn 12
+4300 shot
+5600 shot
+16000 shot
+30000 shot
+45000 shot
+60000 shot
+60100 end
