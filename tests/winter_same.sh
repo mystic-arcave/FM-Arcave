@@ -36,8 +36,8 @@ done
 git diff --name-only "$BASE" -- . ':!firmware/src/arcave' ':!firmware/machines' ':!firmware/instruments' ':!docs' ':!tests' ':!README.md' ':!tools/winter_*' ':!web/emu/build_winter.sh' ':!tools/build.py' > "$T/other" || true
 if [ -s "$T/other" ]; then echo "  DIFF  other files changed against $BASE:"; sed 's/^/          /' "$T/other"; bad=1; else echo "  same  everything outside firmware/src/arcave, firmware/machines, firmware/instruments, docs, tests"; fi
 if [ "$1" = --device ]; then
-    [ -f build/winter-base/fm-arcave.bin ] || { echo "  ??    no build/winter-base/fm-arcave.bin (build the base once: git worktree at $BASE, ./build.sh)"; exit 1; }
-    DINGHY_DEFS=-DAC_WINTER=0 ./build.sh > "$T/dev.log" 2>&1 || { tail -5 "$T/dev.log"; exit 1; }
+    [ -f build/winter-base/fm-arcave.bin ] || { echo "  ??    no build/winter-base/fm-arcave.bin (build the base once: git worktree at $BASE, ./build.sh --name cmp: the name is in the image)"; exit 1; }
+    DINGHY_DEFS=-DAC_WINTER=0 ./build.sh --name cmp > "$T/dev.log" 2>&1 || { tail -5 "$T/dev.log"; exit 1; }
     if cmp -s build/fm-arcave.bin build/winter-base/fm-arcave.bin; then echo "  same  the FM-1 image with -DAC_WINTER=0 ($(wc -c < build/fm-arcave.bin | tr -d ' ') B)"
     else echo "  DIFF  the FM-1 image with -DAC_WINTER=0 is not the base's"; bad=1; fi
 fi

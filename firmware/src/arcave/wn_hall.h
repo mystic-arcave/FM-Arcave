@@ -31,7 +31,7 @@ WR_FN wnr_hall_back(int32_t cx)            /* behind what stands in it: the snow
     for (k = 0; k < 44; k++) {
         uint32_t h = ihash((uint32_t)k * 3u + 611u);
         int32_t x = HX((int32_t)(ihash((uint32_t)k + 9u) % RH_W) + (tsin(rm.t, 9, k * 7000) >> 11)), y = 26 + (int32_t)((rm.t * (9u + (h & 7u)) / 1000u + h) % 156u);
-        if (x < vx0() || x >= vx1()) continue;
+        if (x < vx0() - 2 || x >= vx1() + 2) continue;      /* (one just outside still reaches in: rule 1) */
         galpha(110 + (k & 3) * 40); wn_flake(x, y, k % 3 == 0, k & 1 ? WNC_SNOW : WNC_ICE);
     }
     galpha(256);

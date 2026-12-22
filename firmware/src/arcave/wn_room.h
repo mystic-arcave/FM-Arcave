@@ -41,7 +41,8 @@ WR_FN wnr_lights(int32_t y, int32_t sag, int32_t n, uint32_t sd) { if (!bw_was) 
 WR_FN wnr_geode_in(int32_t cx, int32_t cy, int32_t R)
 {
     int32_t q = R * 5 / 8;
-    if (!gh_on) wn_snow(rm.t, 71u, R > 40 ? 16 : 5, cx - q, cx + q, cy - q, cy + q, 14, R > 40, WR(WNC_SHADE));
+    /* (its flakes step together, 7 times a second: the pictures between send no snow; tests/roomcost_test.sh) */
+    if (!gh_on) wn_snow(rm.t - rm.t % 143u, 71u, R > 40 ? 16 : 5, cx - q, cx + q, cy - q, cy + q, 14, R > 40, WR(WNC_SHADE));
 }
 WR_FN wnr_geode_out(int32_t cx, int32_t cy, int32_t R)
 {

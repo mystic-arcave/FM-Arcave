@@ -107,7 +107,7 @@ an FM-1 (CRYSTAL ROAD 101, GLOW CAPS 104, THE SPRING 102, THE CASCADE and MOTH L
 ## Sizes (the FM-1, 2026-12-22)
 
     main's 0.33.3 (the base)     577,712 B of 581,564 (3,852 free)
-    the winter firmware          581,404 B (160 free): both pairs of looks and both sets of tunes are in it
+    the winter firmware          581,420 B (144 free): both pairs of looks and both sets of tunes are in it
     RAM (.data + .bss)           97,668 B of 98,304, the pool 342,688 of 344,064: main's
     CRYSTAL ROAD 27,096, JUICE WORKS 23,604, NIGHT BLOOM 16,976, SLING BELLS 22,220, GLOW CAPS 10,708, SERPENTINE 20,228,
     THE SPRING 15,432, THE DRUM MILL 22,876, THE CASCADE 22,692, MOTH LANTERN 22,036 B, each of a slot's 40,960
