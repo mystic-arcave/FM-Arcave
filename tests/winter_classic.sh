@@ -29,7 +29,7 @@ slingbells 4 3 1 MOD=1 MSB=1
 mmcard 4 9 1 NOBUILT=1 MOD=1 AT=440,242'
 [ "$1" = quick ] && RUNS=$(printf '%s\n' "$RUNS" | head -4)
 bad=0
-rm -f build/host/wc_bad                       # (a mark a stopped run left behind)
+[ "$1" = --one ] || rm -f build/host/wc_bad   # (a mark a stopped run left behind)
 strip() { grep -v 'settings [0-9]* saved\|^sound  ->\|profile: written' "$1" > "$1.s" || true; }
 one() {   # one TAG NAME STORY SCENE ENV...: a run kept as build/host/wc_TAG_NAME*
     tag="$1"; n="$2"; st="$3"; sc="$4"; shift 4
@@ -38,8 +38,8 @@ one() {   # one TAG NAME STORY SCENE ENV...: a run kept as build/host/wc_TAG_NAM
     env "$@" AS="wc_${tag}_${n}" tests/run_arcave.sh "$n" $st $sc > "build/host/wc_${tag}_${n}.log" 2>&1 || { echo "  ??    $n ($tag) did not run"; bad=1; }
     strip "build/host/wc_${tag}_${n}.log"
 }
-printf '%s\n' "$RUNS" | while read -r n st sc songs envs; do
-    [ -n "$n" ] || continue
+check() {   # check N STORY SCENE SONGS ENV...: the three runs of one line of RUNS, compared
+    n="$1"; st="$2"; sc="$3"; songs="$4"; shift 4; envs="$*"
     one base "$n" "$st" "$sc" WINTER=0 $envs
     one classic "$n" "$st" "$sc" LOOK=2 $envs
     one frost "$n" "$st" "$sc" $envs
@@ -59,11 +59,13 @@ printf '%s\n' "$RUNS" | while read -r n st sc songs envs; do
         else echo "  DIFF  $n: in FROST OPAL the sound or the game's lines differ from main's"; echo x >> build/host/wc_bad; fi
     else
         # a tune plays: the lines that are not the tune's must still be the same
-        grep -v 'roll music\|roll key\|jukebox: track\|carol \|CRYSTAL ROAD tune\|key [0-9]* plays\|tap\|mz' "build/host/wc_base_${n}.log.s" > "build/host/wc_a.s" || true
-        grep -v 'roll music\|roll key\|jukebox: track\|carol \|CRYSTAL ROAD tune\|key [0-9]* plays\|tap\|mz' "build/host/wc_frost_${n}.log.s" > "build/host/wc_b.s" || true
-        if cmp -s build/host/wc_a.s build/host/wc_b.s; then echo "  same  $n: in FROST OPAL the game's lines but the tune's are main's"
-        else echo "  note  $n: in FROST OPAL $(diff build/host/wc_a.s build/host/wc_b.s | grep -c '^[<>]') of the game's lines differ (a carol has other notes: look at them)"; fi
+        grep -v 'roll music\|roll key\|jukebox: track\|carol \|CRYSTAL ROAD tune\|key [0-9]* plays\|tap\|mz' "build/host/wc_base_${n}.log.s" > "build/host/wc_a_$n.s" || true
+        grep -v 'roll music\|roll key\|jukebox: track\|carol \|CRYSTAL ROAD tune\|key [0-9]* plays\|tap\|mz' "build/host/wc_frost_${n}.log.s" > "build/host/wc_b_$n.s" || true
+        if cmp -s build/host/wc_a_$n.s build/host/wc_b_$n.s; then echo "  same  $n: in FROST OPAL the game's lines but the tune's are main's"
+        else echo "  note  $n: in FROST OPAL $(diff build/host/wc_a_$n.s build/host/wc_b_$n.s | grep -c '^[<>]') of the game's lines differ (a carol has other notes: look at them)"; fi
     fi
-done
+}
+if [ "$1" = --one ]; then shift; check "$@"; exit 0; fi
+printf '%s\n' "$RUNS" | xargs -P "${JOBS:-4}" -L 1 "$0" --one      # (JOBS lines at once, four by default)
 if [ -f build/host/wc_bad ]; then rm -f build/host/wc_bad; echo "winter_classic: FAILED"; exit 1; fi
 echo "winter_classic: the game under the skin is main's"
