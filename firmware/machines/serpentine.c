@@ -53,6 +53,12 @@
  * Its cabinet in the cave is its own (MMF_CAB, sn_cabinet): a firmware from before MM_REV 4 stands it in the plain one
  * with its sign. */
 #include "../src/arcave/mm.h"
+#ifndef AC_WINTER
+#define AC_WINTER 1                              /* the winter skin (docs/WINTER.md); 0: the machine as main has it */
+#endif
+#if AC_WINTER
+#include "wn_mm.h"
+#endif
 
 #if defined DINGHY_HOST && !defined MM_MODULE
 #define SN_LOG(...) printf(__VA_ARGS__)
@@ -760,6 +766,9 @@ static void sn_board(const mm_ctx_t *c, const mm_api_t *a, uint32_t t, int32_t n
             for (k = 0; k < 4; k++) a->rect(x0 + sn_mod(k * 52 + i * 17 - now / 2, SN_BW), y0 + i * SN_CELL + SN_CELL - 1, 14, 2, sc);
         break;
     }
+#if AC_WINTER
+    if (WN_ON(a)) { a->alpha(105); wm_snow(a, tm, 101u, 24, x0, x1, y0, y1, 12, 1, WNC_FROST); }   /* (the winter skin, docs/WINTER.md: snow, faint and small: nothing on the board can be taken for a note) */
+#endif
     if (t % SN_SONGS != 2) {                     /* the cells: a dot at each corner */
         a->alpha(70);
         for (i = 1; i < SN_N; i++) for (k = 1; k < SN_N; k++) a->px(x0 + i * SN_CELL, y0 + k * SN_CELL, c->col[MMC_MUTE]);
@@ -769,6 +778,16 @@ static void sn_board(const mm_ctx_t *c, const mm_api_t *a, uint32_t t, int32_t n
     a->alpha(256);
     a->clip(0, 0, 240, 240);
     a->alpha(150 + beat * 106 / 256);
+#if AC_WINTER
+    if (WN_ON(a) && !wrap) {                     /* (walls: a candy cane in the song's colour) */
+        for (i = -2; i < SN_BW + 2; i++) {
+            mm_col_t cc = (i + 2) % 12 < 6 ? sc : WNC_SNOW;
+            if ((i + 2) % 6) continue;
+            k = sn_min(6, SN_BW + 2 - i);
+            a->rect(x0 + i, y0 - 2, k, 2, cc); a->rect(x0 + i, y1, k, 2, cc); a->rect(x0 - 2, y0 + i, 2, k, cc); a->rect(x1, y0 + i, 2, k, cc);
+        }
+    } else
+#endif
     if (wrap) {                                  /* an edge that leads round: dots */
         for (i = 0; i < SN_BW; i += 6) {
             a->rect(x0 + i, y0 - 2, 3, 1, sc); a->rect(x0 + i, y1 + 1, 3, 1, sc);
@@ -799,6 +818,15 @@ static void sn_gems(const mm_ctx_t *c, const mm_api_t *a, int32_t cx, int32_t y,
     int32_t k;
     for (k = 0; k < 3; k++) sn_gem(c, a, cx + (k - 1) * (s * 2 + 4), y, s, col, k < n ? 2 : k == n && half ? 1 : 0);
 }
+#if AC_WINTER
+/* (the winter skin) Santa's hat on Rock, its brim's middle at (x, y) */
+static void sn_wn_hat(const mm_api_t *a, int32_t x, int32_t y)
+{
+    int32_t xy[6];
+    xy[0] = x - 3; xy[1] = y; xy[2] = x + 3; xy[3] = y; xy[4] = x + 4; xy[5] = y - 6;
+    a->poly(xy, 3, WNC_RED); a->rect(x - 4, y - 1, 9, 2, WNC_SNOW); a->rect(x + 3, y - 7, 2, 2, WNC_SNOW);
+}
+#endif
 /* the notes, the power-up, the line and Rock */
 static void sn_line(const sn_t *s, const mm_ctx_t *c, const mm_api_t *a, uint32_t t, int32_t gt, uint32_t tm)
 {
@@ -844,6 +872,9 @@ static void sn_line(const sn_t *s, const mm_ctx_t *c, const mm_api_t *a, uint32_
     sn_bead_xy(s, 0, f, &x, &y);                 /* Rock: he rolls as he goes; after a miss he sits a moment, eyes shut */
     a->alpha(base);
     a->rock(x, y, 240, (s->moves * 256 + f) * 60 * (s->dir == SN_L || s->dir == SN_U ? -1 : 1), gt - s->crash_t < 96 || (tm % 3100u) < 150u ? 40 : 256);
+#if AC_WINTER
+    if (WN_ON(a)) sn_wn_hat(a, x, y - 6);
+#endif
     if (ghost) { a->alpha(120); a->circ(x, y, 8 + beat / 64, sn_song_col(c, t)); }
     a->alpha(256);
     for (i = 0; i < SN_NBIT; i++)
@@ -1101,6 +1132,12 @@ static void sn_cabinet(const mm_cab_t *k, const mm_ctx_t *c, const mm_api_t *a)
         a->rect(x - 15, y - 19, 31, 14, panel); a->box(x - 15, y - 19, 31, 14, cap);
         a->rect(x - 18, y - 5, 37, 5, panel); a->box(x - 18, y - 5, 37, 5, cap);
         a->box(x - 12, y - 17, 25, 10, on ? text : rim);
+#if AC_WINTER
+        if (WN_ON(a)) {                          /* (snow on the case and its foot, lights along it) */
+            wm_drift(a, x - 15, x + 16, y - 20, 1, 3u, on ? WNC_SNOW : rim); wm_drift(a, x - 24, x + 25, y - 1, 2, 8u, on ? WNC_SNOW : rim);
+            if (on) wm_lights(a, x - 17, y - 6, x + 18, y - 6, 2, 5, tm, 4u);
+        }
+#endif
         if (on) {                                /* the game on it: a line wriggling across after a note */
             int32_t t = (int32_t)(tm / 110u % 30u), q;
             a->alpha(256);
@@ -1119,6 +1156,9 @@ static void sn_cabinet(const mm_cab_t *k, const mm_ctx_t *c, const mm_api_t *a)
             hx = bx;
             if (on) a->rock(hx, y - 55 + (run >= NB && run < NB + 4 ? 1 : 0), 220, 0, (tm % 3700u) < 160u ? 40 : 256);
             else { a->disc(hx, y - 55, 6, panel); a->circ(hx, y - 55, 6, rim); a->px(hx - 2, y - 56, rim); a->px(hx + 2, y - 56, rim); }
+#if AC_WINTER
+            if (WN_ON(a) && on) sn_wn_hat(a, hx, y - 61 + (run >= NB && run < NB + 4 ? 1 : 0));
+#endif
         }
     }
     a->alpha(256);
@@ -1156,7 +1196,11 @@ static const uint8_t SN_SIGN[32] = {
 };
 
 MM_MACHINE(serpentine) = {
+#if AC_WINTER
+    MM_MAGIC, MM_API, sizeof(sn_t), 17, 101, 0, 0,   /* (the winter skin's file: main's version and 100, docs/WINTER.md) */
+#else
     MM_MAGIC, MM_API, sizeof(sn_t), 17, 1, 0, 0,
+#endif
     SN_CAP, 0, 0, MMF_CARD | MMF_SONG | MMF_CAB, /* its own hearts, tickets and cards; a song machine; its own cabinet */
     "SERPENTINE", SN_HELP, SN_SIGN,
     sn_start, sn_tick, sn_draw,

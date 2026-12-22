@@ -232,6 +232,9 @@ static void ge_draw_at(int32_t cx, int32_t cy, int32_t R, int edit)
     galpha(22); gdisc(cx, cy, R + (big ? 5 : 2), th->rim); galpha(256);
     gdisc(cx, cy, R, th->bg);
     garc(cx, cy, R, R, 0, 65536, th->rim, big);
+#if AC_WINTER
+    if (WN) wnr_geode_in(cx, cy, R);
+#endif
     if (big && r->sel) {                         /* tilted: an arrow for which way is down */
         int32_t a = 16384 + r->sel * 4096;
         gline(PX(R + 9, a), PY(R + 9, a), PX(R + 16, a), PY(R + 16, a), th->pad); gdisc(PX(R + 16, a), PY(R + 16, a), 2, th->pad);
@@ -285,6 +288,9 @@ static void ge_draw_at(int32_t cx, int32_t cy, int32_t R, int edit)
             }
         }
     }
+#if AC_WINTER
+    if (WN && !edit) wnr_geode_out(cx, cy, R);
+#endif
     if (r->seq && big) {                         /* the plectra: fixed arms reaching in from outside the shell */
         int np = 1 + r->sq[1];
         for (i = 0; i < np; i++) {
@@ -329,6 +335,9 @@ static void ge_draw(int edit)
     const rinst_t *r = &ri[RI_GEODE];
 #if AC_MX
     ge_sides();
+#endif
+#if AC_WINTER
+    if (WN && !edit) wn_drift(0, AC_W, 199, 4, 31u, WR(WNC_SNOW));
 #endif
     ge_draw_at(GE_CX, GE_CY, GE_R, edit && ge.omega == 0 && ge.theta == 0);
     /* (touch: the rim knocked where a part is, dragged round to spin it; inside, the stones flicked that way) */

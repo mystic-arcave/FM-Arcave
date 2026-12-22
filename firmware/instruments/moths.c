@@ -52,6 +52,12 @@
  * tables are const), nothing of the firmware's by name (everything through a and c), no C library, whole numbers
  * only, and no 64-bit division (a library call on the FM-1's CPU). */
 #include "../src/arcave/mi.h"
+#ifndef AC_WINTER
+#define AC_WINTER 1                              /* the winter skin (docs/WINTER.md); 0: the instrument as main has it */
+#endif
+#if AC_WINTER
+#include "wn_mi.h"
+#endif
 /* (tests: the host build that stands the lantern in a place, INSID=25 tests/run_arcave.sh, writes what it does to the
    log as "RH MOTH ..." lines, the preview's trace; the FM-1's file has none of it) */
 #if defined AC_TEST_INSID && !defined MM_MODULE
@@ -425,6 +431,17 @@ static void mh_draw(void *wv, mi_ctx_t *c, const mi_api_t *a)
         int32_t x = 10 + i * 44 + (i * 17) % 13, h = 30 + (i * 37) % 34;
         xy[0] = x - 13; xy[1] = 200; xy[2] = x + 13; xy[3] = 200; xy[4] = x + 2; xy[5] = 200 - h; a->poly(xy, 3, r->run ? far : MM_RGB(70, 78, 104));
     }
+#if AC_WINTER
+    if (WI_ON(c)) {                                                    /* (the winter skin, docs/WINTER.md: snow on the far stones, snow falling; the light, the lanterns and the moths as they are) */
+        for (i = 0; i < 6; i++) {
+            int32_t x = 10 + i * 44 + (i * 17) % 13, h = 30 + (i * 37) % 34;
+            xy[0] = x + 2; xy[1] = 200 - h; xy[2] = x + 5; xy[3] = 200 - h * 2 / 3; xy[4] = x - 3; xy[5] = 200 - h * 2 / 3; a->alpha(130); a->poly(xy, 3, WNC_SHADE);
+        }
+        a->alpha(190);
+        if (WI_FALL(c)) wi_snow(a, c->ms, 81u, 26, 0, 240, 20, 196, 12, 1, WNC_ICE);
+        a->alpha(256);
+    }
+#endif
     if (r->seq && r->run) {                                            /* THE MOON's beam, slanting in */
         int32_t mw = 14 + r->sq[1] * 5;
         xy[0] = w->moon_x - mw / 2 + 30; xy[1] = 13; xy[2] = w->moon_x + mw / 2 + 30; xy[3] = 13; xy[4] = w->moon_x + mw; xy[5] = 200; xy[6] = w->moon_x - mw; xy[7] = 200;
@@ -458,7 +475,13 @@ static void mh_draw(void *wv, mi_ctx_t *c, const mi_api_t *a)
         a->poly(xy, 3, rock);
     }
     a->rect(0, 13, 240, 5, rock);
+#if AC_WINTER
+    if (WI_ON(c)) { a->alpha(200); wi_icicles(a, 0, 240, 18, 14u, 9, WNC_FROST); a->alpha(256); }
+#endif
     for (i = 0; i < 7; i++) a->disc(i * 42 - 4 + (i * 17) % 11, 209, 16 + (i * 7) % 9, rock);   /* the floor */
+#if AC_WINTER
+    if (WI_ON(c)) for (i = 0; i < 7; i++) { int32_t fr = 16 + (i * 7) % 9; for (k = 0; k < 3; k++) a->arc(i * 42 - 4 + (i * 17) % 11, 209, fr - k, fr - k, 36000, 62300, k == 2 ? WNC_SHADE : WNC_SNOW, 1); }   /* (snow on it) */
+#endif
     for (i = 0; i < 8; i++) {                                          /* small things glowing on it */
         int32_t x = 9 + i * 31 + (i * 11) % 7;
         a->alpha(110 + (a->sin((int32_t)(c->ms * 30u) + i * 9000) >> 8)); a->rect(x, 194, 1, 3, MM_RGB(120, 220, 200)); a->rect(x - 1, 193, 3, 1, MM_RGB(160, 255, 230));
@@ -480,6 +503,14 @@ static void mh_draw(void *wv, mi_ctx_t *c, const mi_api_t *a)
         } else { a->disc(x, y, 6, lit ? lc : dim); a->alpha(256); a->disc(x + 3, y - 2, 5, r->run ? MM_RGB(12, 11, 30) : MM_RGB(58, 66, 94)); }
         a->alpha(256);
         if (lit > 60 && kd != MHK_MOON && kd != MHK_JAR && kd != MHK_CANDLE) { a->alpha(lit * (256 - mh_swell(w, c, a, i) / 2) / 256); a->disc(x, y + 1, 2, text); a->alpha(256); }
+#if AC_WINTER
+        if (WI_ON(c)) {                                                /* (a cap of snow on the lantern) */
+            int32_t t = kd == MHK_CAP ? 7 : kd == MHK_PAPER || kd == MHK_GLASS ? 9 : kd == MHK_JAR ? 8 : kd == MHK_CANDLE ? 0 : 7, hw = kd == MHK_CAP ? 4 : 3;
+            a->alpha(lit ? 256 : 170);
+            if (t) { a->rect(x - hw, y - t, 2 * hw + 1, 2, WNC_SNOW); a->rect(x - hw + 1, y - t - 1, 2 * hw - 1, 1, WNC_SNOW); }
+            a->alpha(256);
+        }
+#endif
         if (c->edit && (r->hand >> i & 1)) a->box(x - 9, y - 11, 19, 21, text);
     }
     for (i = 0; i < MH_NM; i++) {                                      /* the moths: five big ones, five small ones */
@@ -515,6 +546,9 @@ static void mh_draw(void *wv, mi_ctx_t *c, const mi_api_t *a)
         xy[0] = x; xy[1] = y; xy[2] = x - 15; xy[3] = y - 7 + fl; xy[4] = x - 8; xy[5] = y + 3; a->poly(xy, 3, bc);
         xy[0] = x; xy[1] = y; xy[2] = x + 15; xy[3] = y - 7 + fl; xy[4] = x + 8; xy[5] = y + 3; a->poly(xy, 3, bc);
         a->disc(x, y, 3, bc); a->rect(x - 2, y - 5, 1, 3, bc); a->rect(x + 2, y - 5, 1, 3, bc);
+#if AC_WINTER
+        if (WI_ON(c)) wi_hat(a, x, y - 4, 3);
+#endif
     }
     a->alpha(256);
     if (c->edit) {                                                     /* EDIT: what the lantern in hand is */
@@ -536,6 +570,9 @@ static void mh_sm(void *wv, mi_ctx_t *c, const mi_api_t *a)   /* as it stands in
     for (i = 0; i < 6; i++) {
         int32_t x = c->x - 22 + i * 9, y = c->y - 44 + (i * 11) % 22;
         a->line(x, c->y - 50, x, y, c->col[MMC_RIM]);
+#if AC_WINTER
+        if (WI_ON(c)) a->rect(x - 1, y - 3, 3, 1, WNC_SNOW);
+#endif
         a->disc(x, y, 2, w->lit[i * 2] || w->lit[i * 2 + 1] ? c->col[MIC_OWN] : c->col[MMC_RIM]);
     }
 }
@@ -712,8 +749,12 @@ static const mi_topic_t MH_TOPICS[6] = {{"LANTERNS AND MOTHS", 0, 2}, {"THE TOP 
                                         {"PULSE AND WIND", 7, 1}, {"SLEEP, MOON, DAY", 8, 1}};
 
 MI_INSTRUMENT(moths) = {
+#if AC_WINTER
+    MI_MAGIC, 4u, sizeof(mh_t), 25, 103, 0, 0,   /* (the winter skin's file: main's version and 100, docs/WINTER.md) */
+#else
     MI_MAGIC, 4u, sizeof(mh_t), 25, 3, 0, 0,     /* MI_API 4 (EDIT's words, the swell's start; on MI_API 5 its top row's lights too); its
                                                     number (25 is MOTH LANTERN), its version (2: R3, the lit keys; 3: shorter sustains and releases, Ben 2026-12-14) */
+#endif
     "MOTH LANTERN", "MOTHS", "MO",
     {"GLOW", "EDGE", "PULSE", "WIND"}, {8, 8, 8, 8}, {4, 4, 3, 4}, {0, 0, 0, 1},
     "SLEEP", 8, 3, MHK_N, 2,

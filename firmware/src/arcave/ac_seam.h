@@ -497,6 +497,9 @@ static void sea_draw(int edit)
     galpha(256);
     gpolyline(xy, 19, 0, th->mute);
     galpha(110); for (i = 0; i < 18; i++) gline(xy[2 * i], xy[2 * i + 1] + 2, xy[2 * i + 2], xy[2 * i + 3] + 2, c); galpha(256);
+#if AC_WINTER
+    if (WN) { wnr_snow(1900u, 20, 0, imin(sea_gy(0), sea_gy(239)) - 16); wnr_seam(xy, 19); if (!still) wnr_lights(14, 4, 14, 3u); }
+#endif
     if (edit) for (s = 0; s < RP_N; s++) if (!sea_what(s)) gline(13 + s * 14, sea_gy(15 + s * 14) - 2, 17 + s * 14, sea_gy(15 + s * 14) - 2, th->mute);   /* a bare place */
     for (s = 0; s < RP_N; s++) { sea_draw_one(s, still ? 256 : sea_g(s), still); TCH_AT(8 + s * 14, 16, 14, sea_gy(15 + s * 14) - 12, TCH_KEY, R_LOW[s]); }   /* (touch: a crystal, tapped) */
     TCH_AT(0, imax(sea_gy(0), sea_gy(239)) + 6, AC_W, 192 - imax(sea_gy(0), sea_gy(239)), TCH_KEYS, TCHKS(1, 0, 1));   /* (touch: the rock under the seam, shaken there) */

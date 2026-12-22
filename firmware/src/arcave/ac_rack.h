@@ -354,6 +354,9 @@ static void rak_draw(int edit)
     /* the rack: legs, the net under it, what the ends do */
     gline(4, RAK_PLANK, 4, RAK_NET + 3, th->stem); gline(AC_W - 5, RAK_PLANK, AC_W - 5, RAK_NET + 3, th->stem);
     for (x = 6; x < AC_W - 6; x += 3) gp(x, RAK_NET + ((x / 3) & 1), th->mute);
+#if AC_WINTER
+    if (WN) wnr_rack(RAK_PLANK, RAK_NET);
+#endif
     if (r->sel == 1) { grect(2, RAK_TOP - 44, 2, RAK_PLANK - RAK_TOP + 44, th->rim); grect(AC_W - 4, RAK_TOP - 44, 2, RAK_PLANK - RAK_TOP + 44, th->rim); }
     else if (r->sel == 0)
         for (k = 0; k < 2; k++) {
@@ -369,6 +372,9 @@ static void rak_draw(int edit)
             grect(cx - 7, RAK_PLANK, RAK_SP, 2, th->stem);
             if (hot) { galpha(hot * 150 / 256); gdisc(cx, y + 2, rak_hw(s) + 5, c); galpha(256); }
             rak_cap_draw(cx, y, p->what, rak_hw(s), q, p->qual, hot > 120 ? th->text : c, (uint32_t)s);
+#if AC_WINTER
+            if (WN) wnr_cap(cx, y, p->what == RAK_TWIN, rak_hw(s));
+#endif
             if (hot > 60) { galpha(hot); gcirc(cx, y + 1, rak_hw(s) + 3 + (255 - hot) / 24, th->text); galpha(256); }
         } else if (edit) { gp(cx - 2, RAK_PLANK, th->mute); gp(cx, RAK_PLANK, th->mute); gp(cx + 2, RAK_PLANK, th->mute); }
         if (edit) {
@@ -387,6 +393,9 @@ static void rak_draw(int edit)
     for (i = 0; i < n; i++) {
         int32_t px = rak.pod[i].x >> 16, py = (rak.pod[i].y >> 16), pr = PR[r->preset & 3u], gl = rak.pod[i].glow;
         col_t pc = gl > 60 ? th->text : th->rock;
+#if AC_WINTER
+        if (WN && gl <= 60) pc = WR(WNC_SHADE);   /* (snowballs) */
+#endif
         if (rak.pod[i].st == RAK_FLY) {          /* a tail, the way it came */
             galpha(90); gline(px, py - pr, px - (rak.pod[i].vx >> 13), py - pr - (rak.pod[i].vy >> 14), th->text); galpha(256);
         } else if (rak.pod[i].st != RAK_NETTED) py += rak.sq[rak.pod[i].cap] * 4 / 256;

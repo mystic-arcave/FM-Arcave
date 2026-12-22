@@ -54,7 +54,7 @@ static uint8_t scene, replay, thanks_due;
    one of the same style as the game always had, and WN is 0. Every frame, before anything ticks and before it draws */
 static void wn_scope(void)
 {
-    int on = scene != SC_ROOM && scene != SC_DUO;
+    int on = scene != SC_DUO;                    /* (the music room too since 2026-12-22, Ben: wn_room.h) */
 #ifdef AC_TEST_LOOK
     look_i = AC_TEST_LOOK & 3;                   /* (tests: LOOK=n, whatever the save and the settings say) */
 #endif

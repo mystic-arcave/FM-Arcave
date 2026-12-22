@@ -26,7 +26,21 @@ juicerock 4 4 1
 bloom 4 5 1 CATCH=1
 helpbloom 4 5 1
 slingbells 4 3 1 MOD=1 MSB=1
-mmcard 4 9 1 NOBUILT=1 MOD=1 AT=440,242'
+mmcard 4 9 1 NOBUILT=1 MOD=1 AT=440,242
+room 4 11 0
+roots 4 11 0
+rack 4 11 0
+seam 4 11 0
+fourway 4 11 0
+pool 4 11 0
+arrange 4 11 0
+spring 4 11 0 INS=2
+mill 4 11 0 INS=2 INSID=23
+cascade 4 11 0 INS=2 INSID=24
+moths 4 11 0 INS=2 INSID=25
+glowplay 4 3 1 MOD=1
+serpentine 4 3 1 MOD=1 MSN=1
+serpcab 4 9 1 MOD=2 MSN=1 AT=440,242'
 [ "$1" = quick ] && RUNS=$(printf '%s\n' "$RUNS" | head -4)
 bad=0
 [ "$1" = --one ] || rm -f build/host/wc_bad   # (a mark a stopped run left behind)

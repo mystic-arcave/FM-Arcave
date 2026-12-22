@@ -320,6 +320,10 @@ static void roo_pod(int32_t x, int32_t y, int32_t r, int kind, int qual, int32_t
 {
     col_t c = hot > 150 ? th->text : roo_col(kind);
     int32_t k, xy[12];
+#if AC_WINTER
+    int wn = WN && (kind == ROO_GOURD || kind == ROO_HUSK) && wnr_pod(x, y, r, kind, c);
+    if (!wn)
+#endif
     switch (kind) {
     case ROO_POD:                                /* a long seed pod, its seam down the middle */
         gellf(x, y + 1, r * 3 / 4 + 1, r + 2, c, 0);
@@ -346,6 +350,9 @@ static void roo_pod(int32_t x, int32_t y, int32_t r, int kind, int qual, int32_t
         gdisc(x, y, imax(1, r - 2), c); gdisc(x, y, imax(0, r - 4), th->bg);
         break;
     }
+#if AC_WINTER
+    if (WN && !wn && hot <= 150) wnr_pod(x, y, r, kind, c);
+#endif
     if (hot > 20) { galpha(hot); gcirc(x, y, r + 3 + (255 - hot) / 36, th->text); galpha(256); }
 }
 static void roo_beetle(int32_t x, int32_t y, int fly, int dir)
@@ -354,6 +361,9 @@ static void roo_beetle(int32_t x, int32_t y, int fly, int dir)
     gellf(x, y, 4, 3, th->pad, 0); gdisc(x + dir * 4, y, 1, th->pad);
     gline(x, y - 2, x, y + 3, th->bg);
     gline(x + dir * 5, y - 1, x + dir * 7, y - 3, th->pad);
+#if AC_WINTER
+    if (WN) { grect(x + dir * 4 - 2, y - 3, 4, 2, WR(WNC_RED)); gp(x + dir * 2, y - 4, WR(WNC_SNOW)); }   /* (Santa's hat) */
+#endif
     if (fly) { gline(x - 1, y - 3, x - 5, y - 6 + f * 3, th->text); gline(x + 1, y - 3, x + 5, y - 6 + f * 3, th->text); }
     else { gline(x - 3, y - 2, x - 5, y - 4, th->pad); gline(x + 3, y - 2, x + 5, y - 4, th->pad); gline(x - 4, y + 1, x - 6, y + 2, th->pad); gline(x + 4, y + 1, x + 6, y + 2, th->pad); }
 }
@@ -409,6 +419,9 @@ static void roo_draw(int edit)
 #endif
     /* the roof */
     for (k = 0; k < 20; k++) gline(k * 12, 15 + (int32_t)(ihash((uint32_t)k * 7u + 3u) % 3u), k * 12 + 12, 15 + (int32_t)(ihash((uint32_t)k * 7u + 10u) % 3u), th->mute);
+#if AC_WINTER
+    if (WN) wnr_roots(roo.drift);
+#endif
     /* the wind: streaks that go with it, and a mark where a gust is on a root */
     if (iabs(wd) > 2) {
         int32_t len = imin(30, 8 + iabs(wd)), a = imin(210, 70 + iabs(wd) * 8);

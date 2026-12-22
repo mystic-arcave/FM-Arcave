@@ -84,6 +84,9 @@ static mi_ctx_t *mi_fill(int j)
     for (i = 0; i < 4; i++) c->k[i] = ri_k(j, i);
     c->edit = (uint8_t)(rm.edit && rm.focus == j); c->place = (uint8_t)j; c->lang = lang < LG_KNOWN ? lang : 0u; c->tsize = (uint8_t)tsz();
     c->col = mi_colv; c->held = 0;
+#if AC_WINTER
+    if (WN) c->tsize |= (uint8_t)(0x80u | (th->fill ? 0x40u : 0u) | (gh_on ? 0x20u : 0u));   /* (firmware/instruments/wn_mi.h) */
+#endif
     return c;
 }
 static void mi_cols(int j)

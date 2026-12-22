@@ -28,6 +28,12 @@
  * What it keeps (c->keep): byte 0 bit 0, a light has been drunk to the last drop once (the words HOLD ITS KEY are not
  * said any more). Versions 1 and 2 kept nothing, so their eight zero bytes read as "not yet". */
 #include "../src/arcave/mm.h"
+#ifndef AC_WINTER
+#define AC_WINTER 1                              /* the winter skin (docs/WINTER.md); 0: the machine as main has it */
+#endif
+#if AC_WINTER
+#include "wn_mm.h"
+#endif
 
 #define GC_NCAP 16
 #define GC_LIVE 6                                /* lights that can be coming or pouring at once */
@@ -403,6 +409,20 @@ static void gc_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
         a->alpha(40 + (a->sin((int32_t)(c->ms * 9u + h)) + 16384) * 60 / 32768 + (i & 1 ? hat * 140 / 256 : beat / 6));
         a->rect(i & 1 ? 240 + d : -1 - d, 40 + (int32_t)((h >> 8) % 112u) + (kick > 128), 1, 1, c->col[MMC_CAP0 + i % 5]);
     }
+#if AC_WINTER
+    if (WN_ON(a)) {                              /* (the winter skin, docs/WINTER.md: snow in the cave; every cap, light, key and its colour as they are) */
+        a->alpha(150); wm_snow(a, c->ms, 91u, 20, 0, 240, 40, 204, 12, 1, WNC_FROST); a->alpha(256);
+        for (i = 0; c->mx && i < 2; i++) {       /* (the sides: a tree, a snowman, presents) */
+            int32_t sx = i ? 240 : -c->mx;
+            a->alpha(170); wm_snow(a, c->ms, 95u + (uint32_t)i, c->mx / 6, sx, sx + c->mx, 40, 204, 12, 1, WNC_ICE); a->alpha(256);
+            if (c->mx >= 50) {
+                wm_tree(a, i ? 268 : -30, 206, 64, c->ms, 5u + (uint32_t)i, WN_FILL(a));
+                wm_gift(a, i ? 286 : -12, 206, 11, 10, i ? WNC_BLUE : WNC_RED, WNC_GOLD);
+            }
+            if (c->mx >= 90) wm_snowman(a, i ? 312 : -70, 206, 300, i ? -1 : 1, WN_FILL(a));
+        }
+    }
+#endif
     for (k = 0; k < 2; k++) {                    /* two fireflies: one flies at the height of the tune's lead, one at its
                                                     arpeggio's, and each flares as its part sounds */
         int32_t part = k ? MMT_ARP : MMT_LEAD, env = live ? a->tune_env(part, 60) : beat / 3,
@@ -421,6 +441,9 @@ static void gc_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
         a->rect(gc_x(i), 35, 1, 1, c->col[MMC_RIM]);
     }
     if (snare > 0) { a->alpha(snare); for (i = 0; i < GC_NCAP; i++) a->rect(gc_x(i), 34, 1, 2, c->col[MMC_TEXT]); a->alpha(256); }
+#if AC_WINTER
+    if (WN_ON(a)) for (i = 0; i < GC_NCAP - 1; i++) wm_icicles(a, gc_x(i) + 4, gc_x(i) + 11, 31, (uint32_t)i * 7u, 6, WNC_FROST);   /* (ice between the teeth, not over a cap) */
+#endif
     for (k = 0; k < MMN_N; k++) {                /* seven glow-worms in the roof: each lit while its nudge is on the tune */
         int32_t lv = a->nudge_level(k);
         a->alpha(lv ? 110 + lv * 146 / 255 : 60);
@@ -430,6 +453,9 @@ static void gc_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
     a->rect(x0, 206, x1 - x0, 34, c->col[MMC_PANEL]);   /* the ground they stand in, on to the edges: its rim thumps with the
                                                     kick, and a glow runs along it where the bass is */
     a->line(x0, 206, x1 - 1, 206, c->col[MMC_RIM]);
+#if AC_WINTER
+    if (WN_ON(a)) { wm_drift(a, -4, 244, 206, 2, 21u, WNC_SNOW); if (c->mx) { wm_drift(a, x0, 1, 206, 2, 22u, WNC_SNOW); wm_drift(a, 239, x1, 206, 2, 23u, WNC_SNOW); } }
+#endif
     if (kick > 0) { a->alpha(kick * 200 / 256); a->rect(x0, 204, x1 - x0, 2, c->col[MMC_RIM]); }
     if (live && a->tune_env(MMT_BASS, 96) > 0) {
         a->alpha(a->tune_env(MMT_BASS, 96));
@@ -480,6 +506,13 @@ static void gc_draw(void *st, mm_ctx_t *c, const mm_api_t *a)
         a->alpha(256);
         a->rect(x - r - 1, y + 1, 2 * r + 3, r + 1, c->col[MMC_BG]);                  /* (a dome: the disc's lower half goes) */
         a->rect(x - 1, y + 1, 3, r + 1, c->col[MMC_MUTE]);
+#if AC_WINTER
+        if (WN_ON(a)) {                          /* (snow on the cap; a cap that drinks has shaken it off) */
+            a->alpha(drink ? 0 : asleep ? 110 : 220);
+            a->rect(x - r / 2, y - r, r / 2 * 2 + 1, 2, WNC_SNOW); a->rect(x - r / 2 - 1, y - r + 2, 3, 1, WNC_SNOW); a->rect(x + r / 2 - 1, y - r + 2, 3, 1, WNC_SNOW);
+            a->alpha(256);
+        }
+#endif
         if (drink) { a->alpha(130 + beat / 3); a->arc(x, y, r + 3 + beat / 100, r + 3 + beat / 100, 32768, 65536, c->col[MMC_TEXT], 0); a->alpha(256); }
         else if (held) a->arc(x, y, r + 1, r + 1, 32768, 65536, c->col[MMC_TEXT], 0);   /* the key held: a rim of light */
     }
@@ -509,8 +542,12 @@ static const uint8_t GC_SIGN[32] = {
     0x03, 0xC0, 0x03, 0xC0, 0x03, 0xC0, 0x03, 0xC0, 0x03, 0xC0, 0x07, 0xE0, 0x07, 0xE0, 0x00, 0x00,
 };
 MM_MACHINE(glowcaps) = {
+#if AC_WINTER
+    MM_MAGIC, MM_API, sizeof(gc_t), 16, 104, 0, 0,   /* (the winter skin's file: main's version and 100, docs/WINTER.md) */
+#else
     MM_MAGIC, MM_API, sizeof(gc_t), 16, 4, 0, 0,   /* version 4 (F1, 2026-12-03): EDIT is its own (the bass nudge); 3 (2026-12-01):
                                                     the holding game, for MM_API 2 */
+#endif
     3, 5, 40, MMF_SIDES | MMF_MODES | MMF_EDIT,  /* the fourth of the five colours; five hearts (the game sets its mode's own);
                                                     a ticket for every 40 points; it draws its sides; three difficulties; EDIT
                                                     nudges the bass (firmware before MM_REV 3 still opens UPGRADES there) */

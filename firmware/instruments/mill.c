@@ -50,6 +50,12 @@
  * tables are const), nothing of the firmware's by name (everything through a and c), no C library, whole numbers
  * only, and no 64-bit division (a library call on the FM-1's CPU). */
 #include "../src/arcave/mi.h"
+#ifndef AC_WINTER
+#define AC_WINTER 1                              /* the winter skin (docs/WINTER.md); 0: the instrument as main has it */
+#endif
+#if AC_WINTER
+#include "wn_mi.h"
+#endif
 /* (tests: the host build that stands the mill in a place, INSID=23 tests/run_arcave.sh, writes what it does to the
    log as "RH MILL ..." lines, the prototype's trace; the FM-1's file has none of it) */
 #if defined AC_TEST_INSID && !defined MM_MODULE
@@ -466,6 +472,21 @@ static void ml_draw(void *wv, mi_ctx_t *c, const mi_api_t *a)
     mm_col_t rim = c->col[MMC_RIM], txt = c->col[MMC_TEXT], mute = c->col[MMC_MUTE];
     ml_teeth(w, r, lvl);
     a->rect(0, 13, 240, 187, c->col[MMC_PANEL]);
+#if AC_WINTER
+    if (WI_ON(c)) {                              /* (the winter skin, docs/WINTER.md: a mill in the snow; the cogs, the drums and the words as they are) */
+        if (WI_FALL(c)) wi_snow(a, c->ms, 51u, 26, 0, 240, 13, 196, 12, 1, WNC_FROST);
+        wi_drift(a, 0, 240, 199, 3, 9u, WNC_SNOW);
+        wi_tree(a, 20, 197, 38, c->ms, 5u, WI_FILL(c)); wi_gift(a, 38, 197, 9, 8, WNC_RED, WNC_GOLD);
+        wi_snowman(a, 219, 197, 220, -1, WI_FILL(c)); wi_gift(a, 200, 197, 8, 6, WNC_BLUE, WNC_SNOW);
+        if (!c->edit) for (i = 0; i < 6; i++) {  /* (the great wheel a snowflake: six arms, turning with it) */
+            int32_t ha = i * 65536 / 6 + (cyc ? (int32_t)ml_frac16(c->tq8 % (cyc * 256u), cyc * 256u) : 0), j;
+            ml_pol(a, ML_CX, ML_CY, ha, 20, &x, &y); a->alpha(110); a->line(ML_CX, ML_CY, x, y, WNC_ICE);
+            ml_pol(a, ML_CX, ML_CY, ha, 13, &x, &y);
+            for (j = -1; j <= 1; j += 2) { ml_pol(a, ML_CX, ML_CY, ha + j * 2600, 19, &x1, &y1); a->line(x, y, x1, y1, WNC_ICE); }
+        }
+        a->alpha(256);
+    }
+#endif
     for (s = 0; s < MI_NPART; s++) if (r->p[s].what) { occ[m++] = s; if (r->p[s].what == MLK_KICK && r->fl[s] > kick) kick = r->fl[s]; }
     /* the great wheel: it swells with the kick; its quarters, the one it is in bright; its hand */
     if (kick) { a->alpha(kick * 60 / 256); a->disc(ML_CX, ML_CY, 16 + kick / 28, ml_kcol(c, MLK_KICK)); a->alpha(256); }
@@ -539,6 +560,9 @@ static void ml_draw(void *wv, mi_ctx_t *c, const mi_api_t *a)
             if (w->mon && go < 48u) { a->alpha(256 - (int32_t)go * 5); a->arc(mx, my, 4 + (int32_t)go / 8, 4 + (int32_t)go / 8, 0, 65536, txt, 1); a->alpha(256); }
             a->disc(mx, my, 3, w->mon && go < 24u ? txt : c->col[MIC_OWN]);
             a->rect(mx - 1, my - 1, 2, 2, c->col[MMC_BG]);
+#if AC_WINTER
+            if (WI_ON(c)) wi_hat(a, mx, my - 3 < 20 ? 20 : my - 3, 3);   /* (the miller in Santa's hat) */
+#endif
         }
     }
     if (c->edit && first >= 0) {                 /* EDIT: the track in hand, spelled out in the hub */
@@ -558,6 +582,9 @@ static void ml_small(void *wv, mi_ctx_t *c, const mi_api_t *a)
         int32_t cx, cy;
         ml_pol(a, x, y - 22, ML_A(s), 18, &cx, &cy);
         if (!r->p[s].what) continue;
+#if AC_WINTER
+        if (WI_ON(c)) a->rect(cx - 1, cy - 4, 3, 1, WNC_SNOW);
+#endif
         a->arc(cx, cy, 3, 3, 0, 65536, w->lift[s] ? c->col[MMC_MUTE] : r->fl[s] > 100 ? c->col[MMC_TEXT] : c->col[MIC_OWN], 1);
     }
 }
@@ -747,7 +774,11 @@ static const mi_topic_t ML_TOPICS[7] = {{"DRUMS, COGS, TEETH", 0, 2}, {"THE TWO 
                                         {"TURNS: GREAT WHEEL", 6, 1}, {"SWAP AND HOME", 7, 1}, {"SEQ: THE MILLER", 8, 1}};
 
 MI_INSTRUMENT(mill) = {
+#if AC_WINTER
+    MI_MAGIC, 4u, sizeof(ml_t), 23, 101, 0, 0,   /* (the winter skin's file: main's version and 100, docs/WINTER.md) */
+#else
     MI_MAGIC, 4u, sizeof(ml_t), 23, 1, 0, 0,     /* MI_API 4 (EDIT's words); its number (23 is THE DRUM MILL), its version */
+#endif
     "THE DRUM MILL", "MILL", "DM",
     {"TURNS", "SWAP", "SWING", "PEGS"}, {6, 4, 8, 8}, {0, 0, 0, 4}, {0, 0, 0, 1},
     "SPEED", 2, 1, MLK_N, MLP_N,

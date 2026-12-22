@@ -24,6 +24,12 @@
  * The rules of a loaded instrument, all kept here: no variables of its own (its world is the spg_t it is handed, its
  * tables are const), nothing of the firmware's by name (everything through a and c), no C library. */
 #include "../src/arcave/mi.h"
+#ifndef AC_WINTER
+#define AC_WINTER 1                              /* the winter skin (docs/WINTER.md); 0: the instrument as main has it */
+#endif
+#if AC_WINTER
+#include "wn_mi.h"
+#endif
 
 #define SPG_NB 28                                 /* bubbles at once */
 #define SPG_NR 6                                  /* rings on the water */
@@ -316,12 +322,34 @@ static void spg_vent(mi_ctx_t *c, const mi_api_t *a, int32_t x, int32_t fy, cons
     default: a->line(x - 2, fy, x + 2, fy, c->col[MMC_MUTE]); break;
     }
 }
+#if AC_WINTER
+/* (the winter skin, docs/WINTER.md: the spring is hot, all round it is snow. Drawn only when WI_ON(c); the vents, the
+ * bubbles, the water and every number where and as they are) behind it all: firs on the far bank, snow falling to the
+ * water and gone there, steam off it the warmer it is */
+static void spg_wn_back(const mi_ctx_t *c, const mi_api_t *a, int32_t top)
+{
+    int32_t i;
+    for (i = 0; i < 6; i++) {
+        int32_t x = 14 + i * 43 + (i * 23) % 11, h = 16 + (i * 7) % 10;
+        if (top - h > 34 && !c->edit) wi_tree(a, x, top + 1, h, c->ms, (uint32_t)i * 7u, WI_FILL(c));
+    }
+    if (WI_FALL(c)) wi_snow(a, c->ms, 41u, 26, 0, 240, 14, top - 1, 14, 1, WNC_ICE);
+    for (i = 0; i < 9 && c->k[0] >= 8; i++) {
+        int32_t up = (int32_t)((c->ms / 50u + (uint32_t)i * 13u) % 40u), x = 12 + i * 27 + (a->sin(up * 1200 + i * 9000) >> 12);
+        a->alpha((40 - up) * (20 + c->k[0] / 3) / 60); a->disc(x, top - up * 3 / 4, 2 + up / 8, WNC_SHADE);
+    }
+    a->alpha(256);
+}
+#endif
 static void spg_draw(void *wv, mi_ctx_t *c, const mi_api_t *a)
 {
     const spg_t *w = (const spg_t *)wv;
     const mi_inst_t *r = c->r;
     int32_t top = spg_surf(c), x, i, s, n = r->sel;
     mm_col_t wet = c->col[MMC_CAP4], own = c->col[MIC_OWN], leaf = MM_RGB(110, 220, 90);
+#if AC_WINTER
+    if (WI_ON(c)) spg_wn_back(c, a, top);
+#endif
     a->alpha(34); a->rect(0, top, 240, SPG_FLOOR - top, wet); a->alpha(256);
     a->rect(0, SPG_FLOOR, 240, 1, c->col[MMC_RIM]);
     for (x = 0; x < 240; x += 8)                 /* the surface, never quite still */
@@ -357,6 +385,9 @@ static void spg_draw(void *wv, mi_ctx_t *c, const mi_api_t *a)
         int32_t px = 240 * (2 * i + 1) / (2 * n);
         a->rect(px - 20, top - 1, 40, 3, leaf); a->disc(px - 20, top, 1, leaf); a->disc(px + 20, top, 1, leaf);
         a->line(px, top - 1, px + 6, top - 1, c->col[MMC_BG]);
+#if AC_WINTER
+        if (WI_ON(c)) wi_drift(a, px - 18, px + 19, top - 2, 1, (uint32_t)i + 3u, WNC_SNOW);   /* (snow on the pad) */
+#endif
     }
     if (r->seq) {                                /* the frog, on its leaf; just jumped: under, and coming back up */
         int32_t fx = SPG_VX(r->sq[0] & 15), fy = top - 5, t = w->frog_t;
@@ -365,6 +396,9 @@ static void spg_draw(void *wv, mi_ctx_t *c, const mi_api_t *a)
         a->disc(fx, fy, 5, MM_RGB(70, 190, 80));
         a->disc(fx - 3, fy - 4, 2, c->col[MMC_TEXT]); a->disc(fx + 3, fy - 4, 2, c->col[MMC_TEXT]);
         a->rect(fx - 3, fy - 4, 1, 1, c->col[MMC_BG]); a->rect(fx + 3, fy - 4, 1, 1, c->col[MMC_BG]);
+#if AC_WINTER
+        if (WI_ON(c)) wi_hat(a, fx, fy - 6, 3);
+#endif
     }
     if (c->edit && r->hand && (r->hand & (r->hand - 1)) == 0) {   /* one vent in hand: what it is, and its note */
         char nb[6];
@@ -389,6 +423,9 @@ static void spg_small(void *wv, mi_ctx_t *c, const mi_api_t *a)
     a->alpha(60); a->rect(x - 24, y - 46, 48, 42, c->col[MMC_CAP4]); a->alpha(256);
     a->line(x - 24, y - 46, x - 28, y - 3, c->col[MMC_RIM]); a->line(x + 24, y - 46, x + 28, y - 3, c->col[MMC_RIM]);
     a->line(x - 24, y - 46, x + 24, y - 46, own);
+#if AC_WINTER
+    if (WI_ON(c)) { wi_drift(a, x - 33, x - 23, y + 2, 3, 2u, WNC_SNOW); wi_drift(a, x + 24, x + 34, y + 2, 3, 5u, WNC_SNOW); a->rect(x - 25, y - 48, 5, 2, WNC_SNOW); a->rect(x + 21, y - 48, 5, 2, WNC_SNOW); }
+#endif
     for (i = 0; i < SPG_NB; i++) {
         const spg_bub_t *b = &w->b[i];
         int32_t span, go;
@@ -514,8 +551,12 @@ static const mi_topic_t SPG_TOPICS[6] = {{"VENTS AND HEAT", 0, 1}, {"DEPTH", 1, 
 #define SPG_API 1u
 #endif
 MI_INSTRUMENT(spring) = {
+#if AC_WINTER
+    MI_MAGIC, SPG_API, sizeof(spg_t), 16, 102, 0, 0,   /* (the winter skin's file: main's version and 100, docs/WINTER.md) */
+#else
     MI_MAGIC, SPG_API, sizeof(spg_t), 16, 2, 0, 0,   /* its number (16 is THE SPRING), its version (2: a softer pebble,
                                                     Ben 2026-12-14) */
+#endif
     "THE SPRING", "SPRING", "SP",
     {"HEAT", "DEPTH", "CURRENT", "FIZZ"}, {8, 8, 8, 8}, {4, 3, 4, 0}, {0, 0, 1, 0},
     "LILY PADS", 4, 0, SPK_N, 4,

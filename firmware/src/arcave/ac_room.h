@@ -1376,3 +1376,6 @@ static void rm_frame(int32_t dt)
 }
 
 #include "ac_mirun.h"                         /* (a loaded instrument in a place of the room) */
+#if AC_WINTER
+#include "wn_room.h"
+#endif

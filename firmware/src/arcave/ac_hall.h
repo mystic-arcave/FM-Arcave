@@ -52,6 +52,9 @@ typedef struct { int16_t x0, x1, y0, y1; uint8_t kind; } rh_plat_t;   /* kind 0:
 static const rh_plat_t RH_PLAT[4] = {{62, 172, 100, 126, 0}, {388, 498, 126, 100, 0}, {142, 168, 170, 170, 1}, {392, 418, 170, 170, 1}};
 #define RH_CHIME_X(i) (190 + (i) * 30)
 #define RH_CHIME_Y(i) (50 + ((i) - 3) * ((i) - 3) * 2)
+#if AC_WINTER
+#include "wn_hall.h"
+#endif
 static int32_t rh_floor_q8(int32_t x)            /* the floor under x (Q8): level, curving up at the right end */
 {
     int32_t d = x > Q8(RH_W - 110) ? x - Q8(RH_W - 110) : 0;
@@ -528,6 +531,9 @@ static void arr_draw(void)
       if (z >= 10) r[q++] = (char)('0' + z / 10); r[q++] = (char)('0' + z % 10); r[q++] = '/';
       if (ar.len >= 10) r[q++] = (char)('0' + ar.len / 10); r[q++] = (char)('0' + ar.len % 10); r[q] = 0;
       gtextr(236, 3, r, th->mute, 1); }
+#if AC_WINTER
+    if (WN) { wnr_lights(24, 3, 14, 2u); for (l = 0; l < RI_N; l++) wn_icicles(x0 - 4, 236, y0 + l * lh + 28, (uint32_t)l + 7u, 6, WNC_FROST); }
+#endif
     for (l = 0; l < RI_N; l++) {                 /* the channels: water in the instrument's colour, ripples drifting */
         int32_t y = y0 + l * lh;
         col_t c = ri_col(l);
@@ -737,10 +743,17 @@ static void mix_draw(void)
     int32_t i, k;
     gclear(th->bg);
     /* the pool: seen from above its near edge, far at the top */
+#if AC_WINTER
+    galpha(30); gellf(120, 104, 112, 84, WN_WATER(th->caps[4]), 0); galpha(256);
+#else
     galpha(30); gellf(120, 104, 112, 84, th->caps[4], 0); galpha(256);
+#endif
     garc(120, 104, 112, 84, 0, 65536, th->rim, 1);
     for (k = 1; k < 4; k++) { galpha(40); garc(120, 104, 112 - k * 26, 84 - k * 20, 0, 65536, th->mute, 0); }
     galpha(256);
+#if AC_WINTER
+    if (WN) wnr_pool();
+#endif
     gtextc(120, 22, "QUIET", th->mute, 1); gtextc(120, 178, "LOUD", th->mute, 1);
     if (rm.water) { gtext(6, 178, WATER_NAME[rm.water], rm.wet ? th->caps[4] : th->mute, 1); TCH_AT(3, 175, gtextw(WATER_NAME[rm.water], 1) + 6, 10, TCH_BTN, BTN_FX); }   /* (O28 stage 2: THE WATER, FX) */ gtext(12, 101, "L", th->mute, 1); gtextr(228, 101, "R", th->mute, 1);
     if (mx.stir_on && mx.stir) for (k = 0; k < 6; k++) {   /* the current: marks going round */
@@ -765,6 +778,9 @@ static void mix_draw(void)
         galpha(under ? 70 : 256);
         gellf(x, y + 3, r + 2, 4, th->bg, 0);
         gdisc(x, y, r, under ? th->bg : c); gcirc(x, y, r, c);
+#if AC_WINTER
+        if (WN && !under && !rmx[i].solo && ri[i].run) wnr_stone(x, y);
+#endif
         if (i == mx.sel) gcirc(x, y, r + 3, th->text);
         if (rmx[i].solo) gtextc(x, y - 2, "S", th->bg, 1);
         else if (!ri[i].run) grect(x - 2, y - 2, 5, 5, th->bg);
@@ -1489,8 +1505,16 @@ static void fw_draw(void)
         int32_t dx = 120, dy = FW_TOP + FW_BH + 3, r = 27, a0 = mx.all_stop ? 0 : (int32_t)(((rm.tq8 >> 8) % TICKS_BAR) * 65536u / TICKS_BAR);
         int sel = fw.sel == 2;
         gdisc(dx, dy, r + 3, th->bg);
+#if AC_WINTER
+        galpha(60); gdisc(dx, dy, r, WN_WATER(th->caps[4])); galpha(256);
+#else
         galpha(60); gdisc(dx, dy, r, th->caps[4]); galpha(256);
+#endif
         gcirc(dx, dy, r, sel ? th->text : th->rim); gcirc(dx, dy, r + 2, sel ? th->text : th->bg);
+#if AC_WINTER
+        if (WN && !sel) wn_wreath(dx, dy, r + 1, tm);
+        if (WN) { galpha(110); wn_flake(dx, dy, 12, WNC_ICE); galpha(256); }
+#endif
         if (sel) gcirc(dx, dy, r + 3, th->pad);
         for (k = 0; k < 3; k++) {                 /* its water turning, a turn a bar while the room plays */
             int32_t a = a0 + k * 21845, rr = r - 5;
@@ -1894,6 +1918,9 @@ static void room_station(int st, int32_t x, int32_t fy)
             int32_t hot = imax(r->fl[s * 2], r->fl[s * 2 + 1]), rx = x - 28 + s * 8, len = 70 + ((s * 37) % 40), sw = (tsin(rm.t, 14 + s, s * 9000) >> 12) + (hot ? (tsin(rm.t, 200, 0) * hot >> 20) : 0);
             gline(rx, fy - 170, rx + sw / 2, fy - 170 + len / 2, th->stem); gline(rx + sw / 2, fy - 170 + len / 2, rx + sw, fy - 170 + len, th->stem);
             if (r->p[s * 2].what || r->p[s * 2 + 1].what) gdisc(rx + sw, fy - 168 + len, 2 + (hot > 100), hot > 100 ? th->text : c);
+#if AC_WINTER
+            if (WN) grect(rx + sw - 1, fy - 171 + len, 3, 1, WR(WNC_GOLD));   /* (a small bauble) */
+#endif
         }
     } else if (who == RI_RACK) {                 /* a shelf of caps, a pod hopping along it */
         const rinst_t *r = &ri[RI_RACK];
@@ -1913,9 +1940,19 @@ static void room_station(int st, int32_t x, int32_t fy)
             xy[0] = cx - 3; xy[1] = fy; xy[2] = cx + (s % 3) - 1; xy[3] = fy - h; xy[4] = cx + 3; xy[5] = fy;
             galpha(70 + hot * 180 / 256); gpoly(xy, 3, c); galpha(256); gpolyline(xy, 3, 0, hot > 100 ? th->text : c);
         }
+#if AC_WINTER
+        if (WN) wn_drift(x - 31, x + 31, fy, 3, 12u, WR(WNC_SNOW));
+#endif
     } else {                                     /* the pool, in the floor, the four stones afloat in it */
         gellf(x, fy + 1, 34, 7, th->bg, 0); garc(x, fy + 1, 34, 7, 0, 65536, th->pad, 0);
+#if AC_WINTER
+        galpha(50); gellf(x, fy + 1, 32, 6, WN_WATER(th->caps[4]), 0); galpha(256);
+#else
         galpha(50); gellf(x, fy + 1, 32, 6, th->caps[4], 0); galpha(256);
+#endif
+#if AC_WINTER
+        if (WN) garc(x, fy + 1, 35, 8, 0, 65536, WNC_SNOW, 1);
+#endif
         for (s = 0; s < RI_N; s++) {
             int32_t sx = x + rm_pan_eff(s) * 26 / 80, sy = fy - 3 + rm_lvl_eff(s) * 7 / 16;
             if (rm.pulse[s] > 60) { galpha(rm.pulse[s]); garc(sx, sy, 5, 2, 0, 65536, ri_col(s), 0); galpha(256); }
@@ -1925,6 +1962,9 @@ static void room_station(int st, int32_t x, int32_t fy)
 }
 static void room_draw_in(void)
 {
+#if AC_WINTER
+    const int wn = WN;
+#endif
     int32_t cx = rh.camx >> 8, i, k, fy = RH_FLOOR;
     uint32_t tm = rm.t;
     if (fw.on) { AC_SIDES(); fw_draw(); return; }   /* ALL FOUR */
@@ -1967,6 +2007,10 @@ static void room_draw_in(void)
     gclip_xall();                                /* (past the hall's walls: empty dark, Ben 2026-11-29) */
 #endif
     galpha(256);
+#if AC_WINTER
+    if (wn) wnr_hall_back(cx);
+    else
+#endif
     for (k = 0; k < 14; k++) {                   /* motes adrift */
         int32_t q = (int32_t)((tm / 16u + (uint32_t)k * 173u) % 1000u), mxp = (int32_t)(ihash((uint32_t)k + 9u) % RH_W);
         galpha(40 + (1000 - q) * 120 / 1000);
@@ -1983,6 +2027,9 @@ static void room_draw_in(void)
         if (i < 6 || i > RH_W - 12) continue;
         y0 = rh_floor_q8(i << 8) >> 8; y1 = rh_floor_q8((i + 4) << 8) >> 8; t = i / 16 < 36 ? rh.tile[i / 16] : 0;
         gline(SX(i), y0, SX(i + 4), y1, th->rim);
+#if AC_WINTER
+        if (wn) grect(SX(i), y0, 4, 2 + (int32_t)(ihash((uint32_t)i + 3u) & 1u), WNC_SNOW);   /* (snow on it; it lights as ever where he rolled) */
+#endif
         if (t) { galpha(t); grect(SX(i), y0 + 1, 4, 3, th->caps[(i / 16) % 5]); }
         for (k = 0; k < 3; k++) if (((i / 4 + k * 3) % (5 + k * 2)) < 3 + k) { galpha(150 - k * 40); gline(SX(i), y0 + 4 + k * 4, SX(i + 4), y1 + 4 + k * 4, th->bands[k % 5]); }
         galpha(256);
@@ -1999,6 +2046,9 @@ static void room_draw_in(void)
         xy[0] = SX(p->x0); xy[1] = p->y0; xy[2] = SX(p->x1); xy[3] = p->y1; xy[4] = SX(p->x1 + (k ? 6 : -10)); xy[5] = p->y1 + 9; xy[6] = SX(p->x0 + (k ? 10 : -6)); xy[7] = p->y0 + 9;
         galpha(60); gpoly(xy, 4, th->caps[k ? 4 : 3]); galpha(256); gpolyline(xy, 4, 1, th->caps[k ? 4 : 3]);
         gline(SX(p->x0 + 20), p->y0 + 2 + (p->y1 - p->y0) * 20 / 110, SX(p->x1 - 20), p->y1 + 2 - (p->y1 - p->y0) * 20 / 110, th->text);
+#if AC_WINTER
+        if (wn) gline2(SX(p->x0), p->y0, SX(p->x1), p->y1, WNC_SNOW);
+#endif
         rock_draw(SX(hx0 + (k ? -9 : 9)), hy0 - 7 - (beat < 14 ? 2 : 0), 170, 0, (tm % (2700u + (uint32_t)k * 900u)) < 150u ? 30 : 256, th->rock, th->rock_rim, th->dark, th->caps[2], th->eye, th->pupil);
     }
     for (k = 2; k < 4; k++) {                    /* the caps */
@@ -2008,12 +2058,19 @@ static void room_draw_in(void)
         grect(SX(mxp - 1), p->y0, 3, RH_FLOOR - p->y0, th->stem);
         galpha(50 + q / 3); gdisc(SX(mxp), p->y0, 18, c); galpha(256);
         gellf(SX(mxp), p->y0 + 9 - ry + q * 3 / 256, 13 * (256 + q * 3 / 10) / 256, ry, c, 1);
+#if AC_WINTER
+        if (wn) gellf(SX(mxp), p->y0 + 11 - ry + q * 3 / 256 - ry / 3, 8, 3, WNC_SNOW, 1);
+#endif
     }
     for (k = 0; k < 7; k++) {                    /* the chimes under the roof */
         int32_t x = SX(RH_CHIME_X(k)), y = RH_CHIME_Y(k), on_ = rh.chime_t[k] > 0, xy[8];
         col_t c = th->caps[k % 5];
         gline(x, 16, x + (on_ ? (tsin(tm, 300, 0) >> 13) : 0), y - 8, th->stem);
         xy[0] = x; xy[1] = y - 8; xy[2] = x + 5; xy[3] = y; xy[4] = x; xy[5] = y + 9; xy[6] = x - 5; xy[7] = y;
+#if AC_WINTER
+        if (wn) wnr_chime(x, y, c, rh.chimes >> k & 1u);
+        else
+#endif
         if (rh.chimes >> k & 1u) { galpha(70); gdisc(x, y, 12, c); galpha(256); gpoly(xy, 4, c); gpolyline(xy, 4, 1, th->text); }
         else { gpoly(xy, 4, th->bg); galpha(140); gpolyline(xy, 4, 1, c); galpha(256); }
         if (on_) { galpha(rh.chime_t[k] * 200 / 500); gdisc(x, y, 15, c); galpha(256); }
@@ -2028,6 +2085,9 @@ static void room_draw_in(void)
         int32_t x = SX(rh.bub[k].x >> 8), y = rh.bub[k].y >> 8, r = rh.ride == k ? 13 : imin(10, 3 + rh.bub[k].t / 60);
         galpha(40); gdisc(x, y, r, th->caps[4]); galpha(220); gcirc(x, y, r, th->caps[(k * 2 + 4) % 5]); galpha(256);
         garc(x, y, r - 3, r - 3, 36000, 44000, th->text, 0);
+#if AC_WINTER
+        if (wn && r > 6) { ghl(x - r / 2, x + r / 2 + 1, y + r - 3, WNC_SNOW); wn_snow(tm, (uint32_t)k + 5u, 5, x - r / 2, x + r / 2, y - r / 2, y + r - 3, 14, 0, WNC_SNOW); }   /* (a snow globe) */
+#endif
     }
     if (rh.fete > 0) for (k = 0; k < 16; k++) {  /* all seven chimes: notes come down like confetti */
         int32_t q = 2600 - rh.fete, y = 30 + (q + k * 37) % 400 * 150 / 400;
@@ -2051,6 +2111,9 @@ static void room_draw_in(void)
         int32_t x = SX(RH_DOOR_X - 14), y = fy;
         gellf(x, y, 13, 30, th->far1, 1);
         for (k = 0; k < 3; k++) { galpha(220 - k * 60); garc(x, y, 15 + k * 4, 32 + k * 5, 32768, 65536, th->caps[(k + (int32_t)(tm / 700u)) % 5], 1); }
+#if AC_WINTER
+        if (wn) { galpha(256); wn_wreath(x, y - 47, 6, tm); }
+#endif
         galpha(256);
     }
     for (i = 0; i < 5; i++) {

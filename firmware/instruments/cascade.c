@@ -48,6 +48,12 @@
  * tables are const), nothing of the firmware's by name (everything through a and c), no C library, whole numbers
  * only, and no 64-bit division. */
 #include "../src/arcave/mi.h"
+#ifndef AC_WINTER
+#define AC_WINTER 1                              /* the winter skin (docs/WINTER.md); 0: the instrument as main has it */
+#endif
+#if AC_WINTER
+#include "wn_mi.h"
+#endif
 /* (tests: the host build that stands the cascade in a place, INSID=24 tests/run_arcave.sh, writes what it does to the
    log as "DR ..." lines, the preview's trace (DR_TRACE does the same in a preview's own build); the FM-1's file has
    none of it) */
@@ -402,6 +408,18 @@ static void ca_draw(void *wv, mi_ctx_t *c, const mi_api_t *a)
         int32_t x = (int32_t)(h % 220u), y = 30 + (int32_t)((h >> 8) % 140u), wd = 10 + (int32_t)((h >> 16) % 22u);
         a->alpha(46); a->rect(x, y, wd, 1, MM_RGB(90, 140, 165)); a->alpha(70); a->rect(x + 1, y + 1, wd, 2, MM_RGB(2, 5, 10));
     }
+#if AC_WINTER
+    if (WI_ON(c)) {                                                    /* (the winter skin, docs/WINTER.md: the cliff in snow and ice, the water, the stones and the bowls as they are) */
+        for (i = 0; i < 12; i++) {                                     /* (snow on the ledges, ice under them) */
+            uint32_t h = a->hash((uint32_t)i * 7919u + 3u);
+            int32_t x = (int32_t)(h % 220u), y = 30 + (int32_t)((h >> 8) % 140u), wd = 10 + (int32_t)((h >> 16) % 22u);
+            a->alpha(170); wi_drift(a, x, x + wd, y, 2, (uint32_t)i, WNC_SHADE); a->alpha(120); wi_icicles(a, x + 1, x + wd, y + 1, (uint32_t)i * 3u, 6, WNC_FROST);
+        }
+        a->alpha(150);
+        if (WI_FALL(c)) wi_snow(a, c->ms, 61u, 22, 0, 240, 20, 186, 10, 1, WNC_ICE);
+        a->alpha(256);
+    }
+#endif
     for (i = 0; i < 12 + sel * 5; i++) {                               /* wet rock, glinting: the more SPARKLE, the more of it */
         uint32_t h = a->hash((uint32_t)i * 1237u + 11u);
         int32_t al = 40 + sel * 8 + (a->sin((int32_t)(c->ms * (30u + i % 9u)) + i * 4000) * (30 + sel * 10) >> 14);
@@ -461,6 +479,14 @@ static void ca_draw(void *wv, mi_ctx_t *c, const mi_api_t *a)
                     xy[0] = x - 8 * dir; xy[1] = y - 5; xy[2] = x + 8 * dir; xy[3] = y + 5; xy[4] = x + 8 * dir; xy[5] = y + 9; xy[6] = x - 8 * dir; xy[7] = y - 1;
                     a->poly(xy, 4, st); a->line(x - 8 * dir, y - 5, x + 8 * dir, y + 5, lit);
                 }
+#if AC_WINTER
+                if (WI_ON(c)) {                                        /* (snow on a stone, till the water comes over it) */
+                    a->alpha(256 - w->hit[n]);
+                    if (what == CAK_SPLIT) { a->rect(x - 3, y - 7, 7, 2, WNC_SNOW); a->rect(x - 5, y - 5, 4, 1, WNC_SNOW); a->rect(x + 2, y - 5, 4, 1, WNC_SNOW); }
+                    else for (j = 0; j < 2; j++) a->line(x - 7, y - 6 - j + (what == CAK_LEFT ? 9 : 0), x + 7, y - 6 - j + (what == CAK_LEFT ? 0 : 9), WNC_SNOW);
+                    a->alpha(256);
+                }
+#endif
                 if (w->hit[n]) {                                       /* foam on its head, spray off it */
                     a->alpha(w->hit[n] * 3 / 4); a->arc(x, y - 4, 5, 3, 32768, 65536, white, 1);
                     for (j = 0; j < 4; j++) { uint32_t h = a->hash((uint32_t)(n * 31 + j * 7) + (uint32_t)(wt / 4)); a->rect(x - 9 + (int32_t)(h % 19u), y - 6 - (int32_t)((h >> 5) % 7u), 1, 1, white); }
@@ -480,12 +506,18 @@ static void ca_draw(void *wv, mi_ctx_t *c, const mi_api_t *a)
     }
     a->rect(0, 13, 240, 6, MM_RGB(7, 16, 26));                         /* the lip of the cliff, and the four springs welling over it */
     for (i = 0; i < 24; i++) a->rect(i * 10, 19, 10, (int32_t)(a->hash((uint32_t)i + 77u) % 3u), MM_RGB(7, 16, 26));
+#if AC_WINTER
+    if (WI_ON(c)) { a->rect(0, 13, 240, 2, WNC_SNOW); wi_drift(a, 0, 240, 15, 1, 6u, WNC_SNOW); wi_icicles(a, 0, 240, 19, 8u, 9, WNC_FROST); }
+#endif
     for (s = 0; s < 4; s++) {
         int32_t x = CA_CX(CA_SPR[s]), wd = 2 + c->k[s] / 22;
         a->alpha(90); a->rect(x - 7, 15, 15, 2, MM_RGB(60, 100, 125)); a->alpha(256);
         if (c->k[s] >= 4) { a->alpha(70); a->disc(x, CA_TOP - 1, wd + 3, ca_col(s)); a->alpha(230); a->rect(x - wd / 2 - 1, 17, wd + 2, 5, r->run ? ca_mix(s, 6) : ice); a->alpha(256); }
     }
     a->rect(0, 188, 240, 12, MM_RGB(6, 20, 36));                       /* the pool at the foot */
+#if AC_WINTER
+    if (WI_ON(c)) for (i = 0; i < 6; i++) { int32_t x = 4 + i * 41 + (i * 13) % 9; a->alpha(200); a->rect(x, 197, 22, 2, WNC_SHADE); a->rect(x + 2, 196, 18, 1, WNC_SNOW); }   /* (ice adrift on it) */
+#endif
     for (i = 0; i < 3; i++) {
         int32_t x;
         a->alpha(46 - i * 8);
@@ -538,6 +570,9 @@ static void ca_small(void *wv, mi_ctx_t *c, const mi_api_t *a)   /* as it stands
     const ca_t *w = (const ca_t *)wv;
     int s, b;
     for (s = 0; s < 4; s++) if (c->k[s] >= 4) { a->alpha(170); a->rect(c->x - 18 + s * 12, c->y - 46, 1, 38, ca_col(s)); a->alpha(256); }
+#if AC_WINTER
+    if (WI_ON(c)) { a->rect(c->x - 24, c->y - 48, 49, 2, WNC_SNOW); wi_icicles(a, c->x - 24, c->x + 25, c->y - 46, 4u, 7, WNC_FROST); }
+#endif
     for (b = 0; b < CA_NB; b++) a->rect(c->x - 26 + b * 6, c->y - 8, 4, 3, w->on[b] == 1 ? ca_col(w->who[b]) : c->col[MMC_RIM]);
 }
 
@@ -717,8 +752,12 @@ static const mi_topic_t CA_TOPICS[7] = {{"STREAMS AND BOWLS", 0, 2}, {"STONES AN
                                         {"THE BOWLS' NOTES", 6, 1}, {"FREEZE", 7, 1}, {"SEQ: TURNING STONE", 8, 1}};
 
 MI_INSTRUMENT(cascade) = {
+#if AC_WINTER
+    MI_MAGIC, 4u, sizeof(ca_t), 24, 103, 0, 0,   /* (the winter skin's file: main's version and 100, docs/WINTER.md) */
+#else
     MI_MAGIC, 4u, sizeof(ca_t), 24, 3, 0, 0,     /* MI_API 4 (EDIT's words); its number (24 is THE CASCADE), its version (2: THROW, NOTE, RING;
                                                     3: softer drips, shorter sustains and releases, Ben 2026-12-14) */
+#endif
     "THE CASCADE", "CASCAD", "CA",
     {"CHOIR", "GLASS", "STRINGS", "DEEP"}, {8, 8, 8, 8}, {4, 0, 0, 0}, {0, 0, 0, 0},
     "SPARKLE", 8, 3, CAK_N, 3,
