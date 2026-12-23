@@ -1,11 +1,10 @@
 # FM-ARCAVE, the winter skin
 
-**This branch (`winter/main`) is never pushed and never merged into `main`.** It is a second skin of FM-ARCAVE, now of
-0.33.3 (`main` at 0400bf7, merged 2026-12-22; first made on 0.32, without the Attic), kept apart from the rest of the development. A `pre-push` hook
-in this clone refuses any push that carries the commit tagged `winter-root` (this file's first commit).
+The whole game in winter, released as 0.34 (2026-12-23) for the season. It is a skin over 0.33.3 (`main` at 0400bf7),
+first made on 0.32 on the branch `winter/main`; the Attic is not in it. `AC_WINTER` (ac_base.h) turns it on; with
+`-DAC_WINTER=0` the game is 0.33.3's, which is the way back when the season is over (see the end).
 
-Everything below is the state of 2026-12-22. Nothing here has been on a real FM-1 or played by a person yet, and no
-person has heard the carols.
+It has not been on a real FM-1.
 
 ## What Ben asked for (2026-12-05; on 2026-12-22: the same on main as it is now)
 
@@ -17,7 +16,8 @@ Rock and the mushrooms stay, frozen, with snowflakes. Christmas songs in place o
 may stay as a second choice where it fits.
 
 And on 2026-12-22: **a winter version for all the machines, the instruments and the music room as well**; if space runs
-out the original art may go. It did not have to: both are in. UNDERSONG was not named and is still main's.
+out the original art may go. On 2026-12-23: **UNDERSONG too**, and the skin released. With UNDERSONG in, the original looks
+no longer fit the FM-1, so they went, as he allowed.
 
 ## How it is made
 
@@ -25,11 +25,12 @@ out the original art may go. It did not have to: both are in. UNDERSONG was not 
   the preprocessor exactly as the base's (tag `winter-base-0333`) does**: `tests/winter_same.sh` checks it, and must
   pass after every change. So every change to an existing file is inside `#if AC_WINTER ... #endif` (with the old
   line kept, untouched, under `#else` where a line is replaced), and whatever is new is in a new file.
-- `WN` (a run-time value, 0 or 1): the winter look is on now. The settings' LOOK line has four looks: FROST OPAL
-  (lit lines on black, as BLACK OPAL), SNOW GLASS (filled shapes under a cold dusk, as SLOW GLASS), and main's BLACK
-  OPAL and SLOW GLASS after them. `th->dark` / `th->fill` say the style as ever. In UNDERSONG `WN`
-  is 0 and `th` is the classic look of the same style (`wn_scope()`, arcave.c, each frame). **Every winter thing is
-  drawn or sounded only `if (WN)`**; with a classic look chosen the game must look exactly as main's.
+- `WN` is 1 in a winter build. The settings' LOOK line has two looks: FROST OPAL (lit lines on black, as BLACK OPAL) and
+  SNOW GLASS (filled shapes under a cold dusk, as SLOW GLASS), at main's look numbers 0 and 1. `th->dark` / `th->fill`
+  say the style as ever. `wn_songs` says whether the carols sound: 0 in UNDERSONG (`wn_scope()`, arcave.c, each frame).
+- UNDERSONG (wn_duo.h, and the places in ac_duo.h, ac_duoplace.h, ac_onevoice.h) plays between FM-1s that may hold different
+  firmware, so only its pictures are winter's: its music, notes, timing and link messages are main's. In POTION CHOIR a
+  rock's colour is a clue one player tells the other, so the rocks keep the five colours of BLACK OPAL in both looks (`DU_CC`).
 - A loaded machine reads `WN_ON(a)` (firmware/machines/wn_mm.h: bit 2 of `a->fw(MMW_THEME, 0, 1)`), which main's
   firmware never sets, so the same file plays as ever there.
 - A loaded instrument reads `WI_ON(c)` (firmware/instruments/wn_mi.h: bits 5 to 7 of `c->tsize`, which main's firmware
@@ -63,7 +64,7 @@ out the original art may go. It did not have to: both are in. UNDERSONG was not 
 
     export PYTHON="$HOME/Documents/Claude Test Project/.tools/venv/bin/python3"
     tests/run_arcave.sh NAME [STORY] [SCENE]     # tests/scripts/NAME.txt -> build/host/NAME-<ms>.ppm, NAME.png (a sheet)
-    LOOK=1 AS=NAME1 tests/run_arcave.sh NAME ... # LOOK=0 FROST OPAL (the default), 1 SNOW GLASS, 2 BLACK OPAL, 3 SLOW GLASS
+    LOOK=1 AS=NAME1 tests/run_arcave.sh NAME ... # LOOK=0 FROST OPAL (the default), 1 SNOW GLASS
     WINTER=0 tests/run_arcave.sh NAME ...        # the build without the skin
     tests/winter_same.sh                         # the source without the skin is the base's
     tests/run_arcave_tests.sh AREA               # the suite of an area (course, cave, machines): WINTER=0 must pass as on
@@ -73,7 +74,7 @@ out the original art may go. It did not have to: both are in. UNDERSONG was not 
 
 | Where | In winter |
 |---|---|
-| Everywhere | Two winter looks (LOOK in the settings): FROST OPAL and SNOW GLASS, before main's BLACK OPAL and SLOW GLASS, which are still there. The Hat wears Santa's hat. Rock is frozen (ice shine, three flakes about him). Mushrooms carry snow and icicles. Snow falls in the sky. |
+| Everywhere | Two winter looks (LOOK in the settings): FROST OPAL and SNOW GLASS, in the places of main's BLACK OPAL and SLOW GLASS. The Hat wears Santa's hat. Rock is frozen (ice shine, three flakes about him). Mushrooms carry snow and icicles. Snow falls in the sky. |
 | The title | The name stays white, snow lying on its letters, holly, strings of lights; SILENT NIGHT as a music box. |
 | The course, the lesson | (wn_course.h) Snow on the land and the far hills, frozen pools, spores as snowflakes, trees, snowmen, presents and candy canes where nothing is played, the cave's mouth with a wreath and lights; the roll's piece is a medley of four carols in its 28 places. The falling snow is drawn behind every box, spore and Rock. |
 | The Arcave | (wn_cave.h) Icicles on the roof and under the ledges, snow on every floor, a tree and presents where Rock first stands, a snowman by the door, snow blowing in at the door, fairy lights that hang dark until the jukebox is mended, a wreath and holly on the jukebox, the three cabinets and the gift shop's stall trimmed (a candy-striped awning), snow on the well and the scores board, holly on the banner. DOUBLE JUMP's sparks are snow. |
@@ -88,7 +89,8 @@ out the original art may go. It did not have to: both are in. UNDERSONG was not 
 | The music room | (wn_hall.h) Snow falling and lying on the floor and the slides, icicles and lights along the roof, a wreath over the door, a tree, presents, a snowman; the chimes are baubles, the bubbles snow globes. THE POOL is frozen, with skate marks, and its stones are curling stones; THE PATH has lights and ice; ALL FOUR's dish is a wreath. |
 | Its four built-in instruments | (wn_room.h) ROOTS: what hangs on the roots are candies, baubles, bells, snowmen and snowflakes, the beetle in Santa's hat. THE GEODE: a glass bauble with snow in it. MUSHROOM RACK: snow on the caps, candy-cane legs, snowballs for pods. CRYSTAL SEAM: snow along the rock, lights under the roof. |
 | The loaded instruments | THE SPRING: a hot spring in the snow, firs on its bank, the frog in Santa's hat. THE DRUM MILL: the great wheel a snowflake, a tree and a snowman below, the miller in the hat. THE CASCADE: icicles, snow on the ledges and stones. MOTH LANTERN: snow on the lanterns, the floor and the far stones. |
-| Not touched | UNDERSONG (draws and sounds as main's whatever the look), every sound of the music room, the Attic, every word, every rule of play. |
+| UNDERSONG | (wn_duo.h) Snow falling behind every page, lights and trees on its cards; the fall's rings are garlands. ECHO STEPS: snow and icicles on the ledges, the Echo in a red scarf. TWIN ROAD: a road through snow and firs. POTION CHOIR: every rock on a patch of snow. NOTE RALLY: the giant with a white beard and a red nose, the note a bauble. ROCK-OFF: snow on the line. ONE VOICE: icicle teeth, a snowy shore. |
+| Not touched | UNDERSONG's sound, every sound of the music room, the Attic, every word, every rule of play. |
 
 Sheets of every part, both winter looks beside the classic one: docs/reports/winter/ (a-course, b-cave, c-deco, d-road,
 e-juicebloom, f-sling).
@@ -98,43 +100,38 @@ e-juicebloom, f-sling).
 Only the tunes. A carol has other notes than the tune it stands for, so on CRYSTAL ROAD the notes to play are the
 carol's (their number differs a little: tests/run_arcave.sh road prints both charts), and a best score kept from a
 tune stands beside the carol in its place. The keys play a carol's seven notes where they played a tune's five.
-Tempos, lengths, modes, hearts, tickets and every rule are the same. With BLACK OPAL or SLOW GLASS chosen the tunes
-are the game's own again, note for note. The carols follow the look: there is no line of their own for them.
+Tempos, lengths, modes, hearts, tickets and every rule are the same.
 
 One more thing a player can see: the winter files of the machines and instruments say **main's version and 100 more** on
 an FM-1 (CRYSTAL ROAD 101, GLOW CAPS 104, THE SPRING 102, THE CASCADE and MOTH LANTERN 103). That is what lets an FM-1 that already holds main's files take the winter ones (below).
 
-## Sizes (the FM-1, 2026-12-22)
+## Sizes (the FM-1, 2026-12-23)
 
     main's 0.33.3 (the base)     577,712 B of 581,564 (3,852 free)
-    the winter firmware          581,420 B (144 free): both pairs of looks and both sets of tunes are in it
-    RAM (.data + .bss)           97,668 B of 98,304, the pool 342,688 of 344,064: main's
+    the winter firmware          581,052 B (512 free), UNDERSONG's winter and NIGHT BLOOM's copy in it
     CRYSTAL ROAD 27,096, JUICE WORKS 23,604, NIGHT BLOOM 16,976, SLING BELLS 22,220, GLOW CAPS 10,708, SERPENTINE 20,228,
     THE SPRING 15,432, THE DRUM MILL 22,876, THE CASCADE 22,692, MOTH LANTERN 22,036 B, each of a slot's 40,960
 
-The skin on 0.33.3 was 29,364 B too large. Two things, in the winter build only, make it fit:
+Two things, in the winter build only, make it fit:
 
-- **No copy of NIGHT BLOOM inside the firmware** (ac_slots.h MACH_BUILTIN 0; 16.4 KB). main carries one for installs from
-  the Firmware Hub, which bring no machines. The winter skin is never there: its installer loads NIGHT BLOOM as a file.
-  With every machine taken off, the third ledge is an empty cabinet, where main's still has NIGHT BLOOM.
-- **The compiler's inlining threshold 27, main's 35** (tools/build.py; 16.8 KB). Compared by machine code: the audio
-  interrupt, the voices, MUTABLE's blocks and the pixel fills have the same instructions; helpers of drawings, menus,
-  saves, the start of a note and the keyboard scan are kept once instead of copied (as docs/STRESS-30.md on the branch
-  `stress-30` found for 30). Its speed on a real FM-1 is not measured.
+- **The original looks and tunes are out** (they stay in the source, under `#else`).
+- **The compiler's inlining threshold 5, main's 35** (tools/build.py). Compared by function size: the voices' render loop
+  and the effects are the same size, MUTABLE is a unit of its own, the pixel fills are unchanged but for one line
+  function; small helpers, among them the start of a note, are called instead of copied. Its speed on a real FM-1 is not
+  measured.
 
 ## Checks
 
     tests/winter_same.sh [--device]   with -DAC_WINTER=0 every source is the base's after the preprocessor; --device: the
                                       FM-1 image built so is the base's byte for byte (577,712 B)
-    tests/winter_classic.sh [quick]   played, thirty runs: BLACK OPAL inside the winter firmware gives main's screens,
-                                      sound and lines; FROST OPAL gives main's sound and lines wherever no tune plays,
-                                      and main's lines but the tune's where one does
+    tests/winter_classic.sh [quick]   the winter build against WINTER=0, played: the same sound, sample for sample, and the
+                                      same lines wherever no tune plays, UNDERSONG's games among them; elsewhere the
+                                      same lines but the tune's
     TRACK=n tests/run_arcave.sh wn_song 4 7     the jukebox on carol n in the cave; the log has every note of its melody
 
-The suite (tests/run_arcave_tests.sh), 2026-12-22: with the skin on, 16 of its tests fail because they are written to a
-tune's exact notes, its key or main's exact screens, and a carol sounds in the tune's place: rollmusic, keepsong, keys,
-road, octbloom (and each one's _wide), dishq_test, mz_test, ms_m4_test, serp_test, sling_test, glow_test. With WINTER=0
-in front all of them pass. Any other failure is a fault.
+The suite (tests/run_arcave_tests.sh) plays the winter game. Eleven of its tests are written to a tune's exact notes or
+its key, and a carol sounds in the tune's place: rollmusic, keepsong, keys, road, octbloom (and each one's _wide),
+dishq_test, mz_test, ms_m4_test, serp_test, sling_test, glow_test. The suite plays those with WINTER=0 by itself.
 
 Known and left: on CRYSTAL ROAD's result card with a carol playing, four of the quietest fading voices are taken over
 at one moment (main: none there); and in a test scene that keeps the title's tune under the rings (juke.txt: never so
@@ -142,7 +139,7 @@ in the game) SILENT NIGHT's longer notes take over more voices than main's tune 
 
 ## The site
 
-Ben, 2026-12-22: "give the github page the winter treatment to match", and none of it pushed. The home page and its
+Ben, 2026-12-22: "give the github page the winter treatment to match". The home page and its
 sister pages (web/site, web/emu, web/install, web/link) in winter. No visible word, link or script of theirs is changed:
 the six translations look a text up by its exact English, so a changed word would stay English in all of them.
 
@@ -155,22 +152,25 @@ the six translations look a text up by its exact English, so a changed word woul
   itself stays all white), and the pictures' descriptions for screen readers say what the winter pictures show.
 - **The pictures**: every one is taken again from the winter game by **tools/winter_page.py [NAME ...]** (about a minute
   and a half for all; needs Pillow), in the place and size of main's. The art that is no screen (key art, trail, mark,
-  the shared link's picture, the lights) is drawn by **tools/winter_art.c** with the game's own functions. UNDERSONG has
-  no winter look, so its three screens are main's.
+  the shared link's picture, the lights) is drawn by **tools/winter_art.c** with the game's own functions.
 
 ## Building it, and putting it on an FM-1
 
     ./build.sh                        the FM-1 image (build/fm-arcave.fwsc), winter in it
     python3 tools/winter_mm.py        the machines' and instruments' files and their catalogue, at main's versions + 100
-    web/emu/build.sh 0.33.3-winter      the browser game
+    web/emu/build.sh 0.34               the browser game
     tools/winter_site.sh [OUT]        all of that and the site's pages: the test site (build/site-winter), for this
                                       computer only: python3 -m http.server 8886 --bind 127.0.0.1 -d build/site-winter
     tools/winter_film.sh OUT.mp4 SCRIPT [-DDEFINE ...]     a film with sound of a script played (macOS)
 
-**On an FM-1:** install from the test site's install page (http://localhost:8886/install/). An FM-1 that holds main's
-machines or instruments is sent the winter files (their versions are 100 higher) in the same go: the
-install's own plan does it (checked with web/lib/install_flow.js and the built catalogue). **Back to main:** install
-main's firmware as ever. The winter files stay in their places and draw the game as it always was there (main's
-firmware never says "winter"); to have main's own files back, EMPTY THIS SLOT on main's MACHINES page and load them.
-The save is main's save, either way: the winter firmware adds nothing to it (the two winter looks are the look's
-numbers 0 and 1; main reads them as BLACK OPAL and SLOW GLASS).
+**On an FM-1:** an FM-1 that holds main's machines or instruments is sent the winter files by the install page in the same
+go (their versions are 100 higher). The save is main's save: the winter firmware adds nothing to it.
+
+## After the season
+
+1. `AC_WINTER` 0 as the default in ac_base.h and in tools/build.py; tests/run_arcave_tests.sh needs no change.
+2. The machines and instruments must then carry versions **above** the winter ones (101 and up), or an FM-1 that holds a
+   winter file will not take the new one. Until it does, a winter file on a firmware without the skin draws the game as
+   it always was.
+3. The site: web/site/winter.css, winter.js and the pictures (web/site/home, web/site/machines/img, web/emu/app) back to
+   what they were at 0400bf7; pages.yml's machine step back to tools/mm_build.py.

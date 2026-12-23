@@ -1352,13 +1352,17 @@ static void du_field(int32_t now)
 #define DC_TOP 8
 #define DC_MOUTH 16
 #define DC_ALL 31
+#if AC_WINTER
+/* (POTION CHOIR's rocks keep the five colours of 0.33's own look in both winter looks: a rock's colour is a clue one player
+   tells another, who may hold an FM-1 with other firmware or the other look) */
+static const col_t DU_CLUE[5] = {HEXC(0xe248c8), HEXC(0x963ede), HEXC(0x18c0c8), HEXC(0x7fe6d2), HEXC(0x5668e6)};
+#define DU_CC(k) DU_CLUE[k % 5u]
+#else
+#define DU_CC(k) th->caps[k % 5u]
+#endif
 static void du_char_m(int32_t x, int32_t y, const du_ch_t *c, int show)
 {
-    col_t rim = show & DC_COL ? th->caps[c->col % 5u] : th->mute, body = th->rock;
-#if AC_WINTER
-    if ((show & DC_COL) && th->fill && c->col % 5u == 3u) rim = HEXC(0x3a7cf0);   /* (SNOW GLASS: its ice blue would not be told from the
-                                                    rocks' own, and a rim's colour is a clue: a plain blue) */
-#endif
+    col_t rim = show & DC_COL ? DU_CC(c->col) : th->mute, body = th->rock;
     int32_t ty, ey, ew, i, n = show & DC_EYES ? c->eyes : 1, er = n == 1 ? 5 : 3, xy[6];
     if (!(show & DC_SHAPE)) galpha(90);           /* (the body not told: only faintly there) */
     switch (show & DC_SHAPE ? c->shape : 0) {
@@ -1403,13 +1407,8 @@ static const char *du_hint(void)
     static const char *const SHAPE[4] = {"ROUND", "TALL", "FLAT", "POINTED"}, *const EYES[3] = {"ONE EYE", "TWO EYES", "THREE EYES"};
     static const char *const MOUTH[3] = {"A SMILE", "AN O FOR A MOUTH", "TWO TEETH"};
     static const char *const TOP[5] = {"NOTHING ON ITS HEAD", "A MUSHROOM ON ITS HEAD", "TWO CRYSTALS ON ITS HEAD", "A SPROUT ON ITS HEAD", "MOSS ON ITS HEAD"};
-#if AC_WINTER
-    static const struct { uint32_t rgb; const char *nm; } CN[8] = {{0xff4654, "RED"}, {0xe8404c, "RED"}, {0x34c070, "GREEN"}, {0x6cc8ff, "BLUE"}, {0x8ad0ff, "BLUE"},
-        {0xffc848, "GOLD"}, {0xff7ac0, "PINK"}, {0xf08ab0, "PINK"}};
-#else
     static const struct { uint32_t rgb; const char *nm; } CN[8] = {{0xe248c8, "PINK"}, {0x963ede, "PURPLE"}, {0x18c0c8, "TEAL"}, {0x7fe6d2, "MINT GREEN"},
         {0x5668e6, "BLUE"}, {0x6a4cc8, "VIOLET"}, {0x241a6e, "DARK BLUE"}, {0x1a1650, "NAVY"}};
-#endif
     const du_ch_t *c;
     int n = 0, i, best = 0;
     int32_t bd = 1 << 30;
@@ -1417,7 +1416,7 @@ static const char *du_hint(void)
     du_hint_s[0] = 0;
     if (!du.on || du.mission != DM_PIPE || du.state != DUS_PLAY || du.pr >= du_pot_pours() || du.pend || du_giver(du.pr) != du.seat) return du_hint_s;
     c = &du_ch[du_n[du.pr].lane % DU_POT_N];
-    cc = th->caps[c->col % 5u];
+    cc = DU_CC(c->col);
     for (i = 0; i < 8; i++) {                    /* (its colour by name: the nearest of these) */
         int32_t r = (int32_t)((cc >> 11) & 31) * 8 - (int32_t)(CN[i].rgb >> 16), g = (int32_t)((cc >> 5) & 63) * 4 - (int32_t)(CN[i].rgb >> 8 & 255), b = (int32_t)(cc & 31) * 8 - (int32_t)(CN[i].rgb & 255);
         if (r * r + g * g + b * b < bd) { bd = r * r + g * g + b * b; best = i; }
@@ -1491,8 +1490,8 @@ static void du_potion(int32_t now)
         }
         if (du_ch[c].awake) {
             if (c == du.csing && now - du.csing_t < 48) up = (isin((now - du.csing_t) * 32768 / 48) * 7) >> 14;
-            galpha(50); gdisc(x, y, 26, th->caps[du_ch[c].col % 5u]); galpha(256);
-            gtext(x + 14, y - 30 - up, "\xE2\x99\xAA", th->caps[du_ch[c].col % 5u], 1);
+            galpha(50); gdisc(x, y, 26, DU_CC(du_ch[c].col)); galpha(256);
+            gtext(x + 14, y - 30 - up, "\xE2\x99\xAA", DU_CC(du_ch[c].col), 1);
         }
 #if AC_WINTER
         wn_drift(x - 24, x + 25, y + 18, 3, (uint32_t)c, WNC_SNOW);   /* (each on its own snow) */

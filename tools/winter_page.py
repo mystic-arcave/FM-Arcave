@@ -6,8 +6,7 @@
 
 The game runs on this computer (tests/host.c) and plays a script; its frames become web/site/home/*.png and *.gif and
 web/site/machines/img/*.png, each in the place and size of main's. The art (the key art, the trail, the mark, the
-shared link's picture, the lights) is drawn by tools/winter_art.c with the game's own functions. UNDERSONG has no
-winter look, so its screens (fall, potion, twinroad) stay main's."""
+shared link's picture, the lights) is drawn by tools/winter_art.c with the game's own functions."""
 import glob, hashlib, os, shutil, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -61,6 +60,9 @@ FILMS = {
     "moths":  ("moths", ROOM + " -DAC_TEST_INS=2 -DAC_TEST_INSID=25", 10, [("machines/img/moth-lantern.png", 91200)]),
     "glow":   ("glowplay", S4 + "5 -DAC_TEST_MOD=3 -DAC_TEST_GCPLAY=1", 10, [("machines/img/glow-caps.png", 30600)]),
     "serp":   ("serpfilm", LEDGE + "-DAC_TEST_MSN=1 -DAC_TEST_SNPLAY=3 -DAC_TEST_SNMODE=1", 10, [("machines/img/serpentine.png", 43500)]),
+    "fall":   ("", S4 + "10", 10, [("home/fall-strip.png", 5800, 40), ("home/fall.png", 6500)]),
+    "potion": ("duo", S4 + "10 -DAC_TEST_DUO=0 -DAC_TEST_CATCH=1", 10, [("home/potion-strip.png", 9000, 40), ("home/potion.png", 10000)]),
+    "twinroad": ("duosong", S4 + "10 -DAC_TEST_DUO=4 -DAC_TEST_CATCH=1", 10, [("home/twinroad-strip.png", 12000, 40), ("home/twinroad.png", 14000)]),
     "sling":  ("slingfilm", LEDGE + "-DAC_TEST_MSB=1 -DAC_TEST_SBPLAY=3", 10, [("machines/img/sling-bells.png", 42500)]),
 }
 

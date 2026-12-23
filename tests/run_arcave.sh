@@ -85,7 +85,7 @@ D=; [ -n "$2" ] && D="-DAC_TEST_STORY=$2"
 [ -n "$NOSONG" ] && D="$D -DAC_TEST_NOSONG=1"   # NOSONG=1: with SCENE 9, no song in the cave (as before the jukebox is mended)
 # IDLE=0 (read by the game itself, host only): HATS ON (ac_idle.h) never starts, for tests about something else that sit still in the cave
 [ -n "$WINTER" ] && D="$D -DAC_WINTER=$WINTER"   # WINTER=0: the game as main has it (the winter skin compiled out); the default here is 1
-[ -n "$LOOK" ] && D="$D -DAC_TEST_LOOK=$LOOK"   # LOOK=0..3: (the winter skin) the look whatever the save says: FROST OPAL, SNOW GLASS, BLACK OPAL, SLOW GLASS
+[ -n "$LOOK" ] && D="$D -DAC_TEST_LOOK=$LOOK"   # LOOK=0..1: (the winter skin) the look whatever the save says: FROST OPAL, SNOW GLASS
 [ -n "$TRACK" ] && D="$D -DAC_TEST_TRACK=$TRACK"   # TRACK=1..5: (the winter skin) the jukebox on that tune from the start
 [ -n "$MUT" ] && D="$D -DAC_TEST_MUTABLE=$MUT"   # MUT=1: the music room's SOUND ENGINE on MUTABLE, voice AUTO; MUT=n: MUTABLE VOICE n-1 (firmware/mutable/mv.h MVM_); each note's engine in the log (docs/MUTABLE.md)
 [ -z "$MUT$ENGDEF" ] && D="$D -DAC_TEST_ARCAVE=1"   # the room on ARCAVE unless MUT says otherwise (the tests' records are of it); ENGDEF=1: as the game starts, MUTABLE

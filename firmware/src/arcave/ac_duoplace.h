@@ -975,7 +975,7 @@ static void po_intro(int32_t t, uint32_t tm)
         if (k == need && sing) {
             int32_t f = dw_ramp(q, 7400, 7900);
             up = (isin(((q - 7400) % 600) * 32768 / 600) * 3) >> 14;
-            galpha(50 * f / 256 + ipulse(tm, 900) * 30 / 256); gdisc(x, y, 28, th->caps[du_ch[k].col % 5u]); galpha(256);
+            galpha(50 * f / 256 + ipulse(tm, 900) * 30 / 256); gdisc(x, y, 28, DU_CC(du_ch[k].col)); galpha(256);
             du_char(x, y - up, &du_ch[k]);
             continue;
         }
