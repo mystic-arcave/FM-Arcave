@@ -663,7 +663,7 @@ static void rh_hall(int32_t smile, int32_t eye, int lit, int32_t sh, uint32_t tm
     }
 #endif
 #if AC_WINTER
-    for (k = AC_MX ? -3 : 0; k < (AC_MX ? 6 : 3); k++) wn_lights(22 + k * 73 + sh / 2, 12, 83 + k * 73 + sh / 2, 12, 9, 5, tm, (uint32_t)(k + 9));   /* (from pillar to pillar) */
+    for (k = AC_MX ? -3 : -1; k < (AC_MX ? 6 : 4); k++) wn_lights(22 + k * 73 + sh / 2, 12, 83 + k * 73 + sh / 2, 12, 9, 5, tm, (uint32_t)(k + 9));   /* (from pillar to pillar) */
 #endif
     rh_giant(smile, eye, lit, 256, sh, tm);
 }

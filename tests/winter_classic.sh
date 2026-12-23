@@ -55,7 +55,7 @@ serpcab 4 9 1 MOD=2 MSN=1 AT=440,242'
 [ "$1" = quick ] && RUNS=$(printf '%s\n' "$RUNS" | head -4)
 bad=0
 [ "$1" = --one ] || rm -f build/host/wc_bad   # (a mark a stopped run left behind)
-strip() { grep -v 'settings [0-9]* saved\|^sound  ->\|profile: written' "$1" > "$1.s" || true; }
+strip() { grep -v '^In file included from\|warning: \|^ *[0-9]* |\|^ *| *^\|warnings* generated\|settings [0-9]* saved\|^sound  ->\|profile: written' "$1" > "$1.s" || true; }
 one() {   # one TAG NAME STORY SCENE ENV...: a run kept as build/host/wc_TAG_NAME*
     tag="$1"; n="$2"; st="$3"; sc="$4"; shift 4
     [ "$st" = - ] && st=; [ "$sc" = - ] && sc=
